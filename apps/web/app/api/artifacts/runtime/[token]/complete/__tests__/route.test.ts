@@ -30,6 +30,8 @@ const mocks = vi.hoisted(() => ({
   buildProviderEgressGateResponse: vi.fn(),
   allowsConnectors: vi.fn(),
   usesConnectors: vi.fn(),
+  adultEligibility: vi.fn(),
+  termsStanding: vi.fn(),
   acquireTurnSlot: vi.fn(),
   releaseTurnSlot: vi.fn(),
   db: { query: vi.fn() },
@@ -38,6 +40,14 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/connectors/google-user-data-runs', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   publishedArtifactSourceHoldsGoogleUserData: mocks.sourceHoldsGoogleUserData,
+}));
+vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  readAdultEligibilityState: mocks.adultEligibility,
+}));
+vi.mock('@/lib/server/terms', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  readTermsStanding: mocks.termsStanding,
 }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -157,6 +167,7 @@ vi.mock('@/lib/services/entitlement-resolution', () => ({
 vi.mock('@/lib/services/managed-compute-access', () => ({
   evaluateManagedComputeSubscriptionAccess: vi.fn(),
   evaluateManagedComputeWorkspaceAccess: vi.fn(),
+  scopedRequestForOrganization: vi.fn(),
   evaluateManagedComputeAccess: mocks.evaluateManagedComputeAccess,
   buildManagedComputeAccessGateResponse: mocks.buildManagedComputeAccessGateResponse,
 }));
@@ -286,6 +297,8 @@ beforeEach(() => {
     organizationId: 'org-1',
   });
   mocks.assertAccountActive.mockResolvedValue(undefined);
+  mocks.adultEligibility.mockResolvedValue('confirmed');
+  mocks.termsStanding.mockResolvedValue({ kind: 'current' });
   mocks.readRunnableArtifact.mockResolvedValue(ARTIFACT);
   mocks.sourceHoldsGoogleUserData.mockResolvedValue(false);
   mocks.evaluateActiveWorkspacePolicy.mockResolvedValue({ allowed: true });
@@ -326,6 +339,33 @@ describe('POST /api/artifacts/runtime/[token]/complete while AI in apps is switc
       expect(mocks.completeArtifactPrompt).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('POST /api/artifacts/runtime/[token]/complete before the account may use Cloud', () => {
+  it.each([
+    ['confirmation_required', 'age_confirmation_required'],
+    ['ineligible', 'age_ineligible'],
+  ])('refuses an account whose age decision is %s', async (state, code) => {
+    mocks.adultEligibility.mockResolvedValue(state);
+
+    const response = await call({ prompt: 'Summarize' });
+
+    expect(response.status).toBe(403);
+    expect(await errorCode(response)).toBe(code);
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    expect(mocks.completeArtifactPrompt).not.toHaveBeenCalled();
+  });
+
+  it('refuses an account that has not accepted the terms', async () => {
+    mocks.termsStanding.mockResolvedValue({ kind: 'required', reason: 'never_accepted' });
+
+    const response = await call({ prompt: 'Summarize' });
+
+    expect(response.status).toBe(403);
+    expect(await errorCode(response)).toBe('terms_acceptance_required');
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    expect(mocks.completeArtifactPrompt).not.toHaveBeenCalled();
+  });
 });
 
 describe('POST /api/artifacts/runtime/[token]/complete concurrency', () => {

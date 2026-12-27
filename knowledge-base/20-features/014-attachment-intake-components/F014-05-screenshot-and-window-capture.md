@@ -38,7 +38,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 ## 1. Purpose and user value
 
-**What it does.** Desktop: captures the screen (hiding this app first) or another app's front window, puts the PNG on the clipboard, pastes it into the focused composer, then takes it back off the clipboard (apps/desktop/electron/screenshot.ts:109-244). Chrome: captures the visible tab as PNG and admits it as an attachment (side_panel.ts:14635-14670; background.ts:5610-5660).
+**What it does.** Desktop: captures an area, a window or the screen (hiding this app first) or another app's front window and hands the PNG to the focused composer as a paste, without the clipboard (apps/desktop/electron/screenshot.ts, areaPicker.ts, composerPicture.ts). Chrome: captures the visible tab as PNG and admits it as an attachment (side_panel.ts:14635-14670; background.ts:5610-5660).
 
 **Why it exists.** Showing the assistant what is on screen is the fastest way to ask about it. Brief items S14.06 and S14.07 (doc: knowledge-base/data/area-briefs/014-attachment-intake-components.md).
 
@@ -47,7 +47,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Problems it solves**
 
 - No saving a screenshot file first.
-- The screen is not left on the clipboard (screenshot.ts:92-105).
+- The screen is not put on the clipboard (composerPicture.ts).
 - Paste goes only to the right conversation (screenshot.ts:61-107).
 
 **Use cases**
@@ -81,7 +81,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 1. Press the shortcut (desktop).
 2. The app window hides (screen capture only).
 3. The capture is pasted into the composer as an image chip.
-4. The app window returns; earlier clipboard text is restored.
+4. The app window returns, or Quick Ask when the capture began there; the clipboard is as it was.
 5. Type the question and send.
 
 **What the person sees and gets**
@@ -100,15 +100,14 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Desktop screen capture: hides Quick Ask and the main window, waits 300 ms, captures the display near the cursor, writes PNG to clipboard, pastes only into the same trusted page and conversation, restores text (screenshot.ts:190-244,13-15).
+- Desktop screen capture: hides Quick Ask or the window used last, waits 300 ms, and attaches only into the same trusted page and conversation. On macOS the system's own picker opens: drag an area, press Space and click a window, press Return for the whole display, or Escape to cancel (areaPicker.ts). Windows and Linux take the display under the cursor.
 - Desktop window capture: front window of another app via desktopCapturer type window (screenshot.ts:142-188; main.ts:1938).
 - One capture at a time (screenshot.ts:146).
-- Clipboard take-back only if the clipboard still holds the capture, so later copies are not overwritten (screenshot.ts:92-105).
+- The clipboard is written only when the picture could not be attached, and a notification says so (screenshot.ts). With Control held, macOS writes the picture there itself; nothing is attached, and a notification says that a new picture is on the clipboard (areaPicker.ts).
 - Chrome: CAPTURE_SCREENSHOT message to the background, captureVisibleTab, tab-change checks, then admitted as 'Screenshot' (background.ts:5610-5670; side_panel.ts:14640-14660).
 
 **Incomplete**
 
-- Only prior clipboard text is restored; a prior image on the clipboard is lost (screenshot.ts:150,194 readText only).
 - Desktop error messages go to OS notifications, not the chat (screenshot.ts:32-37).
 
 **Present but disconnected or switched off**
@@ -132,7 +131,7 @@ From reading the code. Not a test result.
 **Acceptance criteria**
 
 1. Pressing the screenshot shortcut hides the app, captures the screen and shows one image chip in the composer.
-2. After success the clipboard holds the earlier text again within about a second.
+2. After success the clipboard holds what it held before, a picture included.
 3. Pressing the window shortcut with another app in front attaches that window.
 4. With no screen permission the notification says to check Screen & System Audio Recording and relaunch.
 5. If the composer is not ready a notification says to paste the image; the image remains on the clipboard.
@@ -140,11 +139,10 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- The capture inherits the composer's attach rules (restricted free model, local model block) because it is pasted [inferred from webContents.paste at screenshot.ts:132].
+- The capture inherits the composer's attach rules (restricted free model, local model block) because it goes through the composer's own paste handler (composerPicture.ts).
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Restore a previous clipboard image as well as text.
 - [proposed] Show failures inside the app, not only as notifications.
 - [proposed] Update the brief: web in a plain browser has no capture.
 
@@ -152,7 +150,7 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| service | captureToChat / captureWindowToChat | `apps/desktop/electron/screenshot.ts` | Capture, clipboard, paste, take-back, notifications. |
+| service | captureToChat / captureWindowToChat | `apps/desktop/electron/screenshot.ts` | Capture, hand-over, clipboard fallback, notifications. |
 | service | composerFocus | `apps/desktop/electron/composerFocus.ts` | focusPageComposer before paste. |
 | config | Garnish shortcuts | `apps/desktop/electron/garnishCore.ts` | Shortcut keys and labels. |
 | config | Host shortcut choices | `packages/contracts/local-runtime/src/host-bridge.ts` | Allowed chords and defaults. |
@@ -160,7 +158,7 @@ From reading the code. Not a test result.
 | component | Application menu | `apps/desktop/electron/appMenu.ts` | 'Screenshot to Chat' item. |
 | component | Tray menu | `apps/desktop/electron/tray.ts` | Screenshot and window items. |
 | service | main wiring | `apps/desktop/electron/main.ts` | garnishHandlers onScreenshot and onWindowShot (1937-1938). |
-| service | clipboardService readImagePng | `apps/desktop/electron/runtime/clipboardService.ts` | Reads the clipboard image for the take-back check. |
+| service | pickScreenArea | `apps/desktop/electron/areaPicker.ts` | Runs the macOS area picker and holds Return for the whole display. |
 | service | permissionPolicy showsTrustedPage | `apps/desktop/electron/permissionPolicy.ts` | Only the product page receives the paste. |
 | component | ChatComposerNew paste | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Receives the pasted image through handlePaste. |
 | component | Chrome screenshot item | `apps/extension/src/side_panel.ts` | Menu item and admission. |
@@ -174,10 +172,10 @@ From reading the code. Not a test result.
 
 | Step | Runs on | Source |
 |---|---|---|
-| Shortcut, menu or tray fires captureToChat; it reads the current clipboard text and records the paste destination (the trusted product page). | device | screenshot.ts:190-200 |
-| App windows hide, 300 ms pass, the display near the cursor is captured as a PNG. | device | screenshot.ts:205-224 |
-| PNG written to clipboard; window shown and focused; composer focused; webContents.paste() sends it to the composer paste handler, which runs normal attachment admission. | device | screenshot.ts:80-90,109-140; ChatComposerNew.tsx:2372 |
-| After 1000 ms the capture is removed from the clipboard if still there and prior text is restored. | device | screenshot.ts:13-15,92-105 |
+| Shortcut, menu or tray fires captureToChat; it records the destination (the trusted product page of Quick Ask when open, else of the window used last). | device | screenshot.ts |
+| App windows hide, 300 ms pass, the person picks an area, a window or the whole display on macOS; elsewhere the display near the cursor is captured. | device | areaPicker.ts; screenshot.ts |
+| The window is shown and focused; the composer is focused and receives a paste event that carries the PNG, which runs normal attachment admission. | device | composerPicture.ts; ChatComposerNew.tsx |
+| When the composer did not take it, the PNG goes to the clipboard and a notification says so. | device | screenshot.ts |
 | The attached image uploads on send like any attachment. | our servers | WebChatPage.tsx:2685 |
 | Chrome: side panel asks the background; captureVisibleTab returns a PNG data URL; admitted and uploaded to the managed upload client. | device and our servers | background.ts:5653; side_panel.ts:10269 |
 
@@ -185,7 +183,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Capture PNG on the OS clipboard | system clipboard, briefly | no (unless a clipboard sync tool does) | removed after paste if unchanged (screenshot.ts:92-105); left in place when the person must paste (screenshot.ts:137) |
+| Capture PNG | memory; an area passes through a private temporary file | no | temporary file removed at once (areaPicker.ts); on the clipboard only when the person must paste it |
 | Chrome screenshot data URL | side panel memory then upload | on send | abort on chip removal (side_panel.ts:10312-10320) |
 
 **Models and providers.** Capture needs no provider. The image goes to whichever model answers the turn; a local on-device model on web cannot read attachments (inference.ts:131).
@@ -222,7 +220,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/desktop/electron/__tests__/screenshot.test.ts`: take-back from clipboard, prior text restored, left only when told, no pasting into another conversation or untrusted page, no overwriting later copies
+- `apps/desktop/electron/__tests__/screenshot.test.ts`, `areaPicker.test.ts`: area, whole display and Escape, Quick Ask as the destination, clipboard untouched unless told, nothing into another conversation or untrusted page
 - `apps/extension/__tests__/background-screenshot-capture.test.ts`: captures the page that asked, refuses other tabs, withholds when tab changed
 - `apps/extension/__tests__/side_panel-attachment-caps.test.ts`: actionable screenshot failure notice (line 387)
 - `packages/ui/unified-chat/src/components/__tests__/ChatInput.screenshotOwnership.test.tsx`: shared component screenshot ownership (title only read)
@@ -234,7 +232,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Press the screenshot shortcut.
   3. Wait one second.
   4. Paste in a text editor.
-  - Expected: Image chip in the composer; the copied text is back on the clipboard.
+  - Expected: Image chip in the composer; the copied text or picture is still on the clipboard.
 - **Window capture**
   1. Bring another app forward.
   2. Choose 'Window to Chat' from the tray.
@@ -266,7 +264,6 @@ What has actually been seen by a person is in the Status table above. This secti
 ## 10. Gaps and dependencies
 
 - **Web in a plain browser has no capture although the brief says built** Affects: Web. Evidence: no capture row in ComposerPlusMenu; getDisplayMedia only in unmounted AttachmentMenu. Work needed: Correct the brief or add a control.
-- **Previous clipboard image not restored** Affects: Desktop. Evidence: screenshot.ts:150,194. Work needed: Save and restore non-text clipboard.
 - **Failures shown only as OS notifications** Affects: Desktop. Evidence: screenshot.ts:32-37. Work needed: Also show a notice in the composer.
 - **Chrome intake gate returns without a message** Affects: Chrome. Evidence: side_panel.ts:14641-14642. Work needed: Show the uploads-off notice.
 - **No capture in CLI or VS Code** Affects: CLI, VS Code. Evidence: brief. Work needed: Product decision.

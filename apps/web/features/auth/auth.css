@@ -1,16 +1,11 @@
 /*
- * The way in, on the site's own paper: one white card, and the four characters standing beside it on
- * the same line. The app's colour roles are pointed at the site's inside this column, so every step,
- * notice and form written against them takes the site's colours in both themes.
+ * The way in, on the site's own paper: one white card. The app's colour roles are pointed at the
+ * site's inside this column, so every step, notice and form written against them takes the site's
+ * colours in both themes.
  */
 /* A card is shorter than a sheet of the paper, which must not make the page scroll. */
 .auth-paper {
   overflow: clip;
-}
-
-/* On its own layer the paper is not drawn again for every frame the characters move over it. */
-.auth-paper > .s-ground {
-  will-change: transform;
 }
 
 [data-auth-column] {
@@ -27,7 +22,7 @@
   --auth-primary-on-fill: var(--s-on-blue);
   --auth-provider-fill: var(--s-card);
   --auth-provider-fill-hover: var(--s-mist);
-  --auth-field-line: var(--s-field);
+  --auth-field-line: var(--s-line);
 
   --color-surface-elevated: var(--surface-elevated);
   --color-text-primary: var(--text-primary);
@@ -65,52 +60,6 @@
   [data-auth-column] .auth-card {
     padding: 2.25rem 2.25rem 1.5rem;
   }
-}
-
-/* ---- the characters, standing on the card's own line ---- */
-
-[data-auth-column] .auth-scene-panel {
-  justify-self: end;
-  block-size: 6rem;
-  margin-inline-end: 1.5rem;
-}
-
-[data-auth-column] .auth-scene {
-  display: block;
-  inline-size: auto;
-  block-size: 100%;
-  overflow: visible;
-}
-
-@media (max-height: 40rem) {
-  [data-auth-column] .auth-scene-panel {
-    display: none;
-  }
-}
-
-@media (min-width: 64rem) {
-  [data-auth-shell='split'] {
-    grid-template-columns: minmax(0, 23rem) minmax(0, 27rem);
-    align-items: end;
-  }
-
-  [data-auth-column] .auth-scene-panel {
-    display: block;
-    justify-self: stretch;
-    block-size: auto;
-    margin-inline-end: -0.25rem;
-    border-block-end: 1px solid var(--s-line-strong);
-  }
-
-  [data-auth-column] .auth-scene {
-    inline-size: 100%;
-    block-size: auto;
-  }
-}
-
-/* On the black ground the dark one of the four would be a pair of floating eyes. */
-[data-theme='dark'] [data-auth-column] {
-  --auth-scene-black: var(--c-black-line-strong);
 }
 
 /* ---- controls ---- */
@@ -170,9 +119,8 @@
 }
 
 [data-auth-column] .auth-field:focus {
-  border-color: var(--s-mark);
+  border-color: var(--s-line-strong);
   outline: 0;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-blue) 26%, transparent);
 }
 
 [data-auth-column] .auth-field[aria-invalid='true'] {
@@ -277,7 +225,7 @@
   inline-size: 1.25rem;
   block-size: 1.25rem;
   margin: 0;
-  border: 1px solid var(--auth-field-line);
+  border: 1px solid var(--s-field);
   border-radius: var(--s-r-small);
   background: var(--s-paper);
   transition:

@@ -58,12 +58,19 @@ describe('captureStepCheckpoint', () => {
   it('skips a file that is binary or past the size bound, and says why', async () => {
     const { executor } = sandbox({
       '/home/user/logo.png': new Uint8Array([0x89, 0x50, 0x00, 0xff]),
+      '/home/user/notes-utf16.txt': bytes('a\u0000b\u0000'),
       '/home/user/big.txt': new Uint8Array(CHECKPOINT_MAX_BYTES + 1).fill(97),
     });
 
     expect(
       await captureStepCheckpoint(executor, WORKSPACE, WRITE_FILE_TOOL, { path: 'logo.png' }),
     ).toEqual({ path: 'logo.png', skipped: 'binary' });
+    // Stored without its NULs, undo would put back a different file.
+    expect(
+      await captureStepCheckpoint(executor, WORKSPACE, WRITE_FILE_TOOL, {
+        path: 'notes-utf16.txt',
+      }),
+    ).toEqual({ path: 'notes-utf16.txt', skipped: 'binary' });
     expect(
       await captureStepCheckpoint(executor, WORKSPACE, WRITE_FILE_TOOL, { path: 'big.txt' }),
     ).toEqual({ path: 'big.txt', skipped: 'oversized' });

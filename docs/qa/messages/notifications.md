@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The bell and its list, the browser's permission, and every notice the product raises with its title. Mail is in `messages/emails.md`. Notices that need money, a device or a fault are marked BLOCKED where the local stack cannot make them.
 
@@ -28,6 +28,7 @@ The bell and its list, the browser's permission, and every notice the product ra
 - `push:web/video-completion-notice-deliver-video-completion-notice`
 - `push:web/chat-reply-notification-notify-chat-reply-ready`
 - `push:web/product-update-notification-push-announcement`
+- `push:web/notify-reporter-job-push`
 - `push:web/push-notification-fan-out-push`
 - `push:web/send-usage-reset-reminder-usage-reset-reminder-step`
 - `notification:web/slack-assistant-publish-outcome`
@@ -40,6 +41,7 @@ The bell and its list, the browser's permission, and every notice the product ra
 - `notification:web/account-activity-notifications-notify-new-device-registered`
 - `notification:web/account-activity-notifications-notify-device-credential-compromised`
 - `notification:web/account-activity-notifications-notify-device-disconnected`
+- `notification:web/workspace-deletion-notice-deliver-workspace-deletion-notice`
 - `notification:web/auto-reload-fail-reload`
 - `notification:web/billing-notice-billing-notice`
 - `notification:web/referral-settle-due-referral`
@@ -61,19 +63,19 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium` (Set up SIGN-IN premium), window 1280 by 800, gate on Normal.
 - State: the steps use "Run now" in Scheduled. Run `pnpm dev:accounts reset premium` first. Do Not Disturb is off for the notification flows.
-- Anchors: a bell at the top of the sidebar, beside the product name, with a number when something is unread.
+- Anchors: a bell at the foot of the sidebar, beside your name, with a number when something is unread.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the bell at the top of the sidebar, beside the product name (read aloud "Notifications", or with a number and "unread") | A small panel "Notifications" with a turning ring, then a list or "When a run finishes, a report is ready or something needs you, it shows up here." | 10 s |
+| 1 | Click the bell at the foot of the sidebar, beside your name (read aloud "Notifications", or with a number and "unread") | A small panel "Notifications" with a turning ring, then a list or "When a run finishes, a report is ready or something needs you, it shows up here." | 10 s |
 | 2 | Press Escape | The panel closes | 3 s |
 | 3 | Open `http://localhost:3000/chat/schedules` | "New task" | 20 s |
-| 4 | Click "New task" | A dialog "Create schedule" with "Schedule name" and "Task instructions" | 5 s |
-| 5 | Type `QA bell` in "Schedule name" | The words stand in the field | 3 s |
+| 4 | Click "New task" | A dialog "New task" with "Task name" and "Task instructions" | 5 s |
+| 5 | Type `QA bell` in "Task name" | The words stand in the field | 3 s |
 | 6 | Type `QA short` in "Task instructions" | The words stand in the field | 3 s |
-| 7 | Click "Create schedule" | "Saving…", then the card "QA bell" is listed. If a red line asks for another field, fill it and write which | 30 s |
+| 7 | Click "Create task" | "Saving…", then the card "QA bell" is listed. If a red line asks for another field, fill it and write which | 30 s |
 | 8 | Click "Actions for QA bell" | "Run now" is on screen | 2 s |
 | 9 | Click "Run now" | The run starts | 10 s |
 | 10 | Wait 60 seconds | The bell shows a number in a small coloured circle (more than nine reads "9+") | 90 s |
@@ -100,9 +102,9 @@ First run: to confirm
 | 26 | Session ends mid-action | Click the bell | The panel "Notifications" is open | 30 s |
 | 27 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 30 s |
 | 28 | Session ends mid-action | Click "Mark all as read" in the first tab | The sign-in page, a bell that is gone, or "Those notifications could not be marked as read. Try again." Write which | 30 s |
-| 29 | Input limits | Type `QA <b>سلام😀 ` followed by 100 letters in "Schedule name" of a new task | The words stand in the field | 10 s |
+| 29 | Input limits | Type `QA <b>سلام😀 ` followed by 100 letters in "Task name" of a new task | The words stand in the field | 10 s |
 | 30 | Input limits | Type `QA short` in "Task instructions" | The words stand in the field | 3 s |
-| 31 | Input limits | Click "Create schedule" | The card with the long name is listed | 30 s |
+| 31 | Input limits | Click "Create task" | The card with the long name is listed | 30 s |
 | 32 | Input limits | Click "Run now" in that card's "Actions for" menu | The notice says the name as typed, cut after 57 characters with "…", then "completed."; the panel does not widen | 220 s |
 | 33 | Empty | Open the bell on a freshly reset account | The empty words | 10 s |
 | 34 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 30 s |
@@ -195,7 +197,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow MSG-NOTIFY-03: Notices and pushes about work
 
-Covers: `notification:web/agent-notification-notify-agent-run-event`, `push:web/agent-notification-notify-agent-run-event`, `notification:web/agent-notification-notify-research-report-settled`, `push:web/agent-notification-notify-research-report-settled`, `notification:web/agent-notification-notify-cloud-code-turn-event`, `push:web/agent-notification-notify-cloud-code-turn-event`, `notification:web/agent-notification-notify-local-code-session-event`, `push:web/agent-notification-notify-local-code-session-event`, `notification:web/schedule-notification-notify-schedule-completed`, `push:web/schedule-notification-notify-schedule-completed`, `notification:web/video-completion-notice-deliver-video-completion-notice`, `push:web/video-completion-notice-deliver-video-completion-notice`, `push:web/chat-reply-notification-notify-chat-reply-ready`, `push:web/product-update-notification-push-announcement`, `push:web/push-notification-fan-out-push`, `push:web/send-usage-reset-reminder-usage-reset-reminder-step`, `notification:web/slack-assistant-publish-outcome`, `notification:web/trigger-ingest-announce-event-run-cap`, `notification:web/oauth-access-notify-reconnect-required`, `notification:web/plugin-submissions-id-handle-post`
+Covers: `notification:web/agent-notification-notify-agent-run-event`, `push:web/agent-notification-notify-agent-run-event`, `notification:web/agent-notification-notify-research-report-settled`, `push:web/agent-notification-notify-research-report-settled`, `notification:web/agent-notification-notify-cloud-code-turn-event`, `push:web/agent-notification-notify-cloud-code-turn-event`, `notification:web/agent-notification-notify-local-code-session-event`, `push:web/agent-notification-notify-local-code-session-event`, `notification:web/schedule-notification-notify-schedule-completed`, `push:web/schedule-notification-notify-schedule-completed`, `notification:web/video-completion-notice-deliver-video-completion-notice`, `push:web/video-completion-notice-deliver-video-completion-notice`, `push:web/chat-reply-notification-notify-chat-reply-ready`, `push:web/product-update-notification-push-announcement`, `push:web/notify-reporter-job-push`, `push:web/push-notification-fan-out-push`, `push:web/send-usage-reset-reminder-usage-reset-reminder-step`, `notification:web/slack-assistant-publish-outcome`, `notification:web/trigger-ingest-announce-event-run-cap`, `notification:web/oauth-access-notify-reconnect-required`, `notification:web/plugin-submissions-id-handle-post`
 
 First run: to confirm
 
@@ -223,27 +225,28 @@ First run: to confirm
 | 12 | Look | A video ends with "Your video is ready" ("Open the chat to watch it."), "Your video did not finish" or "Your video could not be confirmed". BLOCKED | 3 s |
 | 13 | Look | "Your AGI usage limit has reset" when a window you asked to be told about reopens. Use `window-nearly-full` and wait, or BLOCKED | 3 s |
 | 14 | Look | "Reconnect" and a connector's name; "A Slack message is waiting for your approval" (or another kind of item); "Event-triggered tasks reached the hourly limit" or "Event-triggered tasks reached the daily limit"; a plugin review result; a product announcement push. BLOCKED without those services | 3 s |
+| 15 | Look | When a problem you reported is fixed and released in your app, the bell says "A fix for a problem you reported is out" with its subject, "is in" the app, and "If it still happens, say so in Settings, Help."; a request reads "Something you asked for is here". A click opens Settings, "Help". A phone that takes product updates also gets the push. BLOCKED: needs a released fix | 3 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 15 | Loading | Set up GATE-SLOW and repeat steps 4 to 6 | The popup comes after the answer, not before | 120 s |
-| 16 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 17 | Repeated press | Click the bell after step 8 | One notice per run, never two | 10 s |
-| 18 | Session ends while idle | Set up SESSION-REVOKED while a task is due | No push shows the task's content to a signed-out browser. Write what arrived | 200 s |
-| 19 | Session ends mid-action | Set up SIGN-IN premium, start `QA long` | The chat page | 90 s |
-| 20 | Session ends mid-action | Set up SESSION-END | No push opens another account's chat | 90 s |
-| 21 | Input limits | Type a task name `QA <b>سلام😀` and let it run | The push shows it as typed | 200 s |
-| 22 | Empty | Type `QA short` | The words stand in the field | 2 s |
-| 23 | Empty | Press Return and stay on the chat page | No popup for a reply you are watching | 30 s |
-| 24 | Error | Type `QA error` | The words stand in the field | 2 s |
-| 25 | Error | Press Return | Your message shows | 5 s |
-| 26 | Error | Switch to another tab | No "Reply ready" popup; back on the chat there is an error row | 90 s |
-| 27 | Error | Set up GATE-FAILING, then GATE-NORMAL | No flood of notices afterwards | 60 s |
-| 28 | Offline | Set up BROWSER-OFFLINE while a task runs | Nothing arrives | 200 s |
-| 29 | Offline | Set up BROWSER-ONLINE | The bell lists the finished run once | 30 s |
-| 30 | Refresh | Reload | The same notices | 20 s |
+| 16 | Loading | Set up GATE-SLOW and repeat steps 4 to 6 | The popup comes after the answer, not before | 120 s |
+| 17 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 18 | Repeated press | Click the bell after step 8 | One notice per run, never two | 10 s |
+| 19 | Session ends while idle | Set up SESSION-REVOKED while a task is due | No push shows the task's content to a signed-out browser. Write what arrived | 200 s |
+| 20 | Session ends mid-action | Set up SIGN-IN premium, start `QA long` | The chat page | 90 s |
+| 21 | Session ends mid-action | Set up SESSION-END | No push opens another account's chat | 90 s |
+| 22 | Input limits | Type a task name `QA <b>سلام😀` and let it run | The push shows it as typed | 200 s |
+| 23 | Empty | Type `QA short` | The words stand in the field | 2 s |
+| 24 | Empty | Press Return and stay on the chat page | No popup for a reply you are watching | 30 s |
+| 25 | Error | Type `QA error` | The words stand in the field | 2 s |
+| 26 | Error | Press Return | Your message shows | 5 s |
+| 27 | Error | Switch to another tab | No "Reply ready" popup; back on the chat there is an error row | 90 s |
+| 28 | Error | Set up GATE-FAILING, then GATE-NORMAL | No flood of notices afterwards | 60 s |
+| 29 | Offline | Set up BROWSER-OFFLINE while a task runs | Nothing arrives | 200 s |
+| 30 | Offline | Set up BROWSER-ONLINE | The bell lists the finished run once | 30 s |
+| 31 | Refresh | Reload | The same notices | 20 s |
 
 ### Pass
 
@@ -259,7 +262,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow MSG-NOTIFY-04: Notices about the account and money
 
-Covers: `notification:web/account-activity-notifications-notify-identity-security-event`, `notification:web/account-activity-notifications-notify-account-compromise-contained`, `notification:web/account-activity-notifications-notify-device-sign-in-approved`, `notification:web/account-activity-notifications-notify-new-device-registered`, `notification:web/account-activity-notifications-notify-device-credential-compromised`, `notification:web/account-activity-notifications-notify-device-disconnected`, `notification:web/auto-reload-fail-reload`, `notification:web/billing-notice-billing-notice`, `notification:web/referral-settle-due-referral`, `notification:web/spend-alert-deliver-spend-alert`, `notification:web/spend-alert-announce-spend-ceiling-crossings`, `notification:web/cron-enforce-billing-collection-deliver-owner-notice`, `notification:web/db-settle-duplicate-stripe-subscription`, `notification:web/dispute-events-restore-won-dispute`, `notification:web/handlers-notify-invoice-payment-failed`, `notification:web/referral-events-handle-referral-invoice-paid`
+Covers: `notification:web/account-activity-notifications-notify-identity-security-event`, `notification:web/account-activity-notifications-notify-account-compromise-contained`, `notification:web/account-activity-notifications-notify-device-sign-in-approved`, `notification:web/account-activity-notifications-notify-new-device-registered`, `notification:web/account-activity-notifications-notify-device-credential-compromised`, `notification:web/account-activity-notifications-notify-device-disconnected`, `notification:web/workspace-deletion-notice-deliver-workspace-deletion-notice`, `notification:web/auto-reload-fail-reload`, `notification:web/billing-notice-billing-notice`, `notification:web/referral-settle-due-referral`, `notification:web/spend-alert-deliver-spend-alert`, `notification:web/spend-alert-announce-spend-ceiling-crossings`, `notification:web/cron-enforce-billing-collection-deliver-owner-notice`, `notification:web/db-settle-duplicate-stripe-subscription`, `notification:web/dispute-events-restore-won-dispute`, `notification:web/handlers-notify-invoice-payment-failed`, `notification:web/referral-events-handle-referral-invoice-paid`
 
 First run: to confirm
 
@@ -276,7 +279,7 @@ First run: to confirm
 | 1 | Click "Approve device" for a new code (flow ACCOUNT-DEVICE-01) | "Device connected." | 2 s |
 | 2 | Open the bell | "A new device signed in to your account", and "AGI CLI started using your account" or the device's name | 60 s |
 | 3 | Click to remove that device in Settings, Account | The name followed by "was disconnected" | 30 s |
-| 4 | Look | The name followed by "was signed out to protect your account", "Account security response" or "Account security response needs attention", and security events from sign-in (password or second factor changed). BLOCKED unless one happens | 3 s |
+| 4 | Look | The name followed by "was signed out to protect your account", "Account security response" or "Account security response needs attention", security events from sign-in (password or second factor changed), "An API key was created" with the key's name after making one, and, for a member of a workspace its owner scheduled for deletion, the workspace's name with "is scheduled for deletion". BLOCKED unless one happens | 3 s |
 | 5 | Wait for an auto-reload or invoice to fail with card `4000 0000 0000 0002` | A notice that the payment did not go through ("Your payment did not go through" for an invoice) | 120 s |
 | 6 | Look | "We canceled a duplicate subscription", "Your plan and credits are back" (a dispute won), and a notice to the owner when an unpaid bill restricts a plan. BLOCKED without those events | 3 s |
 | 7 | Type a small workspace spend limit as `team` and use it up | a title with your workspace's name: "Acme reached its monthly spend limit" or "Acme passed" 80 "% of its monthly spend limit"; a ceiling reads "Acme reached its spending limit for the month" or "Acme used" 80 "% of its spending limit for the month" | 300 s |

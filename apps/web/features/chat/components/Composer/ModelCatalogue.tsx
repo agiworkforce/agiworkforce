@@ -55,13 +55,16 @@ const RAIL_CLASS =
 const RAIL_ROW_CLASS =
   'flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2 text-start text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] sm:w-full sm:whitespace-normal';
 const ROW_CLASS =
-  'flex h-12 w-full shrink-0 items-center gap-2.5 rounded-md px-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]';
+  'flex min-h-12 w-full shrink-0 items-center gap-2.5 rounded-md px-2 py-1.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]';
+/** The labels stand beside the name while there is room for both, and under it when there is not. */
+const ROW_TEXT_CLASS = 'flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1';
+const ROW_LABELS_CLASS = 'flex max-w-full shrink-0 flex-wrap items-center gap-1.5';
 const ROW_NAME_CLASS = 'block truncate text-sm leading-5';
 const ROW_GUIDANCE_CLASS = 'block truncate text-xs leading-4 text-muted-foreground';
-const TAG_CLASS = 'shrink-0 rounded-full px-1.5 py-px text-xs font-medium';
+const TAG_CLASS = 'shrink-0 rounded-compact px-1.5 py-px text-xs font-medium';
 const CHIP_ROW_CLASS = 'flex flex-wrap gap-1 border-b border-[var(--chat-border)] px-2 py-1.5';
 const CHIP_CLASS =
-  'rounded-full border px-2 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]';
+  'rounded-compact border px-2 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]';
 const CARD_LABEL_CLASS = 'text-xs text-muted-foreground';
 const CARD_VALUE_CLASS = 'text-sm text-foreground';
 
@@ -219,7 +222,7 @@ function PriceBandMark({ filled, scale }: { filled: number; scale: number }) {
           aria-hidden="true"
           className={[
             'w-0.5 rounded-sm',
-            index < filled ? 'bg-foreground/45' : 'bg-muted-foreground/25',
+            index < filled ? 'bg-muted' : 'bg-muted-foreground/25',
           ].join(' ')}
           style={{ height: `${(index + 1) * 2 + 2}px` }}
         />
@@ -254,7 +257,7 @@ function ModelCard({
     {
       label: 'Credits per 1M tokens',
       value: priceFact(
-        rates ? `${rates.input.toLocaleString()} in · ${rates.output.toLocaleString()} out` : null,
+        rates ? `${rates.input.toLocaleString()} in, ${rates.output.toLocaleString()} out` : null,
       ),
     },
     { label: 'Context ceiling', value: formatTokens(entry.contextTokens) },
@@ -266,7 +269,7 @@ function ModelCard({
       <button
         type="button"
         onClick={onBack}
-        className="mb-3 flex h-7 w-fit items-center gap-1.5 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted/60"
+        className="mb-3 flex h-7 w-fit items-center gap-1.5 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         {MODEL_CARD_BACK_LABEL}
@@ -319,7 +322,7 @@ function ModelCard({
       )}
 
       {!entry.admitted && entry.minimumPlanLabel && (
-        <p className="mt-3 text-xs text-primary">{`Upgrade to use · ${entry.minimumPlanLabel}`}</p>
+        <p className="mt-3 text-xs text-primary">{`Needs ${entry.minimumPlanLabel}`}</p>
       )}
     </div>
   );
@@ -496,7 +499,7 @@ export function ModelCatalogue({
                     : notOffered
                       ? `${entry.displayName} - ${NOT_OFFERED_TEXT}`
                       : planLocked && entry.minimumPlanLabel
-                        ? `${entry.displayName} - Upgrade to use, ${entry.minimumPlanLabel}`
+                        ? `${entry.displayName} - Needs ${entry.minimumPlanLabel}`
                         : [entry.displayName, stageLabel, costLabel].filter(Boolean).join(', ')
           }
           onClick={() => {
@@ -510,97 +513,101 @@ export function ModelCatalogue({
             hardLocked
               ? 'cursor-not-allowed opacity-45'
               : planLocked
-                ? 'cursor-pointer opacity-80 hover:bg-muted/40 hover:opacity-100'
-                : 'cursor-pointer hover:bg-muted/60 focus-visible:bg-muted/60',
+                ? 'cursor-pointer opacity-80 hover:bg-muted hover:opacity-100'
+                : 'cursor-pointer hover:bg-muted focus-visible:bg-muted',
           ].join(' ')}
         >
           <ProviderLogo providerKey={entry.developer} size={16} />
-          <span className="min-w-[8rem] flex-1">
-            <span
-              className={[
-                ROW_NAME_CLASS,
-                isSelected ? 'font-medium text-foreground' : 'font-normal text-foreground',
-              ].join(' ')}
-            >
-              {entry.displayName}
+          <span className={ROW_TEXT_CLASS}>
+            <span className="min-w-[8rem] flex-1">
+              <span
+                className={[
+                  ROW_NAME_CLASS,
+                  isSelected ? 'font-medium text-foreground' : 'font-normal text-foreground',
+                ].join(' ')}
+              >
+                {entry.displayName}
+              </span>
+              <span className={ROW_GUIDANCE_CLASS}>{entry.developerLabel}</span>
             </span>
-            <span className={ROW_GUIDANCE_CLASS}>{entry.developerLabel}</span>
-          </span>
-          <span className="ms-auto flex shrink-0 items-center gap-1.5">
-            {showsHighUsage && (
-              <span className={`${TAG_CLASS} whitespace-nowrap text-[var(--chat-warning-fg)]`}>
-                {HIGH_USAGE_TAG_LABEL}
-              </span>
-            )}
-            {isNewRelease(entry, now) && (
-              <span
-                className={`${TAG_CLASS} bg-[var(--chat-info)]/15 text-[var(--chat-info-text)]`}
-              >
-                {NEW_TAG_LABEL}
-              </span>
-            )}
-            {entry.isRouter && (
-              <span className={`${TAG_CLASS} bg-muted/60 text-muted-foreground`}>
-                {ROUTER_TAG_LABEL}
-              </span>
-            )}
-            {stageLabel && (
-              <span className={`${TAG_CLASS} bg-muted/60 text-muted-foreground`}>{stageLabel}</span>
-            )}
-            {entry.freePool && !temporarilyFree(entry) ? (
-              <span className={`${TAG_CLASS} border border-[var(--chat-border)] text-success-text`}>
-                {FREE_POOL_TAG_LABEL}
-              </span>
-            ) : !pricedInCredits &&
-              entry.priceBand &&
-              !temporarilyFree(entry) &&
-              !entry.freePool ? (
-              <PriceBandMark filled={entry.priceBand.filled} scale={entry.priceBand.scale} />
-            ) : null}
-            {comingSoon && (
-              <span className={`${TAG_CLASS} bg-muted/50 text-muted-foreground`}>
-                {COMING_SOON_TAG_LABEL}
-              </span>
-            )}
-            {!comingSoon && environment.locked && (
-              <span className={`${TAG_CLASS} bg-muted/60 text-muted-foreground`}>
-                {ENVIRONMENT_TAG_LABEL}
-              </span>
-            )}
-            {temporarilyFree(entry) && !entry.temporarilyUnavailable && (
-              <span
-                className={`${TAG_CLASS} whitespace-nowrap bg-[var(--chat-info)]/15 text-[var(--chat-info-text)]`}
-              >
-                {entry.promotionEndsAt && !entry.eventAccess
-                  ? FREE_MODEL_PROMOTION_PICKER_LABEL
-                  : EVENT_TAG_LABEL}
-              </span>
-            )}
-            {entry.temporarilyUnavailable && (
-              <span className={`${TAG_CLASS} whitespace-nowrap bg-muted/50 text-muted-foreground`}>
-                {UNAVAILABLE_TEXT}
-              </span>
-            )}
-            {unavailable && !comingSoon && !entry.temporarilyUnavailable && (
-              <span className={`${TAG_CLASS} whitespace-nowrap bg-muted/50 text-muted-foreground`}>
-                {unavailable}
-              </span>
-            )}
-            {notOffered && !unavailable && !comingSoon && !entry.temporarilyUnavailable && (
-              <span className={`${TAG_CLASS} whitespace-nowrap bg-muted/50 text-muted-foreground`}>
-                {NOT_OFFERED_TEXT}
-              </span>
-            )}
-            {!hardLocked && planLocked && entry.minimumPlanLabel && (
-              <span className={`${TAG_CLASS} whitespace-nowrap bg-primary/10 text-primary`}>
-                <Lock className="me-0.5 inline h-4 w-4 align-[-0.1em]" aria-hidden="true" />
-                <span className="max-sm:sr-only">Upgrade to use · </span>
-                {entry.minimumPlanLabel}
-              </span>
-            )}
-            {isSelected && !locked && (
-              <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            )}
+            <span className={ROW_LABELS_CLASS}>
+              {showsHighUsage && (
+                <span className={`${TAG_CLASS} whitespace-nowrap text-[var(--chat-warning-fg)]`}>
+                  {HIGH_USAGE_TAG_LABEL}
+                </span>
+              )}
+              {isNewRelease(entry, now) && (
+                <span
+                  className={`${TAG_CLASS} bg-[var(--chat-surface-hover)] text-[var(--chat-info-text)]`}
+                >
+                  {NEW_TAG_LABEL}
+                </span>
+              )}
+              {entry.isRouter && (
+                <span className={`${TAG_CLASS} bg-muted text-muted-foreground`}>
+                  {ROUTER_TAG_LABEL}
+                </span>
+              )}
+              {stageLabel && (
+                <span className={`${TAG_CLASS} bg-muted text-muted-foreground`}>{stageLabel}</span>
+              )}
+              {entry.freePool && !temporarilyFree(entry) ? (
+                <span
+                  className={`${TAG_CLASS} border border-[var(--chat-border)] text-success-text`}
+                >
+                  {FREE_POOL_TAG_LABEL}
+                </span>
+              ) : !pricedInCredits &&
+                entry.priceBand &&
+                !temporarilyFree(entry) &&
+                !entry.freePool ? (
+                <PriceBandMark filled={entry.priceBand.filled} scale={entry.priceBand.scale} />
+              ) : null}
+              {comingSoon && (
+                <span className={`${TAG_CLASS} bg-muted text-muted-foreground`}>
+                  {COMING_SOON_TAG_LABEL}
+                </span>
+              )}
+              {!comingSoon && environment.locked && (
+                <span className={`${TAG_CLASS} bg-muted text-muted-foreground`}>
+                  {ENVIRONMENT_TAG_LABEL}
+                </span>
+              )}
+              {temporarilyFree(entry) && !entry.temporarilyUnavailable && (
+                <span
+                  className={`${TAG_CLASS} whitespace-nowrap bg-[var(--chat-surface-hover)] text-[var(--chat-info-text)]`}
+                >
+                  {entry.promotionEndsAt && !entry.eventAccess
+                    ? FREE_MODEL_PROMOTION_PICKER_LABEL
+                    : EVENT_TAG_LABEL}
+                </span>
+              )}
+              {entry.temporarilyUnavailable && (
+                <span className={`${TAG_CLASS} whitespace-nowrap bg-muted text-muted-foreground`}>
+                  {UNAVAILABLE_TEXT}
+                </span>
+              )}
+              {unavailable && !comingSoon && !entry.temporarilyUnavailable && (
+                <span className={`${TAG_CLASS} whitespace-nowrap bg-muted text-muted-foreground`}>
+                  {unavailable}
+                </span>
+              )}
+              {notOffered && !unavailable && !comingSoon && !entry.temporarilyUnavailable && (
+                <span className={`${TAG_CLASS} whitespace-nowrap bg-muted text-muted-foreground`}>
+                  {NOT_OFFERED_TEXT}
+                </span>
+              )}
+              {!hardLocked && planLocked && entry.minimumPlanLabel && (
+                <span className={`${TAG_CLASS} whitespace-nowrap bg-muted text-primary`}>
+                  <Lock className="me-0.5 inline h-4 w-4 align-[-0.1em]" aria-hidden="true" />
+                  <span className="max-sm:sr-only">Needs </span>
+                  {entry.minimumPlanLabel}
+                </span>
+              )}
+              {isSelected && !locked && (
+                <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              )}
+            </span>
           </span>
         </button>
         {showsHighUsage && (
@@ -617,7 +624,7 @@ export function ModelCatalogue({
               ? `Remove ${entry.displayName} from favourites`
               : `Add ${entry.displayName} to favourites`
           }
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted/60"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted"
         >
           <Star
             className={['h-4 w-4', isFavourite ? 'text-primary' : ''].join(' ')}
@@ -628,7 +635,7 @@ export function ModelCatalogue({
           type="button"
           onClick={() => setCardModelId(entry.id)}
           aria-label={`About ${entry.displayName}`}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted/60"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted"
         >
           <CircleHelp className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -653,7 +660,7 @@ export function ModelCatalogue({
           type="button"
           onClick={onBack}
           aria-label={CATALOGUE_BACK_LABEL}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted/60"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted"
         >
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -683,8 +690,8 @@ export function ModelCatalogue({
                 className={[
                   RAIL_ROW_CLASS,
                   isActive
-                    ? 'bg-muted/70 font-medium text-foreground'
-                    : 'font-normal text-foreground hover:bg-muted/50',
+                    ? 'bg-muted font-medium text-foreground'
+                    : 'font-normal text-foreground hover:bg-muted',
                 ].join(' ')}
               >
                 {entry.key === FAVOURITES_RAIL_KEY ? (
@@ -712,7 +719,7 @@ export function ModelCatalogue({
                   className={[
                     CHIP_CLASS,
                     isActive
-                      ? 'border-primary bg-primary/10 text-primary'
+                      ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
                       : 'border-[var(--chat-border)] text-muted-foreground hover:text-foreground',
                   ].join(' ')}
                 >
@@ -727,7 +734,7 @@ export function ModelCatalogue({
               className={[
                 CHIP_CLASS,
                 openWeightOnly
-                  ? 'border-primary bg-primary/10 text-primary'
+                  ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
                   : 'border-[var(--chat-border)] text-muted-foreground hover:text-foreground',
               ].join(' ')}
             >
@@ -746,7 +753,7 @@ export function ModelCatalogue({
                   <button
                     type="button"
                     onClick={onRetry}
-                    className="rounded-md border border-[var(--chat-border)] px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted/60 focus-visible:bg-muted/60"
+                    className="rounded-md border border-[var(--chat-border)] px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted focus-visible:bg-muted"
                   >
                     {RETRY_LABEL}
                   </button>

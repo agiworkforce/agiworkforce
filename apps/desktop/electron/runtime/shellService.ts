@@ -1,4 +1,5 @@
 import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { promises as fs, type Stats } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -25,6 +26,19 @@ import {
   type WorkspaceRoot,
 } from '@agiworkforce/local-runtime-contract';
 import { PathRefused, resolveWithinRoot } from './pathGuard';
+import { AccountLeft } from './deviceStepRuns';
+import {
+  childTreeNow,
+  createScratchFolder,
+  findPrograms,
+  findProgramsNow,
+  hasEnded,
+  killSandboxed,
+  killSandboxedNow,
+  recordScratch,
+  type ProgramOwner,
+  type ScratchRecord,
+} from './shellPrograms';
 import {
   findExecutable,
   hostConfigPaths,
@@ -104,23 +118,12 @@ export interface RunShellCommandInput {
 
 const KILL_GRACE_MS = 2_000;
 
-interface RunningCommand {
-  child: ChildProcessWithoutNullStreams;
-  command: string;
-  rootId: string;
-  rootName: string;
-  startedAtMs: number;
-}
-
-const running = new Map<string, RunningCommand>();
-
-interface BackgroundCommand {
+interface StartedCommand extends ProgramOwner {
   child: ChildProcessWithoutNullStreams;
   command: string;
   program: string;
   rootId: string;
   rootName: string;
-  startedAtMs: number;
   terminal: boolean;
   unread: string[];
   unreadBytes: number;
@@ -130,13 +133,62 @@ interface BackgroundCommand {
   scratchDirectory: string | null;
   previewTail: string;
   previewUrl: string | null;
+  stopping: boolean;
+  /** Looks at once whether anything of the run is left. */
+  lookAgain: () => void;
+  /** The account it ran for is gone, so nothing it says is passed on or kept. */
+  disowned: boolean;
+  /** Resolves once the last of its programs has ended. */
+  ended: Promise<void>;
+  markEnded: () => void;
 }
 
-const background = new Map<string, BackgroundCommand>();
+/** Every command that has a program left, in the lists below or not yet. */
+const started = new Set<StartedCommand>();
+/** Those whose answer is still waited for. */
+const running = new Map<string, StartedCommand>();
+/** Those that were kept running, and what is left of those that have answered. */
+const background = new Map<string, StartedCommand>();
 
 const PREVIEW_TAIL_CHARS = 4_096;
 
-const TERMINAL_SIZE = `stty rows ${BACKGROUND_SHELL_ROWS} cols ${BACKGROUND_SHELL_COLUMNS} 2>/dev/null; exec "$@"`;
+const LEFT_BEHIND_CHECK_MS = 5_000;
+const STOPPING_CHECK_MS = 100;
+/** One lookup can fall between the end of a program and the start of the one it hands over to. */
+const EMPTY_LOOKUPS_NEEDED = 2;
+/** What has not ended by then does not end by being killed. It stays listed. */
+const KILL_LIMIT_MS = 30_000;
+const QUIT_LIMIT_MS = 2_000;
+/** How often the sandboxes are emptied while quitting when the system does not do it at once. */
+const SANDBOX_SWEEPS = 2;
+const CHILD_TREE_LIMIT_MS = 500;
+/** A command that has ended is not listed for ever because the system does not tell of sandboxes. */
+const UNCERTAIN_LIMIT_MS = 3_000;
+/** Time for a program that had to be killed to be gone. */
+const STOPPED_SETTLE_MS = 1_000;
+
+/**
+ * Leads the session of the run's terminal until the last program in it has
+ * ended. While its leader lives a session keeps its terminal to itself, so a
+ * program that its launcher left behind can still be told by it. The hangup is
+ * the one the end of a terminal's first program sends; what ignores it goes on,
+ * and the run with it.
+ */
+const TERMINAL_SESSION = [
+  `/bin/stty rows ${BACKGROUND_SHELL_ROWS} cols ${BACKGROUND_SHELL_COLUMNS} 2>/dev/null`,
+  'trap : INT QUIT',
+  // The shell says how a program was ended, which is not the program's own output.
+  'exec 3>&2 2>/dev/null',
+  '"$@" 2>&3 3>&-',
+  'code=$?',
+  'exec 3>&-',
+  'trap : HUP; kill -HUP 0; trap - HUP',
+  'terminal=$(/usr/bin/tty)',
+  'pause=1',
+  'only_leader() { while read -r pid parent; do [ "$pid" = $$ ] || [ "$parent" = $$ ] || return 1; done; }',
+  'until /bin/ps -o pid=,ppid= -t "${terminal#/dev/}" | only_leader; do /bin/sleep $pause; pause=5; done',
+  'exit $code',
+].join('\n');
 const TERMINAL_FEED =
   'exec /usr/bin/script -q /dev/null /bin/sh -c "$0" agi-terminal "$@" < <(exec /bin/cat 2>/dev/null)';
 
@@ -146,10 +198,9 @@ export interface ShellInputApprovalRequest {
 }
 
 export function listShellRuns(): BackgroundCommandRun[] {
-  const live = [...background.entries()].filter(([, run]) => !run.exited);
   const listed = (
     runId: string,
-    run: RunningCommand | BackgroundCommand,
+    run: StartedCommand,
     kept: boolean,
     previewUrl: string | null,
   ): BackgroundCommandRun => ({
@@ -161,9 +212,11 @@ export function listShellRuns(): BackgroundCommandRun[] {
     background: kept,
     ...(previewUrl ? { previewUrl } : {}),
   });
+  const shown = (runs: Map<string, StartedCommand>) =>
+    [...runs].filter(([, run]) => !run.exited && !run.disowned);
   return [
-    ...[...running.entries()].map(([runId, run]) => listed(runId, run, false, null)),
-    ...live.map(([runId, run]) => listed(runId, run, true, run.previewUrl)),
+    ...shown(running).map(([runId, run]) => listed(runId, run, false, null)),
+    ...shown(background).map(([runId, run]) => listed(runId, run, true, run.previewUrl)),
   ];
 }
 
@@ -410,7 +463,7 @@ async function privateTempParent(): Promise<string> {
 }
 
 async function createScratch(): Promise<string> {
-  const scratch = await fs.mkdtemp(path.join(await privateTempParent(), 'agi-shell-scratch-'));
+  const scratch = await createScratchFolder(await privateTempParent());
   const stat = await fs.lstat(scratch);
   if (!stat.isDirectory() || (stat.mode & 0o777) !== 0o700) {
     removeScratch(scratch);
@@ -422,60 +475,92 @@ async function createScratch(): Promise<string> {
   return scratch;
 }
 
-function removeScratch(directory: string | null): void {
-  if (!directory) return;
-  fs.rm(directory, { recursive: true, force: true }).catch(() => undefined);
+function removeScratch(directory: string | null, record: ScratchRecord | null = null): void {
+  for (const folder of [directory, record?.closed.path]) {
+    if (folder) fs.rm(folder, { recursive: true, force: true }).catch(() => undefined);
+  }
 }
 
-/**
- * Each run leads its own process group (`detached` on POSIX), so a negative pid
- * reaches the grandchildren a build tool or test runner spawns, which would
- * otherwise outlive a cancel, a timeout or the app quitting. Windows has no
- * groups to signal; `taskkill /T /F` walks the tree instead. This mirrors
- * `apps/cli/src/process_tree.rs`.
- */
-function signalProcessTree(child: ChildProcessWithoutNullStreams, signal: NodeJS.Signals): void {
-  const pid = child.pid;
-  if (pid === undefined) return;
-  if (process.platform === 'win32') {
-    execFile('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }, () => undefined);
-    return;
-  }
-  try {
-    process.kill(-pid, signal);
-  } catch {
-    child.kill(signal);
-  }
+function taskkill(child: ChildProcessWithoutNullStreams): void {
+  const windows = process.env['SystemRoot'] ?? 'C:\\Windows';
+  execFile(
+    path.win32.join(windows, 'System32', 'taskkill.exe'),
+    ['/PID', String(child.pid), '/T', '/F'],
+    { windowsHide: true },
+    () => undefined,
+  );
+}
+
+function signalRun(
+  { child }: StartedCommand,
+  programs: readonly number[],
+  signal: NodeJS.Signals,
+): void {
+  for (const pid of [...programs].reverse()) signalProcessGroup(pid, signal);
+  if (hasEnded(child)) return;
+  // Windows has no groups to signal; `taskkill /T /F` walks the tree instead.
+  if (process.platform === 'win32') taskkill(child);
+  else child.kill(signal);
 }
 
 export function cancelShellRun(runId: string): boolean {
-  const started = background.get(runId);
-  if (started) {
-    void stopProcessTree(started);
+  const run = background.get(runId) ?? running.get(runId);
+  if (run) {
+    void stopPrograms(run);
     return true;
   }
-  const child = running.get(runId)?.child;
-  if (!child) {
-    const claim = claims.get(runId);
-    if (!claim) return false;
-    claim.cancelled = true;
-    return true;
-  }
-  signalProcessTree(child, 'SIGTERM');
-  // The group outlives its leader when a grandchild ignores SIGTERM, so the
-  // escalation does not wait on the run still being tracked.
-  setTimeout(() => signalProcessTree(child, 'SIGKILL'), KILL_GRACE_MS).unref?.();
+  const claim = claims.get(runId);
+  if (!claim) return false;
+  claim.cancelled = true;
   return true;
 }
 
 /**
- * The app is quitting and no timer will fire after this, so every tree is
- * killed outright rather than asked to stop.
+ * The app is quitting and nothing awaited or timed runs after this, so every
+ * program is found and killed outright before the call returns.
  */
 export function cancelAllShellRuns(): void {
   for (const claim of claims.values()) claim.cancelled = true;
-  for (const { child } of running.values()) signalProcessTree(child, 'SIGKILL');
-  for (const run of background.values()) void stopProcessTree(run);
+  const live = [...started];
+  for (const run of live) {
+    run.stopping = true;
+    run.lookAgain();
+  }
+  if (process.platform === 'win32') {
+    for (const run of live) signalRun(run, [], 'SIGKILL');
+    return;
+  }
+  const until = Date.now() + QUIT_LIMIT_MS;
+  // Leaves time for what the list did not say when the system is slow to give it.
+  const listUntil = () => Date.now() + (until - Date.now()) / 2;
+  let empty = 0;
+  let sweeps = SANDBOX_SWEEPS;
+  while (live.length > 0 && (empty < EMPTY_LOOKUPS_NEEDED || sweeps > 0) && Date.now() < until) {
+    const found = findProgramsNow(live, listUntil());
+    for (const run of live) {
+      signalRun(run, found?.of(run) ?? childTreeNow(run.child, until), 'SIGKILL');
+    }
+    empty = found && live.every((run) => found.of(run).length === 0) ? empty + 1 : 0;
+    if (sweeps > 0) sweeps = killSandboxedNow(live, until) ? 0 : sweeps - 1;
+  }
+}
+
+/**
+ * Ends every command, asked for or running, because the account it is for is no
+ * longer the app's. The next account neither sees what they say nor finds them
+ * at work in a folder of this computer.
+ */
+export function endShellRunsOfAccount(): void {
+  for (const claim of claims.values()) {
+    claim.cancelled = true;
+    claim.disowned = true;
+  }
+  for (const run of started) {
+    run.disowned = true;
+    run.unread = [];
+    void stopPrograms(run);
+  }
+  for (const [runId, run] of background) if (run.exited) background.delete(runId);
 }
 
 export function activeShellRunCount(): number {
@@ -485,8 +570,8 @@ export function activeShellRunCount(): number {
 /** The commands asked for in one approved folder that have not finished, started or not. */
 export function shellRunsIn(rootId: string): string[] {
   const claimed = [...claims].filter(([, claim]) => claim.rootId === rootId);
-  const started = [...background].filter(([, run]) => run.rootId === rootId && !run.exited);
-  return [...new Set([...claimed, ...started].map(([runId]) => runId))];
+  const kept = [...background].filter(([, run]) => run.rootId === rootId && !run.exited);
+  return [...new Set([...claimed, ...kept].map(([runId]) => runId))];
 }
 
 /**
@@ -505,21 +590,98 @@ interface PreparedCommand {
   spawnCommand: string;
   spawnArgs: string[];
   scratchDirectory: string | null;
+  scratch: ScratchRecord | null;
   sandboxed: boolean;
 }
 
 interface RunClaim {
   readonly rootId: string;
   cancelled: boolean;
+  disowned: boolean;
 }
 
 function claimRun(input: RunShellCommandInput): RunClaim {
   if (claims.has(input.runId) || background.has(input.runId)) {
     throw new ShellCommandRefused('not-listed', 'That command is already running.');
   }
-  const claim: RunClaim = { rootId: input.root.id, cancelled: false };
+  const claim: RunClaim = { rootId: input.root.id, cancelled: false, disowned: false };
   claims.set(input.runId, claim);
   return claim;
+}
+
+function cancelledBeforeStart(claim: RunClaim): Error {
+  return claim.disowned
+    ? new AccountLeft()
+    : new ShellCommandRefused('not-listed', CANCELLED_BEFORE_START);
+}
+
+/** What the app keeps of a command from the moment its program runs. */
+function trackCommand(
+  input: RunShellCommandInput,
+  prepared: PreparedCommand,
+  child: ChildProcessWithoutNullStreams,
+  terminal: boolean,
+): StartedCommand {
+  const group: ProgramOwner['group'] =
+    terminal || process.platform === 'win32' ? null : { endedAtMs: null };
+  let markEnded: () => void = () => undefined;
+  const ended = new Promise<void>((resolve) => {
+    markEnded = resolve;
+  });
+  const run: StartedCommand = {
+    child,
+    command: prepared.command,
+    program: prepared.verdict.program,
+    rootId: input.root.id,
+    rootName: input.root.name,
+    startedAtMs: Date.now(),
+    terminal,
+    unread: [],
+    unreadBytes: 0,
+    truncated: false,
+    exited: false,
+    exitCode: null,
+    scratchDirectory: prepared.scratchDirectory,
+    scratch: prepared.scratch,
+    previewTail: '',
+    previewUrl: null,
+    group,
+    seen: new Map(),
+    stopping: false,
+    lookAgain: () => undefined,
+    disowned: false,
+    ended,
+    markEnded,
+  };
+  if (group) {
+    child.once('exit', () => {
+      group.endedAtMs = Date.now();
+    });
+  }
+  started.add(run);
+  return run;
+}
+
+function forgetCommand(run: StartedCommand): void {
+  run.exited = true;
+  started.delete(run);
+  removeScratch(run.scratchDirectory, run.scratch);
+  run.markEnded();
+}
+
+/**
+ * A command that has answered may have left programs behind. They are listed and
+ * can be stopped like a command that was kept running, until the last has ended.
+ */
+async function keepWhatIsLeft(runId: string, run: StartedCommand): Promise<void> {
+  let listedAs: string | null = null;
+  await nothingLeftOf(run, () => {
+    if (listedAs !== null) return;
+    listedAs = background.has(runId) || claims.has(runId) ? randomUUID() : runId;
+    background.set(listedAs, run);
+  });
+  if (listedAs !== null) background.delete(listedAs);
+  forgetCommand(run);
 }
 
 async function folderEntry(file: string): Promise<string | null> {
@@ -555,7 +717,7 @@ async function allowedProgramOnPath(
 async function prepareShellCommand(
   input: RunShellCommandInput,
   terminal: boolean,
-  claim: { readonly cancelled: boolean },
+  claim: RunClaim,
 ): Promise<PreparedCommand> {
   const command = input.command.trim();
   if (command.length === 0 || command.length > MAX_SHELL_COMMAND_LENGTH) {
@@ -587,9 +749,7 @@ async function prepareShellCommand(
   }
 
   const sandbox = await input.sandbox;
-  if (claim.cancelled) {
-    throw new ShellCommandRefused('not-listed', CANCELLED_BEFORE_START);
-  }
+  if (claim.cancelled) throw cancelledBeforeStart(claim);
   const sandboxed = sandbox.backend !== 'none';
   const project = sandboxed ? await pinnedRootPath(input.root) : null;
   const cwd = await resolveWorkingDirectory(input.root, input.relativePath);
@@ -621,12 +781,14 @@ async function prepareShellCommand(
   let spawnCommand = program;
   let spawnArgs = args;
   let scratchDirectory: string | null = null;
+  let scratch: ScratchRecord | null = null;
   if (sandbox.backend !== 'none' && project !== null) {
     const executable = programOnPath ?? (await findExecutable(program, env['PATH'], cwd.absolute));
     if (!executable) throw missingProgram(program);
     scratchDirectory = await createScratch();
     env['TMPDIR'] = scratchDirectory;
     try {
+      scratch = await recordScratch(scratchDirectory);
       const writableRoots = [project, scratchDirectory];
       const gitConfig = await hostUserGitConfigPaths(env);
       const hostPaths = [...hostConfigPaths(), ...(input.protectedPaths ?? [])];
@@ -667,13 +829,13 @@ async function prepareShellCommand(
       spawnCommand = planned.command;
       spawnArgs = planned.args;
     } catch (error) {
-      removeScratch(scratchDirectory);
+      removeScratch(scratchDirectory, scratch);
       throw error;
     }
   }
   if (claim.cancelled) {
-    removeScratch(scratchDirectory);
-    throw new ShellCommandRefused('not-listed', CANCELLED_BEFORE_START);
+    removeScratch(scratchDirectory, scratch);
+    throw cancelledBeforeStart(claim);
   }
   return {
     command,
@@ -684,6 +846,7 @@ async function prepareShellCommand(
     spawnCommand,
     spawnArgs,
     scratchDirectory,
+    scratch,
     sandboxed,
   };
 }
@@ -701,6 +864,7 @@ async function runClaimedCommand(
   input: RunShellCommandInput,
   claim: RunClaim,
 ): Promise<ShellRunResult> {
+  const prepared = await prepareShellCommand(input, false, claim);
   const {
     command,
     verdict,
@@ -711,7 +875,7 @@ async function runClaimedCommand(
     spawnArgs,
     scratchDirectory,
     sandboxed,
-  } = await prepareShellCommand(input, false, claim);
+  } = prepared;
   const timeoutMs = boundedTimeout(input.timeoutMs);
   const runId = input.runId;
   const startedAtMs = Date.now();
@@ -727,18 +891,13 @@ async function runClaimedCommand(
         detached: process.platform !== 'win32',
       });
     } catch (error) {
-      removeScratch(scratchDirectory);
+      removeScratch(scratchDirectory, prepared.scratch);
       reject(error);
       return;
     }
 
-    running.set(runId, {
-      child,
-      command,
-      rootId: input.root.id,
-      rootName: input.root.name,
-      startedAtMs,
-    });
+    const run = trackCommand(input, prepared, child, false);
+    running.set(runId, run);
 
     let stdout = '';
     let stderr = '';
@@ -754,7 +913,7 @@ async function runClaimedCommand(
     timer.unref?.();
 
     const collect = (stream: 'stdout' | 'stderr') => (data: Buffer) => {
-      if (truncated) return;
+      if (truncated || run.disowned) return;
       bytes += data.byteLength;
       if (bytes > MAX_SHELL_OUTPUT_BYTES) {
         truncated = true;
@@ -775,7 +934,11 @@ async function runClaimedCommand(
       settled = true;
       clearTimeout(timer);
       running.delete(runId);
-      removeScratch(scratchDirectory);
+      void keepWhatIsLeft(runId, run);
+      if (run.disowned) {
+        reject(new AccountLeft());
+        return;
+      }
       resolve({
         runId,
         command,
@@ -796,7 +959,7 @@ async function runClaimedCommand(
       settled = true;
       clearTimeout(timer);
       running.delete(runId);
-      removeScratch(scratchDirectory);
+      void keepWhatIsLeft(runId, run);
       const code = (error as NodeJS.ErrnoException).code;
       if (code === 'ENOENT') {
         reject(
@@ -842,12 +1005,9 @@ export function terminalText(raw: string): string {
     .join('\n');
 }
 
-function collectBackground(
-  run: BackgroundCommand,
-  runId: string,
-  emit: RunShellCommandInput['emit'],
-) {
+function collectBackground(run: StartedCommand, runId: string, emit: RunShellCommandInput['emit']) {
   return (stream: 'stdout' | 'stderr') => (data: Buffer) => {
+    if (run.disowned) return;
     const text = data.toString('utf8');
     run.previewTail = `${run.previewTail}${text}`.slice(-PREVIEW_TAIL_CHARS);
     run.previewUrl = findLocalPreviewUrl(run.previewTail) ?? run.previewUrl;
@@ -862,20 +1022,17 @@ function collectBackground(
   };
 }
 
-function settle(run: BackgroundCommand, ms: number): Promise<void> {
-  if (run.exited) return Promise.resolve();
+function settle(run: StartedCommand, ms: number): Promise<void> {
   return new Promise((resolve) => {
-    const done = () => {
+    const timer = setTimeout(resolve, ms);
+    void run.ended.then(() => {
       clearTimeout(timer);
-      run.child.off('close', done);
       resolve();
-    };
-    const timer = setTimeout(done, ms);
-    run.child.once('close', done);
+    });
   });
 }
 
-function takeOutput(runId: string, run: BackgroundCommand): BackgroundShellOutput {
+function takeOutput(runId: string, run: StartedCommand): BackgroundShellOutput {
   const raw = run.unread.join('');
   run.unread = [];
   run.unreadBytes = 0;
@@ -894,30 +1051,6 @@ function takeOutput(runId: string, run: BackgroundCommand): BackgroundShellOutpu
   };
 }
 
-async function descendantPids(pid: number): Promise<number[]> {
-  const found: number[] = [];
-  let frontier = [pid];
-  while (frontier.length > 0) {
-    const next = (await Promise.all(frontier.map(childPids))).flat();
-    found.push(...next);
-    frontier = next;
-  }
-  return found;
-}
-
-function childPids(pid: number): Promise<number[]> {
-  return new Promise((resolve) => {
-    execFile('/usr/bin/pgrep', ['-P', String(pid)], { timeout: 2_000 }, (_error, stdout) => {
-      resolve(
-        stdout
-          .split('\n')
-          .map((line) => Number.parseInt(line.trim(), 10))
-          .filter((value) => Number.isInteger(value) && value > 0),
-      );
-    });
-  });
-}
-
 function signalProcessGroup(pid: number, signal: NodeJS.Signals): void {
   try {
     process.kill(-pid, signal);
@@ -930,23 +1063,71 @@ function signalProcessGroup(pid: number, signal: NodeJS.Signals): void {
   }
 }
 
-async function stopProcessTree(run: BackgroundCommand): Promise<void> {
-  const pid = run.child.pid;
-  if (run.exited || pid === undefined) return;
-  const descendants = (await descendantPids(pid)).reverse();
-  for (const descendant of descendants) signalProcessGroup(descendant, 'SIGTERM');
+/** Asks the programs of a run to end, and kills what has not ended after the grace period. */
+async function stopPrograms(run: StartedCommand): Promise<void> {
+  if (run.exited || run.child.pid === undefined) return;
+  const underWay = run.stopping;
+  run.stopping = true;
+  run.lookAgain();
+  await signalPrograms(run, 'SIGTERM');
   run.child.stdin.end();
-  run.child.kill('SIGTERM');
-  setTimeout(() => {
-    if (run.exited) return;
-    for (const descendant of descendants) signalProcessGroup(descendant, 'SIGKILL');
-    run.child.kill('SIGKILL');
-  }, KILL_GRACE_MS).unref?.();
+  if (!underWay) void killAfterGrace(run);
 }
 
-function requireBackgroundRun(runId: string, rootId: string): BackgroundCommand {
+async function killAfterGrace(run: StartedCommand): Promise<void> {
+  await settle(run, KILL_GRACE_MS);
+  const until = Date.now() + KILL_LIMIT_MS;
+  while (!run.exited && Date.now() < until) {
+    await signalPrograms(run, 'SIGKILL');
+    await killSandboxed([run]);
+    await settle(run, STOPPING_CHECK_MS);
+  }
+  run.stopping = false;
+}
+
+async function signalPrograms(run: StartedCommand, signal: NodeJS.Signals): Promise<void> {
+  if (process.platform === 'win32') {
+    signalRun(run, [], signal);
+    return;
+  }
+  const found = await findPrograms([run]);
+  signalRun(
+    run,
+    found?.of(run) ?? childTreeNow(run.child, Date.now() + CHILD_TREE_LIMIT_MS),
+    signal,
+  );
+}
+
+/** Resolves once the programs a run left behind when its child ended have ended too. */
+async function nothingLeftOf(run: StartedCommand, onLeft?: () => void): Promise<void> {
+  if (run.child.pid === undefined || process.platform === 'win32') return;
+  let empty = 0;
+  let looksWithSome = 0;
+  let uncertainSince: number | null = null;
+  while (empty < EMPTY_LOOKUPS_NEEDED) {
+    const found = await findPrograms([run]);
+    const left = found === null || found.of(run).length > 0;
+    empty = !left && found.certain ? empty + 1 : 0;
+    looksWithSome = left ? looksWithSome + 1 : 0;
+    // The last programs of a command may still be ending when its answer is there.
+    const stays = looksWithSome > 1;
+    if (found && stays) onLeft?.();
+    if (empty >= EMPTY_LOOKUPS_NEEDED) return;
+    if (left || found.certain) uncertainSince = null;
+    else uncertainSince ??= Date.now();
+    const uncertainFor = uncertainSince === null ? 0 : Date.now() - uncertainSince;
+    if (uncertainFor >= UNCERTAIN_LIMIT_MS && !run.stopping) return;
+    await new Promise<void>((resolve) => {
+      run.lookAgain = resolve;
+      const ended = stays ? LEFT_BEHIND_CHECK_MS : STOPPING_CHECK_MS + uncertainFor / 2;
+      setTimeout(resolve, run.stopping ? STOPPING_CHECK_MS : ended).unref?.();
+    });
+  }
+}
+
+function requireBackgroundRun(runId: string, rootId: string): StartedCommand {
   const run = background.get(runId);
-  if (!run || run.rootId !== rootId) {
+  if (!run || run.rootId !== rootId || run.disowned) {
     throw new ShellCommandRefused(
       'not-listed',
       'No command started with that runId is running in this folder.',
@@ -986,7 +1167,7 @@ async function startClaimedBackgroundCommand(
     child = terminal
       ? spawn(
           '/bin/bash',
-          ['-c', TERMINAL_FEED, TERMINAL_SIZE, prepared.spawnCommand, ...prepared.spawnArgs],
+          ['-c', TERMINAL_FEED, TERMINAL_SESSION, prepared.spawnCommand, ...prepared.spawnArgs],
           { cwd: prepared.cwd.absolute, env, shell: false, windowsHide: true },
         )
       : spawn(prepared.spawnCommand, prepared.spawnArgs, {
@@ -994,48 +1175,34 @@ async function startClaimedBackgroundCommand(
           env,
           shell: false,
           windowsHide: true,
+          detached: process.platform !== 'win32',
         });
   } catch (error) {
-    removeScratch(prepared.scratchDirectory);
+    removeScratch(prepared.scratchDirectory, prepared.scratch);
     throw error;
   }
   child.stdin.on('error', () => undefined);
 
-  const run: BackgroundCommand = {
-    child,
-    command: prepared.command,
-    program: prepared.verdict.program,
-    rootId: input.root.id,
-    rootName: input.root.name,
-    startedAtMs: Date.now(),
-    terminal,
-    unread: [],
-    unreadBytes: 0,
-    truncated: false,
-    exited: false,
-    exitCode: null,
-    scratchDirectory: prepared.scratchDirectory,
-    previewTail: '',
-    previewUrl: null,
-  };
+  const run = trackCommand(input, prepared, child, terminal);
   background.set(input.runId, run);
 
   const finish = (code: number | null) => {
-    run.exited = true;
     run.exitCode = code;
     run.child.stdin.end();
-    removeScratch(run.scratchDirectory);
+    if (run.disowned) background.delete(input.runId);
+    forgetCommand(run);
   };
   const collect = collectBackground(run, input.runId, input.emit);
   run.child.stdout.on('data', collect('stdout'));
   run.child.stderr.on('data', collect('stderr'));
   run.child.on('error', (error) => {
     run.unread.push(`\n${error.message}\n`);
-    finish(null);
+    void nothingLeftOf(run).then(() => finish(null));
   });
-  run.child.on('close', (code) => finish(code));
+  run.child.on('close', (code) => void nothingLeftOf(run).then(() => finish(code)));
 
   await settle(run, BACKGROUND_SHELL_FIRST_OUTPUT_MS);
+  if (run.disowned) throw new AccountLeft();
   return takeOutput(input.runId, run);
 }
 
@@ -1047,7 +1214,7 @@ export async function readBackgroundCommand(
 ): Promise<BackgroundShellOutput> {
   const run = requireBackgroundRun(runId, rootId);
   if (typed !== undefined && typed !== '') {
-    if (run.exited) {
+    if (hasEnded(run.child)) {
       throw new ShellCommandRefused('not-listed', `${run.program} has already stopped.`);
     }
     if (typed.length > MAX_SHELL_INPUT_LENGTH) {
@@ -1069,7 +1236,7 @@ export async function stopBackgroundCommand(
   rootId: string,
 ): Promise<BackgroundShellOutput> {
   const run = requireBackgroundRun(runId, rootId);
-  await stopProcessTree(run);
-  await settle(run, KILL_GRACE_MS);
+  await stopPrograms(run);
+  await settle(run, KILL_GRACE_MS + STOPPED_SETTLE_MS);
   return takeOutput(runId, run);
 }

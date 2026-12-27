@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Plus, Search } from 'lucide-react';
 import {
   DEFAULT_PROJECT_ICON_ID,
   PROJECT_ACCENT_REGISTRY,
@@ -7,6 +6,9 @@ import {
   resolveProjectAccentHex,
   resolveProjectIcon,
   useMenuKeyboard,
+  SearchInput,
+  Button,
+  EmptyState,
 } from '@agiworkforce/ui';
 import { PROJECT_NAME_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
 import { cn } from '../lib/utils';
@@ -222,6 +224,11 @@ export function ProjectGallery({
     [newName, newIcon, newAccent, onCreate, addProject, handleSelect],
   );
 
+  const startCreating = () => {
+    setCreateError(null);
+    setCreating(true);
+  };
+
   return (
     <div className={cn('flex h-full flex-col gap-4', className)}>
       {(title || description) && (
@@ -235,35 +242,22 @@ export function ProjectGallery({
 
       {/* Toolbar, search + new */}
       <div className="flex items-center gap-2 max-md:flex-col max-md:items-stretch">
-        <div className="relative flex-1 max-md:flex-none">
-          <Search
-            size={14}
-            strokeWidth={1.75}
-            className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-[var(--chat-text-muted)]"
-            aria-hidden="true"
-          />
-          <input
-            ref={searchInputRef}
-            type="search"
-            aria-label="Search projects"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search projects..."
-            className="w-full rounded-md border bg-[var(--chat-surface-base)] py-1.5 ps-8 pe-3 text-sm text-[var(--chat-text-primary)] placeholder:text-[var(--chat-text-placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--chat-focus-ring)]"
-            style={{ borderColor: 'var(--chat-border)' }}
-          />
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setCreateError(null);
-            setCreating((v) => !v);
-          }}
-          className="flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--chat-text-primary)] px-3.5 py-1.5 text-sm font-medium max-md:justify-center text-[var(--chat-bg)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
-        >
-          <Plus size={14} strokeWidth={2} aria-hidden="true" />
-          New project
-        </button>
+        <SearchInput
+          ref={searchInputRef}
+          aria-label="Search projects"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search projects"
+          containerClassName="flex-1 max-md:flex-none"
+        />
+        {projects.length > 0 || creating ? (
+          <Button
+            className="shrink-0 pointer-coarse:min-h-11"
+            onClick={() => (creating ? setCreating(false) : startCreating())}
+          >
+            New project
+          </Button>
+        ) : null}
       </div>
 
       {/* Inline create form, emoji picker + name input + presets */}
@@ -373,7 +367,7 @@ export function ProjectGallery({
                 type="button"
                 onClick={() => applyPreset(preset)}
                 data-testid={`project-create-preset-${preset.label.toLowerCase()}`}
-                className="inline-flex items-center gap-1 rounded-full border bg-[var(--chat-surface-elevated)] px-2.5 py-0.5 text-xs text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)]"
+                className="inline-flex items-center gap-1 rounded-compact border bg-[var(--chat-surface-elevated)] px-2.5 py-0.5 text-xs text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)]"
                 style={{ borderColor: 'var(--chat-border)' }}
               >
                 <NewProjectIcon iconId={preset.icon} />
@@ -410,7 +404,7 @@ export function ProjectGallery({
                 'rounded-compact px-3 py-1 text-xs font-medium',
                 submitting || newName.trim().length === 0
                   ? 'cursor-not-allowed bg-[var(--chat-surface-hover)] text-[var(--chat-text-muted)]'
-                  : 'bg-[var(--chat-accent-primary)] text-[var(--chat-accent-on-primary)] hover:opacity-90',
+                  : 'bg-[var(--chat-text-primary)] text-[var(--chat-bg)] hover:opacity-90',
               )}
             >
               Create project
@@ -420,39 +414,34 @@ export function ProjectGallery({
       )}
 
       {/* Project list */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="-m-1 flex-1 overflow-y-auto p-1">
         {visibleProjects.length === 0 ? (
-          <div
-            className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed px-4 py-12 text-center"
-            style={{ borderColor: 'var(--chat-border)' }}
-          >
-            <p className="max-w-full break-words text-sm text-[var(--chat-text-secondary)]">
-              {filteredEmpty
-                ? moreAvailable
-                  ? 'No match in the projects loaded so far.'
-                  : `No projects match "${query.trim()}".`
-                : 'No projects yet.'}
-            </p>
-            {filteredEmpty ? (
-              <>
-                <p className="text-xs text-[var(--chat-text-muted)]">
-                  Try another name or description, or clear the search.
-                </p>
-                <button
-                  type="button"
+          filteredEmpty ? (
+            <EmptyState
+              title={
+                moreAvailable
+                  ? 'No match in the projects loaded so far'
+                  : `No projects match "${query.trim()}"`
+              }
+              description="Try another name or description, or clear the search."
+              action={
+                <Button
+                  variant="outline"
+                  className="pointer-coarse:min-h-11"
                   data-testid="projects-clear-search"
                   onClick={clearSearch}
-                  className="min-h-8 rounded-compact px-3 py-1 text-xs text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
                 >
                   Clear search
-                </button>
-              </>
-            ) : (
-              <p className="text-xs text-[var(--chat-text-muted)]">
-                Create one to group conversations, attach files, and share instructions.
-              </p>
-            )}
-          </div>
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState
+              title="No projects yet"
+              description="A project keeps related chats, files and instructions together."
+              action={creating ? null : { label: 'New project', onClick: startCreating }}
+            />
+          )
         ) : (
           <div
             className={cn(

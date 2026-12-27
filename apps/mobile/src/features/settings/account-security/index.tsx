@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useUser } from '@clerk/expo';
+import { useTranslation } from 'react-i18next';
 import { formatSessionTimeout } from '@agiworkforce/cloud-contracts/account-security';
 import {
   ExternalLink,
@@ -76,7 +77,14 @@ import {
   type SignInMethods,
 } from './service';
 import { appSessionLabel, isAppSession } from '@agiworkforce/types';
+import { ApiHttpError, CloudCredentialUnavailableError } from '@/services/apiErrors';
 import { toUserMessage } from '@/services/userMessage';
+import { logOutOrReport } from '@/src/features/accounts/confirmSignOut';
+import {
+  activeDeviceSessionId,
+  deviceSessionIsOver,
+  getDeviceAccountsClerk,
+} from '@/src/features/accounts/deviceAccounts';
 import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 const AGI_ACCOUNT_SIGN_IN = 'AGI account';
@@ -218,6 +226,7 @@ export default function AccountSecurityScreen() {
   } | null>(null);
   const sessionsRequest = useRef(0);
   const signOut = useAuthStore((state) => state.signOut);
+  const { t } = useTranslation();
 
   const loadStatus = useCallback(
     async (signal?: AbortSignal) => {
@@ -347,6 +356,62 @@ export default function AccountSecurityScreen() {
     if (!account || account.ownerId !== clerkUserId) return;
     const request = ++revokeRequest.current;
     const current = () => request === revokeRequest.current && isCloudAccountEpochCurrent(account);
+    const clerk = getDeviceAccountsClerk();
+    const sessionHere = clerk ? activeDeviceSessionId(clerk) : null;
+
+    const revokeEverySession = async () => {
+      let request: 'unsent' | 'sent' | 'answered' = 'unsent';
+      let endedHere: boolean;
+      setRevokingAll(true);
+      try {
+        endedHere = await withStepUp('session.revoke_all', null, async (headers) => {
+          if (!current()) throw new StepUpCancelledError();
+          request = 'sent';
+          try {
+            return await revokeAllAccountSessions(headers, account);
+          } catch (error) {
+            if (error instanceof ApiHttpError) request = 'answered';
+            else if (error instanceof CloudCredentialUnavailableError) request = 'unsent';
+            throw error;
+          }
+        });
+      } catch (revokeError) {
+        if (!isStepUpCancelled(revokeError)) await sayNotEveryDevice(revokeError, request);
+        return;
+      } finally {
+        if (current()) setRevokingAll(false);
+      }
+      clearUnsentCloudWork(account.ownerId);
+      if (current()) await logOutOrReport(signOut({ endedByServer: endedHere !== false }));
+    };
+
+    const sayNotEveryDevice = async (error: unknown, request: 'unsent' | 'sent' | 'answered') => {
+      // The session here can be over for a reason of its own, which says nothing about the others.
+      const overHere =
+        request !== 'answered' &&
+        clerk !== null &&
+        sessionHere !== null &&
+        (await deviceSessionIsOver(clerk, sessionHere));
+      if (overHere) {
+        if (current()) await logOutOrReport(signOut({ endedByServer: true }));
+        Alert.alert(
+          t('auth:otherDevicesTitle'),
+          t(request === 'sent' ? 'auth:otherDevicesUnconfirmed' : 'auth:otherDevicesStillSignedIn'),
+        );
+        return;
+      }
+      if (!current()) return;
+      if (request !== 'sent') {
+        Alert.alert('Could not log out of all devices', toUserMessage(error, 'Please try again.'));
+        return;
+      }
+      Alert.alert(t('auth:everywhereUnconfirmedTitle'), t('auth:everywhereUnconfirmed'), [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Try again', onPress: () => void revokeEverySession() },
+      ]);
+      await loadSessions();
+    };
+
     Alert.alert(
       'Log out of all devices?',
       'Every signed-in device, including this one, is signed out. You will need to sign in again.',
@@ -357,36 +422,12 @@ export default function AccountSecurityScreen() {
           style: 'destructive',
           onPress: () => {
             if (!current()) return;
-            void (async () => {
-              setRevokingAll(true);
-              try {
-                await withStepUp('session.revoke_all', null, (headers) => {
-                  if (!current()) throw new StepUpCancelledError();
-                  return revokeAllAccountSessions(headers, account);
-                });
-                clearUnsentCloudWork(account.ownerId);
-                if (!current()) return;
-                await signOut().catch((signOutError: unknown) => {
-                  console.warn(
-                    '[AccountSecurity] local sign-out after revoking every session failed:',
-                    signOutError,
-                  );
-                });
-              } catch (revokeError) {
-                if (!current() || isStepUpCancelled(revokeError)) return;
-                Alert.alert(
-                  'Could not log out of all devices',
-                  toUserMessage(revokeError, 'Please try again.'),
-                );
-              } finally {
-                if (current()) setRevokingAll(false);
-              }
-            })();
+            void revokeEverySession();
           },
         },
       ],
     );
-  }, [clerkUserId, signOut, withStepUp]);
+  }, [clerkUserId, loadSessions, signOut, t, withStepUp]);
 
   const openOwnedWebPage = useCallback(
     (url: string, browser: 'in-app' | 'system' = 'in-app') => {

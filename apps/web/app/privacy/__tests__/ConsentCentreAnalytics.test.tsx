@@ -24,6 +24,7 @@ import {
   ALL_ACCEPTED_PREFERENCES,
   COOKIE_CONSENT_STORAGE_KEY,
   buildCookieConsentRecord,
+  readCookieConsentRecord,
   readCookiePreferences,
   type CookiePreferences,
 } from '@shared/lib/cookie-consent';
@@ -62,7 +63,7 @@ function recordedNotice(purpose: string): string {
     : POLICY_LAST_UPDATED.privacy;
 }
 
-function stubConsentApi(initial: StoredConsent[]) {
+function stubConsentApi(initial: StoredConsent[], withheldByWorkspace: string[] = []) {
   const consents = new Map(
     initial.map((entry) => [
       entry.purpose,
@@ -101,6 +102,7 @@ function stubConsentApi(initial: StoredConsent[]) {
             surface: 'web-consent-centre',
             recordedAt: '2026-09-01T00:00:00.000Z',
           })),
+          withheldByWorkspace,
         }),
         { status: 200 },
       );
@@ -167,6 +169,17 @@ describe('consent centre analytics withdrawal reaches the analytics gate', () =>
     expect(posted).toContainEqual({ purpose: ANALYTICS_PURPOSE, granted: false });
     expect(readCookiePreferences()).toEqual({ necessary: true, analytics: false });
     expect(analyticsDisabledFlag()).toBe(true);
+  });
+
+  it('stops analytics for a workspace block without storing it as the person’s own answer', async () => {
+    storeDecision(ALL_ACCEPTED_PREFERENCES);
+    stubConsentApi([{ purpose: ANALYTICS_PURPOSE, granted: true }], [ANALYTICS_PURPOSE]);
+
+    render(<ConsentCentre optedOutBySignal={false} />);
+
+    await waitFor(() => expect(readCookiePreferences()?.analytics).toBe(false));
+    expect(readCookieConsentRecord()).toMatchObject({ withheldByWorkspace: true });
+    expect(readCookieConsentRecord()).not.toHaveProperty('onAccount');
   });
 
   it('does not turn analytics on in this browser from an account grant older than the cookie notice', async () => {

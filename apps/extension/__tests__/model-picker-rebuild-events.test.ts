@@ -89,6 +89,9 @@ function harness() {
     canUseManagedQuickRouting,
     getModelReasoning,
     isAutoModeModelId,
+    isAutoModelSelection: (selection: string) =>
+      selection === 'auto' || isAutoModeModelId(selection),
+    buildAutoMark: (className: string) => el('img', { class: className, alt: '' }),
     PROVIDERS_IN_ORDER,
     UNKNOWN_PROVIDER_KEY: 'unknown-provider',
     modelGroupHeading: getProviderDisplayLabel,

@@ -66,6 +66,7 @@ vi.mock('../cancellation', async (importOriginal) => {
 import { getTraceContext } from '@/lib/observability/trace-context';
 
 import { drainBackgroundJobs } from '../job-drain';
+import { JOB_QUEUE_POLICIES } from '../job-queues';
 import { PermanentJobError, type BackgroundJob } from '../job-service';
 
 const db = {} as DatabaseAdapter;
@@ -240,6 +241,36 @@ describe('drainBackgroundJobs', () => {
     )[0]?.[1]?.queues as string[];
     expect(queues).toContain('notifications');
     expect(queues).not.toContain('data-deletion');
+  });
+
+  it('starts an event run with less than its full lease left, and tells it how long it has', async () => {
+    mocks.claimJobs
+      .mockResolvedValueOnce([job({ queue: 'event-triggers', kind: 'event-triggers.fire' })])
+      .mockResolvedValue([]);
+    const handler = vi.fn(async () => undefined);
+
+    await drainBackgroundJobs({
+      db,
+      handlers: { 'event-triggers.fire': handler },
+      budgetMs: 150_000,
+      maxInFlight: 4,
+      now: () => 0,
+    });
+
+    expect(JOB_QUEUE_POLICIES['event-triggers'].leaseSeconds).toBeGreaterThan(150);
+    const claimed = mocks.claimJobs.mock.calls[0]?.[1] as { queues: string[] };
+    expect(claimed.queues).toContain('event-triggers');
+    expect(claimed.queues).not.toContain('data-deletion');
+    expect((handler.mock.calls as unknown as unknown[][])[0]?.[0]).toMatchObject({
+      timeoutMs: 145_000,
+    });
+  });
+
+  it('leaves an event run for the next drain when too little time is left for one', async () => {
+    await drainBackgroundJobs({ db, handlers: {}, budgetMs: 100_000, maxInFlight: 4 });
+
+    const claimed = mocks.claimJobs.mock.calls[0]?.[1] as { queues: string[] };
+    expect(claimed.queues).not.toContain('event-triggers');
   });
 
   it('claims nothing when no queue lease fits the budget, and says it did not drain', async () => {

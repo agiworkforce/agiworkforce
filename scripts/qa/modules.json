@@ -237,7 +237,8 @@
         "shortcut:web/set-custom-instructions",
         "shortcut:web/delete-conversation",
         "file:apps/web/features/chat/components/dialogs/ConversationInstructionsDialog*",
-        "file:apps/web/features/chat/components/Composer/ComposerFeedbackDialog*"
+        "file:apps/web/features/chat/components/Composer/ComposerFeedbackDialog*",
+        "file:apps/web/features/chat/components/Composer/UnsentFeedbackReports*"
       ]
     },
     {
@@ -281,6 +282,32 @@
       "parts": ["file:apps/web/features/chat/guest/*"]
     },
     {
+      "file": "chat/council-setup.md",
+      "title": "Council: turn it on, choose or build one, saved councils, limits",
+      "slot": 1,
+      "risk": 1,
+      "accounts": ["premium", "free"],
+      "run": "signed-in",
+      "parts": [
+        "file:apps/web/features/council/components/CouncilSetup*",
+        "file:apps/web/features/council/components/CouncilCustomize*",
+        "file:apps/web/features/council/components/CouncilPresetBar*",
+        "file:apps/web/features/council/components/CouncilSeatGroup*",
+        "file:apps/web/features/council/components/CouncilModelPicker*",
+        "file:apps/web/features/council/components/CouncilLimitFields*",
+        "file:apps/web/features/council/components/CouncilEstimateSummary*"
+      ]
+    },
+    {
+      "file": "chat/council-run.md",
+      "title": "Council at work: progress, agents, messages, pause, stop, report",
+      "slot": 1,
+      "risk": 1,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": ["file:apps/web/features/council/*"]
+    },
+    {
       "file": "chat/artifacts-panel.md",
       "title": "Artifact panel: preview, code, edit, versions, comments, publish",
       "slot": 2,
@@ -290,6 +317,7 @@
       "parts": [
         "menu:web/artifact-preview",
         "file:apps/web/features/chat/components/artifacts/ArtifactsPanel*",
+        "file:apps/web/features/chat/components/HeaderCountButton*",
         "file:apps/web/features/chat/components/artifacts/ArtifactMoreMenu*",
         "file:apps/web/features/chat/components/artifacts/ArtifactTitleField*",
         "file:apps/web/features/chat/components/artifacts/ArtifactVersionHistory*",
@@ -636,6 +664,7 @@
         "file:apps/web/features/settings/sections/Memory*",
         "file:apps/web/features/settings/components/Memory*",
         "file:apps/web/features/settings/components/ImportMemory*",
+        "file:apps/web/features/memory/*",
         "file:packages/ui/unified-chat/src/components/MemoryEditor*"
       ]
     },
@@ -734,7 +763,8 @@
         "file:apps/web/features/slack/*",
         "web:/slack/link",
         "outside:slack/app-install",
-        "outside:browser/notification-permission"
+        "outside:browser/notification-permission",
+        "file:apps/web/features/settings/sections/HelpSection*"
       ]
     },
     {
@@ -762,6 +792,7 @@
         "file:apps/web/app/billing/Upgrade*",
         "file:apps/web/features/billing/components/Upgrade*",
         "file:apps/web/features/billing/components/UpgradePromotion*",
+        "file:apps/web/features/billing/components/SeatCount*",
         "file:apps/web/features/site/pricing/*",
         "outside:stripe/checkout"
       ]
@@ -1241,6 +1272,7 @@
       "parts": [
         "file:apps/web/features/admin/components/OperatorCosts*",
         "file:apps/web/features/admin/components/CostOperations*",
+        "file:apps/web/features/admin/components/CouncilOperations*",
         "file:apps/web/features/admin/components/Economics*",
         "file:apps/web/features/admin/components/RouteEconomics*",
         "file:apps/web/features/admin/components/PrivacyRequests*",
@@ -1248,6 +1280,19 @@
         "file:apps/web/features/admin/components/SettingsRegistry*",
         "file:apps/web/features/admin/components/BackgroundJobs*",
         "file:apps/web/features/admin/components/ProductMetrics*"
+      ]
+    },
+    {
+      "file": "admin/console-improvement.md",
+      "title": "Console: product improvement, approvals, AI employees",
+      "slot": 5,
+      "risk": 1,
+      "accounts": ["staff"],
+      "run": "signed-in",
+      "parts": [
+        "web:/admin/improvement",
+        "file:apps/web/features/improvement/*",
+        "file:apps/web/features/admin/components/Improvement*"
       ]
     },
     {
@@ -1324,6 +1369,7 @@
         "web:/workspace/identity",
         "web:/workspace/audit",
         "file:apps/web/features/workspace-console/*",
+        "file:apps/web/shared/components/BackToChatRow*",
         "file:apps/web/features/settings/sections/WorkspaceAudit*",
         "file:apps/web/features/settings/sections/WorkspacePolicy*",
         "file:apps/web/features/settings/components/AuditLog*"
@@ -1504,12 +1550,15 @@
     },
     {
       "file": "chrome/answers-artifacts-and-files.md",
-      "title": "Answers, artifacts, memory, tasks, schedules in the side panel",
+      "title": "Answers, artifacts, memory, tasks, schedules, Council in the side panel",
       "slot": 6,
       "risk": 2,
       "accounts": ["lane-chrome"],
       "run": "mac",
-      "parts": ["file:apps/extension/src/features/side-panel/*"]
+      "parts": [
+        "file:apps/extension/src/features/side-panel/*",
+        "panel:chrome/side-panel-render-council-chip"
+      ]
     },
     {
       "file": "chrome/page-control-and-approvals.md",
@@ -1541,7 +1590,8 @@
         "file:apps/extension/src/options.ts",
         "file:apps/extension/src/features/options/*",
         "window:chrome/options",
-        "window:chrome/managed-site-policy"
+        "window:chrome/managed-site-policy",
+        "file:apps/extension/src/features/feedback/*"
       ]
     },
     {
@@ -1552,7 +1602,8 @@
       "accounts": ["lane-vscode"],
       "run": "mac",
       "parts": [
-        "panel:vscode/webview-content",
+        "panel:vscode/webview-content-surface-menu-rows",
+        "panel:vscode/webview-content-get-webview-content",
         "view:vscode/*",
         "walkthrough:vscode/*",
         "outside:vscode/*"
@@ -1565,7 +1616,7 @@
       "risk": 1,
       "accounts": ["lane-vscode"],
       "run": "mac",
-      "parts": ["panel:vscode/webview-content", "panel:vscode/*", "chat-command:vscode/*"]
+      "parts": ["panel:vscode/*", "chat-command:vscode/*"]
     },
     {
       "file": "vscode/commands-editing-and-review.md",
@@ -1575,6 +1626,15 @@
       "accounts": ["lane-vscode"],
       "run": "mac",
       "parts": ["command:vscode/*"]
+    },
+    {
+      "file": "vscode/council.md",
+      "title": "VS Code: ask a council and follow it",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-vscode"],
+      "run": "mac",
+      "parts": ["command:vscode/ask-council", "command:vscode/follow-council"]
     },
     {
       "file": "vscode/commands-account-and-lists.md",
@@ -1634,17 +1694,19 @@
         "command:vscode/browse-plugin-marketplace",
         "command:vscode/show-mcp-servers",
         "command:vscode/show-hooks",
-        "command:vscode/show-instructions"
+        "command:vscode/show-instructions",
+        "command:vscode/show-agents"
       ]
     },
     {
       "file": "vscode/commands-cloud-work.md",
-      "title": "VS Code commands: cloud tasks, schedules, AGI Code sessions",
+      "title": "VS Code commands: cloud tasks, schedules, AGI Code sessions, Cloud models",
       "slot": 6,
       "risk": 2,
       "accounts": ["lane-vscode"],
       "run": "mac",
       "parts": [
+        "command:vscode/code-review",
         "command:vscode/show-cloud-tasks",
         "command:vscode/refresh-cloud-tasks",
         "command:vscode/open-cloud-tasks-on-web",
@@ -1851,7 +1913,12 @@
       "risk": 2,
       "accounts": ["lane-cli"],
       "run": "mac",
-      "parts": ["command:cli/schedules*", "command:cli/marketplace*", "command:cli/code*"]
+      "parts": [
+        "command:cli/schedules*",
+        "command:cli/marketplace*",
+        "command:cli/code*",
+        "command:cli/council"
+      ]
     },
     {
       "file": "mobile/first-run-sign-in-and-age.md",
@@ -1907,6 +1974,15 @@
         "file:apps/mobile/src/features/chat/components/NewChatConnector*",
         "shortcut:mobile/*"
       ]
+    },
+    {
+      "file": "mobile/council.md",
+      "title": "Phone: ask a council, follow it, read its report",
+      "slot": 7,
+      "risk": 1,
+      "accounts": ["lane-mobile", "free"],
+      "run": "phone",
+      "parts": ["file:apps/mobile/src/features/council/*"]
     },
     {
       "file": "mobile/chat-messages.md",

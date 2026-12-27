@@ -6,6 +6,7 @@ basis: "code inspection and project documents"
 second_reader: "challenged and corrected; corrected after the consistency check across pages"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # Execution boundaries: Local, own key, Cloud
 
@@ -275,7 +276,7 @@ Mode contract values: [code] (packages/contracts/types/src/trust-mode-contract.t
 | Capability | Plans that include it |
 | --- | --- |
 | managed_chat, chat_tools, projects, memory_personalization, skills, connectors, cloud_sync | plan:free, plan:premium, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise |
-| remote_control, deep_research, image_generation | PAID_TIERS: plan:basic and every higher plan (not free) |
+| remote_control, deep_research, image_generation | PAID_TIERS: plan:premium and every higher plan (premium, max, ultra, team, team_premium, enterprise) |
 | agi_work, managed_api, developer_surfaces, slack_app, artifact_connectors | PAID_TIERS: plan:premium and every higher plan (premium, max, ultra, team, team_premium, enterprise) |
 | video_generation | plan:ultra and plan:enterprise only |
 | team_admin | plan:team, plan:team_premium, plan:enterprise |
@@ -295,6 +296,7 @@ plan:local-only and plan:byok are in the catalog as free tiers with unlimited pr
 8. Transitions: tightening a mode needs no approval; loosening always does. This rule is written as `refuseTrustTransition`. No product code calls it (see Gaps). [code] (trust-mode-contract.ts:123-137)
 9. Own-key and Local conversations never fall into managed routing silently on the server: `fallback-leaves-trust-boundary` and `platform-key-not-permitted` refusals exist. [code] (trust-boundary-crossing.ts:24-29, 120-134)
 10. The declared tier policy lists which provider surfaces a tier may use, and Free lists only managed cloud. No code reads that field. So the rule "own key is a paid feature" is not enforced from it. [code] (model-catalog.ts:1088, 1245, 1401; grep found no reader)
+11. The coding agent's automatic check in Edit and run is a second model request on the session's own provider and trust boundary. A Local session makes none and asks the person. [code] (apps/cli/src/safety/auto_review.rs; docs/security/security.md section 1.6c)
 
 ## Differences between apps
 

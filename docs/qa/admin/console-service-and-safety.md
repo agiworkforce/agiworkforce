@@ -48,11 +48,11 @@ First run: to confirm
 | 10 | Click "Switch back on" in the question | The name "is back on." | 40 s |
 | 11 | Look at "Recent changes" | Each with "Type ... to roll back" and "Roll back: switch off again" or "Roll back: switch back on" | 5 s |
 | 12 | Look for "The model id from the catalog" | Shown when "What" is "model" | 5 s |
-| 13 | Look at "Mandatory restrictions" | "Nothing is restricted.", or a line "restricted · show each with its reason and lift" | 5 s |
-| 14 | Choose "model" in "Kind" | The list shows it | 3 s |
-| 15 | Type `qa-no-model` in "The id from the catalog" | The words show | 3 s |
+| 13 | Look at "Mandatory restrictions" | "A hold stops model requests only; web search is switched off under Kill switches.", and "Nothing is restricted.", or a line "restricted, show each with its reason and lift" | 5 s |
+| 14 | Choose "model" in "Kind" | "The id from the catalog" reads "Choose one" and lists the model ids | 3 s |
+| 15 | Choose a model in "The id from the catalog" | The list shows it | 3 s |
 | 16 | Type `QA` in "Reason, recorded with the hold" | "Restrict" is ready | 3 s |
-| 17 | Click "Restrict" | "Restrict model qa-no-model?" | 5 s |
+| 17 | Click "Restrict" | "Restrict model" the id "?" | 5 s |
 | 18 | Click "Cancel" | Nothing is restricted | 3 s |
 | 19 | Look for "Lift" | Per restriction, ready only after its words are typed | 5 s |
 | 20 | Look at "Routing health" | A table "Provider", "Provider breaker", "Credential cooldown"; a note when nothing has been observed | 10 s |
@@ -124,7 +124,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/admin#features` | "Platform levers", the ads panels, "Feature flags" and "Stale flags" | 40 s |
-| 2 | Look at one lever | "On" or "Off", where that comes from, what it does, "Turn on" or "Turn off", and "Never changed in this console." or who changed it | 5 s |
+| 2 | Look at one lever | "On" or "Off", where that comes from, what it does, "Turn on" or "Turn off" or, in its place, who may turn it on, and "Never changed in this console." or who changed it | 5 s |
 | 3 | Click its turn button when it asks for no words | "Turn on" or "Turn off" with the lever's name "?" | 5 s |
 | 4 | Click "Cancel" | The lever is unchanged | 3 s |
 | 5 | Type `qa_flag` in "Key" | The name shows | 3 s |

@@ -268,7 +268,7 @@ describe('CX-02: handing over an order', () => {
       browserActivity: { ...primary, status: 'paused', updatedAtMs: 19_000 },
     } as never);
     const label = node.querySelector('.sp-agent-activity > summary')?.textContent ?? '';
-    expect(label).toContain('Waiting for you · 18s');
+    expect(label).toContain('Waiting for you, 18s');
     expect(label).not.toContain('Working');
   });
 });
@@ -281,7 +281,7 @@ describe('CX-01: the first-run consent card wraps', () => {
       expect(at, selector).toBeGreaterThan(-1);
       return source.slice(at, source.indexOf('}', at));
     };
-    expect(rule('#sp-access-card { flex-wrap')).toContain('flex-wrap: wrap');
+    expect(rule('#sp-access-card,\n    #sp-onboarding-prompt {')).toContain('flex-wrap: wrap');
     expect(rule('#sp-access-card > #sp-access-card-text')).toContain('flex-basis: 100%');
     expect(rule('#sp-access-card .sp-composer-notice-action')).toContain('white-space: normal');
   });
@@ -335,7 +335,7 @@ describe('CX-06: two open tabs, said in other words', () => {
 });
 
 describe('CX-08: Log out asks once and says what it ends', () => {
-  function control(signOut = vi.fn(async () => ({ webSessionEnded: true, profileCleared: true }))) {
+  function control(signOut = vi.fn(async () => ({ profileCleared: true }))) {
     const status = document.createElement('div');
     const signedOut = vi.fn();
     const made = createLogoutControl({ signOut, signedOut, status, t: getMessage as never });
@@ -349,6 +349,8 @@ describe('CX-08: Log out asks once and says what it ends', () => {
     await Promise.resolve();
     expect(c.signOut).not.toHaveBeenCalled();
     expect(c.status.textContent).toContain('web app');
+    // What stays on this computer on purpose is said before anything happens.
+    expect(c.status.textContent).toMatch(/chats, shortcuts, schedules .* stay on this computer/u);
     expect(c.cancel.hidden).toBe(false);
   });
 
@@ -372,6 +374,17 @@ describe('CX-08: Log out asks once and says what it ends', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(c.button.textContent).toBe(catalog['optLogoutFailed']!.message);
     expect(c.button.textContent).not.toBe('Error');
+    expect(c.status.textContent).toBe(catalog['optLogoutNothingChanged']!.message);
+    expect(c.signedOut).not.toHaveBeenCalled();
+    // The question comes again, and the second answer can succeed.
+    expect(c.button.disabled).toBe(false);
+    c.signOut.mockResolvedValueOnce({ profileCleared: false });
+    c.button.click();
+    expect(c.status.textContent).toBe(catalog['optLogoutAsk']!.message);
+    c.button.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(c.signedOut).toHaveBeenCalledOnce();
+    expect(c.status.textContent).toBe(catalog['optLogoutProfileFailed']!.message);
   });
 });
 

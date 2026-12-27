@@ -1,7 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { ImageScene } from '@/features/marketing/components/scenes/ImageScene';
 import { Action } from '@/features/site/components/Action';
-import { Reveal } from '@/features/site/components/Reveal';
 import { ServiceNote } from '@/features/site/components/ServiceNote';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
@@ -60,9 +59,7 @@ export function Images({
             <ServiceNote capability="image" />
             <p className="s-lead">{lead}</p>
             <div className="s-actions">
-              <Action href={open.href} arrow>
-                {open.label}
-              </Action>
+              <Action href={open.href}>{open.label}</Action>
               <Action href={plans.href} kind="line">
                 {plans.label}
               </Action>
@@ -101,12 +98,12 @@ export function Images({
             field={create.field}
           />
         </div>
-        <Reveal>
+        <div>
           <Window shared>
             <ImageScene />
           </Window>
           <Slate>{slate}</Slate>
-        </Reveal>
+        </div>
         <ul className={styles['ledger']} aria-label={create.list}>
           {create.ways.map((way) => (
             <li key={way.label}>

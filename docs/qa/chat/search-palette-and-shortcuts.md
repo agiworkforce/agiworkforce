@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The workspace search window, the search inside one chat, the command palette, the list of keyboard shortcuts, the commands typed with `/`, the instructions of one chat and the feedback form.
 
@@ -16,6 +16,7 @@ The workspace search window, the search inside one chat, the command palette, th
 - `dialog:web/keyboard-shortcuts`
 - `dialog:web/conversation-instructions`
 - `dialog:web/composer-feedback`
+- `panel:web/unsent-feedback-reports`
 - `shortcut:web/open-search`
 - `shortcut:web/show-shortcuts`
 - `shortcut:web/set-custom-instructions`
@@ -38,26 +39,26 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: two chats made with `QA echo lantern` and `QA echo harbor`. The search history is empty, or note what it holds.
-- Anchors: the magnifier in the sidebar; the message box.
+- Anchors: "Search" in the sidebar; the message box.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Press Command Shift F | A window "Search" with the cursor in "Search your workspace", a button "Filters", the row "All", "Artifacts", "Chats", "Code", "Projects", "Scheduled", and "Press Enter to search, Esc to close" at the bottom | 3 s |
-| 2 | Look under the row | "Start typing to search" and "Your search history will appear here" when there is no history, otherwise "Recent Searches" with "Clear" | 10 s |
+| 1 | Press Command Shift F | A window "Search" with the cursor in "Search your workspace", a button "Filters", the row "All", "Artifacts", "Chats", "Code", "Projects", "Scheduled" | 3 s |
+| 2 | Look under the row | "Start typing to search. Your recent searches will be listed here." when there is no history, otherwise "Recent searches" with "Clear" | 10 s |
 | 3 | Type `lantern` | A ring, then a line that starts "Found 3 results" and three results titled "Test chat QA echo lantern", marked "Chat title", "Your message" and "Reply", each with a date and "lantern" highlighted | 10 s |
-| 4 | Click "Filters" | "Message type" with "All messages", "From Date" and "To Date" with "Select date", and "Include archived conversations" | 3 s |
+| 4 | Click "Filters" | "Message type" with "All messages", "From date" and "To date" with "Select date", and "Include archived conversations" | 3 s |
 | 5 | Click "All messages" | A list: "All messages", "My messages", "AI responses", "System messages" | 3 s |
-| 6 | Click "My messages" | A red "1" on "Filters", "Clear Filters" appears and the results change | 10 s |
-| 7 | Click "Clear Filters" | "All messages" again, the red number gone | 5 s |
+| 6 | Click "My messages" | A "1" after the word "Filters", "Clear filters" appears and the results change | 10 s |
+| 7 | Click "Clear filters" | "All messages" again, the number gone | 5 s |
 | 8 | Click "Projects" in the row | "Filters" is gone and the result list is for projects: "No results found" with "Try different keywords or clear filters" | 10 s |
 | 9 | Click "All" in the row | The three results again | 10 s |
-| 10 | Click the x in the field ("Clear search") | The field is empty and what stood there before you typed is back: the list of searches is read only when the window opens | 5 s |
+| 10 | Click "Clear" at the end of the field ("Clear search") | The field is empty and what stood there before you typed is back: the list of searches is read only when the window opens | 5 s |
 | 11 | Press Escape | The window closes | 3 s |
-| 12 | Press Command Shift F | "Recent Searches" holds "lantern" | 10 s |
-| 13 | Click "Clear" beside "Recent Searches" | "Clear search history?", "This removes your recent searches. This cannot be undone.", "Cancel" and "Clear" | 3 s |
-| 14 | Click "Clear" in the question | A toast "Cleared" a number "searches from history" and "Your search history will appear here" | 10 s |
+| 12 | Press Command Shift F | "Recent searches" holds "lantern" | 10 s |
+| 13 | Click "Clear" beside "Recent searches" | "Clear search history?", "This removes your recent searches. This cannot be undone.", "Cancel" and "Clear" | 3 s |
+| 14 | Click "Clear" in the question | A toast "Cleared" a number "searches from history" and "Your recent searches will be listed here." | 10 s |
 | 15 | Type `harbor` | Results titled "Test chat QA echo harbor" | 10 s |
 | 16 | Click the result marked "Chat title" | The window closes and that chat opens | 10 s |
 | 17 | Press Command F | A bar at the top of the chat with the field "Search messages..." | 3 s |
@@ -107,7 +108,7 @@ First run: to confirm
 | 56 | Session ends mid-action | Set up SESSION-END | The first tab is in front again | 20 s |
 | 57 | Session ends mid-action | Type `harbor` | "Search could not be completed" or a sign-in page, never results. Write which | 20 s |
 | 58 | Empty | Set up SIGN-IN new | The account button shows the account | 20 s |
-| 59 | Empty | Press Command Shift F | "Start typing to search" and "Your search history will appear here" | 15 s |
+| 59 | Empty | Press Command Shift F | "Start typing to search. Your recent searches will be listed here." | 15 s |
 
 ### Pass
 
@@ -144,7 +145,7 @@ First run: to confirm
 | 6 | Click "Switch AI Model" | "Switch AI Model" at the top with a back arrow, and "Filter models…" | 5 s |
 | 7 | Click the back arrow ("Back to main menu") | The first list | 2 s |
 | 8 | Click the x ("Close") | The palette closes | 2 s |
-| 9 | Press Command / | "Keyboard Shortcuts", "Search shortcuts", groups "App", "Composer" and "Everywhere" (with "Open command palette"), and "Restore defaults" greyed out. A "Code" group shows where the list has Code keys | 3 s |
+| 9 | Press Command / | "Keyboard shortcuts", "Search shortcuts", groups "App", "Composer" and "Everywhere" (with "Open command palette"), and "Restore defaults" greyed out. A "Code" group shows where the list has Code keys | 3 s |
 | 10 | Type `toggle` in "Search shortcuts" | Only the lines with that word | 3 s |
 | 11 | Click the switch beside "Toggle sidebar" | The switch is off; "1 shortcut turned off" at the bottom; "Restore defaults" is dark | 3 s |
 | 12 | Press Escape | The dialog closes | 3 s |
@@ -152,7 +153,7 @@ First run: to confirm
 | 14 | Press Command / | The dialog again | 3 s |
 | 15 | Click the keys beside "Copy last message" (read as "Change keys for Copy last message, now" and the keys) | "Press keys" (read as "Press the new keys for Copy last message") | 3 s |
 | 16 | Press E | "Hold Cmd, and Shift if you like, while you press one key." in red | 3 s |
-| 17 | Press Command F | A red line that ends "is already used by Find in conversation." | 3 s |
+| 17 | Press Command F | A red line that ends "is already used by Find in chat." | 3 s |
 | 18 | Press Command Shift E | The row shows the new keys; "1 shortcut uses your keys" at the bottom | 3 s |
 | 19 | Click "Restore defaults" | "Restore default shortcuts?" with "Every key combination you recorded goes back to its default and every shortcut turns back on." and "Restore defaults" | 3 s |
 | 20 | Click "Restore defaults" in the question | The keys and the switch are as before; "Restore defaults" is greyed out | 5 s |
@@ -225,7 +226,7 @@ Take a screenshot, and write the keys pressed, the step number and what you saw.
 
 ## Flow CHAT-SEARCH-03: Instructions for one chat and feedback
 
-Covers: `dialog:web/conversation-instructions`, `shortcut:web/set-custom-instructions`, `dialog:web/composer-feedback`
+Covers: `dialog:web/conversation-instructions`, `shortcut:web/set-custom-instructions`, `dialog:web/composer-feedback`, `panel:web/unsent-feedback-reports`
 
 First run: to confirm
 
@@ -250,11 +251,11 @@ First run: to confirm
 | 10 | Click "Remove instructions" | The dialog closes | 10 s |
 | 11 | Click the account button | The account menu | 3 s |
 | 12 | Hover "Get help" | "Send feedback" in the side list | 3 s |
-| 13 | Click "Send feedback" | "Share feedback" with "General feedback", "Something is broken", "Feature request", "Screenshot" with "Capture screen" and "Upload image", "Details" with "What happened, what did you expect, or what should we build?", "Cancel" and "Send feedback" greyed out | 5 s |
+| 13 | Click "Send feedback" | "Share feedback" with "General feedback", "Something is broken", "Feature request", "Screenshot" with "Capture screen" and "Upload image" and "Optional. A screenshot goes to the AGI team with your note; blur anything private first.", "Details" with "What happened, what did you expect, or what should we build?" and "We include your app version, browser type, current AGI page and, when a conversation is open, its ID. Your prompt and conversation content are not attached.", "Cancel" and "Send feedback" greyed out | 5 s |
 | 14 | Click "Upload image" | The file window opens | 3 s |
 | 15 | Choose `picture.png` | The picture with a round x on it ("Remove screenshot") | 5 s |
 | 16 | Click the x ("Remove screenshot") | "Capture screen" and "Upload image" are back | 2 s |
-| 17 | Click "Something is broken" | It is marked, and a ticked box appears that starts "Attach diagnostics:" | 2 s |
+| 17 | Click "Something is broken" | It is marked, and a ticked box appears: "Attach diagnostics: your build, platform, language, time zone, window size and the last few errors this browser recorded. On unless you turn it off." | 2 s |
 | 18 | Click "Details" | The cursor is in the field | 2 s |
 | 19 | Type `QA test feedback` | "Send feedback" is dark | 2 s |
 | 20 | Click "Send feedback" | A ring in the button, then "Thanks, your feedback was sent." and "Done" | 20 s |
@@ -294,20 +295,36 @@ First run: to confirm
 | 47 | Session ends mid-action | Open the feedback form again from the account button | "Share feedback" | 15 s |
 | 48 | Session ends mid-action | Type `Half a report` | The words are in "Details" | 2 s |
 | 49 | Session ends mid-action | Set up SESSION-END | The first tab is in front again | 20 s |
-| 50 | Session ends mid-action | Click "Send feedback" | "Thanks, your feedback was sent.", or an error sentence with your words kept, or a sign-in page. Write which | 20 s |
+| 50 | Session ends mid-action | Click "Send feedback" | "You are no longer signed in as the person who wrote this. Copy your text, reload the page and send it again." with your words kept, or "Thanks, your feedback was sent." when the page already knows you are signed out, or a sign-in page. Write which | 20 s |
 | 51 | Empty | Set up SIGN-IN premium | The account button shows the account | 20 s |
 | 52 | Empty | Open the feedback form | "Send feedback" is greyed out while "Details" is empty | 10 s |
 | 53 | Input limits | Click "Upload image" | The file window | 3 s |
 | 54 | Input limits | Choose `notes.txt`, showing all files if needed | "Attach a PNG, JPEG or WebP image." BLOCKED if the file window will not let you pick it | 5 s |
 | 55 | Error | Type `QA failing report` | "Send feedback" is dark | 2 s |
 | 56 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 57 | Error | Click "Send feedback" | A red error sentence and your words kept | 20 s |
-| 58 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 2 s |
-| 59 | Offline | Click "Send feedback" | "You appear to be offline. Check your connection." and your words kept | 15 s |
-| 60 | Refresh | Set up BROWSER-ONLINE | The list says "No throttling" | 2 s |
-| 61 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 62 | Refresh | Reload | No dialog; saved chat instructions are still behind "Edit chat instructions" | 15 s |
-| 63 | Refresh | Open the feedback form | "Details" is empty | 10 s |
+| 57 | Error | Click "Send feedback" | "Saved. AGI could not take it just now, so it will be sent again soon.", a box "Waiting to be sent (1)" with "Send now", a line "QA failing report" with "Delete", and "Done" | 40 s |
+| 58 | Error | Click the line "QA failing report" | It opens: the whole text and "Written" with the date and time | 3 s |
+| 59 | Error | Click "Delete" (read aloud "Delete the unsent feedback: QA failing report") | "Delete this unsent feedback?" with "It has not reached AGI. What you wrote is removed from this browser and cannot be recovered." and "Delete" | 3 s |
+| 60 | Error | Press Escape | The question closes and the report is still listed | 3 s |
+| 61 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 62 | Error | Click "Send now" | "Thanks, your feedback was sent." and no box "Waiting to be sent". When it already went by itself, the same words show without your press | 30 s |
+| 63 | Error | Click "Done" | The dialog closes | 3 s |
+| 64 | Offline | Open the feedback form again from the account button | "Share feedback" | 10 s |
+| 65 | Offline | Type `QA offline report` | The words are in "Details" | 2 s |
+| 66 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 2 s |
+| 67 | Offline | Click "Send feedback" | "Saved. It will be sent when you're back online." and "Waiting to be sent (1)" | 15 s |
+| 68 | Offline | Set up BROWSER-ONLINE | "Thanks, your feedback was sent." and the box "Waiting to be sent" is gone, without a press | 30 s |
+| 69 | Offline | Click "Done" | The dialog closes | 3 s |
+| 70 | Refresh | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 71 | Refresh | Open the feedback form again from the account button | "Share feedback" | 10 s |
+| 72 | Refresh | Type `QA kept report` | The words are in "Details" | 2 s |
+| 73 | Refresh | Click "Send feedback" | "Saved. AGI could not take it just now, so it will be sent again soon." | 40 s |
+| 74 | Refresh | Reload | The page loads with no dialog | 30 s |
+| 75 | Refresh | Open the feedback form again from the account button | "Waiting to be sent (1)" above the form, and "Details" is empty | 10 s |
+| 76 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 77 | Refresh | Click "Send now" | The box "Waiting to be sent" is gone | 30 s |
+| 78 | Error | Look in the feedback form | A report AGI refused stays in the box with "AGI did not accept this one. Copy what you need, then delete it or send it again.", for 14 days. One that could not be sent for 14 days leaves the line "Your report from" its date "could not be sent." with "OK". BLOCKED: the gate cannot make these | 3 s |
+| 79 | Refresh | Press Escape | The dialog closes; saved chat instructions are still behind "Edit chat instructions" | 10 s |
 
 ### Pass
 
@@ -339,7 +356,7 @@ First run: to confirm
 | 1 | Press Command Shift F | In AGI Desktop the row also has "Local Code", with "Search Local Code session titles". BLOCKED: needs the Desktop app | 10 s |
 | 2 | Look at results of every kind | "File", "Artifact", "Report", "Code session", "Project source", "Scheduled", "System" or "Message" under a result. BLOCKED: needs that content; "2 searches" chips appear after repeating a search | 10 s |
 | 3 | Look under a task's answer | A button with a speech mark that opens "Task feedback". BLOCKED: needs a task | 10 s |
-| 4 | Look under a refused answer | "Report issue", which opens "Report an incorrect refusal" with "Explain why this request was appropriate and what response you expected." and "Submit report". BLOCKED: the test model's refusal is not marked as one | 10 s |
+| 4 | Look under a refused answer | "Report issue", which opens "Report an incorrect refusal" with "Explain why this request was appropriate and what response you expected." and "Submit report"; the report reaches staff with a subject that starts "Incorrect safety refusal". BLOCKED: the test model's refusal is not marked as one | 10 s |
 
 ### Edge cases
 

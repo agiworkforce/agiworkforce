@@ -51,7 +51,7 @@
   inline-size: 1.125rem;
   block-size: 1.125rem;
   margin: 0.125rem 0 0;
-  border: 1px solid var(--s-field);
+  border: 1px solid var(--s-line);
   border-radius: 50%;
   background: var(--s-card);
   cursor: pointer;

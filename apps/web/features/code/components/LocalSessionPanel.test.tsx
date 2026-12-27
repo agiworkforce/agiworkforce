@@ -7,6 +7,7 @@ import {
 import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { onePixelPng } from '@features/chat/lib/__tests__/picture-fixtures';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CLOSED_BROWSER_PANE,
@@ -927,7 +928,7 @@ describe('local session approvals', () => {
     ]);
   });
 
-  it('shows the command, folder and risk, and answers while the turn waits', async () => {
+  it('shows the command and the folder, and answers while the turn waits', async () => {
     const user = userEvent.setup();
     renderPanel();
     await startRunningTurn(user);
@@ -937,7 +938,7 @@ describe('local session approvals', () => {
     expect(within(card).getByRole('button', { name: 'Allow once' })).toBeEnabled();
     expect(card).toHaveTextContent('pnpm build');
     expect(card).toHaveTextContent('Runs in qa-project.');
-    expect(card).toHaveTextContent('High risk');
+    expect(card).not.toHaveTextContent(/risk/i);
     expect(card).toHaveTextContent('Cannot be undone');
 
     await user.click(within(card).getByRole('button', { name: 'More answers' }));
@@ -1265,6 +1266,28 @@ describe('local session attachments', () => {
     await user.type(composer().getByRole('textbox'), 'and then this{Enter}');
     expect(await screen.findByTestId('local-queue')).toHaveTextContent('and then this');
     expect(steerDeveloperTurn).not.toHaveBeenCalled();
+  });
+
+  it('puts the cursor in the message box when a key removes the last picture or file', async () => {
+    const user = userEvent.setup();
+    listWorkspaceFiles.mockResolvedValue([
+      { name: 'README.md', path: 'README.md', kind: 'file', sizeBytes: 9, modifiedAtMs: 0 },
+    ]);
+    renderPanel();
+    const textbox = composer().getByRole('textbox');
+    await user.click(textbox);
+    await user.paste({
+      files: [onePixelPng('shot.png')],
+    } as unknown as DataTransfer);
+    await user.click(composer().getByRole('button', { name: 'Add a file from this folder' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'README.md' }));
+
+    for (const name of ['Remove shot.png', LOCAL_CODE_COPY.removeContextFile('README.md')]) {
+      const remove = await composer().findByRole('button', { name });
+      act(() => remove.focus());
+      await user.keyboard('{Enter}');
+      expect(textbox).toHaveFocus();
+    }
   });
 
   it('refuses a pasted file that is not an image, saying what to do instead', async () => {
@@ -1655,14 +1678,14 @@ describe('local session subagents', () => {
     renderPanel();
 
     const group = await screen.findByTestId('local-subagents');
-    expect(within(group).getByText('Subagents (3) · 1 running · 1 done · 1 failed')).toBeTruthy();
+    expect(within(group).getByText('Subagents (3), 1 running, 1 done, 1 failed')).toBeTruthy();
     expect((group as HTMLDetailsElement).open).toBe(true);
     expect(group.querySelector('#local-child-subagent_a')?.textContent).toBe(
-      'Read the tests · Running',
+      'Read the tests, Running',
     );
-    expect(group.querySelector('#local-child-subagent_b')?.textContent).toBe('Map the API · Done');
+    expect(group.querySelector('#local-child-subagent_b')?.textContent).toBe('Map the API, Done');
     expect(group.querySelector('#local-child-subagent_c')?.textContent).toBe(
-      'Check the docs · Failed',
+      'Check the docs, Failed',
     );
   });
 
@@ -1685,7 +1708,7 @@ describe('local session subagents', () => {
 
     const group = await screen.findByTestId('local-subagents');
     expect((group as HTMLDetailsElement).open).toBe(false);
-    expect(within(group).getByText('Subagents (1) · 1 done')).toBeTruthy();
+    expect(within(group).getByText('Subagents (1), 1 done')).toBeTruthy();
   });
 
   it('shows no subagent group when the turn ran none', async () => {

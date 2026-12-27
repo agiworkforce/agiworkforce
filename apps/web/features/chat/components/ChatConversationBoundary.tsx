@@ -20,7 +20,13 @@ import { ChatFailureNotice } from './ChatFailureNotice';
  *
  * It also installs client failure reporting: the transcript mounts first on every chat page.
  */
-export function ChatConversationBoundary({ children }: { children: ReactNode }) {
+export function ChatConversationBoundary({
+  children,
+  homeHref,
+}: {
+  children: ReactNode;
+  homeHref?: string;
+}) {
   useEffect(() => {
     installClientFailureReporting();
   }, []);
@@ -30,7 +36,7 @@ export function ChatConversationBoundary({ children }: { children: ReactNode }) 
       sectionName="Conversation"
       onError={() => reportClientFailure({ failure: 'markdown_render', detail: 'render' })}
       fallbackRender={({ error, resetError }) => (
-        <ChatFailureNotice error={error} onRetry={resetError} />
+        <ChatFailureNotice error={error} onRetry={resetError} homeHref={homeHref} />
       )}
     >
       {children}

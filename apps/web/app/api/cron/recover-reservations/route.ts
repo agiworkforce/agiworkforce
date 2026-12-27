@@ -14,6 +14,7 @@ import {
 } from '@/lib/early-access/free-usage-program';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { getVoiceLiveBackendModel } from '@agiworkforce/types';
+import { releaseUnresumedImageFailures } from '@/app/api/media/image/lib/image-job-executor';
 import { settleAbandonedVoiceSessions } from '@/app/api/voice/live/sessions/lib/voice-session-reconcile';
 
 export const runtime = 'nodejs';
@@ -71,6 +72,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         'Settled abandoned voice sessions a lease past their last check-in',
       );
     }
+    const images = await releaseUnresumedImageFailures(db, RECOVERY_DRAIN_BATCH);
     const summary = await CreditService.processPendingSettlements(RECOVERY_DRAIN_BATCH, db);
     const free = await releaseExpiredFreeTrialReservations(db, RECOVERY_DRAIN_BATCH);
     if (free.released > 0) {
@@ -110,7 +112,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         'Reservation recovery filled its batch; a backlog remains for the next sweep',
       );
     }
-    return NextResponse.json({ ...summary, free, voice, freeAlerts, freeOutliers });
+    return NextResponse.json({ ...summary, free, voice, images, freeAlerts, freeOutliers });
   } catch (error) {
     logger.error(
       { error: error instanceof Error ? error.message : String(error) },

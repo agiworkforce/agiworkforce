@@ -25,7 +25,7 @@ Owns the local agent runtime that the CLI hosts and the editor and desktop clien
 ## Read first
 
 - Lanes cli-app, rust-command-registry and rust-runtime-protocol in `docs/agent-context/lanes.json`; commands.json surfaces.cli and the repoWide rust keys
-- `docs/standards/cli-command-surface.md`, `knowledge-base/30-surfaces/cli.md`, `knowledge-base/40-systems/execution-boundaries.md`, `docs/runbooks/cli-release.md`
+- `docs/architecture/agi-code.md` (which program is meant by "AGI Code"), `docs/standards/cli-command-surface.md`, `knowledge-base/30-surfaces/cli.md`, `knowledge-base/40-systems/execution-boundaries.md`, `docs/runbooks/cli-release.md`
 - CLI rows in `audit/registers/known-flaws.md`; `audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`
 
 ## What you must know

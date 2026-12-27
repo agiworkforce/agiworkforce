@@ -36,6 +36,16 @@ describe('WorkspaceConsolePointer', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
+  it('is offered to a member whose custom role opens part of the console', () => {
+    overview.mockReturnValue({
+      organization: { currentUserRole: 'member' },
+      opensConsole: true,
+      workspaces: [{ role: 'member' }],
+    });
+    render(<WorkspaceConsolePointer />);
+    expect(screen.getByRole('link', { name: /workspace administration/i })).toBeInTheDocument();
+  });
+
   it('is offered to an admin who is in their personal account', () => {
     overview.mockReturnValue({ organization: null, workspaces: [{ role: 'admin' }] });
     render(<WorkspaceConsolePointer />);

@@ -100,6 +100,25 @@ describe('deleting a chat with unsent offline prompts', () => {
     expect(sent.mock.calls.map(([entry]) => entry.conversationId)).toEqual(['kept']);
   });
 
+  it('names the workspace the chat belongs to, so "not found" there means it is gone', async () => {
+    seedCloud('personal-chat');
+    useChatCloudMessageStore
+      .getState()
+      .patchCloudConversation('personal-chat', { organizationId: null });
+    const deleteConversation = managedCloudChat.deleteConversation as jest.Mock;
+    deleteConversation.mockClear();
+    deleteConversation.mockResolvedValueOnce(undefined);
+
+    await expect(useChatMessageStore.getState().deleteConversation('personal-chat')).resolves.toBe(
+      true,
+    );
+
+    expect(deleteConversation).toHaveBeenCalledWith(
+      'personal-chat',
+      expect.objectContaining({ organizationId: null }),
+    );
+  });
+
   it('keeps the prompts when Cloud did not confirm the delete', async () => {
     seedCloud('still-there');
     const entry = queue('still-there', 'unsent');

@@ -33,7 +33,10 @@ import {
 
 import { randomUUID } from 'node:crypto';
 import { isAppError } from '@agiworkforce/utils';
-import { assertAssistantContinuationSeed } from '@/lib/server/assistant-content-edits';
+import {
+  assertAssistantContinuationSeed,
+  readContinuedAssistantContent,
+} from '@/lib/server/assistant-content-edits';
 import { ASSISTANT_CONTENT_CHANGED_REASON } from '@agiworkforce/cloud-contracts';
 import type { ConnectorOffer } from '@agiworkforce/cloud-contracts';
 import { NextRequest, NextResponse } from 'next/server';
@@ -58,6 +61,8 @@ import type {
   WorkspaceFeature,
 } from '@agiworkforce/types';
 import { managedChatIdempotencyPurpose } from '@agiworkforce/utils/managed-chat-idempotency';
+import { developerProjectSpendRefusal } from '@/lib/developer-api/project-spend';
+import { CONTINUE_GENERATION_INSTRUCTION } from '@agiworkforce/unified-chat/continue-generation';
 import { readGlobalPrivacyControlHeader } from '@/lib/consent-signals';
 import {
   BILLING_PERIOD_NOT_RENEWED_CODE,
@@ -134,6 +139,9 @@ import {
   type DeviceStepCapability,
 } from '@agiworkforce/local-runtime-contract';
 import { deviceStepToolDefs } from '@/lib/device-steps/device-tools';
+import type { DeviceWithdrawal } from '@/lib/device-steps/device-withdrawal';
+import { deviceSurfaceOf, type DeviceStepOrigin } from '@/lib/device-steps/device-step-origin';
+import { requestComesFromDevice } from '@/lib/device-steps/requesting-device';
 import {
   cloudHostStepToolDefs,
   resolveCloudHostForTurn,
@@ -245,6 +253,7 @@ import {
   memoryCommandTurnNote,
   memoryLearningText,
 } from '@/lib/services/memory-commands';
+import { linkTemporaryChatFiles } from '@/lib/server/temporary-files';
 import { isMemoryTool, memoryToolDefinitions } from '@/lib/server/tools/memory-tools';
 import {
   OPEN_FILE_TOOL_NAME,
@@ -294,6 +303,7 @@ import {
 import {
   freeUsageRefusalError,
   freeUsageRefusalResetAt,
+  providersPausedForFree,
   type FreeUsageRefusalReason,
 } from '@/lib/early-access/free-usage-program';
 import { clientIpRateLimitIdentifier } from '@/lib/rate-limit';
@@ -317,7 +327,11 @@ import {
   type ModelAccessPolicy,
 } from '@/lib/services/model-policy-evaluator';
 import { canAccessModel } from '@/lib/model-tiers';
-import { validateEgressUrl, validateUserImageUrl, EgressPolicyError } from '@/lib/egress-policy';
+import {
+  validateProviderBaseUrl,
+  validateUserImageUrl,
+  EgressPolicyError,
+} from '@/lib/egress-policy';
 import {
   CLARIFY_TOOL_NAME,
   createClarifyToolDefinition,
@@ -327,7 +341,11 @@ import {
   ANTHROPIC_THINKING_BUDGET,
   CLOUD_WORK_MODE_REQUESTS,
   type CloudWorkMode,
+  describeRetiredModel,
   getModelMetadataById,
+  isCurrentModel,
+  isModelLive,
+  resolveRetiredModelSuccessor,
   getModelRegistryFacts,
   listManagedRoutesForModel,
   getModelReasoning,
@@ -507,8 +525,10 @@ import {
   estimateMicrousdOf,
   finalizeManagedUsageRequest,
   fingerprintManagedUsageRequest,
+  managedUsageAttemptKey,
   managedUsageFailure,
   parseManagedUsageIdempotencyKey,
+  PROJECT_SPEND_HELD_CODE,
   isProprietaryShareSpent,
   reserveManagedUsageRequest,
   modelExceedsRemainingUsageRefusal,
@@ -726,6 +746,7 @@ import { offeredConnectorIds } from '@/lib/connectors/offered-connectors';
 import { moderateManagedPrompt } from '@/lib/moderation';
 import { timePhase } from '@/lib/observability/phase-timer';
 import { assertCapabilityAvailable, readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
+import { closedCouncilCapabilities } from '@/lib/feature-flags/council-gate';
 import { upgradeOfferOpenFor } from '@/lib/server/billing-waitlist-access';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
 import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';
@@ -751,6 +772,7 @@ import {
   applyTurnToolProhibition,
   mergeTurnToolProhibitions,
   resolveTurnToolProhibition,
+  toolsDeclinedByCaller,
   type TurnToolProhibition,
 } from './turn-tool-prohibition';
 import { type TurnToolOffer, withheldToolNames, withheldToolsTurnNotice } from './turn-tool-offer';
@@ -906,6 +928,12 @@ export const ChatCompletionRequestSchema = z
     /** Per-chat Memory override. False skips memory injection and memory writes for this turn. */
     memory_enabled: z.boolean().optional(),
     personalization: z.boolean().optional(),
+    /**
+     * True for a turn another device asked this one to run, such as a task from
+     * a paired phone. It only ever narrows: the turn is held to the device's
+     * remote work switch. It stays in the checkpoint, so a resumed turn keeps it.
+     */
+    asked_remotely: z.boolean().optional(),
     routing_profile: z.enum(ROUTING_PROFILE_CHOICES).optional(),
     memory_command: z
       .object({
@@ -950,6 +978,7 @@ export const ChatCompletionRequestSchema = z
               type: z.enum(['search', 'read', 'analyze', 'synthesize', 'verify']),
               description: z.string().trim().min(1).max(500),
               status: z.enum(['pending', 'running', 'completed', 'failed']),
+              query: z.string().trim().min(1).max(500).optional(),
             }),
           )
           .max(50)
@@ -986,7 +1015,8 @@ export const ChatCompletionRequestSchema = z
     /**
      * A negative capability hint from a first-party surface that has finished
      * loading the account connector list. False may skip connector discovery;
-     * omission preserves discovery for older and third-party clients.
+     * omission preserves discovery for a signed-in app. An API key gets
+     * connector tools only when this is true.
      */
     connector_tools_enabled: z.boolean().optional(),
     work_mode: z.enum(CLOUD_WORK_MODE_REQUESTS).optional(),
@@ -2288,6 +2318,10 @@ export type ProcessedRequest = {
    * of the model.
    */
   deviceHost?: DesktopHostDeclaration;
+  /** Where the turn was asked for, seen from `deviceHost`. A turn without it counts as remote. */
+  deviceStepOrigin?: DeviceStepOrigin;
+  /** The device a durable run had to leave out, and why. `deviceHost` is absent then. */
+  deviceWithdrawal?: DeviceWithdrawal;
   /**
    * The agent's cloud computer, declared by the server for a turn in the thread
    * of an agent whose environment is `computer`. Never set from a header.
@@ -2376,6 +2410,12 @@ export type ProcessedRequest = {
   requestedModel: string;
   /** Persisted as the turn's requested model only; billing and routing keep `requestedModel`. */
   selectedModel?: string;
+  /**
+   * The person left the turn to Auto on Free. `requestedModel` names the plan's
+   * own model, which billing and the Free lane read, so failover reads this to
+   * know it may still move the turn to the plan's fallback family.
+   */
+  freeAuto?: true;
   provider: string;
   estimatedCostMicrousd?: number;
   estimatedCostCents: number;
@@ -2579,7 +2619,19 @@ export type ProcessedRequest = {
 };
 
 type ProcessFailure = { ok: false; response: NextResponse };
-type ProcessSuccess = { ok: true } & ProcessedRequest;
+export interface ReplacedTurnRefusal {
+  response: NextResponse;
+  errorClass: 'request_cancelled' | 'user_message_persistence_failed';
+}
+type ProcessSuccess = {
+  ok: true;
+  /**
+   * Present when the question replaces an earlier turn. It saves the question
+   * and deletes that turn for good, so the caller runs it once nothing can
+   * refuse the turn any more. On a refusal the caller gives the hold back.
+   */
+  commitReplacedTurn?: () => Promise<ReplacedTurnRefusal | null>;
+} & ProcessedRequest;
 export type ProcessResult = ProcessSuccess | ProcessFailure;
 
 function projectContextLoadFailure(): ProcessFailure {
@@ -3125,26 +3177,29 @@ async function productCapabilityExclusions(input: {
   scoped: UserScopedDb;
   workspaceControls: ResolvedWorkspaceControls | null;
 }): Promise<CapabilityExclusions> {
-  const [gate, codeExecution] = await Promise.all([
-    readKillSwitchGate(
-      buildFlagSubject(input.request, {
-        userId: input.userId,
-        workspaceId: input.scoped.organizationId,
-        role: null,
-        plan: input.planTier,
-        surface: input.surface,
-      }),
-    ).catch((error: unknown) => {
+  const flagSubject = buildFlagSubject(input.request, {
+    userId: input.userId,
+    workspaceId: input.scoped.organizationId,
+    role: null,
+    plan: input.planTier,
+    surface: input.surface,
+  });
+  const [gate, councilClosed, codeExecution] = await Promise.all([
+    readKillSwitchGate(flagSubject).catch((error: unknown) => {
       logger.warn(
         { error, userId: input.userId },
         'Kill-switch gate unreadable; the product overview lists capabilities as shipped',
       );
       return null;
     }),
+    closedCouncilCapabilities(flagSubject),
     resolveCloudCodeExecutionPolicy(input.scoped.db, input.userId),
   ]);
   return {
-    closedCapabilities: platformCapabilitiesOf(gate?.closedCapabilities ?? []),
+    closedCapabilities: [
+      ...platformCapabilitiesOf(gate?.closedCapabilities ?? []),
+      ...councilClosed,
+    ],
     userDisabledCapabilities: userDisabledCapabilities(codeExecution),
     workspaceDisabledCapabilities: workspaceDisabledCapabilities(
       input.workspaceControls?.featureAccess,
@@ -4047,6 +4102,20 @@ function modelRouteUnavailableResponse(
   );
 }
 
+/** An app or tab built before a model was retired still names it, so the answer says what happened. */
+function retiredModelResponse(text: string): NextResponse {
+  return NextResponse.json(
+    {
+      error: {
+        message: `${text} Choose another model to continue.`,
+        type: 'invalid_request_error',
+        code: 'model_route_unavailable',
+      },
+    },
+    { status: 422 },
+  );
+}
+
 function modelPolicyDenialResponse(decision: ModelAccessDecision): NextResponse {
   return NextResponse.json(
     {
@@ -4428,13 +4497,38 @@ export function workspaceFeaturesForChatRequest(
   return features;
 }
 
-export function applyWorkspaceDefaultModel(
+/**
+ * Puts the workspace's default model in place of Auto when the turn can run on it. A stored id
+ * outlives the model and the policy: a retired one answers on its successor, and one that is not
+ * live or that the policy refuses leaves the turn on Auto, or every member's Auto turn is refused.
+ */
+export async function applyWorkspaceDefaultModel(
   chatRequest: Pick<ChatCompletionRequest, 'model'>,
   controls: ResolvedWorkspaceControls | null,
-): void {
+  readPolicy: () => Promise<WorkspaceModelPolicyRead>,
+): Promise<void> {
   const defaultModelId = controls?.defaultModelId;
   if (!defaultModelId || isAutoModeModelId(defaultModelId)) return;
-  if (isAutoModeModelId(chatRequest.model)) chatRequest.model = defaultModelId;
+  if (!isAutoModeModelId(chatRequest.model)) return;
+  const read = await readPolicy();
+  if (!read.readable) return;
+  const model = [defaultModelId, resolveRetiredModelSuccessor(defaultModelId)].find((id) => {
+    const metadata = getModelMetadataById(id);
+    if (!metadata || !isCurrentModel(metadata) || !isModelLive(metadata)) return false;
+    return (
+      !read.policy ||
+      listManagedRoutesForModel(metadata.id).some(
+        ({ routeId, provider }) =>
+          evaluateRouteAccess(read.policy, {
+            provider: metadata.provider,
+            transportProvider: provider,
+            modelId: metadata.id,
+            route: routeDimensionsOf(routeId),
+          }).allowed,
+      )
+    );
+  });
+  if (model) chatRequest.model = model;
 }
 
 function unsupportedParameterResponse(param: string, message: string): ProcessFailure {
@@ -4649,12 +4743,13 @@ export function withoutWorkspaceDisabledDeviceCapabilities(
   const withheld = new Set<DeviceStepCapability>([
     ...(controls.featureAccess.computer_use ? [] : ['computer.use' as const]),
     ...(controls.featureAccess.browser ? [] : ['browser.site' as const, 'browser.cdp' as const]),
+    ...(controls.featureAccess.filesystem
+      ? []
+      : ['filesystem.read' as const, 'filesystem.write' as const, 'shell.execute' as const]),
   ]);
   if (withheld.size === 0) return deviceHost;
-  return {
-    ...deviceHost,
-    capabilities: deviceHost.capabilities.filter((capability) => !withheld.has(capability)),
-  };
+  const capabilities = deviceHost.capabilities.filter((capability) => !withheld.has(capability));
+  return capabilities.length > 0 ? { ...deviceHost, capabilities } : null;
 }
 
 /**
@@ -4880,20 +4975,19 @@ async function processAdmittedRequest(
   }
   const pickedModel = chatRequest.model;
   if (chatRequest.personalization === false) chatRequest.memory_enabled = false;
-  stripReservedCallerTools(chatRequest, resolveAuthenticatedSurface(request, auth));
+  const callerSurface = resolveAuthenticatedSurface(request, auth);
+  // An API key answers whoever its app serves, so the owner's connected apps
+  // stay closed to it until the request opens them.
+  if (callerSurface === 'api') {
+    chatRequest.connector_tools_enabled = chatRequest.connector_tools_enabled === true;
+  }
+  stripReservedCallerTools(chatRequest, callerSurface);
   const callerToolFields: CallerToolFields = {
     ...(chatRequest.tools !== undefined ? { tools: chatRequest.tools } : {}),
     ...(chatRequest.tool_choice !== undefined ? { tool_choice: chatRequest.tool_choice } : {}),
     ...(chatRequest.code_execution !== undefined
       ? { code_execution: chatRequest.code_execution }
       : {}),
-  };
-  applyWorkspaceDefaultModel(chatRequest, workspaceControls);
-  const modelSelection: ModelSelection = {
-    kind: 'picked',
-    modelId: pickedModel,
-    ...(chatRequest.routing_profile ? { routingProfile: chatRequest.routing_profile } : {}),
-    ...(chatRequest.model !== pickedModel ? { workspaceDefaultModelId: chatRequest.model } : {}),
   };
   const creditsMayPay = (ask: CreditTurnAsk): Promise<boolean> =>
     creditsPayForTurn({
@@ -4946,6 +5040,20 @@ async function processAdmittedRequest(
   scopedDbPromise.catch(() => {});
 
   const contextPolicyScope = await scopedDbPromise;
+  if (auth.apiKeyId && request.headers.has('idempotency-key')) {
+    try {
+      requestId = await managedUsageAttemptKey(userId, requestId, managedRequestHash);
+    } catch (error) {
+      return {
+        ok: false,
+        response: await managedUsageErrorResponse(
+          managedUsageFailure(error, { phase: 'usage_reservation', userId }),
+          subscription,
+          null,
+        ),
+      };
+    }
+  }
   const currentContextPolicySnapshot = await captureContextPolicySnapshot(
     contextPolicyScope.db,
     userId,
@@ -4960,6 +5068,22 @@ async function processAdmittedRequest(
   }
 
   const contextPolicySnapshot = options.contextPolicySnapshot ?? currentContextPolicySnapshot;
+
+  let modelPolicyRead: Promise<WorkspaceModelPolicyRead> | null = null;
+  const readTurnModelPolicy = () =>
+    (modelPolicyRead ??= readWorkspaceModelPolicy(
+      contextPolicyScope,
+      requestId,
+      subscription.seat_source?.organizationId ?? null,
+      userId,
+    ));
+  await applyWorkspaceDefaultModel(chatRequest, workspaceControls, readTurnModelPolicy);
+  const modelSelection: ModelSelection = {
+    kind: 'picked',
+    modelId: pickedModel,
+    ...(chatRequest.routing_profile ? { routingProfile: chatRequest.routing_profile } : {}),
+    ...(chatRequest.model !== pickedModel ? { workspaceDefaultModelId: chatRequest.model } : {}),
+  };
 
   const conversationIdForHealthSpace = chatRequest.conversation_id;
   const healthSpacePromise: Promise<string | null> = conversationIdForHealthSpace
@@ -5146,6 +5270,20 @@ async function processAdmittedRequest(
     planTier: subscription.plan_tier,
   });
   if (cloudHost) deviceHost = null;
+  const deviceStepOrigin: DeviceStepOrigin | Promise<DeviceStepOrigin> =
+    !deviceHost || chatRequest.asked_remotely === true
+      ? 'remote'
+      : requestComesFromDevice((await scopedDbPromise).db, request, {
+          userId,
+          surface: deviceSurfaceOf(chatSurface),
+          installId: deviceHost.deviceId,
+        }).then(
+          (confirmed) => (confirmed ? 'this_device' : 'unconfirmed'),
+          (error: unknown) => {
+            logger.warn({ error, requestId }, '[request-processor] declared device not confirmed');
+            return 'unconfirmed';
+          },
+        );
   const disabledFeature = workspaceControls
     ? workspaceFeaturesForChatRequest(chatRequest, chatSurface).find(
         (feature) => !workspaceControls.featureAccess[feature],
@@ -5306,6 +5444,23 @@ async function processAdmittedRequest(
                   seed: lastAssistant ? extractTextContent(lastAssistant.content) : null,
                 })
               : null;
+          // A resume reads its seed from the checkpoint: the saved text already
+          // holds what this run wrote before it parked.
+          const continuedContent =
+            assistantContinuation === null &&
+            chatRequest.assistant_message_id &&
+            !ownedRows[0].is_temporary &&
+            options.resumedCheckpoint === undefined &&
+            (managedChatIdempotencyPurpose(requestId) === 'continue' ||
+              latestUserPrompt.trim() === CONTINUE_GENERATION_INSTRUCTION)
+              ? await readContinuedAssistantContent({
+                  db: scoped.db,
+                  userId,
+                  organizationId: scoped.organizationId ?? null,
+                  conversationId,
+                  messageId: chatRequest.assistant_message_id,
+                })
+              : null;
 
           if (ownedRows[0].project_id) {
             try {
@@ -5398,7 +5553,9 @@ async function processAdmittedRequest(
                   assistantContinuationSeed: assistantContinuation.content,
                   assistantContentEditRevision: assistantContinuation.editRevision,
                 }
-              : {}),
+              : continuedContent !== null
+                ? { assistantContinuationSeed: continuedContent }
+                : {}),
           };
         } catch (error) {
           const details = isAppError(error) ? error.details : null;
@@ -5549,10 +5706,19 @@ async function processAdmittedRequest(
   // `requestedModel` was read before an agent's model could replace Auto, so the
   // named-model checks below read this instead.
   const selectionIsNamed = !isAutoModeModelId(chatRequest.model);
+  const retired = getModelMetadataById(chatRequest.model)
+    ? null
+    : describeRetiredModel(chatRequest.model, (successor) =>
+        checkModelTierAccess(successor, modelPlan),
+      );
+  if (retired) return { ok: false, response: retiredModelResponse(retired.text) };
 
   const conversationIsTemporary = ownership.isTemporary;
   const conversationProjectId = ownership.projectId;
-  if (chatRequest.user_message && !conversationIsTemporary && chatRequest.conversation_id) {
+  const saveQuestion = async (): Promise<ProcessFailure | null> => {
+    if (!chatRequest.user_message || conversationIsTemporary || !chatRequest.conversation_id) {
+      return null;
+    }
     try {
       const scoped = await scopedDbPromise;
       await persistConversationMessage({
@@ -5575,6 +5741,7 @@ async function processAdmittedRequest(
             : {}),
         },
       });
+      return null;
     } catch (error) {
       logger.error(
         { error, userId, conversationId: chatRequest.conversation_id },
@@ -5594,6 +5761,11 @@ async function processAdmittedRequest(
         ),
       };
     }
+  };
+  const replacesEarlierTurn = Boolean(chatRequest.user_message?.replaces_message_ids?.length);
+  if (!replacesEarlierTurn) {
+    const unsaved = await saveQuestion();
+    if (unsaved) return unsaved;
   }
   const projectInstructionBlock =
     ownership.projectBlocks.find((block) => block.layer === 'project')?.text ?? null;
@@ -5639,6 +5811,14 @@ async function processAdmittedRequest(
   const truncatedAttachments: string[] = [];
   const textFilesLeftToSandbox: string[] = [];
   const attachmentAssetIds = attachmentAssetIdsOf(chatRequest.messages);
+  if (conversationIsTemporary && chatRequest.conversation_id) {
+    await linkTemporaryChatFiles(contextPolicyScope.db, {
+      conversationId: chatRequest.conversation_id,
+      userId,
+      organizationId: contextPolicyScope.organizationId,
+      assetIds: attachmentAssetIds,
+    });
+  }
   const preparedAttachments = createPreparedAttachmentResolver({
     db: contextPolicyScope.db,
     userId,
@@ -6060,10 +6240,13 @@ async function processAdmittedRequest(
     textFileLeftToSandbox: textFilesLeftToSandbox.length > 0,
   });
   const turnToolProhibition = mergeTurnToolProhibitions(
-    resolveTurnToolProhibition(lastUserText, {
-      surface: chatSurface,
-      searchRequested: chatRequest.search_requested === true,
-    }),
+    mergeTurnToolProhibitions(
+      resolveTurnToolProhibition(lastUserText, {
+        surface: chatSurface,
+        searchRequested: chatRequest.search_requested === true,
+      }),
+      toolsDeclinedByCaller(chatRequest),
+    ),
     options.turnToolProhibition,
   );
   applyTurnToolProhibition(chatRequest, turnToolProhibition);
@@ -6172,6 +6355,16 @@ async function processAdmittedRequest(
     taskFamily: routeTaskFamily,
   };
 
+  // Free's Auto runs as the plan's own model, whose plan alone would leave it no
+  // way past an OpenAI outage. A model the person named, a pinned route and a
+  // turn moved for its region or its training setting are not Auto's to move.
+  const freeAuto =
+    freeAutoSelection &&
+    freeTrialEnabled &&
+    !freeRegionFallback &&
+    !ownership.selectedRouteId &&
+    requestedModel === FREE_TRIAL_MODEL;
+
   const routeResolutionNowMs = Date.now();
   // The workspace policy is read BEFORE routing so the resolver can refuse a
   // candidate the workspace may not run. One read serves the resolver, the
@@ -6188,19 +6381,15 @@ async function processAdmittedRequest(
     proprietaryShareSpent,
   ] = await timePhase(CHAT_TURN_PHASE.routeSelection, () =>
     Promise.all([
-      resolveRouteHealthRuntimeState(routeSelection, routeResolutionNowMs),
+      resolveRouteHealthRuntimeState(
+        freeAuto ? getDefaultAutoRoutingProfile().id : routeSelection,
+        routeResolutionNowMs,
+      ),
       chatRequest.conversation_id
         ? getServedRouteAffinity(chatRequest.conversation_id)
         : Promise.resolve(null),
       scopedDbPromise.then((scoped) => resolveZeroDataRetentionPolicy(scoped.db, userId)),
-      scopedDbPromise.then((scoped) =>
-        readWorkspaceModelPolicy(
-          scoped,
-          requestId,
-          subscription.seat_source?.organizationId ?? null,
-          userId,
-        ),
-      ),
+      readTurnModelPolicy(),
       // Joins the block rather than adding a round trip of its own: it is
       // needed at exactly the same moment as the three beside it.
       scopedDbPromise.then((scoped) => resolveUserRoutingPreferences(scoped.db, userId)),
@@ -6330,7 +6519,7 @@ async function processAdmittedRequest(
       : {}),
   };
 
-  const { decision: baseRouteDecision, routingRequest: baseRoutingRequest } =
+  const { decision: selectionRouteDecision, routingRequest: selectionRoutingRequest } =
     await resolveWithObservedCapabilities(
       withProprietaryShareSpent(proprietaryShareSpent, {
         ...buildWebCloudAutoRoutingRequest(
@@ -6364,6 +6553,25 @@ async function processAdmittedRequest(
       }),
       routeResolutionNowMs,
     );
+  // Resolved a second time as Auto, under the same admission, so the plan's own
+  // model still leads and its fallback family follows it, or answers at once when
+  // every route of that model is already known to be down. The conversation's
+  // last model is left out: Free returns to the plan's own model when it is back.
+  // So is a speed profile's slot preference, which would put the fallback first.
+  // With no Auto route either, the selection's own refusal stands.
+  const freeAutoRoutingRequest: AutoRoutingRequest | null = freeAuto
+    ? {
+        ...selectionRoutingRequest,
+        selection: getDefaultAutoRoutingProfile().id,
+        currentModelKey: null,
+        preferSlots: undefined,
+      }
+    : null;
+  const freeAutoDecision = freeAutoRoutingRequest ? resolveAutoRoute(freeAutoRoutingRequest) : null;
+  const [baseRouteDecision, baseRoutingRequest] =
+    freeAutoRoutingRequest && freeAutoDecision?.status === 'selected'
+      ? [freeAutoDecision, freeAutoRoutingRequest]
+      : [selectionRouteDecision, selectionRoutingRequest];
 
   // The free lane is a stage OVER this resolver's output, so it re-runs the same
   // admission for the economy alias and ranks what that admits. Paid tiers never
@@ -6599,6 +6807,22 @@ async function processAdmittedRequest(
   // The route this turn dispatches on: the admitted decision, or the economy
   // route the credit downgrade below admits in its place.
   let servedRoute: SelectedAutoRoute = routeDecision;
+  // Free Auto was answered away from the plan's own model before any provider was
+  // called. Failover's disclosure carries it, so the answer names its model.
+  const freeAutoMoved = freeAuto && !freeLanePlan && chatRequest.model !== requestedModel;
+  const freeAutoFallbacks =
+    freeAuto && !freeLanePlan ? buildFailoverRoutes(servedRoute.fallbacks) : [];
+  // Read here and awaited at the plan below, so it adds no wait of its own.
+  const providersPausedForFreePromise =
+    freeAutoFallbacks.length > 0
+      ? scopedDbPromise.then((scoped) =>
+          providersPausedForFree(scoped.db, {
+            userId,
+            providers: [...new Set(freeAutoFallbacks.map(dispatchProviderForSelectedRoute))],
+          }),
+        )
+      : Promise.resolve<ReadonlySet<string>>(new Set());
+  providersPausedForFreePromise.catch(() => {});
 
   // The workspace administrator's model policy, checked AFTER auto-routing has
   // resolved. Checking the requested model instead would let a blocked model be
@@ -7290,9 +7514,9 @@ async function processAdmittedRequest(
 
   applyAnswerUiCapability(chatRequest, { toolsCapable: resolvedModelCaps?.tools ?? true });
 
-  const originalModel = chatRequest.model;
-  let usedFallback = false;
-  let fallbackReason: string | undefined;
+  const originalModel = freeAutoMoved ? requestedModel : chatRequest.model;
+  let usedFallback = freeAutoMoved;
+  let fallbackReason: string | undefined = freeAutoMoved ? 'managed_failover' : undefined;
 
   // Dispatch is the route admission chose, never a substitute for it. A route
   // whose provider holds no key here fails at dispatch with
@@ -7326,7 +7550,7 @@ async function processAdmittedRequest(
 
   if (customBaseUrl) {
     try {
-      validateEgressUrl(customBaseUrl);
+      validateProviderBaseUrl(customBaseUrl);
     } catch (err) {
       if (err instanceof EgressPolicyError) {
         logger.warn(
@@ -7682,6 +7906,7 @@ async function processAdmittedRequest(
 
   let freeTrial: FreeTrialReservation | undefined;
   let managedUsage: ManagedUsageRequestReservation | undefined;
+  let researchRun: DeepResearchRunAdmission | null = null;
   let researchRunId: string | undefined;
 
   if (freeTrialEnabled) {
@@ -7912,7 +8137,6 @@ async function processAdmittedRequest(
 
     // A Deep Research run is counted when it starts. A continuation is not
     // counted again only when it carries the id the server issued for that run.
-    let researchRun: DeepResearchRunAdmission | null = null;
     try {
       const scoped = await scopedDbPromise;
       if (scoped.userId !== userId) {
@@ -8030,6 +8254,13 @@ async function processAdmittedRequest(
       const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
       if (creditFunded && managedError.code === 'extra_usage_required') {
         return { ok: false, response: creditsSpentResponse() };
+      }
+      if (auth.apiKeyId && managedError.code === PROJECT_SPEND_HELD_CODE) {
+        const spendRefusal = await developerProjectSpendRefusal({
+          userId,
+          apiKeyId: auth.apiKeyId,
+        });
+        if (spendRefusal) return { ok: false, response: spendRefusal };
       }
       return {
         ok: false,
@@ -8741,7 +8972,7 @@ async function processAdmittedRequest(
             userId,
             organizationId: scopedForCompaction.organizationId,
           },
-          need: { turnPolicy: routingPolicy },
+          need: { turnPolicy: routingPolicy, besideModel: chatRequest.model },
         }),
       tools: resolvedTools,
       ...(promotionTurn
@@ -8928,6 +9159,29 @@ async function processAdmittedRequest(
     maxTokens = llmRequest.max_tokens;
   }
 
+  const commitReplacedTurn = async (): Promise<ReplacedTurnRefusal | null> => {
+    if (request.signal.aborted) {
+      await researchRun?.release();
+      return {
+        response: NextResponse.json(
+          {
+            error: {
+              message: 'The request was cancelled before the model started.',
+              type: 'request_cancelled',
+              code: 'request_cancelled',
+            },
+          },
+          { status: 499 },
+        ),
+        errorClass: 'request_cancelled',
+      };
+    }
+    const unsaved = await saveQuestion();
+    if (!unsaved) return null;
+    await researchRun?.release();
+    return { response: unsaved.response, errorClass: 'user_message_persistence_failed' };
+  };
+
   const organizationId = scopedForCompaction.organizationId;
   // Policy-filtered by the RESOLVER, not here: `organizationPolicy` is an
   // admission input, so a candidate the workspace may not run never enters the
@@ -8935,9 +9189,17 @@ async function processAdmittedRequest(
   // request served by the primary model.
   // A free-lane dispatch keeps its plan: `routeDecision.fallbacks` is the
   // stage's ranked tail, every member already verified zero-cost, so rotation
-  // cannot leave the lane. The trial path is rotation-free.
+  // cannot leave the lane. Free Auto keeps the plan's own model on its other
+  // route and then the plan's fallback family, minus a provider an operator
+  // paused for Free, all inside the hold taken above. Any other Free turn, a
+  // picked model included, is rotation-free.
+  const pausedForFree = await providersPausedForFreePromise;
   const failoverRoutes = (
-    freeTrialEnabled && !freeLanePlan ? [] : buildFailoverRoutes(servedRoute.fallbacks)
+    freeTrialEnabled && !freeLanePlan
+      ? freeAutoFallbacks.filter(
+          (route) => !pausedForFree.has(dispatchProviderForSelectedRoute(route)),
+        )
+      : buildFailoverRoutes(servedRoute.fallbacks)
   ).filter(
     (route) =>
       !trainingOptOut ||
@@ -8965,9 +9227,11 @@ async function processAdmittedRequest(
 
   return {
     ok: true,
+    ...(replacesEarlierTurn ? { commitReplacedTurn } : {}),
     requestId,
     chatSurface,
     ...(deviceHost ? { deviceHost } : {}),
+    ...(deviceHost ? { deviceStepOrigin: await deviceStepOrigin } : {}),
     ...(cloudHost ? { cloudHost } : {}),
     ...((deviceHost || cloudHost) && webSearchDomainPolicy
       ? { deviceWebDomainPolicy: webSearchDomainPolicy }
@@ -9026,6 +9290,7 @@ async function processAdmittedRequest(
     ...(ownership.agentTurn ? { agentTurn: ownership.agentTurn } : {}),
     requestedModel,
     ...(selectedModel ? { selectedModel } : {}),
+    ...(freeAuto ? { freeAuto: true as const } : {}),
     provider,
     estimatedCostMicrousd,
     estimatedCostCents: ledgerCentsFromMicrousd(estimatedCostMicrousd),

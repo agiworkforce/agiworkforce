@@ -109,13 +109,11 @@
     "chats": "对话",
     "closeSearch": "关闭搜索",
     "cloud": "云端",
-    "collapseProject": "折叠项目 {{name}}",
     "collapseProjects": "折叠项目",
     "collapseSidebar": "收起侧边栏",
     "conversationActions": "对话操作",
     "delete": "删除",
     "deleteProject": "删除项目",
-    "expandProject": "展开项目 {{name}}",
     "expandProjects": "展开项目",
     "expandSidebar": "展开侧边栏",
     "inProject": "在 {{name}} 中",
@@ -127,7 +125,9 @@
     "moreOptionsFor": "{{name}} 的更多选项",
     "moveToProject": "移动到项目",
     "removeFromProject": "从项目中移除",
-    "codeAction": "AGI 代码",
+    "codeAction": "Code",
+    "home": "主页",
+    "surfaceSwitch": "在主页和 Code 之间切换",
     "newChatAction": "新对话",
     "newChatInProject": "在项目中新建对话",
     "newChatInProjectNamed": "在 {{name}} 中新建对话",
@@ -151,6 +151,7 @@
     "rename": "重命名",
     "renameProject": "重命名项目",
     "restore": "恢复",
+    "resize": "列表宽度",
     "running": "运行中",
     "unread": "未读",
     "noPinnedChats": "还没有置顶的聊天",
@@ -188,7 +189,7 @@
     "noProjectsYet": "暂无项目",
     "project": "项目",
     "projectOrFolder": "项目或文件夹",
-    "queueHint": "消息已排队 · 将在当前回复完成后发送",
+    "queueHint": "消息已排队，将在当前回复完成后发送",
     "queueMessage": "将消息加入队列",
     "searchProjects": "搜索项目",
     "selectModelToStart": "选择一个模型以开始",
@@ -659,7 +660,7 @@
     "public": "任何拥有链接的人",
     "workspace": "此工作区中的所有人 ({{count}})",
     "workspaceNotice": "只有你工作区的成员在登录后才能打开此链接。其他人无论是否有链接都无法打开。",
-    "createWorkspace": "与工作区共享 · {{expiry}}",
+    "createWorkspace": "与工作区共享，{{expiry}}",
     "publicLinksOff": "你的工作区已关闭公开链接。你仍然可以将此聊天与工作区共享。",
     "createWorkspaceFailed": "无法将此聊天与你的工作区共享。"
   },
@@ -670,7 +671,12 @@
     "leftWaiting": "你离开的聊天中仍有一条排队的消息。重新打开该聊天之前不会发送。"
   },
   "question": {
-    "sendFailed": "你的回答未发送。请重试。"
+    "sendFailed": "你的回答未发送。请重试。",
+    "position": "第 {{position}} 个问题，共 {{count}} 个",
+    "writeInstead": "改为写消息",
+    "writeInsteadHint": "发送后，此问题将关闭。",
+    "answer": "回答",
+    "waiting": "等待你的回答"
   },
   "editMessageTooLong": "超出 {{over}} 个字符。一条消息最多 {{limit}} 个字符。请缩短后再保存。",
   "reportResponse": {
@@ -700,6 +706,13 @@
     "shareText": "分享回复文本",
     "failed": "无法分享此回复"
   },
+  "messageActions": {
+    "notDeleted": "消息未删除",
+    "notRated": "您的评分未保存",
+    "notPinned": "消息未置顶",
+    "notUnpinned": "消息未取消置顶",
+    "tryAgain": "请重试。"
+  },
   "composerPaste": {
     "tooLong": "粘贴的内容有 {{count}} 个字符，超过一条消息可容纳的 {{limit}} 个字符，因此未放入消息。",
     "attachInstead": "请将其作为文件附加，以便完整发送。",
@@ -715,5 +728,438 @@
     "askFailed": "无法附加该文件。请先下载，再手动附加。",
     "previewFailed": "无法加载预览。",
     "unsafeFileAddress": "此文件保存在资料库无法打开的地址。"
+  },
+  "council": {
+    "actions": {
+      "approve": "批准并开始",
+      "continue": "从这里继续",
+      "continuing": "正在继续…",
+      "failed": "Council 没有收到这个操作。请重试。",
+      "finish": "立即收尾",
+      "finishing": "正在收尾…",
+      "keepWorking": "继续运行",
+      "message": "消息",
+      "pause": "暂停",
+      "pausing": "正在暂停…",
+      "resume": "继续",
+      "resuming": "正在继续…",
+      "seeAgents": "查看智能体",
+      "starting": "正在开始…",
+      "stop": "停止",
+      "stopFailed": "停止请求没有送达 Council，因此它正在运行。请再次停止。",
+      "stopping": "正在停止…"
+    },
+    "activity": {
+      "challenge": "正在检验计划",
+      "decide": "正在撰写最终答案",
+      "done": "正在收尾",
+      "plan": "正在规划",
+      "respond": "正在各自独立作答",
+      "review": "正在评审答案",
+      "revise": "正在改进答案",
+      "verify": "正在核对答案",
+      "work": "正在调研和准备"
+    },
+    "agent": {
+      "artifacts": "共享文档",
+      "assignment": "它收到的任务",
+      "back": "所有智能体",
+      "failed": "无法加载这个智能体的对话。",
+      "lead": "小组负责人",
+      "messageTitle": "给{{agent}}发消息",
+      "messages": "消息",
+      "nothingYet": "这个智能体还没有开始。",
+      "replaced": "{{model}} 无法作答，由它代替。",
+      "share": "占本次 Council 的 {{share}}",
+      "stopConfirm": "停止智能体",
+      "stopDetail": "它正在写的内容会丢失，Council 会在没有它的情况下继续。它无法重新启动。",
+      "stopTitle": "停止{{agent}}？",
+      "tokens": "输入 {{input}} 个 token，输出 {{output}} 个",
+      "version": "版本 {{version}}"
+    },
+    "agentStatus": {
+      "cancelled": "已停止",
+      "done": "完成",
+      "failed": "失败",
+      "paused": "已暂停",
+      "waiting": "等待中",
+      "working": "工作中"
+    },
+    "amount": {
+      "credits_one": "{{amount}} 积分",
+      "credits_other": "{{amount}} 积分",
+      "shareUnderOne": "不到 1%",
+      "week": "本周额度的 {{percent}}",
+      "weekUnderOne": "不到本周额度的 1%"
+    },
+    "asked": {
+      "finish": "正在进行的工作完成后结束。",
+      "pause": "正在进行的工作完成后暂停。"
+    },
+    "cancel": "取消",
+    "check": {
+      "calculation": "已重新计算",
+      "failed": "不成立",
+      "model": "由另一个模型阅读",
+      "notChecked": "未核对",
+      "passed": "成立",
+      "source": "已与来源比对",
+      "tool": "已用工具测试"
+    },
+    "composer": {
+      "busy": "请等这条回复完成后再启动 Council。",
+      "customized": "你的 Council",
+      "expected": "通常{{typical}}，最多{{ceiling}}",
+      "files": "Council 读取此对话的文字，不读取附件。",
+      "refused": "无法启动 Council。请重试。",
+      "setUp": "设置 Council",
+      "unanswered": "不知道 Council 是否已开始。请再次发送消息，以请求同一个 Council。"
+    },
+    "continue": {
+      "cancel": "保留此答案",
+      "confirm": "继续 Council",
+      "description": "Council 会使用更多用量。如果得出新答案，它会替换此聊天中的答案，而现在的答案无法恢复。",
+      "title": "继续这个 Council？"
+    },
+    "count": {
+      "agents_one": "{{count}} 个智能体",
+      "agents_other": "{{count}} 个智能体",
+      "calls_one": "约 {{count}} 次模型调用",
+      "calls_other": "约 {{count}} 次模型调用"
+    },
+    "disagreement": {
+      "evidence": "由证据解决",
+      "minority": "持此观点的答案较少，但它胜出了",
+      "reasoning": "由论证解决",
+      "unresolved": "尚未解决"
+    },
+    "diversity": {
+      "any": "不限",
+      "different": "每家厂商一个",
+      "label": "Council 选用的模型"
+    },
+    "done": {
+      "failed": "Council 未能完成。",
+      "open": "打开报告",
+      "partial": "已完成，但有缺漏。",
+      "ready": "你的 Council 有答案了",
+      "sizeAndTime": "{{size}}，{{time}}",
+      "size_one": "{{count}} 个智能体的 Council",
+      "size_other": "{{count}} 个智能体的 Council",
+      "stopped": "Council 已停止。"
+    },
+    "duty": {
+      "adjudicator": "权衡各方论点并撰写最终答案。",
+      "architect": "阅读请求并规划 Council。",
+      "challenger": "在其他工作开始前检验计划。",
+      "responder": "各自独立作答，看不到其他答案。",
+      "reviewer": "在不知道作者的情况下查找错误。",
+      "specialist": "准备作答所需的内容。",
+      "verifier": "检验最终答案中的说法。"
+    },
+    "estimate": {
+      "failed": "无法获取估算。",
+      "most": "最多，达到后停止",
+      "tokens": "{{typical}} 个 token，最多 {{ceiling}} 个",
+      "typical": "通常",
+      "unpriced": "有模型没有价格，因此无法估算。"
+    },
+    "findings": {
+      "checks": "核对",
+      "disagreements": "答案的分歧",
+      "limitations": "此回答的局限",
+      "none": "这个 Council 在得出结果前就结束了。",
+      "plan": "计划",
+      "sources": "来源",
+      "waiting": "计划、分歧和核对结果会显示在这里。"
+    },
+    "finish": {
+      "description": "不再开始新任务，并根据现有内容撰写最终答案。尚未完成的评审和核对会跳过。",
+      "title": "立即收尾？"
+    },
+    "group": {
+      "adjudicator": "裁决者",
+      "architect": "架构师",
+      "challenger": "第二架构师",
+      "responder": "独立作答者",
+      "reviewer": "评审者",
+      "specialist": "专家",
+      "verifier": "事实核查员"
+    },
+    "held": {
+      "open": "详情",
+      "plan": "审阅计划",
+      "title": "Council 已暂停"
+    },
+    "hold": {
+      "agentPaused": "Council 正在等待你暂停的智能体。",
+      "agentShare": "一个智能体用完了它在上限中的份额。请提高上限以继续，或用现有内容收尾。",
+      "notStarted": "Council 暂时无法继续。请让它继续以重试。",
+      "person": "你已暂停 Council。",
+      "planApproval": "计划已准备好。批准后即可开始工作。",
+      "spendLimit": "Council 已达到上限。请提高上限以继续，或用现有内容收尾。"
+    },
+    "limit": {
+      "newCredits": "新上限（积分）",
+      "newPlan": "新上限（本周额度的 %）",
+      "raise": "提高上限",
+      "raising": "正在提高…"
+    },
+    "limits": {
+      "agents": "智能体数量上限",
+      "agentsHint": "Council 添加的专家也计算在内。",
+      "input": "输入 token 上限",
+      "inputHint": "所有智能体读取的总量。",
+      "minutes": "分钟上限",
+      "minutesHint": "暂停的时间不计算。",
+      "none": "无",
+      "output": "输出 token 上限",
+      "outputHint": "所有智能体写出的总量。",
+      "parallel": "同时工作的智能体",
+      "parallelHint": "数量越多，完成越快。",
+      "rounds": "改进轮数",
+      "roundsHint": "评审后答案可以改进的次数。",
+      "share": "单个智能体的最高占比",
+      "shareHint": "占 Council 自身上限的比例。",
+      "spend": "用量上限",
+      "spendCreditsHint": "以积分计。留空则使用估算的上限值。",
+      "spendPlanHint": "占本周额度的比例。留空则使用估算的上限值。",
+      "title": "上限"
+    },
+    "live": {
+      "agents": "正在工作的智能体",
+      "gone": "无法再打开此 Council。",
+      "more": "还有 {{number}} 个",
+      "open": "查看进度",
+      "opening": "正在打开 Council…",
+      "reconnecting": "连接已断开。Council 仍在继续。",
+      "unknown": "无法读取 Council 的进度。",
+      "used": "已用{{amount}}"
+    },
+    "menu": {
+      "cost": "费用很高",
+      "local": "Council 在云端运行。请在新对话中选择云端模型来使用。",
+      "temporary": "Council 需要保存的对话。请关闭临时对话。"
+    },
+    "message": {
+      "council": "Council",
+      "everyone": "所有人",
+      "fromTo": "{{from}}发给{{to}}",
+      "label": "给 Council 的消息",
+      "placeholder": "补充事实、限制或更正",
+      "send": "发送",
+      "sending": "正在发送…",
+      "to": "发送给",
+      "you": "你"
+    },
+    "messageKind": {
+      "announcement": "公告",
+      "assignment": "任务分配",
+      "completion": "完成",
+      "direct": "消息",
+      "escalation": "上报",
+      "instruction": "指示",
+      "reviewRequest": "评审请求",
+      "team": "小组消息"
+    },
+    "model": {
+      "auto": "自动选择",
+      "autoDetail": "Council 会选择适合该角色的模型。",
+      "change": "{{seat}}的模型：{{model}}",
+      "none": "没有可用的模型"
+    },
+    "outgrown": {
+      "confirm": "启动 Council",
+      "description": "你发送的内容比上次估算时计入的多，因此 Council 会使用更多用量。",
+      "title": "以更高的上限启动？"
+    },
+    "panel": {
+      "activity": "动态",
+      "agents": "智能体",
+      "allActivity": "显示全部 {{total}} 条",
+      "close": "关闭 Council 面板",
+      "completed": "已完成",
+      "description": "Council 正在做什么、有谁参与、发现了什么以及用量。",
+      "failed": "未能完成",
+      "findings": "结果",
+      "label": "Council 面板",
+      "noTasks": "第一个任务还没有开始。",
+      "partial": "已完成，但有缺漏",
+      "paused": "已暂停",
+      "progress": "进度",
+      "resize": "调整 Council 面板大小",
+      "stages": "阶段",
+      "stopped": "已停止",
+      "tasks": "任务",
+      "usage": "用量"
+    },
+    "plan": {
+      "criteria": "完成标准",
+      "standard": "此请求使用标准计划。"
+    },
+    "preset": {
+      "copyName": "{{name}} 副本",
+      "delete": "删除",
+      "deleteDetail": "这个已保存的 Council 会被删除且无法恢复。已经运行过的 Council 会保留答案。",
+      "deleteTitle": "删除“{{name}}”？",
+      "duplicate": "另存为新的 Council",
+      "edited": "选择后已有改动。",
+      "failed": "无法更改你的 Council。",
+      "more": "此 Council 的更多操作",
+      "name": "此 Council 的名称",
+      "rename": "重命名",
+      "replace": "替换",
+      "replaceDetail": "你在这里所做的更改尚未保存，且无法恢复。",
+      "replaceTitle": "替换你的更改？",
+      "reset": "恢复默认",
+      "save": "保存",
+      "saveAs": "另存为…",
+      "saved": "已保存",
+      "saving": "正在保存…",
+      "start": "起始配置",
+      "starters": "预设"
+    },
+    "priority": {
+      "balanced": "均衡",
+      "balancedDetail": "选用中档模型和一个强大的最终裁决者。",
+      "economy": "节省",
+      "economyDetail": "选用能胜任的最便宜的模型。",
+      "label": "优先级",
+      "quality": "质量",
+      "qualityDetail": "选用最强的模型，用量会高很多。"
+    },
+    "retry": "重试",
+    "role": {
+      "adjudicator": "裁决者",
+      "architect": "架构师",
+      "codeReviewer": "代码评审员",
+      "critic": "评审者",
+      "custom": "自定义角色",
+      "dataAnalyst": "数据分析师",
+      "domainExpert": "领域专家",
+      "factChecker": "事实核查员",
+      "financialAnalyst": "财务分析师",
+      "productManager": "产品经理",
+      "qualityAnalyst": "质量分析师",
+      "researcher": "研究员",
+      "responder": "独立作答者",
+      "secondArchitect": "第二架构师",
+      "securityReviewer": "安全评审员",
+      "softwareArchitect": "软件架构师",
+      "softwareDeveloper": "软件开发者",
+      "strategist": "策略师",
+      "technicalWriter": "技术作者"
+    },
+    "seat": {
+      "add": "添加",
+      "addTo": "添加到{{group}}",
+      "instructions": "给这个角色的指示",
+      "instructionsPlaceholder": "这个角色应关注什么，哪些留给其他角色",
+      "name": "角色名称",
+      "nameMissing": "请为这个角色命名。",
+      "namePlaceholder": "角色名称，例如合同律师",
+      "remove": "移除{{seat}}",
+      "role": "角色",
+      "useSuggested": "使用 {{model}}"
+    },
+    "setup": {
+      "close": "关闭",
+      "customize": "自定义 Council",
+      "default": "默认 Council",
+      "description": "多个模型以团队方式规划、作答、评审并作出决定。用量远高于一次回复。",
+      "done": "使用这个 Council",
+      "editOnWeb": "请在网页版更改角色、模型和限额。",
+      "failed": "无法加载 Council 设置。",
+      "how": "运行方式",
+      "members": "参与者",
+      "turnOff": "关闭 Council",
+      "unavailable": "你的账号无法使用 Council。",
+      "unnamed": "继续之前请为自定义角色命名。"
+    },
+    "showLess": "收起",
+    "showMore": "展开",
+    "stage": {
+      "challenge": "计划评审",
+      "count": "{{finished}} / {{total}}",
+      "decide": "决定",
+      "done": "完成",
+      "plan": "计划",
+      "respond": "独立答案",
+      "review": "评审",
+      "revise": "改进",
+      "verify": "核对",
+      "work": "调研和准备"
+    },
+    "stageState": {
+      "current": "当前",
+      "done": "完成",
+      "skipped": "已跳过",
+      "upcoming": "稍后"
+    },
+    "starter": {
+      "businessAnalysis": "商业分析",
+      "deepReasoning": "深度推理",
+      "lowCost": "低成本",
+      "productStrategy": "产品策略",
+      "research": "一般调研",
+      "softwareEngineering": "软件工程"
+    },
+    "starting": {
+      "stopUnknown": "没有收到回复。如果 Council 确实已开始，它仍在运行。请重新加载此聊天以查看并停止它。",
+      "stopping": "如果 Council 已开始，它一回应就会被停止。",
+      "unknown": "没有收到回复，因此还不知道 Council 是否已开始。正在再次询问…"
+    },
+    "stop": {
+      "cancel": "继续运行",
+      "confirm": "停止 Council",
+      "description": "尚未写完的答案会丢失，也不会有最终答案。已用的用量不会退回。",
+      "title": "停止这个 Council？"
+    },
+    "switch": {
+      "approve": "开始前先问我",
+      "approveDetail": "你先查看计划并批准。",
+      "code": "运行代码",
+      "codeDetail": "智能体可以在沙盒中计算和测试。",
+      "delegation": "允许 Council 添加专家",
+      "delegationDetail": "架构师可以在你的上限内添加智能体。",
+      "unavailable": "你的账号无法使用。",
+      "web": "网络调研",
+      "webDetail": "需要来源的智能体可以搜索网络。"
+    },
+    "task": {
+      "reused": "使用了之前的结果，没有费用。",
+      "waitsFor": "等待：{{tasks}}"
+    },
+    "taskStatus": {
+      "assigned": "下一个",
+      "blocked": "受阻",
+      "cancelled": "已停止",
+      "completed": "完成",
+      "failed": "失败",
+      "inProgress": "进行中",
+      "pending": "等待中",
+      "skipped": "已跳过",
+      "underReview": "评审中"
+    },
+    "time": {
+      "hours": "{{hours}} 小时",
+      "hoursMinutes": "{{hours}} 小时 {{minutes}} 分钟",
+      "minutes": "{{minutes}} 分钟",
+      "seconds": "{{seconds}} 秒"
+    },
+    "usage": {
+      "byAgent": "按智能体",
+      "byModel": "按模型",
+      "cached": "来自缓存的输入",
+      "calls_one": "{{count}} 次调用",
+      "calls_other": "{{count}} 次调用",
+      "input": "输入",
+      "limit": "停止上限",
+      "ofLimit": "已用上限的 {{percent}}",
+      "output": "输出",
+      "tokenCount": "{{tokens}} 个 token",
+      "tokens": "Token",
+      "used": "已用"
+    }
   }
 }

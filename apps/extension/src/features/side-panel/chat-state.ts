@@ -8,6 +8,7 @@ import {
   type AgentActivityState,
 } from '@agiworkforce/client-runtime';
 import type {
+  CouncilMessageReference,
   GeneratedFileWire,
   ManagedCloudAgentRunReference,
 } from '@agiworkforce/cloud-contracts';
@@ -23,6 +24,7 @@ import {
 import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
 import { t, tPlural } from '../../i18n';
 import type { CallerBrowserContext } from '../cloud-bridge/callerBrowserContext';
+import type { CouncilStart } from '../../lib/councilTurn';
 import type { FormObservationReference } from '../browser-tools/documentBridge';
 
 export interface SidePanelMessageAttachment {
@@ -84,6 +86,8 @@ export interface SidePanelChatMessage {
   codeExecution?: ManagedCodeExecution;
   videoTaskId?: string;
   videoStartId?: string;
+  council?: CouncilMessageReference;
+  councilStart?: CouncilStart;
   attachments?: SidePanelMessageAttachment[];
   pages?: SidePanelPageReference[];
   sources?: SidePanelSource[];
@@ -128,6 +132,8 @@ export interface StoredSidePanelChatMessage {
   codeExecution?: ManagedCodeExecution;
   videoTaskId?: string;
   videoStartId?: string;
+  council?: CouncilMessageReference;
+  councilStart?: CouncilStart;
   attachments?: SidePanelMessageAttachment[];
   pages?: SidePanelPageReference[];
   sources?: SidePanelSource[];
@@ -401,6 +407,8 @@ export function hydrateStoredChatMessage(
     ...(message.codeExecution ? { codeExecution: { ...message.codeExecution } } : {}),
     ...(message.videoTaskId ? { videoTaskId: message.videoTaskId } : {}),
     ...(message.videoStartId ? { videoStartId: message.videoStartId } : {}),
+    ...(message.council ? { council: { ...message.council } } : {}),
+    ...(message.councilStart ? { councilStart: { ...message.councilStart } } : {}),
     ...(message.attachments
       ? { attachments: message.attachments.map((attachment) => ({ ...attachment })) }
       : {}),
@@ -513,7 +521,7 @@ export function isEmptyAssistantTurn(message: SidePanelChatMessage): boolean {
   if (message.role !== 'assistant' || message.error || message.interrupted) return false;
   if (message.content.trim().length > 0) return false;
   if (message.generatedFiles?.length || message.interactiveCards?.length) return false;
-  if (message.codeExecution || message.videoTaskId) return false;
+  if (message.codeExecution || message.videoTaskId || message.council) return false;
   const activity = message.agentActivity;
   if (activity?.status === 'cancelled' || activity?.status === 'paused') return false;
   return !activity?.entries.some(

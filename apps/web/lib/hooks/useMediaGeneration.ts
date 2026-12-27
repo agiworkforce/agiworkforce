@@ -20,6 +20,8 @@ import type {
 } from '@agiworkforce/cloud-contracts';
 import type { ImageGenerationStage } from '@/features/chat/lib/media-turn';
 import type { PaywallRecoveryAction } from '@/features/chat/types/message-metadata';
+import { onAppCommand } from '@shared/lib/app-commands';
+import { reportRunningTurns } from '@shared/lib/running-turns';
 import { useMediaStore } from '@shared/stores/media-store';
 import {
   generateVideo as startVideoGeneration,
@@ -37,6 +39,7 @@ import {
 
 const IMAGE_GENERATE_PATH = '/api/media/image/generate';
 const IMAGE_RETRY_PATH = '/api/media/image/retry';
+const IMAGE_STATUS_PATH = '/api/media/image/status';
 const VIDEO_GENERATE_PATH = '/api/media/video/generate';
 
 async function videoInputImageFields(
@@ -123,6 +126,11 @@ export interface GenerateImageOptions {
   authority?: RequestAuthority;
   /** Told when the request is sent and when its result arrives, the two moments the client can see. */
   onStage?: (stage: Exclude<ImageGenerationStage, 'sending'>) => void;
+  /**
+   * Told the key the server files the image under. The request waits for it, so a page that keeps
+   * the key can ask for the image again after a reload.
+   */
+  beforeRequest?: (requestKey: string, stopped: AbortSignal) => Promise<void>;
   aspectRatio?: ManagedMediaImageAspectRatio;
   size?: '1024x1024' | '1792x1024' | '1024x1792';
   provider?: 'google' | 'openai';
@@ -164,7 +172,7 @@ const PAYWALL_ERROR_RECOVERY: Readonly<Record<string, MediaPaywallRecoveryAction
 };
 const PAYWALL_ERROR_TYPES = new Set(['insufficient_quota', 'plan_upgrade_required']);
 const MAX_MEDIA_RETRY_AFTER_SECONDS = 5 * 60;
-const IMAGE_GENERATION_TIMEOUT_CODE = 'image_generation_timeout';
+export const IMAGE_GENERATION_TIMEOUT_CODE = 'image_generation_timeout';
 const IMAGE_GENERATION_TIMEOUT_MESSAGE =
   'The image did not finish in time. Try again or pick another image model.';
 export const IMAGE_GENERATION_CANCELLED_CODE = 'image_generation_cancelled';
@@ -181,7 +189,26 @@ const IMAGE_GENERATION_CANCEL_TOO_LATE_MESSAGE =
 const IMAGE_GENERATION_CANCEL_UNCONFIRMED_MESSAGE =
   'You stopped this image. If it had already started, it may still finish and be charged; check your Library.';
 export const IMAGE_JOB_IN_PROGRESS_CODE = 'image_job_in_progress';
-const IMAGE_JOB_IN_PROGRESS_MESSAGE = 'This image is still being generated. Try again in a moment.';
+const IMAGE_JOB_IN_PROGRESS_MESSAGE =
+  'This image is still being made. It will appear in your Library when it is ready. Use Try again to show it here.';
+const IMAGE_JOB_UNREACHABLE_MESSAGE =
+  'The connection was lost, so this image may not have started. Check your Library before you try again.';
+/** The server has no image under the key a page saved before it asked. */
+export const IMAGE_NOT_STARTED_CODE = 'image_not_started';
+const IMAGE_NOT_STARTED_MESSAGE = 'This image was not started. Try again.';
+const IMAGE_JOB_STATUS_TIMEOUT_MS = 15_000;
+const IMAGE_JOB_FOLLOW_POLL_MS = 3_000;
+/**
+ * How long a job is followed once its own request has ended: a request that died
+ * holds the job for three minutes before the server may run it again.
+ */
+const IMAGE_JOB_FOLLOW_LIMIT_MS = 5 * 60_000;
+/**
+ * How long a job the server has not confirmed is looked for. The server checks a
+ * request before it records the job, so the first answers can be "not found" for
+ * an image it goes on to make.
+ */
+const IMAGE_JOB_CONFIRM_LIMIT_MS = 30_000;
 const IMAGE_CANCEL_ATTEMPTS = 5;
 const IMAGE_CANCEL_RETRY_MS = 1_000;
 
@@ -197,6 +224,13 @@ interface ActiveImageGeneration {
 }
 
 const activeImageGenerations = new Map<string, ActiveImageGeneration>();
+
+/** Whether this page itself waits for the image it asked for under this key. */
+export function isImageRequestActive(requestKey: string): boolean {
+  return [...activeImageGenerations.values()].some(
+    ({ idempotencyKey }) => idempotencyKey === requestKey,
+  );
+}
 
 type CancelAnswer = { settled: boolean; status: string | null };
 
@@ -238,12 +272,46 @@ function requestImageJobCancellation(
   return first.then((answer) => answer.status);
 }
 
+/** Waits for `work`, and no longer once the person stopped the image. */
+async function untilStopped(work: Promise<void> | undefined, stopped: AbortSignal): Promise<void> {
+  if (!work) return;
+  let stop: () => void = () => undefined;
+  const ended = new Promise<never>((_resolve, reject) => {
+    stop = () => reject(stopped.reason);
+  });
+  stopped.addEventListener('abort', stop, { once: true });
+  try {
+    if (stopped.aborted) stop();
+    await Promise.race([work, ended]);
+  } finally {
+    stopped.removeEventListener('abort', stop);
+  }
+}
+
 function cancelledImageMessage(outcome: string | null, requestStarted: boolean): string {
   if (!requestStarted || outcome === 'canceled') return IMAGE_GENERATION_CANCELLED_MESSAGE;
   if (outcome === 'processing' || outcome === 'queued' || outcome === 'completed') {
     return IMAGE_GENERATION_CANCEL_TOO_LATE_MESSAGE;
   }
   return IMAGE_GENERATION_CANCEL_UNCONFIRMED_MESSAGE;
+}
+
+let releaseStopCommand: (() => void) | null = null;
+
+function publishImageTurns(): void {
+  const scopes = new Set<string>();
+  for (const { scope } of activeImageGenerations.values()) if (scope !== null) scopes.add(scope);
+  reportRunningTurns('images', [...scopes]);
+  if (scopes.size === 0) {
+    releaseStopCommand?.();
+    releaseStopCommand = null;
+    return;
+  }
+  releaseStopCommand ??= onAppCommand('stop-running-turns', () => {
+    for (const { scope } of [...activeImageGenerations.values()]) {
+      if (scope !== null) cancelImageGenerations(scope);
+    }
+  });
 }
 
 export function cancelImageGenerations(scope: string): boolean {
@@ -361,6 +429,21 @@ function isAbortError(err: unknown): boolean {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function sleepUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const abort = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', abort);
+      resolve();
+    }, ms);
+    if (signal.aborted) abort();
+    else signal.addEventListener('abort', abort, { once: true });
+  });
+}
+
 interface ImageApiErrorDetail {
   message?: string;
   code?: string;
@@ -469,6 +552,24 @@ async function imageEditFields(
   };
 }
 
+/** The request ended with nothing from the route, which may still be making the image. */
+class ImageRequestUnansweredError extends Error {}
+
+/** The route always answers in JSON, so a server error without it came from in front of it. */
+async function imageRouteBody(response: Response): Promise<ImageApiBody> {
+  const body = (await response.json().catch(() => null)) as ImageApiBody | null;
+  if (body) return body;
+  if (response.status >= 500) throw new ImageRequestUnansweredError('Generation failed');
+  return { error: 'Generation failed' };
+}
+
+function endedUnanswered(err: unknown): boolean {
+  // A request the network dropped rejects with a TypeError.
+  return (
+    isAbortError(err) || err instanceof TypeError || err instanceof ImageRequestUnansweredError
+  );
+}
+
 function isImageJobRunning(body: ImageApiBody): boolean {
   return body.status === 'queued' || body.status === 'processing';
 }
@@ -480,6 +581,75 @@ function imageJobInProgress(jobId: string): MediaGenerationApiError {
   });
 }
 
+type ImageJobLookup = { job_id: string } | { idempotency_key: string };
+
+function imageStatusUrl(lookup: ImageJobLookup): string {
+  return `${IMAGE_STATUS_PATH}?${new URLSearchParams(lookup)}`;
+}
+
+/**
+ * Follows a job whose request ended without an answer. The server keeps working
+ * on it and charges for what it makes, so it is not a failure until the job says
+ * so. Null when the server had time to record a job under that key and has none.
+ */
+async function followImageJob(input: {
+  authority: RequestAuthority;
+  lookup: ImageJobLookup;
+  /** When the request that makes the job was sent. */
+  sentAt: number;
+  signal: AbortSignal;
+}): Promise<GeneratedImageResult | null> {
+  const startedAt = Date.now();
+  const knownJobId = 'job_id' in input.lookup ? input.lookup.job_id : undefined;
+  let confirmedJobId: string | undefined;
+  for (;;) {
+    input.signal.throwIfAborted();
+    const response = await input.authority
+      .fetch(imageStatusUrl(input.lookup), {
+        method: 'GET',
+        signal: AbortSignal.any([input.signal, AbortSignal.timeout(IMAGE_JOB_STATUS_TIMEOUT_MS)]),
+      })
+      .catch(() => null);
+    input.authority.assertCurrent();
+    const notFound = response?.status === 403 || response?.status === 404;
+    if (notFound && (knownJobId || Date.now() - input.sentAt >= IMAGE_JOB_CONFIRM_LIMIT_MS)) {
+      return null;
+    }
+    if (response?.ok) {
+      const snapshot = (await response.json().catch(() => ({}))) as ImageApiBody;
+      input.authority.assertCurrent();
+      if (typeof snapshot.job_id === 'string') confirmedJobId = snapshot.job_id;
+      if (snapshot.status === 'completed') {
+        return deliveredImageResult(snapshot.images?.[0]?.url, snapshot.provider, snapshot.model);
+      }
+      if (snapshot.status === 'failed') throw imageGenerationApiError(422, snapshot);
+      if (snapshot.status === 'canceled') {
+        throw new MediaGenerationApiError(IMAGE_GENERATION_CANCELLED_MESSAGE, {
+          code: IMAGE_GENERATION_CANCELLED_CODE,
+        });
+      }
+    }
+    const waited = Date.now() - startedAt;
+    if (confirmedJobId) {
+      if (waited >= IMAGE_JOB_FOLLOW_LIMIT_MS) throw imageJobInProgress(confirmedJobId);
+    } else if (!notFound && waited >= IMAGE_JOB_CONFIRM_LIMIT_MS) {
+      throw new MediaGenerationApiError(IMAGE_JOB_UNREACHABLE_MESSAGE, {
+        code: IMAGE_GENERATION_TIMEOUT_CODE,
+        jobId: knownJobId,
+      });
+    }
+    await sleepUnlessAborted(IMAGE_JOB_FOLLOW_POLL_MS, input.signal);
+  }
+}
+
+/** A refusal that never reached the job says nothing about it, so the job can still be resumed. */
+function keepingJob(status: number, body: ImageApiBody, jobId: string): MediaGenerationApiError {
+  return imageGenerationApiError(
+    status,
+    body.job_id === undefined ? { ...body, job_id: jobId, retryable: true } : body,
+  );
+}
+
 async function resumeImageJob(input: {
   authority: RequestAuthority;
   jobId: string;
@@ -487,14 +657,14 @@ async function resumeImageJob(input: {
   editFields: ImageEditFields;
 }): Promise<GeneratedImageResult | null> {
   const { authority, jobId, signal } = input;
-  const statusResponse = await authority.fetch(
-    `/api/media/image/status?job_id=${encodeURIComponent(jobId)}`,
-    { method: 'GET', signal },
-  );
+  const statusResponse = await authority.fetch(imageStatusUrl({ job_id: jobId }), {
+    method: 'GET',
+    signal,
+  });
   if (statusResponse.status === 403 || statusResponse.status === 404) return null;
   const snapshot = (await statusResponse.json().catch(() => ({}))) as ImageApiBody;
   authority.assertCurrent();
-  if (!statusResponse.ok) throw imageGenerationApiError(statusResponse.status, snapshot);
+  if (!statusResponse.ok) throw keepingJob(statusResponse.status, snapshot, jobId);
   if (snapshot.status === 'completed') {
     return deliveredImageResult(snapshot.images?.[0]?.url, snapshot.provider, snapshot.model);
   }
@@ -507,7 +677,7 @@ async function resumeImageJob(input: {
     body: JSON.stringify({ job_id: jobId, ...input.editFields }),
     signal,
   });
-  const retried = (await retryResponse.json().catch(() => ({}))) as ImageApiBody;
+  const retried = await imageRouteBody(retryResponse);
   authority.assertCurrent();
   if (retryResponse.status === 409) {
     const code =
@@ -520,7 +690,7 @@ async function resumeImageJob(input: {
   }
   if (isImageJobRunning(retried)) throw imageJobInProgress(jobId);
   if (retried.status === 'canceled') return null;
-  throw imageGenerationApiError(retryResponse.status, retried);
+  throw keepingJob(retryResponse.status, retried, jobId);
 }
 
 export function useMediaGeneration() {
@@ -576,6 +746,7 @@ export function useMediaGeneration() {
         requestStarted: false,
       };
       activeImageGenerations.set(jobId, active);
+      publishImageTurns();
 
       const dispatchAuthority = createRequestAuthority(
         authority.session,
@@ -586,6 +757,18 @@ export function useMediaGeneration() {
           options.onStage?.('generating');
         },
       );
+      let lookup: ImageJobLookup = options.resumeJobId
+        ? { job_id: options.resumeJobId }
+        : { idempotency_key: idempotencyKey };
+      let sentAt = Date.now();
+      const finish = (result: GeneratedImageResult): GeneratedImageResult => {
+        updateJob(jobId, {
+          status: 'completed',
+          resultUrl: result.imageUrl,
+          completedAt: new Date().toISOString(),
+        });
+        return result;
+      };
       try {
         // Uploaded under the caller's authority, not the dispatch one: the
         // dispatch's first request is what starts the generation deadline and
@@ -602,16 +785,15 @@ export function useMediaGeneration() {
             signal: deadline.signal,
             editFields,
           });
-          if (resumed) {
-            updateJob(jobId, {
-              status: 'completed',
-              resultUrl: resumed.imageUrl,
-              completedAt: new Date().toISOString(),
-            });
-            return resumed;
-          }
+          if (resumed) return finish(resumed);
+          lookup = { idempotency_key: idempotencyKey };
         }
 
+        await untilStopped(
+          options.beforeRequest?.(idempotencyKey, deadline.signal),
+          deadline.signal,
+        );
+        sentAt = Date.now();
         const response = await dispatchAuthority.fetch(IMAGE_GENERATE_PATH, {
           method: 'POST',
           headers: {
@@ -633,11 +815,9 @@ export function useMediaGeneration() {
         });
 
         if (!response.ok) {
-          const err = (await response
-            .json()
-            .catch(() => ({ error: 'Generation failed' }))) as ImageApiBody;
+          const err = await imageRouteBody(response);
           dispatchAuthority.assertCurrent();
-          throw imageGenerationApiError(response.status, err ?? {});
+          throw imageGenerationApiError(response.status, err);
         }
 
         const data = (await response.json()) as {
@@ -653,17 +833,30 @@ export function useMediaGeneration() {
         const first = data.images?.[0];
         const resultUrl = first?.url ?? objectUrlFromBase64(first?.b64_json);
 
-        const result = deliveredImageResult(resultUrl, data.provider, data.catalog_model);
-
-        updateJob(jobId, {
-          status: 'completed',
-          resultUrl: result.imageUrl,
-          completedAt: new Date().toISOString(),
-        });
-
-        return result;
-      } catch (err) {
+        return finish(deliveredImageResult(resultUrl, data.provider, data.catalog_model));
+      } catch (caught) {
         authority.assertCurrent();
+        let err: unknown = caught;
+        if (endedUnanswered(caught) && active.requestStarted && !active.cancelled) {
+          active.controller = new AbortController();
+          const { signal } = active.controller;
+          try {
+            let followed = await followImageJob({ authority, lookup, sentAt, signal });
+            if (!followed) {
+              // A job recorded after the last look is cancelled, unless it is
+              // already being made: then it is charged, so it has to be shown.
+              const late = await requestImageJobCancellation(idempotencyKey, authority);
+              if (late !== null && late !== 'canceled') {
+                lookup = { idempotency_key: idempotencyKey };
+                followed = await followImageJob({ authority, lookup, sentAt, signal });
+              }
+            }
+            if (followed) return finish(followed);
+          } catch (followError) {
+            err = followError;
+          }
+          authority.assertCurrent();
+        }
         const cancelOutcome = active.cancelled ? await (active.cancelOutcome ?? null) : null;
         authority.assertCurrent();
         const error = active.cancelled
@@ -682,10 +875,57 @@ export function useMediaGeneration() {
       } finally {
         if (deadlineTimer !== undefined) clearTimeout(deadlineTimer);
         activeImageGenerations.delete(jobId);
+        publishImageTurns();
         retireStaleJobs();
       }
     },
     [addJob, updateJob, bindAuthority, retireStaleJobs],
+  );
+
+  /** Waits for an image asked for before the page was reloaded, without asking for it again. */
+  const followImage = useCallback(
+    async (
+      requestKey: string,
+      options: { authority?: RequestAuthority; cancelScope: string; requestedAt: number },
+    ): Promise<GeneratedImageResult> => {
+      const authority = bindAuthority(options.authority);
+      const active: ActiveImageGeneration = {
+        authority,
+        scope: options.cancelScope,
+        controller: new AbortController(),
+        idempotencyKey: requestKey,
+        cancelled: false,
+        requestStarted: true,
+      };
+      activeImageGenerations.set(requestKey, active);
+      publishImageTurns();
+      try {
+        const followed = await followImageJob({
+          authority,
+          lookup: { idempotency_key: requestKey },
+          sentAt: options.requestedAt,
+          signal: active.controller.signal,
+        });
+        if (!followed) {
+          throw new MediaGenerationApiError(IMAGE_NOT_STARTED_MESSAGE, {
+            code: IMAGE_NOT_STARTED_CODE,
+          });
+        }
+        return followed;
+      } catch (error) {
+        authority.assertCurrent();
+        if (!active.cancelled) throw error;
+        const outcome = await (active.cancelOutcome ?? null);
+        authority.assertCurrent();
+        throw new MediaGenerationApiError(cancelledImageMessage(outcome, true), {
+          code: IMAGE_GENERATION_CANCELLED_CODE,
+        });
+      } finally {
+        activeImageGenerations.delete(requestKey);
+        publishImageTurns();
+      }
+    },
+    [bindAuthority],
   );
 
   const startVideo = useCallback(
@@ -841,6 +1081,7 @@ export function useMediaGeneration() {
 
   return {
     generateImage,
+    followImage,
     generateVideo,
     startVideoGeneration: startVideo,
     watchVideoGeneration: watchVideo,

@@ -442,7 +442,7 @@ export function PresentationWorkspace({
       <div
         role="toolbar"
         aria-label="Presentation"
-        className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border/30 px-2 py-1 scrollbar-none"
+        className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border px-2 py-1 scrollbar-none"
       >
         {editing ? (
           <>
@@ -630,7 +630,7 @@ export function PresentationWorkspace({
               index={current}
               total={total}
               title={title}
-              className="rounded-lg border border-border/40"
+              className="rounded-lg border border-border"
             />
           )}
 
@@ -647,7 +647,7 @@ export function PresentationWorkspace({
                       ),
                     )
                   }
-                  className="h-11 min-w-0 flex-1 rounded-md border border-border/60 bg-background px-2 text-sm text-foreground sm:h-8"
+                  className="h-11 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-sm text-foreground sm:h-8"
                   data-testid="deck-shape-label"
                 />
               </label>
@@ -679,7 +679,7 @@ export function PresentationWorkspace({
                     onClick={() => setChartEdit({ start: chart.start })}
                     data-testid="deck-edit-chart"
                   >
-                    <BarChart3 className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+                    <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
                     Edit chart data{charts.length > 1 ? ` ${position + 1}` : ''}
                   </Button>
                 ) : null,
@@ -739,7 +739,7 @@ export function PresentationWorkspace({
                     className={cn(
                       'block w-full overflow-hidden rounded-md border-2 transition-colors disabled:cursor-not-allowed',
                       position === current
-                        ? 'border-[var(--chat-accent-primary)]'
+                        ? 'border-foreground'
                         : 'border-transparent hover:border-[var(--chat-border-strong)]',
                     )}
                   >

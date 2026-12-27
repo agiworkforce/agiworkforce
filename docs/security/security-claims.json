@@ -1549,7 +1549,7 @@
       "id": "rotation-needs-no-maintenance-window",
       "section": "Rotating a key",
       "kind": "prose",
-      "sentence": "**No maintenance window is required for any of the four keys.** Every reader, `TOTP_ENCRYPTION_KEY` included, is ring-aware: deploy the ring (step 4) and traffic keeps working while the sweep runs.",
+      "sentence": "**No maintenance window is required for any of the three keys.** Every reader, `TOTP_ENCRYPTION_KEY` included, is ring-aware: deploy the ring (step 4) and traffic keeps working while the sweep runs.",
       "implementation": ["apps/web/lib/crypto/envelope.ts"],
       "proof": [
         {
@@ -1763,8 +1763,28 @@
       "id": "soft-delete-purge-is-off-by-default",
       "section": "5.4 Gaps this section records rather than papers over",
       "kind": "prose",
-      "sentence": "**The soft-delete purge ships off.** `SOFT_DELETED_RESOURCE_PURGE_ENABLED` is unset by default, so on a deployment that has not set it the recovery window for conversations, messages, artifacts and projects does not end on schedule.",
-      "implementation": ["apps/web/app/api/cron/purge-soft-deleted-resources/route.ts"],
+      "sentence": "**The soft-delete purge ships off.** It runs only once an operator turns its lever on in the staff console, or the deployment sets `SOFT_DELETED_RESOURCE_PURGE_ENABLED=true`; an explicit off in that variable wins over the console.",
+      "implementation": [
+        "apps/web/app/api/cron/purge-soft-deleted-resources/route.ts",
+        "apps/web/lib/feature-flags/platform-levers.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/cron/purge-soft-deleted-resources/route.test.ts",
+          "name": "GET /api/cron/purge-soft-deleted-resources"
+        }
+      ]
+    },
+    {
+      "id": "soft-delete-purge-has-no-default-setting",
+      "section": "5.4 Gaps this section records rather than papers over",
+      "kind": "prose",
+      "sentence": "Neither is set by default, and until one is the recovery window for conversations, messages, artifacts and projects does not end on schedule.",
+      "implementation": [
+        "apps/web/app/api/cron/purge-soft-deleted-resources/route.ts",
+        "apps/web/lib/feature-flags/platform-levers.ts"
+      ],
       "proof": [
         {
           "kind": "test",
@@ -1777,7 +1797,7 @@
       "id": "media-assets-purge-is-always-on",
       "section": "5.4 Gaps this section records rather than papers over",
       "kind": "prose",
-      "sentence": "`media_assets` and `project_knowledge_files` are purged by `cron/purge-deleted-media`, which is always on.",
+      "sentence": "`media_assets` and `project_knowledge_files` are purged by `cron/purge-deleted-media`, which is always on and removes them 30 days after the owner deleted them.",
       "implementation": [
         "apps/web/app/api/cron/purge-deleted-media/route.ts",
         "apps/web/lib/server/retention/deleted-project-files.ts"
@@ -1802,6 +1822,28 @@
           "kind": "test",
           "file": "apps/web/app/api/cron/deployable-components.test.ts",
           "name": "registers a component for every scheduled path"
+        }
+      ]
+    },
+    {
+      "id": "deleted-project-row-is-emptied",
+      "section": "5.4 Gaps this section records rather than papers over",
+      "kind": "prose",
+      "sentence": "Its row always loses the customer's text past the same window, through `cron/purge-deleted-media`.",
+      "implementation": [
+        "apps/web/lib/server/retention/deleted-projects.ts",
+        "apps/web/app/api/cron/purge-deleted-media/route.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/server/retention/__tests__/deleted-projects.live.test.ts",
+          "name": "empties a project past its window, once, and keeps its row"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/server/retention/__tests__/deleted-projects.live.test.ts",
+          "name": "keeps a project a legal hold covers until the hold is released"
         }
       ]
     },
@@ -2885,7 +2927,7 @@
       "id": "web-client-returns-the-action-hash",
       "section": "1.1d Agent approval level and exact-action consent",
       "kind": "prose",
-      "sentence": "Other runs still accept a decision without a hash, because the mobile, Chrome, VS Code, CLI and native desktop clients do not send one yet; the web app sends it with every decision and keeps it in the persisted approval projection.",
+      "sentence": "Other runs still accept a decision without a hash, because the mobile chat, Chrome and native desktop clients do not send one yet; the web app sends it with every decision and keeps it in the persisted approval projection.",
       "implementation": ["apps/web/lib/hooks/useChatStream.ts#action_hash"],
       "proof": [
         {
@@ -4214,6 +4256,754 @@
       ]
     },
     {
+      "id": "automatic-check-answers-one-asked-step",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "The check only answers a question that would have been asked, and its answer covers that one step.",
+      "implementation": ["apps/cli/src/features/exec/tools/mod.rs#request_approval"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "an_ordinary_step_is_allowed_or_stopped_without_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-asked-only-when-understood",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "A step the list does not name goes to the person with no model call, as it did before there was a check.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#may_be_checked"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_step_that_is_not_understood_reaches_the_person_and_no_model"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/tests/automatic_check.rs",
+          "name": "a_step_that_is_not_on_the_list_never_reaches_the_check"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-only-for-the-mode",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "So does every step asked about for another reason than the mode: a high-risk command, a push, a saved Ask rule, a credential file, an outside path, an untrusted folder, a repeated action, a command whose real text is not what is written (an alias, a shell function, PowerShell, a git hook bypass), git below the project's root, computer use, questions and trust grants.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#may_be_checked"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "what_may_be_checked_is_settled_for_every_kind_and_every_reason"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_name_the_persons_shell_defines_is_not_what_is_written"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/features/exec/tools/bash/mod.rs",
+          "name": "the_check_reads_a_command_from_the_folder_it_starts_in"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/features/exec/tools/bash/mod.rs",
+          "name": "a_command_prompt_names_the_check_that_stopped_it"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-moved-paths",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "After one that runs code no file is written.",
+      "implementation": ["apps/cli/src/safety/checkable.rs#understood"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-closed-list",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**It is asked only about a step that is understood.** What it may allow is a closed list, and nothing here looks for danger.",
+      "implementation": ["apps/cli/src/safety/checkable.rs#line"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "everyday_work_goes_where_the_table_says"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-command-grammar",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "A command is plain words, `'...'` and `\"...\"` that hold nothing the shell expands, with `>` to a new file or `>>` to a file in the folder, `2>&1`, `/dev/null`, and in front only `CI`, `FORCE_COLOR`, `NODE_ENV`, `NO_COLOR`, `RUST_BACKTRACE` or `RUST_LOG`.",
+      "implementation": [
+        "crates/agiworkforce-sandbox-policy/src/shell_line.rs#written_commands",
+        "apps/cli/src/safety/checkable.rs#understood"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/shell_line.rs",
+          "name": "a_written_line_says_what_it_sets_and_writes"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_shell_hands_a_program_the_words_that_were_read"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-grammar-leaves-out",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "Reserved words, `[[`, `((`, functions, globs, braces, variables, substitutions, heredocs, input redirections, `&`, comments, unquoted newlines and backslashes are not in it.",
+      "implementation": ["crates/agiworkforce-sandbox-policy/src/shell_line.rs#written_commands"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/shell_line.rs",
+          "name": "a_written_line_refuses_what_it_does_not_name"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-one-reader",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "One reader takes the whole line, and it takes only what bash, zsh and dash read alike.",
+      "implementation": [
+        "crates/agiworkforce-sandbox-policy/src/shell_line.rs#written_commands",
+        "apps/cli/src/safety/checkable.rs#understood"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_shell_hands_a_program_the_words_that_were_read"
+        },
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/shell_line.rs",
+          "name": "a_written_line_refuses_what_it_does_not_name"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-not-on-windows",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "On Windows no line is understood.",
+      "implementation": ["apps/cli/src/safety/checkable.rs#line"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "everyday_work_goes_where_the_table_says"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-new-names-only",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "Files: `mkdir`, `touch`, and `cp` or `mv` of one file to a name that is not there.",
+      "implementation": [
+        "apps/cli/src/safety/checkable.rs#fits",
+        "apps/cli/src/safety/checkable.rs#opens"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "everyday_work_goes_where_the_table_says"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-protected-writes",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "A path that is written must not be protected either.",
+      "implementation": ["apps/cli/src/safety/checkable.rs#writable"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_is_read_from_the_folder_it_starts_in"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-only-in-the-sandbox",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**Only the sandbox makes a build or a test checkable.** Either does whatever the project's files say.",
+      "implementation": [
+        "apps/cli/src/safety/checkable.rs#line",
+        "apps/cli/src/safety/auto_review.rs#may_be_checked"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "nothing_that_runs_the_projects_code_is_checked_without_the_sandbox"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-sandbox-limits",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "In the sandbox it has no network and cannot change `.git`, what a hook manager runs or AGI's settings in the project.",
+      "implementation": [
+        "crates/agiworkforce-sandbox-policy/src/protected_paths.rs#protected_project_entries",
+        "apps/cli/src/sandbox.rs#for_agent_command"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/sandbox.rs",
+          "name": "network_disabled_profile_blocks_a_real_outbound_connection"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/sandbox.rs",
+          "name": "project_hook_and_mcp_configuration_stay_read_only_for_shell_commands"
+        },
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/full_read.rs",
+          "name": "git_hooks_and_config_stay_read_only_in_the_full_read_profile"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-needs-the-sandbox",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "Without the sandbox the check is never asked about a command that runs the project's code.",
+      "implementation": ["apps/cli/src/safety/checkable.rs#line"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "nothing_that_runs_the_projects_code_is_checked_without_the_sandbox"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/tests/automatic_check.rs",
+          "name": "an_install_or_a_run_without_the_sandbox_never_reaches_the_check"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-nothing-outside-the-sandbox",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "What cannot work in the sandbox is not in the list: an install, a fetch or a pull, and a commit, a merge or another change to the repository written as a command.",
+      "implementation": ["apps/cli/src/safety/checkable.rs#understood"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "everyday_work_goes_where_the_table_says"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/tests/automatic_check.rs",
+          "name": "an_install_or_a_run_without_the_sandbox_never_reaches_the_check"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-git-tools",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "The check may answer for one that adds, commits, stashes, merges or rebases, and never for one that would run a hook.",
+      "implementation": [
+        "apps/cli/src/safety/auto_review.rs#may_be_checked",
+        "apps/cli/src/safety/checkable.rs#git_words"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "words_for_git_itself_are_held_to_the_same_forms"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/features/exec/tools/git/operations.rs",
+          "name": "a_commit_that_would_run_a_work_tree_hook_always_asks_and_names_it"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-never-the-network",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**The network is never the check's to give.** Whether a command may use the network is always the person's question.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#may_be_checked"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "the_network_is_never_the_checks_to_give"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-unlisted-options",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "An option or a subcommand that is not listed is not understood, nor a shortened option, a program given by its path, or `npx` of anything else.",
+      "implementation": [
+        "apps/cli/src/safety/checkable.rs#fits",
+        "apps/cli/src/safety/checkable.rs#project_tool"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-paths",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**Paths.** A path must be spelled plainly and end, through its links, inside the project and not in a credential file.",
+      "implementation": [
+        "apps/cli/src/safety/checkable.rs#of",
+        "apps/cli/src/safety/checkable.rs#writable"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_is_read_from_the_folder_it_starts_in"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-runs-nothing-it-writes",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**Nothing written on a line runs on it.** After a command that writes a file, one that runs the project's code is not understood.",
+      "implementation": ["apps/cli/src/safety/checkable.rs#understood"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-connected-tools",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**Connected tools.** The check is never asked about one, because a server names its tools and reads their arguments as it likes.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#may_be_checked"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "no_call_to_a_connected_tool_is_checked"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-typed-pages",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**Pages.** The check may answer for a page only when the person typed that very address in this chat, and it is a public one without a sign-in or a key in it.",
+      "implementation": [
+        "apps/cli/src/safety/auto_review.rs#person_typed",
+        "apps/cli/src/safety/checkable.rs#address"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_page_is_checked_only_at_an_address_the_person_typed"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_page_is_read_only_at_a_plain_public_address"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-site-ask-rule",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "A site the person saved an Ask rule for always asks.",
+      "implementation": [
+        "apps/cli/src/features/exec/tools/mod.rs#trust_boundary_approval",
+        "apps/cli/src/app_server/surfaces.rs#add_permission"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/features/exec/tools/mod.rs",
+          "name": "a_saved_rule_to_ask_about_a_site_is_the_reason_it_asks_and_beats_an_allow"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/app_server/surfaces.rs",
+          "name": "a_rule_to_ask_first_is_kept_listed_and_replaced"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-ends-with-a-no",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "So once they refuse a step, every step the mode asks about is theirs until the chat ends, also when they said no before the mode was Edit and run.",
+      "implementation": [
+        "apps/cli/src/safety/auto_review.rs#person_answered",
+        "apps/cli/src/safety/auto_review.rs#review"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "after_a_no_every_step_of_the_chat_is_the_persons"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-questions-are-not-steps",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "Closing a question the agent asked them is not a refusal.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#is_a_question"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "after_a_no_every_step_of_the_chat_is_the_persons"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-a-no-is-saved",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "The saved chat always keeps this, and so does a copy of it.",
+      "implementation": [
+        "apps/cli/src/agent/mod.rs#load_managed_conversation",
+        "apps/cli/src/agent/mod.rs#persist_managed_session_file"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/agent/mod.rs",
+          "name": "a_no_is_still_a_no_when_the_chat_is_opened_again"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-unknown-reads-as-a-no",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "When it is not known, as after a turn that was cut off, in a chat from another computer or one saved before this was kept, the chat opens with every step the person's.",
+      "implementation": [
+        "apps/cli/src/agent/mod.rs#load_managed_conversation",
+        "apps/cli/src/sessions.rs#adopt_hosted_conversation",
+        "apps/cli/src/app_server/developer_host.rs#shutdown"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/agent/mod.rs",
+          "name": "a_no_is_still_a_no_when_the_chat_is_opened_again"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/sessions.rs",
+          "name": "a_web_conversation_becomes_a_thread_of_the_folder_that_opened_it"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/app_server/developer_host.rs",
+          "name": "a_reply_cut_off_with_its_window_goes_on_with_every_step_the_persons"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-unattended-reply",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "A reply that an editor goes on with by itself after a reload is marked `unattended` on `turn/start`, and from then on every step in that chat is the person's too, whatever ended the turn before it.",
+      "implementation": [
+        "apps/cli/src/app_server/developer_host.rs#start_turn_for",
+        "apps/cli/src/safety/auto_review.rs#remember_a_no"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/app_server/developer_host.rs",
+          "name": "a_reply_that_goes_on_by_itself_is_never_checked_for_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-hears-no-side-question-or-summary-words",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "So is what a side question asks and what a summary is told to keep, which the check never gets.",
+      "implementation": [
+        "apps/cli/src/safety/auto_review.rs#begin_turn",
+        "apps/cli/src/app_server/developer_host.rs#side_question"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/app_server/developer_host.rs",
+          "name": "a_side_question_is_answered_from_the_steps_a_running_turn_has_finished"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/app_server/developer_host.rs",
+          "name": "a_summary_is_asked_to_keep_what_the_person_named"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-judges-the-text",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**What it cannot see.** This judges text.",
+      "implementation": ["apps/cli/src/safety/checkable.rs#line"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "everyday_work_goes_where_the_table_says"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-sends-nothing",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "It cannot send one anywhere, because it has no network.",
+      "implementation": [
+        "apps/cli/src/safety/auto_review.rs#may_be_checked",
+        "apps/cli/src/sandbox.rs#for_agent_command"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "the_network_is_never_the_checks_to_give"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/sandbox.rs",
+          "name": "network_disabled_profile_blocks_a_real_outbound_connection"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-marked-senders",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "`typedMarkerCallers.test.ts` in the VS Code extension lists every place that marks text or starts a turn, and fails on a new one.",
+      "implementation": ["packages/contracts/local-runtime/src/typed-message.ts#messageTextInputs"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/typedMarkerCallers.test.ts",
+          "name": "is on the list of senders somebody has read"
+        },
+        {
+          "kind": "test",
+          "file": "packages/contracts/local-runtime/src/__tests__/typed-message.test.ts",
+          "name": "marks what stands around the added text, and never the added text"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/editorUtilities.test.ts",
+          "name": "is its fixed sentence or their question, and never the file, its problems or the terminal"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-typed-text-only",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "A client marks the text the person typed (`typed` on a text input); the rest of that message, such as a selection or a project's name, is not given to the check.",
+      "implementation": [
+        "apps/cli/src/app_server/developer_host.rs#prepare_input",
+        "apps/cli/src/safety/auto_review.rs#hear_message"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/app_server/developer_host.rs",
+          "name": "only_what_a_client_marks_as_typed_is_taken_as_the_persons_words"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-drops-quoted-text",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "When a client marks nothing, and in text rebuilt from a saved chat, attached files are removed and what is left can only add limits.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#without_quoted_text"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "text_a_client_quoted_is_not_the_persons_word"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/app_server/developer_host.rs",
+          "name": "only_what_a_client_marks_as_typed_is_taken_as_the_persons_words"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-chosen-option-only-limits",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "An option of a question is the agent's own text, so a chosen one can only add limits.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#person_wrote"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "an_option_the_person_chose_is_not_what_they_typed"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-fails-closed",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**It fails closed.** An error, no answer within 20 seconds, or an answer that is not exactly the expected object leaves the step to the person.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#review"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "an_answer_that_is_no_verdict_leaves_the_step_to_the_person"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_check_that_never_answers_is_given_up"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-nobody-to-ask",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "With nobody to ask, a step it leaves does not run, and the run says it was left to a person.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#review"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/agent/chat.rs",
+          "name": "a_run_with_nobody_to_ask_runs_only_what_the_check_allows"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-reads-no-tool-result",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "It never reads a tool result, any other file or a web page, because that text is written by others and could claim an approval.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#said_in"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "the_check_is_given_the_persons_words_and_no_strangers"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/app_server/developer_host.rs",
+          "name": "an_automatic_turn_checks_its_steps_and_its_helpers_without_asking_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-shared-with-helpers",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "Subagents and teammates share the person's words and the counts of the session that started them, and what the agent writes to them is never taken as the person's words.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#for_helper"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/app_server/developer_host.rs",
+          "name": "an_automatic_turn_checks_its_steps_and_its_helpers_without_asking_the_person"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_paused_check_asks_until_the_person_allows_a_step"
+        }
+      ]
+    },
+    {
       "id": "named-sites-clear-search-links-clear-only-their-address",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
@@ -4403,7 +5193,7 @@
       "id": "keys-live-only-in-deployment-env",
       "section": "Accepted risk: no KMS, no escrow",
       "kind": "prose",
-      "sentence": "All four keys live only as deployment environment variables.",
+      "sentence": "All three keys live only as deployment environment variables.",
       "implementation": ["apps/web/lib/crypto/envelope.ts"],
       "why": "accepted-risk"
     },
@@ -4643,19 +5433,8 @@
       "id": "cli-release-key-custody-table",
       "section": "CLI release signing key custody",
       "kind": "rows",
-      "rows": 2,
+      "rows": 3,
       "implementation": [".github/workflows/release-cli.yml#AGI_CLI_RELEASE_SIGNING_KEY"],
-      "why": "blocked-by-human"
-    },
-    {
-      "id": "cli-release-key-does-not-exist-yet",
-      "section": "CLI release signing key custody",
-      "kind": "prose",
-      "sentence": "`BLOCKED_BY_HUMAN`: the key pair does not exist yet, so every install and every `agi update --install` refuses until the owner generates it offline, stores the private half as the secret, and pins the public half.",
-      "implementation": [
-        "apps/web/public/install.sh#RELEASE_SIGNING_KEY",
-        "apps/cli/src/update_check.rs#verify_manifest"
-      ],
       "why": "blocked-by-human"
     },
     {
@@ -4729,7 +5508,7 @@
       "id": "workflow-callbacks-refusal-is-not-built",
       "section": "1.8 Known gaps this file deliberately records rather than papers over",
       "kind": "prose",
-      "sentence": "A deployment that serves them to the public internet (a container deployment, for example) would let anyone post a step, so it must refuse these paths at its edge before it serves a request; the application does not do that today (WEB-WORKFLOW-CALLBACK-PLATFORM-TRUST-01).",
+      "sentence": "A deployment that serves them to the public internet would let anyone post a step, so it must refuse these paths at its edge before it serves a request; the application itself does not check them (WEB-WORKFLOW-CALLBACK-PLATFORM-TRUST-01).",
       "implementation": ["apps/web/proxy.ts"],
       "why": "blocked-by-human"
     },

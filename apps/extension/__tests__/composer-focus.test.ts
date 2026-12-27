@@ -19,7 +19,14 @@ describe('composer focus ring', () => {
     expect(input.hasAttribute('data-pointer-focus')).toBe(true);
   });
 
-  it('shows the ring when focus follows a key press', () => {
+  it('keeps the ring off when the panel focuses the composer after typing or sending', () => {
+    const { input } = composer();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    input.focus();
+    expect(input.hasAttribute('data-pointer-focus')).toBe(true);
+  });
+
+  it('shows the ring when Tab moves the focus here', () => {
     const { input, other } = composer();
     other.focus();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));

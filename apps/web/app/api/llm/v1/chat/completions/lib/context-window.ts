@@ -3,6 +3,7 @@ import 'server-only';
 import { SYSTEM_PROMPT_CACHE_BOUNDARY } from '@agiworkforce/provider-protocol';
 import { estimateTokens } from '@agiworkforce/routing';
 import {
+  denseScriptCharacters,
   contextBudgetTokens,
   getModelMetadataById,
   resolveChatContextBudget,
@@ -189,17 +190,6 @@ export function stepContextSizing(input: {
   }).sizing;
 }
 
-function isDenseScriptCodeUnit(code: number): boolean {
-  return (
-    (code >= 0x1100 && code <= 0x11ff) ||
-    (code >= 0x2e80 && code <= 0x9fff) ||
-    (code >= 0xa960 && code <= 0xa97f) ||
-    (code >= 0xac00 && code <= 0xd7ff) ||
-    (code >= 0xf900 && code <= 0xfaff) ||
-    (code >= 0xff00 && code <= 0xffef)
-  );
-}
-
 /**
  * The shared estimator assumes Latin-script density, several characters per
  * token. CJK, kana and Hangul run near one token per character, so the request
@@ -207,10 +197,7 @@ function isDenseScriptCodeUnit(code: number): boolean {
  * it overflows instead of being refused here.
  */
 export function withDenseScriptFloor(estimatedTokens: number, text: string): number {
-  let dense = 0;
-  for (let index = 0; index < text.length; index += 1) {
-    if (isDenseScriptCodeUnit(text.charCodeAt(index))) dense += 1;
-  }
+  const dense = denseScriptCharacters(text);
   if (dense === 0) return estimatedTokens;
   return Math.max(estimatedTokens, Math.ceil(estimatedTokens * (1 - dense / text.length)) + dense);
 }

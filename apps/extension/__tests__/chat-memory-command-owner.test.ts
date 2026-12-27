@@ -77,7 +77,7 @@ function harness() {
     composerVoiceInput: { reset: vi.fn() },
     resetReadAloud: vi.fn(),
     clearVoiceInputComposerNotice: vi.fn(),
-    taskSiteGrants: { releaseTask: vi.fn(async () => undefined) },
+    endSitesOfEndedReplies: vi.fn(),
     cancelComposerImageIntake: vi.fn(),
     dismissReadQuestion: null,
     t: (key: string) => key,

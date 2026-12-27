@@ -8,9 +8,13 @@ import {
   managedUsageBucketLabel,
   upgradeOfferTier,
 } from '@agiworkforce/types';
-import { Badge, Progress, Spinner } from '@agiworkforce/ui';
+import { Badge, Button, Progress, Spinner } from '@agiworkforce/ui';
 import { useBillingData } from '@features/billing/hooks/use-billing-queries';
+import { useRecheckWhile } from '@features/billing/hooks/use-recheck-while';
+import { heldPlanOf } from '@features/billing/lib/held-plan';
+import { useAuthStore } from '@shared/stores/authentication-store';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
+import { sessionStanding } from '@shared/stores/session-standing';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import {
   WEB_PAID_PLAN_ORDER,
@@ -27,6 +31,7 @@ import {
   planPeriodEndKind,
   type PlanPeriodEndKind,
 } from '@features/billing/lib/subscription-owner-presentation';
+import { PageTitle } from '@shared/components/PaneTitle';
 
 function priceLabel(usd: number | null): string {
   if (usd === null) return 'Custom';
@@ -48,21 +53,37 @@ const panelActionClassName =
   'mt-4 inline-flex h-10 items-center justify-center rounded-lg border border-border px-4 text-sm font-medium transition-colors hover:bg-muted';
 
 export function UpgradeChooser() {
-  const { data: billing, isLoading } = useBillingData();
+  const { data: billing, isLoading, refetch: refetchBilling } = useBillingData();
   const subscription = useBillingStore((s) => s.subscription);
   const billingPolicyReady = useBillingStore(isBillingPolicyReady);
 
-  const ready = !isLoading && billingPolicyReady;
-  const currentPlan = billing?.plan;
+  const accountError = useBillingStore((s) => s.error);
+  const accountReading = useBillingStore((s) => s.isLoading);
+  const refreshBillingAccount = useBillingStore((s) => s.refreshUser);
+  const session = useAuthStore(sessionStanding);
+  const retrySession = useAuthStore((s) => s.retrySession);
+
+  const held = heldPlanOf(billing, subscription);
+  const ready = !isLoading && billingPolicyReady && held !== null;
+  const failed =
+    !ready && !isLoading && session !== 'checking' && (session !== 'signed-in' || !!accountError);
+  const checkAgain = () => {
+    if (session !== 'signed-in') void retrySession();
+    void refreshBillingAccount();
+    void refetchBilling();
+  };
+  useRecheckWhile(failed && session === 'signed-in', checkAgain);
+
+  const currentPlan = held?.plan;
   const hasActivePaidPlan =
-    billing != null &&
-    !isFreeBillingPlanTier(billing.plan) &&
-    ['active', 'trialing'].includes(billing.status ?? '');
+    held !== null &&
+    !isFreeBillingPlanTier(held.plan) &&
+    ['active', 'trialing'].includes(held.status);
   const ownerBlocked = hasActivePaidPlan && subscription?.subscription_source !== 'stripe';
   const paymentOverdue =
-    billing != null &&
-    !isFreeBillingPlanTier(billing.plan) &&
-    ['past_due', 'unpaid'].includes(billing.status ?? '');
+    held !== null &&
+    !isFreeBillingPlanTier(held.plan) &&
+    ['past_due', 'unpaid'].includes(held.status);
 
   const currentDisplay = getBillingPlanDisplay(currentPlan ?? 'free');
   const nextTier = ready ? upgradeOfferTier(currentPlan) : null;
@@ -113,14 +134,32 @@ export function UpgradeChooser() {
         Back
       </Link>
 
-      <h1 className="mt-6 text-display">Upgrade</h1>
+      <PageTitle className="mt-6">Upgrade</PageTitle>
       {showProrationNote ? (
         <p className="mt-2 text-sm text-muted-foreground">
           Upgrading starts a new billing period today, with credit for unused time on your plan.
         </p>
       ) : null}
 
-      {!ready ? (
+      {failed ? (
+        <div role="alert" className="mt-12 flex flex-col items-start gap-3 text-sm">
+          <p className="text-danger-text">
+            We couldn’t load your billing account. Nothing has been charged.
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-busy={accountReading || undefined}
+            aria-disabled={accountReading || undefined}
+            onClick={() => {
+              if (!accountReading) checkAgain();
+            }}
+          >
+            {accountReading && <Spinner size="sm" aria-hidden="true" />}
+            Try again
+          </Button>
+        </div>
+      ) : !ready ? (
         <div
           className="mt-12 flex items-center gap-3 text-sm text-muted-foreground"
           role="status"
@@ -133,7 +172,7 @@ export function UpgradeChooser() {
         <div className="mt-10 flex flex-col gap-6">
           <section
             data-testid="upgrade-current-plan"
-            className="rounded-2xl border border-border bg-muted/30 p-5"
+            className="rounded-xl border border-border bg-card p-5"
           >
             <p className="text-xs font-medium text-muted-foreground">Your plan</p>
             <div className="mt-2 flex items-baseline justify-between gap-4">
@@ -181,7 +220,7 @@ export function UpgradeChooser() {
           </section>
 
           {ownerBlocked ? (
-            <section className="rounded-2xl border border-border bg-card p-5">
+            <section className="rounded-xl border border-border bg-card p-5">
               <p className="text-sm text-foreground">
                 {billingOwnerPlanChangeMessage(subscription)}
               </p>
@@ -193,7 +232,7 @@ export function UpgradeChooser() {
               </Link>
             </section>
           ) : paymentOverdue ? (
-            <section className="rounded-2xl border border-border bg-card p-5">
+            <section className="rounded-xl border border-border bg-card p-5">
               <p className="text-sm text-foreground">
                 Your last {currentDisplay.pricing.label} payment didn&rsquo;t go through. Settle it
                 in Billing, then upgrade.
@@ -203,7 +242,7 @@ export function UpgradeChooser() {
               </Link>
             </section>
           ) : !nextTier || !nextDisplay ? (
-            <section className="rounded-2xl border border-border bg-card p-5">
+            <section className="rounded-xl border border-border bg-card p-5">
               <p className="text-sm text-foreground">
                 You&rsquo;re on our top self-serve plan. Change or cancel it any time in Billing.
               </p>
@@ -216,7 +255,7 @@ export function UpgradeChooser() {
               <section
                 data-testid={`upgrade-recommended-${nextTier}`}
                 aria-labelledby="upgrade-recommended-title"
-                className="flex flex-col rounded-2xl border border-primary/40 bg-card p-6"
+                className="flex flex-col rounded-xl border border-border bg-card p-6"
               >
                 <div className="flex items-start justify-between gap-4">
                   <h2 id="upgrade-recommended-title" className="text-h2">
@@ -263,7 +302,7 @@ export function UpgradeChooser() {
                     const display = getBillingPlanDisplay(plan);
                     return (
                       <Link key={plan} href={`/upgrade/${plan}`} className={secondaryLinkClassName}>
-                        {display.pricing.label} · {priceLabel(display.monthlyPriceUsd)}
+                        {display.pricing.label}, {priceLabel(display.monthlyPriceUsd)}
                       </Link>
                     );
                   })}

@@ -1,3 +1,4 @@
+use agiworkforce_agent_core::context::is_context_summary;
 use agiworkforce_model_registry::TrustMode;
 use agiworkforce_protocol::code_domain::{
     CodeSession, CodeSessionId, PermissionProfileId, RepositoryId, RepositorySnapshot,
@@ -18,6 +19,7 @@ use std::path::{Path, PathBuf};
 use crate::cli_options::PermissionMode;
 use crate::features::plan::plan_mode::Plan;
 use crate::models::{ContentBlock, Message, MessageContent};
+use crate::platform::runtime::account_copy::{self, AccountCopy, AccountTurn, Standing};
 use crate::platform::runtime::change_reason::ChangeReason;
 use crate::platform::runtime::validation_run::ValidationKind;
 
@@ -94,6 +96,26 @@ impl Clone for SessionPersistence {
     }
 }
 
+impl SessionPersistence {
+    /// Whether both snapshots last read or wrote the very same file contents.
+    fn holds_the_same_file_as(&self, other: &Self) -> bool {
+        // Cloned one at a time: two snapshots compared from two threads must
+        // never hold each other's lock.
+        let known = |persistence: &Self| {
+            persistence
+                .baseline
+                .lock()
+                .ok()
+                .and_then(|baseline| baseline.clone())
+                .filter(|baseline| baseline.complete)
+        };
+        match (known(self), known(other)) {
+            (Some(mine), Some(theirs)) => mine.path == theirs.path && mine.digest == theirs.digest,
+            _ => false,
+        }
+    }
+}
+
 fn session_digest(bytes: &[u8]) -> [u8; 32] {
     Sha256::digest(bytes).into()
 }
@@ -166,6 +188,35 @@ fn reads_the_same(one: &Message, other: &Message) -> bool {
     )
 }
 
+/// How many messages both histories begin with.
+pub(crate) fn shared_beginning(one: &[Message], other: &[Message]) -> usize {
+    one.iter()
+        .zip(other)
+        .take_while(|(one, other)| reads_the_same(one, other))
+        .count()
+}
+
+/// How many messages both histories end with.
+pub(crate) fn shared_ending(one: &[Message], other: &[Message]) -> usize {
+    one.iter()
+        .rev()
+        .zip(other.iter().rev())
+        .take_while(|(one, other)| reads_the_same(one, other))
+        .count()
+}
+
+/// Whether `after` holds a summary that `before` did not.
+fn holds_a_new_summary(before: &[Message], after: &[Message]) -> bool {
+    after
+        .iter()
+        .filter(|message| is_context_summary(message))
+        .any(|summary| {
+            !before
+                .iter()
+                .any(|message| reads_the_same(message, summary))
+        })
+}
+
 pub(crate) type SessionFingerprint = (u64, std::time::SystemTime);
 
 fn fingerprint_of(path: &Path) -> Option<SessionFingerprint> {
@@ -213,6 +264,18 @@ fn preserve_conflicting_session(path: &Path, contents: &[u8]) -> Result<PathBuf>
         .keep()
         .map_err(|error| anyhow::anyhow!("Failed to retain session recovery copy: {error}"))?;
     Ok(kept)
+}
+
+/// Keep the session file as it is now beside itself, for a cut about to remove
+/// turns another process added.
+pub(crate) fn keep_session_copy(path: &Path) -> Result<()> {
+    let target = session_target(path)?;
+    let _saves = lock_session_saves(&target)?;
+    if let Some(current) = read_session_bytes(&target)? {
+        let kept = preserve_conflicting_session(&target, &current)?;
+        eprintln!("{}", kept_copy_notice(&kept));
+    }
+    Ok(())
 }
 
 /// Current on-disk schema version for managed CLI sessions.
@@ -649,14 +712,22 @@ pub struct ManagedSession {
     /// reads both the same way.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transcript: Option<ManagedSessionTranscript>,
-    /// Sync updates these rows; new ids would duplicate the account's history.
+    /// The ids of the account's messages when the first release opened this chat
+    /// from there. Only read, to fill `account_copy`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hosted_message_ids: Vec<String>,
+    #[serde(rename = "account", default = "AccountCopy::unrecorded")]
+    pub account_copy: AccountCopy,
     /// The nonce this session's memory origin tags carry in its stored system
     /// prompt, so a resumed session still recognizes them. Absent on files
     /// written before tags carried one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory_nonce: Option<String>,
+    /// It is known that the person refused no step in this chat. Absent while
+    /// a turn runs, on files written before it existed and on a chat brought
+    /// from elsewhere, so not knowing reads as a refusal.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_step_refused: bool,
 }
 
 /// Every message shown up to the latest compaction, in its original wording.
@@ -835,6 +906,14 @@ const TRANSCRIPT_TOOL_TEXT_FALLBACKS: [usize; 2] = [400, 0];
 const TRANSCRIPT_OUTPUT_TRUNCATED: &str = "[output truncated in transcript]";
 const TRANSCRIPT_INPUT_TRUNCATED: &str = "[input truncated in transcript]";
 
+const IMAGE_NOTE_OPEN: &str = "[image attachment (";
+const IMAGE_NOTE_CLOSE: &str = "), not kept in transcript]";
+
+/// Whether `text` is the line the transcript keeps in an image's place.
+pub(super) fn is_image_note(text: &str) -> bool {
+    text.starts_with(IMAGE_NOTE_OPEN) && text.ends_with(IMAGE_NOTE_CLOSE)
+}
+
 /// A message as the transcript keeps it. What was said is kept whole. An
 /// image becomes a line saying one was attached, and tool input and output
 /// longer than `tool_text_max` are cut there and marked, so a history of any
@@ -847,7 +926,7 @@ fn transcript_form(message: &Message, tool_text_max: usize) -> Message {
         .iter()
         .map(|block| match block {
             ContentBlock::Image { mime, .. } => ContentBlock::Text {
-                text: format!("[image attachment ({mime}), not kept in transcript]"),
+                text: format!("{IMAGE_NOTE_OPEN}{mime}{IMAGE_NOTE_CLOSE}"),
             },
             ContentBlock::ToolResult {
                 tool_use_id,
@@ -880,6 +959,7 @@ fn transcript_form(message: &Message, tool_text_max: usize) -> Message {
     Message {
         role: message.role.clone(),
         content: MessageContent::Blocks(blocks),
+        host_note: message.host_note,
     }
 }
 
@@ -891,7 +971,7 @@ fn prefix_fingerprint(context: &[Message], count: usize) -> String {
 /// head is left out: it is rewritten where it stands when the output style
 /// changes, and it is never part of what a reader is shown, so a new prompt
 /// must not read as a different conversation.
-fn context_fingerprint(messages: &[Message]) -> String {
+pub(crate) fn context_fingerprint(messages: &[Message]) -> String {
     use sha2::{Digest, Sha256};
 
     let spoken = messages
@@ -974,8 +1054,12 @@ struct ManagedSessionJsonlHeader {
     transcript: Option<ManagedSessionTranscript>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     hosted_message_ids: Vec<String>,
+    #[serde(rename = "account", default = "AccountCopy::unrecorded")]
+    account_copy: AccountCopy,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     memory_nonce: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    no_step_refused: bool,
 }
 
 /// A reader that predates `TranscriptMessage` skips it as unreadable and
@@ -1052,7 +1136,9 @@ impl ManagedSession {
             code: None,
             transcript: None,
             hosted_message_ids: Vec::new(),
+            account_copy: AccountCopy::default(),
             memory_nonce: None,
+            no_step_refused: true,
             persistence: Default::default(),
         }
     }
@@ -1159,7 +1245,9 @@ impl ManagedSession {
             code: None,
             transcript: None,
             hosted_message_ids: Vec::new(),
+            account_copy: AccountCopy::default(),
             memory_nonce: None,
+            no_step_refused: source.no_step_refused,
             persistence: Default::default(),
         }
     }
@@ -1201,8 +1289,8 @@ impl ManagedSession {
 
     /// Add a message and refresh the session timestamp.
     pub fn push_message(&mut self, message: Message) {
-        if self.objective.is_none() && message.role == "user" {
-            let text = activity_text(&message.text_content());
+        if self.objective.is_none() && crate::agent::is_prompt(&message) {
+            let text = activity_text(&crate::agent::shown_text(&message));
             if !text.trim().is_empty() {
                 self.objective = Some(text);
             }
@@ -1367,8 +1455,12 @@ impl ManagedSession {
         kept: usize,
     ) {
         self.reconcile_transcript(context_before);
-        let messages = self
-            .shown_with_context(context_before)
+        let shown = self.shown_with_context(context_before);
+        self.record_shown(shown, context_after, kept);
+    }
+
+    fn record_shown(&mut self, shown: Vec<Message>, context_after: &[Message], kept: usize) {
+        let messages = shown
             .iter()
             .map(|message| transcript_form(message, MANAGED_SESSION_TRANSCRIPT_TOOL_TEXT_MAX_CHARS))
             .collect();
@@ -1390,6 +1482,48 @@ impl ManagedSession {
         });
     }
 
+    /// [`Self::record_compaction`] for one made while a turn runs, whose
+    /// opening message stood at `from` and stands at `to` now. What came
+    /// before that message and what came after it are recorded apart, so the
+    /// turn can still be taken back whole.
+    pub fn record_running_compaction(
+        &mut self,
+        context_before: &[Message],
+        context_after: &[Message],
+        from: usize,
+        to: usize,
+    ) {
+        self.reconcile_transcript(context_before);
+        let shown = self.shown_with_context(context_before);
+        let between = [&context_after[..to], &context_before[from..]].concat();
+        let mut kept = shared_beginning(&between, context_after);
+        let mut reached_inside = false;
+        while let Some(transcript) = self
+            .transcript
+            .as_mut()
+            .filter(|transcript| transcript.context_base > from)
+        {
+            reached_inside = true;
+            kept = kept.min(transcript.kept.saturating_sub(from) + to);
+            match transcript.earlier.pop() {
+                Some(earlier) => transcript.adopt(earlier),
+                None => self.transcript = None,
+            }
+        }
+
+        let (earlier, now) = (&context_before[..from], &context_after[..to]);
+        if holds_a_new_summary(earlier, now) {
+            self.record_compaction_keeping(earlier, now, shared_beginning(earlier, now));
+        } else {
+            self.record_pruning(earlier, now);
+        }
+        if reached_inside || holds_a_new_summary(&between, context_after) {
+            self.record_shown(shown, context_after, kept);
+        } else {
+            self.record_pruning(&between, context_after);
+        }
+    }
+
     /// Compaction shortened tool output in `context_before` and summarized
     /// nothing, leaving `context_after` with every message where it was.
     /// Nothing is recorded as a compaction, so every turn stays addressable;
@@ -1402,11 +1536,7 @@ impl ManagedSession {
     /// its next check.
     pub fn record_pruning(&mut self, context_before: &[Message], context_after: &[Message]) {
         if context_before.len() != context_after.len() {
-            let untouched = context_before
-                .iter()
-                .zip(context_after)
-                .take_while(|(before, after)| reads_the_same(before, after))
-                .count();
+            let untouched = shared_beginning(context_before, context_after);
             self.record_compaction_keeping(context_before, context_after, untouched);
             return;
         }
@@ -1421,6 +1551,150 @@ impl ManagedSession {
                 earlier.context = prefix_fingerprint(context_after, earlier.context_base);
             }
         }
+    }
+
+    /// Whether the account ever answered for a turn of this chat, still in it or
+    /// taken back.
+    pub fn in_account(&self) -> bool {
+        self.account_copy.is_given()
+    }
+
+    /// Every turn the chat shows with `context` as its context, oldest first,
+    /// under the id the account has it by or will be given it by.
+    pub fn account_turns(&self, context: &[Message]) -> Vec<AccountTurn> {
+        self.account_copy.turns(
+            &crate::cloud::chat::conversation_id_for(&self.session_id),
+            self.said_in(context, |_, _, role, words| {
+                (role.to_string(), words.to_string())
+            }),
+        )
+    }
+
+    /// `turn` of each turn the chat shows, given its place among the turns, its
+    /// place among the shown messages, who said it and in what words.
+    fn said_in<T>(
+        &self,
+        context: &[Message],
+        turn: impl Fn(usize, usize, &str, &str) -> T,
+    ) -> Vec<T> {
+        let transcript = self.transcript_for(context);
+        let (earlier, base) = transcript.as_deref().map_or((&[][..], 0), |transcript| {
+            (transcript.messages.as_slice(), transcript.context_base)
+        });
+        earlier
+            .iter()
+            .chain(context.get(base..).unwrap_or_default())
+            .enumerate()
+            .filter_map(|(index, message)| Some((index, account_copy::said(message)?)))
+            .enumerate()
+            .map(|(ordinal, (index, (role, words)))| turn(ordinal, index, role, &words))
+            .collect()
+    }
+
+    fn is_managed(&self) -> bool {
+        self.routing_authority
+            .as_ref()
+            .is_some_and(|authority| authority.privacy_mode == PrivacyMode::Managed)
+    }
+
+    /// The person took the chat back to the first `count` messages of
+    /// `context`: the transcript is cut there too, and the account is to lose
+    /// what came after. Only a person's own rewind says this; a summary
+    /// shortens the context and takes back nothing.
+    ///
+    /// Returns whether the account had any of it.
+    pub fn taken_back_to(&mut self, context: &[Message], count: usize) -> bool {
+        if !self.is_managed() && !self.in_account() {
+            self.context_truncated_to(count);
+            return false;
+        }
+        let before = self.account_turns(context);
+        self.context_truncated_to(count);
+        let kept = self
+            .said_in(context.get(..count).unwrap_or(context), |_, _, _, _| ())
+            .len();
+        let cut = before.get(kept..).unwrap_or_default();
+        self.account_copy.take_back(cut);
+        cut.iter().any(|turn| turn.standing != Standing::New)
+    }
+
+    /// A file of the first release says nothing of what the account answered,
+    /// so each turn keeps the id that release would have sent it under until the
+    /// account confirms it. One it opened from the account may have had messages
+    /// without words, and one it summarized was sent again from another place,
+    /// so in those the ids are guesses until the account has been read.
+    fn read_first_release_rows(&mut self) {
+        let hosted = std::mem::take(&mut self.hosted_message_ids);
+        if !self.account_copy.is_unrecorded() {
+            let turns = self.account_turns(&self.messages);
+            self.account_copy.keep_only(&turns);
+            return;
+        }
+        self.account_copy = if self.is_managed() || !hosted.is_empty() {
+            let conversation_id = crate::cloud::chat::conversation_id_for(&self.session_id);
+            let from_account = self.end_of_first_spoken(hosted.len());
+            AccountCopy::of_first_release(
+                self.said_in(&self.messages, |ordinal, index, role, words| {
+                    (
+                        crate::cloud::chat::first_release_id_for(
+                            &conversation_id,
+                            &hosted,
+                            ordinal,
+                            index,
+                        ),
+                        account_copy::fingerprint(role, words),
+                        index < from_account,
+                    )
+                }),
+                !hosted.is_empty(),
+            )
+        } else {
+            AccountCopy::default()
+        };
+    }
+
+    /// Where, among the shown messages, the first `count` from the person and the
+    /// model end.
+    fn end_of_first_spoken(&self, count: usize) -> usize {
+        let transcript = self.transcript_for(&self.messages);
+        let (earlier, base) = transcript.as_deref().map_or((&[][..], 0), |transcript| {
+            (transcript.messages.as_slice(), transcript.context_base)
+        });
+        earlier
+            .iter()
+            .chain(self.messages.get(base..).unwrap_or_default())
+            .enumerate()
+            .filter(|(_, message)| message.role != "system")
+            .take(count)
+            .last()
+            .map_or(0, |(index, _)| index + 1)
+    }
+
+    /// What the first release reads in place of `account`: the id of each message
+    /// of the context, in the order it sends them. Without it that release gives
+    /// every message a name of its own, and the account gets the chat twice.
+    fn ids_for_first_release(&self) -> Vec<String> {
+        if !self.is_managed() || !self.account_copy.is_given() {
+            return Vec::new();
+        }
+        account_copy::ids_for_first_release(
+            &crate::cloud::chat::conversation_id_for(&self.session_id),
+            &self.account_turns(&self.messages),
+            &self.messages,
+        )
+    }
+
+    /// Whether cutting `context` at `position` would lose what a summary before
+    /// it stands for, which the chat still shows. A cut before everything that
+    /// was summarized loses nothing: the summary goes with it.
+    pub fn is_behind_summary(&self, context: &[Message], position: usize) -> bool {
+        let summarized = |index| self.addressable_span_in(context, index).is_none();
+        summarized(position)
+            && context
+                .iter()
+                .take(position)
+                .enumerate()
+                .any(|(index, message)| message.role != "system" && summarized(index))
     }
 
     /// The context was cut back to its first `count` messages, as a rewind
@@ -1491,6 +1765,51 @@ impl ManagedSession {
             if untouched {
                 earlier.kept = index;
             }
+        }
+    }
+
+    /// The message that was at `index` is gone from `context`, as when a folder
+    /// leaves the workspace: the inverse of [`Self::context_inserted_at`].
+    pub fn context_removed_at(&mut self, index: usize, context: &[Message]) {
+        let Some(transcript) = self.transcript.as_mut() else {
+            return;
+        };
+        if index >= transcript.context_base {
+            return;
+        }
+        let position = transcript
+            .position_of(index)
+            .filter(|position| *position < transcript.messages.len());
+        if let Some(position) = position {
+            transcript.messages.remove(position);
+        }
+        let shift = |context_base: &mut usize, kept: &mut usize, fingerprint: &mut String| {
+            *context_base -= 1;
+            if index < *kept {
+                *kept -= 1;
+            }
+            *fingerprint = prefix_fingerprint(context, *context_base);
+        };
+        let mut covered = index < transcript.kept;
+        shift(
+            &mut transcript.context_base,
+            &mut transcript.kept,
+            &mut transcript.context,
+        );
+        for earlier in transcript.earlier.iter_mut().rev() {
+            if position.is_some_and(|position| position < earlier.shown) {
+                earlier.shown -= 1;
+            }
+            if !covered || index >= earlier.context_base {
+                covered = false;
+                continue;
+            }
+            covered = index < earlier.kept;
+            shift(
+                &mut earlier.context_base,
+                &mut earlier.kept,
+                &mut earlier.context,
+            );
         }
     }
 
@@ -1643,6 +1962,16 @@ impl ManagedSession {
         self.code_session().permission_profile_id
     }
 
+    /// Name the session in both places its file keeps the title. A name set on
+    /// the header alone would be undone by the next change to the canonical
+    /// record, which rewrites the header from its own.
+    pub fn set_title(&mut self, title: Option<String>) {
+        if let Some(code) = self.code.as_mut() {
+            code.title.clone_from(&title);
+        }
+        self.title = title;
+    }
+
     /// Store the canonical record, keeping the legacy fields the rest of the
     /// CLI still reads in step with it.
     pub fn set_code_session(&mut self, session: CodeSession) {
@@ -1791,6 +2120,19 @@ impl ManagedSession {
         Ok(buf)
     }
 
+    /// Take over a rename that was written to this session's file for it, so the
+    /// next save does not mistake that write for another process's.
+    pub(crate) fn adopt_rename(&mut self, renamed: &ManagedSession) {
+        self.set_title(renamed.title.clone());
+        self.persistence = renamed.persistence.clone();
+    }
+
+    /// Whether this snapshot was read from the contents `open` last read or
+    /// wrote, so nothing another process added stands between them.
+    pub(crate) fn follows(&self, open: &SessionPersistence) -> bool {
+        self.persistence.holds_the_same_file_as(open)
+    }
+
     /// Load a managed session from a JSONL or JSON file.
     pub fn load_from_path(path: impl AsRef<Path>) -> Result<Self> {
         let target = session_target(path.as_ref())?;
@@ -1801,6 +2143,11 @@ impl ManagedSession {
         let mut session = Self::from_serialized_str(contents).with_context(|| {
             format!("Failed to parse managed session file {}", target.display())
         })?;
+        // Earlier builds renamed a session on its header alone, so a header
+        // that disagrees with the canonical record holds the later name.
+        if session.title.is_some() {
+            session.set_title(session.title.clone());
+        }
         let complete = !session.persistence.incomplete;
         *session
             .persistence
@@ -1816,13 +2163,12 @@ impl ManagedSession {
     }
 
     fn from_serialized_str(contents: &str) -> Result<Self> {
-        if let Ok(session) = serde_json::from_str::<ManagedSession>(contents) {
-            session.validate()?;
-            return Ok(session);
-        }
-
-        let session = Self::from_jsonl(contents)?;
+        let mut session = match serde_json::from_str::<ManagedSession>(contents) {
+            Ok(session) => session,
+            Err(_) => Self::from_jsonl(contents)?,
+        };
         session.validate()?;
+        session.read_first_release_rows();
         Ok(session)
     }
 
@@ -1897,7 +2243,9 @@ impl ManagedSession {
                         code: record.code,
                         transcript: record.transcript,
                         hosted_message_ids: record.hosted_message_ids,
+                        account_copy: record.account_copy,
                         memory_nonce: record.memory_nonce,
+                        no_step_refused: record.no_step_refused,
                         persistence: Default::default(),
                     });
                 }
@@ -2151,8 +2499,10 @@ impl ManagedSession {
                 context: transcript.context.clone(),
                 earlier: transcript.earlier.clone(),
             }),
-            hosted_message_ids: self.hosted_message_ids.clone(),
+            hosted_message_ids: self.ids_for_first_release(),
+            account_copy: self.account_copy.clone(),
             memory_nonce: self.memory_nonce.clone(),
+            no_step_refused: self.no_step_refused,
         }));
         serde_json::to_writer(&mut *writer, &header)
             .context("Failed to serialize managed session header")?;
@@ -2192,6 +2542,7 @@ impl ManagedSession {
 #[cfg(test)]
 mod tests {
     use super::ManagedSessionForkMetadata;
+    use super::{AccountCopy, Standing};
     use super::{
         ManagedSession, ManagedSessionAutoRouting, ManagedSessionRoutingAuthority, PrivacyMode,
     };
@@ -2317,6 +2668,22 @@ mod tests {
         assert_eq!(loaded.session_identity().as_str(), "session-embedded");
     }
 
+    #[test]
+    fn a_session_an_earlier_build_renamed_keeps_that_name() {
+        let temp_dir = tempdir().unwrap();
+        let path = temp_dir.path().join("session.jsonl");
+        let mut session = ManagedSession::new("session-renamed", Utc::now());
+        session.title = Some("First words of the chat".to_string());
+        session.set_code_session(session.code_session());
+        session.title = Some("Checkout tax".to_string());
+        session.save_to_path(&path).unwrap();
+
+        let mut loaded = ManagedSession::load_from_path(&path).unwrap();
+        loaded.set_code_session(loaded.code_session());
+
+        assert_eq!(loaded.title.as_deref(), Some("Checkout tax"));
+    }
+
     fn null_state_fields() -> (
         Option<crate::cli_options::PermissionMode>,
         Option<bool>,
@@ -2384,7 +2751,9 @@ mod tests {
             code: None,
             transcript: None,
             hosted_message_ids: Vec::new(),
+            account_copy: Default::default(),
             memory_nonce: None,
+            no_step_refused: true,
             persistence: Default::default(),
         };
 
@@ -2445,7 +2814,9 @@ mod tests {
             code: None,
             transcript: None,
             hosted_message_ids: Vec::new(),
+            account_copy: Default::default(),
             memory_nonce: None,
+            no_step_refused: true,
             persistence: Default::default(),
         };
 
@@ -2881,6 +3252,240 @@ mod tests {
         );
     }
 
+    fn cloud_session(messages: Vec<Message>) -> ManagedSession {
+        let mut session = ManagedSession::new("3f1d2c4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f", Utc::now());
+        session.messages = messages;
+        session.routing_authority = Some(ManagedSessionRoutingAuthority {
+            privacy_mode: PrivacyMode::Managed,
+            provider: "agiworkforce".to_string(),
+        });
+        session
+    }
+
+    fn words(session: &ManagedSession) -> Vec<String> {
+        session
+            .account_turns(&session.messages)
+            .into_iter()
+            .map(|turn| turn.words)
+            .collect()
+    }
+
+    fn rows(session: &ManagedSession) -> Vec<String> {
+        session
+            .account_turns(&session.messages)
+            .into_iter()
+            .map(|turn| turn.id)
+            .collect()
+    }
+
+    fn held(session: &ManagedSession) -> usize {
+        session
+            .account_turns(&session.messages)
+            .iter()
+            .filter(|turn| turn.is_held())
+            .count()
+    }
+
+    fn pending(session: &ManagedSession) -> Vec<String> {
+        let rows = session.account_copy.pending();
+        rows.into_iter().map(|row| row.id).collect()
+    }
+
+    /// The account answered for everything the chat shows.
+    fn given_to_account(session: &mut ManagedSession) {
+        let mut turns = session.account_turns(&session.messages);
+        for turn in &mut turns {
+            turn.standing = Standing::Held;
+        }
+        session.account_copy.record(&turns);
+    }
+
+    fn rewind(session: &mut ManagedSession, count: usize) -> bool {
+        let context = session.messages.clone();
+        let in_account = session.taken_back_to(&context, count);
+        session.messages.truncate(count);
+        in_account
+    }
+
+    #[test]
+    fn the_account_is_given_what_was_said_and_nothing_else() {
+        let session = cloud_session(vec![
+            Message::text("system", "a very long system prompt"),
+            Message::blocks(
+                "user",
+                vec![
+                    ContentBlock::Image {
+                        mime: "image/png".to_string(),
+                        data_b64: "AAAA".to_string(),
+                    },
+                    ContentBlock::Text {
+                        text: crate::agent::with_turn_context("[plan-mode] No edits.", "look"),
+                    },
+                ],
+            ),
+            Message::blocks(
+                "user",
+                vec![ContentBlock::ToolResult {
+                    tool_use_id: "call".to_string(),
+                    content: "output".to_string(),
+                    is_error: false,
+                }],
+            ),
+            Message::text("assistant", "   "),
+            Message::text("assistant", "seen"),
+        ]);
+        assert_eq!(words(&session), ["look", "seen"]);
+    }
+
+    #[test]
+    fn a_summary_changes_neither_the_words_nor_the_rows_the_account_has() {
+        let mut session = cloud_session(vec![
+            Message::blocks(
+                "user",
+                vec![
+                    ContentBlock::Image {
+                        mime: "image/png".to_string(),
+                        data_b64: "AAAA".to_string(),
+                    },
+                    ContentBlock::Text {
+                        text: "first ask".to_string(),
+                    },
+                ],
+            ),
+            Message::text("assistant", "first answer"),
+            Message::text("user", "second ask"),
+            Message::text("assistant", "second answer"),
+        ]);
+        given_to_account(&mut session);
+        let (said, named) = (words(&session), rows(&session));
+
+        let before = session.messages.clone();
+        let after = vec![Message::text("assistant", "a summary of both turns")];
+        session.record_compaction(&before, &after);
+        session.messages = after;
+
+        assert_eq!(words(&session), said);
+        assert_eq!(rows(&session), named);
+        assert!(session.account_copy.pending().is_empty());
+
+        session.messages.push(Message::text("user", "third ask"));
+        assert_eq!(words(&session)[4..], ["third ask"]);
+        assert_eq!(held(&session), 4);
+        assert!(!named.contains(&rows(&session)[4]));
+    }
+
+    #[test]
+    fn a_turn_after_a_rewind_never_takes_the_name_of_one_taken_back() {
+        for sent in [true, false] {
+            let mut session = cloud_session(vec![
+                Message::text("user", "ask 1"),
+                Message::text("assistant", "answer 1"),
+                Message::text("user", "ask 2"),
+                Message::text("assistant", "answer 2"),
+            ]);
+            let first = rows(&session);
+            if sent {
+                given_to_account(&mut session);
+            }
+
+            assert_eq!(rewind(&mut session, 2), sent, "said only if it is so");
+            assert_eq!(pending(&session), first[2..]);
+            assert_eq!(rows(&session), first[..2], "what is kept keeps its name");
+
+            session.messages.push(Message::text("user", "ask 2b"));
+            let second = rows(&session);
+            assert!(!first.contains(&second[2]), "sent: {sent}");
+            assert_eq!(rows(&session), second, "sent again under the same name");
+
+            rewind(&mut session, 0);
+            session.messages.push(Message::text("user", "ask 1b"));
+            let third = rows(&session);
+            assert!(!first.contains(&third[0]) && !second.contains(&third[0]));
+            assert_eq!(pending(&session).len(), 5);
+        }
+    }
+
+    #[test]
+    fn a_rewind_on_this_device_only_names_no_account_rows() {
+        let mut session = cloud_session(vec![
+            Message::text("user", "ask 1"),
+            Message::text("user", "ask 2"),
+        ]);
+        session.routing_authority = Some(ManagedSessionRoutingAuthority {
+            privacy_mode: PrivacyMode::Local,
+            provider: "ollama".to_string(),
+        });
+        assert!(!rewind(&mut session, 1));
+        assert_eq!(session.account_copy, AccountCopy::default());
+    }
+
+    #[test]
+    fn what_was_taken_back_is_still_known_when_the_session_is_opened_again() {
+        let dir = tempfile::tempdir().unwrap();
+        for extension in ["jsonl", "json"] {
+            let path = dir.path().join(format!("session.{extension}"));
+            let mut session = cloud_session(vec![
+                Message::text("user", "ask 1"),
+                Message::text("assistant", "answer 1"),
+                Message::text("user", "ask 2"),
+            ]);
+            given_to_account(&mut session);
+            rewind(&mut session, 2);
+            session.messages.push(Message::text("user", "ask 2b"));
+            session.save_to_path(&path).unwrap();
+
+            let reopened = ManagedSession::load_from_path(&path).unwrap();
+            assert_eq!(reopened.account_copy, session.account_copy);
+            assert_eq!(rows(&reopened), rows(&session));
+        }
+    }
+
+    #[test]
+    fn a_summary_the_transcript_no_longer_explains_is_no_turn_of_the_chat() {
+        let mut session = cloud_session(vec![
+            Message::text("user", "ask 1"),
+            Message::text("assistant", "answer 1"),
+            Message::text("user", "ask 2"),
+        ]);
+        given_to_account(&mut session);
+        let named = rows(&session);
+        session.messages.splice(
+            ..2,
+            [Message::text(
+                "assistant",
+                format!(
+                    "{}\nwhat came before",
+                    agiworkforce_agent_core::context::UNTRUSTED_SUMMARY_MARKER
+                ),
+            )],
+        );
+        session.messages.push(Message::text("user", "ask 3"));
+
+        assert_eq!(words(&session), ["ask 2", "ask 3"]);
+        assert_eq!(rows(&session)[0], named[2]);
+        assert_eq!(held(&session), 1);
+    }
+
+    #[test]
+    fn a_cut_is_refused_only_where_a_summary_would_be_lost() {
+        let mut session = cloud_session(said(&["ask 1", "answer 1", "ask 2", "answer 2"]));
+        let before = session.messages.clone();
+        let mut after = vec![Message::text("assistant", "a summary")];
+        after.extend_from_slice(&before[2..]);
+        session.record_compaction(&before, &after);
+        session.messages = after;
+        session.messages.push(Message::text("user", "ask 3"));
+
+        let behind: Vec<bool> = (0..4)
+            .map(|position| session.is_behind_summary(&session.messages, position))
+            .collect();
+        assert_eq!(
+            behind,
+            [false, true, true, false],
+            "nothing is lost by cutting before the summary, or after what it left"
+        );
+    }
+
     #[test]
     fn a_conversation_replaced_on_purpose_starts_without_the_one_before_it() {
         let mut session = routed("replaced-on-purpose");
@@ -3079,6 +3684,70 @@ mod tests {
 
         session.context_truncated_to(1);
         assert!(session.transcript.is_none());
+    }
+
+    #[test]
+    fn a_turn_summarized_twice_while_it_ran_can_still_be_taken_back_whole() {
+        let summary = |of: &str| {
+            format!(
+                "{} {of}",
+                agiworkforce_agent_core::context::UNTRUSTED_SUMMARY_MARKER
+            )
+        };
+        let (of_a, of_ab) = (summary("a"), summary("a and b"));
+        let (of_steps, of_more) = (summary("s1"), summary("s1 to s4"));
+        let mut session = routed("running-turn");
+        let started = said(&["a1", "a2", "b1", "b2", "ask", "s1", "s2", "s3", "s4"]);
+        let mut once = said(&[&of_a, "b1", "b2", "ask", &of_steps, "s3", "s4"]);
+        session.record_running_compaction(&started, &once, 4, 3);
+        assert!(!session.is_behind_summary(&once, 3));
+
+        once.extend(said(&["s5", "s6"]));
+        let twice = said(&[&of_ab, "ask", &of_more, "s5", "s6"]);
+        session.record_running_compaction(&once, &twice, 3, 1);
+
+        let shown = [
+            "a1", "a2", "b1", "b2", "ask", "s1", "s2", "s3", "s4", "s5", "s6",
+        ];
+        assert_eq!(spoken(&session, &twice), shown);
+        let transcript = session.transcript.as_ref().expect("transcript");
+        assert!(transcript.matches(&twice));
+        assert!(!session.is_behind_summary(&twice, 1));
+        assert!(session.is_behind_summary(&twice, 3));
+        session.context_truncated_to(1);
+        assert_eq!(spoken(&session, &twice[..1]), shown[..4]);
+    }
+
+    #[test]
+    fn a_message_that_left_the_context_leaves_the_turns_around_it_as_they_were() {
+        let original = said(&["folder", "a1", "a2", "b1", "b2", "c1", "c2"]);
+        let mut session = routed("folder-removed");
+        let after = said(&["folder", "a1", "a2", "summary of b", "c1", "c2"]);
+        session.record_compaction_keeping(&original, &after, 3);
+        let again = said(&["folder", "summary of all", "c1", "c2"]);
+        session.record_compaction_keeping(&after, &again, 1);
+        session.messages = again;
+        session.messages.push(Message::text("user", "d1"));
+
+        session.messages.remove(0);
+        let context = session.messages.clone();
+        session.context_removed_at(0, &context);
+
+        let shown = ["a1", "a2", "b1", "b2", "c1", "c2", "d1"];
+        assert_eq!(spoken(&session, &context), shown);
+        let transcript = session.transcript.as_ref().expect("transcript");
+        assert!(transcript.matches(&context), "no edit was left unexplained");
+        assert_eq!(
+            session.context_indices_of_shown(),
+            [None, None, None, None, None, None, Some(3)]
+        );
+
+        session.context_removed_at(3, &context[..3]);
+        assert_eq!(
+            spoken(&session, &context[..3]),
+            shown[..6],
+            "one said since the summary is no part of the transcript"
+        );
     }
 
     #[test]

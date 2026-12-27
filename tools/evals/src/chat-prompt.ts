@@ -180,6 +180,7 @@ const TURN_CONTEXT_MODULE = fileURLToPath(
 
 interface TurnContextModule {
   readonly formatTurnContext: (text: string) => string;
+  readonly formatStandaloneTurnContext: (text: string) => string;
 }
 
 export function chatPromptStamp(version: number): string {
@@ -243,7 +244,7 @@ function webChatSetup(evalCase: EvalCase, capabilities: readonly string[]): Chat
 }
 
 function conversationOf(evalCase: EvalCase) {
-  const turns = evalCase.turns ?? [];
+  const turns = [...(evalCase.turns ?? []), ...(evalCase.steps ?? [])];
   const textsOf = (role: string) =>
     turns
       .filter((turn) => turn.role === role && typeof turn.content === 'string')
@@ -361,9 +362,13 @@ export async function loadChatPromptRenderer(
       const { body, guidance, time } = assemble(evalCase);
       const inSystem = guidancePlacement === 'system';
       const context = join(inSystem ? [time] : [guidance, time]);
+      const format =
+        evalCase.steps === undefined
+          ? turnContext.formatTurnContext
+          : turnContext.formatStandaloneTurnContext;
       return {
         system: join(inSystem ? [body, guidance, evalCase.system] : [body, evalCase.system]),
-        turnContext: context ? turnContext.formatTurnContext(context) : '',
+        turnContext: context ? format(context) : '',
       };
     },
   };

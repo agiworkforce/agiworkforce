@@ -11,6 +11,7 @@ import type {
   TopUpReceiptStatus,
 } from '../lib/billing-account-types';
 import { formatBillingDate, formatBillingMoney } from '../lib/billing-format';
+import { RECEIPT_TABLE } from '../lib/receipt-table-layout';
 import { fetchRefunds, fetchTopUpReceipts } from '../services/billing-account';
 
 type HistoryState =
@@ -118,45 +119,57 @@ export function BillingPaymentHistory({
             No credit purchases yet. Each one you make gets a receipt here.
           </p>
         ) : (
-          <div className="overflow-x-auto overscroll-x-contain max-md:rounded-lg max-md:border max-md:border-border">
-            <table className="w-full border-collapse text-[13px] max-md:text-sm">
+          <div className="relative overflow-x-auto overscroll-x-contain max-md:rounded-lg max-md:border max-md:border-border">
+            <table
+              role="table"
+              className={`w-full border-collapse text-[13px] max-md:text-sm ${RECEIPT_TABLE.table}`}
+            >
               <caption className="sr-only">Credit purchases, newest first</caption>
-              <thead>
-                <tr className="border-b border-border">
-                  <th scope="col" className={HEADER_CELL}>
+              <thead role="rowgroup" className={RECEIPT_TABLE.head}>
+                <tr role="row" className="border-b border-border">
+                  <th role="columnheader" scope="col" className={HEADER_CELL}>
                     Date
                   </th>
-                  <th scope="col" className={HEADER_CELL}>
+                  <th role="columnheader" scope="col" className={HEADER_CELL}>
                     Credits
                   </th>
-                  <th scope="col" className={HEADER_CELL}>
+                  <th role="columnheader" scope="col" className={HEADER_CELL}>
                     Paid
                   </th>
-                  <th scope="col" className={HEADER_CELL}>
+                  <th role="columnheader" scope="col" className={HEADER_CELL}>
                     Status
                   </th>
-                  <th scope="col" className={`${HEADER_CELL} text-end`}>
+                  <th role="columnheader" scope="col" className={`${HEADER_CELL} text-end`}>
                     Receipt
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup" className={RECEIPT_TABLE.body}>
                 {state.receipts.map((receipt) => (
-                  <tr key={receipt.id} className="border-b border-border last:border-b-0">
-                    <td className={CELL}>{formatBillingDate(receipt.createdAt)}</td>
-                    <td className={CELL}>
+                  <tr
+                    key={receipt.id}
+                    role="row"
+                    className={`border-b border-border last:border-b-0 ${RECEIPT_TABLE.row}`}
+                  >
+                    <td role="cell" className={`${CELL} ${RECEIPT_TABLE.date}`}>
+                      {formatBillingDate(receipt.createdAt)}
+                    </td>
+                    <td role="cell" className={`${CELL} ${RECEIPT_TABLE.detail}`}>
                       {receipt.credits ? formatCredits(receipt.credits) : 'Credit pack'}
                       {receipt.autoReload ? (
                         <span className="ms-2 text-xs text-muted-foreground">Auto-reload</span>
                       ) : null}
                     </td>
-                    <td className={`${CELL} tabular-nums`}>
+                    <td role="cell" className={`${CELL} tabular-nums ${RECEIPT_TABLE.amount}`}>
                       {formatBillingMoney(receipt.amountCents, receipt.currency)}
                     </td>
-                    <td className={`${CELL} text-muted-foreground`}>
+                    <td
+                      role="cell"
+                      className={`${CELL} text-muted-foreground ${RECEIPT_TABLE.status}`}
+                    >
                       {RECEIPT_STATUS_LABEL[receipt.status]}
                     </td>
-                    <td className={`${CELL} text-end`}>
+                    <td role="cell" className={`${CELL} text-end ${RECEIPT_TABLE.receipt}`}>
                       {receipt.receiptUrl ? (
                         <a
                           href={receipt.receiptUrl}
@@ -186,45 +199,57 @@ export function BillingPaymentHistory({
           >
             Refunds
           </h2>
-          <div className="overflow-x-auto overscroll-x-contain max-md:rounded-lg max-md:border max-md:border-border">
-            <table className="w-full border-collapse text-[13px] max-md:text-sm">
+          <div className="relative overflow-x-auto overscroll-x-contain max-md:rounded-lg max-md:border max-md:border-border">
+            <table
+              role="table"
+              className={`w-full border-collapse text-[13px] max-md:text-sm ${RECEIPT_TABLE.table}`}
+            >
               <caption className="sr-only">Refunds, newest first</caption>
-              <thead>
-                <tr className="border-b border-border">
-                  <th scope="col" className={HEADER_CELL}>
+              <thead role="rowgroup" className={RECEIPT_TABLE.head}>
+                <tr role="row" className="border-b border-border">
+                  <th role="columnheader" scope="col" className={HEADER_CELL}>
                     Requested
                   </th>
-                  <th scope="col" className={HEADER_CELL}>
+                  <th role="columnheader" scope="col" className={HEADER_CELL}>
                     For
                   </th>
-                  <th scope="col" className={HEADER_CELL}>
+                  <th role="columnheader" scope="col" className={HEADER_CELL}>
                     Amount
                   </th>
-                  <th scope="col" className={HEADER_CELL}>
+                  <th role="columnheader" scope="col" className={HEADER_CELL}>
                     Status
                   </th>
-                  <th scope="col" className={`${HEADER_CELL} text-end`}>
+                  <th role="columnheader" scope="col" className={`${HEADER_CELL} text-end`}>
                     Receipt
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup" className={RECEIPT_TABLE.body}>
                 {state.refunds.map((refund) => (
-                  <tr key={refund.id} className="border-b border-border last:border-b-0">
-                    <td className={CELL}>{formatBillingDate(refund.createdAt)}</td>
-                    <td className={CELL}>
+                  <tr
+                    key={refund.id}
+                    role="row"
+                    className={`border-b border-border last:border-b-0 ${RECEIPT_TABLE.row}`}
+                  >
+                    <td role="cell" className={`${CELL} ${RECEIPT_TABLE.date}`}>
+                      {formatBillingDate(refund.createdAt)}
+                    </td>
+                    <td role="cell" className={`${CELL} ${RECEIPT_TABLE.detail}`}>
                       {refundSubject(refund)}
                       <span className="block text-xs text-muted-foreground">
                         Paid {formatBillingDate(refund.paymentCreatedAt)}
                       </span>
                     </td>
-                    <td className={`${CELL} tabular-nums`}>
+                    <td role="cell" className={`${CELL} tabular-nums ${RECEIPT_TABLE.amount}`}>
                       {formatBillingMoney(refund.amountCents, refund.currency)}
                     </td>
-                    <td className={`${CELL} ${REFUND_STATUS_CLASS[refund.status]}`}>
+                    <td
+                      role="cell"
+                      className={`${CELL} ${REFUND_STATUS_CLASS[refund.status]} ${RECEIPT_TABLE.status}`}
+                    >
                       {REFUND_STATUS_LABEL[refund.status]}
                     </td>
-                    <td className={`${CELL} text-end`}>
+                    <td role="cell" className={`${CELL} text-end ${RECEIPT_TABLE.receipt}`}>
                       {refund.receiptUrl ? (
                         <a
                           href={refund.receiptUrl}

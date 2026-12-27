@@ -1,9 +1,12 @@
 export const BROWSER_ACTIVITY_IDLE_MS = 60_000;
+/** How long an untouched page keeps following work that waits on an answer given elsewhere. */
+export const BROWSER_WATCH_GRACE_MS = 10 * 60_000;
 
 const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart'] as const;
 
 export interface BrowserActivityTracker {
   isActive(): boolean;
+  isWatched(): boolean;
   subscribe(listener: () => void): () => void;
 }
 
@@ -20,6 +23,12 @@ export function createBrowserActivityTracker(options: {
 
   function isActive(): boolean {
     return active && page.visibilityState === 'visible' && Date.now() < idleAt;
+  }
+
+  function isWatched(): boolean {
+    return (
+      page.visibilityState === 'visible' && Date.now() < idleAt - idleMs + BROWSER_WATCH_GRACE_MS
+    );
   }
 
   function publish(next: boolean): void {
@@ -62,6 +71,7 @@ export function createBrowserActivityTracker(options: {
 
   return {
     isActive,
+    isWatched,
     subscribe(listener) {
       listeners.add(listener);
       if (listeners.size === 1) start();
@@ -89,4 +99,49 @@ export function isBrowserUserActive(): boolean {
 
 export function subscribeBrowserActivity(listener: () => void): () => void {
   return browserActivity()?.subscribe(listener) ?? (() => undefined);
+}
+
+export function isBrowserUserWatching(): boolean {
+  return browserActivity()?.isWatched() ?? false;
+}
+
+export interface WatchedPollOptions {
+  intervalMs: number;
+  /** The work moves on by itself, so a visible page follows it with nobody at the keyboard. */
+  selfAdvancing?: boolean;
+}
+
+/**
+ * Reads on an interval while the page is visible, and at once when someone
+ * comes back to a page that had stopped. Work that waits on a person can wait
+ * for days, and a page left open on it must not read all that time.
+ */
+export function pollWhileWatched(
+  read: () => unknown,
+  { intervalMs, selfAdvancing = false }: WatchedPollOptions,
+): () => void {
+  let reading = false;
+  let stopped = false;
+  let readAt = Date.now();
+  const poll = (): void => {
+    if (stopped || reading || document.visibilityState !== 'visible') return;
+    if (!selfAdvancing && !isBrowserUserWatching()) return;
+    reading = true;
+    readAt = Date.now();
+    void Promise.resolve()
+      .then(read)
+      .catch(() => undefined)
+      .finally(() => {
+        reading = false;
+      });
+  };
+  const stopActivity = subscribeBrowserActivity(() => {
+    if (isBrowserUserActive() && Date.now() - readAt >= intervalMs) poll();
+  });
+  const timer = setInterval(poll, intervalMs);
+  return () => {
+    stopped = true;
+    clearInterval(timer);
+    stopActivity();
+  };
 }

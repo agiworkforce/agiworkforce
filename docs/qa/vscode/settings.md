@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The page "AGI Code Settings", and the settings of the extension that only VS Code's own settings page shows.
 
@@ -23,15 +23,15 @@ The page "AGI Code Settings", and the settings of the extension that only VS Cod
 - `setting:vscode/memory-enabled`, `setting:vscode/editor-context-auto-attach`
 - `setting:vscode/editor-context-attach-open-file`, `setting:vscode/editor-context-save-open-file-before-send`
 - `setting:vscode/editor-context-attach-selection`, `setting:vscode/respect-git-ignore`
-- `setting:vscode/hover-enabled`, `setting:vscode/code-lens-enabled`, `setting:vscode/inline-completions-enabled`
+- `setting:vscode/hover-enabled`, `setting:vscode/code-lens-enabled`, `setting:vscode/mark-agent-edits`, `setting:vscode/inline-completions-enabled`
 - `setting:vscode/inline-completions-debounce-ms`, `setting:vscode/inline-completions-max-length`
 - `setting:vscode/activate-on-startup`, `setting:vscode/telemetry-enabled`, `setting:vscode/opt-out-memory`
 - `setting:vscode/opt-out-auto-apply-fixes`, `setting:vscode/opt-out-inline-completions`
-- `setting:vscode/agent-plan-mode`
+- `setting:vscode/agent-plan-mode`, `setting:vscode/continue-after-reload`
 
 ## Flow VSC-SET-01: Change how chats and the CLI behave
 
-Covers: `setting:vscode/model`, `setting:vscode/agent-mode`, `setting:vscode/agent-effort`, `setting:vscode/agent-thinking`, `setting:vscode/agent-require-shell-approval`, `setting:vscode/composer-follow-up-behavior`, `setting:vscode/composer-enter-behavior`, `setting:vscode/composer-escape-stops`, `setting:vscode/chat-focus-view`, `setting:vscode/context-lines`, `setting:vscode/context-warning-percent`, `setting:vscode/archive-inactive-sessions-days`, `setting:vscode/cli-path`, `setting:vscode/chat-location`, `setting:vscode/chat-lock-editor-groups`, `setting:vscode/use-terminal`, `setting:vscode/terminal-use-python-environment`, `panel:vscode/settings-webview-content`
+Covers: `setting:vscode/model`, `setting:vscode/agent-mode`, `setting:vscode/agent-effort`, `setting:vscode/agent-thinking`, `setting:vscode/agent-require-shell-approval`, `setting:vscode/composer-follow-up-behavior`, `setting:vscode/composer-enter-behavior`, `setting:vscode/composer-escape-stops`, `setting:vscode/chat-focus-view`, `setting:vscode/continue-after-reload`, `setting:vscode/context-lines`, `setting:vscode/context-warning-percent`, `setting:vscode/archive-inactive-sessions-days`, `setting:vscode/cli-path`, `setting:vscode/chat-location`, `setting:vscode/chat-lock-editor-groups`, `setting:vscode/use-terminal`, `setting:vscode/terminal-use-python-environment`, `panel:vscode/settings-webview-content`
 
 First run: to confirm
 
@@ -56,73 +56,83 @@ First run: to confirm
 | 9 | Choose "high" in "Reasoning effort" | "Reasoning effort saved."; the list runs from "none" to "max" | 5 s |
 | 10 | Click the switch "Extended thinking" | "Extended thinking saved." and the switch is on | 5 s |
 | 11 | Click the switch "Ask before every command" | "Ask before every command saved." and the switch is on | 5 s |
-| 12 | Look | "Session behavior" with "Sending while a response runs", "Send key", "Escape stops response", "Focus view", "Context lines", "Context warning" and "Archive inactive sessions" | 5 s |
+| 12 | Look | "Session behavior" with "Sending while a response runs", "Send key", "Escape stops response", "Focus view", "Continue after a reload", "Context lines", "Context warning" and "Archive inactive sessions" | 5 s |
 | 13 | Choose "Steer current turn" in "Sending while a response runs" | The line at the bottom says it is saved; the other choice is "Queue next turn" | 5 s |
 | 14 | Choose "Cmd/Ctrl+Enter" in "Send key" | "Send key saved."; the other choices are "Enter" and "Enter, or Cmd/Ctrl+Enter with several lines" | 5 s |
 | 15 | Click the switch "Escape stops response" | "Escape stops response saved." | 5 s |
 | 16 | Click the switch "Focus view" | "Focus view saved." | 5 s |
-| 17 | Click the AGI symbol in the far left column | The view shows a chat, and under the box the mode button reads "Edit automatically", because every command now asks | 10 s |
-| 18 | Type `QA long` in the message box | The words are in the box | 5 s |
-| 19 | Press Return | The cursor goes to a new line in the box and nothing is sent | 5 s |
-| 20 | Press Command Return | Numbered lines appear | 30 s |
-| 21 | Type `a word` | The button beside the stop button reads "Steer" | 5 s |
-| 22 | Clear the message box | The box is empty | 5 s |
-| 23 | Press Escape | The lines stop and "Response stopped." shows | 10 s |
-| 24 | Click "Runtime" on the page | "AGI CLI" with "AGI CLI path", "Open chat in", "Lock chat editor groups", "Use terminal" and "Use the selected Python environment" | 10 s |
-| 25 | Look | "AGI CLI path" shows `~/agi-qa-vscode/bin/agi` | 5 s |
-| 26 | Choose "Editor tab" in "Open chat in" | "Open chat in saved."; the other choice is "Sidebar" | 5 s |
-| 27 | Set up PALETTE `AGI Code: Open Chat` | A tab "AGI Code" with a chat opens in the editor | 15 s |
-| 28 | Close the tab "AGI Code" | The page "AGI Code Settings" is in front | 5 s |
-| 29 | Click the switch "Lock chat editor groups" | "Lock chat editor groups saved." | 5 s |
-| 30 | Click the switch "Use the selected Python environment" | The line at the bottom says it is saved | 5 s |
-| 31 | Click the switch "Use terminal" | "Use terminal saved." | 5 s |
-| 32 | Set up PALETTE `AGI Code: Open Chat` | A terminal opens and starts the `agi` of the test folder | 30 s |
-| 33 | Click the switch "Use terminal" on the page | The switch is off and "Use terminal saved." shows | 5 s |
-| 34 | Look | "Agent configuration file" with a path in `agi-qa-vscode/home`, "Open config.toml", "Restart local runtime" and "Configuration docs" | 5 s |
-| 35 | Click "Open config.toml" | The file opens in the editor, and a note says to restart the local runtime after changing it | 15 s |
-| 36 | Switch to the tab "AGI Code Settings" | The page shows "Runtime" | 5 s |
-| 37 | Click "Restart local runtime" | A note "AGI Code: Local runtime restarted in 1 workspace." | 30 s |
-| 38 | Click "Configuration docs" | The browser opens the documentation of `localhost:3000` | 20 s |
-| 39 | Switch to the VS Code window | The page shows "Runtime" | 5 s |
-| 40 | Look | Lower down "Where your data goes" with "Local models", "Your own provider key", "AGI Cloud", "Session history" and "Memory", then "Privacy settings", "Memory" and "Who processes AGI Cloud requests" | 5 s |
-| 41 | Click "Who processes AGI Cloud requests" | The browser opens the list of companies on `localhost:3000` | 20 s |
-| 42 | Switch to the VS Code window | The page shows "Runtime" | 5 s |
-| 43 | Click "Open VS Code settings", at the bottom of the left list | VS Code's own settings page, filtered to the extension | 10 s |
+| 17 | Click the switch "Continue after a reload" | "Continue after a reload saved." and the switch is off | 5 s |
+| 18 | Click the AGI symbol in the far left column | The view shows a chat, and under the box the mode button reads "Edit automatically", because every command now asks | 10 s |
+| 19 | Type `QA long` in the message box | The words are in the box | 5 s |
+| 20 | Press Return | The cursor goes to a new line in the box and nothing is sent | 5 s |
+| 21 | Press Command Return | Numbered lines appear | 30 s |
+| 22 | Type `a word` | The button beside the stop button reads "Steer" | 5 s |
+| 23 | Clear the message box | The box is empty | 5 s |
+| 24 | Press Escape | The lines stop and "Response stopped." shows | 10 s |
+| 25 | Click "Runtime" on the page | "AGI CLI" with "AGI CLI path", "Open chat in", "Lock chat editor groups", "Use terminal" and "Use the selected Python environment" | 10 s |
+| 26 | Look | "AGI CLI path" shows `~/agi-qa-vscode/bin/agi` | 5 s |
+| 27 | Choose "Editor tab" in "Open chat in" | "Open chat in saved."; the other choice is "Sidebar" | 5 s |
+| 28 | Set up PALETTE `AGI Code: Open Chat` | A tab "AGI Code" with a chat opens in the editor | 15 s |
+| 29 | Close the tab "AGI Code" | The page "AGI Code Settings" is in front | 5 s |
+| 30 | Click the switch "Lock chat editor groups" | "Lock chat editor groups saved." | 5 s |
+| 31 | Click the switch "Use the selected Python environment" | The line at the bottom says it is saved | 5 s |
+| 32 | Click the switch "Use terminal" | "Use terminal saved." | 5 s |
+| 33 | Set up PALETTE `AGI Code: Open Chat` | A terminal opens and starts the `agi` of the test folder | 30 s |
+| 34 | Click the switch "Use terminal" on the page | The switch is off and "Use terminal saved." shows | 5 s |
+| 35 | Look | "Agent configuration file" with a path in `agi-qa-vscode/home`, "Open config.toml", "Restart local runtime" and "Configuration docs" | 5 s |
+| 36 | Click "Open config.toml" | The file opens in the editor, and a note says to restart the local runtime after changing it | 15 s |
+| 37 | Switch to the tab "AGI Code Settings" | The page shows "Runtime" | 5 s |
+| 38 | Click "Restart local runtime" | A note "AGI Code: Local runtime restarted in 1 workspace." | 30 s |
+| 39 | Click "Configuration docs" | The browser opens the documentation of `localhost:3000` | 20 s |
+| 40 | Switch to the VS Code window | The page shows "Runtime" | 5 s |
+| 41 | Look | Lower down "Where your data goes" with "Local models", "Your own provider key", "AGI Cloud", "Session history" and "Memory", then "Privacy settings", "Memory" and "Who processes AGI Cloud requests" | 5 s |
+| 42 | Click "Who processes AGI Cloud requests" | The browser opens the list of companies on `localhost:3000` | 20 s |
+| 43 | Switch to the VS Code window | The page shows "Runtime" | 5 s |
+| 44 | Click "Open VS Code settings", at the bottom of the left list | VS Code's own settings page, filtered to the extension | 10 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 44 | Loading | Set up PALETTE `AGI Code: Open Settings` | The page is in front with your values; none is empty | 15 s |
-| 45 | Repeated press | Set up PALETTE `AGI Code: Open Settings` | There is still one tab "AGI Code Settings" | 5 s |
-| 46 | Session ends while idle | Not applicable: these settings are kept on this computer and need no account. | - | - |
-| 47 | Session ends mid-action | Not applicable: these settings are kept on this computer and need no account. | - | - |
-| 48 | Input limits | Click "General" on the page | The section "Model and reasoning" | 5 s |
-| 49 | Input limits | Clear "Context lines" | The field is empty | 5 s |
-| 50 | Input limits | Type `501` | The number is in the field | 5 s |
-| 51 | Input limits | Press Tab | "Context lines must be at most 500." in red at the bottom; the settings file has no such line | 5 s |
-| 52 | Input limits | Clear "Context lines" | The field is empty | 5 s |
-| 53 | Input limits | Type `-1` | The number is in the field | 5 s |
-| 54 | Input limits | Press Tab | "Context lines must be at least 0." | 5 s |
-| 55 | Input limits | Clear "Context warning" | The field is empty | 5 s |
-| 56 | Input limits | Type `101` | The number is in the field | 5 s |
-| 57 | Input limits | Press Tab | "Context warning must be at most 100." | 5 s |
-| 58 | Input limits | Clear "Archive inactive sessions" | The field is empty | 5 s |
-| 59 | Input limits | Type `366` | The number is in the field | 5 s |
-| 60 | Input limits | Press Tab | "Archive inactive sessions must be at most 365." | 5 s |
-| 61 | Empty | Clear "Context lines" | The field is empty | 5 s |
-| 62 | Empty | Press Tab | "Context lines must be a whole number." | 5 s |
-| 63 | Empty | Click "Runtime" | The section "AGI CLI" | 5 s |
-| 64 | Empty | Clear "AGI CLI path" | The field is empty | 5 s |
-| 65 | Empty | Press Tab | "AGI CLI path cannot be empty." | 5 s |
-| 66 | Error | Type `/nope/agi` in "AGI CLI path" | The path is in the field | 5 s |
-| 67 | Error | Press Tab | "AGI CLI path saved." | 5 s |
-| 68 | Error | Set up PALETTE `AGI Code: Check the CLI in This Environment` | An error that starts "AGI Code:", names `/nope/agi` and says how to set the path | 15 s |
-| 69 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 70 | Offline | Click the switch "Lock chat editor groups" | "Lock chat editor groups saved.": saving needs no connection | 5 s |
-| 71 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 72 | Refresh | Set up PALETTE `Developer: Reload Window` | The window is back | 60 s |
-| 73 | Refresh | Set up PALETTE `AGI Code: Open Settings` | Every value that said "saved." is still set, and the refused numbers are not | 15 s |
+| 45 | Loading | Set up PALETTE `AGI Code: Open Settings` | The page is in front with your values; none is empty | 15 s |
+| 46 | Repeated press | Set up PALETTE `AGI Code: Open Settings` | There is still one tab "AGI Code Settings" | 5 s |
+| 47 | Session ends while idle | Not applicable: these settings are kept on this computer and need no account. | - | - |
+| 48 | Session ends mid-action | Not applicable: these settings are kept on this computer and need no account. | - | - |
+| 49 | Input limits | Click "General" on the page | The section "Model and reasoning" | 5 s |
+| 50 | Input limits | Clear "Context lines" | The field is empty | 5 s |
+| 51 | Input limits | Type `501` | The number is in the field | 5 s |
+| 52 | Input limits | Press Tab | "Context lines must be at most 500." in red at the bottom; the settings file has no such line | 5 s |
+| 53 | Input limits | Clear "Context lines" | The field is empty | 5 s |
+| 54 | Input limits | Type `-1` | The number is in the field | 5 s |
+| 55 | Input limits | Press Tab | "Context lines must be at least 0." | 5 s |
+| 56 | Input limits | Clear "Context warning" | The field is empty | 5 s |
+| 57 | Input limits | Type `101` | The number is in the field | 5 s |
+| 58 | Input limits | Press Tab | "Context warning must be at most 100." | 5 s |
+| 59 | Input limits | Clear "Archive inactive sessions" | The field is empty | 5 s |
+| 60 | Input limits | Type `366` | The number is in the field | 5 s |
+| 61 | Input limits | Press Tab | "Archive inactive sessions must be at most 365." | 5 s |
+| 62 | Empty | Clear "Context lines" | The field is empty | 5 s |
+| 63 | Empty | Press Tab | "Context lines must be a whole number." | 5 s |
+| 64 | Empty | Click "Runtime" | The section "AGI CLI" | 5 s |
+| 65 | Empty | Clear "AGI CLI path" | The field is empty | 5 s |
+| 66 | Empty | Press Tab | "AGI CLI path cannot be empty." | 5 s |
+| 67 | Error | Type `/nope/agi` in "AGI CLI path" | The path is in the field | 5 s |
+| 68 | Error | Press Tab | "AGI CLI path saved." | 5 s |
+| 69 | Error | Set up PALETTE `AGI Code: Check the CLI in This Environment` | An error that starts "AGI Code:", names `/nope/agi` and says how to set the path | 15 s |
+| 70 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 71 | Offline | Click the switch "Lock chat editor groups" | "Lock chat editor groups saved.": saving needs no connection | 5 s |
+| 72 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 73 | Refresh | Set up PALETTE `Developer: Reload Window` | The window is back | 60 s |
+| 74 | Refresh | Set up PALETTE `AGI Code: Open Settings` | Every value that said "saved." is still set, and the refused numbers are not | 15 s |
+| 75 | Refresh | Click the AGI symbol in the far left column | The view shows the chat | 10 s |
+| 76 | Refresh | Type `QA long` in the message box | The words are in the box | 5 s |
+| 77 | Refresh | Press Command Return | Numbered lines appear | 30 s |
+| 78 | Refresh | Set up PALETTE `Developer: Reload Window` | The chat is back with "Response stopped." and "Retry", and nothing goes on by itself, because "Continue after a reload" is off | 60 s |
+| 79 | Refresh | Set up PALETTE `AGI Code: Open Settings` | The page is in front | 15 s |
+| 80 | Refresh | Click the switch "Continue after a reload" | "Continue after a reload saved." and the switch is on | 5 s |
+| 81 | Refresh | Type `QA long` in the message box of the chat | The words are in the box | 5 s |
+| 82 | Refresh | Press Command Return | Numbered lines appear | 30 s |
+| 83 | Refresh | Set up PALETTE `Developer: Reload Window` | The chat is back, with one new message that starts "The window reloaded while you were working." and an answer below it | 60 s |
 
 ### Pass
 
@@ -138,7 +148,7 @@ Take a screenshot of the whole VS Code window, and write the step number, the se
 
 ## Flow VSC-SET-02: Instructions, editor context, decorations and telemetry
 
-Covers: `setting:vscode/api-endpoint`, `setting:vscode/auto-apply-fixes`, `setting:vscode/memory-enabled`, `setting:vscode/editor-context-auto-attach`, `setting:vscode/editor-context-attach-open-file`, `setting:vscode/editor-context-save-open-file-before-send`, `setting:vscode/editor-context-attach-selection`, `setting:vscode/respect-git-ignore`, `setting:vscode/hover-enabled`, `setting:vscode/code-lens-enabled`, `setting:vscode/inline-completions-enabled`, `setting:vscode/inline-completions-debounce-ms`, `setting:vscode/inline-completions-max-length`, `setting:vscode/activate-on-startup`, `setting:vscode/telemetry-enabled`, `panel:vscode/settings-webview-content`
+Covers: `setting:vscode/api-endpoint`, `setting:vscode/auto-apply-fixes`, `setting:vscode/memory-enabled`, `setting:vscode/editor-context-auto-attach`, `setting:vscode/editor-context-attach-open-file`, `setting:vscode/editor-context-save-open-file-before-send`, `setting:vscode/editor-context-attach-selection`, `setting:vscode/respect-git-ignore`, `setting:vscode/hover-enabled`, `setting:vscode/code-lens-enabled`, `setting:vscode/mark-agent-edits`, `setting:vscode/inline-completions-enabled`, `setting:vscode/inline-completions-debounce-ms`, `setting:vscode/inline-completions-max-length`, `setting:vscode/activate-on-startup`, `setting:vscode/telemetry-enabled`, `panel:vscode/settings-webview-content`
 
 First run: to confirm
 
@@ -177,41 +187,42 @@ First run: to confirm
 | 23 | Click the switch "Respect .gitignore" | The switch is off | 5 s |
 | 24 | Click the switch "Hover actions" | "Hover actions saved." | 5 s |
 | 25 | Click the switch "Code lenses" | "Code lenses saved." | 5 s |
-| 26 | Click the tab `app.js` | Above each function stand "Ask AI", "Tests", "Refactor" and "Docs" | 10 s |
-| 27 | Hover the word `label` | A small box "AGI Code" with "Explain", "Fix" and "Tests" | 10 s |
-| 28 | Switch to the tab "AGI Code Settings" | The page as before | 5 s |
-| 29 | Click the switch "Ghost-text completions" | The switch is on, and a note says "Code inline completions need Cloud sign-in or an AGI API key." with "Open account" | 10 s |
-| 30 | Click the switch "Connect when the window opens" | The switch is on | 5 s |
-| 31 | Click the switch "Share usage events" | The switch is on; under it stands "Product analytics for your account" with "Manage" | 5 s |
-| 32 | Click "Manage" beside "Product analytics for your account" | The browser opens the privacy settings of `localhost:3000` | 20 s |
+| 26 | Click the switch "Marks on agent edits" | The switch is off, and "Marks on agent edits saved." | 5 s |
+| 27 | Click the tab `app.js` | Above each function stand "Ask", "Write tests", "Refactor" and "Write docs" | 10 s |
+| 28 | Hover the word `label` | A small box "AGI Code" with "Explain", "Fix" and "Tests" | 10 s |
+| 29 | Switch to the tab "AGI Code Settings" | The page as before | 5 s |
+| 30 | Click the switch "Ghost-text completions" | The switch is on, and a note says "Code inline completions need Cloud sign-in or an AGI API key." with "Open account" | 10 s |
+| 31 | Click the switch "Connect when the window opens" | The switch is on | 5 s |
+| 32 | Click the switch "Share usage events" | The switch is on; under it stands "Product analytics for your account" with "Manage" | 5 s |
+| 33 | Click "Manage" beside "Product analytics for your account" | The browser opens the privacy settings of `localhost:3000` | 20 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 33 | Loading | Click "General" on the page | The section shows at once | 5 s |
-| 34 | Loading | Click "Instructions & editor" | The saved words are still in both fields | 5 s |
-| 35 | Repeated press | Type ` Be exact.` at the end of "Host default" | "Save host instructions" can be pressed | 5 s |
-| 36 | Repeated press | Double-click "Save host instructions" | "Host instructions saved." once, and the button is greyed out | 10 s |
-| 37 | Session ends while idle | Not applicable: these settings are kept on this computer and need no account. | - | - |
-| 38 | Session ends mid-action | Not applicable: these settings are kept on this computer and need no account. | - | - |
-| 39 | Input limits | Clear "Host default" | "0 / 8,000" | 5 s |
-| 40 | Input limits | Paste 8,001 letters `a` in "Host default" | The field holds 8,000 of them: "8,000 / 8,000" | 5 s |
-| 41 | Input limits | Clear "Request delay" | The field is empty | 5 s |
-| 42 | Input limits | Type `49` | The number is in the field | 5 s |
-| 43 | Input limits | Press Tab | "must be at least 50." in the line at the bottom | 5 s |
-| 44 | Input limits | Clear "Maximum suggestion length" | The field is empty | 5 s |
-| 45 | Input limits | Type `5001` | The number is in the field | 5 s |
-| 46 | Input limits | Press Tab | "must be at most 5000." in the line at the bottom | 5 s |
-| 47 | Empty | Clear "Host default" | The grey example "For example: Prefer focused changes, explain tradeoffs, and run relevant tests." is back | 5 s |
-| 48 | Empty | Click "Save host instructions" | "Host instructions saved.": an empty field takes the instructions away | 10 s |
-| 49 | Error | Look | A refused number is said in red and is never saved, as in the steps above | 5 s |
-| 50 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 51 | Offline | Click the switch "Hover actions" | "Hover actions saved.": saving needs no connection | 5 s |
-| 52 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 53 | Refresh | Type `not saved` in "Host default" | The words are in the field | 5 s |
-| 54 | Refresh | Set up PALETTE `Developer: Reload Window` | The window is back | 60 s |
-| 55 | Refresh | Set up PALETTE `AGI Code: Open Settings` | Under "Instructions & editor" the workspace words "Answer briefly." are kept and "not saved" is gone | 15 s |
+| 34 | Loading | Click "General" on the page | The section shows at once | 5 s |
+| 35 | Loading | Click "Instructions & editor" | The saved words are still in both fields | 5 s |
+| 36 | Repeated press | Type ` Be exact.` at the end of "Host default" | "Save host instructions" can be pressed | 5 s |
+| 37 | Repeated press | Double-click "Save host instructions" | "Host instructions saved." once, and the button is greyed out | 10 s |
+| 38 | Session ends while idle | Not applicable: these settings are kept on this computer and need no account. | - | - |
+| 39 | Session ends mid-action | Not applicable: these settings are kept on this computer and need no account. | - | - |
+| 40 | Input limits | Clear "Host default" | "0 / 8,000" | 5 s |
+| 41 | Input limits | Paste 8,001 letters `a` in "Host default" | The field holds 8,000 of them: "8,000 / 8,000" | 5 s |
+| 42 | Input limits | Clear "Request delay" | The field is empty | 5 s |
+| 43 | Input limits | Type `49` | The number is in the field | 5 s |
+| 44 | Input limits | Press Tab | "must be at least 50." in the line at the bottom | 5 s |
+| 45 | Input limits | Clear "Maximum suggestion length" | The field is empty | 5 s |
+| 46 | Input limits | Type `5001` | The number is in the field | 5 s |
+| 47 | Input limits | Press Tab | "must be at most 5000." in the line at the bottom | 5 s |
+| 48 | Empty | Clear "Host default" | The grey example "For example: Prefer focused changes, explain tradeoffs, and run relevant tests." is back | 5 s |
+| 49 | Empty | Click "Save host instructions" | "Host instructions saved.": an empty field takes the instructions away | 10 s |
+| 50 | Error | Look | A refused number is said in red and is never saved, as in the steps above | 5 s |
+| 51 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 52 | Offline | Click the switch "Hover actions" | "Hover actions saved.": saving needs no connection | 5 s |
+| 53 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 54 | Refresh | Type `not saved` in "Host default" | The words are in the field | 5 s |
+| 55 | Refresh | Set up PALETTE `Developer: Reload Window` | The window is back | 60 s |
+| 56 | Refresh | Set up PALETTE `AGI Code: Open Settings` | Under "Instructions & editor" the workspace words "Answer briefly." are kept and "not saved" is gone | 15 s |
 
 ### Pass
 

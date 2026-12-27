@@ -127,7 +127,7 @@ revision: "f51d16e747"
 - Apps: Desktop
 - Features: [F059-04](../../20-features/059-approvals-and-human-in-the-loop-ui/F059-04-folder-and-website-limits.md), [F059-06](../../20-features/059-approvals-and-human-in-the-loop-ui/F059-06-what-the-approval-shows-and-stronger-checks-for-ri.md), [F064-11](../../20-features/064-browser-assistant-experience/F064-11-approve-downloads-and-uploads.md), [F064-12](../../20-features/064-browser-assistant-experience/F064-12-website-permissions-and-browser-data.md)
 - Detail: Ours has no per-site download or upload setting: the Chrome agent always asks for those (apps/extension/src/features/co… The leader lets a person set access, downloads and uploads per site to Requires approval, Always allow or Block. Ours has no per-site download or upload setting: the Chrome agent always asks for those (apps/extension/src/features/computer-use/approvalPolicy.ts:5) with one-time or task-long site gran
-- Evidence: apps/extension/src/features/computer-use/approvalPolicy.ts:5; apps/extension/src/features/computer-use/oneTimeSiteGrants.ts; apps/desktop/electron/browserPane.ts:182
+- Evidence: apps/extension/src/features/computer-use/approvalPolicy.ts:5; apps/extension/src/features/computer-use/taskSiteGrants.ts; apps/desktop/electron/browserPane.ts:182
 
 ## CMP-DP43
 
@@ -137,7 +137,7 @@ revision: "f51d16e747"
 - Apps: Desktop
 - Features: [F064-11](../../20-features/064-browser-assistant-experience/F064-11-approve-downloads-and-uploads.md), [F064-12](../../20-features/064-browser-assistant-experience/F064-12-website-permissions-and-browser-data.md)
 - Detail: There is no thread-long choice or reviewer that approves actions for you Site grants are one-time or for the task, but there is no thread-long choice or reviewer that approves actions for you.
-- Evidence: apps/extension/src/features/computer-use/taskSiteGrants.ts; apps/extension/src/features/computer-use/oneTimeSiteGrants.ts
+- Evidence: apps/extension/src/features/computer-use/taskSiteGrants.ts
 
 ## CMP-DP45
 

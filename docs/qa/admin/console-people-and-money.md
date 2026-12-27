@@ -36,13 +36,13 @@ First run: to confirm
 
 - Start: `http://localhost:3000/admin`, signed in as `staff`, window 1280 by 800, gate on Normal.
 - State: act only on `lane-credits` and `lane-cli`. A change asks you to sign in again: the code is `424242`.
-- Anchors: the title "Founder console", the tabs "Today" to "Operations", "Staff access" above the title, "Get help".
+- Anchors: the title "Founder console", the tabs "Today" to "Operations", "Staff access" and "Get help" beside the title, "Chat" in the row above.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Open `http://localhost:3000/admin` | "Founder console" on "Today" with "Key numbers", "Signups, last 30 days", "Feedback" and "Beta applications" | 30 s |
+| 1 | Open `http://localhost:3000/admin` | "Founder console" on "Today" with "Key numbers", "Signups, last 30 days", "Reports" (ratings are not counted) and "Beta applications" | 30 s |
 | 2 | Click "Get help" | The staff help page | 20 s |
 | 3 | Go back | The console on "Today" | 20 s |
 | 4 | Click the tab "Accounts" | "Account email or id" with "Look up", "Clear usage for everyone" and a table of accounts with "Reset usage" and "Grant credit" | 30 s |
@@ -64,10 +64,10 @@ First run: to confirm
 | 20 | Click "Remove upgrade access" in the question | "Give upgrade access" again | 40 s |
 | 21 | Look for "Refund a payment" | A link to the refunds page with this account | 5 s |
 | 22 | Type `QA` in "Reason, recorded with the change" | The word shows | 3 s |
-| 23 | Click "Suspend" on the card of `lane-cli` | "Suspend" the address "?" saying every app refuses the account | 5 s |
-| 24 | Click "Suspend account" | "is suspended." and the button "Restore" | 40 s |
+| 23 | Click "Suspend" on the card of `lane-cli` | "Suspend" the address "?" saying every app refuses the account, a web plan stops renewing with nothing refunded, and an app store plan keeps charging; for a team plan also "Everyone with a seat on it loses the plan when the current period ends." | 5 s |
+| 24 | Click "Suspend account" | "is suspended.", for a paid web plan also "Their web plan no longer renews", and the button "Restore" | 40 s |
 | 25 | Click "Restore" | "Restore" the address "?" | 5 s |
-| 26 | Click "Restore account" | "is restored." | 40 s |
+| 26 | Click "Restore account" | "is restored.", and "Their web plan renews again." where the suspension had stopped it | 40 s |
 | 27 | Look at "Support access" | "This account belongs to no workspace, so there is nothing to grant access to.", or the fields with "Request access"; a waiting grant offers "Approve" and "Deny", a given one "Revoke" | 10 s |
 | 28 | Type `RESET ALL` in "Type RESET ALL USAGE to continue" (hint "RESET ALL USAGE") | "Reset all usage" stays greyed out. Never finish these words | 5 s |
 
@@ -281,23 +281,23 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/admin#feedback`, signed in as `staff`, window 1280 by 800, gate on Normal.
-- State: one piece of feedback sent by a test account (send it with the thumbs under an answer).
-- Anchors: the filters "New", "Read", "Resolved", "All" with counts.
+- State: one report sent by a test account ("Get help", "Send feedback") and one rating (the thumbs under an answer).
+- Anchors: "Reports" and "Ratings", then "New", "Read", "Resolved", "All", each with a count, and the lists "Kind" and "Source".
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/admin#feedback` | "Loading…", then the items under "New (" a number ")" | 30 s |
-| 2 | Click "All" | Every item | 5 s |
+| 2 | Click "All" | Every report, 50 at a time with "Show more"; the rating is under "Ratings" | 20 s |
 | 3 | Click "Diagnostics" on an item that has it | The diagnostic text opens | 3 s |
 | 4 | Click "Open account" on an item | The Accounts tab with that account looked up | 30 s |
 | 5 | Go back | The Feedback tab | 20 s |
 | 6 | Click "Mark read" | "Marked read." | 20 s |
 | 7 | Click "Mark resolved" | "Marked resolved." | 20 s |
 | 8 | Click "Mark new" | "Marked new." | 20 s |
-| 9 | Click "Reply with a ticket" on an item of a test account | "Open a support ticket for" the address "?" saying each reply is also emailed | 5 s |
-| 10 | Click "Open ticket" | "Ticket opened. Reply to it under Support." and the button reads "Ticket opened" | 30 s |
+| 9 | Click "Reply with a ticket" on an item of a test account | "Open a support ticket for" the address "?" saying this feedback then has the status of the ticket, with nothing about email | 5 s |
+| 10 | Click "Open ticket" | "Ticket opened. Reply to it in its case." and "Open the case" with its reference and status in place of the other buttons | 30 s |
 
 ### Edge cases
 
@@ -325,7 +325,7 @@ First run: to confirm
 | 30 | Offline | Click "Read" | The read items | 5 s |
 | 31 | Offline | Click "Mark new" | "You appear to be offline. Check your connection." and nothing changes | 20 s |
 | 32 | Offline | Set up BROWSER-ONLINE | The old state still shows | 10 s |
-| 33 | Input limits | Look for a field to type in | There is none on this tab | 5 s |
+| 33 | Input limits | Look for a field to type in | There is none on this tab; "Kind" (first line "All kinds") and "Source" (first line "All apps") are lists, and "Show all feedback" shows only when one report was opened from its case | 5 s |
 | 34 | Empty | Click a filter with nothing in it | "Nothing here." | 5 s |
 
 ### Pass

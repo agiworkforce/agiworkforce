@@ -8,7 +8,6 @@ import type { ManagedCloudAgentRunReference } from '@agiworkforce/cloud-contract
 import { MANAGED_RUN_CANCELLATION_TIMEOUT_MS } from '../src/features/cloud-bridge/managedRunControl';
 import { withTimeout } from '../src/utils';
 import { sameManagedCloudOwner } from '../src/features/cloud-bridge/managedCloudAuthority';
-import { BrowserTaskSiteGrants } from '../src/features/computer-use/taskSiteGrants';
 import { isAgentActivityTerminal } from '@agiworkforce/client-runtime';
 import {
   applyCanonicalAgentEvent,
@@ -89,7 +88,7 @@ function harness() {
     sendPrompt = vi.fn();
   const dependencies = {
     storedBrowserSource,
-    taskSiteGrants: new BrowserTaskSiteGrants(),
+    endTaskSites: vi.fn(),
     editableRewrites: { isApplying: () => false, reset: vi.fn() },
     _ctx: context,
     ownerByStreamId: new Map([[assistant.id, owner]]),
@@ -130,6 +129,7 @@ function harness() {
     quickModeByStreamId: new Map(),
     managedCloudChatState: 'ready',
     historyRestoreInProgress: false,
+    temporaryChatIsEnding: () => false,
     stoppingStreamId: null,
     composerAttachmentIntakes: new Set(),
     composerDocumentsSettled: () => true,
@@ -173,7 +173,7 @@ function harness() {
     sendPrompt,
     updateAttachmentPreview: dependencies.updateAttachmentPreview,
     returnFollowUpsToComposer: dependencies.returnFollowUpsToComposer,
-    taskSiteGrants: dependencies.taskSiteGrants,
+    endTaskSites: dependencies.endTaskSites,
     admissions: dependencies.pendingManagedAdmissions,
     runs: dependencies.cloudRunsByStreamId,
     turnEndingReasons: dependencies.turnEndingReasons,
@@ -282,19 +282,8 @@ describe('side panel Stop admission and recovery', () => {
   });
   it('releases task site access immediately while remote cancellation is still pending', async () => {
     const test = harness();
-    const release = vi.fn(async () => undefined);
-    test.taskSiteGrants.retain(
-      { streamId: test.assistant.id, generation: 1, owner: test.context.managedCloudOwner },
-      {
-        origin: 'https://example.com',
-        tabId: 7,
-        scope: 'act',
-        release,
-      },
-    );
     test.stop();
-    await test.taskSiteGrants.settled();
-    expect(release).toHaveBeenCalledOnce();
+    expect(test.endTaskSites).toHaveBeenCalledWith(test.assistant.id);
     expect(test.assistant.streamCancellation).toBe('pending');
     test.responses[0]!.settle({ success: true, cancellationConfirmed: true, cloudRun: cancelled });
     await vi.waitFor(() => expect(test.assistant.streamCancellation).toBeUndefined());

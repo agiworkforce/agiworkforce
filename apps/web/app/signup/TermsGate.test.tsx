@@ -1,9 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { ACCOUNT_AGE_FIELD_LABEL } from '@agiworkforce/types';
-import { AuthSceneBridgeProvider, createSceneStore } from '@agiworkforce/ui/auth-scene';
 
 import { useMarketingEmailGrant } from '@/features/auth/marketingEmailChoice';
 import { MARKETING_EMAIL_CONSENT_PURPOSE } from '@/lib/consent-purposes';
@@ -100,34 +99,6 @@ describe('terms confirmation', () => {
     expect(window.sessionStorage.length).toBe(0);
     expect(document.cookie).toBe(cookiesBefore);
     expect(window.location.href).toBe(addressBefore);
-  });
-
-  it('works the same on a page with no scene and on a page with one', async () => {
-    const bare = render(
-      <TermsGate restorePreAuthMarker={false} confirmationLabel="Continue">
-        <p role="status">Recording agreement</p>
-      </TermsGate>,
-    );
-    await userEvent.click(termsBox());
-    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(screen.getByText('Recording agreement')).toBeInTheDocument();
-    bare.unmount();
-
-    const store = createSceneStore();
-    const noteCaret = vi.spyOn(store, 'noteCaret');
-    render(
-      <AuthSceneBridgeProvider value={store}>
-        <TermsGate restorePreAuthMarker={false} confirmationLabel="Continue">
-          <p role="status">Recording agreement</p>
-        </TermsGate>
-      </AuthSceneBridgeProvider>,
-    );
-    await userEvent.click(termsBox());
-    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
-
-    expect(noteCaret).not.toHaveBeenCalled();
-    expect(screen.getByText('Recording agreement')).toBeInTheDocument();
-    expectNoAgeQuestion();
   });
 
   it('requires an explicit Continue after checking, and allows reconsidering before submission', async () => {

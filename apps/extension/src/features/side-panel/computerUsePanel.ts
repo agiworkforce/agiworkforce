@@ -42,6 +42,7 @@ import {
   Terminal,
   X,
 } from '../../assets/icons';
+import { describeModelWait } from '../computer-use/browserTurnActivity';
 import { getAuthToken } from '../computer-use/cloudAgentClient';
 import { USER_TAKEOVER_MAX_MINUTES } from '../computer-use/runOwnership';
 import { assistantHostWindowId } from '../surface/assistantPanel';
@@ -117,8 +118,8 @@ export const COMPUTER_USE_PANEL_CSS = `
   /* Outcome tinting. The banner reports three different endings and used one
      accent for all of them, so a completed run was styled as an escalation. */
   .sp-cu-banner[data-kind='success'] {
-    background: var(--agi-ext-success-bg);
-    border-bottom-color: var(--agi-ext-success-border);
+    background: var(--agi-ext-raised);
+    border-bottom-color: var(--agi-ext-border);
   }
 
   .sp-cu-banner[data-kind='success'] .sp-cu-banner-title {
@@ -126,8 +127,8 @@ export const COMPUTER_USE_PANEL_CSS = `
   }
 
   .sp-cu-banner[data-kind='error'] {
-    background: var(--agi-ext-danger-bg);
-    border-bottom-color: var(--agi-ext-danger-border);
+    background: var(--agi-ext-raised);
+    border-bottom-color: var(--agi-ext-border);
   }
 
   .sp-cu-banner[data-kind='error'] .sp-cu-banner-title {
@@ -170,7 +171,7 @@ export const COMPUTER_USE_PANEL_CSS = `
 
   .sp-cu-clear-btn {
     background: none;
-    border: 1px solid var(--agi-ext-border-control);
+    border: 1px solid var(--agi-ext-border);
     border-radius: var(--corner-control);
     color: var(--agi-ext-text-muted);
     font-size: var(--type-label-size);
@@ -198,8 +199,8 @@ export const COMPUTER_USE_PANEL_CSS = `
   }
 
   .sp-cu-takeover-btn:hover {
-    border-color: var(--agi-ext-accent);
-  }
+      background: var(--agi-ext-hover);
+    }
 
   .sp-cu-takeover-btn[hidden],
   .sp-cu-run-btn[hidden] {
@@ -209,7 +210,7 @@ export const COMPUTER_USE_PANEL_CSS = `
   .sp-cu-run-btn {
     background: var(--agi-ext-primary);
     color: var(--agi-ext-on-primary);
-    border: 1px solid var(--agi-ext-border-control);
+    border: 1px solid var(--agi-ext-border);
     border-radius: var(--corner-control);
     font-size: var(--type-label-size);
     font-weight: 500;
@@ -233,7 +234,7 @@ export const COMPUTER_USE_PANEL_CSS = `
     display: none;
     background: var(--agi-ext-primary);
     color: var(--agi-ext-on-primary);
-    border: 1px solid var(--agi-ext-border-control);
+    border: 1px solid var(--agi-ext-border);
     border-radius: var(--corner-control);
     font-size: var(--type-label-size);
     font-weight: 600;
@@ -392,7 +393,7 @@ export const COMPUTER_USE_PANEL_CSS = `
     padding: 7px 9px;
     border: 1px solid var(--agi-ext-border);
     border-radius: var(--corner-control);
-    background: var(--agi-ext-bg);
+    background: var(--agi-ext-raised);
     color: var(--agi-ext-text);
     font: inherit;
     font-size: var(--type-caption-size);
@@ -439,16 +440,11 @@ export const COMPUTER_USE_PANEL_CSS = `
     padding: 7px 12px;
     border: 1px solid var(--agi-ext-border);
     border-radius: var(--corner-control);
-    background: var(--agi-ext-bg);
+    background: var(--agi-ext-raised);
     color: var(--agi-ext-text);
     font: inherit;
     font-size: var(--type-caption-size);
     line-height: var(--type-caption-height);
-  }
-
-  #sp-cu-guidance-input:focus-visible {
-    outline: 2px solid var(--agi-ext-focus);
-    outline-offset: -2px;
   }
 
   .sp-cu-task-row {
@@ -473,9 +469,9 @@ export const COMPUTER_USE_PANEL_CSS = `
     gap: 6px;
     margin: 10px 14px 0;
     padding: 10px 12px;
-    border: 1px solid var(--agi-ext-warning-border);
+    border: 1px solid var(--agi-ext-border);
     border-radius: var(--corner-field);
-    background: var(--agi-ext-warning-bg);
+    background: var(--agi-ext-raised);
     flex-shrink: 0;
   }
 
@@ -529,8 +525,8 @@ export const COMPUTER_USE_PANEL_CSS = `
   }
 
   .sp-cu-screenshot:hover {
-    border-color: var(--agi-ext-accent);
-  }
+      background: var(--agi-ext-hover);
+    }
 
   .sp-cu-screenshot img {
     width: 100%;
@@ -590,8 +586,8 @@ export const COMPUTER_USE_PANEL_CSS = `
   .sp-cu-approval {
     margin: 8px 14px;
     padding: 10px 12px;
-    background: var(--agi-ext-warning-bg);
-    border: 1px solid var(--agi-ext-warning-border);
+    background: var(--agi-ext-raised);
+    border: 1px solid var(--agi-ext-border);
     border-radius: var(--corner-field);
     font-size: var(--type-caption-size);
   }
@@ -655,7 +651,7 @@ export const COMPUTER_USE_PANEL_CSS = `
   .sp-cu-approval-allow {
     background: var(--agi-ext-primary);
     color: var(--agi-ext-on-primary);
-    border: 1px solid var(--agi-ext-border-control);
+    border: 1px solid var(--agi-ext-border);
     border-radius: var(--corner-control);
     padding: 4px 14px;
     font-size: var(--type-caption-size);
@@ -666,7 +662,7 @@ export const COMPUTER_USE_PANEL_CSS = `
   .sp-cu-approval-task,
   .sp-cu-approval-deny {
     background: none;
-    border: 1px solid var(--agi-ext-border-control);
+    border: 1px solid var(--agi-ext-border);
     color: var(--agi-ext-text-muted);
     border-radius: var(--corner-control);
     padding: 4px 14px;
@@ -679,14 +675,14 @@ export const COMPUTER_USE_PANEL_CSS = `
   }
 
   .sp-cu-approval-task:hover:not(:disabled) {
-    border-color: var(--agi-ext-accent);
     color: var(--agi-ext-text);
-  }
+      background: var(--agi-ext-hover);
+    }
 
   .sp-cu-approval-deny:hover:not(:disabled) {
-    border-color: var(--agi-ext-danger-border);
     color: var(--agi-ext-danger-text);
-  }
+      background: var(--agi-ext-hover);
+    }
   .sp-cu-approval-allow:disabled,
   .sp-cu-approval-task:disabled,
   .sp-cu-approval-deny:disabled { color: var(--agi-ext-text-muted); background: var(--agi-ext-hover); cursor: not-allowed; }
@@ -705,15 +701,15 @@ export const COMPUTER_USE_PANEL_CSS = `
   }
 
   .sp-cu-auth-chip.authed {
-    background: var(--agi-ext-success-bg);
+    background: var(--agi-ext-hover);
     color: var(--agi-ext-success-text);
-    border: 1px solid var(--agi-ext-success-border);
+    border: 1px solid transparent;
   }
 
   .sp-cu-auth-chip.unauthed {
-    background: var(--agi-ext-warning-bg);
+    background: var(--agi-ext-hover);
     color: var(--agi-ext-warning-text);
-    border: 1px solid var(--agi-ext-warning-border);
+    border: 1px solid transparent;
   }
 
   .sp-cu-auth-dot {
@@ -765,10 +761,6 @@ export const COMPUTER_USE_PANEL_CSS = `
      same frame instead of reading as loose transcript text under a rule. */
   .sp-agent-approval.sp-browser-grant {
     margin-top: 0;
-    padding: 10px 12px;
-    border: 1px solid var(--agi-ext-warning-border);
-    border-radius: var(--corner-field);
-    background: var(--agi-ext-warning-bg);
   }
   .sp-browser-grant .sp-agent-approval__summary { font-weight: 600; }
   .sp-browser-grant:focus:not(:focus-visible) { outline: none; }
@@ -987,7 +979,7 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
     fileInput.addEventListener('change', () => {
       selectedFiles = Array.from(fileInput.files ?? []);
       filePreview.textContent = selectedFiles
-        .map((file) => `${file.name} · ${new Intl.NumberFormat().format(file.size)} bytes`)
+        .map((file) => `${file.name}, ${new Intl.NumberFormat().format(file.size)} bytes`)
         .join('\n');
       allowBtn.disabled = selectedFiles.length === 0 || inspecting || settled;
     });
@@ -2027,6 +2019,11 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
         stepEl.style.background = 'color-mix(in srgb, var(--agi-ext-danger) 5%, transparent)';
         break;
       }
+      case 'model_wait': {
+        setStepIcon(iconEl, step.modelWait === 'failed' ? KIND_ICON['error'] : undefined);
+        titleEl.textContent = describeModelWait(step);
+        break;
+      }
       case 'user_guidance': {
         iconEl.textContent = '+';
         titleEl.textContent = 'You added details';
@@ -2095,6 +2092,8 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
         return 'Read page DOM';
       case 'find':
         return `Find: "${String(args?.['description'] ?? '').slice(0, 50)}"`;
+      case 'wait':
+        return t('spBrowserStepWaiting');
       case 'download_file':
         return `Download: ${String(args?.['url'] ?? '').slice(0, 60)}`;
       case 'read_console':

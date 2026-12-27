@@ -2,12 +2,14 @@
 
 Status: Current
 Owner: Founder + desktop lead
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The public AGI Desktop product is the Electron application under
 `apps/desktop/electron`. The Rust/Tauri implementation in
 `apps/desktop/src-tauri` is retained for internal value and compatibility; it
-does not define a second public Desktop product.
+does not define a second public Desktop product. A second public app built from it, showing the same
+hosted web app, is planned and not built (`docs/decisions/wire-or-cut.md`, "Tauri as a second public
+desktop app").
 
 The founder authorized starting a GPUI migration on 2026-11-08. The opt-in
 development host at `apps/desktop/gpui` uses the existing CLI developer-session
@@ -181,13 +183,65 @@ Windows and Linux Chromium fetches the word list for the system language from Go
 (`redirector.gvt1.com`), once per language; the words a person types stay on the computer. It is
 kept, because without it the message box there would underline nothing. Serving the lists from our
 own address (`setSpellCheckerDictionaryDownloadURL`) would end the request to Google. The AGI Code
-view fetches no list.
+view and the browser pane check spelling only on macOS, so neither fetches a list.
+
+A right-click opens a native menu (`electron/contextMenu.ts`) in the main window, Quick Ask, the
+windows they open, the browser pane and AGI Code. It lists only what applies to what was pressed. A
+page that draws its own menu keeps it. In the pane and in AGI Code a link is offered only as a web
+address without credentials, and it opens in the system browser: nothing there reaches the app. A
+picture saved from the pane goes through the same save question as a download a page starts
+(`electron/paneDownloads.ts`).
+
+Screenshot to Chat runs the area picker of macOS (`electron/areaPicker.ts`): drag an area, Space for a
+window, Escape to cancel, and Return, which the shell holds only while the picker is open, for the
+whole display. Other systems take the display under the pointer. The picture goes to Quick Ask when
+the capture began there, otherwise to the window the person used last, as a paste event the composer
+handles (`electron/composerPicture.ts`), so the clipboard keeps what the person copied. With Control
+held, macOS puts the picture on the clipboard and saves no file. Nothing the picker leaves behind tells
+that from Escape and a copy another program made meanwhile, so the shell attaches nothing, leaves the
+clipboard alone and says that a new picture is there. A picture that could not be attached goes to the
+clipboard, and a notification says so. A computer use run pauses for the capture and gives the clipboard
+back before the picker opens, and no step starts a run while it is open (`lendScreen` in
+`electron/runtime/computerUseSession.ts`).
+
+While a question about stopping, quitting, updating or clearing the cache is open, computer use takes no
+step (`holdScreenWhileAsking` in the same file): Escape and the mouse belong to the question then, so they
+can neither stop nor pause the run. A step already under way is cut off before the question is drawn, and
+the window that asks comes to the front. Cancel lets the run go on from a fresh screenshot. A yes takes
+the screen back, or refuses a step that waited to start a run, and after a yes that closes the app no step
+runs until the app is gone or has stayed open for a minute.
+
+The chats and tasks of the hosted page run on our servers, so only the page can stop them. Each page
+tells the shell which it has working, and which of those use this computer (`setRunningTurns`), when
+it opens and on every change. Stop Agents sends the host command `stop-running-turns` to every window
+and Quick Ask without bringing one to the front; the page presses its own Stop for each and holds its
+queued messages. The shell waits up to four seconds for the reports to clear, then says what ended,
+what was not confirmed, and whether a page never reported (`electron/hostedTurns.ts`,
+`electron/stopReport.ts`). A page that is being replaced cannot act on the command, and its turns go on
+without it, so for half a minute the shell tells a page that takes over a stopped turn again, and it
+claims no end for a turn whose page went before it said so. A page from before the command ignores it, and an older shell has no
+`setRunningTurns` for the page to call.
+
+A chat run or a coding turn goes on when the page that showed it is replaced (New Chat, a reload) or
+closed, so what the servers work on is kept per account in `localStorage`
+(`apps/web/shared/lib/server-turns.ts`). One page looks after each turn nothing shows any more: it holds
+the turn's Web Lock, which passes to another window when that page goes, asks the servers whether the
+turn still runs, reports it to the shell and cancels it on `stop-running-turns`
+(`apps/web/features/desktop-host/hooks/use-server-turns.ts`). A new page reports only once it knows these
+turns, so the shell never takes an unread list for nothing at work, and it does not report a turn the
+last page saw end. A run the server has not named is looked up by the id of the send that asked for it,
+never by its chat, so Stop cannot cancel a run that another window or a phone started there. A window that
+shows a turn another one looks after hears of its end from the stored list. In a browser without the shell
+nothing is stored, asked or cleared. Images are not covered: a picture cannot be recalled once its page is
+gone. What the questions cost is in `docs/runbooks/capacity-and-load-testing.md`.
 
 ## AGI Code view
 
 The Code tab of AGI Desktop can open AGI Code, our own app built from the T3 Code source (its
-repository holds `FORK.md`). It is off by default. The switch is `agiCode` in the shell's settings,
-shown under Settings, General desktop settings, and a native dialog confirms turning it on. An app
+project holds `FORK.md`). Four programs carry the AGI Code name; [agi-code.md](agi-code.md) says which is
+which and where each keeps its sessions. The window is off by default. The switch is `agiCode` in the shell's settings,
+shown under Settings, General desktop settings, in the group Code, and a native dialog confirms
+turning it on. An app
 that does not carry the server program leaves the preference out, and then nothing about Code
 changes. `apps/desktop/electron/agiCode` owns the shell's side;
 `packages/contracts/local-runtime/src/agi-code.ts` owns the contract, and the hosted page reads it
@@ -195,8 +249,8 @@ through `apps/web/features/desktop-host/lib/agi-code.ts`.
 
 ### Trust boundary
 
-- **Parties.** The hosted page may show, hide or act on AGI Code and open a thread by its id
-  (`agi_code_*` commands). It hears whether the view shows, a status and a reason. It never receives
+- **Parties.** The hosted page may show, hide or act on AGI Code and open its settings or a thread by
+  its id (`agi_code_*` commands). It hears whether the view shows, a status and a reason. It never receives
   the port, a token, a thread title or a path. "Copy details" goes from the shell to the clipboard,
   with the port, the data folder and the home folder taken out.
 - **Server.** AGI Code's single-file server, started on first use on a free `127.0.0.1` port, never
@@ -206,12 +260,23 @@ through `apps/web/features/desktop-host/lib/agi-code.ts`.
 - **Session.** The shell mints an exchange token that works once and expires in seconds, and spends
   it in its own request, so no page ever holds it. The session cookie lives in the
   `persist:agi-code` partition, which shares nothing with `persist:agi-cloud`.
-- **View.** A `WebContentsView` without a preload. The server keeps `frame-ancestors 'none'`, because
+- **View.** A `WebContentsView`. The server keeps `frame-ancestors 'none'`, because
   one press can approve an agent, so it is never a frame. It and its workers reach their own server and nothing else;
   other links open in the browser. Camera, microphone, notifications, location, screen capture,
   devices and downloads are refused; writing the clipboard is allowed for Copy. Presses in the first
   half second after the page shows or moves the view are ignored, so a page cannot put an Approve
   button under a press meant for itself.
+- **Channel.** The view has one preload of its own, `agiCode/viewPreload.ts`, which puts
+  `window.agiDesktopFrame` on its page. `packages/contracts/local-runtime/src/agi-code-frame.ts` is
+  the whole of it. In: the platform, full screen, the room the window buttons take, light or dark, and
+  the zoom. Out: `home` and `settings`. The view had no preload until 2026-12-26. It got this one
+  because AGI Code now fills the window, so it has to keep clear of the window buttons, follow the
+  app's appearance and zoom, and lead back to Home, and none of that can be read from inside a page.
+  The other way, a made-up address that the navigation gate catches, was rejected: it carries nothing
+  inwards, and it would make every link on the page a possible command. The handlers live on that one
+  `webContents` and answer only its main frame on its own server's address, a request counts only
+  while the view is on screen, and any other word is dropped. The preload of the hosted page never
+  runs there.
 - **Port.** The hosted page, the browser pane and the preview window cannot reach the server's port.
 - **Program.** `runAsNode` stays off, so the server ships as its own signed program and never runs
   through the Electron binary.
@@ -219,6 +284,24 @@ through `apps/web/features/desktop-host/lib/agi-code.ts`.
   one again, and the dialog that turns AGI Code on says so.
 
 ### Behaviour
+
+- **Window.** AGI Code fills the window; the hosted page keeps no list and no row beside it. Home and
+  Code sit at the same place on both sides, at the top right of the list. While the view is not there
+  the page draws the switch itself.
+- **Full screen.** The shell tells the hosted page (`HostBridge.fullScreen`) and the view. The room
+  for the window buttons and the drag strip go, and come back when it ends.
+- **Appearance and zoom.** Both are set once, in the app. The view follows the app's appearance through
+  the system colour scheme and the channel, and every window's view gets the zoom of the app.
+- **Shortcuts.** While AGI Code is in front, every chord of the window menu has one owner, in
+  `AGI_CODE_SHORTCUT_OWNERS`:
+
+  | Chords                                                                                | Who has them                                                  |
+  | ------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+  | New chat, new tab, back, forward, previous and next chat, previous and next tab, find | AGI Code. The menu item does the same there                   |
+  | Command O                                                                             | AGI Code, for the project's editor. Open Folder is greyed out |
+  | Command W                                                                             | AGI Code while it has a tab to close, else the window closes  |
+  | New window, Settings, zoom                                                            | The app. AGI Code never sees them                             |
+  | F6                                                                                    | AGI Code when it fills the window, else the app around it     |
 
 - **Account.** The bundled `agi` signs in through the existing device-code sync, over an account-only
   connection when no folder is open. AGI Code never sees the credential. Local models and the
@@ -228,9 +311,9 @@ through `apps/web/features/desktop-host/lib/agi-code.ts`.
   has it open, the tab says so and offers to open that app.
 - **Page.** While the view is not there, the page draws the progress, the reason and the buttons.
   The view steps aside for the page's dialogs and for menus that open over it. F6 moves the keyboard
-  between the view and the page.
-- **Earlier sessions.** The hosted Code screens stay readable from the same tab. They are not
-  imported.
+  between the view and the page where the view does not fill the window.
+- **Earlier sessions.** The hosted Code screens stay readable from Settings, in the group Code. They
+  are not imported.
 - **Stop.** Quit, update and Stop All count the running turns; a server that does not answer counts
   as working, so the question is asked. The shell asks for the number every five seconds while the
   server runs (`agiCodeWork.ts`), and shows it in the menu bar icon's list; a turn also keeps that
@@ -258,6 +341,8 @@ Desktop has its own dictation.
 
 - Packaging: the server in the installer, signed and notarized, with its licence notices. Until then
   no installed app carries AGI Code, and the setting does not appear.
+- macOS: whether a drag area inside the view moves the window. The page under it drags nothing while
+  the view is there, because buttons at the top of the view could otherwise not be pressed.
 - macOS and Windows: size, start time and memory, and the acceptance run in the signed app.
 - A copy of the database before a newer version first opens it, and a plain refusal of a database
   from a newer version.
@@ -330,7 +415,9 @@ does the same on a Mac without GitHub credentials, and both run
 `scripts/release/verify-desktop-mac-release.sh`. A working release workflow is not proof
 that an installer is published. The release API and public download page remain
 the authority for availability, and no public Electron installer is currently
-published.
+published. The release API and the updater read GitHub Releases while `baseUrl` in
+`apps/web/lib/releases/downloads.json` points there, and our own download store once it does not
+(`releasesComeFromIndex` in `apps/web/lib/releases/release-index.ts`).
 
 The retained Tauri workflows use a separate tag and asset namespace. They do
 not authorize public Tauri, Linux, Local-inference, or BYOK claims.

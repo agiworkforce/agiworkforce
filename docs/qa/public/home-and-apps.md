@@ -95,7 +95,7 @@ First run: to confirm
 | 1 | Wait 8 s | The model name in the picture changes by itself a few times and then stops | 10 s |
 | 2 | Click the model name button in the picture | A list "Model" opens or closes: "Let the app choose" with "Auto", then groups of models | 3 s |
 | 3 | Click a model that is not "Auto" | Its name and maker show with "Context", "Per 1M tokens" and "Included in" | 3 s |
-| 4 | Click the arrow button ("Show the example answer") | A question about the EU AI Act and an example answer show, with "Sent on Auto. In the app, every answer names the model that wrote it." | 3 s |
+| 4 | Click the arrow button ("Show the example answer") | A question about the EU AI Act and an example answer show, with "Sent on Auto. In the web app, each answer names the model that wrote it, except in Research." | 3 s |
 | 5 | Click "Ask again" | The empty chat and the model list return | 3 s |
 | 6 | Scroll to "What you can do with it" | A window stays while the text moves: chat, research, projects, artifacts, multi-step tasks, memory, each with an "About …" link | 8 s |
 | 7 | Scroll to "Pick a model yourself or let Auto pick one for each request" | A running line of model names with facts under it: maker, "Context window", "Per 1M tokens in, out", "Reads …" | 5 s |
@@ -174,13 +174,13 @@ First run: to confirm
 | 9 | Click the plus after the tabs | The sign-in page or the chat opens. Write which | 10 s |
 | 10 | Go back | The web page | 10 s |
 | 11 | Scroll to "Everything a chat opens into." | Then "From a request to a page you can share", "Ask, approve the plan, read the report", "Open it in a tab, or take it with you.", "See pricing" and the link "One AI subscription or separate apps?" | 8 s |
-| 12 | Open `http://localhost:3000/chrome-extension` | A drawn Chrome with a travel policy page; the side panel opens by itself when the window is in view | 15 s |
-| 13 | Click "Summarize this page" in the drawn panel | Lines "Booking:", "Hotels:", "Meals:", "Claims:" | 3 s |
-| 14 | Click "What do I need to know before booking a flight for a work trip?" | "Book early.", "Pick the right cabin.", "Check exceptions first." | 3 s |
+| 12 | Open `http://localhost:3000/chrome-extension` | A drawn Chrome with a travel page, "Stays in Lisbon", and four photographs; the side panel opens by itself when the window is in view | 15 s |
+| 13 | Click "Summarize" in the drawn panel | Lines "Casa do Rio,", "Jardim House,", "Alfama Terrace,", "Loft Belém," | 3 s |
+| 14 | Click the pencil in the drawn panel ("Start a new chat") | "What do you need from this page?" with "Summarize", "Find the facts", "Explain" and "Translate" | 3 s |
 | 15 | Click the cross in the drawn panel ("Close the panel") | The panel closes | 2 s |
 | 16 | Click the toolbar button ("AGI Extension, side panel") | The panel opens again | 2 s |
 | 17 | Click the toolbar button ("AGI Extension, side panel") | The panel closes | 2 s |
-| 18 | Click the toolbar button ("AGI Extension, side panel") | It opens with the last answer still there | 2 s |
+| 18 | Click the toolbar button ("AGI Extension, side panel") | It opens with the four actions still there | 2 s |
 | 19 | Scroll to the screens of the extension | Names "Summaries", "Questions", "Computer use", "Tasks", "Site controls" above one row of large screens, "Summaries" marked | 5 s |
 | 20 | Click "Questions" | The row slides to the second screen and the name is marked | 3 s |
 | 21 | Click "Computer use" | The third screen, with a form and "Start task" in the picture | 3 s |

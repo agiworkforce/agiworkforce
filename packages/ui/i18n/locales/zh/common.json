@@ -97,6 +97,8 @@
   "logOutLosesWorkTitle": "退出登录并丢失未保存的更改？",
   "logOutLosesArtifactChanges": "尚未保存到您的账户：{{titles}}。退出登录会从此浏览器中清除这些更改，且无法恢复。",
   "logOutAnyway": "仍要退出登录",
+  "logOutFailed": "无法退出登录。请检查网络连接后重试。",
+  "loggingOut": "正在退出登录…",
   "untitledArtifact": "无标题",
   "navProjects": "项目",
   "navLibrary": "资料库",
@@ -242,8 +244,8 @@
     "notifications": "通知",
     "helpAndAbout": "帮助与关于",
     "usageRemaining": "剩余用量",
-    "usageRemainingValue": "剩余用量 · {{value}}",
-    "usageRemainingChecking": "剩余用量 · 正在检查…",
-    "usageRemainingUnavailable": "剩余用量 · 不可用"
+    "usageRemainingValue": "剩余用量，{{value}}",
+    "usageRemainingChecking": "剩余用量，正在检查…",
+    "usageRemainingUnavailable": "剩余用量，不可用"
   }
 }

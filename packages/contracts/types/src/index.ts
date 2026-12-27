@@ -31,6 +31,7 @@ export * from './tool-events';
 export * from './tool-status';
 
 export * from './account-eligibility';
+export * from './typed-digits';
 
 export * from './agent-status';
 
@@ -270,6 +271,7 @@ export type {
   ThreadListResponse,
   ThreadReadResponse,
   ThreadStartParams,
+  ThreadAccountStanding,
   ThreadSummary,
   TurnInterruptParams,
   TurnSteerParams,
@@ -459,3 +461,4 @@ export * from './connector-connect-required';
 export * from './image-jobs';
 export * from './media-jobs';
 export * from './media-aspect';
+export * from './dense-script';

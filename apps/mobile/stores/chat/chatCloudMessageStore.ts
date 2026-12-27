@@ -4,6 +4,7 @@ import { mmkvStorage, rehydrateWhenMmkvReady } from '@/lib/mmkv';
 import { providerForExecutionMode } from '@/src/features/chat/utils/conversationMode';
 import { useCloudSyncStateStore } from '@/stores/chat/cloudSyncStateStore';
 import {
+  lineAfterRemoval,
   resolveSurvivingLeaf,
   type ManagedCloudConversationHistoryStats,
 } from '@agiworkforce/cloud-contracts';
@@ -35,7 +36,11 @@ interface CloudMessageState {
     conversation: ConversationSummary,
     load: CloudHistoryLoad,
   ) => void;
-  patchCloudConversation: (id: string, patch: Partial<ConversationSummary>) => void;
+  patchCloudConversation: (
+    id: string,
+    patch: Partial<ConversationSummary>,
+    source?: { reported: boolean },
+  ) => void;
   removeCloudConversation: (id: string) => void;
   /**
    * Put back a conversation an optimistic delete removed, at the position it
@@ -82,6 +87,19 @@ function resolveInterruptedMedia(message: ChatMessage): ChatMessage {
   return message;
 }
 
+/**
+ * A picture, or a video the server gave a task, goes on being made while the app is closed, so in
+ * a Cloud chat it stays open and `resumeGeneratedMedia` asks the server how it ended.
+ */
+function goesOnWithoutTheApp(message: ChatMessage): boolean {
+  return (
+    message.isGeneratingImage === true ||
+    (message.isGeneratingVideo === true &&
+      Boolean(message.videoTaskId) &&
+      message.videoGenCancelRequested !== true)
+  );
+}
+
 function stripEphemeralGeneratedImage(message: ChatMessage): ChatMessage {
   if (message.imageGenPersisted !== false) return message;
   return {
@@ -117,6 +135,28 @@ function serverLeafHidesAnswerBeingWritten(
   return false;
 }
 
+/**
+ * The same for a leaf the server reported. A question asked again keeps its earlier answer, and
+ * until the new one is saved the server ends the chat on the last turn below that. The person can
+ * still open the earlier answer meanwhile, which is why only a report is held back for it.
+ */
+function reportedLeafHidesAnswerBeingWritten(
+  local: ConversationSummary | undefined,
+  rows: ChatMessage[] | undefined,
+  serverLeaf: string | null | undefined,
+): boolean {
+  if (serverLeafHidesAnswerBeingWritten(local, rows, serverLeaf)) return true;
+  const byId = new Map((rows ?? []).map((row) => [row.id, row]));
+  const written = byId.get(local?.activeLeafMessageId ?? '');
+  if (written?.isStreaming !== true || !written.parentId || serverLeaf === written.id) return false;
+  const seen = new Set<string>();
+  for (let id = serverLeaf; id && !seen.has(id); id = byId.get(id)?.parentId) {
+    if (id === written.parentId) return true;
+    seen.add(id);
+  }
+  return false;
+}
+
 export const useChatCloudMessageStore = create<CloudMessageState>()(
   persist(
     (set, get) => ({
@@ -136,7 +176,11 @@ export const useChatCloudMessageStore = create<CloudMessageState>()(
             // silently collapse a branched transcript on the next refresh.
             const activeLeafMessageId =
               c.activeLeafMessageId !== undefined &&
-              !serverLeafHidesAnswerBeingWritten(local, state.messages[c.id], c.activeLeafMessageId)
+              !reportedLeafHidesAnswerBeingWritten(
+                local,
+                state.messages[c.id],
+                c.activeLeafMessageId,
+              )
                 ? c.activeLeafMessageId
                 : local?.activeLeafMessageId;
             const base: ConversationSummary = {
@@ -206,20 +250,24 @@ export const useChatCloudMessageStore = create<CloudMessageState>()(
         const handedDown = rows.map((m) =>
           m.parentId === messageId ? { ...m, parentId: heir } : m,
         );
-        const leafWasRemoved = conversations.some(
-          (c) => c.id === conversationId && c.activeLeafMessageId === messageId,
-        );
-        const survivingLeaf = leafWasRemoved ? resolveSurvivingLeaf(handedDown, messageId) : null;
-        if (leafWasRemoved) recordCloudHistoryLeafWrite(conversationId);
+        const leaf =
+          conversations.find((c) => c.id === conversationId)?.activeLeafMessageId ?? null;
+        const kept = handedDown.filter((m) => m.id !== messageId);
+        const left = lineAfterRemoval(rows, leaf, kept) ?? {
+          rows: kept,
+          activeLeafId: leaf === messageId ? resolveSurvivingLeaf(handedDown, messageId) : leaf,
+        };
+        const leafMoved = left.activeLeafId !== leaf;
+        if (leafMoved) recordCloudHistoryLeafWrite(conversationId);
         set((state) => ({
           messages: {
             ...state.messages,
-            [conversationId]: handedDown.filter((m) => m.id !== messageId),
+            [conversationId]: left.rows,
           },
-          ...(leafWasRemoved
+          ...(leafMoved
             ? {
                 conversations: state.conversations.map((c) =>
-                  c.id === conversationId ? { ...c, activeLeafMessageId: survivingLeaf } : c,
+                  c.id === conversationId ? { ...c, activeLeafMessageId: left.activeLeafId } : c,
                 ),
               }
             : {}),
@@ -262,16 +310,17 @@ export const useChatCloudMessageStore = create<CloudMessageState>()(
         });
       },
 
-      patchCloudConversation: (id, patch) => {
+      patchCloudConversation: (id, patch, source) => {
+        const hidesAnswerBeingWritten = source?.reported
+          ? reportedLeafHidesAnswerBeingWritten
+          : serverLeafHidesAnswerBeingWritten;
         if (Object.prototype.hasOwnProperty.call(patch, 'activeLeafMessageId')) {
           recordCloudHistoryLeafWrite(id);
         }
         set((state) => ({
           conversations: state.conversations.map((c) => {
             if (c.id !== id) return c;
-            if (
-              serverLeafHidesAnswerBeingWritten(c, state.messages[id], patch.activeLeafMessageId)
-            ) {
+            if (hidesAnswerBeingWritten(c, state.messages[id], patch.activeLeafMessageId)) {
               const { activeLeafMessageId: _hidden, ...kept } = patch;
               return { ...c, ...kept };
             }
@@ -369,7 +418,13 @@ export const useChatCloudMessageStore = create<CloudMessageState>()(
                 dirtyMessageIds?.has(message.id) === true && !selectedIds.has(message.id),
             );
             messages[id] = [...dirtyOutsideCap, ...selected].map((message) =>
-              storableMessage(stripEphemeralGeneratedImage(resolveInterruptedGeneration(message))),
+              storableMessage(
+                stripEphemeralGeneratedImage(
+                  goesOnWithoutTheApp(message)
+                    ? settleRunningSteps(message)
+                    : resolveInterruptedGeneration(message),
+                ),
+              ),
             );
           }
         }

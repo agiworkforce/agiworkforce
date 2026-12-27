@@ -166,7 +166,15 @@ intent_pattern!(
 );
 intent_pattern!(
     OWN_CONTENT_SCOPE_PATTERN,
-    r###"(?i)\b(?:from|in|using|use|through|search|check|read|based\s+on|according\s+to|out\s+of|go(?:ing)?\s+through|look(?:ing)?\s+(?:in|at|through))\s+(?:my|our)\s+(?:own\s+)?(?:(?:private|personal|saved|uploaded|project|past|earlier|previous|prior)\s+)?(?:notes?|notebooks?|files?|documents?|docs|uploads?|attachments?|chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|records?|drafts?)\b"###
+    r###"(?i)\b(?:from|in|using|use|through|search|check|read|based\s+on|according\s+to|out\s+of|go(?:ing)?\s+through|look(?:ing)?\s+(?:in|at|through))\s+(?:(?:this|the)\s+project['’]s\s+(?:sources?|files?|notes?)|(?:my|our)\s+(?:own\s+)?(?:(?:private|personal|saved|uploaded|project|past|earlier|previous|prior)\s+)?(?:notes?|notebooks?|files?|documents?|docs|uploads?|attachments?|chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|records?|drafts?))\b"###
+);
+intent_pattern!(
+    PROJECT_CONTENT_PATTERN,
+    r###"(?i)\b(?:(?:this|the|my|our)\s+project['’]s\s+(?:sources|files|notes|documents)\b|(?:this|my|our)\s+project(?:['’]s)?\s+(?:docs|sources|files|notes|documents)\b|(?:sources|files|notes|documents|docs)\s+(?:in|of|from)\s+(?:this|my|our)\s+project\b|(?:the\s+project\s+(?:sources|files|notes|documents)|(?:sources|files|notes|documents|docs)\s+(?:in|of|from)\s+the\s+project|summari[sz](?:e|ing)\s+(?:this|my|our)\s+project|does\s+(?:this|my|our)\s+project)(?:\s*(?:$|[.,;:!?)\n])|\s+(?:and|or|but|then|so|as|about|for|on|in|to|with|that|which|who|is|are|have|do|say|tell|mention|state|show|cover|describe|explain|suggest|give|contain|agree|disagree)\b))"###
+);
+intent_pattern!(
+    OUTSIDE_SOURCE_PATTERN,
+    r###"(?i)\b(?:official(?:ly)?|experts?|studies|stud(?:y|ied)\s+by|external|outside|independent|published|peer[-\s]reviewed|literature|reliable|credible|reputable|fact[-\s]?check(?:s|ed|ing)?|accura(?:te|cy)|verif(?:y|ied|ying)|improv(?:e|ing)|expand(?:ing)?|extend(?:ing)?|strengthen(?:ing)?|enrich(?:ing)?|(?:more|other|additional|further|public)\s+(?:sources?|evidence|data|research|reports?)|then\s+(?:find|add|look\s+(?:for|up))|compar(?:e|ing|ison)\b[^.!?\n]{0,120}\b(?:with|against|to))\b"###
 );
 intent_pattern!(
     WEB_NOUN_PATTERN,
@@ -177,8 +185,8 @@ intent_pattern!(
     r###"(?i)\b(?:do\s+not|don't|dont|never|avoid|without|no)\s+(?:(?:use|perform|performing)\s+)?(?:(?:a|the)\s+)?(?:web\s+search(?:es)?|search(?:ing)?\s+(?:(?:the|on)\s+)?(?:(?:public\s+)?(?:web|internet)|online)|browse(?:ing)?\s+(?:the\s+)?(?:public\s+)?web|look(?:ing)?\s+(?:it|this|that)\s+up)\b"###
 );
 intent_pattern!(
-    PRIVATE_SCOPE_ONLY_PATTERN,
-    r###"(?i)\b(?:(?:only|just)\s+(?:search|use|check|look\s+(?:in|at|through)|draw\s+on)|(?:search|use|check)\s+only(?:\s+(?:in|through))?)\s+(?:my|our)\s+(?:own\s+)?(?:private\s+)?(?:(?:past|earlier|previous|prior|old|saved|other)\s+)?(?:chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|files?|documents?|notes?)\b"###
+    PRIVATE_SCOPE_ONLY_PHRASES,
+    r###"(?i)\b(?:(?:only|just)\s+(?:search|use|check|look\s+(?:in|at|through)|draw\s+on)|(?:search|use|check)\s+only(?:\s+(?:in|through))?)\s+(?:(?:this|the)\s+project['’]s\s+(?:sources?|files?|notes?)|(?:my|our)\s+(?:own\s+)?(?:private\s+)?(?:(?:past|earlier|previous|prior|old|saved|other)\s+)?(?:chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|files?|documents?|notes?))\b"###
 );
 intent_pattern!(
     UI_SEARCH_LABEL,
@@ -517,6 +525,25 @@ fn phrase_pattern(phrases: &[&str]) -> Regex {
 }
 
 static SEARCH_VERB_PATTERN: Lazy<Regex> = Lazy::new(|| phrase_pattern(SEARCH_VERB_PHRASES));
+const WEB_SEARCH_NOUN: &str = r"web\s+search(?:es)?";
+
+/// A search that names the web: "look it up" may mean the person's own notes.
+static NAMED_WEB_SEARCH: Lazy<Regex> = Lazy::new(|| {
+    let noun = Regex::new(&format!("(?i){WEB_SEARCH_NOUN}")).expect("valid noun pattern");
+    let mut named: Vec<_> = SEARCH_VERB_PHRASES
+        .iter()
+        .filter(|phrase| WEB_NOUN_PATTERN.is_match(phrase) && !noun.is_match(phrase))
+        .map(|phrase| regex::escape(phrase))
+        .collect();
+    named.push(format!(
+        r"(?:do|run|use|perform|make)\s+(?:(?:a|the)\s+(?:quick\s+)?)?{WEB_SEARCH_NOUN}"
+    ));
+    Regex::new(&format!(r"(?i)\b(?:{})\b", named.join("|"))).expect("valid named search pattern")
+});
+intent_pattern!(
+    BEFORE_AN_UNASKED_SEARCH,
+    r"(?i)(?:\b(?:not|never|than|without|cannot|how)\s+(?:to\s+)?|n['\u{2019}]t\s+)$"
+);
 static CITATION_PATTERN: Lazy<Regex> = Lazy::new(|| phrase_pattern(CITATION_PHRASES));
 static LINK_REQUEST_PATTERN: Lazy<Regex> = Lazy::new(|| phrase_pattern(LINK_REQUEST_PHRASES));
 intent_pattern!(REQUEST_WORD_CHARACTER, r"^[\p{L}\p{N}_]$");
@@ -613,12 +640,17 @@ fn asks_for_web_lookup(request: &str) -> bool {
     })
 }
 
+fn is_about_own_content(request: &str) -> bool {
+    OWN_CONTENT_SCOPE_PATTERN.is_match(request)
+        || (PROJECT_CONTENT_PATTERN.is_match(request) && !OUTSIDE_SOURCE_PATTERN.is_match(request))
+}
+
 fn asks_for_web_sources(request: &str) -> bool {
     let sources = phrase_matches(request, &CITATION_PATTERN)
         .any(|phrase| !OWN_SOURCE_FOLLOWER.is_match(&request[phrase.end()..]))
         || phrase_matches(request, &LINK_REQUEST_PATTERN)
             .any(|phrase| !OWN_CHAT_LINK_FOLLOWER.is_match(&request[phrase.end()..]));
-    sources && (!OWN_CONTENT_SCOPE_PATTERN.is_match(request) || WEB_NOUN_PATTERN.is_match(request))
+    sources && (!is_about_own_content(request) || WEB_NOUN_PATTERN.is_match(request))
 }
 
 fn refused_web_search_ranges(request: &str) -> Vec<(usize, usize)> {
@@ -678,8 +710,29 @@ fn refused_web_search_ranges(request: &str) -> Vec<(usize, usize)> {
     ranges
 }
 
+/// Whether a search that names the web is asked for, rather than refused or only spoken of.
+fn asks_for_named_web_search(request: &str) -> bool {
+    let mut from = 0;
+    while let Some(phrase) = NAMED_WEB_SEARCH.find_at(request, from) {
+        if !BEFORE_AN_UNASKED_SEARCH.is_match(&request[..phrase.start()]) {
+            return true;
+        }
+        from = phrase.end();
+    }
+    false
+}
+
+/// "Use only my notes" keeps the turn off the web, unless the rest of the message asks for it.
+fn stays_in_private_scope(request: &str) -> bool {
+    let outside_scope = PRIVATE_SCOPE_ONLY_PHRASES.replace_all(request, "\n");
+    outside_scope != request
+        && !asks_for_named_web_search(
+            &SEARCH_REFUSAL_NAMED_TARGET.replace_all(&outside_scope, "\n"),
+        )
+}
+
 fn has_explicit_web_search_opt_out(request: &str) -> bool {
-    if SEARCH_OPT_OUT_PATTERN.is_match(request) || PRIVATE_SCOPE_ONLY_PATTERN.is_match(request) {
+    if SEARCH_OPT_OUT_PATTERN.is_match(request) || stays_in_private_scope(request) {
         return true;
     }
     let mut ranges = refused_web_search_ranges(request);
@@ -1175,13 +1228,63 @@ mod tests {
     }
 
     #[test]
+    fn only_my_notes_keeps_a_turn_off_the_web_unless_the_rest_asks_for_it() {
+        for asks in [
+            "For the summary use only this project's notes, then search the web for competitors.",
+            "Use only the project's notes for the background. Then search the web for this week's prices and cite sources.",
+            "use only my notes, then search the web",
+            "Use only this project's sources for the outline, then do a quick web search for reviews.",
+        ] {
+            assert!(!has_explicit_web_search_opt_out(asks), "{asks}");
+        }
+        for stays in [
+            "Use only my notes and search for the budget.",
+            "Use only this project's notes, not web search.",
+            "Use only my notes rather than search the web.",
+            "Use only my notes. I'd rather you didn't search the web.",
+            "Use only this project's notes to explain how to search the web for patents.",
+            "Use only this project\u{2019}s sources. Cite the source of each point.",
+        ] {
+            assert!(has_explicit_web_search_opt_out(stays), "{stays}");
+        }
+        assert!(!asks_for_web_sources(
+            "Write a briefing from this project's sources. Cite the source of each point."
+        ));
+        for own in [
+            "Write a summary of this project's sources. Cite the source of each point.",
+            "Summarise the project's files in two lines and cite the source.",
+            "From the sources in this project, tell me who owns the budget and cite the source.",
+            "Summarise the project files and cite the source.",
+            "Summarise the documents in this project and cite the source.",
+            "What do the files of the project say? Cite the source.",
+            "Summarise this project and cite the source of each point.",
+        ] {
+            assert!(!asks_for_web_sources(own), "{own}");
+        }
+        for outside in [
+            "Fact-check the claims of my draft and cite sources.",
+            "Check the accuracy of my document and include sources.",
+            "Summarize my draft, then find what experts say and cite sources.",
+            "Compare this project's files with the official report and link to the source.",
+            "Name the sources of the project Gutenberg and cite the source.",
+        ] {
+            assert!(asks_for_web_sources(outside), "{outside}");
+        }
+        assert!(asks_for_web_sources(
+            "Use this project's files and cite sources from the web."
+        ));
+    }
+
+    #[test]
     fn canonical_search_purpose_patterns_and_catalogs_match_their_owner() {
         let source = canonical_source_at("../../packages/ai/search/src/explicit-search-intent.ts");
         for (name, ported) in [
             ("OWN_CONTENT_SCOPE_PATTERN", &*OWN_CONTENT_SCOPE_PATTERN),
+            ("PROJECT_CONTENT_PATTERN", &*PROJECT_CONTENT_PATTERN),
+            ("OUTSIDE_SOURCE_PATTERN", &*OUTSIDE_SOURCE_PATTERN),
             ("WEB_NOUN_PATTERN", &*WEB_NOUN_PATTERN),
             ("SEARCH_OPT_OUT_PATTERN", &*SEARCH_OPT_OUT_PATTERN),
-            ("PRIVATE_SCOPE_ONLY_PATTERN", &*PRIVATE_SCOPE_ONLY_PATTERN),
+            ("PRIVATE_SCOPE_ONLY_PHRASES", &*PRIVATE_SCOPE_ONLY_PHRASES),
             ("UI_SEARCH_LABEL", &*UI_SEARCH_LABEL),
             ("EXPLICIT_LOOKUP_PREFIX", &*EXPLICIT_LOOKUP_PREFIX),
             ("REFUSED_LIST_SEPARATOR", &*REFUSED_LIST_SEPARATOR),

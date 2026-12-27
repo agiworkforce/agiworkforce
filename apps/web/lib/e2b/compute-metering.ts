@@ -18,6 +18,7 @@ import { normalizeUsageAttribution } from '@/lib/billing/usage-attribution';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
+import { SANDBOX_COMPUTE_QUOTA_FEATURE } from '@/lib/services/usage-aggregation';
 import {
   FREE_BUDGET_REACHED_ERROR_CLASS,
   beginFreeTrialRequest,
@@ -38,11 +39,12 @@ import {
   markManagedUsageProviderStarted,
   reserveManagedUsageRequest,
 } from '@/lib/services/managed-usage-request-service';
+import { isManagedUsageIdempotencyKey } from '@/lib/services/managed-usage-key-format';
 import { PAUSED_SANDBOX_MAX_AGE_MS, RECLAIM_SWEEP_INTERVAL_MS } from './reclaim-schedule';
 
 const E2B_COMPUTE_PROVIDER_ID = 'e2b';
 
-export const SANDBOX_COMPUTE_QUOTA_FEATURE = 'sandbox_compute';
+export { SANDBOX_COMPUTE_QUOTA_FEATURE };
 
 const RESERVATION_LEASE_SLACK_SECONDS = 900;
 
@@ -249,6 +251,19 @@ async function holdFreeWindows(input: {
   return moved;
 }
 
+const COMPUTE_KEY = 'agi.e2b.compute.';
+
+/** How the keys of all sandbox time held for one request begin. */
+export function sandboxComputeKeyPrefix(parentKey: string): string {
+  return `${COMPUTE_KEY}${parentKey}.`;
+}
+
+/** Names the request the sandbox works for where the key has room, so its cost can be found with it. */
+function sandboxComputeKey(parentKey: string | undefined, own: string): string {
+  const named = parentKey ? `${sandboxComputeKeyPrefix(parentKey)}${own}` : null;
+  return named && isManagedUsageIdempotencyKey(named) ? named : `${COMPUTE_KEY}${own}`;
+}
+
 function sandboxScopedDb(userId: string): DatabaseAdapter {
   return createClaimedUserScopedDb(getNeonDb(), { userId, organizationId: null });
 }
@@ -346,7 +361,7 @@ export async function reserveSandboxComputeInterval(
     const reservation = await reserveManagedUsageRequest({
       db: sandboxScopedDb(input.userId),
       userId: input.userId,
-      idempotencyKey: `agi.e2b.compute.${randomUUID()}`,
+      idempotencyKey: sandboxComputeKey(input.parentIdempotencyKey, randomUUID()),
       requestHash,
       provider: E2B_COMPUTE_PROVIDER_ID,
       model,

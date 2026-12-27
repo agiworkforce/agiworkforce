@@ -148,6 +148,31 @@ describe('durable cloud agent operation executor', () => {
     );
   });
 
+  it('settles a result a tool filled with characters a jsonb column refuses', async () => {
+    receiptMocks.claim.mockResolvedValue({
+      disposition: 'acquired',
+      operationId: '0190a000-0000-7000-8000-000000000002',
+      leaseToken: '0190a000-0000-7000-8000-000000000003',
+      attempt: 1,
+    });
+    receiptMocks.complete.mockResolvedValue({ status: 'completed' });
+
+    const result = await executeCloudAgentOperation(db, {
+      userId: 'user-1',
+      runId: '0190a000-0000-7000-8000-000000000001',
+      billingIdempotencyKey: 'agi.chat.web.request-1',
+      operationKey: 'tool:1',
+      operationKind: 'tool',
+      retrySafety: 'unsafe',
+      payload: { path: 'notes.txt' },
+      resultSchema: z.object({ content: z.string() }),
+      execute: async () => ({ content: 'a\u0000b\ud800c' }),
+    });
+
+    expect(result).toEqual({ content: 'ab\ufffdc' });
+    expect(receiptMocks.complete).toHaveBeenCalledWith(db, expect.objectContaining({ result }));
+  });
+
   it('stores failed usage once and replays its failure without another provider call', async () => {
     const failure = new Error('interrupted provider stream');
     const spent = { providerCalls: 1, inputTokens: 14, outputTokens: 9 };

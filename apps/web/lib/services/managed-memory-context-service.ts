@@ -33,6 +33,7 @@ import { recordDenial } from '@/lib/observability/metrics';
 import { withSpan } from '@/lib/observability/span';
 import { logger } from '@/lib/logger';
 import { LOADABLE_PROJECT_SCOPE_SQL } from '@/lib/server/project-read-access';
+import { DELETED_MEMORY_ASSIGNMENTS } from '@/lib/services/deleted-memory';
 import { WORKSPACE_MEMORY_SETTINGS_KEY } from '@/lib/services/workspace-memory-switches';
 import type { ChatCompletionRequest } from '@/app/api/llm/v1/chat/completions/lib/request-processor';
 
@@ -186,14 +187,6 @@ export async function readOrganizationMemoryPolicy(
   }
 }
 
-export async function organizationAllowsMemory(
-  db: ManagedMemoryContextDb,
-  organizationId: string,
-  userId: string,
-): Promise<boolean> {
-  return (await loadOrganizationMemoryPolicy(db, organizationId, userId)).allowMemory;
-}
-
 /**
  * The workspace's say over every context source class, read from the one policy
  * row that has gated Memory since 0164. No row leaves every class open, like
@@ -267,15 +260,6 @@ export function disabledPastChatToggles(
     return [];
   }
   return [toggle.key];
-}
-
-export async function organizationMemoryGate(
-  db: ManagedMemoryContextDb,
-  organizationId: string | null | undefined,
-  userId: string,
-): Promise<boolean> {
-  if (!organizationId) return true;
-  return organizationAllowsMemory(db, organizationId, userId);
 }
 
 export async function loadManagedMemoryPolicy(
@@ -458,16 +442,11 @@ export function unexpiredMemoryPredicate(alias = ''): string {
   return `${alias}is_deleted = false and (${alias}expires_at is null or ${alias}expires_at > now())`;
 }
 
+export { DELETED_MEMORY_ASSIGNMENTS };
+
 export function workspaceMemoryPredicate(paramIndex: number, alias = ''): string {
   return `${alias}organization_id is not distinct from $${paramIndex}::uuid`;
 }
-
-/**
- * A deleted memory keeps its row so other devices learn of the deletion, and
- * nothing else: import_key is a normalised copy of the text, so it goes too.
- */
-export const DELETED_MEMORY_ASSIGNMENTS =
-  "is_deleted = true, content = '', category = null, import_key = null, updated_at = now()";
 
 /**
  * "My favorite color is teal" and "The user's favorite color is teal." are one
@@ -1551,6 +1530,21 @@ export async function conversationProjectId(
     [params.conversationId, params.userId],
   );
   return row?.project_id ?? null;
+}
+
+/** The project scope of the chat a turn runs in, from the conversation alone. */
+export async function loadConversationProjectScope(
+  db: ManagedMemoryContextDb,
+  params: { userId: string; organizationId: string | null; conversationId?: string | null },
+): Promise<MemoryScope> {
+  return loadProjectMemoryScope(db, {
+    userId: params.userId,
+    organizationId: params.organizationId,
+    projectId: await conversationProjectId(db, {
+      userId: params.userId,
+      conversationId: params.conversationId,
+    }),
+  });
 }
 
 export function formatManagedMemorySystemPrompt(

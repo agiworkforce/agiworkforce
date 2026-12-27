@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The Projects page: make a project, find it, sort, star, edit, archive and delete it. What is inside one project is in `projects/project-page-and-sources.md`; sharing is in `projects/project-sharing.md`.
 
@@ -37,12 +37,12 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | A dashed box with "No projects yet." and "Create one to group conversations, attach files, and share instructions." | 15 s |
+| 1 | Look | "No projects yet", "A project keeps related chats, files and instructions together." and one button "New project" | 15 s |
 | 2 | Click "New project" | A form under the search box: a square icon button, "Project name" with the cursor, a row of colour dots, "Quick start" with "Coding", "Writing", "Research", "Learning", then "Cancel" and a greyed "Create project" | 3 s |
 | 3 | Click the square icon button left of the name box (read aloud "Choose project icon") | A row of pictures opens under the name box (read aloud "Project icon"); the colour dots ("Project colour") stay | 3 s |
 | 4 | Press Escape | The pictures close and the form stays | 3 s |
 | 5 | Click "Research" | The name box reads "Research", the icon button shows another picture and the green dot has a ring | 3 s |
-| 6 | Click "Cancel" | The form closes; "No projects yet." still shows | 3 s |
+| 6 | Click "Cancel" | The form closes; "No projects yet" still shows | 3 s |
 | 7 | Click "New project" | The form is back with an empty name box and a greyed "Create project" | 3 s |
 | 8 | Type `QA One` | "QA One" is in the box and "Create project" is no longer grey | 3 s |
 | 9 | Click "Create project" | The project page of "QA One" opens | 15 s |
@@ -54,7 +54,7 @@ First run: to confirm
 | 15 | Type `QA Two` | "QA Two" is in the box and "Create project" is no longer grey | 3 s |
 | 16 | Click the box "Description" | The cursor is in it | 2 s |
 | 17 | Type `shared notes` | The words are in the box | 3 s |
-| 18 | Click "Create project" | The button shows a turning ring, then the project page of "QA Two" opens | 15 s |
+| 18 | Click "Create project" | The fields and the button grey out, with no ring, then the project page of "QA Two" opens | 15 s |
 | 19 | Open `http://localhost:3000/chat/projects` | Cards "QA Two" then "QA One"; "QA Two" has the line "shared notes"; the button right of the title reads "Sort: Updated (newest)" | 15 s |
 
 ### Edge cases
@@ -62,18 +62,18 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 20 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 21 | Loading | Reload | "Loading projects…" and then the two cards; "No projects yet." never shows | 40 s |
+| 21 | Loading | Reload | "Loading projects…" and then the two cards; "No projects yet" never shows | 40 s |
 | 22 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 23 | Repeated press | Rapid-click "New project" | The form is open (each press opens or closes it, and five leave it open) | 5 s |
 | 24 | Repeated press | Type `QA Rapid` | The words are in the box | 3 s |
 | 25 | Repeated press | Rapid-click "Create project" | The button greys at the first press and the project page of "QA Rapid" opens | 15 s |
 | 26 | Repeated press | Open `http://localhost:3000/chat/projects` | Exactly one card "QA Rapid" | 15 s |
-| 27 | Session ends while idle | Set up SESSION-REVOKED | The other browser says this session was logged out | 30 s |
-| 28 | Session ends while idle | Wait 90 s | The first browser may stay as it is or move to sign-in by itself; write which | 90 s |
-| 29 | Session ends while idle | Click "New project" | The form opens, or the page already asks you to sign in | 5 s |
-| 30 | Session ends while idle | Type `QA Idle` | The words are in the box, or there is no box because sign-in shows; write which | 3 s |
-| 31 | Session ends while idle | Click "Create project" | "Your session has expired. Sign in again to continue." under the form, or the sign-in page is already there; write which | 20 s |
-| 32 | Session ends while idle | Reload | "Your session expired." with "Sign in again", or the sign-in page; write which | 30 s |
+| 27 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 28 | Session ends while idle | Wait 90 s | The sign-in page still stands | 95 s |
+| 29 | Session ends while idle | Look | No "New project" button and no card of the account | 5 s |
+| 30 | Session ends while idle | Look | No form and no project name of the account | 3 s |
+| 31 | Session ends while idle | Open `http://localhost:3000/chat/projects` | "Your session expired." with "Sign in again", or the sign-in page; never the projects list | 20 s |
+| 32 | Session ends while idle | Reload | Still "Your session expired." or the sign-in page | 30 s |
 | 33 | Session ends while idle | Set up SIGN-IN free | You are signed in | 30 s |
 | 34 | Session ends while idle | Open `http://localhost:3000/chat/projects` | Three cards and no "QA Idle" | 15 s |
 | 35 | Session ends mid-action | Click "New project" | The form is open | 3 s |
@@ -82,7 +82,7 @@ First run: to confirm
 | 38 | Session ends mid-action | Set up SIGN-IN free | You are signed in | 30 s |
 | 39 | Session ends mid-action | Open `http://localhost:3000/chat/projects` | No "QA Mid" card and no open form: the typed words are not kept | 15 s |
 | 40 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 41 | Error | Reload | "Something went wrong on our side. Try again shortly." with "Retry"; never "No projects yet." | 20 s |
+| 41 | Error | Reload | "Something went wrong on our side. Try again shortly." with "Retry"; never "No projects yet" | 20 s |
 | 42 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 43 | Error | Click "Retry" | The three cards | 20 s |
 | 44 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
@@ -112,7 +112,7 @@ First run: to confirm
 | 68 | Input limits | Type `QA Six` | The words are in the box | 3 s |
 | 69 | Input limits | Click "Create project" | "Your Free plan includes 5 project folders. Upgrade your plan to add more, or delete an existing folder to make room." under the form | 20 s |
 | 70 | Empty | Click the box "Search projects..." | The cursor is in it | 2 s |
-| 71 | Empty | Type `nothing here` | "No projects match "nothing here"." with "Try another name or description, or clear the search." and "Clear search" | 3 s |
+| 71 | Empty | Type `nothing here` | "No projects match "nothing here"" with "Try another name or description, or clear the search." and "Clear search" (an account with more projects than one page reads "No match in the projects loaded so far" until all are loaded) | 3 s |
 | 72 | Refresh | Reload | The five cards; the search box is empty, the form is closed and its words are gone | 20 s |
 | 73 | Refresh | Open `http://localhost:3000/chat/projects?new=1` | The window "Create project" | 10 s |
 | 74 | Refresh | Reload | The window opens again, because the address still ends in "?new=1" | 20 s |
@@ -140,7 +140,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat/projects`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: The account has no project but these two, made in this order: Set up MAKE-PROJECT `QA Alpha`, then MAKE-PROJECT `QA Beta`. So "QA Beta" is first.
-- Anchors: the two cards, each with a star, three dots, "No conversations yet" and "Updated"; the search box "Search projects..."; the button "Sort: Updated (newest)".
+- Anchors: the two cards, each with a star, three dots, "No chats yet" and "Updated"; the search box "Search projects..."; the button "Sort: Updated (newest)".
 
 ### Steps
 
@@ -149,7 +149,7 @@ First run: to confirm
 | 1 | Click "Search projects..." | The cursor is in the box | 3 s |
 | 2 | Type `Alpha` | Only "QA Alpha" | 3 s |
 | 3 | Clear the box | Both cards | 3 s |
-| 4 | Type `zzz` | "No projects match "zzz"." with "Try another name or description, or clear the search." and "Clear search" | 3 s |
+| 4 | Type `zzz` | "No projects match "zzz"" with "Try another name or description, or clear the search." and "Clear search" | 3 s |
 | 5 | Click "Clear search" | Both cards and the cursor in the empty box | 3 s |
 | 6 | Click the star on "QA Alpha" (read aloud "Star project") | The star fills and "QA Alpha" moves before "QA Beta", although the sort says "Updated (newest)" | 5 s |
 | 7 | Click the star on "QA Alpha" again (now "Unstar project") | The star is empty and "QA Beta" is first again | 5 s |
@@ -159,16 +159,16 @@ First run: to confirm
 | 11 | Press Escape | The window closes | 3 s |
 | 12 | Click "Sort: Name (A-Z)" | The list of four sorts with "Name (A-Z)" ticked | 3 s |
 | 13 | Choose "Updated (newest)" | The search box is back and "QA Beta" is first | 5 s |
-| 14 | Click the three dots on "QA Beta" (read aloud "Project options") | A list "Share", "Edit details", "Archive", "Delete" | 3 s |
+| 14 | Click the three dots on "QA Beta" (read aloud "Project options") | A list "Share", "Edit details", "Archive", "Delete", all four in sight without scrolling | 3 s |
 | 15 | Press Escape | The list closes | 3 s |
 | 16 | Click the card "QA Beta" (read aloud "Open project QA Beta") | The project page opens | 10 s |
 | 17 | Go back | Both cards | 10 s |
 | 18 | Click the three dots on "QA Beta" | The list with "Archive" | 3 s |
-| 19 | Click "Archive" | The card leaves and a button "Archived (1)" appears in the header | 10 s |
+| 19 | Click "Archive" | The card leaves, "QA Beta" leaves "Projects" in the sidebar too, and a button "Archived (1)" appears in the header | 10 s |
 | 20 | Click "Archived (1)" | Only "QA Beta"; the button reads "Active projects" | 5 s |
 | 21 | Click the three dots on "QA Beta" | The list has "Unarchive" in place of "Archive" | 3 s |
 | 22 | Click "Unarchive" | "No archived projects."; the button "Active projects" is still there | 10 s |
-| 23 | Click "Active projects" | Both cards, "QA Beta" among them; no "Archived" button | 5 s |
+| 23 | Click "Active projects" | Both cards, "QA Beta" first, because it changed last; no "Archived" button | 5 s |
 | 24 | Click the three dots on "QA Alpha" | The list with "Delete" | 3 s |
 | 25 | Click "Delete" | A dialog "Delete "QA Alpha"?" with "Its instructions and files are deleted, and anyone it is shared with loses access. Its chats move to “All Chats”. This cannot be undone.", "Cancel" and "Delete" | 3 s |
 | 26 | Click "Cancel" | The dialog closes and the card stays | 3 s |
@@ -186,9 +186,9 @@ First run: to confirm
 | 33 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 34 | Repeated press | Rapid-click the star on "QA Beta" | The star ends filled (five presses) | 10 s |
 | 35 | Repeated press | Reload | The star is still filled; if it is empty, write that | 20 s |
-| 36 | Session ends while idle | Set up SESSION-REVOKED | The other browser says this session was logged out | 30 s |
-| 37 | Session ends while idle | Wait 90 s | The first browser may stay as it is or move to sign-in by itself; write which | 90 s |
-| 38 | Session ends while idle | Click the star on "QA Beta" | The notice "Your session has expired. Sign in again to continue." and the star goes back, or sign-in shows; write which | 20 s |
+| 36 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 37 | Session ends while idle | Wait 90 s | The sign-in page still stands | 95 s |
+| 38 | Session ends while idle | Look | No card and no star of the account | 5 s |
 | 39 | Session ends while idle | Set up SIGN-IN premium | You are signed in | 30 s |
 | 40 | Session ends while idle | Open `http://localhost:3000/chat/projects` | "QA Beta" with the star filled, as before | 15 s |
 | 41 | Session ends mid-action | Click the three dots on "QA Beta" | The list with "Delete" | 3 s |
@@ -198,7 +198,7 @@ First run: to confirm
 | 45 | Session ends mid-action | Open `http://localhost:3000/chat/projects` | "QA Beta" is there | 15 s |
 | 46 | Input limits | Click "Search projects..." | The cursor is in the box | 3 s |
 | 47 | Input limits | Type one space | "QA Beta" still shows: spaces alone search nothing | 3 s |
-| 48 | Input limits | Type `<b>😀 سلام` | "No projects match "<b>😀 سلام"." with the signs shown as typed | 5 s |
+| 48 | Input limits | Type `<b>😀 سلام` | "No projects match "<b>😀 سلام"" with the signs shown as typed | 5 s |
 | 49 | Input limits | Clear the box | "QA Beta" | 3 s |
 | 50 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
 | 51 | Error | Click the three dots on "QA Beta" | The list with "Delete" | 3 s |
@@ -211,8 +211,8 @@ First run: to confirm
 | 58 | Offline | Click "Delete" | The card goes, comes back, and the notice "You appear to be offline. Check your connection." | 15 s |
 | 59 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" in the Network tab | 5 s |
 | 60 | Empty | Click the three dots on "QA Beta" | The list with "Archive" | 3 s |
-| 61 | Empty | Click "Archive" | "No projects yet." with "Create one to group conversations, attach files, and share instructions." and "Archived (1)" in the header | 10 s |
-| 62 | Refresh | Reload | Still "No projects yet." and "Archived (1)" | 20 s |
+| 61 | Empty | Click "Archive" | "No projects yet" with "A project keeps related chats, files and instructions together." and "Archived (1)" in the header; "QA Beta" is not in the sidebar | 10 s |
+| 62 | Refresh | Reload | Still "No projects yet" and "Archived (1)", and no "QA Beta" in the sidebar | 20 s |
 | 63 | Refresh | Click "Archived (1)" | "QA Beta" with its star filled | 5 s |
 
 ### Pass
@@ -244,7 +244,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the three dots on "QA Edit" | The list with "Edit details" | 3 s |
+| 1 | Click the three dots on "QA Edit" | The list with "Edit details", in sight without scrolling | 3 s |
 | 2 | Click "Edit details" | A window "Project settings": "Project name" reads "QA Edit", "Description" shows grey "What is this project for?" and "0 / 2,000", "Instructions" shows "0 / 10,000" | 5 s |
 | 3 | Scroll down inside the window | "Default model", "New chats start with" ("Run code", "Research", "Skill"), "Personalization", "Memory", each with its boxes, then "Files" | 5 s |
 | 4 | Scroll up inside the window | "Project name" again | 5 s |
@@ -278,7 +278,7 @@ First run: to confirm
 | 32 | Click the three dots on "QA Edit renamed (copy)" | The list with "Edit details" | 3 s |
 | 33 | Click "Edit details" | The window of the copy | 5 s |
 | 34 | Look at the bottom left of the window | "Delete project"; "Delete Health" shows there only in the settings of the Health project | 3 s |
-| 35 | Click "Delete project" | A dialog "Delete project?" saying "QA Edit renamed (copy)" and its knowledge files will be permanently deleted and its chats move to "All Chats" | 3 s |
+| 35 | Click "Delete project" | A dialog "Delete project?" saying "QA Edit renamed (copy)" its knowledge files and its memories will be permanently deleted and its chats move to "All Chats" | 3 s |
 | 36 | Click "Delete" | A notice "Project deleted", the window closes and the copy is gone | 15 s |
 
 ### Edge cases
@@ -298,9 +298,9 @@ First run: to confirm
 | 47 | Repeated press | Rapid-click "Save" | One "Project updated" notice and the window closes | 15 s |
 | 48 | Session ends while idle | Click the three dots on "QA Edit renamed" | The list with "Edit details" | 5 s |
 | 49 | Session ends while idle | Click "Edit details" | The window "Project settings" | 5 s |
-| 50 | Session ends while idle | Set up SESSION-REVOKED | The other browser says this session was logged out | 30 s |
-| 51 | Session ends while idle | Wait 90 s | The first browser may stay as it is or move to sign-in by itself; write which | 90 s |
-| 52 | Session ends while idle | Click "Save" | The notice "Your session has expired. Sign in again to continue." with the window still open, or sign-in already shows; write which | 20 s |
+| 50 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself; the window "Project settings" is gone with it | 75 s |
+| 51 | Session ends while idle | Wait 90 s | The sign-in page still stands | 95 s |
+| 52 | Session ends while idle | Look | No "Save" button and no project of the account | 5 s |
 | 53 | Session ends while idle | Set up SIGN-IN premium | You are signed in | 30 s |
 | 54 | Session ends mid-action | Open `http://localhost:3000/chat/projects` | The cards "QA Edit renamed" and its copy | 15 s |
 | 55 | Session ends mid-action | Click the three dots on "QA Edit renamed" | The list with "Edit details" | 3 s |
@@ -333,7 +333,7 @@ First run: to confirm
 | 82 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
 | 83 | Offline | Click "Save" | The notice "You appear to be offline. Check your connection." and the window stays | 15 s |
 | 84 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" in the Network tab | 5 s |
-| 85 | Offline | Click "Save" | "Project updated" and the window closes | 20 s |
+| 85 | Offline | Click "Save" | "Project updated" and the window closes. Under "Sort: Updated (newest)" its card is the first | 20 s |
 | 86 | Empty | Click the three dots on "QA Edit renamed" | The list with "Edit details" | 3 s |
 | 87 | Empty | Click "Edit details" | The window "Project settings" | 5 s |
 | 88 | Empty | Clear the box "Description" | The count reads "0 / 2,000" | 3 s |

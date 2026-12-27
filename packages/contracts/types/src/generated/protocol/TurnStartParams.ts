@@ -16,6 +16,12 @@ export type TurnStartParams = {
    * Require a fresh approval for shell execution, even for a safe command.
    */
   requireShellApproval?: boolean;
+  /**
+   * The client starts this turn by itself, as an editor does to go on with a
+   * reply that a reload cut off. Nobody is known to watch it, so from here on
+   * no automatic check answers for the person in this thread.
+   */
+  unattended?: boolean;
   reasoningEffort?: DeveloperReasoningEffort;
   /**
    * Local text files explicitly selected by the client for this session.
@@ -32,6 +38,13 @@ export type TurnStartParams = {
   maxTurns?: number;
   routingProfile?: DeveloperRoutingProfile;
   cloudProjectId?: string;
+  /**
+   * That project's instructions, empty if it has none. A managed turn carries
+   * them only when the server does not add the project itself. Without this
+   * field the client does not know of such turns, so a project the server
+   * refuses fails the turn.
+   */
+  cloudProjectInstructions?: string;
   /**
    * Tools this thread may use from this turn on. `Some(empty)` clears the
    * allow list; the host's own boundary rules still apply on top.

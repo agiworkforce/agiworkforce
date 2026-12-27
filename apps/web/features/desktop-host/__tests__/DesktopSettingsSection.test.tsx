@@ -1,6 +1,9 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import i18next from 'i18next';
+import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { baseInitOptions } from '@agiworkforce/i18n';
 import {
   HOST_SHORTCUT_CHOICES,
   NO_HOST_SHORTCUT,
@@ -624,5 +627,32 @@ describe('the desktop settings section search index', () => {
     await userEvent.click(control);
     expect(writePreferences).toHaveBeenCalledWith({ agiCode: true });
     await waitFor(() => expect(control).toBeChecked());
+  });
+
+  it('leads to the settings of AGI Code and to the earlier sessions once it is on', async () => {
+    const i18n = i18next.createInstance();
+    await i18n.use(initReactI18next).init({ ...baseInitOptions, lng: 'en' });
+    const section = (
+      <I18nextProvider i18n={i18n}>
+        <DesktopSettingsSection />
+      </I18nextProvider>
+    );
+    installHost({ preferences: { ...DEFAULT_STATE.preferences, agiCode: false } });
+    const { unmount } = render(section);
+    const off = await screen.findByRole('region', { name: 'Code' });
+    expect(within(off).queryByRole('link')).toBeNull();
+    unmount();
+
+    installHost({ preferences: { ...DEFAULT_STATE.preferences, agiCode: true } });
+    render(section);
+    const group = await screen.findByRole('region', { name: 'Code' });
+    expect(within(group).getByRole('link', { name: 'Open: AGI Code settings' })).toHaveAttribute(
+      'href',
+      '/code?agi-code-settings=1',
+    );
+    expect(within(group).getByRole('link', { name: 'Open: Earlier sessions' })).toHaveAttribute(
+      'href',
+      '/code?earlier=1',
+    );
   });
 });

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { toUserMessageWithStatus } from '../../lib/network-error';
+import { cn } from '../../lib/utils';
 import {
   ChevronDown,
   ChevronRight,
@@ -28,7 +29,6 @@ import {
   Play,
   Plus,
   RotateCcw,
-  Search,
   Send,
   SlidersHorizontal,
   Trash2,
@@ -63,6 +63,12 @@ import {
   useConfirmAction,
   useMenuKeyboard,
   useUiTranslation,
+  SearchInput,
+  tabClass,
+  TAB_LIST_CLASS,
+  PageHeader,
+  EmptyState as SharedEmptyState,
+  PAGE_FRAME_CLASS,
 } from '@agiworkforce/ui';
 import {
   type ArtifactType,
@@ -374,11 +380,20 @@ function formatSavedAt(iso: string): string {
   return ago && `${ago}, ${new Date(iso).toLocaleTimeString(undefined, SAVED_TIME_FORMAT)}`;
 }
 
+const NO_IDS: ReadonlySet<string> = new Set();
+
+function withoutId(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  if (!ids.has(id)) return ids;
+  const next = new Set(ids);
+  next.delete(id);
+  return next;
+}
+
 function libraryItemMeta(item: LibraryItem, viewDeleted: boolean): string {
   if (viewDeleted && item.erase_after) return `Kept until ${formatKeptUntil(item.erase_after)}`;
   const modified = formatSavedAt(item.updated_at ?? item.created_at);
   const projectName = item.project?.name.trim();
-  return projectName ? `${projectName} · ${modified}` : modified;
+  return projectName ? `${projectName}, ${modified}` : modified;
 }
 
 function formatSize(bytes: number | null): string {
@@ -461,11 +476,13 @@ export function LibraryView({
   const [openArtifactIds, setOpenArtifactIds] = useState<ReadonlySet<string>>(() => new Set());
   const [artifactSources, setArtifactSources] = useState<Record<string, ArtifactSource>>({});
   const [viewerItem, setViewerItem] = useState<LibraryItem | null>(null);
+  // The server answers 404 for a deleted file on purpose, so that answer says nothing about it here.
   const blockedIds = useMemo<ReadonlySet<string>>(() => {
+    const missing = viewDeleted ? NO_IDS : unavailableIds;
     const unsafe = page.items.filter((item) => !libraryAssetUri(item.uri, inAppAssetsOnly));
-    if (unsafe.length === 0) return unavailableIds;
-    return new Set([...unavailableIds, ...unsafe.map((item) => item.id)]);
-  }, [page.items, unavailableIds, inAppAssetsOnly]);
+    if (unsafe.length === 0) return missing;
+    return new Set([...missing, ...unsafe.map((item) => item.id)]);
+  }, [page.items, unavailableIds, viewDeleted, inAppAssetsOnly]);
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(() => new Set());
   const [projectTarget, setProjectTarget] = useState<LibraryItem | null>(null);
   const requestSeq = useRef(0);
@@ -703,8 +720,10 @@ export function LibraryView({
       try {
         await requireSuccessfulMutation(await call());
         removeFromPage(id);
+        return true;
       } catch (err) {
         setRowError(id, toUserMessageWithStatus(err, `${label} failed. Try again.`));
+        return false;
       }
     },
     [removeFromPage, setRowError],
@@ -808,9 +827,20 @@ export function LibraryView({
     [confirm, runHostAction, shareArtifact],
   );
 
+  /** What was learned while the file was deleted, or as it was being deleted, is no longer true. */
+  const forgetFailedReads = useCallback((id: string) => {
+    probedThumbnailIds.current.delete(id);
+    setUnavailableIds((current) => withoutId(current, id));
+    setFullFileTileIds((current) => withoutId(current, id));
+    setOpenArtifactIds((current) => withoutId(current, id));
+    setArtifactSources(({ [id]: _forgotten, ...rest }) => rest);
+  }, []);
+
   const handleRestore = useCallback(
-    (id: string) => runMutation(id, 'Restore', () => transport.restoreItem(id)),
-    [runMutation, transport],
+    async (id: string) => {
+      if (await runMutation(id, 'Restore', () => transport.restoreItem(id))) forgetFailedReads(id);
+    },
+    [runMutation, transport, forgetFailedReads],
   );
 
   const confirmDelete = useCallback(
@@ -878,7 +908,7 @@ export function LibraryView({
 
   const openItem = useCallback(
     (item: LibraryItem) => {
-      if (blockedIds.has(item.id)) return;
+      if (blockedIds.has(item.id) || (viewDeleted && isImageItem(item))) return;
       if (item.surface === 'artifact') {
         const wasOpen = openArtifactIds.has(item.id);
         setOpenArtifactIds((current) => {
@@ -894,7 +924,7 @@ export function LibraryView({
       }
       if (item.previewable) setViewerItem(item);
     },
-    [blockedIds, openArtifactIds, artifactSources, loadArtifactSource],
+    [blockedIds, viewDeleted, openArtifactIds, artifactSources, loadArtifactSource],
   );
 
   useEffect(() => {
@@ -1011,7 +1041,7 @@ export function LibraryView({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5" data-testid="library-view">
+    <div className={PAGE_FRAME_CLASS} data-testid="library-view">
       {confirmDialog}
       {projectTarget && addToProject ? (
         <AddToProjectDialog
@@ -1037,28 +1067,25 @@ export function LibraryView({
           containerId={overlayContainerId}
         />
       ) : null}
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-[var(--chat-font-sans)] text-display text-[var(--chat-text-primary)] max-md:font-medium">
-            Library
-          </h1>
-          {showStorageMeter && storagePercent !== null ? (
-            <p
-              data-testid="library-storage-used"
-              className="text-base text-[var(--chat-text-secondary)]"
-            >
+      <PageHeader
+        title="Library"
+        description={
+          showStorageMeter && storagePercent !== null ? (
+            <span data-testid="library-storage-used">
               {`${storagePercent}% of file storage used`}
-            </p>
-          ) : null}
-        </div>
-        {uploadFiles || transport.createFolder ? (
-          <NewMenu
-            onUpload={uploadFiles ? requestUpload : undefined}
-            onCreateFolder={transport.createFolder}
-            busy={uploading}
-          />
-        ) : null}
-      </header>
+            </span>
+          ) : null
+        }
+        actions={
+          uploadFiles || transport.createFolder ? (
+            <NewMenu
+              onUpload={uploadFiles ? requestUpload : undefined}
+              onCreateFolder={transport.createFolder}
+              busy={uploading}
+            />
+          ) : null
+        }
+      />
 
       {transport.mediaJobs && isAuthReady && isSignedIn && !viewDeleted ? (
         <MediaJobsSection transport={transport.mediaJobs} />
@@ -1080,26 +1107,18 @@ export function LibraryView({
       ) : null}
 
       <div className="flex flex-col gap-3">
-        <label className="relative block">
-          <Search
-            className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--chat-text-muted)]"
-            aria-hidden
-          />
-          <input
-            type="search"
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search files and projects"
-            aria-label="Search the library by name"
-            className="w-full rounded-md border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] py-2 ps-9 pe-3 text-sm text-[var(--chat-text-primary)] placeholder:text-[var(--chat-text-placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--chat-focus-ring)]"
-          />
-        </label>
+        <SearchInput
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
+          placeholder="Search files and projects"
+          aria-label="Search the library by name"
+        />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
             role="tablist"
             aria-label="Filter the library"
-            className="flex max-w-full flex-wrap items-center gap-1"
+            className={cn(TAB_LIST_CLASS, 'max-w-full flex-wrap')}
           >
             {TABS.map((entry) => (
               <button
@@ -1108,11 +1127,7 @@ export function LibraryView({
                 role="tab"
                 aria-selected={tab === entry.id}
                 onClick={() => setTab(entry.id)}
-                className={
-                  tab === entry.id
-                    ? 'min-h-9 shrink-0 rounded-md bg-[var(--chat-surface-hover)] px-3 py-1.5 text-sm font-medium text-[var(--chat-text-primary)] pointer-coarse:min-h-11'
-                    : 'min-h-9 shrink-0 rounded-md px-3 py-1.5 text-sm font-medium text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] pointer-coarse:min-h-11'
-                }
+                className={tabClass(tab === entry.id)}
               >
                 {entry.label}
               </button>
@@ -1191,6 +1206,7 @@ export function LibraryView({
         <EmptyState
           hasQuery={query.length > 0}
           viewDeleted={viewDeleted}
+          filtered={tab !== 'all'}
           onUpload={uploadFiles ? requestUpload : undefined}
           startChat={transport.startChat}
         />
@@ -1208,7 +1224,7 @@ export function LibraryView({
             onClick={() => void loadPage(page.nextOffset ?? 0, true)}
             data-testid="library-show-more"
           >
-            {loadingMore ? <Spinner size="sm" className="me-1.5 h-3.5 w-3.5" /> : null}
+            {loadingMore ? <Spinner size="sm" className="h-3.5 w-3.5" /> : null}
             Show more
           </Button>
         </div>
@@ -1454,7 +1470,7 @@ function FileViewerOverlay({
               <>
                 <p role="alert">{textPreview.message}</p>
                 <Button size="sm" variant="outline" onClick={textPreview.retry}>
-                  <RotateCcw className="me-1.5 h-4 w-4" aria-hidden />
+                  <RotateCcw className="h-4 w-4" aria-hidden />
                   {t('interface.tryAgain', 'Try again')}
                 </Button>
               </>
@@ -1462,7 +1478,7 @@ function FileViewerOverlay({
               <p>Preview isn&rsquo;t available for this file inline.</p>
             )}
             <Button size="sm" onClick={() => void onDownload(item)}>
-              <Download className="me-1.5 h-4 w-4" aria-hidden />
+              <Download className="h-4 w-4" aria-hidden />
               Download to view
             </Button>
           </div>
@@ -1496,7 +1512,7 @@ function FileViewerOverlay({
           />
           <span
             aria-hidden
-            className="hidden shrink-0 items-center rounded-full px-2 py-1 text-xs font-medium text-[var(--chat-text-muted)] opacity-50 sm:flex"
+            className="hidden shrink-0 items-center rounded-md px-2 py-1 text-xs font-medium text-[var(--chat-text-muted)] opacity-50 sm:flex"
           >
             Auto
           </span>
@@ -1643,7 +1659,9 @@ function LibraryGrid(props: LibraryListProps) {
             ? item.thumbnail_uri
             : item.uri;
         const thumbnailUri =
-          !unavailable && isImageItem(item) ? props.inlinePreviewUri?.(tileSource) : undefined;
+          !unavailable && !props.viewDeleted && isImageItem(item)
+            ? props.inlinePreviewUri?.(tileSource)
+            : undefined;
         const rowError = props.rowErrors[item.id];
         return (
           <GridTile
@@ -1773,7 +1791,7 @@ function LibraryList(props: LibraryListProps) {
                   data-testid="library-row"
                   tabIndex={0}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
+                    if (event.key === 'Enter' && event.target === event.currentTarget) {
                       event.preventDefault();
                       props.actions.onOpen(item);
                     }
@@ -2372,11 +2390,13 @@ function ArtifactSection({
 function EmptyState({
   hasQuery,
   viewDeleted,
+  filtered,
   onUpload,
   startChat,
 }: {
   hasQuery: boolean;
   viewDeleted: boolean;
+  filtered: boolean;
   onUpload?: () => void;
   startChat?: () => void;
 }) {
@@ -2384,37 +2404,30 @@ function EmptyState({
     ? 'Recently deleted is empty'
     : hasQuery
       ? 'No matches'
-      : 'Your library is empty';
+      : filtered
+        ? 'Nothing of this kind yet'
+        : 'Your library is empty';
   const copy = hasQuery
     ? 'Nothing here matches that name. Try a shorter search.'
     : viewDeleted
       ? 'Deleted files wait here for 30 days before they are removed for good.'
-      : 'Files you upload and files your work produces collect here, with your projects.';
+      : filtered
+        ? 'Choose All to see everything in your library.'
+        : 'Files you upload and files your work produces collect here, with your projects.';
   return (
-    <div
+    <SharedEmptyState
       data-testid="library-empty-state"
-      className="flex flex-col items-center gap-3 py-20 text-center"
-    >
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--chat-surface-hover)]">
-        {viewDeleted ? (
-          <Trash2 className="h-7 w-7 text-[var(--chat-text-secondary)]" aria-hidden />
-        ) : (
-          <Folder className="h-7 w-7 text-[var(--chat-text-secondary)]" aria-hidden />
-        )}
-      </div>
-      <p className="text-base font-semibold text-[var(--chat-text-primary)]">{title}</p>
-      <p className="max-w-md text-sm text-[var(--chat-text-muted)]">{copy}</p>
-      {!hasQuery && !viewDeleted && onUpload ? (
-        <Button size="sm" className="mt-1 gap-1.5" onClick={onUpload}>
-          <Upload className="h-4 w-4" aria-hidden />
-          Upload a file
-        </Button>
-      ) : null}
-      {!hasQuery && !viewDeleted && !onUpload && startChat ? (
-        <Button size="sm" className="mt-1" onClick={startChat}>
-          Start a chat
-        </Button>
-      ) : null}
-    </div>
+      title={title}
+      description={copy}
+      action={
+        hasQuery || viewDeleted
+          ? null
+          : onUpload
+            ? { label: 'Upload a file', onClick: onUpload }
+            : startChat
+              ? { label: 'Start a chat', onClick: startChat }
+              : null
+      }
+    />
   );
 }

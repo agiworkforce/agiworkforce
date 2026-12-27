@@ -188,7 +188,7 @@ export interface ResearchSourceRequest {
 export const FILES_RESEARCH_SOURCE: ResearchSource = {
   kind: 'files',
   id: '',
-  label: 'My files, chats and reports',
+  label: 'My files',
 };
 
 export function researchSourceKey(
@@ -375,6 +375,34 @@ export function isResearchReportStatus(value: unknown): value is ResearchReportS
 
 export const RESEARCH_PAUSED_REASON = 'Paused. Resume to continue from where it stopped.';
 
+/** Notes on planned searches the run itself left out, as opposed to a reason the model gave. */
+export const RESEARCH_STOPPED_STEP_NOTE = 'Stopped before it ran';
+export const RESEARCH_NOT_SEARCHED_PREFIX = 'not searched: ';
+
+function leftOutByTheRun(step: ResearchStep): boolean {
+  return (
+    step.status === 'dropped' &&
+    (step.note === RESEARCH_STOPPED_STEP_NOTE ||
+      step.note?.startsWith(RESEARCH_NOT_SEARCHED_PREFIX) === true)
+  );
+}
+
+/**
+ * The planned searches a paused or ended run still owes: what pressing Start
+ * commits to, and what a retry runs again. Only a search the model dropped on
+ * purpose is not owed.
+ */
+export function approvedResearchSteps(steps: readonly ResearchStep[] | undefined): ResearchStep[] {
+  return (steps ?? []).flatMap((step) => {
+    if (step.type !== 'search') return [];
+    if (step.status === 'pending') return [step];
+    const owed =
+      step.id.startsWith('plan-') &&
+      (step.status === 'failed' || step.status === 'running' || leftOutByTheRun(step));
+    return owed ? [{ ...step, status: 'pending' as const }] : [];
+  });
+}
+
 export const RESEARCH_GUIDANCE_MAX_CHARS = 2_000;
 
 export function isPausedResearchReport(report: {
@@ -401,6 +429,23 @@ export const RESEARCH_STEP_TYPES: readonly ResearchStep['type'][] = [
   'synthesize',
   'verify',
 ] as const;
+
+/** The progress ids a research run journals under, which a page that joins a run late reads it from. */
+export const RESEARCH_STATUS_PROGRESS_ID = 'research';
+const RESEARCH_STEP_PROGRESS_PREFIX = 'research-step:';
+
+export function researchStepProgressId(step: Pick<ResearchStep, 'id' | 'type'>): string {
+  return `${RESEARCH_STEP_PROGRESS_PREFIX}${step.type}:${step.id}`;
+}
+
+export function parseResearchStepProgressId(
+  progressId: string,
+): Pick<ResearchStep, 'id' | 'type'> | null {
+  if (!progressId.startsWith(RESEARCH_STEP_PROGRESS_PREFIX)) return null;
+  const [type, ...id] = progressId.slice(RESEARCH_STEP_PROGRESS_PREFIX.length).split(':');
+  const known = RESEARCH_STEP_TYPES.find((candidate) => candidate === type);
+  return known && id.length > 0 ? { type: known, id: id.join(':') } : null;
+}
 
 export function isResearchStep(value: unknown): value is ResearchStep {
   if (!value || typeof value !== 'object') return false;
@@ -477,6 +522,9 @@ export interface ResearchReport {
   planSharePercent?: number;
 
   keyFindings?: string[];
+
+  /** The account's library already holds this report as a file. */
+  inLibrary?: boolean;
 
   error?: string;
 

@@ -1,8 +1,7 @@
 import { buildMetadata } from '@/lib/seo/metadata';
-import { ENTERPRISE_SSO_COMING_SOON_LABEL, PRODUCT_NAMES } from '@agiworkforce/types';
+import { enterpriseSsoAvailabilityNote, PRODUCT_NAMES } from '@agiworkforce/types';
 import { ConsoleScenePreview } from '@/features/marketing/components/app-preview/ScenePreviews';
 import { Action } from '@/features/site/components/Action';
-import { Reveal } from '@/features/site/components/Reveal';
 import { SitePage } from '@/features/site/components/SitePage';
 import { Window } from '@/features/site/components/Window';
 import { AuditBody } from '@/features/site/organisations/AuditConsole';
@@ -57,9 +56,7 @@ export default function EnterprisePage() {
             {`The ${PRODUCT_NAMES.cli} runs fully local or on your own provider keys, so that work does not reach Cloud while the review runs. ${CLI_AVAILABILITY_NOTE} Identity, policy, audit and retention sit with your own owner in the workspace console.`}
           </p>
           <div className="s-actions">
-            <Action href="/contact-sales" arrow>
-              Contact sales
-            </Action>
+            <Action href="/contact-sales">Contact sales</Action>
             <Action href="/trust" kind="line">
               Read the dated trust ledger
             </Action>
@@ -79,12 +76,12 @@ export default function EnterprisePage() {
             Enterprise capabilities and contract scope
           </h2>
           <p className="s-small">
-            Reviewed {STATUS_AS_OF}. Every control below except single sign-on is built into the
-            product and comes with the Enterprise plan; single sign-on is{' '}
-            {ENTERPRISE_SSO_COMING_SOON_LABEL}. We have not yet seen these controls working end to
-            end in production. Once the plan is on the account, the workspace owner configures
-            directory provisioning directly, an admin can read and filter the audit trail, and the
-            owner can set a retention window and decide whether it is enforced.
+            Reviewed {STATUS_AS_OF}. Every control below that is not marked coming soon is built
+            into the product and comes with the Enterprise plan. {enterpriseSsoAvailabilityNote()}{' '}
+            We have not yet seen these controls working end to end in production. Once the plan is
+            on the account, the workspace owner configures directory provisioning directly, an admin
+            can read and filter the audit trail, and the owner can set a retention window and decide
+            whether it is enforced.
           </p>
         </div>
 
@@ -116,12 +113,11 @@ export default function EnterprisePage() {
           >
             <h3 className="s-h2" id="agi-enterprise-identity-title">
               Directory provisioning, configured by your owner.{' '}
-              <span className="s-tone">Single sign-on is {ENTERPRISE_SSO_COMING_SOON_LABEL}.</span>
+              <span className="s-tone">{enterpriseSsoAvailabilityNote()}</span>
             </h3>
             <p className="s-copy">
               SCIM 2.0 user and group provisioning from your IdP, with token issuance and a
-              provisioning event log at /workspace/identity. SAML 2.0 and OIDC single sign-on is{' '}
-              {ENTERPRISE_SSO_COMING_SOON_LABEL}; members keep signing in as they do today.
+              provisioning event log at /workspace/identity.
             </p>
           </LitConsole>
         </ControlBand>
@@ -175,22 +171,23 @@ export default function EnterprisePage() {
         <ControlBand control="Audit" id="agi-enterprise-audit-title" ground="coal">
           <div className={styles['auditHead']}>
             <h3 className="s-h1" id="agi-enterprise-audit-title">
-              Every administrative and identity event, readable and streamable.
+              Every administrative and identity event, readable and exportable.
             </h3>
             <p>
               Events are written through a security-definer function into an append-only table the
               application cannot update or delete, read by an admin with filters, exported as JSONL,
               and streamed to your SIEM in batches signed with a per-workspace secret, drained to
-              your endpoint every thirty minutes.
+              your endpoint every thirty minutes. The stream can miss an event today; the audit page
+              and the export still hold it.
             </p>
           </div>
-          <Reveal className={console['console']}>
+          <div className={console['console']}>
             <Window>
               <ConsoleScenePreview view="audit">
                 <AuditBody exportHref="#audit-artifact" />
               </ConsoleScenePreview>
             </Window>
-          </Reveal>
+          </div>
         </ControlBand>
       </section>
 

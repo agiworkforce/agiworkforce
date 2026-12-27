@@ -155,6 +155,7 @@ beforeEach(() => {
         JSON.stringify({
           projects: [
             { id: 'own-project', name: 'My notes', isOrgShared: false },
+            { id: 'away-project', name: 'Put away', isOrgShared: false, isArchived: true },
             { id: PROJECT, name: 'Roadmap', isOrgShared: true },
           ],
         }),
@@ -179,7 +180,7 @@ describe('OrganizationSharingSection', () => {
     renderSection();
 
     expect(screen.getByText('Roadmap')).toBeInTheDocument();
-    expect(screen.getByText(/Visible to 2 of 2 members · read-only/)).toBeInTheDocument();
+    expect(screen.getByText(/Visible to 2 of 2 members, read-only/)).toBeInTheDocument();
     expect(screen.getByText(/orgmcp-a1b2c3d4e5/)).toBeInTheDocument();
   });
 
@@ -202,7 +203,7 @@ describe('OrganizationSharingSection', () => {
     );
     renderSection();
 
-    expect(screen.getByText(/Visible to 2 of 2 members · 1 can edit/)).toBeInTheDocument();
+    expect(screen.getByText(/Visible to 2 of 2 members, 1 can edit/)).toBeInTheDocument();
     const control = screen.getByLabelText('Access for Mina Member') as HTMLSelectElement;
     expect(control.value).toBe('write');
     expect(Array.from(control.options).map((option) => option.value)).toEqual([
@@ -242,7 +243,7 @@ describe('OrganizationSharingSection', () => {
     );
     renderSection();
 
-    expect(screen.getByText(/Visible to 3 of 3 members · read-only/)).toBeInTheDocument();
+    expect(screen.getByText(/Visible to 3 of 3 members, read-only/)).toBeInTheDocument();
     const control = screen.getByLabelText('Access for Vera Viewer') as HTMLSelectElement;
     expect(control.value).toBe('read');
     const edit = Array.from(control.options).find((option) => option.value === 'write')!;
@@ -325,6 +326,7 @@ describe('OrganizationSharingSection', () => {
     await waitFor(() =>
       expect(screen.getByRole('option', { name: 'My notes' })).toBeInTheDocument(),
     );
+    expect(screen.queryByRole('option', { name: 'Put away' })).toBeNull();
 
     expect(screen.queryByRole('option', { name: 'Roadmap' })).toBeNull();
     expect(picker).toBeInTheDocument();
@@ -552,7 +554,7 @@ describe('shared artifacts', () => {
     renderSection();
 
     const card = (await screen.findByText('Quarterly plan')).closest('li') as HTMLElement;
-    expect(card.textContent).toContain('Workspace only');
+    expect(card.textContent).toContain('workspace only');
   });
 
   it('says a workspace sharing manager can withdraw an artifact as well as its publisher', async () => {
@@ -628,8 +630,8 @@ describe('shared conversations', () => {
     expect(await screen.findByText('Pricing review')).toBeInTheDocument();
     const card = (await screen.findByText('Pricing review')).closest('li') as HTMLElement;
     expect(card.textContent).toContain('12 messages');
-    expect(card.textContent).toContain('Workspace only');
-    expect(card.textContent).toContain('Expires');
+    expect(card.textContent).toContain('workspace only');
+    expect(card.textContent).toContain('expires');
   });
 
   it('says a workspace sharing manager can withdraw a conversation as well as its sharer', async () => {
@@ -696,7 +698,7 @@ describe('shared conversations', () => {
     renderSection();
 
     const card = (await screen.findByText('Pricing review')).closest('li') as HTMLElement;
-    expect(card.textContent).toContain('Expired');
+    expect(card.textContent).toContain('expired');
   });
 
   it('tells a workspace with nothing shared where conversations come from', async () => {

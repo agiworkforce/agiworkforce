@@ -6,17 +6,18 @@ import { isImeComposingKey } from '@agiworkforce/ui/ime-composition';
 import {
   Archive,
   ArchiveRestore,
-  ChevronDown,
+  Copy,
   Download,
+  FileText,
+  Folder,
   GitFork,
+  Minus,
+  MoreHorizontal,
   Pencil,
   Printer,
   Share2,
   Trash2,
-  FolderInput,
-  FolderMinus,
-  ScrollText,
-} from 'lucide-react';
+} from '@agiworkforce/icons';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -157,7 +158,7 @@ export function ConversationTitleMenu({
             <button
               type="button"
               aria-label="Conversation options"
-              className="flex min-w-0 items-center gap-1 rounded-md px-2 py-0.5 text-sm font-medium text-[var(--chat-text-secondary)] transition-colors hover:bg-black/[0.04] hover:text-[var(--chat-text-primary)] dark:hover:bg-white/[0.05] outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="flex min-w-0 items-center gap-2.5 h-8 rounded-md px-2 text-sm font-medium text-foreground transition-colors hover:bg-accent data-[state=open]:bg-accent outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <span className="truncate">{displayedTitle}</span>
               {agiWork && (
@@ -165,7 +166,10 @@ export function ConversationTitleMenu({
                   {AGI_WORK_TITLE_SUFFIX}
                 </span>
               )}
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
+              <MoreHorizontal
+                className="h-4 w-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-52">
@@ -175,14 +179,14 @@ export function ConversationTitleMenu({
             </DropdownMenuItem>
             {onEditInstructions && (
               <DropdownMenuItem onSelect={() => onEditInstructions()}>
-                <ScrollText className="me-2 h-4 w-4" />
+                <FileText className="me-2 h-4 w-4" />
                 {hasInstructions ? 'Edit chat instructions' : 'Add chat instructions'}
               </DropdownMenuItem>
             )}
             {onMoveToProject && (projects.length > 0 || projectId) && (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
-                  <FolderInput className="me-2 h-4 w-4" />
+                  <Folder className="me-2 h-4 w-4" />
                   {projectId ? 'Change project' : 'Move to project'}
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="max-h-64 overflow-y-auto">
@@ -199,7 +203,7 @@ export function ConversationTitleMenu({
                     <>
                       {projects.length > 0 && <DropdownMenuSeparator />}
                       <DropdownMenuItem onSelect={() => onMoveToProject(null)}>
-                        <FolderMinus className="me-2 h-4 w-4" />
+                        <Minus className="me-2 h-4 w-4" />
                         Remove from project
                       </DropdownMenuItem>
                     </>
@@ -232,6 +236,7 @@ export function ConversationTitleMenu({
             )}
             {onCopyMarkdown && (
               <DropdownMenuItem onSelect={() => onCopyMarkdown()}>
+                <Copy className="me-2 h-4 w-4" />
                 Copy as Markdown
               </DropdownMenuItem>
             )}
@@ -256,7 +261,10 @@ export function ConversationTitleMenu({
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => onDelete()}>
+            <DropdownMenuItem
+              className="text-danger-text focus:text-danger-text"
+              onSelect={() => onDelete()}
+            >
               <Trash2 className="me-2 h-4 w-4" />
               Delete
             </DropdownMenuItem>

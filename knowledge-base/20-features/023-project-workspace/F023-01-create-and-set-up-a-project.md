@@ -2,7 +2,7 @@
 id: "F023-01"
 type: "feature"
 title: "Create and set up a project"
-aliases: ["New project", "Create project dialog", "Managed Cloud Projects", "agi projects create", "Code: New Project", "project_created event"]
+aliases: ["New project", "Create project dialog", "Managed Cloud Projects", "agi projects create", "AGI Code: New Project", "project_created event"]
 area: "23 Project workspace"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "built", chrome: "partial"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F023-01 Create and set up a project
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: Projects page (apps/web/app/chat/projects/page.tsx), button 'New project' (page.tsx:247), also the empty-state button (page.tsx:432) and the query ?new=1 (page.tsx:76).
 - Mobile: Projects tab, controls 'Create new project' (apps/mobile/app/(app)/(tabs)/projects.tsx:445) and 'Create project' in the empty state (projects.tsx:345).
 - CLI: agi projects create <name> --description (apps/cli/src/lib.rs:1297).
-- VS Code: command 'Code: New Project' (apps/extension-vscode/package.json:665).
+- VS Code: command 'AGI Code: New Project' (apps/extension-vscode/package.json:665).
 - Desktop: the public Electron window shows the hosted web app, so it is the web flow (doc: AGENTS.md section 5).
 - Chrome: no create control found; the side panel lists and picks projects (apps/extension/src/features/cloud-bridge/projectsClient.ts:154).
 

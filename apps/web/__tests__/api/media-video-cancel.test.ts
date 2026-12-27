@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   csrf: vi.fn(),
   rateLimit: vi.fn(),
   scoped: vi.fn(),
+  entitlement: vi.fn(),
   getJob: vi.fn(),
   requestCancel: vi.fn(),
   reconcile: vi.fn(),
@@ -45,6 +46,11 @@ vi.mock('@/lib/server/rls-db', async () => ({
 
   getUserScopedDb: (...args: unknown[]) => mocks.scoped(...args),
 }));
+vi.mock('@/lib/services/entitlement-resolution', async () => ({
+  ...(await vi.importActual<EntitlementModule>('@/lib/services/entitlement-resolution')),
+
+  resolveEntitlementBundle: (...args: unknown[]) => mocks.entitlement(...args),
+}));
 vi.mock('@/lib/server/video-generation-jobs', async () => ({
   ...(await vi.importActual<VideoGenerationJobsModule>('@/lib/server/video-generation-jobs')),
 
@@ -80,6 +86,7 @@ type RateLimitModule = typeof import('@/lib/rate-limit');
 type CorsModule = typeof import('@/lib/cors');
 type LoggerModule = typeof import('@/lib/logger');
 type RlsDbModule = typeof import('@/lib/server/rls-db');
+type EntitlementModule = typeof import('@/lib/services/entitlement-resolution');
 type VideoGenerationJobsModule = typeof import('@/lib/server/video-generation-jobs');
 type VideoJobReconciliationServiceModule =
   typeof import('@/lib/services/video-job-reconciliation-service');
@@ -143,6 +150,7 @@ describe('POST /api/media/video/cancel', () => {
     mocks.csrf.mockResolvedValue(null);
     mocks.rateLimit.mockResolvedValue(null);
     mocks.scoped.mockResolvedValue({ db, userId: 'user-1', organizationId: null });
+    mocks.entitlement.mockResolvedValue({ plan: 'max' });
   });
 
   it.each([
@@ -156,7 +164,7 @@ describe('POST /api/media/video/cancel', () => {
       }),
     ],
   ])(
-    'ends a cancelled %s job at once and says the result will not be charged',
+    'ends a cancelled %s job at once and says it is not charged but its seconds count',
     async (_provider, active) => {
       const requested = job({ ...active, cancelRequestedAt: new Date().toISOString() });
       const ended = job({
@@ -177,12 +185,43 @@ describe('POST /api/media/video/cancel', () => {
         status: 'failed',
         cancel_requested: true,
         provider_cancellation: 'unsupported',
-        message: expect.stringContaining('you will not be charged'),
+        message: expect.stringMatching(
+          /You are not charged.*seconds still count toward your monthly video limit/,
+        ),
       });
       expect(mocks.requestCancel).toHaveBeenCalledWith({ db, jobId: JOB_ID, userId: 'user-1' });
       expect(mocks.reconcile).toHaveBeenCalledWith(db, requested);
     },
   );
+
+  async function cancelledMessage(active: VideoGenerationJob): Promise<string> {
+    const requested = job({ ...active, cancelRequestedAt: new Date().toISOString() });
+    mocks.getJob.mockResolvedValue(active);
+    mocks.requestCancel.mockResolvedValue(requested);
+    mocks.reconcile.mockResolvedValue(job({ ...requested, status: 'failed' }));
+    return ((await (await POST(request())).json()) as { message: string }).message;
+  }
+
+  it('says no seconds were used when the provider never got the video', async () => {
+    expect(
+      await cancelledMessage(job({ providerTaskId: null, providerStartedAt: null })),
+    ).toContain('no video seconds were used');
+  });
+
+  it.each([
+    [
+      'has no monthly video limit',
+      () => mocks.entitlement.mockResolvedValue({ plan: 'enterprise' }),
+    ],
+    ['cannot be read', () => mocks.entitlement.mockRejectedValue(new Error('plan store down'))],
+  ])('names no video limit when the plan %s', async (_label, arrange) => {
+    arrange();
+
+    const message = await cancelledMessage(job());
+
+    expect(message).toContain('You are not charged');
+    expect(message).not.toContain('limit');
+  });
 
   it('still records the cancellation when the immediate settlement is deferred', async () => {
     const active = job();

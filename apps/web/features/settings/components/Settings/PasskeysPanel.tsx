@@ -11,6 +11,9 @@ import {
   type IdentityPasskeysState,
 } from '@/lib/identity/client';
 import { toUserMessage } from '@/lib/user-error-message';
+import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
+import { useStepUp } from '@features/settings/hooks/useStepUp';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { nativeSessionFor } from '@/lib/identity/native-session-authority';
 import {
@@ -25,7 +28,7 @@ function describePasskey(passkey: IdentityPasskey): string {
   const used = passkey.lastUsedAt ? formatDaysAgo(passkey.lastUsedAt) : '';
   return [created ? `Added ${created}` : null, used ? `Last used ${used}` : 'Not used yet']
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 }
 
 const secondaryButtonStyle = {
@@ -39,6 +42,8 @@ const secondaryButtonStyle = {
   whiteSpace: 'nowrap',
 } as const;
 
+const REMOVED =
+  'You will no longer be able to sign in with this passkey on any device that synced it. You can add it again later.';
 const UNCERTAIN =
   'The passkey change outcome could not be confirmed. It may already have completed. Review your passkeys and sign-in methods before trying again.';
 type Owner = { id: number; session: SessionAuthority; pending: boolean; isCurrent: () => boolean };
@@ -53,8 +58,6 @@ type Intent = {
 export function PasskeysPanel() {
   const captureSession = useSessionSnapshot();
   const state = usePasskeys();
-  const readable = useRef(false);
-  readable.current = state.isCurrent();
   const current = useRef<Owner | null>(null);
   const nextId = useRef(0);
   const notice = useRef<SessionAuthority | null>(null);
@@ -72,12 +75,7 @@ export function PasskeysPanel() {
         id: ++nextId.current,
         session,
         pending: false,
-        isCurrent: () =>
-          current.current === owner &&
-          readable.current &&
-          session.isCurrent() &&
-          native.user === user &&
-          state.isCurrent(),
+        isCurrent: () => current.current === owner && session.isCurrent() && native.user === user,
       };
       current.current = owner;
     }
@@ -128,7 +126,8 @@ function OwnedPasskeysPanel({
   state: IdentityPasskeysState;
 }) {
   const { isLoaded, isSupported, passkeys, capture } = state;
-  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
+  const { withConfirmation, dialog: stepUpDialog } = useStepUp();
   const [adding, setAdding] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; name: string; intent: Intent } | null>(
@@ -229,6 +228,10 @@ function OwnedPasskeysPanel({
             intent.dispatched = true;
             owner.pending = true;
           },
+          onRefused: () => {
+            intent.dispatched = false;
+            owner.pending = false;
+          },
         },
         id,
       );
@@ -241,10 +244,13 @@ function OwnedPasskeysPanel({
       return null;
     }
   };
-  const run = async (intent: Intent, name?: string) => {
+  const run = async (intent: Intent, consequence: string | null, name?: string) => {
     if (!owns(intent)) return;
+    const execute = () => intent.operation!.execute(name);
     try {
-      await intent.operation!.execute(name);
+      await (consequence === null
+        ? execute()
+        : withConfirmation(execute, consequence, { authority: intent.request }));
       if (owns(intent)) setError(null);
     } catch (cause) {
       if (!owns(intent)) return;
@@ -253,7 +259,8 @@ function OwnedPasskeysPanel({
         markUncertain();
         setBlocked(true);
         setError(UNCERTAIN);
-      } else setError(toUserMessage(cause, 'This passkey could not be changed.'));
+      } else if (!isStepUpCancelled(cause))
+        setError(toUserMessage(cause, 'This passkey could not be changed.'));
     } finally {
       release(intent);
     }
@@ -274,14 +281,14 @@ function OwnedPasskeysPanel({
     intent.phase = 'running';
     latestRender.current = {};
     setSavingName(true);
-    void run(intent, name);
+    void run(intent, null, name);
   };
   const handleAdd = () => {
     if (!isSupported) return;
     const intent = open('create');
     if (intent) {
       setAdding(true);
-      void run(intent);
+      void run(intent, 'You will be able to sign in to this account with a new passkey.');
     }
   };
   const beginRename = (passkey: IdentityPasskey) => {
@@ -299,8 +306,7 @@ function OwnedPasskeysPanel({
     setRemovingId(passkey.id);
     confirm({
       title: `Remove ${passkey.name ?? 'Passkey'}?`,
-      description:
-        'You will no longer be able to sign in with this passkey on any device that synced it. You can add it again later.',
+      description: REMOVED,
       confirmLabel: 'Remove passkey',
       destructive: true,
       onCancel: () => {
@@ -314,7 +320,7 @@ function OwnedPasskeysPanel({
         }
         if (intent.phase !== 'confirming') return;
         intent.phase = 'running';
-        return run(intent);
+        return run(intent, REMOVED);
       },
     });
   };
@@ -333,6 +339,7 @@ function OwnedPasskeysPanel({
       }}
     >
       {confirmDialog}
+      {stepUpDialog}
       <div
         style={{
           display: 'flex',

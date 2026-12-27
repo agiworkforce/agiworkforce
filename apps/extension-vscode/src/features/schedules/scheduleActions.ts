@@ -8,6 +8,7 @@ import {
   type ManagedCloudScheduleTask,
 } from '@agiworkforce/cloud-contracts';
 import { TOOL_APPROVAL_ACTION_LABELS, PRODUCT_NAMES } from '@agiworkforce/types';
+import { noticeText } from '../../platform/noticeText';
 import {
   describeScheduleFailure,
   isRecoverableScheduleFailure,
@@ -71,7 +72,7 @@ export function scheduleRunQuickPickItems(
     return {
       label: `$(${scheduleRunStatusIcon(run.status)}) ${scheduleRunLabel(run)}`,
       detail:
-        preview === undefined ? scheduleRunDetail(run) : `${scheduleRunDetail(run)} · ${preview}`,
+        preview === undefined ? scheduleRunDetail(run) : `${scheduleRunDetail(run)}, ${preview}`,
       run,
     };
   });
@@ -84,14 +85,14 @@ async function withScheduleRetry(
 ): Promise<void> {
   try {
     await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title },
+      { location: vscode.ProgressLocation.Notification, title: noticeText(title) },
       attempt,
     );
   } catch (error) {
     const message = `${PRODUCT_NAMES.code}: ${describeScheduleFailure(error)}`;
     const answer = isRecoverableScheduleFailure(error)
-      ? await vscode.window.showErrorMessage(message, RETRY_ACTION)
-      : await vscode.window.showErrorMessage(message);
+      ? await vscode.window.showErrorMessage(noticeText(message), RETRY_ACTION)
+      : await vscode.window.showErrorMessage(noticeText(message));
     if (answer === RETRY_ACTION) {
       await withScheduleRetry(title, attempt, host);
       return;
@@ -150,9 +151,11 @@ export async function runScheduleNowInteractively(
     async () => {
       const { run, replay } = await client.runNow(task.id, idempotencyKey);
       void vscode.window.showInformationMessage(
-        replay
-          ? `${PRODUCT_NAMES.code}: this run already happened, it ${scheduleRunLabel(run).toLowerCase()}.`
-          : `${PRODUCT_NAMES.code}: ${scheduleRunLabel(run).toLowerCase()}.`,
+        noticeText(
+          replay
+            ? `${PRODUCT_NAMES.code}: this run already happened, it ${scheduleRunLabel(run).toLowerCase()}.`
+            : `${PRODUCT_NAMES.code}: ${scheduleRunLabel(run).toLowerCase()}.`,
+        ),
       );
     },
     host,
@@ -191,7 +194,7 @@ export async function resolveScheduleApprovalInteractively(
         managedCloudScheduleRunApproval(pending, decision),
       );
       void vscode.window.showInformationMessage(
-        `${PRODUCT_NAMES.code}: ${scheduleRunLabel(resolved).toLowerCase()}.`,
+        noticeText(`${PRODUCT_NAMES.code}: ${scheduleRunLabel(resolved).toLowerCase()}.`),
       );
     },
     host,
@@ -208,7 +211,7 @@ export async function showScheduleRuns(
     const page = await vscode.window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
-        title: `${PRODUCT_NAMES.code}: reading runs of "${scheduleTitle(task)}"…`,
+        title: noticeText(`${PRODUCT_NAMES.code}: reading runs of "${scheduleTitle(task)}"…`),
       },
       () => client.listRuns(task.id, { limit: SCHEDULE_RUNS_PAGE_LIMIT, offset: 0 }),
     );
@@ -216,15 +219,17 @@ export async function showScheduleRuns(
   } catch (error) {
     const message = `${PRODUCT_NAMES.code}: the run history could not be read, ${describeScheduleFailure(error)}`;
     const answer = isRecoverableScheduleFailure(error)
-      ? await vscode.window.showErrorMessage(message, RETRY_ACTION)
-      : await vscode.window.showErrorMessage(message);
+      ? await vscode.window.showErrorMessage(noticeText(message), RETRY_ACTION)
+      : await vscode.window.showErrorMessage(noticeText(message));
     if (answer === RETRY_ACTION) await showScheduleRuns(client, task, host);
     return;
   }
 
   if (runs.length === 0) {
     void vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: "${scheduleTitle(task)}" has not run yet. It is set to ${scheduleCadence(task)}.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: "${scheduleTitle(task)}" has not run yet. It is set to ${scheduleCadence(task)}.`,
+      ),
     );
     return;
   }

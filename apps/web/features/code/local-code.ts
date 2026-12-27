@@ -200,7 +200,7 @@ export const LOCAL_CODE_COPY = {
   filesFailed: 'The files in this folder could not be listed.',
   deleteFile: 'Delete file',
   deleteFileTitle: 'Delete file?',
-  deleteFileDescription: (name: string): string => `${name} is removed from this folder.`,
+  deleteFileDescription: (name: string): string => `${name} moves to the Trash.`,
   openFiles: 'Open files',
   closeTab: (name: string): string => `Close ${name}`,
   discardEditsTitle: 'Discard your edits?',
@@ -444,13 +444,13 @@ export function localPullRequestLabel(pullRequest: {
     LOCAL_PULL_REQUEST_CHECK_LABELS[pullRequest.checks],
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 }
 
 export const LOCAL_AGENT_MODE_HINTS: Record<DeveloperAgentMode, string> = {
   plan: 'Reads and plans. Changes nothing.',
   ask: 'Asks before each edit or command.',
-  auto: 'Edits files and runs safe commands without asking. Asks before other commands and git hook or MCP changes.',
+  auto: 'Edits files and runs safe commands without asking. A second model checks other ordinary commands and lets them run, stops them or asks you, and it can be wrong. It sees the command, not the files a build or test runs, and the agent may have written those. With a local model you are asked instead. Asks before everything else, git hook and MCP changes included.',
   bypass: 'Does everything without asking, changes to git hooks and MCP servers included.',
 };
 
@@ -477,12 +477,6 @@ export const LOCAL_APPROVAL_DECISION_LABELS: Record<DeveloperApprovalDecision, s
   deny: 'Deny',
   deny_and_stop: 'Deny and stop',
 };
-
-export const LOCAL_APPROVAL_RISK_LABELS = {
-  low: 'Low risk',
-  medium: 'Medium risk',
-  high: 'High risk',
-} as const;
 
 export type LocalApproval = DeveloperApprovalRequest & { turnId: string };
 
@@ -592,7 +586,6 @@ export function localApprovalFacts(approval: LocalApproval, folder: string): str
         : LOCAL_CODE_COPY.approvalSessionFolder(name),
     );
   }
-  if (approval.riskLevel) facts.push(`${LOCAL_APPROVAL_RISK_LABELS[approval.riskLevel]}.`);
   if (approval.reversible === false) facts.push(`${LOCAL_CODE_COPY.approvalIrreversible}.`);
   return facts;
 }
@@ -697,6 +690,14 @@ export interface LocalQueuedMessage {
   text: string;
   images: string[];
   contextFiles: string[];
+  /** The parts of `text` the person did not write. */
+  added: string[];
+}
+
+/** A message a panel wrote, and the parts of it that are not the person's words. */
+export interface LocalComposedMessage {
+  text: string;
+  added: string[];
 }
 
 /**
@@ -1437,7 +1438,7 @@ export function localSessionContext(
 ): string {
   return [group.name, group.branch, localModelLabel(session.model), localSessionTrustLabel(session)]
     .filter((part): part is string => Boolean(part))
-    .join(' · ');
+    .join(', ');
 }
 
 export interface LocalFileChange {
@@ -2112,12 +2113,22 @@ function listed(paths: readonly string[]): string {
   return `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`;
 }
 
+/** What a rewind takes out of the chat. A cloud chat is kept in the account too. */
+function messagesTakenBack(count: number, trustMode: LocalDeveloperSession['trustMode']): string {
+  const removed =
+    count === 1
+      ? 'The last message is removed from the conversation'
+      : `${count} messages are removed from the conversation`;
+  return trustMode === 'managed' ? `${removed} and from your account` : removed;
+}
+
 /** The consequence of a rewind, naming every file whose current content goes. */
-export function localRewindConsequence(files: readonly string[], messagesRemoved: number): string {
-  const conversation =
-    messagesRemoved === 1
-      ? 'The last message is removed from the conversation.'
-      : `${messagesRemoved} messages are removed from the conversation.`;
+export function localRewindConsequence(
+  files: readonly string[],
+  messagesRemoved: number,
+  trustMode: LocalDeveloperSession['trustMode'],
+): string {
+  const conversation = `${messagesTakenBack(messagesRemoved, trustMode)}.`;
   if (files.length === 0) return conversation;
   return `What ${listed(files)} hold now is replaced with how ${files.length === 1 ? 'it was' : 'they were'} before this turn, including any edits you made since. ${conversation} The current state is kept in git, but this page cannot bring it back.`;
 }
@@ -2127,13 +2138,10 @@ export function localRestoreConsequence(
   restore: 'code' | 'conversation',
   files: readonly string[],
   messagesRemoved: number,
+  trustMode: LocalDeveloperSession['trustMode'],
 ): string {
   if (restore === 'conversation') {
-    const removed =
-      messagesRemoved === 1
-        ? 'The last message is removed from the conversation'
-        : `${messagesRemoved} messages are removed from the conversation`;
-    return `${removed} and cannot be recovered. Every file stays as it is now, including what the agent changed in this turn.`;
+    return `${messagesTakenBack(messagesRemoved, trustMode)} and cannot be recovered. Every file stays as it is now, including what the agent changed in this turn.`;
   }
   return `What ${listed(files)} hold now is replaced with how ${files.length === 1 ? 'it was' : 'they were'} before this turn, including any edits you made since. The conversation stays as it is. The current files are kept in git, but this page cannot bring them back.`;
 }
@@ -2442,23 +2450,28 @@ export function localReviewComment(
 }
 
 /** The turn the comments become, one numbered item per comment, in file order. */
-export function localReviewCommentsMessage(comments: readonly LocalReviewComment[]): string {
+export function localReviewCommentsMessage(
+  comments: readonly LocalReviewComment[],
+): LocalComposedMessage {
   const ordered = [...comments].sort(
     (a, b) => a.path.localeCompare(b.path) || a.line - b.line || a.side.localeCompare(b.side),
   );
+  const added: string[] = [];
   const items = ordered.map((comment, index) => {
     const where =
       comment.side === 'old'
         ? `${comment.path}, removed line ${comment.line}`
         : `${comment.path}, line ${comment.line}`;
     const quoted = comment.excerpt === '' ? '' : ` (\`${comment.excerpt.replace(/`/gu, "'")}\`)`;
-    return `${index + 1}. ${where}${quoted}: ${comment.text}`;
+    const place = `${index + 1}. ${where}${quoted}:`;
+    added.push(place);
+    return `${place} ${comment.text}`;
   });
-  return [LOCAL_REVIEW_COPY.commentsIntro, '', ...items].join('\n');
+  return { text: [LOCAL_REVIEW_COPY.commentsIntro, '', ...items].join('\n'), added };
 }
 
 /** The preview's console errors as one turn, quoting each error and where it came from. */
-export function localPreviewErrorsMessage(report: PreviewConsoleReport): string {
+export function localPreviewErrorsMessage(report: PreviewConsoleReport): LocalComposedMessage {
   const items = report.errors.map((error, index) => {
     const where =
       error.source === null
@@ -2469,7 +2482,10 @@ export function localPreviewErrorsMessage(report: PreviewConsoleReport): string 
   });
   const dropped =
     report.dropped > 0 ? ['', LOCAL_CODE_COPY.consoleErrorsDropped(report.dropped)] : [];
-  return [LOCAL_CODE_COPY.consoleErrorsIntro(report.url), '', ...items, ...dropped].join('\n');
+  const text = [LOCAL_CODE_COPY.consoleErrorsIntro(report.url), '', ...items, ...dropped].join(
+    '\n',
+  );
+  return { text, added: [text] };
 }
 
 export const LOCAL_PANEL_COPY = {

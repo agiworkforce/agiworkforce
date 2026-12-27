@@ -197,10 +197,11 @@ function PlanStepRow({ step }: { step: ResearchStep }) {
       </View>
     );
   }
+  const note = step.status === 'pending' || step.status === 'running' ? undefined : step.note;
   return (
     <View
       accessible
-      accessibilityLabel={`${step.description}. ${STEP_STATUS_LABELS[step.status]}`}
+      accessibilityLabel={`${step.description}. ${STEP_STATUS_LABELS[step.status]}${note ? `. ${note}` : ''}`}
       style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 4 }}
     >
       <View style={{ width: 14, alignItems: 'center', paddingTop: 2 }}>
@@ -221,9 +222,9 @@ function PlanStepRow({ step }: { step: ResearchStep }) {
         >
           {step.description}
         </Text>
-        {step.status === 'dropped' && step.note ? (
+        {note ? (
           <Text style={{ fontSize: typeScale.caption, color: colors.textMuted, marginTop: 2 }}>
-            {step.note}
+            {note}
           </Text>
         ) : null}
       </View>

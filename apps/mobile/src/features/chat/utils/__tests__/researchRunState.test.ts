@@ -1,6 +1,6 @@
+import { approvedResearchSteps } from '@agiworkforce/types';
 import type { StreamDelta } from '@/services/streaming';
 import {
-  approvedResearchSteps,
   completedResearchSteps,
   reduceResearchDelta,
   researchCountsSummary,
@@ -247,6 +247,30 @@ describe('researchResumePayload', () => {
     expect(payload.steps.map((step) => step.id)).toEqual(['s1']);
     expect(payload.approvedSteps.map((step) => step.id)).toEqual(['s2']);
     expect(payload.deliverable).toBeUndefined();
+  });
+
+  it('sends every planned search a failed run did not finish', () => {
+    const search = (id: string, status: 'failed' | 'dropped' | 'completed', note?: string) => ({
+      id,
+      type: 'search' as const,
+      description: id,
+      status,
+      ...(note ? { note } : {}),
+    });
+    const payload = researchResumePayload({
+      phase: 'error',
+      steps: [
+        search('plan-1', 'completed'),
+        search('plan-2', 'failed', 'The search could not run, so this was not researched'),
+        search('plan-3', 'dropped', 'not searched: the usage left would not cover more searches'),
+        search('plan-4', 'dropped', 'outside the question'),
+      ],
+    });
+    expect(payload.steps.map((step) => step.id)).toEqual(['plan-1']);
+    expect(payload.approvedSteps.map(({ id, status }) => [id, status])).toEqual([
+      ['plan-2', 'pending'],
+      ['plan-3', 'pending'],
+    ]);
   });
 
   it('carries the approved deliverable so a retry keeps the chosen depth and format', () => {

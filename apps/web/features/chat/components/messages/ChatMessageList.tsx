@@ -49,6 +49,8 @@ import {
   type ScheduleFromTurn,
 } from '@/features/schedules/components/schedule-from-turn';
 import { isAccountWideUsageBlock } from '@features/chat/stores/account-usage-block';
+import { isOpenCouncilReference } from '@/features/council/lib/council-reference';
+import { useCouncilStartStore } from '@/features/council/stores/council-start-store';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import type { MessageMetadata, MessageToolEntry } from '@shared/stores/web-chat-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
@@ -58,6 +60,7 @@ import type { ImageRevisionRequest } from '@features/chat/lib/imageGenerationOpt
 import { MessageBubble, type RegenerateModelOption } from './MessageBubble';
 import { openModelPicker } from '@features/chat/lib/model-picker-trigger';
 import { pickStandardModel, serverAlternative } from '@features/chat/lib/eligible-model';
+import { turnWaitsToGoOn } from '../../lib/pending-approval';
 import { hasCompatibleFreeErrorRecoveryModel } from '../../lib/free-error-model-recovery';
 import type { ResearchPlanDecision, ResearchPlanOptions } from '../research/ResearchActivity';
 import type { AgiWorkPlanDecision } from '../work-session/AgiWorkPlanReview';
@@ -83,15 +86,9 @@ import { GreetingBanner } from '../GreetingBanner/GreetingBanner';
 import { ComposerFeedbackDialog } from '../Composer/ComposerFeedbackDialog';
 import { useSoftKeyboardInset } from '../Composer/soft-keyboard-inset';
 import { TranscriptNotice } from './TranscriptNotice';
+import { useApprovalDock } from '../approvals/ApprovalDock';
 import { useVoiceModeActive } from '@/features/chat/stores/voice-session-store';
-import {
-  ArrowRight,
-  ChevronDown,
-  CircleAlert,
-  RefreshCw,
-  ShieldAlert,
-  Square,
-} from '@agiworkforce/icons';
+import { ChevronDown, CircleAlert, RefreshCw, ShieldAlert, Square } from '@agiworkforce/icons';
 import { cn } from '@shared/lib/utils';
 import { useTTS } from '@/lib/hooks/useTTS';
 import { currentReadAloudMessage, messageReadAloudUnavailable } from '@/lib/read-aloud-policy';
@@ -113,6 +110,7 @@ import {
   turnFailureRowReason,
   turnRowOwnsFailure,
 } from '../../lib/turn-error-notice';
+import { isBehindModalLayer } from '@agiworkforce/ui';
 import { translateUi } from '@agiworkforce/ui/translate';
 import {
   conversationSwitched,
@@ -445,7 +443,7 @@ const ScrollToBottomButton = memo(({ onClick }: { onClick: () => void }) => {
       exit={prefersReducedMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
       transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.15 }}
       onClick={onClick}
-      className="flex h-11 w-11 items-center justify-center rounded-full border border-border/60 bg-popover/95 shadow-e2 backdrop-blur-sm transition-colors hover:bg-muted"
+      className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-popover transition-colors hover:bg-muted"
       aria-label="Scroll to bottom"
     >
       <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -615,6 +613,7 @@ function renderedMetadataEqual(
     prev?.agentActivity === next?.agentActivity &&
     prev?.cloudApproval === next?.cloudApproval &&
     prev?.research === next?.research &&
+    prev?.council === next?.council &&
     prev?.generatedFiles === next?.generatedFiles &&
     prev?.searchResults === next?.searchResults &&
     prev?.isSearching === next?.isSearching &&
@@ -767,6 +766,7 @@ const MessageRow = memo(function MessageRow({
 
   const attachments = useMemo(() => messageBubbleAttachments(message), [message]);
 
+  const councilStarting = useCouncilStartStore(({ starts }) => message.id in starts);
   const handleRegenerate = useCallback(
     () => onRegenerate?.(message.id),
     [onRegenerate, message.id],
@@ -911,9 +911,11 @@ const MessageRow = memo(function MessageRow({
         onFollowUp={displayRole === 'assistant' ? onSubmitPrompt : undefined}
         onRegenerate={
           onRegenerate &&
-          (displayRole === 'assistant'
-            ? message.metadata?.['errorCode'] !== FREE_QUOTA_EXHAUSTED_CODE
-            : !isResendBlocked)
+          !isResendBlocked &&
+          (displayRole !== 'assistant' ||
+            (message.metadata?.['errorCode'] !== FREE_QUOTA_EXHAUSTED_CODE &&
+              !isOpenCouncilReference(getMeta(message)?.council) &&
+              !councilStarting))
             ? handleRegenerate
             : undefined
         }
@@ -955,6 +957,7 @@ const MessageRow = memo(function MessageRow({
         isReadingAloud={speakingMessageId === message.id}
         isReadAloudSupported={isReadAloudSupported}
         isLatestTurn={displayRole === 'assistant' && Boolean(isLastMessage)}
+        isSuperseded={!isLastMessage}
         {...(displayRole === 'assistant' && isLastMessage && lastTurnFailureReason
           ? { turnFailureReason: lastTurnFailureReason }
           : {})}
@@ -1198,7 +1201,11 @@ const VirtualizedTranscriptRow = memo(function VirtualizedTranscriptRow({
 
   if (!group) {
     return (
-      <div style={style} className="min-w-0 pb-24" data-testid="transcript-end">
+      <div
+        style={style}
+        className="min-w-0 pb-24 [body:has([data-docked-approval])_&]:pb-6"
+        data-testid="transcript-end"
+      >
         {footer}
       </div>
     );
@@ -1482,16 +1489,18 @@ const ChatMessageListComponent = ({
     [dynamicRowHeight, pinnedQuestionRowIndex, viewportHeight, virtualRowCount],
   );
 
-  const resendBlockedKey = useMemo(
-    () =>
-      messages
-        .filter(
-          (message, index) => message.role === 'user' && replyBlocksResend(messages[index + 1]),
-        )
-        .map((message) => message.id)
-        .join(RESEND_BLOCKED_ID_SEPARATOR),
-    [messages],
-  );
+  const resendBlockedKey = useMemo(() => {
+    const firstQuestionIndex = messages.findIndex((message) => message.role === 'user');
+    return messages
+      .filter((message, index) =>
+        message.role === 'user'
+          ? replyBlocksResend(messages[index + 1])
+          : // An answer whose question was deleted has nothing to ask again.
+            firstQuestionIndex < 0 || index < firstQuestionIndex,
+      )
+      .map((message) => message.id)
+      .join(RESEND_BLOCKED_ID_SEPARATOR);
+  }, [messages]);
   const resendBlockedMessageIds = useMemo<ReadonlySet<string>>(
     () => new Set(resendBlockedKey ? resendBlockedKey.split(RESEND_BLOCKED_ID_SEPARATOR) : []),
     [resendBlockedKey],
@@ -1537,7 +1546,12 @@ const ChatMessageListComponent = ({
    * an aborted stream leaves no stream-error, refusal or truncation marker of
    * its own, but checks explicitly rather than relying on that.
    */
-  const showStoppedNotice = Boolean(onRegenerate && !isGenerating && isStoppedTurn(lastMessage));
+  const councilStarting = useCouncilStartStore(({ starts }) =>
+    Boolean(lastMessage && starts[lastMessage.id]),
+  );
+  const showStoppedNotice = Boolean(
+    onRegenerate && !isGenerating && !councilStarting && isStoppedTurn(lastMessage),
+  );
   const voiceModeActive = useVoiceModeActive();
   // A stop before the first word leaves nothing to keep, so the notice is the only way back.
   const stoppedNoticeOffersRetry = Boolean(
@@ -1659,7 +1673,8 @@ const ChatMessageListComponent = ({
     !isGenerating &&
     lastMessage?.role === 'assistant' &&
     lastMessage.content.length > 20 &&
-    !lastTurnFailed,
+    !lastTurnFailed &&
+    !turnWaitsToGoOn(lastMessage),
   );
 
   const cachedFollowUps = useMemo(() => {
@@ -1730,14 +1745,17 @@ const ChatMessageListComponent = ({
     goToMatch(prev);
   }, [currentMatchIndex, goToMatch, searchMatches.length]);
 
+  const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
       if (
         (event.metaKey || event.ctrlKey) &&
         !event.shiftKey &&
         !event.altKey &&
         event.key.toLowerCase() === 'f'
       ) {
+        if (isBehindModalLayer(rootRef.current)) return;
         event.preventDefault();
         setSearchOpen(true);
         return;
@@ -1858,6 +1876,16 @@ const ChatMessageListComponent = ({
     },
     [requestScrollToBottom],
   );
+
+  const askedQuestionKey = useApprovalDock()?.shownKey ?? null;
+  const shownQuestionKeyRef = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (shownQuestionKeyRef.current === askedQuestionKey) return;
+    shownQuestionKeyRef.current = askedQuestionKey;
+    if (askedQuestionKey === null) return;
+    if (userScrolledUp && !questionPinnedRef.current) return;
+    followBottom('auto');
+  }, [askedQuestionKey, followBottom, userScrolledUp]);
 
   useEffect(
     () => () => {
@@ -2301,7 +2329,6 @@ const ChatMessageListComponent = ({
               action={{
                 label: 'Continue',
                 ariaLabel: CONTINUE_ACTION_ARIA,
-                icon: ArrowRight,
                 onClick: () => onContinue?.(lastMessage.id),
               }}
             />
@@ -2313,10 +2340,9 @@ const ChatMessageListComponent = ({
             <button
               type="button"
               onClick={() => onContinue?.(lastMessage.id)}
-              className="flex items-center gap-1.5 rounded-lg border border-border/60 bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
               aria-label={CONTINUE_ACTION_ARIA}
             >
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               Continue generating
             </button>
           </div>
@@ -2452,6 +2478,7 @@ const ChatMessageListComponent = ({
       <SaveAsSkillProvider value={saveAsSkill}>
         <ScheduleFromTurnProvider value={scheduleFromTurn}>
           <div
+            ref={rootRef}
             className={cn('relative flex h-full flex-col', className)}
             data-testid="chat-message-list"
             data-soft-keyboard-inset={softKeyboardInset > 0 ? softKeyboardInset : undefined}

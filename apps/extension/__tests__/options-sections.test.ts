@@ -353,7 +353,7 @@ describe('desktop pairing rows', () => {
   });
 
   it('shows why Desktop still holds the pairing after an unpair it could not deliver', async () => {
-    const notice = 'Desktop could not be reached to remove the pairing.';
+    const notice = 'Desktop has not removed the pairing yet.';
     const rows = createDesktopPairingRows({
       loadPairingState: async () => state('paired', { fingerprint: 'ab:cd' }),
       beginPairing: vi.fn(),

@@ -14,6 +14,7 @@ import {
 } from '@agiworkforce/cloud-contracts/support';
 
 import { DESK_VIEW_LABEL, DESK_VIEW_ORDER } from '../lib/desk-format';
+import { DESK_PANES, DESK_PANE_LABEL, type DeskPane } from '../lib/desk-panes';
 import { useNow } from '../lib/use-now';
 import type { DeskInbox as DeskInboxQuery } from '../lib/use-desk-queries';
 import { DeskCaseRow } from './DeskCaseRow';
@@ -22,9 +23,6 @@ const SELECT_CLASS =
   'min-h-9 w-full rounded-lg border border-border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 const SEARCH_DELAY_MS = 300;
-const LIVE_OPTION = 'live';
-const METRICS_OPTION = 'metrics';
-const REVIEW_OPTION = 'review';
 
 export function DeskInbox({
   query,
@@ -34,9 +32,7 @@ export function DeskInbox({
   onSelectView,
   onFilter,
   onOpenCase,
-  onLive,
-  onMetrics,
-  onReview,
+  onPane,
 }: {
   query: Partial<SupportDeskInboxQuery>;
   counts: Readonly<Record<SupportDeskView, number>> | null;
@@ -45,9 +41,7 @@ export function DeskInbox({
   onSelectView: (view: SupportDeskView) => void;
   onFilter: (changes: Record<string, string | null>) => void;
   onOpenCase: (ticketId: string) => void;
-  onLive: () => void;
-  onMetrics: () => void;
-  onReview: () => void;
+  onPane: (pane: DeskPane) => void;
 }) {
   const now = useNow();
   const ids = useId();
@@ -84,15 +78,11 @@ export function DeskInbox({
           id={`${ids}-view`}
           className={`${SELECT_CLASS} lg:hidden`}
           value={view}
-          onChange={(event) =>
-            event.target.value === LIVE_OPTION
-              ? onLive()
-              : event.target.value === METRICS_OPTION
-                ? onMetrics()
-                : event.target.value === REVIEW_OPTION
-                  ? onReview()
-                  : onSelectView(event.target.value as SupportDeskView)
-          }
+          onChange={(event) => {
+            const pane = DESK_PANES.find((name) => name === event.target.value);
+            if (pane) onPane(pane);
+            else onSelectView(event.target.value as SupportDeskView);
+          }}
         >
           {DESK_VIEW_ORDER.map((name) => (
             <option key={name} value={name}>
@@ -100,9 +90,11 @@ export function DeskInbox({
               {counts ? ` (${counts[name]})` : ''}
             </option>
           ))}
-          <option value={LIVE_OPTION}>With the assistant now</option>
-          <option value={REVIEW_OPTION}>Review</option>
-          <option value={METRICS_OPTION}>Metrics</option>
+          {DESK_PANES.map((pane) => (
+            <option key={pane} value={pane}>
+              {DESK_PANE_LABEL[pane]}
+            </option>
+          ))}
         </select>
         <div className="flex items-center gap-2">
           <label className="sr-only" htmlFor={`${ids}-search`}>
@@ -113,7 +105,7 @@ export function DeskInbox({
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Reference, email, account id or subject"
+            placeholder="Search cases"
             className="min-h-9 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           <button

@@ -108,7 +108,7 @@
       "cycle1": "in-scope",
       "automation": "automated",
       "collectors": ["github.main-history", "vercel.production-deployments"],
-      "gap": "Production cannot be traced to main. The last 10 production deployments (2026-10-16 to 2026-10-18) were created from the Vercel CLI with empty git metadata, and the 2026-10-18 pack lists 30 production deployments in the period with no commit SHA on any. main has no branch protection or ruleset (CM-05), so what reaches main is not gated either. Operates once every production deployment names the main commit it was built from.",
+      "gap": "Production cannot be traced to main. The last 10 production deployments (2026-10-16 to 2026-10-18) were created from the Vercel CLI with empty git metadata, and the 2026-10-18 pack lists 30 production deployments in the period with no commit SHA on any. What reaches main is now gated by a ruleset (CM-05), but no newer pack is recorded. Operates once every production deployment names the main commit it was built from.",
       "implementation": [".github/CODEOWNERS"]
     },
     {
@@ -140,7 +140,7 @@
       "cycle1": "in-scope",
       "automation": "automated",
       "collectors": ["github.ci-runs"],
-      "gap": "CI runs but does not pass and does not gate. The 2026-10-18 pack shows 42 success, 58 failure and 24 cancelled verdicts over 126 pushed commits on main, and nothing stops a red commit: there is no required check (CM-05) and deployments do not depend on CI (CM-01).",
+      "gap": "The 2026-10-18 pack shows 42 success, 58 failure and 24 cancelled verdicts over 126 pushed commits on main, when GitHub reported no required check. The ruleset on main now requires CI complete before a merge (CM-05), but no newer pack is recorded that shows the result, and deployments do not depend on CI (CM-01).",
       "implementation": [".github/workflows/ci.yml"]
     },
     {
@@ -154,7 +154,7 @@
       "cycle1": "in-scope",
       "automation": "manual",
       "collectors": ["github.main-history"],
-      "gap": "There is one person, and commits are pushed straight to main. The main-history collector measures how many commits in the period arrived through an approved pull request. Until a second reviewer exists, CM-02 and CM-03 are the compensating controls and the auditor will report the lack of segregation of duties.",
+      "gap": "There is one person. Changes now reach main through a pull request (CM-05), but GitHub does not let an author approve their own, so .github/rulesets/README.md applies the rule with the approval count at zero and nobody else approves. The main-history collector measures how many commits in the period arrived through an approved pull request. Until a second reviewer exists, CM-02 and CM-03 are the compensating controls and the auditor will report the lack of segregation of duties.",
       "implementation": [".github/rulesets/main.json"]
     },
     {
@@ -168,7 +168,7 @@
       "cycle1": "in-scope",
       "automation": "automated",
       "collectors": ["github.branch-protection"],
-      "gap": ".github/rulesets/main.json declares the intended ruleset, but GitHub reported no branch protection and no ruleset on main when this catalog was written. The branch-protection collector compares what GitHub enforces with the declared file on every run, so the day it is applied the pack shows it.",
+      "gap": "The ruleset main-protection is active on GitHub (read 2026-12-26): a pull request with resolved threads, the required check CI complete and the merge queue. The last recorded pack, of 2026-10-18, is from before it was applied, so there is no evidence on file yet. On GitHub's Free plan it stops applying the day the repository becomes private (docs/decisions/2026-12-24-private-repository-own-machines.md). Operates once a pack shows it in force and the private repository keeps an equivalent gate.",
       "implementation": [".github/rulesets/main.json", ".github/rulesets/README.md"]
     },
     {

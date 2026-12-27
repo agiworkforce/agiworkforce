@@ -5,7 +5,7 @@ import { cn } from '@shared/lib/utils';
 import { OfficialConnectorLogo } from '@/features/connectors/components/OfficialConnectorLogo';
 
 const ROW_CLASS =
-  'flex w-full items-center gap-3 rounded-lg py-2 pe-3 text-sm transition-colors hover:bg-muted/60';
+  'flex w-full items-center gap-3 rounded-lg py-2 pe-3 text-sm transition-colors hover:bg-muted';
 const INDENTED_CLASS = 'ps-8';
 const FLUSH_CLASS = 'ps-3';
 const LOGO_CLASS = 'h-5 w-5 shrink-0 rounded-md border-border shadow-none';

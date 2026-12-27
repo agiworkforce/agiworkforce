@@ -446,6 +446,33 @@ describe('deleting a message in a Local chat with versions', () => {
     expect(orphans()).toEqual([]);
   });
 
+  it('keeps every earlier turn after the last answer of a chat that lost its end is deleted', async () => {
+    const lostItsEnd = LINEAR.slice(0, 4).map((message) =>
+      message.id === 'y-a1' ? { ...message, parentId: 'z-u1' } : message,
+    );
+    seed(lostItsEnd);
+    deleteMessage('w-a2');
+    await act(async () => {
+      await useChatStore.getState().sendMessage(CONV_ID, 'third question', LOCAL_MODEL);
+    });
+    expect(visibleContents()).toEqual([
+      'first question',
+      'first answer',
+      'second question',
+      'third question',
+      'new answer',
+    ]);
+
+    act(() => {
+      useChatCloudMessageStore.setState({
+        conversations: [{ ...conversationOf(CONV_ID)!, activeLeafMessageId: null }],
+        messages: { [CONV_ID]: lostItsEnd },
+      });
+      useChatCloudMessageStore.getState().deleteCloudMessage(CONV_ID, 'w-a2');
+    });
+    expect(useChatCloudMessageStore.getState().conversations[0]?.activeLeafMessageId).toBe('x-u2');
+  });
+
   it('still sends the turns before a deleted answer after the last answer was regenerated', async () => {
     seed(LINEAR);
     act(() => useChatStore.getState().retryMessage(CONV_ID, 'u-a3'));

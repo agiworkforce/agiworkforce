@@ -76,6 +76,7 @@ vi.mock('@/features/admin', async (importOriginal) => ({
 }));
 
 import AdminPage from '../page';
+import { BackToChatRow } from '@shared/components/BackToChatRow';
 import AdminLayout from '../layout';
 import { PLATFORM_ADMIN_ENV_VAR } from '@/features/admin/lib/platform-admin-access';
 
@@ -185,7 +186,9 @@ describe('/admin segment layout admits operators and org admins', () => {
     const { redirectedTo, rendered } = await renderLayout();
 
     expect(redirectedTo).toBeNull();
-    expect(rendered).toMatchObject({ props: { children: 'admin segment' } });
+    expect(rendered).toMatchObject({
+      props: { children: [{ type: BackToChatRow }, 'admin segment'] },
+    });
   });
 
   it('keeps the org-scoped pages reachable for an org owner who is not an operator', async () => {
@@ -195,7 +198,9 @@ describe('/admin segment layout admits operators and org admins', () => {
     const { redirectedTo, rendered } = await renderLayout();
 
     expect(redirectedTo).toBeNull();
-    expect(rendered).toMatchObject({ props: { children: 'admin segment' } });
+    expect(rendered).toMatchObject({
+      props: { children: [{ type: BackToChatRow }, 'admin segment'] },
+    });
   });
 
   it('answers 404 to a caller who is neither an operator, a staff member nor an org admin', async () => {
@@ -218,7 +223,9 @@ describe('/admin segment layout admits operators and org admins', () => {
     const { notFound, rendered } = await renderLayout();
 
     expect(notFound).toBe(false);
-    expect(rendered).toMatchObject({ props: { children: 'admin segment' } });
+    expect(rendered).toMatchObject({
+      props: { children: [{ type: BackToChatRow }, 'admin segment'] },
+    });
   });
 
   it('does not look up staff standing for an operator or an org admin', async () => {

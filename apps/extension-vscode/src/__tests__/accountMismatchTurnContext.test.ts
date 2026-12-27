@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
+import { idleRuntimePool } from './idleRuntimePool';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { ManagedCloudProject } from '@agiworkforce/cloud-contracts';
@@ -21,8 +22,15 @@ import {
   buildProjectDetailItems,
   showProjectDetail,
 } from '../features/projects/projectActions';
+import * as projectsClient from '../features/projects/projectsClient';
 import type { ProjectsWorkspace } from '../features/projects/projectsClient';
-import { getActiveCloudProject, setActiveCloudProject } from '../features/projects/activeProject';
+import {
+  ACTIVE_CLOUD_PROJECT_KEY,
+  clearActiveCloudProject,
+  getActiveCloudProject,
+  PROJECT_READ_FRESH_MS,
+  setActiveCloudProject,
+} from '../features/projects/activeProject';
 import { declineTurnMemoryCommand } from '../memory/memoryCommands';
 import { fetchAccountIdentity } from '../utils/api';
 import { ExtensionContext } from './__mocks__/vscode';
@@ -46,6 +54,7 @@ type CliStatus = { signedIn: boolean; email?: string; tier?: string } | Error | 
 function cli(initial: CliStatus) {
   const state = { status: initial, asked: 0 };
   const adapter = new CliCapabilityAdapter({
+    ...idleRuntimePool(),
     forWorkspace: () => ({
       accountStatus: async () => {
         state.asked += 1;
@@ -130,20 +139,36 @@ describe('the account mismatch a turn has to respect', () => {
     expect(await standingAccountMismatch(editorSession(), adapter)).toBeUndefined();
   });
 
-  it('does not stand, and does not ask the agent, when the editor has no session of its own', async () => {
-    const borrowed = secretsHolding({
+  it('does not stand while nobody is signed in to the editor', async () => {
+    const { adapter, state } = cli({ signedIn: true, email: 'b@example.com' });
+
+    expect(await standingAccountMismatch(secretsHolding({}), adapter)).toBeUndefined();
+    expect(state.asked).toBe(0);
+    expect(fetchAccountIdentity).not.toHaveBeenCalled();
+  });
+
+  const borrowedFrom = (email: string) =>
+    secretsHolding({
       'agiWorkforce.sharedAccountSession': JSON.stringify({
-        ownerId: 'user-b',
+        ownerId: `id of ${email}`,
+        email,
         token: 'cli-token',
       }),
     });
-    const signedOut = secretsHolding({});
-    const { adapter, state } = cli({ signedIn: true, email: 'b@example.com' });
 
-    expect(await standingAccountMismatch(borrowed, adapter)).toBeUndefined();
-    expect(await standingAccountMismatch(signedOut, adapter)).toBeUndefined();
-    expect(state.asked).toBe(0);
+  it('does not stand while the agent still runs the account its session was borrowed from', async () => {
+    const { adapter } = cli({ signedIn: true, email: 'B@example.com' });
+
+    expect(await standingAccountMismatch(borrowedFrom('b@example.com'), adapter)).toBeUndefined();
     expect(fetchAccountIdentity).not.toHaveBeenCalled();
+  });
+
+  it('gives a turn nothing of a borrowed account once the agent signed in as another', async () => {
+    const secrets = borrowedFrom('a@example.com');
+    const { adapter } = cli({ signedIn: true, email: 'b@example.com' });
+
+    expect(await standingAccountMismatch(secrets, adapter)).toBe('unconfirmed');
+    expect(await secrets.get('agiWorkforce.sharedAccountSession')).toBeUndefined();
   });
 
   it('does not stand when the agent is signed out, since no other account can run a turn', async () => {
@@ -240,6 +265,7 @@ describe('the account mismatch a turn has to respect', () => {
 
   it('does not wait for an agent too old to report its account', async () => {
     const adapter = new CliCapabilityAdapter({
+      ...idleRuntimePool(),
       forWorkspace: () => ({}),
     } as unknown as LocalRuntimePool);
 
@@ -461,6 +487,96 @@ describe('what a turn takes from the editor account', () => {
     ).toEqual(PROJECT);
   });
 
+  describe('the project as the account has it now', () => {
+    const WEBSITE = { ...PROJECT, name: 'Roadmap 2027', instructions: 'Answer in French.' };
+    let getProject: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      getProject = vi.fn(async () => WEBSITE);
+      vi.spyOn(projectsClient, 'resolveProjectsWorkspace').mockResolvedValue({
+        status: 'ready',
+        workspace: { projects: { getProject } } as unknown as ProjectsWorkspace,
+      });
+      return () => vi.mocked(projectsClient.resolveProjectsWorkspace).mockRestore();
+    });
+
+    async function openedWindow() {
+      const context = new ExtensionContext();
+      await context.workspaceState.update(ACTIVE_CLOUD_PROJECT_KEY, PROJECT);
+      const secrets = editorSession();
+      const { adapter } = cli({ signedIn: true, email: 'a@example.com' });
+      const turn = () => resolveTurnAccountContext(context.workspaceState, secrets, adapter);
+      return { state: context.workspaceState, turn };
+    }
+
+    it('carries what the website says now, and keeps it', async () => {
+      const { state, turn } = await openedWindow();
+
+      expect((await turn()).project).toEqual(WEBSITE);
+      expect(getProject).toHaveBeenCalledWith(PROJECT.id, { signal: expect.any(AbortSignal) });
+      expect(getActiveCloudProject(state)).toEqual(WEBSITE);
+    });
+
+    it('asks once for turns close together, and again later', async () => {
+      const { state, turn } = await openedWindow();
+      vi.useFakeTimers();
+
+      await Promise.all([turn(), turn()]);
+      await turn();
+      expect(getProject).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(PROJECT_READ_FRESH_MS);
+      await turn();
+      expect(getProject).toHaveBeenCalledTimes(2);
+
+      await setActiveCloudProject(state, WEBSITE);
+      vi.advanceTimersByTime(PROJECT_READ_FRESH_MS - 1);
+      await turn();
+      expect(getProject).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the copy it has when the account cannot be read, and does not ask on every turn', async () => {
+      const { state, turn } = await openedWindow();
+      getProject.mockRejectedValue(new Error('HTTP 404'));
+
+      expect((await turn()).project).toEqual(PROJECT);
+      expect((await turn()).project).toEqual(PROJECT);
+      expect(getProject).toHaveBeenCalledTimes(1);
+      expect(getActiveCloudProject(state)).toEqual(PROJECT);
+    });
+
+    it('does not hold a turn for a slow account, and uses its answer from then on', async () => {
+      const { turn } = await openedWindow();
+      let answer = (_project: typeof WEBSITE): void => undefined;
+      getProject.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+      vi.useFakeTimers();
+
+      const first = turn();
+      await vi.advanceTimersByTimeAsync(TURN_COMPARISON_BUDGET_MS);
+      expect((await first).project).toEqual(PROJECT);
+
+      answer(WEBSITE);
+      await vi.advanceTimersByTimeAsync(0);
+      expect((await turn()).project).toEqual(WEBSITE);
+    });
+
+    it.each([
+      ['stopped using it', undefined],
+      ['picked another', { id: 'project-b', name: 'Launch', instructions: 'Launch plan.' }],
+      ['edited it here', { ...PROJECT, instructions: 'Answer in German.' }],
+    ])('leaves alone what the person did meanwhile (%s)', async (_did, chosen) => {
+      const { state, turn } = await openedWindow();
+      getProject.mockImplementation(async () => {
+        if (chosen === undefined) await clearActiveCloudProject(state);
+        else await setActiveCloudProject(state, chosen);
+        return WEBSITE;
+      });
+
+      expect((await turn()).project).toEqual(chosen);
+      expect(getActiveCloudProject(state)).toEqual(chosen);
+    });
+  });
+
   it('does not run a typed memory command, and says nothing was saved or deleted', () => {
     const ui = { confirmForget: vi.fn(), notify: vi.fn() };
 
@@ -513,6 +629,9 @@ describe('who may read what a turn takes from the editor account', () => {
       'core/commandSetup.ts',
       'features/projects/activeProject.ts',
       'features/projects/projectActions.ts',
+    ]);
+    expect(filesCalling('readActiveCloudProject(')).toEqual([
+      'features/projects/activeProject.ts',
       'features/surfaces/turnAccountContext.ts',
     ]);
   });

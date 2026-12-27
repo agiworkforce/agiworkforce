@@ -11,6 +11,7 @@ import {
 import {
   AUTH_ERROR_LOCALIZED_COPY,
   AUTH_ERROR_SOURCE_COPY,
+  SECOND_FACTOR_REFUSED_COPY,
   authErrorCopyKey,
   authErrorResourceBundle,
 } from '../error-taxonomy.copy';
@@ -39,6 +40,23 @@ describe('auth error taxonomy', () => {
       expect(classifyProviderCallbackError(code)).toBe('provider_outage');
     },
   );
+
+  it.each(['network_error', 'clerk_offline'])(
+    'reads the identity SDK error %s as an unreachable server',
+    (code) => {
+      expect(classifyAuthError(Object.assign(new Error('Failed to fetch'), { code }))).toEqual({
+        kind: 'network_unreachable',
+      });
+    },
+  );
+
+  it('names every second factor in every language it ships', () => {
+    const kinds = Object.keys(SECOND_FACTOR_REFUSED_COPY.en);
+    for (const copy of Object.values(SECOND_FACTOR_REFUSED_COPY)) {
+      expect(Object.keys(copy)).toEqual(kinds);
+      expect(new Set(Object.values(copy)).size).toBe(kinds.length);
+    }
+  });
 
   it('separates an expired code from an incorrect one', () => {
     expect(classifyAuthError(vendor({ code: 'verification_expired' })).kind).toBe('code_expired');

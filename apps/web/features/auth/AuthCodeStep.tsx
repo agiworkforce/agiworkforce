@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { toAsciiDigits } from '@agiworkforce/types';
 import { useAuthCopy } from './authCopy';
 import { AuthField } from './AuthField';
 import { AuthLegalFooter } from './AuthLegalFooter';
@@ -89,6 +90,7 @@ export function AuthCodeStep({
   const [code, setCode] = useState('');
   const [cooldown, setCooldown] = useCountdown(AUTH_RESEND_COOLDOWN_SECONDS);
   const submitted = useRef('');
+  const resending = useRef(false);
   const busy = phase !== 'idle';
   const refused = error !== null || fieldError !== null;
 
@@ -104,6 +106,13 @@ export function AuthCodeStep({
   useEffect(() => {
     if (resendBlockedSeconds !== null) setCooldown(resendBlockedSeconds);
   }, [resendBlockedSeconds, setCooldown]);
+
+  // A code that never left is not one to wait for.
+  useEffect(() => {
+    if (busy || !resending.current) return;
+    resending.current = false;
+    if (refused && resendBlockedSeconds === null) setCooldown(0);
+  }, [busy, refused, resendBlockedSeconds, setCooldown]);
 
   useEffect(() => {
     if (busy || code.length !== AUTH_CODE_LENGTH || submitted.current === code) return;
@@ -143,7 +152,6 @@ export function AuthCodeStep({
           inputMode="numeric"
           pattern={NUMERIC_PATTERN}
           autoComplete="one-time-code"
-          sensitive="readable"
           autoCorrect="off"
           autoCapitalize="off"
           spellCheck={false}
@@ -154,7 +162,9 @@ export function AuthCodeStep({
           error={fieldError}
           disabled={busy}
           onChange={(event) => {
-            const next = event.target.value.replace(DIGITS_ONLY, '').slice(0, AUTH_CODE_LENGTH);
+            const next = toAsciiDigits(event.target.value)
+              .replace(DIGITS_ONLY, '')
+              .slice(0, AUTH_CODE_LENGTH);
             if (next !== code) submitted.current = '';
             setCode(next);
           }}
@@ -181,6 +191,7 @@ export function AuthCodeStep({
             setCode('');
             setCooldown(AUTH_RESEND_COOLDOWN_SECONDS);
             onResend();
+            resending.current = true;
           }}
         >
           {cooldown > 0

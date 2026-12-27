@@ -4,6 +4,7 @@ import {
   ARTIFACT_RECORD_KEY_BESIDE_NEWER,
   unsentPartOfArtifactRecord,
 } from '@/features/chat/lib/unsent-artifact-record';
+import { clerkSessionEnded } from '@/lib/clerk-session';
 import { logger } from '@shared/lib/logger';
 import { isOnlyAccountSince, noteSignedInAccount, sessionReachedItsEnd } from './session-note';
 
@@ -14,7 +15,7 @@ import { isOnlyAccountSince, noteSignedInAccount, sessionReachedItsEnd } from '.
  */
 export const KEPT_UNSENT_WORK_KEY = 'agi.unsent-work-kept:v1';
 /** Set while a person logs out on purpose, so another tab does not take that for a session that ended. */
-const LOGGING_OUT_KEY = 'agi.logging-out';
+export const LOGGING_OUT_KEY = 'agi.logging-out';
 const LOGGING_OUT_LASTS_MS = 60_000;
 const KEPT_MS = UNSENT_WORK_KEPT_DAYS * 24 * 60 * 60 * 1000;
 /** How often the latest time seen is written down; finer than this buys a clock set back nothing. */
@@ -22,6 +23,8 @@ const SEEN_STEP_MS = 60_000;
 
 const ARTIFACT_KEYS: readonly string[] = [ARTIFACT_RECORD_KEY, ARTIFACT_RECORD_KEY_BESIDE_NEWER];
 const ARTIFACT_DRAFT_PREFIX = 'agi.artifact-draft:';
+/** UNSENT_REPORT_PREFIX of lib/feedback/unsent-reports.ts, which reads this module. */
+const FEEDBACK_REPORT_PREFIX = 'agi.feedback-report:';
 const COMPOSER_DRAFT_KEY = /^agi-composer-draft:v\d+:/;
 
 type Entries = Record<string, string>;
@@ -49,7 +52,11 @@ function accountNamedIn(value: string): string | null {
  */
 function unsentPart(key: string, value: string, accountId: string): string | null {
   if (ARTIFACT_KEYS.includes(key)) return unsentPartOfArtifactRecord(value, accountId);
-  if (key.startsWith(ARTIFACT_DRAFT_PREFIX) || COMPOSER_DRAFT_KEY.test(key)) {
+  if (
+    key.startsWith(ARTIFACT_DRAFT_PREFIX) ||
+    key.startsWith(FEEDBACK_REPORT_PREFIX) ||
+    COMPOSER_DRAFT_KEY.test(key)
+  ) {
     return accountNamedIn(value) === accountId ? value : null;
   }
   return null;
@@ -154,7 +161,7 @@ function withEarlier(earlier: Entries, latest: Entries): Entries {
   return joined;
 }
 
-function isBeingLoggedOut(accountId: string, now: number): boolean {
+export function isBeingLoggedOut(accountId: string, now: number = Date.now()): boolean {
   try {
     const note = JSON.parse(window.localStorage.getItem(LOGGING_OUT_KEY) ?? 'null') as {
       accountId?: unknown;
@@ -208,6 +215,15 @@ export function keepUnsentWork(
     logger.warn('Unsent work could not be kept after the session ended:', error);
     return false;
   }
+}
+
+/**
+ * Whether this browser still holds an account whose session is over: nobody logged out here, and no
+ * page that could clean up after it has noticed yet.
+ */
+export function holdsAccountOfEndedSession(now: number = Date.now()): boolean {
+  const accountId = clerkSessionEnded() ? recordedAccountId() : null;
+  return accountId !== null && !isBeingLoggedOut(accountId, now);
 }
 
 /** Whether the entry holds work of this account that may still wait. */

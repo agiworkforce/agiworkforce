@@ -1,6 +1,7 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
 
+import { noticeText } from '../../platform/noticeText';
 import type { WorktreeSummary } from '../../integrations/localRuntimeClient';
 import { CLI_WORKSPACE_REQUIREMENT, type CliCapabilityAdapter } from './cliCapabilities';
 
@@ -18,7 +19,7 @@ export async function newSessionInWorktree(
 ): Promise<void> {
   const created = await cli.call<WorktreeSummary>('worktreeCreate', name);
   if (created.status !== 'ok') {
-    void vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${created.reason}`);
+    void vscode.window.showWarningMessage(noticeText(`${PRODUCT_NAMES.code}: ${created.reason}`));
     return;
   }
   await openWorktree(created.value);
@@ -43,10 +44,12 @@ async function removeWorktree(cli: CliCapabilityAdapter, worktree: WorktreeSumma
     worktree.hasWork,
   );
   if (removed.status !== 'ok') {
-    void vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${removed.reason}`);
+    void vscode.window.showWarningMessage(noticeText(`${PRODUCT_NAMES.code}: ${removed.reason}`));
     return;
   }
-  void vscode.window.showInformationMessage(`${PRODUCT_NAMES.code}: removed ${worktree.name}.`);
+  void vscode.window.showInformationMessage(
+    noticeText(`${PRODUCT_NAMES.code}: removed ${worktree.name}.`),
+  );
 }
 
 export async function manageSessionWorktrees(adapter: CliCapabilityAdapter): Promise<void> {
@@ -57,7 +60,7 @@ export async function manageSessionWorktrees(adapter: CliCapabilityAdapter): Pro
   }
   const listed = await cli.call<WorktreeSummary[]>('worktreeList');
   if (listed.status !== 'ok') {
-    void vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${listed.reason}`);
+    void vscode.window.showWarningMessage(noticeText(`${PRODUCT_NAMES.code}: ${listed.reason}`));
     return;
   }
   type Item = vscode.QuickPickItem & { worktree?: WorktreeSummary; create?: 'automatic' | 'named' };

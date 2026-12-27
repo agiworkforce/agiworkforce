@@ -7,9 +7,9 @@ import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { shouldRecordListRead } from '@/lib/support/tickets/read-audit';
+import { recordListRead } from '@/lib/support/tickets/read-audit';
 import { buildPage } from '@/lib/identity/pagination';
-import { decodeDeskCursor, listLiveConversations } from '@/lib/support/tickets/desk-store';
+import { decodeConversationCursor, listStaffConversations } from '@/lib/support/tickets/desk-store';
 import {
   SupportStaffConversationsQuerySchema,
   type SupportStaffConversationsResponse,
@@ -22,7 +22,10 @@ export const dynamic = 'force-dynamic';
 
 const POLL_MS = 15_000;
 
-/** Open conversations a specialist may step into, including those the assistant holds. */
+/**
+ * Every support conversation, open or finished, whoever answers it: a specialist may step
+ * into one the assistant holds, or read one that never became a case.
+ */
 async function handleList(request: NextRequest) {
   const auth = await requireDeskActor(request);
   if (auth instanceof Response) return auth;
@@ -34,11 +37,12 @@ async function handleList(request: NextRequest) {
   }
 
   try {
-    const rows = await listLiveConversations(getNeonDb(), {
+    const rows = await listStaffConversations(getNeonDb(), {
+      state: parsed.data.state,
       handler: parsed.data.handler,
       canSeeEmail: deskViewerOf(auth).canSeeAccount,
       limit: parsed.data.limit + 1,
-      cursor: decodeDeskCursor(parsed.data.cursor),
+      cursor: decodeConversationCursor(parsed.data.cursor),
     });
     const page = buildPage(rows, parsed.data.limit, (row) => ({
       sortValue: row.sortKey,
@@ -49,20 +53,28 @@ async function handleList(request: NextRequest) {
       nextCursor: page.nextCursor,
       pollIntervalMs: POLL_MS,
     };
-    if (shouldRecordListRead(auth.userId, 'live')) {
-      await recordAuditEvent({
+    const polled = parsed.data.state === 'active' && !parsed.data.cursor;
+    const list = parsed.data.state === 'active' ? 'live' : parsed.data.state;
+    const record = () =>
+      recordAuditEvent({
         userId: auth.userId,
         eventType: 'data_accessed',
+        required: true,
         request,
         detail: {
           resourceType: 'support_conversation',
-          resourceId: 'live',
+          resourceId: list,
           count: body.conversations.length,
           status: 'listed',
           actorRole: actorRoleOf(auth),
         },
       });
-    }
+    if (polled)
+      await recordListRead(
+        { userId: auth.userId, list: `conversations:${list}`, query: parsed.data },
+        record,
+      );
+    else await record();
     return NextResponse.json(body, { headers: NO_STORE });
   } catch (error) {
     translateDeskError(error);

@@ -71,7 +71,9 @@ const gitHubUserInstallationSchema = z.object({
 
 const gitHubAuthenticatedUserSchema = z.object({
   id: z.number().int().positive().safe(),
+  login: z.string().min(1).max(255),
 });
+export type GitHubLinkedUser = z.infer<typeof gitHubAuthenticatedUserSchema>;
 
 const gitHubOrganizationMembershipSchema = z.object({
   state: z.string(),
@@ -123,6 +125,11 @@ export interface VerifiedGitHubInstallation {
    * what uninstalling it does. Seeing a repository under it is not enough.
    */
   installationAuthority: GitHubInstallationAuthority;
+  /**
+   * The GitHub account that authorized the link, asked about again before each
+   * use of a repository. Null only on an install started before it was recorded.
+   */
+  linkedUser: GitHubLinkedUser | null;
 }
 
 /**
@@ -324,14 +331,29 @@ export async function findGitHubInstallationForUser(
   if (!match) return null;
 
   const reachable = await listUserAccessibleInstallationRepositories(userAccessToken, match.id);
+  const linkedUser = await readAuthenticatedUser(userAccessToken);
   return {
     installationId: match.id,
     accountLogin: match.account.login,
     accountType: match.account.type,
     verifiedRepositories: reachable.verified,
     writableRepositories: reachable.writable,
-    installationAuthority: await resolveInstallationAuthority(userAccessToken, match),
+    installationAuthority: await resolveInstallationAuthority(userAccessToken, match, linkedUser),
+    linkedUser,
   };
+}
+
+async function readAuthenticatedUser(userAccessToken: string): Promise<GitHubLinkedUser> {
+  const response = await readWithUserToken(userAccessToken, '/user');
+  const parsed = response.ok
+    ? gitHubAuthenticatedUserSchema.safeParse(await response.json())
+    : null;
+  if (!parsed?.success) {
+    throw new Error(
+      `Failed to read the GitHub account that authorized the link: ${response.status}`,
+    );
+  }
+  return parsed.data;
 }
 
 async function readWithUserToken(userAccessToken: string, path: string): Promise<Response> {
@@ -358,18 +380,12 @@ async function readWithUserToken(userAccessToken: string, path: string): Promise
 async function resolveInstallationAuthority(
   userAccessToken: string,
   installation: GitHubUserInstallation,
+  linkedUser: GitHubLinkedUser,
 ): Promise<GitHubInstallationAuthority> {
+  if (installation.account.type === 'User') {
+    return linkedUser.id === installation.account.id ? 'account_owner' : 'none';
+  }
   try {
-    if (installation.account.type === 'User') {
-      const response = await readWithUserToken(userAccessToken, '/user');
-      if (!response.ok) return 'none';
-      const parsed = gitHubAuthenticatedUserSchema.safeParse(await response.json());
-      return parsed.success &&
-        installation.account.id !== undefined &&
-        parsed.data.id === installation.account.id
-        ? 'account_owner'
-        : 'none';
-    }
     const org = validateGitHubPathSegment(installation.account.login, 'organization');
     const response = await readWithUserToken(
       userAccessToken,
@@ -774,6 +790,22 @@ export class GitHubInstallationNotLinkedError extends Error {
   }
 }
 
+/**
+ * The GitHub account that made the link can no longer reach the repository, or
+ * the link was made before that account was recorded. Reconnecting proves it
+ * again.
+ */
+export class GitHubLinkedAccountAccessError extends Error {
+  constructor(repository: string, access: 'read' | 'write', recorded: boolean) {
+    super(
+      recorded
+        ? `Your GitHub account can no longer ${access === 'write' ? 'push to' : 'open'} ${repository}. If your access changed, reconnect GitHub to refresh it.`
+        : `Reconnect GitHub to use ${repository}. This connection was made before AGI recorded which GitHub account it belongs to.`,
+    );
+    this.name = 'GitHubLinkedAccountAccessError';
+  }
+}
+
 export type GitHubTokenFailure =
   | { kind: 'refused'; refusal: GitHubAccessRefusal }
   | { kind: 'temporary'; message: string; error: GitHubTemporarilyUnavailableError };
@@ -796,6 +828,12 @@ export function describeGitHubTokenFailure(
     return {
       kind: 'refused',
       refusal: describeGitHubInstallationRefusal(error, repository, access),
+    };
+  }
+  if (error instanceof GitHubLinkedAccountAccessError) {
+    return {
+      kind: 'refused',
+      refusal: { message: error.message, reason: GITHUB_RECONNECT_REQUIRED_REASON },
     };
   }
   if (error instanceof GitHubInstallationNotLinkedError) {
@@ -826,19 +864,24 @@ export async function readPublicRepositoryToken(
   owner: string,
   repo: string,
 ): Promise<string | null> {
-  let repositoryPath: string;
   let token: string;
   try {
-    repositoryPath = `/repos/${validateGitHubPathSegment(owner, 'owner')}/${validateGitHubPathSegment(repo, 'repository')}`;
     token = await getInstallationAccessToken(installationId, {
       repositories: [repo],
       permissions: { metadata: 'read' },
     });
+    return (await repositoryIsPublic(token, owner, repo)) ? token : null;
   } catch (error) {
     if (error instanceof GitHubTemporarilyUnavailableError) throw error;
     return null;
   }
-  const url = buildGitHubApiUrl(repositoryPath);
+}
+
+/** False when GitHub refuses the read, so an unreadable repository is treated as private. */
+async function repositoryIsPublic(token: string, owner: string, repo: string): Promise<boolean> {
+  const url = buildGitHubApiUrl(
+    `/repos/${validateGitHubPathSegment(owner, 'owner')}/${validateGitHubPathSegment(repo, 'repository')}`,
+  );
   let res: Response;
   try {
     res = await fetch(url, {
@@ -855,11 +898,126 @@ export async function readPublicRepositoryToken(
   if (!res.ok) {
     const temporary = gitHubTemporaryFailure(res, (await readGitHubErrorDetail(res)).message);
     if (temporary) throw temporary;
-    return null;
+    return false;
   }
   const parsed = gitHubRepositoryVisibilitySchema.safeParse(await res.json().catch(() => null));
   if (!parsed.success) throw new GitHubTemporarilyUnavailableError(res.status);
-  return parsed.data.private ? null : token;
+  return !parsed.data.private;
+}
+
+interface GitHubInstallationLinkRow {
+  access_token_enc: string | null;
+  access_token_expires_at: string | null;
+  ownership_verified_at: string | null;
+  account_login: string;
+  installation_authority: string | null;
+  linked_github_user_id: string | number | null;
+  linked_github_login: string | null;
+}
+
+async function readInstallationLink(installationId: number): Promise<GitHubInstallationLinkRow> {
+  const rows = await getNeonDb().query<GitHubInstallationLinkRow>(
+    `SELECT access_token_enc, access_token_expires_at, ownership_verified_at,
+            account_login, installation_authority, linked_github_user_id, linked_github_login
+       FROM github_installations
+      WHERE installation_id = $1
+        AND ownership_verified_at IS NOT NULL
+      LIMIT 1`,
+    [installationId],
+  );
+  const link = rows[0];
+  if (!link?.ownership_verified_at) throw new GitHubInstallationNotLinkedError(installationId);
+  return link;
+}
+
+function linkedUserOf(link: GitHubInstallationLinkRow): GitHubLinkedUser | null {
+  const id = Number(link.linked_github_user_id);
+  return link.linked_github_user_id !== null && Number.isSafeInteger(id) && link.linked_github_login
+    ? { id, login: link.linked_github_login }
+    : null;
+}
+
+const LINKED_ACCESS_CACHE_MS = 5 * 60 * 1000;
+const LINKED_ACCESS_CACHE_MAX = 5_000;
+const linkedAccessCache = new Map<string, { writes: boolean; expiresAt: number }>();
+
+/** Only a standing the account holds is remembered, so access given back counts at once. */
+function rememberLinkedAccess(key: string, writes: boolean): void {
+  if (linkedAccessCache.size >= LINKED_ACCESS_CACHE_MAX) linkedAccessCache.clear();
+  linkedAccessCache.set(key, { writes, expiresAt: Date.now() + LINKED_ACCESS_CACHE_MS });
+}
+
+/**
+ * Whether the linked GitHub account holds this standing on the repository now.
+ * The user id is compared as well as the login, which another account can take
+ * once it is given up. A public repository answers read for every account.
+ */
+async function linkedUserReaches(input: {
+  installationId: number;
+  user: GitHubLinkedUser;
+  owner: string;
+  repo: string;
+  access: 'read' | 'write';
+  token: () => Promise<string>;
+}): Promise<boolean> {
+  const { user, owner, repo, access } = input;
+  const key = `${input.installationId}:${user.id}:${owner}/${repo}`.toLowerCase();
+  const known = linkedAccessCache.get(key);
+  if (known && known.expiresAt > Date.now() && (known.writes || access === 'read')) return true;
+
+  const held = await readRepositoryPermission(await input.token(), owner, repo, user.login);
+  if (!held || held.userId !== user.id || !GITHUB_READ_PERMISSIONS.has(held.permission)) {
+    linkedAccessCache.delete(key);
+    return false;
+  }
+  const writes = GITHUB_WRITE_PERMISSIONS.has(held.permission);
+  rememberLinkedAccess(key, writes);
+  return writes || access === 'read';
+}
+
+/**
+ * An installation token acts with the App's rights, so GitHub cannot refuse it
+ * on the linked person's behalf once they leave the organization or lose the
+ * repository. Their own standing is asked for first. Nobody can be removed from
+ * their own account, so an installation there needs no question.
+ */
+async function assertLinkedAccountReaches(
+  installationId: number,
+  link: GitHubInstallationLinkRow,
+  scope: GitHubTokenScope,
+): Promise<void> {
+  const levels = Object.entries(scope.permissions).filter(([name]) => name !== 'metadata');
+  if (levels.length === 0 || link.installation_authority === 'account_owner') return;
+  const access = levels.some(([, level]) => level === 'write') ? 'write' : 'read';
+  const owner = link.account_login;
+  const user = linkedUserOf(link);
+  for (const repo of scope.repositories) {
+    const token = async () =>
+      (
+        await mintInstallationToken(installationId, {
+          repositories: [repo],
+          permissions: { metadata: 'read' },
+        })
+      ).token;
+    const reaches = user
+      ? await linkedUserReaches({ installationId, user, owner, repo, access, token })
+      : access === 'read' && (await repositoryIsPublic(await token(), owner, repo));
+    if (!reaches) {
+      throw new GitHubLinkedAccountAccessError(`${owner}/${repo}`, access, user !== null);
+    }
+  }
+}
+
+/** Rejects unless the linked GitHub account holds this standing on the repository now. */
+export async function assertLinkedAccountHolds(
+  installationId: number,
+  repo: string,
+  access: 'read' | 'write',
+): Promise<void> {
+  await assertLinkedAccountReaches(installationId, await readInstallationLink(installationId), {
+    repositories: [repo],
+    permissions: { contents: access },
+  });
 }
 
 export async function getInstallationAccessToken(
@@ -878,24 +1036,7 @@ export async function getInstallationAccessToken(
     throw new Error('A scoped GitHub token must name at least one repository');
   }
 
-  const db = getNeonDb();
-
-  const rows = await db.query<{
-    access_token_enc: string | null;
-    access_token_expires_at: string | null;
-    ownership_verified_at: string | null;
-  }>(
-    `SELECT access_token_enc, access_token_expires_at, ownership_verified_at
-       FROM github_installations
-      WHERE installation_id = $1
-        AND ownership_verified_at IS NOT NULL
-      LIMIT 1`,
-    [installationId],
-  );
-  const installation = rows[0] ?? null;
-  if (!installation?.ownership_verified_at) {
-    throw new GitHubInstallationNotLinkedError(installationId);
-  }
+  const installation = await readInstallationLink(installationId);
 
   // The cached token is the unscoped one. Serving it for a scoped request would
   // hand back exactly the credential the scope exists to avoid, and caching a
@@ -903,15 +1044,33 @@ export async function getInstallationAccessToken(
   // answer down to this scope. Scoped tokens are therefore always minted fresh
   // and never written down.
   const fiveMinFromNow = new Date(Date.now() + 5 * 60 * 1000);
+  if (scope) {
+    await assertLinkedAccountReaches(installationId, installation, scope);
+    return (await mintInstallationToken(installationId, scope)).token;
+  }
   if (
-    !scope &&
-    installation?.access_token_enc &&
-    installation?.access_token_expires_at &&
+    installation.access_token_enc &&
+    installation.access_token_expires_at &&
     new Date(installation.access_token_expires_at) > fiveMinFromNow
   ) {
     return decryptToken(installation.access_token_enc);
   }
 
+  const minted = await mintInstallationToken(installationId);
+  await getNeonDb().execute(
+    `UPDATE github_installations
+        SET access_token_enc = $1, access_token_expires_at = $2
+      WHERE installation_id = $3
+        AND ownership_verified_at IS NOT NULL`,
+    [encryptToken(minted.token), minted.expires_at, installationId],
+  );
+  return minted.token;
+}
+
+async function mintInstallationToken(
+  installationId: number,
+  scope?: GitHubTokenScope,
+): Promise<z.infer<typeof gitHubInstallationTokenResponseSchema>> {
   const jwt = await getGitHubAppJwt();
   const tokenUrl = buildGitHubApiUrl(
     `/app/installations/${encodeURIComponent(String(installationId))}/access_tokens`,
@@ -973,19 +1132,7 @@ export async function getInstallationAccessToken(
   if (!parsed.success) {
     throw new GitHubTemporarilyUnavailableError(res.status);
   }
-  const { token, expires_at } = parsed.data;
-
-  if (scope) return token;
-
-  await db.execute(
-    `UPDATE github_installations
-        SET access_token_enc = $1, access_token_expires_at = $2
-      WHERE installation_id = $3
-        AND ownership_verified_at IS NOT NULL`,
-    [encryptToken(token), expires_at, installationId],
-  );
-
-  return token;
+  return parsed.data;
 }
 
 const gitHubInstallationRepositorySchema = z.object({
@@ -1013,6 +1160,39 @@ export interface GitHubInstallationRepository {
 export interface ListInstallationRepositoriesResult {
   repositories: GitHubInstallationRepository[];
   truncated: boolean;
+  /** Private repositories were left out because the link names no GitHub account to ask about. */
+  reconnectRequired: boolean;
+}
+
+const LINKED_ACCESS_CONCURRENCY = 10;
+
+/** The private repositories the linked account can still read; public ones need no question. */
+async function repositoriesLinkedUserReaches(
+  installationId: number,
+  token: string,
+  user: GitHubLinkedUser,
+  repositories: readonly GitHubInstallationRepository[],
+): Promise<GitHubInstallationRepository[]> {
+  const reached: GitHubInstallationRepository[] = [];
+  for (let start = 0; start < repositories.length; start += LINKED_ACCESS_CONCURRENCY) {
+    const batch = repositories.slice(start, start + LINKED_ACCESS_CONCURRENCY);
+    const answers = await Promise.all(
+      batch.map(
+        (repository) =>
+          !repository.isPrivate ||
+          linkedUserReaches({
+            installationId,
+            user,
+            owner: repository.owner,
+            repo: repository.name,
+            access: 'read',
+            token: async () => token,
+          }),
+      ),
+    );
+    reached.push(...batch.filter((_, index) => answers[index]));
+  }
+  return reached;
 }
 
 /**
@@ -1051,7 +1231,9 @@ export function assertRepositoryIsVerified(
  * for someone else's installation. `/installation/repositories` then answers at
  * full installation scope, which is wider than the caller's own GitHub access,
  * so `verifiedRepositories` from the same row is the bound applied here. A null
- * set is refused rather than treated as "everything".
+ * set is refused rather than treated as "everything". The set is what the
+ * account proved when it linked, so each private repository in it is asked
+ * about again.
  */
 export async function listInstallationRepositories(
   installationId: number,
@@ -1105,18 +1287,36 @@ export async function listInstallationRepositories(
     },
   });
 
+  const proved = collected.items
+    .filter((repository) => allowed.has(repository.full_name.toLowerCase()))
+    .map((repository) => ({
+      installationId,
+      owner: repository.owner.login,
+      name: repository.name,
+      fullName: repository.full_name,
+      defaultBranch: repository.default_branch ?? null,
+      isPrivate: repository.private,
+    }));
+  const { truncated } = collected;
+  const link = await readInstallationLink(installationId);
+  if (
+    link.installation_authority === 'account_owner' ||
+    !proved.some((repository) => repository.isPrivate)
+  ) {
+    return { truncated, repositories: proved, reconnectRequired: false };
+  }
+  const user = linkedUserOf(link);
+  if (!user) {
+    return {
+      truncated,
+      repositories: proved.filter((repository) => !repository.isPrivate),
+      reconnectRequired: true,
+    };
+  }
   return {
-    truncated: collected.truncated,
-    repositories: collected.items
-      .filter((repository) => allowed.has(repository.full_name.toLowerCase()))
-      .map((repository) => ({
-        installationId,
-        owner: repository.owner.login,
-        name: repository.name,
-        fullName: repository.full_name,
-        defaultBranch: repository.default_branch ?? null,
-        isPrivate: repository.private,
-      })),
+    truncated,
+    repositories: await repositoriesLinkedUserReaches(installationId, token, user, proved),
+    reconnectRequired: false,
   };
 }
 
@@ -2089,8 +2289,58 @@ export async function postIssueComment(
   }
 }
 
-const gitHubCollaboratorPermissionSchema = z.object({ permission: z.string() });
+const gitHubCollaboratorPermissionSchema = z.object({
+  permission: z.string(),
+  user: z.object({ id: z.number() }).nullish(),
+});
 const GITHUB_WRITE_PERMISSIONS: ReadonlySet<string> = new Set(['admin', 'write']);
+const GITHUB_READ_PERMISSIONS: ReadonlySet<string> = new Set([...GITHUB_WRITE_PERMISSIONS, 'read']);
+
+/**
+ * GitHub's own answer about one account on one repository, or null when it
+ * names no such collaborator. Throws {@link GitHubTemporarilyUnavailableError}
+ * when GitHub cannot answer right now.
+ *
+ * @see https://docs.github.com/en/rest/collaborators/collaborators#get-repository-permissions-for-a-user
+ */
+async function readRepositoryPermission(
+  token: string,
+  owner: string,
+  repo: string,
+  login: string,
+): Promise<{ permission: string; userId: number | null } | null> {
+  const url = buildGitHubApiUrl(
+    `/repos/${encodeURIComponent(validateGitHubPathSegment(owner, 'owner'))}` +
+      `/${encodeURIComponent(validateGitHubPathSegment(repo, 'repository'))}` +
+      `/collaborators/${encodeURIComponent(validateGitHubPathSegment(login, 'login'))}/permission`,
+  );
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': GITHUB_API_VERSION,
+      },
+      signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
+    });
+  } catch {
+    throw new GitHubTemporarilyUnavailableError(null);
+  }
+  if (!response.ok) {
+    const temporary = gitHubTemporaryFailure(
+      response,
+      (await readGitHubErrorDetail(response)).message,
+    );
+    if (temporary) throw temporary;
+    return null;
+  }
+  const parsed = gitHubCollaboratorPermissionSchema.safeParse(
+    await response.json().catch(() => null),
+  );
+  if (!parsed.success) throw new GitHubTemporarilyUnavailableError(response.status);
+  return { permission: parsed.data.permission, userId: parsed.data.user?.id ?? null };
+}
 
 /**
  * Whether a GitHub account can push to the repository itself. A comment's
@@ -2098,8 +2348,6 @@ const GITHUB_WRITE_PERMISSIONS: ReadonlySet<string> = new Set(['admin', 'write']
  * or was invited to the repository, which read-only members and triagers do
  * too. GitHub's `permission` field folds maintain into write and triage into
  * read. Any failure, including an account that is no collaborator, is no.
- *
- * @see https://docs.github.com/en/rest/collaborators/collaborators#get-repository-permissions-for-a-user
  */
 export async function githubActorCanWrite(
   token: string,
@@ -2108,21 +2356,8 @@ export async function githubActorCanWrite(
   login: string,
 ): Promise<boolean> {
   try {
-    const path =
-      `/repos/${encodeURIComponent(validateGitHubPathSegment(owner, 'owner'))}` +
-      `/${encodeURIComponent(validateGitHubPathSegment(repo, 'repository'))}` +
-      `/collaborators/${encodeURIComponent(validateGitHubPathSegment(login, 'login'))}/permission`;
-    const response = await fetch(buildGitHubApiUrl(path), {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': GITHUB_API_VERSION,
-      },
-      signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
-    });
-    if (!response.ok) return false;
-    const parsed = gitHubCollaboratorPermissionSchema.safeParse(await response.json());
-    return parsed.success && GITHUB_WRITE_PERMISSIONS.has(parsed.data.permission);
+    const held = await readRepositoryPermission(token, owner, repo, login);
+    return held !== null && GITHUB_WRITE_PERMISSIONS.has(held.permission);
   } catch {
     return false;
   }

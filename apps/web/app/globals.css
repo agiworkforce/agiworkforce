@@ -113,11 +113,7 @@
      unscoped may inherit serif by default. */
   --font-sans: var(--chat-font-sans);
   --font-serif: var(--chat-font-serif);
-  --font-mono: var(--font-jetbrains), 'Berkeley Mono', ui-monospace, monospace;
-  --font-display: var(--font-newsreader), Georgia, serif;
-  --font-heading: var(--font-newsreader), Georgia, 'Times New Roman', serif;
-  --font-body: var(--font-newsreader), Georgia, serif;
-  --font-ui: var(--font-jetbrains), ui-monospace, monospace;
+  --font-mono: var(--chat-font-mono);
 
   /* Line height */
   --line-height-chat: 1.6;
@@ -172,10 +168,6 @@
 
   /* Brand colors - agent/workforce/status */
   --color-info: hsl(var(--info));
-
-  /* Box shadows */
-  --shadow-floating-input: 0 8px 32px -4px rgba(0, 0, 0, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.04);
-  --shadow-halo-focus: 0 0 0 4px rgba(33, 128, 141, 0.15);
 
   /* Animations */
   --animate-accordion-down: accordion-down var(--duration-quick) var(--curve-standard);
@@ -290,75 +282,59 @@
     color-scheme: light;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 220.9 39.3% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 220.9 39.3% 11%;
 
-    --primary: var(--neutral-0);
+    --primary: var(--foreground);
     --primary-foreground: var(--neutral-fg-1);
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 220 12% 95.1%;
+    --secondary-foreground: 220.9 39.3% 11%;
 
-    --muted: 210 40% 96.1%;
-    /* 41% lightness: 5.9:1 on white and 4.91:1 on the #eaeaea hover and selected
-       surfaces. At 44% those surfaces measured 4.37:1, under AA's 4.5:1 (axe). */
-    --muted-foreground: 215.4 16.3% 41%;
+    --muted: 220 12% 95.1%;
+    --muted-foreground: 218 12% 41%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 220 12% 95.1%;
+    --accent-foreground: 220.9 39.3% 11%;
 
     /* 48% lightness -> 4.60:1 as text and 4.88:1 under --destructive-foreground
        on a solid fill - 60.2% failed WCAG AA in both roles (3.55 and 3.76) */
     --destructive: 0 84.2% 48%;
     --destructive-foreground: 210 40% 98%;
 
-    --input: 214.3 31.8% 91.4%;
+    --input: 216 12% 84%;
     /* Brand colors */
     --agent: 280 60% 50%;
 
     /* Status colors */
     --info: 217 91% 60%;
 
-    /* Glow effects */
-
-    /* Sidebar - #f9f9f9, the --chat-sidebar-bg light value */
-    --sidebar-background: 0 0% 97.6%;
-    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-background: 240 6.7% 97.1%;
+    --sidebar-foreground: 216.9 19.1% 26.7%;
     --sidebar-primary: 221.2 83.2% 53.3%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 210 40% 96.1%;
-    --sidebar-accent-foreground: 222.2 47.4% 11.2%;
-    --sidebar-border: 214.3 31.8% 91.4%;
+    --sidebar-accent: 220 12% 95.1%;
+    --sidebar-accent-foreground: 220.9 39.3% 11%;
+    --sidebar-border: 220 13% 91%;
     --sidebar-ring: 221.2 83.2% 53.3%;
 
-    /* Chat surfaces and text come from design-tokens/chat.css, the same
-       neutral light palette the desktop renders. */
-    --chat-bg-elevated: #f9fafb;
-    --chat-glass: rgba(0, 0, 0, 0.03);
-    --chat-glass-border: rgba(0, 0, 0, 0.08);
-    --chat-accent: #21808d;
-    --chat-accent-text: #1c6d78;
+    /* Chat surfaces and text come from design-tokens/chat.css. */
     --chat-accent-primary: var(--accent-swatch-default);
     --chat-accent-on-primary: var(--accent-swatch-default-on);
     --chat-accent-primary-text: var(--accent-swatch-default-text);
     --chat-focus-ring: var(--focus-ring);
-    /* Accent-picker swatches: the solid fill each choice paints.
-       Measured as text against the three light surfaces these actually render
-       on - --chat-bg and elevated, both #ffffff, and the tinted #f8f1e5 - the
-       fills do not all clear 4.5:1: rose is 4.18:1 on the tint, and blue and
-       green pass by under 0.25. A fill and a
-       text colour are different roles, so each choice now carries its own
-       text value below rather than reusing the fill. */
+    /* Accent-picker swatches: the solid fill each choice paints. The default is
+       the one blue of the product. A fill and a text colour are different
+       roles, so each choice carries its own text value below. */
     --accent-swatch-default: #2563eb;
     --accent-swatch-green: #0f7a5e;
     --accent-swatch-blue: #2563eb;
     --accent-swatch-violet: #7c3aed;
     --accent-swatch-rose: #e11d48;
 
-    /* The text role for each swatch: >= 5:1 on all three light surfaces. */
-    --accent-swatch-default-text: #195aea;
+    --accent-swatch-default-text: #2563eb;
     --accent-swatch-green-text: #0e755a;
     --accent-swatch-blue-text: #195aea;
     --accent-swatch-violet-text: #7c3aed;
@@ -383,11 +359,8 @@
     --settings-destructive: hsl(var(--destructive));
     --settings-destructive-foreground: hsl(var(--destructive-foreground));
     --settings-destructive-text: hsl(var(--destructive-text));
-    --chat-surface-elevated: hsl(var(--card));
     --sans: var(--font-sans);
     --mono: var(--font-mono);
-    --teal: var(--chat-accent);
-    --teal-text: var(--chat-accent-text);
     /* --chat-fg, --chat-surface-*, --chat-text-*, --chat-border,
        --chat-user-bubble-bg, --chat-thinking-*, --chat-badge-*, --chat-destructive,
        --chat-info, --chat-success, --chat-warning, --chat-radius-* come from
@@ -399,90 +372,60 @@
   .dark {
     color-scheme: dark;
 
-    --card: var(--neutral-2);
+    --card: var(--neutral-1);
     --card-foreground: var(--neutral-fg-1);
 
-    --popover: var(--neutral-3);
+    --popover: var(--neutral-1);
     --popover-foreground: var(--neutral-fg-1);
 
     --primary: var(--neutral-fg-1);
     --primary-foreground: var(--neutral-0);
 
-    --secondary: var(--neutral-4);
+    --secondary: var(--neutral-3);
     --secondary-foreground: var(--neutral-fg-1);
 
-    --muted: var(--neutral-4);
-    --muted-foreground: var(--neutral-fg-2);
+    --muted: var(--neutral-3);
+    --muted-foreground: var(--neutral-fg-3);
 
-    --accent: var(--neutral-4);
+    --accent: var(--neutral-3);
     --accent-foreground: var(--neutral-fg-1);
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
 
-    --input: var(--neutral-3);
+    --input: var(--neutral-6);
     /* Brand colors */
     --agent: 280 60% 50%;
 
     /* Status colors */
     --info: 217 91% 60%;
 
-    /* Glow effects */
-
-    --sidebar-background: var(--neutral-0);
+    --sidebar-background: var(--neutral-1);
     --sidebar-foreground: var(--neutral-fg-2);
-    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary: 221.2 83.2% 53.3%;
     --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: var(--neutral-4);
+    --sidebar-accent: var(--neutral-3);
     --sidebar-accent-foreground: var(--neutral-fg-1);
-    --sidebar-border: var(--neutral-4);
-    --sidebar-ring: 224.3 76.3% 48%;
+    --sidebar-border: var(--neutral-5);
+    --sidebar-ring: 221.2 83.2% 53.3%;
 
-    --chat-bg: hsl(var(--neutral-0));
-    --chat-fg: hsl(var(--neutral-fg-1));
-    --chat-surface-base: hsl(var(--neutral-0));
-    --chat-surface-elevated: hsl(var(--neutral-3));
-    --chat-surface-overlay: hsl(var(--neutral-3));
-    --chat-surface-hover: hsl(var(--neutral-4));
-    --chat-bg-elevated: hsl(var(--neutral-3) / 0.8);
-    --chat-sidebar-bg: hsl(var(--neutral-0));
-    --chat-border: rgba(255, 255, 255, 0.1);
-    --chat-border-strong: hsl(var(--neutral-6));
-    --chat-border-subtle: rgba(255, 255, 255, 0.08);
-    --chat-glass: rgba(255, 255, 255, 0.04);
-    --chat-glass-border: rgba(255, 255, 255, 0.1);
-    --chat-input-bg: hsl(var(--neutral-3));
-    --chat-code-bg: hsl(var(--neutral-1));
-    --chat-text-primary: hsl(var(--neutral-fg-1));
-    --chat-text-secondary: hsl(var(--neutral-fg-2));
-    --chat-text-muted: hsl(var(--neutral-fg-3));
-    --chat-text-placeholder: hsl(var(--neutral-fg-3));
-    --chat-user-bubble-bg: hsl(var(--neutral-3));
-    --chat-thinking-text: hsl(var(--neutral-fg-2));
-    --chat-thinking-line: rgba(255, 255, 255, 0.1);
-    --chat-badge-neutral: hsl(var(--neutral-fg-3));
-    --chat-accent: #21808d;
-    --chat-accent-text: #3aa8b8;
     --chat-accent-primary: var(--accent-swatch-default);
     --chat-accent-on-primary: var(--accent-swatch-default-on);
     --chat-accent-primary-text: var(--accent-swatch-default-text);
     --chat-focus-ring: var(--focus-ring);
-    --accent-swatch-default: #60a5fa;
+    --accent-swatch-default: #2563eb;
     --accent-swatch-green: #10a37f;
     --accent-swatch-blue: #60a5fa;
     --accent-swatch-violet: #a78bfa;
     --accent-swatch-rose: #fb7185;
 
-    /* On dark surfaces every fill already clears AA as text - 5.21:1 for green
-       up to 6.56:1 for blue against #0a0a0a - so the text role reuses the fill
-       here. It still has to be stated: the light block defines these, and a
-       token left undefined in one mode inherits the other mode's value. */
-    --accent-swatch-default-text: #60a5fa;
+    /* Every fill but the default clears AA as text on black, so those reuse it. */
+    --accent-swatch-default-text: #96b4f5;
     --accent-swatch-green-text: #10a37f;
     --accent-swatch-blue-text: #60a5fa;
     --accent-swatch-violet-text: #a78bfa;
     --accent-swatch-rose-text: #fb7185;
-    --accent-swatch-default-on: #1c150b;
+    --accent-swatch-default-on: #ffffff;
     --accent-swatch-green-on: #1c150b;
     --accent-swatch-blue-on: #1c150b;
     --accent-swatch-violet-on: #1c150b;
@@ -495,26 +438,8 @@
 }
 
 @layer base {
-  /* design-tokens/chat.css repaints --chat-accent-primary for
-     [data-chat-theme='cool']; the default accent holds across both palettes. */
-  [data-chat-theme='cool'] {
-    --chat-accent-primary: var(--accent-swatch-default);
-    --chat-accent-on-primary: var(--accent-swatch-default-on);
-    --chat-accent-primary-text: var(--accent-swatch-default-text);
-  }
-
-  .dark [data-chat-theme='cool'],
-  .dark[data-chat-theme='cool'] {
-    --chat-accent-primary: var(--accent-swatch-default);
-    --chat-accent-on-primary: var(--accent-swatch-default-on);
-    --chat-accent-primary-text: var(--accent-swatch-default-text);
-  }
-}
-
-@layer base {
   /* Accent choice, stamped on <html> by `shared/components/AppearancePreferences.tsx`.
-     Selector carries an attribute so it outranks the palette and cool-theme
-     re-assertions above; light/dark resolve through the swatch vars. */
+     Selector carries an attribute so it outranks the palette above; light/dark resolve through the swatch vars. */
   html[data-accent='green'] {
     --chat-accent-primary: var(--accent-swatch-green);
     --chat-accent-primary-text: var(--accent-swatch-green-text);
@@ -576,16 +501,18 @@
     height: 100%;
     font-feature-settings:
       'rlig' 1,
-      'calt' 1;
+      'calt' 0,
+      'liga' 0,
+      'tnum' 0;
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Geist's and JetBrains Mono's ligatures draw "->" and "-->" as arrows. In
-     what people type, in messages and in code that changes their text, so
-     those places show the characters as written. Preflight resets code
-     elements to the font's defaults, so they are named here too. */
+  /* A joined "->" or "!=" changes what people wrote, so the page keeps the
+     characters apart; it also keeps the plain digits, since the tabular ones of
+     Mona Sans have other shapes. Preflight resets code elements to the font's defaults, so
+     they are named here too. */
   .message-text,
   pre,
   code,
@@ -596,7 +523,8 @@
     font-feature-settings:
       'rlig' 1,
       'calt' 0,
-      'liga' 0;
+      'liga' 0,
+      'tnum' 0;
   }
 
   /* Native form controls default to the browser's own accent (blue in every
@@ -643,6 +571,10 @@
   .message-row-assistant,
   .message-row-user {
     @apply bg-transparent;
+  }
+
+  .message-row-user {
+    @apply pt-6;
   }
 
   /* Inner content column constrained to readable width - desktop max-w-3xl centred.
@@ -763,17 +695,13 @@
     font-family: var(--font-newsreader), Georgia, 'Times New Roman', serif;
   }
   html[data-chat-font='sans'] .prose {
-    font-family:
-      var(--font-geist-sans),
-      system-ui,
-      -apple-system,
-      sans-serif;
+    font-family: var(--font-geist-sans), system-ui, sans-serif;
   }
   html[data-chat-font='dyslexic'] .prose {
-    font-family: 'OpenDyslexic', var(--font-geist-sans), system-ui, sans-serif;
+    font-family: 'OpenDyslexic', var(--chat-font-sans);
   }
   html[data-chat-font] .prose :is(code, pre, kbd, samp) {
-    font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+    font-family: var(--chat-font-mono);
   }
 
   html[data-chat-text-size='small'] .code-block-body,
@@ -899,6 +827,47 @@
   }
 }
 
+@layer base {
+  th:not(:where([data-site] *)) {
+    text-align: start;
+  }
+}
+
+@layer base {
+  :is(a, button):where(.underline):not(:where([data-site] *)) {
+    color: var(--chat-accent-primary-text);
+  }
+}
+
+/* Unlayered and important: a padding class or a background set on the element would put the words
+   under the arrow. */
+select:not([multiple], [size], [data-site] *) {
+  appearance: none;
+  background-image: var(--select-arrow) !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.5rem center !important;
+  background-size: 1rem !important;
+  padding-inline-end: 1.75rem !important;
+}
+
+[dir='rtl'] select:not([multiple], [size], [data-site] *) {
+  background-position: left 0.5rem center !important;
+}
+
+/* A field that has the caret gets the stronger grey line and nothing else: the
+   caret already says where typing goes. Unlayered, so that the ring a button
+   needs is not drawn round a field by the same utility classes. */
+:is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit']),
+    textarea,
+    select
+  ):not([data-composer-textarea], .chat-quiet-field, [data-site] *):is(:focus, :focus-visible) {
+  border-color: var(--rule-strong);
+  outline: 1px solid var(--rule-strong);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+
 /* Transcript prose rhythm. Unlayered on purpose: the shared markdown renderer
    sets its spacing with utility classes, and a layered rule loses to those
    whatever its specificity. */
@@ -914,6 +883,7 @@
   @apply mt-3 mb-0 leading-[inherit];
 }
 
+.message-text.user-bubble p:first-child,
 .message-text li > p:first-child,
 .message-text blockquote > p:first-child {
   @apply mt-0;
@@ -937,7 +907,11 @@
 
 .message-text ul,
 .message-text ol {
-  @apply pl-7;
+  @apply ps-7;
+}
+
+.message-text ul.contains-task-list:not(li ul) {
+  @apply ps-0;
 }
 
 .message-text li + li {
@@ -959,15 +933,15 @@
 /* Firefox implements none of the ::-webkit-scrollbar rules below; scrollbar-width
    and scrollbar-color are the standard equivalent, off the same two values. */
 :root {
-  --scrollbar-thumb: rgba(156, 163, 175, 0.5);
-  --scrollbar-thumb-hover: rgba(156, 163, 175, 0.8);
+  --scrollbar-thumb: var(--n-300);
+  --scrollbar-thumb-hover: var(--n-400);
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 .dark {
-  --scrollbar-thumb: rgba(75, 85, 99, 0.5);
-  --scrollbar-thumb-hover: rgba(75, 85, 99, 0.8);
+  --scrollbar-thumb: hsl(var(--neutral-6));
+  --scrollbar-thumb-hover: var(--rule-strong);
 }
 
 ::-webkit-scrollbar {
@@ -1010,7 +984,7 @@
       .chat-quiet-field
     ):focus-visible {
     outline: none;
-    box-shadow: inset 0 0 0 1.5px hsl(var(--foreground));
+    box-shadow: inset 0 0 0 1px var(--rule-strong);
   }
   [data-composer-textarea]:focus-visible {
     outline: none;
@@ -1162,40 +1136,40 @@ body:not(:has([data-site='page'])) [data-cookie-banner] {
  * ────────────────────────────────────────────────────────────────────── */
 
 [data-design='agi'] {
-  --agi-ground: #000000;
-  --agi-ground-2: #0c0c0d;
-  --agi-ground-3: #1c1c1e;
+  --agi-ground: var(--n-1000);
+  --agi-ground-2: var(--n-900);
+  --agi-ground-3: var(--n-850);
   --agi-bg: var(--agi-ground);
   --agi-bg-2: var(--agi-ground-2);
   --agi-bg-3: var(--agi-ground-3);
-  --agi-card: #000000;
-  --agi-ink: #ffffff;
-  --agi-ink-2: #c5c8ce;
-  --agi-ink-3: #9ca1ab;
-  --agi-ink-quiet: #9ca1ab;
+  --agi-card: var(--n-900);
+  --agi-ink: var(--n-25);
+  --agi-ink-2: var(--n-300);
+  --agi-ink-3: var(--n-400);
+  --agi-ink-quiet: var(--n-400);
   /* The AGI mark's ribbon tones, dark to light; the same in both themes. */
   --agi-mark-tone-1: #0039f0;
   --agi-mark-tone-2: #006fc5;
   --agi-mark-tone-3: #00adfb;
-  --agi-rule: rgba(255, 255, 255, 0.13);
-  --agi-rule-strong: rgba(255, 255, 255, 0.24);
+  --agi-rule: var(--n-800);
+  --agi-rule-strong: hsl(var(--neutral-6));
 
   /* The one colour in the interface. It marks the current choice (the selected
    * model, tab or page) and keyboard focus, never decoration. */
-  --agi-choice: #6f9dff;
+  --agi-choice: #96b4f5;
 
-  --agi-surface-wash: rgba(255, 255, 255, 0.035);
+  --agi-surface-wash: var(--n-900);
   --agi-button-bg: var(--agi-ink);
   --agi-button-bg-hover: var(--agi-ink-2);
   --agi-button-ink: var(--agi-ground);
-  --agi-error: #eb6a55;
+  --agi-error: #f0888f;
   --agi-shadow: rgba(0, 0, 0, 0.5);
   --agi-selection-bg: rgba(255, 255, 255, 0.24);
   --agi-selection-text: var(--agi-ink);
 
-  --agi-font: var(--font-geist-sans), 'Helvetica Neue', system-ui, sans-serif;
-  --agi-font-mono: var(--font-jetbrains), var(--font-geist-mono), ui-monospace, monospace;
-  --agi-shadow-lift: 0 24px 60px -36px rgba(0, 0, 0, 0.9);
+  --agi-font: var(--chat-font-sans);
+  --agi-font-mono: var(--chat-font-mono);
+  --agi-shadow-lift: var(--elevation-4);
   --agi-text-sm: 0.9375rem;
   --agi-text-label: 0.9375rem;
   --agi-text-md: 1.0625rem;
@@ -1220,9 +1194,6 @@ body:not(:has([data-site='page'])) [data-cookie-banner] {
   font-family: var(--agi-font);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-feature-settings:
-    'cv11' on,
-    'ss01' on;
 } /* A dialog carries the attribute for its tokens and keeps its own height. */
 [data-design='agi']:not(.agi-modal-scope) {
   min-height: 100vh;
@@ -1236,25 +1207,24 @@ body:not(:has([data-site='page'])) [data-cookie-banner] {
 [data-theme='light'] [data-design='agi'],
 [data-theme='light'][data-design='agi'] {
   color-scheme: light;
-  --agi-ground: #ffffff;
-  --agi-ground-2: #f7f7f7;
-  --agi-ground-3: #efefef;
+  --agi-ground: var(--n-0);
+  --agi-ground-2: var(--n-20);
+  --agi-ground-3: var(--n-100);
   --agi-bg: var(--agi-ground);
   --agi-bg-2: var(--agi-ground-2);
   --agi-bg-3: var(--agi-ground-3);
-  --agi-card: #ffffff;
-  --agi-ink: #101216;
-  --agi-ink-2: #454a54;
-  --agi-ink-3: #5d636f;
-  --agi-ink-quiet: #5d636f;
-  --agi-rule: rgba(16, 18, 22, 0.12);
-  --agi-rule-strong: rgba(16, 18, 22, 0.24);
-  --agi-choice: #0039f0;
+  --agi-card: var(--n-0);
+  --agi-ink: var(--n-950);
+  --agi-ink-2: var(--n-700);
+  --agi-ink-3: var(--n-600);
+  --agi-ink-quiet: var(--n-600);
+  --agi-rule: var(--n-200);
+  --agi-rule-strong: var(--n-300);
+  --agi-choice: #2563eb;
 
-  --agi-surface-wash: rgba(16, 18, 22, 0.025);
-  --agi-error: #c23a2c;
+  --agi-surface-wash: var(--n-25);
+  --agi-error: #c2252b;
   --agi-shadow: rgba(16, 18, 22, 0.14);
-  --agi-shadow-lift: 0 24px 56px -40px rgba(15, 23, 42, 0.32);
   --agi-selection-bg: rgba(16, 18, 22, 0.14);
   --agi-selection-text: var(--agi-ink);
 }
@@ -1287,14 +1257,11 @@ body:not(:has([data-site='page'])) [data-cookie-banner] {
   );
 }
 
-.chat-composer-container[data-composer-empty='true'] {
-  --chat-composer-pad-x: var(--space-3);
-}
-
-@media (min-width: 40rem) {
-  .chat-composer-container[data-composer-empty='true'] {
-    --chat-composer-pad-x: 1.25rem;
-  }
+/* While the inactivity limit is up nothing of the account may be seen, printed,
+   selected, found or reached, whatever opens later or lies in another window of
+   the app, so it is taken off the page and not painted over. */
+html[data-account-covered] > body > :not([data-account-cover]) {
+  display: none !important;
 }
 
 /* ─── Print ─────────────────────────────────────────────────────────────────
@@ -1456,37 +1423,94 @@ body:not(:has([data-site='page'])) [data-cookie-banner] {
 html[data-desktop-host^='electron-darwin'] {
   --agi-window-zoom: 1;
   --agi-window-title-strip: calc(var(--chat-window-title-strip) / var(--agi-window-zoom));
-  --agi-window-history-width: 108px;
+  --agi-window-history-width: 62px;
   --agi-window-traffic-inset: calc(var(--chat-window-title-strip-inset) / var(--agi-window-zoom));
+  --agi-window-fold-left: calc(var(--agi-window-traffic-inset) + 12px);
+  --agi-window-history-left: var(--agi-window-traffic-inset);
   --agi-window-title-strip-inset: var(--agi-window-traffic-inset);
 }
 
+/* The window buttons are gone while the window fills the screen, so what stepped
+   aside for them starts at the edge. */
+html[data-desktop-host^='electron-darwin'][data-host-full-screen] {
+  --agi-window-traffic-inset: calc(16px / var(--agi-window-zoom));
+  --agi-window-fold-left: 12px;
+}
+
+/* The top row reads fold, back, forward, as in AGI Code, with the list open and
+   with it folded. */
+html[data-desktop-host^='electron-darwin']:has([data-sidebar-fold]) {
+  --agi-window-history-left: calc(var(--agi-window-fold-left) + 32px);
+  --agi-window-title-strip-inset: var(--agi-window-history-left);
+}
+
 /* The history controls the page draws beside the window buttons take the next
-   108px of the strip, so everything that steps aside for the buttons steps aside
+   62px of the strip, so everything that steps aside for the buttons steps aside
    for them too. The attribute is written by DesktopHistoryControls only while
    they are drawn. */
 html[data-desktop-host^='electron-darwin'][data-host-navigation] {
   --agi-window-title-strip-inset: calc(
-    var(--agi-window-traffic-inset) + var(--agi-window-history-width)
+    var(--agi-window-history-left) + var(--agi-window-history-width)
   );
 }
 
-html[data-desktop-host^='electron-darwin'] [data-sidebar-region='header'] {
+/* The first row of the list is as high and as far up in every desktop window, so
+   the Home and Code switch in it is where AGI Code draws its own. */
+html[data-desktop-host] [data-sidebar-region='header'] {
   padding-top: 0;
 }
 
-html[data-desktop-host^='electron-darwin'] [data-sidebar-region='header-first-row'] {
-  min-height: var(--agi-window-title-strip);
+html[data-desktop-host] [data-sidebar-region='header-first-row'] {
+  min-height: var(--agi-window-title-strip, var(--chat-window-title-strip));
   margin-bottom: 0;
   padding-bottom: 0;
+}
+
+/* The top row of the list and the header beside it are one row with one line
+   under it, so where a zoomed-out window needs a higher strip both take its
+   height. */
+html[data-desktop-host^='electron-darwin']
+  :is([data-sidebar-region='rail-top'], [data-window-edge='offset']) {
+  min-height: var(--agi-window-title-strip);
+}
+
+/* The brand mark leads home, which the switch in this row does too. */
+html[data-desktop-host^='electron-darwin'] [data-sidebar-brand] {
+  display: none;
+}
+
+html[data-desktop-host^='electron-darwin'] [data-sidebar-region='header-first-row'] {
   padding-left: calc(
-    var(--agi-window-title-strip-inset) -
-      var(--agi-window-title-strip-region-padding, var(--chat-sidebar-header-padding))
+    var(--agi-window-title-strip-inset) - var(--agi-window-title-strip-region-padding, 0px)
   );
 }
 
-html[data-desktop-host^='electron-darwin'] [data-sidebar-region='rail'] {
-  padding-top: var(--agi-window-title-strip);
+html[data-desktop-host^='electron-darwin']
+  [data-sidebar-region='header-first-row']:has([data-sidebar-fold]) {
+  padding-left: var(--agi-window-fold-left);
+}
+
+/* Dragged to its narrowest, the list still holds this row: fold, back, forward,
+   Home and Code. */
+html[data-desktop-host^='electron-darwin']
+  nav:has(> [data-sidebar-region='header'] [data-sidebar-fold]) {
+  min-width: calc(
+    var(--agi-window-fold-left) + 32px + var(--agi-window-history-width) + 66px + 11px
+  );
+}
+
+/* With the list folded the top row still runs through from edge to edge, and its
+   button stays where it was, over the header. */
+html[data-desktop-host^='electron-darwin'] [data-sidebar-region='rail-top'] {
+  margin-inline-end: -1px;
+  background: var(--chat-bg);
+}
+
+html[data-desktop-host^='electron-darwin'] [data-sidebar-region='rail-top'] [data-sidebar-fold] {
+  position: fixed;
+  top: calc((max(48px, var(--agi-window-title-strip)) - 28px) / 2);
+  left: var(--agi-window-fold-left);
+  z-index: var(--z-sticky);
 }
 
 /* A screen with no header row of its own, the signed-out pages and the route
@@ -1505,7 +1529,7 @@ html[data-desktop-host^='electron-darwin'] [data-window-edge='left'] {
    left edge steps aside only by what is left of the inset there. */
 html[data-desktop-host^='electron-darwin'] [data-window-edge='offset'] {
   padding-left: max(
-    1rem,
+    0.75rem,
     calc(var(--agi-window-title-strip-inset) - var(--window-edge-offset, 0px) + 0.5rem)
   );
 }
@@ -1517,9 +1541,14 @@ html[data-desktop-host] [data-surface='web'] {
   display: none;
 }
 
-html[data-desktop-host^='electron-darwin'] [data-sidebar-region='header-first-row'],
-html[data-desktop-host^='electron-darwin'] [data-sidebar-region='rail'],
-html[data-desktop-host^='electron-darwin'] [data-app-header] {
+/* Nothing drags a window that fills the screen, and while AGI Code covers the
+   page the strip under it would take the presses meant for its top row. */
+html[data-desktop-host^='electron-darwin']:not([data-host-full-screen], [data-agi-code-shown])
+  :is(
+    [data-sidebar-region='header-first-row'],
+    [data-sidebar-region='rail-top'],
+    [data-app-header]
+  ) {
   -webkit-app-region: drag;
 }
 

@@ -10,8 +10,8 @@ import {
   type SupportDeskReply,
 } from '@agiworkforce/cloud-contracts/support';
 
-import { addNote, sendReply } from '../lib/desk-api';
-import { applyMutation, deskKeys } from '../lib/use-desk-queries';
+import { addNote, isUnseenMessage, sendReply } from '../lib/desk-api';
+import { applyMutation, deskKeys, reloadCase } from '../lib/use-desk-queries';
 import { useDeskDraft, type DraftMode } from '../lib/use-desk-draft';
 
 const MODES: readonly DraftMode[] = ['reply', 'note'];
@@ -22,6 +22,9 @@ const THEN_LABEL: Record<SupportDeskReply['then'], string> = {
   in_progress: 'Send, keep in progress',
   resolved: 'Send and resolve',
 };
+
+const UNSEEN_MESSAGE_NOTICE =
+  'The customer wrote again before this was sent, so nothing was sent and the case is still open. Read their message, then send again. Your text is kept.';
 
 /**
  * Two composers, never one with a switch on the same text: a public reply goes into
@@ -59,7 +62,7 @@ export function DeskComposer({ detail }: { detail: SupportDeskCaseDetail }) {
             className={`min-h-9 rounded-t-lg px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               mode === name
                 ? name === 'note'
-                  ? 'bg-warning-fill/10 font-medium text-warning-text'
+                  ? 'bg-muted font-medium text-warning-text'
                   : 'bg-muted font-medium'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
@@ -108,10 +111,20 @@ function ReplyBox({ detail }: { detail: SupportDeskCaseDetail }) {
     setError(null);
     draft.markAttempted();
     try {
-      const response = await sendReply(ticketId, { clientMessageId: draft.clientId, body, then });
+      const response = await sendReply(ticketId, {
+        clientMessageId: draft.clientId,
+        body,
+        then,
+        lastSeenSeq: detail.nextAfter,
+      });
       await applyMutation(client, ticketId, response);
       draft.clear();
     } catch (sendError) {
+      if (isUnseenMessage(sendError)) {
+        await reloadCase(client, ticketId).catch(() => undefined);
+        setError(UNSEEN_MESSAGE_NOTICE);
+        return;
+      }
       setError(
         `${toUserMessage(sendError, 'The reply was not sent.')} Your text is kept; sending again will not post it twice.`,
       );
@@ -211,7 +224,7 @@ function NoteBox({ detail }: { detail: SupportDeskCaseDetail }) {
   };
 
   return (
-    <div className="flex flex-col gap-2 bg-warning-fill/10 p-3 pt-2">
+    <div className="flex flex-col gap-2 bg-muted p-3 pt-2">
       <label htmlFor={`${ids}-note`} className="sr-only">
         Internal note
       </label>
@@ -223,7 +236,7 @@ function NoteBox({ detail }: { detail: SupportDeskCaseDetail }) {
         rows={4}
         placeholder="Only the support team sees notes"
         aria-describedby={`${ids}-note-hint`}
-        className="w-full resize-y rounded-xl border border-warning-fill/40 bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="w-full resize-y rounded-xl border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
       <p id={`${ids}-note-hint`} className="text-xs text-warning-text">
         Internal. Never shown to the customer and never emailed.
@@ -238,7 +251,7 @@ function NoteBox({ detail }: { detail: SupportDeskCaseDetail }) {
           type="button"
           onClick={() => void save()}
           disabled={saving || draft.text.trim().length === 0 || tooLong}
-          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-warning-fill/40 px-4 text-sm font-medium hover:bg-warning-fill/10 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {saving ? <Spinner size="sm" /> : null}
           Add note

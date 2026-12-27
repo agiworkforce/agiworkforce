@@ -6,7 +6,7 @@ Owner: Repository maintainers
 
 Last updated: 2026-12-25
 
-The five entries that Settings has only inside the program: "General", "Computer use", "Browser", "Developer" and "Storage". What the question windows of the program say in full is in `desktop/permissions-computer-use-and-dialogs.md`; the row "AGI Code" is tested in `desktop/windows-tabs-and-panes.md`. The last flow is "Remote Control" in "Capabilities", which is not released yet.
+The five entries that Settings has only inside the program: "General", "Computer use", "Browser", "Developer" and "Storage". What the question windows of the program say in full is in `desktop/permissions-computer-use-and-dialogs.md`; the group "Code" with "AGI Code", "AGI Code settings" and "Earlier sessions" is tested in `desktop/windows-tabs-and-panes.md`. The last flow is "Remote Control" in "Capabilities", which is not released yet.
 
 ## Covers
 
@@ -260,7 +260,7 @@ First run: to confirm
 | 22 | Input limits | Click "Block" | The same red line: only the name of a site is taken | 3 s |
 | 23 | Input limits | Clear "Site to block" | The field is empty | 2 s |
 | 24 | Empty | Look at "Allowed sites" | The line "None yet. The browser asks before opening a site for the first time." until a site was allowed in the pane | 3 s |
-| 25 | Error | Look | BLOCKED: "The site lists could not be read." and "That change could not be saved." show only when the program does not answer; up to 200 sites fit a list | 2 s |
+| 25 | Error | Look | BLOCKED: "The site lists could not be read." and "That change could not be saved." show only when the program does not answer. What a full list of 200 allowed sites says is in `code/local-code-in-desktop-panes.md` | 2 s |
 | 26 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
 | 27 | Offline | Type `example.net` in "Site to block" | The words are there | 2 s |
 | 28 | Offline | Click "Block" | It is listed: no connection is needed | 5 s |

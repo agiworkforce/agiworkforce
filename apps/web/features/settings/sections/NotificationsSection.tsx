@@ -22,6 +22,7 @@ import {
   type SurfaceStatusMap,
 } from '@/lib/surface-status';
 import { toUserMessage } from '@/lib/user-error-message';
+import { PaneTitle } from '@shared/components/PaneTitle';
 import { SaveStatusLine } from '../components/SaveStatusLine';
 import { SettingsPageLink } from '../components/SettingsSectionLink';
 import styles from './NotificationsSection.module.css';
@@ -331,17 +332,7 @@ function OwnedNotificationsSection({
       style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}
     >
       <div>
-        <h1
-          style={{
-            fontFamily: 'var(--sans)',
-            fontSize: 24,
-            fontWeight: 500,
-            color: 'var(--text-1)',
-            margin: '0 0 var(--space-1)',
-          }}
-        >
-          Notifications
-        </h1>
+        <PaneTitle className="mb-1">Notifications</PaneTitle>
         {!owner || loading || saving || saveError || hasChanged ? (
           <SaveStatusLine
             failed={saveError !== null}

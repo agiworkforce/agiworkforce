@@ -17,7 +17,7 @@ import {
 import { toUserMessage } from '@/lib/user-error-message';
 import type { EvalRunSummary, PromptsApi } from '../lib/prompts-client';
 import { runGatewayCompletion } from '../lib/run-completion';
-import { diffLines } from '../lib/text-diff';
+import { diffLines } from '@agiworkforce/utils';
 import { parseCasesCsv } from '../lib/cases-csv';
 
 const RUN_CONCURRENCY = 3;
@@ -485,7 +485,7 @@ export function PromptEvaluations({
           aria-busy={running !== null}
           onClick={() => void runAll()}
         >
-          {running ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
+          {running ? <Spinner size="sm" aria-hidden="true" /> : null}
           {running ? `Running ${running.done} of ${running.total}` : 'Run all cases'}
         </Button>
       </div>

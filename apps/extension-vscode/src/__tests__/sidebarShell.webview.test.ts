@@ -50,6 +50,7 @@ describe('the sidebar overflow menu', () => {
   beforeEach(() => {
     document.head.innerHTML = '';
     document.body.innerHTML = '';
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
   });
 
   afterEach(() => {
@@ -194,6 +195,7 @@ describe('the sessions sheet', () => {
   beforeEach(() => {
     document.head.innerHTML = '';
     document.body.innerHTML = '';
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
   });
 
   afterEach(() => {
@@ -543,6 +545,7 @@ describe('the composer command list', () => {
   beforeEach(() => {
     document.head.innerHTML = '';
     document.body.innerHTML = '';
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
   });
 
   afterEach(() => {
@@ -560,14 +563,15 @@ describe('the composer command list', () => {
       epoch: 0,
       type: 'requestSlashCommands',
     });
-    expect(document.querySelector('.slash-menu-empty')?.textContent).toBe('Loading commands…');
+    // The commands the extension runs itself are there at once, the ones used most first.
+    expect(document.querySelector('.slash-menu-item-name')?.textContent).toBe('/model');
 
     deliver({
       type: 'slashCommands',
-      payload: { items: [{ name: '/model', description: 'Choose the model' }] },
+      payload: { items: [{ name: '/team-review', description: 'Review with our rules' }] },
     });
 
-    expect(document.querySelector('.slash-menu-item-name')?.textContent).toBe('/model');
+    expect(document.querySelector('.slash-menu-item-name')?.textContent).toBe('/team-review');
   });
 
   it('filters the same list while the input starts with a slash', () => {

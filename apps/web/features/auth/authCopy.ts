@@ -7,14 +7,17 @@ import {
   AUTH_COPY_NAMESPACE,
   AUTH_ERROR_LOCALIZED_COPY,
   AUTH_ERROR_SOURCE_COPY,
+  SECOND_FACTOR_REFUSED_COPY,
   authErrorCopyKey,
   authErrorResourceBundle,
   type AuthCopyLocale,
   type AuthErrorCopy,
 } from '@/lib/auth/error-taxonomy.copy';
 import type { AuthErrorKind } from '@/lib/auth/error-taxonomy';
+import type { AuthSecondFactorKind } from './authContract';
 
 const TAXONOMY_ROOT = 'errorTaxonomy';
+const SECOND_FACTOR_REFUSED_ROOT = 'secondFactorRefused';
 
 interface ResourceRegistrar {
   language?: string;
@@ -40,7 +43,10 @@ function registerTaxonomyCopy(instance: ResourceRegistrar): void {
     instance.addResourceBundle(
       locale,
       AUTH_COPY_NAMESPACE,
-      { [TAXONOMY_ROOT]: authErrorResourceBundle(locale) },
+      {
+        [TAXONOMY_ROOT]: authErrorResourceBundle(locale),
+        [SECOND_FACTOR_REFUSED_ROOT]: SECOND_FACTOR_REFUSED_COPY[locale],
+      },
       true,
       false,
     );
@@ -62,8 +68,11 @@ function interpolate(value: string, values?: Record<string, string | number>): s
 }
 
 export interface AuthCopy {
+  /** The language `errorCopy` answers in, for a screen whose other text is not translated. */
+  language: AuthCopyLocale;
   text: (key: string, defaultValue: string, values?: Record<string, string | number>) => string;
   errorCopy: (kind: AuthErrorKind) => AuthErrorCopy;
+  secondFactorRefused: (kind: AuthSecondFactorKind) => string;
 }
 
 export function useAuthCopy(): AuthCopy {
@@ -73,7 +82,8 @@ export function useAuthCopy(): AuthCopy {
   if (instance) registerTaxonomyCopy(instance);
 
   return useMemo(() => {
-    const fallback = AUTH_ERROR_LOCALIZED_COPY[localeOf(language)] ?? AUTH_ERROR_SOURCE_COPY;
+    const locale = localeOf(language);
+    const fallback = AUTH_ERROR_LOCALIZED_COPY[locale] ?? AUTH_ERROR_SOURCE_COPY;
     // i18next interpolates when it is initialised; this also covers the
     // uninitialised case, where it hands back the raw default.
     const text = (
@@ -82,12 +92,15 @@ export function useAuthCopy(): AuthCopy {
       values?: Record<string, string | number>,
     ): string => interpolate(String(t(key, { defaultValue, ...values })), values);
     return {
+      language: locale,
       text,
       errorCopy: (kind) => ({
         title: text(authErrorCopyKey(kind, 'title'), fallback[kind].title),
         message: text(authErrorCopyKey(kind, 'message'), fallback[kind].message),
         action: text(authErrorCopyKey(kind, 'action'), fallback[kind].action),
       }),
+      secondFactorRefused: (kind) =>
+        text(`${SECOND_FACTOR_REFUSED_ROOT}.${kind}`, SECOND_FACTOR_REFUSED_COPY[locale][kind]),
     };
   }, [language, t]);
 }

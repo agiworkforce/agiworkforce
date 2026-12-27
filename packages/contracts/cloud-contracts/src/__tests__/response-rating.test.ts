@@ -64,7 +64,10 @@ describe('response rating contract', () => {
 
   it('names the removal path and the surfaces that store a note', () => {
     expect(responseRatingRemovePath('a b/c')).toBe('/api/feedback?message_id=a%20b%2Fc');
-    expect(answerlessResponseRatingMessage('desktop')).toBeUndefined();
+    expect(answerlessResponseRatingMessage('vscode')).toBeUndefined();
+    expect(answerlessResponseRatingMessage('desktop')).toBe(
+      'An answer in the Desktop app. The answer text is not attached.',
+    );
     expect(answerlessResponseRatingMessage('chrome')).toContain('Chrome extension');
     expect(root.responseRatingFeedbackBody).toBe(responseRatingFeedbackBody);
   });

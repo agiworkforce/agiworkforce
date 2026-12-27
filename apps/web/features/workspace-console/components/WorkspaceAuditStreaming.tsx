@@ -12,6 +12,7 @@ import {
   type AuditDestination,
 } from '../hooks/use-audit-destination';
 import { toUserMessage } from '@/lib/user-error-message';
+import { shortDateTime } from '@shared/utils/format';
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -38,7 +39,7 @@ const primaryButtonClass =
 function when(iso: string | null): string {
   if (!iso) return 'Never';
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? iso : shortDateTime(date);
 }
 
 function deliveryState(destination: AuditDestination): { label: string; alarming: boolean } {
@@ -253,8 +254,8 @@ export function WorkspaceAuditStreaming() {
               </p>
               <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
                 Last delivered {when(destination.lastDeliveredAt)}
-                {destination.lastStatus ? ` · ${destination.lastStatus}` : ''}
-                {' · '}Secret {destination.secretPrefix}…
+                {destination.lastStatus ? `, ${destination.lastStatus}` : ''}
+                {', '}secret {destination.secretPrefix}…
               </p>
             </div>
             <span
@@ -300,7 +301,10 @@ export function WorkspaceAuditStreaming() {
               disabled={remove.isPending}
               onClick={() => askToRemove(destination)}
               className={secondaryButtonClass}
-              style={{ borderColor: 'currentColor', color: 'var(--settings-destructive-text)' }}
+              style={{
+                borderColor: 'var(--settings-border)',
+                color: 'var(--settings-destructive-text)',
+              }}
             >
               Remove
             </button>

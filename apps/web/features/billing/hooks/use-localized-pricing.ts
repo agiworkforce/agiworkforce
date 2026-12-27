@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   type LocalizedPricingCatalog,
   type LocalizedPricingStatus,
 } from '@features/billing/lib/localized-pricing';
 import { readLocalizedPricing } from '../services/localized-pricing';
+import { useRecheckWhile } from './use-recheck-while';
 
 export interface LocalizedPricingState {
   localizedPricing: LocalizedPricingCatalog | null;
@@ -19,9 +20,12 @@ export function useLocalizedPricing(enabled = true): LocalizedPricingState {
   const [localizedPricing, setLocalizedPricing] = useState<LocalizedPricingCatalog | null>(null);
   const [pricingStatus, setPricingStatus] = useState<LocalizedPricingStatus>('loading');
 
-  useEffect(() => {
-    if (!enabled) return;
+  const request = useRef<AbortController | null>(null);
+
+  const read = useCallback(() => {
+    request.current?.abort();
     const controller = new AbortController();
+    request.current = controller;
     void readLocalizedPricing(controller.signal)
       .then((catalog) => {
         setLocalizedPricing(catalog);
@@ -31,8 +35,15 @@ export function useLocalizedPricing(enabled = true): LocalizedPricingState {
         if (error instanceof DOMException && error.name === 'AbortError') return;
         setPricingStatus('error');
       });
-    return () => controller.abort();
-  }, [enabled]);
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
+    read();
+    return () => request.current?.abort();
+  }, [enabled, read]);
+
+  useRecheckWhile(enabled && pricingStatus === 'error', read);
 
   return { localizedPricing, pricingStatus };
 }

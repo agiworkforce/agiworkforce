@@ -10,8 +10,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./agi-mark": "./src/AgiMark.tsx",
-    "./auth-scene": "./src/auth-scene/index.ts",
-    "./auth-scene.css": "./src/auth-scene/auth-scene.css",
     "./button": "./src/primitives/Button.tsx",
     "./cn": "./src/cn.ts",
     "./dialog": "./src/primitives/Dialog.tsx",
@@ -22,6 +20,7 @@
     "./search-shortcut": "./src/sidebar/searchShortcut.ts",
     "./settings-nav": "./src/settings-nav.ts",
     "./sheet": "./src/primitives/Sheet.tsx",
+    "./sidebar-width": "./src/sidebar/width.ts",
     "./sonner": "./src/primitives/SonnerToaster.tsx",
     "./switch": "./src/primitives/Switch.tsx",
     "./network-error": "./src/lib/network-error.ts",

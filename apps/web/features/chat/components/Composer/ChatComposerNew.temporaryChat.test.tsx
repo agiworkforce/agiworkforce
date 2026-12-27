@@ -178,6 +178,12 @@ describe('what the control says before it is used', () => {
 });
 
 describe('ending a temporary chat', () => {
+  const endOnServer = vi.fn(async (_id: string) => true);
+
+  beforeEach(() => {
+    endOnServer.mockClear().mockResolvedValue(true);
+  });
+
   it('is not offered while there is no temporary chat to end', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
     openPlusMenu();
@@ -192,6 +198,7 @@ describe('ending a temporary chat', () => {
         onSend={vi.fn()}
         conversationId={TEMPORARY_CONVERSATION.id}
         onSetTemporaryChat={vi.fn(async () => true)}
+        onEndTemporaryChat={endOnServer}
       />,
     );
     openPlusMenu();
@@ -206,6 +213,7 @@ describe('ending a temporary chat', () => {
         onSend={vi.fn()}
         conversationId={TEMPORARY_CONVERSATION.id}
         onSetTemporaryChat={vi.fn(async () => true)}
+        onEndTemporaryChat={endOnServer}
       />,
     );
     openPlusMenu();
@@ -225,6 +233,7 @@ describe('ending a temporary chat', () => {
         onSend={vi.fn()}
         conversationId={TEMPORARY_CONVERSATION.id}
         onSetTemporaryChat={vi.fn(async () => true)}
+        onEndTemporaryChat={endOnServer}
       />,
     );
     openPlusMenu();
@@ -243,6 +252,7 @@ describe('ending a temporary chat', () => {
         onSend={vi.fn()}
         conversationId={TEMPORARY_CONVERSATION.id}
         onSetTemporaryChat={vi.fn(async () => true)}
+        onEndTemporaryChat={endOnServer}
       />,
     );
     openPlusMenu();
@@ -257,6 +267,49 @@ describe('ending a temporary chat', () => {
     expect(useChatStore.getState().pendingTemporaryChat).toBeNull();
     expect(routerPush).toHaveBeenCalledWith('/chat');
   });
+
+  it('ends it on the server before the tab forgets it', async () => {
+    openTemporaryConversation();
+    let finish = (_ended: boolean): void => undefined;
+    endOnServer.mockReturnValue(new Promise<boolean>((resolve) => (finish = resolve)));
+    confirmEnd();
+
+    await waitFor(() => expect(endOnServer).toHaveBeenCalledWith(TEMPORARY_CONVERSATION.id));
+    expect(useChatStore.getState().conversations).toHaveLength(1);
+    expect(routerPush).not.toHaveBeenCalled();
+
+    finish(true);
+    await waitFor(() => expect(routerPush).toHaveBeenCalledWith('/chat'));
+    expect(useChatStore.getState().conversations).toHaveLength(0);
+  });
+
+  it('keeps the chat open and says so when the server could not end it', async () => {
+    openTemporaryConversation();
+    endOnServer.mockResolvedValue(false);
+    confirmEnd();
+
+    expect(
+      await screen.findByText('This temporary chat could not be ended. Try again.'),
+    ).toBeVisible();
+    expect(useChatStore.getState().conversations).toHaveLength(1);
+    expect(routerPush).not.toHaveBeenCalled();
+  });
+
+  function confirmEnd(): void {
+    render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        conversationId={TEMPORARY_CONVERSATION.id}
+        onSetTemporaryChat={vi.fn(async () => true)}
+        onEndTemporaryChat={endOnServer}
+      />,
+    );
+    openPlusMenu();
+    fireEvent.click(screen.getByRole('button', { name: TEMPORARY_CHAT_END_LABEL }));
+    fireEvent.click(
+      screen.getByRole('button', { name: TEMPORARY_CHAT_END_CONFIRMATION.confirmLabel }),
+    );
+  }
 });
 
 describe('temporary chat inside a project', () => {

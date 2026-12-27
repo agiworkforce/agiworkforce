@@ -6,6 +6,7 @@ basis: "code inspection and project documents"
 second_reader: "not challenged"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # Troubleshooting
 
@@ -70,7 +71,7 @@ Use this page to go from a symptom to a cause, a file and a fix without explorin
 | Free conversation too long for a promotional message | `FREE_MODEL_PROMOTION_LIMIT_MESSAGE` | upstream-error-copy.ts:115 | New chat or shorter message |
 | 429 plain `Too many requests` | Route rate limit (`withRateLimit`), not a plan limit | apps/web/lib/rate-limit.ts, rate-limit-headers.ts | Wait for Retry-After |
 | 'Free allowances look larger than Premium' | Known: Free is above Premium in the 5-hour and weekly windows | register PLAN-PAID-ALLOWANCES-BELOW-FREE-01; managed-usage-limits.ts | Owner decision pending |
-| A plan name in docs differs from the code tier | Tier ids in code are `free`, `pro`, `max`, `max_15x`, `team`, `team_premium`, and others | managed-usage-limits.ts | Read the catalog, not prose [inferred] |
+| A plan name in docs differs from the code tier | Tier ids in code are `free`, `premium`, `max`, `ultra`, `team`, `team_premium` and `enterprise`, plus `local-only` and `byok`; older stored keys are read through renamed-plan-keys.ts | packages/contracts/types/src/billing-catalog.ts | Read the catalog, not prose [code] |
 
 ### C. Provider failures
 
@@ -141,7 +142,8 @@ Other provider points: the idle watchdog does not abort the upstream fetch (regi
 | Which runtime serves a device | Names: `foundation_models`, `aicore`, `executorch`, `llama_rn` in tiers 1 to 3 | packages/platform/local-llm/src/types.ts | Capabilities come from `getCapabilities` |
 | Production build memory entitlement risk | MOBILE-LLAMA-ENTITLEMENT-UNGUARDED-01 | register | Release owner |
 | Desktop (Tauri code): 'Ollama is not running ... run "ollama serve"' | Local Ollama server down. Health check every 30 s, 60 s back-off after failures | apps/desktop/src/services/ollamaHealthService.ts:85 | Start Ollama. Cloud models still work |
-| CLI local Ollama turns lose system prompt or tools silently | No `num_ctx` is sent. Budget assumes a 128,000-token window | register CLI-OLLAMA-CONTEXT-WINDOW-01; apps/cli/src/local_models.rs | Open defect |
+| CLI: 'LM Studio loaded <model> with 8,192 tokens of context, and this chat needs about ...' (Ollama too) | The local server loaded the model with less context than the chat needs, and summarizing earlier steps did not make enough room | apps/cli/src/agent/room/mod.rs; apps/cli/src/errors.rs | Raise the context length in LM Studio or Ollama and load the model again; about 25,000 tokens or more for coding. If the model already has its maximum, choose one that holds more |
+| The first CLI turn on an Ollama model that was not loaded yet ignores its instructions | Until Ollama has loaded the model the CLI does not know its context length, and it cannot ask for a larger one | register CLI-OLLAMA-CONTEXT-WINDOW-01; apps/cli/src/local_models.rs `loaded_context` | Raise Ollama's context length; later turns stay within it |
 
 ### G. Developer environment (from the troubleshooting doc, [requirement], checked only where noted)
 
@@ -167,7 +169,7 @@ These are the commands the repository documents. I ran none of them [unknown whe
 |---|---|---|
 | Full guard chain | `pnpm check:llm-operability` | AGENTS.md section 12 |
 | Typecheck all apps (the plain `pnpm typecheck` covers desktop only) | `pnpm typecheck:all` | AGENTS.md section 12 |
-| Web typecheck needs a raised heap | `NODE_OPTIONS=--max-old-space-size=8192` | AGENTS.md section 12 |
+| Web typecheck needs a raised heap | `NODE_OPTIONS=--max-old-space-size=10240` | docs/development/troubleshooting.md |
 | Migration state of a target | `pnpm db:migrate -- status` (production apply needs `--confirm-production`) | AGENTS.md; troubleshooting.md:84 |
 | Row-level-security probe | `pnpm db:rls-probe`, then `pnpm check:rls-boundary` to name what is missing | troubleshooting.md:89 |
 | Protocol types | `pnpm generate:protocol-types`, `pnpm check:protocol-types` | AGENTS.md section 5 |
@@ -184,7 +186,7 @@ Command names for tests and lint per workspace live in docs/agent-context/comman
 
 - **The server hides messages on purpose.** A generic 'Internal server error' or 'Upstream service error' is `GENERIC_MESSAGES` at work (error-handler.ts). The cause is in the log under the `requestId`. Do not widen the safe set to make a message visible [code].
 - **Match on code, never on message.** The adapter's structured classification is read first so a file named `timeout.pdf` or `insufficient_quota.pdf` cannot choose the failure class (adapter-errors.ts:11-30; provider-adapter.ts:353) [code].
-- **An out-of-funds provider is not an auth failure.** `billing_exhausted` is kept separate from `auth` so the turn does not rotate onto another paid provider. It is shown as a 503 on our side, not a 402 for the user [code].
+- **An out-of-funds provider is not an auth failure.** `billing_exhausted` is kept separate from `auth`: an unpinned turn may move to another route of the same model, and only Auto may change model, once (`billingRotationScope` in managed-failover.ts). It is shown as a 503 on our side, not a 402 for the user [code].
 - **The shared free pool is not the user's limit.** Use `free_allowance_exhausted` wording. Do not send that user to upgrade.
 - **Safety stops are never rotated** to another provider.
 - **Waits are stated only when a provider or server measured them.** A value over one day is dropped. Do not invent a wait time in support replies [code].
@@ -261,7 +263,7 @@ Related pages of this knowledge base (ids assumed from the naming scheme, not ch
 | Local runtimes known to the shared package are foundation_models, aicore, executorch and llama_rn, in tiers 1 to 3. | read in the code | `packages/platform/local-llm/src/types.ts:1-3` |
 | The retained desktop Ollama health check polls every 30 seconds and tells the user to run 'ollama serve'. This is Tauri code, not the public Electron Desktop. | read in the code | `apps/desktop/src/services/ollamaHealthService.ts:5-8`; `apps/desktop/src/services/ollamaHealthService.ts:85-91`; `AGENTS.md section 5` |
 | Client message fallback hides machine-shaped text (HTTP status strings, stack frames, paths, SQL, ZodError) and falls back to a status sentence, for example 401 'Your session has expired. Sign in again to continue.' | read in the code | `packages/ui/ui/src/lib/network-error.ts:15-128` |
-| The CLI local Ollama path sends no num_ctx and budgets against a 128,000-token window, which can silently drop the system prompt and tools. Open defect. | stated requirement | `audit/registers/known-flaws.md (CLI-OLLAMA-CONTEXT-WINDOW-01)` |
+| The CLI keeps a Local chat within the context LM Studio or Ollama loaded the model with. It cannot ask Ollama for more, and the first request to a model that is not loaded yet goes out before the figure is known. | read in the code | `apps/cli/src/agent/room/mod.rs`; `audit/registers/known-flaws.md (CLI-OLLAMA-CONTEXT-WINDOW-01)` |
 | Several large-file upload behaviours have never been run at stated maximum, in the browser spec, or against a real database lock. | stated requirement | `audit/registers/known-flaws.md (WEB-LARGE-FILE-MAX-SIZE-PREP-UNRUN-01, WEB-LARGE-FILE-PLAYWRIGHT-UNRUN-01, WEB-LARGE-FILE-ADVISORY-LOCK-FAKE-ONLY-01)` |
 | AGI_KV_PROVIDER accepts upstash, redis, memory or none. | read in the code | `packages/platform/key-value/src/factory.ts:19-22` |
 | The known-flaws register is the first stop before calling a bug new, and a fixed row is deleted rather than annotated. | stated requirement | `docs/agent-context/bug-finding-guide.md:9-16`; `audit/registers/known-flaws.md:851-862` |
@@ -269,7 +271,6 @@ Related pages of this knowledge base (ids assumed from the naming scheme, not ch
 ## Open questions
 
 - Does a Clerk development key really force a handshake redirect, and is that the only cause of redirect loops? Only the troubleshooting document says so; I found no code that proves it.
-- Which plan names do users see for each tier id (basic, pro, max, max_15x, team, team_premium)? The owner renamed plans, and I did not read the display catalog.
 - Does Local mode on each app require sign-in? The requirement keeps account and payment separate, and I did not establish the answer per app.
 - Where does the mobile chatSyncOffReason text come from, and when is chat sync turned off?
 - How do the Chrome extension and the Electron Desktop show sign-in, limit and local-model failures? Only web, mobile, VS Code (partly), CLI (partly) and retained Tauri code were read.

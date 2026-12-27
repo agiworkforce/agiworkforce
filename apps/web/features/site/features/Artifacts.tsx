@@ -7,7 +7,6 @@ import {
   ArtifactScenePreview,
 } from '@/features/marketing/components/app-preview/ScenePreviews';
 import { Action } from '@/features/site/components/Action';
-import { Reveal } from '@/features/site/components/Reveal';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { Act } from './Act';
@@ -129,9 +128,9 @@ export function Artifacts({
           </h2>
           <p className="s-copy">{renderers.body}</p>
         </div>
-        <Reveal>
+        <div>
           <SourceSplit label={renderers.slider} preview={<Preview />} source={<Source />} />
-        </Reveal>
+        </div>
         <div className={styles['try']}>
           <h2 className="s-h3" id={ids.close}>
             {close.title}

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Button } from '@agiworkforce/ui';
+import { Button, scrollColumnOf, scrollWithinColumn } from '@agiworkforce/ui';
+import { PANE_TITLE_CLASS } from '@shared/components/PaneTitle';
 
 export interface StackedSettingsSection {
   /** The section's own address, such as `security`. */
@@ -23,14 +24,6 @@ const headingId = (key: string) => `settings-heading-${key}`;
 
 /** The longest a scroll to a target keeps correcting itself while the sections above it load. */
 export const STACKED_SETTLE_MS = 15000;
-
-function scrollColumnOf(element: HTMLElement): HTMLElement | null {
-  for (let node = element.parentElement; node; node = node.parentElement) {
-    const { overflowY } = window.getComputedStyle(node);
-    if (overflowY === 'auto' || overflowY === 'scroll') return node;
-  }
-  return null;
-}
 
 /**
  * One entry that holds several former entries. Each keeps its own section
@@ -90,12 +83,12 @@ export function StackedSettingsPane({
     const place = (first: boolean) => {
       const section = anchor ? document.getElementById(stackedSectionId(anchor)) : null;
       if (section) {
-        section.scrollIntoView?.({ block: 'start' });
+        scrollWithinColumn(section, 'start');
         return;
       }
       const revealed = first ? null : focusedInPane();
       if (revealed) {
-        if (!inView(revealed)) revealed.scrollIntoView?.({ block: 'center' });
+        if (!inView(revealed)) scrollWithinColumn(revealed, 'center');
         return;
       }
       // The top of a pane cannot be pushed down by what loads above it, so it
@@ -141,7 +134,7 @@ export function StackedSettingsPane({
           id={stackedSectionId(section.key)}
           aria-labelledby={headingId(section.key)}
           data-stacked-section={section.key}
-          className={`scroll-mt-4 [&_h1]:hidden ${index > 0 ? 'border-t border-border pt-8' : ''}`}
+          className={`[&_h1]:hidden ${index > 0 ? '-scroll-mt-4 border-t border-border pt-8' : 'scroll-mt-4'}`}
         >
           <h2
             id={headingId(section.key)}
@@ -158,7 +151,7 @@ export function StackedSettingsPane({
             // element and so open the section. Only a programmatic focus, from the
             // search reveal or an address, may.
             onMouseDown={section.deferred === undefined ? undefined : (e) => e.preventDefault()}
-            className="mb-4 text-h3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={`mb-4 ${PANE_TITLE_CLASS} outline-none focus-visible:ring-2 focus-visible:ring-ring`}
           >
             {section.heading}
           </h2>

@@ -32,7 +32,10 @@ function sourceFiles(dir: string): string[] {
 }
 
 function defaultNamespaceOf(source: string): string {
-  const match = source.match(/useTranslation\(\s*\[?\s*['"]([A-Za-z0-9_-]+)['"]/);
+  const match =
+    source.match(/useTranslation\(\s*\[?\s*['"]([A-Za-z0-9_-]+)['"]/) ??
+    // Outside a component a file is handed its `t`, or takes one for a namespace.
+    source.match(/(?:\bTFunction<|\bgetFixedT\([^,()]+,\s*)['"]([A-Za-z0-9_-]+)['"]/);
   return match?.[1] ?? baseInitOptions.defaultNS;
 }
 

@@ -23,7 +23,7 @@ export function StarterPrompts({ useCase, disabled = false, onSelect }: StarterP
             type="button"
             disabled={disabled}
             onClick={() => onSelect(prompt)}
-            className="rounded-full border border-input px-3.5 py-1.5 text-sm text-foreground transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
+            className="rounded-md border border-input px-3.5 py-1.5 text-sm text-foreground transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
           >
             {prompt}
           </button>

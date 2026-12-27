@@ -121,6 +121,7 @@ export const HOST_COMMANDS = [
   'toggle-changes',
   'toggle-files',
   'focus-follow-up',
+  'stop-running-turns',
 ] as const;
 
 export type HostCommand = (typeof HOST_COMMANDS)[number];
@@ -141,6 +142,34 @@ export function isHostPane(value: unknown): value is HostPane {
 
 export function isHostCommand(value: unknown): value is HostCommand {
   return typeof value === 'string' && (HOST_COMMANDS as readonly string[]).includes(value);
+}
+
+const MAX_REPORTED_TURNS = 200;
+const MAX_TURN_ID_LENGTH = 200;
+
+/** The chats and tasks a page has working, by the ids the page knows them under. */
+export interface HostRunningTurns {
+  running: readonly string[];
+  /** Those of `running` whose turn has used this computer: its files, commands, Chrome or screen. */
+  onThisComputer: readonly string[];
+}
+
+function turnIds(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  const ids = value.filter(
+    (id): id is string => typeof id === 'string' && id !== '' && id.length <= MAX_TURN_ID_LENGTH,
+  );
+  return [...new Set(ids)].slice(0, MAX_REPORTED_TURNS);
+}
+
+/** What a page said it has working, bounded, or null when that is not a report. */
+export function readHostRunningTurns(value: unknown): HostRunningTurns | null {
+  if (!value || typeof value !== 'object') return null;
+  const report = value as Record<string, unknown>;
+  const running = turnIds(report['running']);
+  const onThisComputer = turnIds(report['onThisComputer']);
+  if (!running || !onThisComputer) return null;
+  return { running, onThisComputer: onThisComputer.filter((id) => running.includes(id)) };
 }
 
 /**
@@ -654,6 +683,25 @@ export interface HostZoom {
 }
 
 /**
+ * The IPC channels behind `HostBridge.fullScreen`: `read` is invoked by the
+ * page, `changed` is sent by the shell when its window enters or leaves full
+ * screen.
+ */
+export const HOST_FULL_SCREEN_CHANNELS = {
+  read: 'agi:full-screen-read',
+  changed: 'agi:full-screen-changed',
+} as const;
+
+/**
+ * Whether the window hosting the page fills the screen. The window buttons are
+ * gone then, so the page keeps no room for them and nothing drags the window.
+ */
+export interface HostFullScreen {
+  read(): Promise<boolean>;
+  onChange(callback: (fullScreen: boolean) => void): () => void;
+}
+
+/**
  * What asking the shell to restart into a downloaded update did: `restarting`
  * when the app is quitting to install it, `deferred` when the user chose to
  * keep work that a restart would stop, and `not-ready` when no downloaded
@@ -683,6 +731,11 @@ export interface HostBridge {
   readonly shell: HostShell;
   readonly appVersion: string;
   readonly browserSignIn?: { readonly cancellation: true };
+  /**
+   * The shell runs a device step of one id once: a page that asks for it again,
+   * after a reload or from another window, gets the same step and its answer.
+   */
+  readonly deviceSteps?: { readonly rejoin: true };
   invokeRuntime<T = unknown>(
     command: string,
     args?: Record<string, unknown>,
@@ -711,6 +764,13 @@ export interface HostBridge {
    * it.
    */
   setPaneState?(pane: HostPane, state: HostPaneState): void;
+  /**
+   * Tells the shell which chats and tasks this page has working, so Stop Agents
+   * can say what it stopped and quitting can say what it cuts off. A page sends
+   * it once when it opens, also with nothing working: a page that never did is
+   * one the shell cannot speak for. Absent on a shell that predates it.
+   */
+  setRunningTurns?(turns: HostRunningTurns): void;
   readPreferences(): Promise<HostPreferencesState>;
   /** Answers with what is in force, and with `refusal` when the shell did not take the change. */
   writePreferences(patch: Partial<HostPreferences>): Promise<HostPreferencesState>;
@@ -742,6 +802,8 @@ export interface HostBridge {
    * absent, which is what a shell that predates it needs.
    */
   readonly zoom?: HostZoom;
+  /** Absent from shells that predate it, where the page keeps the window buttons' room. */
+  readonly fullScreen?: HostFullScreen;
 }
 
 declare global {

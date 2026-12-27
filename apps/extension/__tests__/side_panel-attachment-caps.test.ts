@@ -129,7 +129,6 @@ const account = vi.hoisted(() => ({
   modelIds: [] as string[],
   onChange: undefined as (() => void) | undefined,
   owner: { accountId: 'account-fixture', authIncarnation: 'session-fixture' },
-  revoke: vi.fn(async (): Promise<void> => undefined),
   signOut: vi.fn(async (): Promise<void> => {
     account.signedIn = false;
   }),
@@ -145,8 +144,7 @@ vi.mock('../src/features/cloud-bridge/clerkAuth', async (importOriginal) => ({
     account.onChange = onChange;
     return () => undefined;
   },
-  revokeSyncedWebSession: () => account.revoke(),
-  signOutClerk: () => account.signOut(),
+  endSession: () => account.signOut(),
 }));
 
 vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) => {
@@ -342,7 +340,6 @@ beforeEach(async () => {
   chromeMock.runtime.lastError = undefined;
   chromeMock.tasks = [];
   chromeMock.taskCallback = undefined;
-  account.revoke.mockReset().mockResolvedValue(undefined);
   account.signOut.mockReset().mockImplementation(async () => {
     account.signedIn = false;
   });
@@ -374,6 +371,18 @@ describe('side panel composer attachment caps', () => {
         document.querySelector<HTMLButtonElement>('[aria-label="Send message"]')?.disabled,
       ).toBe(true);
     });
+  });
+
+  it('puts the cursor in the message box when a file is taken off', async () => {
+    pickFiles([imageFile(16, 'image/png', 'taken-off.png')]);
+    await expectPendingCount(1);
+    const remove = attachmentBar().querySelector<HTMLButtonElement>('.sp-attachment-remove')!;
+    remove.focus();
+
+    remove.click();
+
+    expect(attachmentBar().querySelector('.sp-attachment-remove')).toBeNull();
+    expect(document.activeElement).toBe(document.getElementById('sp-input'));
   });
 
   it('adopts the real side panel stylesheet in the browser fixture', () => {

@@ -112,7 +112,7 @@
 }
 
 .field:focus-within {
-  border-block-end-color: var(--s-mark);
+  border-block-end-color: var(--s-line-strong);
 }
 
 .field input::placeholder {

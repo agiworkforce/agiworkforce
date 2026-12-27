@@ -53,6 +53,7 @@ export interface ReadableProjectKnowledgeFile {
   mimeType: string;
   fileName: string;
   storageUri: string;
+  byteCount: number;
 }
 
 export async function findReadableProjectKnowledgeFile(
@@ -65,8 +66,9 @@ export async function findReadableProjectKnowledgeFile(
     mime_type: string | null;
     file_name: string;
     storage_uri: string | null;
+    byte_count: number | null;
   }>(
-    `select f.mime_type, f.file_name, f.storage_uri
+    `select f.mime_type, f.file_name, f.storage_uri, f.byte_count
        from project_knowledge_files f
        join user_projects p on p.id = f.project_id
       where ${READABLE_PROJECT_SCOPE_SQL}
@@ -80,6 +82,7 @@ export async function findReadableProjectKnowledgeFile(
     mimeType: file.mime_type || 'application/octet-stream',
     fileName: file.file_name,
     storageUri: file.storage_uri,
+    byteCount: file.byte_count ?? 0,
   };
 }
 
@@ -192,7 +195,7 @@ function unreadableUploadSummary(mimeType: string, extractedText: string | null)
 export type ProjectKnowledgeRegistration = {
   status: 'created';
   file: ReturnType<typeof projectKnowledgeResponse>;
-  /** Why part of the file was not read, for the person who added it. */
+  /** What the person who added the file should know: what it replaced, or why part was not read. */
   notice?: string;
 };
 
@@ -212,8 +215,41 @@ export type ProjectKnowledgeCapacity = {
 
 type ProjectKnowledgeCapacityCheck = Pick<
   ManagedCloudProjectKnowledgeRegisterRequest,
-  'fileName' | 'mimeType' | 'byteCount' | 'checksumSha256'
+  'fileName' | 'mimeType' | 'byteCount' | 'checksumSha256' | 'replacesFileId'
 >;
+
+/**
+ * Refuses a source made from a version that is no longer the current one, and
+ * one that would silently take the name of a source its caller did not expect.
+ */
+async function assertReplacesCurrent(
+  db: Pick<ProjectKnowledgeScope['db'], 'query'>,
+  projectId: string,
+  fileName: string,
+  replacesFileId: string | null | undefined,
+): Promise<void> {
+  if (replacesFileId === undefined) return;
+  const current = await db.query<{ id: string }>(
+    `select id
+       from project_knowledge_files
+      where project_id = $1
+        and (file_name = $2 or id = $3::uuid)
+        and deleted_at is null
+        and superseded_at is null
+        for update`,
+    [projectId, fileName, replacesFileId],
+  );
+  if (replacesFileId === null) {
+    if (current.length === 0) return;
+    throw createError.conflict(
+      `This project already has a source called "${fileName}". Rename this one, or remove the other first.`,
+    );
+  }
+  if (current.length === 1 && current[0]?.id === replacesFileId) return;
+  throw createError.conflict(
+    `"${fileName}" changed in this project since you opened it, so it was not saved over.`,
+  );
+}
 
 export async function checkProjectKnowledgeCapacity(
   scope: ProjectKnowledgeScope,
@@ -249,12 +285,21 @@ async function admitProjectKnowledgeFile(
     throw createError.conflict(ARCHIVED_PROJECT_SOURCES_MESSAGE);
   }
 
+  const replacesFileId = body.replacesFileId ?? null;
+  await assertReplacesCurrent(db, projectId, body.fileName.trim(), body.replacesFileId);
+
   const [countRow] = await db.query<{ count: number; replaces_current?: boolean }>(
     `select count(*)::int as count,
-            coalesce(bool_or(file_name = $2), false) as replaces_current
+            coalesce(bool_or(file_name = $2 or id = $3::uuid), false) as replaces_current
        from project_knowledge_files
-      where project_id = $1 and deleted_at is null and superseded_at is null`,
-    [projectId, body.fileName.trim()],
+      where project_id = $1 and deleted_at is null and superseded_at is null
+        and exists (
+          select 1 from user_projects owner_project
+           where owner_project.id = project_knowledge_files.project_id
+             and owner_project.user_id = $4
+             and owner_project.deleted_at is null
+        )`,
+    [projectId, body.fileName.trim(), replacesFileId, project.ownerUserId],
   );
   const activeCount = countRow?.count ?? 0;
   if (activeCount >= MAX_PROJECT_KNOWLEDGE_FILES && countRow?.replaces_current !== true) {
@@ -267,7 +312,7 @@ async function admitProjectKnowledgeFile(
     `select id, file_name
        from project_knowledge_files
       where project_id = $1 and checksum_sha256 = $2 and deleted_at is null
-        and superseded_at is null
+        and superseded_at is null and id is distinct from $4::uuid
         and exists (
           select 1 from user_projects owner_project
            where owner_project.id = project_knowledge_files.project_id
@@ -275,7 +320,7 @@ async function admitProjectKnowledgeFile(
              and owner_project.deleted_at is null
         )
       limit 1`,
-    [projectId, body.checksumSha256.trim(), project.ownerUserId],
+    [projectId, body.checksumSha256.trim(), project.ownerUserId, replacesFileId],
   );
   if (duplicate) {
     throw createError.conflict(`This file is already in the project as "${duplicate.file_name}".`);
@@ -332,7 +377,7 @@ export async function findProjectKnowledgeFileByChecksum(
 }
 
 type KnowledgeFileAdmission =
-  | { outcome: 'stored'; row: Record<string, unknown> }
+  | { outcome: 'stored'; row: Record<string, unknown>; replacedByName: boolean }
   | { outcome: 'held'; row: Record<string, unknown> };
 
 export async function registerProjectKnowledgeFile(
@@ -425,8 +470,10 @@ export async function registerProjectKnowledgeFile(
   }
 
   let data: Record<string, unknown>;
+  let replacedByName = false;
+  const fileName = body.fileName.trim();
+  const replacesFileId = body.replacesFileId ?? null;
   try {
-    const fileName = body.fileName.trim();
     const checksumSha256 = body.checksumSha256.trim();
     const admitted = await db.transaction(async (tx): Promise<KnowledgeFileAdmission> => {
       await tx.execute(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [
@@ -442,6 +489,7 @@ export async function registerProjectKnowledgeFile(
         () => selectCommittedKnowledgeFile(tx, scope, checksumSha256, sealed.key),
       );
       if (held) return { outcome: 'held', row: held };
+      await assertReplacesCurrent(tx, projectId, fileName, body.replacesFileId);
       // The project id comes from the client, so every write below re-binds it
       // to the caller and the admitted workspace in its own statement. A
       // project the caller cannot reach inserts nothing and updates nothing.
@@ -452,10 +500,12 @@ export async function registerProjectKnowledgeFile(
            case when $11::text is null then null else now() end,
            (select coalesce(max(version), 0) + 1
               from project_knowledge_files
-             where project_id = $1 and file_name = $4 and deleted_at is null and superseded_at is null),
+             where project_id = $1 and (file_name = $4 or id = $13::uuid)
+               and deleted_at is null and superseded_at is null),
            (select id
               from project_knowledge_files
-             where project_id = $1 and file_name = $4 and deleted_at is null and superseded_at is null
+             where project_id = $1 and (file_name = $4 or id = $13::uuid)
+               and deleted_at is null and superseded_at is null
              order by version desc
              limit 1),
            $12::jsonb
@@ -477,22 +527,28 @@ export async function registerProjectKnowledgeFile(
           sealed.key,
           extraction.extractedText,
           JSON.stringify(sealed.targets),
+          replacesFileId,
         ],
       );
       if (!row) throw new Error('No row returned');
-      await tx.query(
+      const superseded = await tx.query<{ id: string }>(
         `update project_knowledge_files f
             set superseded_at = now()
            from user_projects p
           where ${READABLE_PROJECT_SCOPE_SQL}
             and f.project_id = p.id
-            and f.file_name = $4
+            and (f.file_name = $4 or f.id = $6::uuid)
             and f.id <> $5
             and f.deleted_at is null
-            and f.superseded_at is null`,
-        [projectId, userId, organizationId, fileName, row['id']],
+            and f.superseded_at is null
+        returning f.id`,
+        [projectId, userId, organizationId, fileName, row['id'], replacesFileId],
       );
-      return { outcome: 'stored', row };
+      return {
+        outcome: 'stored',
+        row,
+        replacedByName: body.replacesFileId === undefined && superseded.length > 0,
+      };
     });
     if (admitted.outcome === 'held') {
       await purgeUploadedKnowledgeObject(db, userId, projectId, extraction.objectKey);
@@ -505,6 +561,7 @@ export async function registerProjectKnowledgeFile(
     }
     const inserted = admitted.row;
     data = inserted;
+    replacedByName = admitted.replacedByName;
 
     // Written separately from the insert so a database without migration 0192
     // still accepts the upload, with the file simply carrying no anchors.
@@ -570,12 +627,16 @@ export async function registerProjectKnowledgeFile(
   const fileId = String(data['id'] ?? '');
   await dispatchKnowledgeIndexing(db, fileId, projectOwnerUserId);
   const indexStates = await readIndexStates(db, projectId, [fileId]);
+  const notice = [
+    replacedByName ? `This replaced the earlier ${fileName} in this project.` : null,
+    extraction.scannedTextWithheld ? scanWithheldNotice(extraction.scannedTextWithheld) : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return {
     status: 'created',
     file: projectKnowledgeResponse(data, projectId, indexStates.get(fileId) ?? null),
-    ...(extraction.scannedTextWithheld
-      ? { notice: scanWithheldNotice(extraction.scannedTextWithheld) }
-      : {}),
+    ...(notice ? { notice } : {}),
   };
 }

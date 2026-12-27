@@ -96,7 +96,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Status text and error text in the Options row (aria-live polite).
 - Side panel notice visible whenever the link is not connected.
 - Desktop shows fingerprint and state; CLI gets availability Paired, PairedNotAnswering, NotPaired or ShellNotRunning (browser_bridge.rs:209-251).
-- After an unpair that Desktop could not hear: 'Unpaired in this browser, but Desktop could not be reached to remove the pairing. It is removed the next time Desktop is open while Chrome is running, or you can remove it in Desktop's settings now.' (pairing.ts:31).
+- After an unpair that Desktop did not hear or could not save: 'Unpaired in this browser, but Desktop has not removed the pairing yet. Chrome asks Desktop again while both are open, or you can remove it in Desktop's settings now.' (pairing.ts).
 
 **Settings**
 
@@ -117,9 +117,9 @@ From reading the code. Not a test result.
 - Connection uses Chrome native messaging to host com.agiworkforce.browser with a connect handshake carrying the pair token, a session secret and a ping (background.ts:1389, 1990-2050).
 - Status reaches the side panel by GET_CONNECTION_STATUS at open and CONNECTION_STATUS_CHANGED pushes (side_panel.ts:16264-16276, 15860-15868; background.ts:7428-7450).
 - GET_CONNECTION_STATUS tries connecting whenever the browser is paired, not connected, not already connecting and has not given up; it pings an existing connection (background.ts:5074-5108). This differs from the first draft, which said once per worker start.
-- Reconnect back-off: 1 s doubling to a 30 s cap; the timed delays are 1, 2, 4, 8, 16, 30, 30 seconds; at the 8th scheduling the delay is null, the worker gives up and logs 'Max native reconnect attempts reached; giving up until user action' (reconnect.ts:1-30; background.ts:1698-1735). The give-up flag is saved in session storage so it survives a worker restart (background.ts:1462-1472). Manual 'Reconnect' (RECONNECT_NATIVE) resets it (background.ts:1668-1698).
+- Reconnect: eight quick attempts first (1 s doubling to a 30 s cap). After them the one-minute maintenance alarm waits for Desktop for as long as the pairing is valid: it asks the bridge port on this computer, without a token or an account, whether anything answers, and starts the host only then. When another program answers there, the gaps grow to 15 minutes. The place in the sequence is kept in session storage, so a new worker does not start over. A missing or refused host, an unpair, an owed unpair and an account change still end it (reconnect.ts; background.ts, resumeDesktopConnection).
 - Permanent errors (host not found, forbidden, not allowed) stop retries, mark Desktop unpaired and release the stored pairing (reconnect.ts:10-17; background.ts:2433-2453). The first draft only said retries stop.
-- Unpair: the worker tells Desktop while the pairing still authorises the message. If Desktop is unreachable the unpair is recorded as owed, the pairing is released here, and the notice above shows; it is retried at most every 5 minutes. Only when the debt cannot be stored is the pairing kept, with 'Desktop could not be reached, so the pairing was kept. Try again.' (background.ts:1553-1580, 5115-5122; pairing.ts:455-495). The first draft described only the kept case.
+- Unpair: the worker tells Desktop while the pairing still authorises the message. If Desktop is unreachable the unpair is recorded as owed, the pairing is released here, and the notice above shows; it is retried at most every 5 minutes. Only when the debt cannot be stored is the pairing kept, with 'Desktop has not removed the pairing, so it was kept. Try again.' (background.ts:1553-1580, 5115-5122; pairing.ts:455-495). The first draft described only the kept case.
 - Desktop side: bridge routes for pair request, pair confirm and a legacy token-authorised pair; unpair removes the host registration and pairing; dispatcher commands browser_pairing_state, browser_pairing_install_host, browser_pairing_unpair (bridgeServer.ts:905-958; apps/desktop/electron/runtime/dispatcher.ts:3127-3133).
 - CLI reads the desktop bridge file and POSTs /client/state with a local token, once per session, and offers browser tools only if paired (apps/cli/src/agent/mod.rs:1097-1103; browser_bridge.rs:209-251).
 - Desktop tells the person the words the extension shows ('Desktop connection', 'Pair with Desktop'): both read one list, and a test in the extension holds its messages to it (packages/contracts/types/src/browser-bridge.ts BROWSER_PAIRING_LABELS; apps/web/features/desktop-host/components/BrowserPairingSection.tsx).
@@ -174,7 +174,7 @@ From reading the code. Not a test result.
 | service | Pairing client | `apps/extension/src/features/native-bridge/pairing.ts` | Pairing phases, request, confirm, unpair, stored pair record, account binding, owed revocation. |
 | component | Desktop pairing rows | `apps/extension/src/features/options/desktop-pairing-rows.ts` | Options UI for pair, code, confirm, unpair and status. |
 | screen | Desktop app options section | `apps/extension/src/features/options/destinations.ts` | createDesktopSection adds the rows under title 'Desktop app'. |
-| service | Reconnect policy | `apps/extension/src/features/native-bridge/reconnect.ts` | Delay schedule, attempt cap and permanent-error test. |
+| service | Reconnect policy | `apps/extension/src/features/native-bridge/reconnect.ts` | Quick attempts, the wait after them and the permanent-error test. |
 | service | Native connection and status handlers | `apps/extension/src/background.ts` | connectToNativeHost, openNativeConnection, scheduleNativeReconnect, GET_CONNECTION_STATUS, RECONNECT_NATIVE, UNPAIR_NATIVE, releaseDesktopPairing. |
 | service | Bridge URL policy | `apps/extension/src/background/policy.ts` | validateBridgeUrl and the allowed loopback hosts. |
 | component | Bridge notice | `apps/extension/src/side_panel.ts` | Disconnected notice, Reconnect button, status probe and push handling. |
@@ -200,7 +200,7 @@ From reading the code. Not a test result.
 | Person types the code; the extension posts request id and code to the confirm route; Desktop checks code, extension origin and attempts, then issues a token and installs the native host manifest. | device | bridgeServer.ts:426-448; pairing.ts:354-395, 440-475 |
 | The extension stores the token and fingerprint locally bound to the signed-in account and asks the worker to reconnect. | device | pairing.ts:354-395 |
 | Chrome starts the native host; the worker sends a connect with the pair token, negotiates a session secret, pings, then starts polling for desktop browser commands. | device | background.ts:1990-2060, 4713-4760 |
-| The side panel learns the state from GET_CONNECTION_STATUS and pushes; failures schedule timed reconnects or give up. | device | background.ts:1698-1735, 5074-5110 |
+| The side panel learns the state from GET_CONNECTION_STATUS and pushes; failures schedule timed reconnects, then a check once a minute. | device | background.ts:1698-1735, 5074-5110 |
 | CLI and desktop chat read pairing state from the bridge; nothing in this feature calls AGI servers. | device | browser_bridge.rs:209-251; bridgeServer.ts:925-935 |
 
 **Data**

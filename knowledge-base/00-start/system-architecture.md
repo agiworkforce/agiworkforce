@@ -5,12 +5,13 @@ title: "System architecture"
 basis: "code inspection and project documents"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # System architecture
 
 How the whole AGI Workforce codebase fits together. Written by reading the project's architecture documents and the code; every statement cites its file. The project's own architecture documents (`ARCHITECTURE.md`, `docs/architecture/`) remain the home of the details; subsystem pages are in [40-systems](../40-systems/).
 
-Written for a new engineer and for a QA tester. All paths are relative to the project root `~/Desktop/agiworkforce`. Nothing was built, run or edited to write this page. Citations use `(path)` or `(path:line)`. A line number appears only where the file was opened and the number was visible.
+Written for a new engineer and for a QA tester. All paths are relative to the repository root. Nothing was built, run or edited to write this page. Citations use `(path)` or `(path:line)`. A line number appears only where the file was opened and the number was visible.
 
 When a document and the code disagree, this page says so and trusts the code. The rank order is in (AGENTS.md:§2). The disagreements found are collected at the end of section 7.
 
@@ -164,6 +165,7 @@ A "contract" here is a shared schema that every app obeys.
 | `services/signaling-server` | Pairing and an authenticated WebSocket relay that forwards signed messages between two paired devices (docs/architecture/remote-control.md) | desktop host, VS Code host, mobile companion, web pairing route |
 | `services/upload-scanner` | Self-hosted malware scanner that answers the web's upload scan hook | web |
 | `infrastructure/sandbox` | One static HTML page at a separate origin that renders generated artifacts in isolation | web; the Chrome extension too (apps/extension/README.md) |
+| `infrastructure/self-host` | The container stack that runs the whole product on one machine. Prepared, not serving production (docs/architecture/infrastructure.md) | web, signaling and scanner images |
 
 ### crates (Rust)
 
@@ -242,8 +244,8 @@ A "contract" here is a shared schema that every app obeys.
   - The CLI uses a device-code login in the browser (apps/cli/README.md; web side `apps/web/lib/server/device-codes.ts`).
 - **Terms and age.** `apps/web/lib/server/terms.ts` and `apps/web/lib/server/adult-eligibility.ts`.
 - **Plans.**
-  - Plan ids, display labels and prices are in `packages/contracts/types/src/billing-catalog.ts`. The internal id `pro` is labelled Premium, and `max_15x` is labelled Ultra (billing-catalog.ts, plan entries).
-  - Which plans are on sale is `billing-plan-catalog.ts` (catalog version 4, line 14).
+  - Plan ids, display labels and prices are in `packages/contracts/types/src/billing-catalog.ts`. Each plan id is the name the plan is sold under; keys stored before the rename are read through `packages/contracts/types/src/renamed-plan-keys.ts`.
+  - Which plans are on sale is `billing-plan-catalog.ts`, which also holds `BILLING_PLAN_CATALOG_VERSION`.
 - **Allowances.**
   - Per-plan 5-hour, weekly and monthly credits are `MANAGED_USAGE_LIMITS` (packages/contracts/types/src/managed-usage-limits.ts:31).
   - One credit is $0.005 of provider cost (docs/architecture/credits.md:7). Credit math is `credits.ts`, top-up packs are `billing-topups.ts`, and action costs are `rate-card.ts` (docs/architecture/credits.md:80-93).
@@ -265,7 +267,7 @@ A "contract" here is a shared schema that every app obeys.
 | Place | What is kept | Source |
 |---|---|---|
 | Neon Postgres (web backend) | Accounts, conversations (`web_conversations`), messages (`web_messages`), usage ledger and more | apps/web/lib/server/claimed-user-scope-db.ts; packages/platform/data-layer |
-| `apps/web/db/neon` | The canonical migration folder, an append-only checksummed chain. Files are numbered up to `0425_adult_eligibility.sql`, with `down/` and `verify/` subfolders. Apply with `pnpm db:migrate`, and production needs `--confirm-production` | AGENTS.md:§5; package.json:206 |
+| `apps/web/db/neon` | The canonical migration folder, an append-only checksummed chain. The newest file is the highest number in the folder; how far production is migrated is in `scripts/config/production-migrations-applied.json`. It has `down/` and `verify/` subfolders. Apply with `pnpm db:migrate`, and production needs `--confirm-production` | AGENTS.md:§5; package.json:206 |
 | Object storage | Uploaded and generated files in an S3-compatible bucket, scanned by `services/upload-scanner` before large chat files are sealed | packages/platform/object-storage; docs/architecture/overview.md:151-228 |
 | Key-value store | Rate limits, locks and caches. Provider is Upstash, a local Redis, or none, chosen in `packages/platform/key-value/src/factory.ts`; a circuit breaker wraps it | docs/architecture/cache-rules.md:19-35 |
 | Server caches and client caches | Listed with isolation and expiry rules | docs/architecture/cache-rules.md:37-50, :56-70 |

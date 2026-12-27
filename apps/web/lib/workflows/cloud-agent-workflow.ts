@@ -17,6 +17,8 @@ const DEVICE_PRESENCE_WAIT_BUDGET_MINUTES = DEVICE_PRESENCE_WAIT_BUDGET_MS / 60_
 
 // A device that is merely asleep is waited for, never failed. When the budget
 // runs out the device tools are withdrawn and the turn continues without them.
+// A device withdrawn without a wait is reported by the tool loop, and only when
+// a step for it was wanted.
 async function awaitDeviceClearance(
   input: CloudAgentWorkflowInput,
 ): Promise<CloudAgentWorkflowInput> {
@@ -52,14 +54,6 @@ async function awaitDeviceClearance(
         DEVICE_PRESENCE_WAIT_BUDGET_MINUTES,
       );
     }
-  }
-  if (waited === 0 && clearance.decision === 'withdrawn') {
-    await reportCloudAgentDeviceClearance(
-      input,
-      'withdrawn',
-      clearance.reason,
-      DEVICE_PRESENCE_WAIT_BUDGET_MINUTES,
-    );
   }
   return clearance.input;
 }

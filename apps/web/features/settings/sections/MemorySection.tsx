@@ -11,7 +11,8 @@ import {
   useMemoryView,
 } from '@/features/memory/use-cloud-memory';
 import type { CloudMemoryController } from '@/features/memory/cloud-memory-controller';
-import { Switch, useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
+import { CloudMemoryUnavailable } from '@/features/memory/CloudMemoryUnavailable';
+import { Switch, scrollWithinColumn, useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
 
 import { MemoryConflicts } from '@/features/settings/components/MemoryConflicts';
 import { MemorySummaryCard } from '@/features/settings/components/MemorySummaryCard';
@@ -21,10 +22,7 @@ import {
   useImportMemoryDialog,
 } from '@/features/settings/components/ImportMemoryDialog';
 import { conversationHref } from '@/shared/components/layout/sidebar-session-actions';
-import {
-  useCapabilitiesPreferences,
-  type UseCapabilitiesPreferencesResult,
-} from '../hooks/use-capabilities-preferences';
+import { useCapabilitiesPreferences } from '../hooks/use-capabilities-preferences';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { toUserMessage } from '@/lib/user-error-message';
 import { SignInAgain } from '@/features/settings/components/SignInAgain';
@@ -38,7 +36,11 @@ const CONTROL_HEIGHT = 32;
 const EXPORT_FAILED_MESSAGE = 'Your memories could not be exported. Try again.';
 const WORKSPACE_MEMBER_MEMORY_OFF_HINT = 'Memory in this workspace is off until you turn it on.';
 const WORKSPACE_MEMORY_OFF_NOTICE =
-  'Your workspace has memory off. An owner or admin can turn it on in Workspace → Policy.';
+  'Your workspace has memory off. An owner or admin can turn it on in Workspace, Policy.';
+const MEMORY_POLICY_UNREAD_NOTICE =
+  'Whether memory is allowed here could not be checked, so nothing here can be changed until it can.';
+const MEMORY_POLICY_RELOAD_NOTICE =
+  'Reload this page to confirm your workspace before you change memory.';
 
 const MEMORY_SCOPE_EXPLANATION: ReadonlyArray<{ scope: string; meaning: string }> = [
   {
@@ -89,13 +91,29 @@ function pillButtonStyle(disabled: boolean): CSSProperties {
     color: 'var(--text-1)',
     background: 'transparent',
     border: '1px solid var(--settings-border)',
-    borderRadius: 'var(--corner-pill)',
+    borderRadius: 'var(--corner-control)',
     cursor: disabled ? 'default' : 'pointer',
     opacity: disabled ? 0.5 : 1,
     whiteSpace: 'nowrap',
     flexShrink: 0,
   };
 }
+
+const POLICY_NOTICE_STYLE: CSSProperties = {
+  margin: 0,
+  padding: 'var(--space-3) var(--space-4)',
+  border: '1px solid var(--settings-border)',
+  borderRadius: 'var(--radius-md)',
+  color: 'var(--text-1)',
+  fontSize: 14,
+};
+
+const NOTICE_WITH_ACTION_STYLE: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 'var(--space-4)',
+};
 
 interface MemoryRowHint {
   id: string;
@@ -132,18 +150,6 @@ function memoryRow(title: string, description: string, control: ReactNode, hint?
   );
 }
 
-export function MemorySection() {
-  const controller = useCloudMemory();
-  const capabilities = useCapabilitiesPreferences();
-  return (
-    <OwnedMemorySection
-      key={controller?.key ?? 'unavailable'}
-      controller={controller}
-      capabilities={capabilities}
-    />
-  );
-}
-
 function CloudMemoryEditor({ controller }: { controller: CloudMemoryController }) {
   const adapter = useCloudMemoryAdapter(controller);
   return (
@@ -158,36 +164,12 @@ function CloudMemoryEditor({ controller }: { controller: CloudMemoryController }
   );
 }
 
-function OwnedMemorySection({
-  controller,
-  capabilities,
-}: {
-  controller: CloudMemoryController | null;
-  capabilities: UseCapabilitiesPreferencesResult;
-}) {
-  const {
-    settings,
-    loaded,
-    organizationMemoryAllowed,
-    inWorkspace,
-    saveError,
-    retrySave,
-    loadError,
-    retry,
-    setBoolean,
-  } = capabilities;
-  const togglesDisabled = !loaded || loadError !== null || !organizationMemoryAllowed;
-  const needsMemory = !togglesDisabled && !settings.memory;
-  const workspaceMemoryOff = inWorkspace && needsMemory;
-  const importDisabled = !controller || togglesDisabled || !settings.memory;
-  const dependentHint = (id: string): MemoryRowHint | undefined =>
-    needsMemory ? { id, text: NEEDS_PERSISTENT_MEMORY_HINT } : undefined;
+function SavedMemories({ controller }: { controller: CloudMemoryController | null }) {
   const snapshot = useCloudMemorySnapshot(controller);
   const memoryCount = snapshot.facts.length;
   const isEmpty = memoryCount === 0 || snapshot.syncStatus !== 'synced';
   const capture = useMemoryView(controller);
   const { confirm, dialog: confirmDialog } = useConfirmAction();
-  const importDialog = useImportMemoryDialog();
   const [clearError, setClearError] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -207,7 +189,8 @@ function OwnedMemorySection({
   }, [controller, capture]);
 
   const onManageMemories = useCallback(() => {
-    document.getElementById(MEMORY_EDITOR_ANCHOR_ID)?.scrollIntoView({ behavior: 'smooth' });
+    const editor = document.getElementById(MEMORY_EDITOR_ANCHOR_ID);
+    if (editor) scrollWithinColumn(editor, 'start', 'smooth');
   }, []);
 
   const onClearAll = useCallback(() => {
@@ -235,11 +218,131 @@ function OwnedMemorySection({
   }, [isEmpty, memoryCount, confirm, controller, capture]);
 
   return (
+    <>
+      {confirmDialog}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 'var(--space-4)',
+        }}
+      >
+        <p style={{ fontSize: 14, color: 'var(--text-3)', margin: 0 }} role="status">
+          {snapshot.syncStatus !== 'synced'
+            ? 'Cloud memories are not loaded.'
+            : translateUiPlural('settings', 'counts.savedMemories', memoryCount, {
+                one: '{{count}} saved memory',
+                other: '{{count}} saved memories',
+              })}
+        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+          <button
+            type="button"
+            onClick={() => void onExport()}
+            disabled={isEmpty || exporting}
+            aria-busy={exporting}
+            style={pillButtonStyle(isEmpty || exporting)}
+          >
+            {exporting ? 'Exporting…' : 'Export memories'}
+          </button>
+          <button
+            type="button"
+            onClick={onManageMemories}
+            disabled={isEmpty}
+            style={pillButtonStyle(isEmpty)}
+          >
+            Manage memories
+          </button>
+          <button
+            type="button"
+            onClick={onClearAll}
+            disabled={isEmpty}
+            style={{
+              ...pillButtonStyle(isEmpty),
+              color: 'var(--settings-destructive-text)',
+            }}
+          >
+            Clear all memories
+          </button>
+        </div>
+      </div>
+      {exportError ? (
+        <p
+          role="alert"
+          style={{ margin: 0, fontSize: 14, color: 'var(--settings-destructive-text)' }}
+        >
+          {exportError} <SignInAgain error={exportError} />
+        </p>
+      ) : null}
+      {clearError ? (
+        <p
+          role="alert"
+          style={{ margin: 0, fontSize: 14, color: 'var(--settings-destructive-text)' }}
+        >
+          {clearError} <SignInAgain error={clearError} />
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function ImportMemoryControl({
+  disabled,
+  describedBy,
+}: {
+  disabled: boolean;
+  describedBy: string | undefined;
+}) {
+  const importDialog = useImportMemoryDialog();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={importDialog.open}
+        aria-describedby={describedBy}
+        disabled={disabled}
+        style={pillButtonStyle(disabled)}
+      >
+        Start import
+      </button>
+      <ImportMemoryDialog
+        open={importDialog.isOpen}
+        onOpenChange={(next) => (next ? importDialog.open() : importDialog.close())}
+      />
+    </>
+  );
+}
+
+export function MemorySection() {
+  const controller = useCloudMemory();
+  const {
+    settings,
+    loaded,
+    organizationMemoryAllowed,
+    policyFailure,
+    inWorkspace,
+    saveError,
+    retrySave,
+    loadError,
+    retry,
+    setBoolean,
+  } = useCapabilitiesPreferences();
+  const togglesDisabled = !loaded || loadError !== null || organizationMemoryAllowed !== true;
+  const needsMemory = !togglesDisabled && !settings.memory;
+  const workspaceMemoryOff = inWorkspace && needsMemory;
+  const importDisabled = !controller || togglesDisabled || !settings.memory;
+  const dependentHint = (id: string): MemoryRowHint | undefined =>
+    needsMemory ? { id, text: NEEDS_PERSISTENT_MEMORY_HINT } : undefined;
+  const snapshot = useCloudMemorySnapshot(controller);
+  const memoryCount = snapshot.facts.length;
+  const scope = controller?.key ?? 'unavailable';
+
+  return (
     <section
       aria-labelledby="memory-heading"
       style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}
     >
-      {confirmDialog}
       <div>
         <h2 id="memory-heading" className="mb-1 text-h3 text-foreground">
           Memory
@@ -264,21 +367,24 @@ function OwnedMemorySection({
           padding: 'var(--space-4)',
         }}
       >
-        {organizationMemoryAllowed ? null : (
-          <p
-            role="status"
-            style={{
-              margin: 0,
-              padding: 'var(--space-3) var(--space-4)',
-              border: '1px solid var(--settings-border)',
-              borderRadius: 'var(--radius-md)',
-              color: 'var(--text-1)',
-              fontSize: 14,
-            }}
-          >
+        {organizationMemoryAllowed === false ? (
+          <p role="status" style={POLICY_NOTICE_STYLE}>
             {WORKSPACE_MEMORY_OFF_NOTICE}
           </p>
-        )}
+        ) : policyFailure === 'reload' ? (
+          <p role="status" style={POLICY_NOTICE_STYLE}>
+            {MEMORY_POLICY_RELOAD_NOTICE}
+          </p>
+        ) : policyFailure === 'unread' ? (
+          <div role="status" style={{ ...POLICY_NOTICE_STYLE, ...NOTICE_WITH_ACTION_STYLE }}>
+            <span>{MEMORY_POLICY_UNREAD_NOTICE}</span>
+            {loadError ? null : (
+              <button type="button" onClick={retry} style={pillButtonStyle(false)}>
+                {SAVE_RETRY_LABEL}
+              </button>
+            )}
+          </div>
+        ) : null}
 
         {loadError ? (
           <div role="alert" className="flex items-center justify-between gap-3 text-sm text-danger">
@@ -300,7 +406,7 @@ function OwnedMemorySection({
               justifyContent: 'space-between',
               gap: 'var(--space-4)',
               padding: 'var(--space-3) var(--space-4)',
-              border: '1px solid var(--settings-destructive)',
+              border: '1px solid var(--settings-border)',
               borderRadius: 'var(--radius-md)',
               color: 'var(--settings-destructive-text)',
               fontSize: 14,
@@ -309,7 +415,7 @@ function OwnedMemorySection({
             <span>
               {`${SAVE_FAILED_MESSAGE} ${saveError}`} <SignInAgain error={saveError} />
             </span>
-            {retrySave ? (
+            {retrySave && !togglesDisabled ? (
               <button
                 type="button"
                 onClick={retrySave}
@@ -320,7 +426,7 @@ function OwnedMemorySection({
                   fontWeight: 500,
                   color: 'var(--settings-destructive-text)',
                   background: 'transparent',
-                  border: '1px solid var(--settings-destructive)',
+                  border: '1px solid var(--settings-border)',
                   borderRadius: 'var(--radius-md)',
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
@@ -350,69 +456,7 @@ function OwnedMemorySection({
           )}
         </ul>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'var(--space-4)',
-          }}
-        >
-          <p style={{ fontSize: 14, color: 'var(--text-3)', margin: 0 }} role="status">
-            {snapshot.syncStatus !== 'synced'
-              ? 'Cloud memories are not loaded.'
-              : translateUiPlural('settings', 'counts.savedMemories', memoryCount, {
-                  one: '{{count}} saved memory',
-                  other: '{{count}} saved memories',
-                })}
-          </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-            <button
-              type="button"
-              onClick={() => void onExport()}
-              disabled={isEmpty || exporting}
-              aria-busy={exporting}
-              style={pillButtonStyle(isEmpty || exporting)}
-            >
-              {exporting ? 'Exporting…' : 'Export memories'}
-            </button>
-            <button
-              type="button"
-              onClick={onManageMemories}
-              disabled={isEmpty}
-              style={pillButtonStyle(isEmpty)}
-            >
-              Manage memories
-            </button>
-            <button
-              type="button"
-              onClick={onClearAll}
-              disabled={isEmpty}
-              style={{
-                ...pillButtonStyle(isEmpty),
-                color: 'var(--settings-destructive-text)',
-              }}
-            >
-              Clear all memories
-            </button>
-          </div>
-        </div>
-        {exportError ? (
-          <p
-            role="alert"
-            style={{ margin: 0, fontSize: 14, color: 'var(--settings-destructive-text)' }}
-          >
-            {exportError} <SignInAgain error={exportError} />
-          </p>
-        ) : null}
-        {clearError ? (
-          <p
-            role="alert"
-            style={{ margin: 0, fontSize: 14, color: 'var(--settings-destructive-text)' }}
-          >
-            {clearError} <SignInAgain error={clearError} />
-          </p>
-        ) : null}
+        <SavedMemories key={scope} controller={controller} />
       </section>
 
       <ul className="divide-y divide-border" style={{ margin: 0, padding: 0 }}>
@@ -469,15 +513,11 @@ function OwnedMemorySection({
         {memoryRow(
           'Import memory from other AI providers',
           'Bring what another assistant knows about you into your saved memories.',
-          <button
-            type="button"
-            onClick={importDialog.open}
-            aria-describedby={needsMemory ? 'memory-hint-import' : undefined}
+          <ImportMemoryControl
+            key={scope}
             disabled={importDisabled}
-            style={pillButtonStyle(importDisabled)}
-          >
-            Start import
-          </button>,
+            describedBy={needsMemory ? 'memory-hint-import' : undefined}
+          />,
           needsMemory
             ? { id: 'memory-hint-import', text: IMPORT_NEEDS_PERSISTENT_MEMORY_HINT }
             : undefined,
@@ -519,7 +559,7 @@ function OwnedMemorySection({
         </p>
       </section>
 
-      <MemorySummaryCard memoryCount={memoryCount} />
+      <MemorySummaryCard memoryCount={memoryCount} memoryOn={!togglesDisabled && settings.memory} />
 
       {/* Exclusions sit ABOVE the memory list: the rule that governs what gets
           saved is more useful before you read what was. */}
@@ -536,20 +576,13 @@ function OwnedMemorySection({
         }}
       >
         {controller ? (
-          <CloudMemoryEditor controller={controller} />
+          <CloudMemoryEditor key={controller.key} controller={controller} />
         ) : (
-          <p role="status">
-            Cloud memory is unavailable until your account and workspace are ready.
-          </p>
+          <CloudMemoryUnavailable className="p-4" onTryAgain={retry} />
         )}
       </section>
 
       <MemoryConflicts />
-
-      <ImportMemoryDialog
-        open={importDialog.isOpen}
-        onOpenChange={(next) => (next ? importDialog.open() : importDialog.close())}
-      />
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { FatalError, RetryableError } from 'workflow';
 import { classifyError, toStreamErrorClassification } from '@agiworkforce/provider-runtime';
 
 import { logger } from '@/lib/logger';
+import { storableJson } from '@/lib/storable-text';
 import { authorizeCloudAgentOperation } from '@/lib/services/cloud-agent-budget';
 import {
   claimCloudAgentExecutionOperation,
@@ -308,7 +309,7 @@ export async function executeCloudAgentOperation<TResult extends object>(
 
   let result: TResult;
   try {
-    result = input.resultSchema.parse(
+    const executed = input.resultSchema.parse(
       await withLeaseHeartbeat(
         () =>
           renewCloudAgentExecutionOperationLease(db, {
@@ -319,6 +320,9 @@ export async function executeCloudAgentOperation<TResult extends object>(
         input.execute,
       ),
     );
+    // Cleaned before the receipt, so what the step returns now, what a replay
+    // reads back and what the events repeat are the same text.
+    result = JSON.parse(storableJson(executed)) as TResult;
   } catch (rawError) {
     const error = sanitizeExecutionError(rawError, input.operationKind);
     const spent = input.failureUsage?.(rawError) ?? null;

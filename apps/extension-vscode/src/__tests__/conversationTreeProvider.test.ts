@@ -115,7 +115,7 @@ describe('ConversationTreeProvider', () => {
     const item = new ConversationTreeItem(summary);
 
     expect(item.label).toBe('Session one');
-    expect(item.tooltip).toBe('model-1 · /workspace/a');
+    expect(item.tooltip).toBe('model-1, /workspace/a');
     expect(item.contextValue).toBe('conversation');
     expect(item.command).toEqual(
       expect.objectContaining({
@@ -486,7 +486,16 @@ describe('ConversationTreeProvider', () => {
     const saved = thread('saved', '2026-07-14T00:00:00Z', '/workspace/a');
     const listThreads = vi.fn().mockResolvedValue({ threads: [saved] });
     const pool = new LocalRuntimePool(
-      () => ({ restart: () => ready.promise, listThreads }) as unknown as LocalRuntimeClient,
+      () =>
+        ({
+          restart: () => ready.promise,
+          onWorkChange: () => ({ dispose: () => undefined }),
+          runningWork: () => 0,
+          confirmRunningWork: async () => undefined,
+          mayRunBackgroundCommands: () => false,
+          runningBackgroundCommands: async () => 0,
+          listThreads,
+        }) as unknown as LocalRuntimeClient,
     );
     vscode.workspace.workspaceFolders = [
       { name: 'a', index: 0, uri: vscode.Uri.file('/workspace/a') },

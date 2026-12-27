@@ -1,4 +1,4 @@
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   WebContentsView,
@@ -20,12 +20,18 @@ import {
   type PreviewConsoleReport,
 } from '@agiworkforce/local-runtime-contract';
 import { isPrivatePort } from './agiCode/privatePort';
+import { CHECKS_SPELLING, attachContextMenu } from './contextMenu';
+import { askToSaveDownload } from './paneDownloads';
 import { PreviewConsoleBuffer } from './previewConsole';
+import { replaceStoreFile, StoreWriteError } from './runtime/atomicStoreFile';
 import { showNativeMessage } from './runtime/nativeSurface';
+import { browserAddress, openBrowserAddress } from './windowPolicy';
 
 const PARTITION = 'persist:agi-browser-pane';
 const SITES_FILE = 'desktop-browser-sites.json';
 const MAX_BOUND = 100_000;
+const SITES_NOT_SAVED =
+  'The site lists could not be saved on this computer, so nothing was changed. Try again.';
 
 interface Pane {
   view: WebContentsView;
@@ -34,6 +40,10 @@ interface Pane {
   asking: boolean;
   visibleRequested: boolean;
   consoleErrors: PreviewConsoleBuffer;
+  /** The picture the person chose to save, so its question is asked however lately one was declined. */
+  savingImage: string | null;
+  /** The page that had the pane load an address, until another page is there. */
+  askedBy: string | null;
 }
 
 type BrowserPaneEmitter = (state: BrowserPaneState) => void;
@@ -42,6 +52,7 @@ let emit: BrowserPaneEmitter = () => undefined;
 let paneSession: Session | null = null;
 let sitesCache: BrowserSites | null = null;
 const panes = new Map<number, Pane>();
+const followedWindows = new WeakSet<BrowserWindow>();
 
 export class BrowserPaneRefused extends Error {}
 
@@ -79,17 +90,15 @@ export function readBrowserSites(): BrowserSites {
   return sitesCache;
 }
 
+/** What is not on disk is not in force: a block shown as done must still hold after a restart. */
 function saveBrowserSites(next: BrowserSites): BrowserSites {
   const normalized = normalizeSites(next);
-  sitesCache = normalized;
-  const target = sitesPath();
-  const temporary = `${target}.tmp`;
   try {
-    writeFileSync(temporary, `${JSON.stringify(normalized, null, 2)}\n`, { mode: 0o600 });
-    renameSync(temporary, target);
+    replaceStoreFile(sitesPath(), `${JSON.stringify(normalized, null, 2)}\n`);
   } catch (error) {
-    console.warn('[browser-pane] could not save the site lists:', error);
+    throw new StoreWriteError(SITES_NOT_SAVED, { cause: error });
   }
+  sitesCache = normalized;
   return normalized;
 }
 
@@ -123,7 +132,12 @@ export function blockBrowserSite(host: string): BrowserSites {
 
 function allowBrowserSite(site: string): void {
   const current = readBrowserSites();
-  if (current.allowed.includes(site) || current.allowed.length >= MAX_BROWSER_SITES) return;
+  if (current.allowed.includes(site)) return;
+  if (current.allowed.length >= MAX_BROWSER_SITES) {
+    throw new BrowserPaneRefused(
+      `Up to ${MAX_BROWSER_SITES} sites can be allowed. Remove one in Settings to allow another.`,
+    );
+  }
   saveBrowserSites({ ...current, allowed: [...current.allowed, site] });
 }
 
@@ -149,6 +163,25 @@ function ensureSession(): Session {
     );
     if (pane) refuse(pane, hostOf(details.url));
   });
+  created.on('will-download', (event, item, contents) => {
+    const pane = [...panes.values()].find(
+      (entry) => !viewIsGone(entry.view) && entry.view.webContents === contents,
+    );
+    if (!pane) {
+      event.preventDefault();
+      return;
+    }
+    const requested = pane.savingImage !== null && item.getURLChain().includes(pane.savingImage);
+    pane.savingImage = null;
+    askToSaveDownload(pane, event, item, {
+      requested,
+      askedBy: pane.askedBy,
+      url: contents.getURL(),
+      onScreen: pane.visibleRequested && pane.refusedHost === null,
+      mayLoad: (url) => browserPaneDecision(url, readBrowserSites()) !== 'blocked',
+    });
+  });
+  created.setSpellCheckerEnabled(CHECKS_SPELLING);
   paneSession = created;
   return created;
 }
@@ -217,7 +250,8 @@ async function askToAllow(pane: Pane, host: string): Promise<boolean> {
   }
 }
 
-async function navigate(pane: Pane, url: string): Promise<void> {
+/** Loads an address for the person, or for the page at `askedBy`. Throws when an Allow was not saved. */
+async function navigate(pane: Pane, url: string, askedBy: string | null = null): Promise<void> {
   const decision = browserPaneDecision(url, readBrowserSites());
   const host = hostOf(url);
   if (decision === 'blocked') {
@@ -229,13 +263,36 @@ async function navigate(pane: Pane, url: string): Promise<void> {
       refuse(pane, host);
       return;
     }
-    allowBrowserSite(host);
+    try {
+      allowBrowserSite(host);
+    } catch (error) {
+      refuse(pane, host);
+      throw error;
+    }
   }
   pane.refusedHost = null;
   if (viewIsGone(pane.view)) return;
   pane.view.setVisible(pane.visibleRequested);
+  pane.askedBy = askedBy;
   await pane.view.webContents.loadURL(url).catch(() => undefined);
   report(pane);
+}
+
+/** An address the page in the pane asked for. No caller waits, so a failure is told in a dialog. */
+function follow(pane: Pane, url: string, askedBy: string): void {
+  navigate(pane, url, askedBy).catch((error: unknown) => {
+    if (!(error instanceof StoreWriteError || error instanceof BrowserPaneRefused)) {
+      console.warn('[browser-pane] a link could not be followed:', error);
+      return undefined;
+    }
+    return showNativeMessage(pane.window, {
+      type: 'error',
+      title: 'Not saved',
+      message: error.message,
+      buttons: ['OK'],
+      noLink: true,
+    }).catch(() => undefined);
+  });
 }
 
 function mayLoadNow(url: string): boolean {
@@ -247,15 +304,24 @@ function watch(pane: Pane): void {
   const contents = pane.view.webContents;
   contents.setWindowOpenHandler(({ url }) => {
     const address = browserPaneAddress(url);
-    if (address) void navigate(pane, address);
+    if (address) follow(pane, address, contents.getURL());
     return { action: 'deny' };
   });
   const gate = (event: Electron.Event, url: string, isMainFrame: boolean) => {
     if (!isMainFrame || mayLoadNow(url)) return;
     event.preventDefault();
     const address = browserPaneAddress(url);
-    if (address) void navigate(pane, address);
+    if (address) follow(pane, address, contents.getURL());
   };
+  attachContextMenu(contents, {
+    window: pane.window,
+    linkAddress: (url) => (isPrivatePort(url) ? null : browserAddress(url)),
+    openLink: (address) => void openBrowserAddress(address).catch(() => undefined),
+    onSaveImage: (url) => {
+      pane.savingImage = url;
+    },
+    origin: () => pane.view.getBounds(),
+  });
   contents.on('will-navigate', (event) => gate(event, event.url, event.isMainFrame));
   contents.on('will-redirect', (event) => gate(event, event.url, event.isMainFrame));
   for (const name of [
@@ -267,6 +333,9 @@ function watch(pane: Pane): void {
   ] as const) {
     contents.on(name as 'did-stop-loading', () => report(pane));
   }
+  contents.on('did-navigate', () => {
+    pane.askedBy = null;
+  });
   contents.on('did-start-navigation', (details) => {
     if (details.isMainFrame && !details.isSameDocument) pane.consoleErrors.reset();
   });
@@ -313,6 +382,21 @@ function requirePane(window: BrowserWindow): Pane {
   return pane;
 }
 
+/**
+ * The page underneath places the pane. When another document takes that page's
+ * place, or it crashes, nothing is left there to take the pane away, and it
+ * would cover what comes next.
+ */
+function leaveWithPage(window: BrowserWindow): void {
+  if (followedWindows.has(window)) return;
+  followedWindows.add(window);
+  const leave = (): void => {
+    if (!window.isDestroyed()) hideBrowserPane(window);
+  };
+  window.webContents.on('did-navigate', leave);
+  window.webContents.on('render-process-gone', leave);
+}
+
 export async function openBrowserPane(
   window: BrowserWindow,
   bounds: BrowserPaneBounds,
@@ -327,7 +411,7 @@ export async function openBrowserPane(
         contextIsolation: true,
         nodeIntegration: false,
         webviewTag: false,
-        spellcheck: false,
+        spellcheck: CHECKS_SPELLING,
       },
     });
     view.setVisible(false);
@@ -339,10 +423,13 @@ export async function openBrowserPane(
       asking: false,
       visibleRequested: false,
       consoleErrors: new PreviewConsoleBuffer(),
+      savingImage: null,
+      askedBy: null,
     };
     panes.set(window.id, pane);
     watch(pane);
     const created = pane;
+    leaveWithPage(window);
     window.once('closed', () => {
       panes.delete(window.id);
       if (!viewIsGone(created.view)) created.view.webContents.close();

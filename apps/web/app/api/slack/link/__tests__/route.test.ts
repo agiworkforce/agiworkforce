@@ -84,6 +84,7 @@ vi.mock('@/lib/services/identity-events', () => ({
   handleIdentitySecurityEvent: vi.fn(),
   readOpenCompromiseResponse: vi.fn(),
   resolveCompromiseResponse: vi.fn(),
+  readLatestCompromiseOpenedAt: vi.fn(),
 }));
 vi.mock('@/lib/slack/slack-api', () => ({
   SlackApiError: class SlackApiError extends Error {},

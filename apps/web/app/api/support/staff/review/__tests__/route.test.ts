@@ -99,5 +99,7 @@ describe('GET /api/support/staff/review', () => {
         }),
       }),
     );
+    await GET(get('?kind=negative_feedback'));
+    expect(mocks.recordAuditEvent).toHaveBeenCalledTimes(2);
   });
 });

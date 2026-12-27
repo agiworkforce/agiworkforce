@@ -172,7 +172,6 @@ const account = vi.hoisted(() => ({
   modelIds: [] as string[],
   onChange: undefined as (() => void) | undefined,
   owner: { accountId: 'account-fixture', authIncarnation: 'session-fixture' },
-  revoke: vi.fn(async (): Promise<void> => undefined),
   signOut: vi.fn(async (): Promise<void> => {
     account.signedIn = false;
   }),
@@ -188,8 +187,7 @@ vi.mock('../src/features/cloud-bridge/clerkAuth', async (importOriginal) => ({
     account.onChange = onChange;
     return () => undefined;
   },
-  revokeSyncedWebSession: () => account.revoke(),
-  signOutClerk: () => account.signOut(),
+  endSession: () => account.signOut(),
 }));
 
 vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) => {
@@ -394,7 +392,7 @@ describe('a turn with narration and many searches', () => {
 
     const steps = [...document.querySelectorAll('.sp-agent-step')];
     expect(steps).toHaveLength(1);
-    expect(steps[0]!.textContent).toContain('Searched the web · 4 searches');
+    expect(steps[0]!.textContent).toContain('Searched the web, 4 searches');
     expect(steps[0]!.textContent).toContain('bay area data jobs 0');
     expect(steps[0]!.textContent).toContain('bay area data jobs 3');
   });

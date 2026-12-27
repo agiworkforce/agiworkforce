@@ -6,6 +6,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import {
   DESKTOP_RUNTIME_EVENT_CHANNEL,
   DEFAULT_HOST_ZOOM_FACTOR,
+  HOST_FULL_SCREEN_CHANNELS,
   HOST_NAVIGATION_CHANNELS,
   HOST_ZOOM_CHANNELS,
   NO_HOST_NAVIGATION,
@@ -17,11 +18,13 @@ import {
   type HostBridge,
   type HostCommand,
   type HostDictationOutcome,
+  type HostFullScreen,
   type HostNavigation,
   type HostNavigationDirection,
   type HostNavigationState,
   type HostPane,
   type HostPaneState,
+  type HostRunningTurns,
   type HostPreferences,
   type HostPreferencesState,
   type HostRestartOutcome,
@@ -98,13 +101,31 @@ const zoom: HostZoom = {
   },
 };
 
+const fullScreen: HostFullScreen = {
+  async read(): Promise<boolean> {
+    return (await ipcRenderer.invoke(HOST_FULL_SCREEN_CHANNELS.read)) === true;
+  },
+
+  onChange(callback: (fullScreen: boolean) => void): () => void {
+    const listener = (_event: unknown, next: unknown) => {
+      if (typeof next === 'boolean') callback(next);
+    };
+    ipcRenderer.on(HOST_FULL_SCREEN_CHANNELS.changed, listener);
+    return () => {
+      ipcRenderer.removeListener(HOST_FULL_SCREEN_CHANNELS.changed, listener);
+    };
+  },
+};
+
 const hostBridge: HostBridge = {
   platform: `electron-${process.platform}`,
   shell: ELECTRON_HOST_SHELL,
   appVersion: argValue('--agi-app-version='),
   browserSignIn: { cancellation: true },
+  deviceSteps: { rejoin: true },
   navigation,
   zoom,
+  fullScreen,
 
   async invokeRuntime<T>(command: string, args?: Record<string, unknown>) {
     return (await ipcRenderer.invoke(
@@ -140,6 +161,10 @@ const hostBridge: HostBridge = {
 
   setPaneState(pane: HostPane, state: HostPaneState): void {
     ipcRenderer.send(ELECTRON_IPC_CHANNELS.paneState, pane, state);
+  },
+
+  setRunningTurns(turns: HostRunningTurns): void {
+    ipcRenderer.send(ELECTRON_IPC_CHANNELS.runningTurns, turns);
   },
 
   onHostCommand(callback: (command: HostCommand) => void): () => void {

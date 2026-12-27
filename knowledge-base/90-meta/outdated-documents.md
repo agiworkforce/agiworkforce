@@ -8,6 +8,8 @@ revision: "f51d16e747"
 ---
 # Project documents found out of date
 
+This is the list as it was found on 2026-11-24, kept as a record. Most of the documents in it have been rewritten since, many of them on 2026-12-26, so read a document itself before you act on a line here. A finding that is still open belongs in `audit/doc-corrections/contradictions-register.md`.
+
 112 places in 101 project documents (and code comments) that no longer match the code, found while writing the system, app and engineering pages. Each names what is outdated, what the code says, and where. On main since 2026-11-24, 26 of these, in 23 documents, are corrected; each was confirmed against the code by a second reader. Sixteen other corrections were made and then taken back because they were not plain facts or did not hold. Findings about decision records, generated documents, the known-flaws register, the pinned design skill and `AGENTS.md` itself were not applied. The project's own register for such findings is `audit/doc-corrections/contradictions-register.md`.
 
 ## `.agents/skills/agiworkforce-design/SKILL.md step 3 (logo motion: no shine overlay)`
@@ -407,19 +409,19 @@ revision: "f51d16e747"
 
 ## `packages/ui/ui/src/index.ts header comment`
 
-- **Outdated:** Says the package is shared by web and desktop only. **The code says:** Still true for package.json dependencies (web and desktop, plus unified-chat), but the ui package also exports auth-scene, sidebar and directory areas that are not 'plain config'. The header understates the scope. (packages/ui/ui/package.json exports; directory listing of packages/ui/ui/src; found by SYS-shared-ui-and-design)
+- **Outdated:** Says the package is shared by web and desktop only. **The code says:** Still true for package.json dependencies (web and desktop, plus unified-chat), but the ui package also exports sidebar and directory areas that are not 'plain config'. The header understates the scope. (packages/ui/ui/package.json exports; directory listing of packages/ui/ui/src; found by SYS-shared-ui-and-design)
 
 ## `scripts/neon-migrate.mjs (help and error text)`
 
-- **Outdated:** Messages list targets local|ci|branch|production. **The code says:** Allowed targets also include staging, and the staging workflow uses it. (scripts/lib/neon-migrations.mjs:16; scripts/neon-migrate.mjs:111,126; .github/workflows/deploy-staging.yml:145; found by ENG-deployment)
+- **Corrected since, read on 2026-12-26: the text now names staging.** It was outdated: Messages list targets local|ci|branch|production. **The code says:** Allowed targets also include staging, and the staging workflow uses it. (scripts/lib/neon-migrations.mjs:16; scripts/neon-migrate.mjs:111,126; .github/workflows/deploy-staging.yml:145; found by ENG-deployment)
 
 ## `scripts/neon-migrate.mjs --help text`
 
-- **Outdated:** Lists targets local, ci, branch and production only. **The code says:** MIGRATION_TARGETS also includes staging, and the staging deploy workflow uses it. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145; found by SYS-data-model-and-migrations)
+- **Corrected since, read on 2026-12-26: the text now names staging.** It was outdated: Lists targets local, ci, branch and production only. **The code says:** MIGRATION_TARGETS also includes staging, and the staging deploy workflow uses it. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145; found by SYS-data-model-and-migrations)
 
 ## `scripts/neon-migrate.mjs help text (printHelp)`
 
-- **Outdated:** Lists targets local|ci|branch|production. **The code says:** MIGRATION_TARGETS also includes staging, used by the staging workflow. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145; found by ENG-migrations)
+- **Corrected since, read on 2026-12-26: the text now names staging.** It was outdated: Lists targets local|ci|branch|production. **The code says:** MIGRATION_TARGETS also includes staging, used by the staging workflow. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145; found by ENG-migrations)
 
 ## `services/signaling-server/README.md`
 

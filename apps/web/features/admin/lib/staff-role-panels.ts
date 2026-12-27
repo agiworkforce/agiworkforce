@@ -18,6 +18,7 @@ export const STAFF_PANEL_IDS = [
   'accountLookup',
   'feedbackInbox',
   'ticketQueue',
+  'improvement',
   'economics',
   'routeEconomics',
   'costOperations',
@@ -29,6 +30,7 @@ export const STAFF_PANEL_IDS = [
   'serviceHealth',
   'serviceDashboards',
   'routingHealth',
+  'councilOperations',
   'killSwitches',
   'platformLevers',
   'featureFlags',
@@ -77,6 +79,12 @@ export const STAFF_PANELS: Readonly<Record<StaffPanelId, StaffPanelEntry>> = {
     requires: ['tickets.manage'],
     routes: ['GET /api/support/staff/tickets'],
     file: 'SupportTicketQueuePanel.tsx',
+  },
+  improvement: {
+    id: 'improvement',
+    requires: ['improvement.read'],
+    routes: [get('admin/improvement')],
+    file: 'ImprovementSummaryPanel.tsx',
   },
   economics: {
     id: 'economics',
@@ -144,6 +152,12 @@ export const STAFF_PANELS: Readonly<Record<StaffPanelId, StaffPanelEntry>> = {
     routes: [get('admin/routing-health')],
     file: 'RoutingHealthPanel.tsx',
   },
+  councilOperations: {
+    id: 'councilOperations',
+    requires: ['health.read'],
+    routes: [get('admin/council')],
+    file: 'CouncilOperationsPanel.tsx',
+  },
   killSwitches: {
     id: 'killSwitches',
     requires: ['levers.manage'],
@@ -200,7 +214,7 @@ export const STAFF_PANELS: Readonly<Record<StaffPanelId, StaffPanelEntry>> = {
  * that does not belong on its page (the Analyst reads flags but its page is statistics).
  */
 export const ROLE_PANELS: Readonly<Record<StaffRole, readonly StaffPanelId[]>> = {
-  support: ['overview', 'accountLookup', 'feedbackInbox', 'ticketQueue'],
+  support: ['overview', 'accountLookup', 'feedbackInbox', 'ticketQueue', 'improvement'],
   finance: [
     'overview',
     'accountLookup',
@@ -215,15 +229,18 @@ export const ROLE_PANELS: Readonly<Record<StaffRole, readonly StaffPanelId[]>> =
   ],
   operations: [
     'overview',
+    'improvement',
     'serviceHealth',
     'serviceDashboards',
     'routingHealth',
+    'councilOperations',
     'killSwitches',
     'platformLevers',
     'settingsRegistry',
   ],
   engineering: [
     'overview',
+    'improvement',
     'featureFlags',
     'flagMaintenance',
     'routingHealth',
@@ -233,6 +250,7 @@ export const ROLE_PANELS: Readonly<Record<StaffRole, readonly StaffPanelId[]>> =
     'platformLevers',
     'testAccounts',
     'costOperations',
+    'councilOperations',
     'serviceHealth',
     'settingsRegistry',
   ],

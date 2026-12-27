@@ -8,6 +8,9 @@ import {
   WORKSPACE_REASONING_EFFORTS,
   MODEL_FAMILY_REGISTRY,
   getModelMetadataById,
+  isAutoModeModelId,
+  isModelLive,
+  modelDisplayNameById,
   REMOTE_CONTROL_COMING_SOON_LABEL,
   REMOTE_CONTROL_RELEASE_STATE,
   remoteControlReleased,
@@ -41,12 +44,14 @@ export const GOVERNED_FEATURES: readonly WorkspaceFeature[] = [
   'work',
   'code',
   'research',
+  'council',
   'projects',
   'skills',
   'plugins',
   'hooks',
   'browser',
   'computer_use',
+  'filesystem',
   'remote_control',
   'schedules',
   'event_triggers',
@@ -63,12 +68,15 @@ const FEATURE_HINTS: Readonly<Partial<Record<WorkspaceFeature, string>>> = {
   work: 'Multi-step tasks in chat.',
   code: 'Cloud Code sessions, their agent, commands and notebooks.',
   research: 'Research mode in chat.',
+  council: 'Several models working on one chat request as a team. Uses much more than one answer.',
   projects: 'Creating projects, and the knowledge and instructions they carry.',
   skills: 'Choosing, offering, creating and installing skills.',
   plugins: 'Installing plugins, and plugin skills in chat.',
   hooks: 'Plugin and settings hooks running on the desktop app and the CLI.',
   browser: 'The Chrome extension acting on web pages.',
   computer_use: 'The desktop app controlling the screen, mouse and keyboard.',
+  filesystem:
+    'Chats in the desktop app reading and changing files, and running commands, in folders a member chose.',
   remote_control: 'Pairing a phone to a desktop, and driving a session from it.',
   schedules: 'Creating schedules, and scheduled runs.',
   event_triggers: 'Triggers that start a task when a connected account fires an event.',
@@ -142,7 +150,7 @@ export function describeLayer(layer: WorkspaceControlsLayer): string {
   }
   if (layer.allowedCountries?.length) parts.push(`only from ${layer.allowedCountries.join(', ')}`);
   else if (layer.countryRestrictionActive === true) parts.push('no countries permitted');
-  return parts.join(' · ') || 'No changes';
+  return parts.join(', ') || 'No changes';
 }
 
 function WorkspaceDefaults({
@@ -194,6 +202,19 @@ function WorkspaceDefaults({
       'Your changes to the workspace features and defaults have not been saved. If you leave now, they will be lost.',
   });
   const liveModels = (models.data?.catalog.models ?? []).filter((model) => model.live);
+  const chosenModelId = draft.defaultModelId;
+  const chosenModel = chosenModelId ? getModelMetadataById(chosenModelId) : null;
+  const unlistedModelId =
+    chosenModelId &&
+    !isAutoModeModelId(chosenModelId) &&
+    !liveModels.some((model) => model.id === chosenModelId)
+      ? chosenModelId
+      : null;
+  const unlistedNote = !chosenModel
+    ? ' (retired)'
+    : isModelLive(chosenModel)
+      ? ''
+      : ' (not available)';
 
   return (
     <section style={cardStyle} aria-labelledby="workspace-feature-controls-heading">
@@ -242,7 +263,7 @@ function WorkspaceDefaults({
           </li>
         ))}
       </ul>
-      <div className="grid gap-3 px-5 py-4 sm:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-5 py-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-xs" style={{ color: 'var(--text-3)' }}>
           Default model, used when a member leaves the model on Auto
           <select
@@ -254,6 +275,11 @@ function WorkspaceDefaults({
             style={controlStyle}
           >
             <option value="">Auto</option>
+            {unlistedModelId ? (
+              <option value={unlistedModelId}>
+                {`${modelDisplayNameById(unlistedModelId)}${unlistedNote}`}
+              </option>
+            ) : null}
             {liveModels.map((model) => (
               <option key={model.id} value={model.id}>
                 {model.name}
@@ -338,6 +364,7 @@ function WorkspaceDefaults({
               const patch: Partial<WorkspaceControls> = { ...next };
               delete patch.countryRestrictionActive;
               if (!countriesChanged) delete patch.allowedCountries;
+              if (next.defaultModelId === controls.defaultModelId) delete patch.defaultModelId;
               update.mutate({ controls: patch });
             }}
           >

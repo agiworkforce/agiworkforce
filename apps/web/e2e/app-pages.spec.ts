@@ -168,8 +168,9 @@ test('/chrome-extension: the toolbar opens the panel and the panel answers when 
   await open(page, '/chrome-extension');
   const panel = page.getByRole('group', { name: `${PRODUCT_NAMES.extension} side panel` });
   await expect(panel).toBeVisible();
-  await panel.getByRole('button', { name: 'Summarize this page' }).click();
-  await expect(panel.getByText('Hotels:')).toBeVisible();
+  await panel.getByRole('button', { name: /^Summarize\b/ }).click();
+  await expect(panel.getByText('Summarize this page')).toBeVisible();
+  await expect(panel.getByText('Casa do Rio,')).toBeVisible();
   const toggle = page.getByRole('button', { name: `${PRODUCT_NAMES.extension}, side panel` });
   await toggle.click();
   await expect(panel).toHaveCount(0);

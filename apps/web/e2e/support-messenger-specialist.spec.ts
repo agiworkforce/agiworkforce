@@ -46,13 +46,18 @@ async function staffReply(
       const csrf = (await fetch('/api/csrf').then((response) => response.json())) as {
         token?: string;
       };
-      const response = await fetch(`/api/support/staff/tickets/${encodeURIComponent(id)}/replies`, {
+      const casePath = `/api/support/staff/tickets/${encodeURIComponent(id)}`;
+      const read = (await fetch(casePath).then((response) => response.json())) as {
+        nextAfter?: number;
+      };
+      const response = await fetch(`${casePath}/replies`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-csrf-token': csrf.token ?? '' },
         body: JSON.stringify({
           clientMessageId: `journey4${Math.random().toString(36).slice(2, 14)}`,
           body: message,
           then: next,
+          lastSeenSeq: read.nextAfter,
         }),
       });
       return { status: response.status, text: (await response.text()).slice(0, 400) };

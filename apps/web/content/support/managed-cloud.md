@@ -4,7 +4,7 @@ title: AGI managed cloud
 path: /docs
 category: managed-cloud
 tags: managed cloud, hosted, open by default, waitlist, usage, metered, capacity, quota, limit
-updated: 2026-12-25
+updated: 2026-12-26
 description: How AGI managed cloud works: access, usage, running out of capacity, where data is hosted and training.
 scope: public
 ---
@@ -20,7 +20,8 @@ A self-serve paid plan starts at checkout when
 paid upgrades are open to your account; while they are not, it needs an access
 code, and without one you join the upgrade waitlist. The {{PLAN.team}} plan is
 one of those self-serve plans, billed per seat. The {{PLAN.enterprise}} plan,
-with SSO and SCIM, is a contract conversation rather than a self-serve checkout.
+with SCIM directory sync, is a contract conversation rather than a self-serve
+checkout. {{AVAILABILITY.single_sign_on}}
 
 {{/purchase}}
 

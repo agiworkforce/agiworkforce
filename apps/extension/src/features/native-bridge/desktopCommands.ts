@@ -125,7 +125,7 @@ async function execute(
       const text = requireSuccess(
         await context.send(tabId, { type: 'GET_TEXT', selector: 'body' }),
       );
-      const current = await authorizeBrowserToolTab(tabId);
+      const current = await authorizeBrowserToolTab(tabId, { task: undefined });
       if (current.url !== sourceUrl || typeof text['text'] !== 'string')
         throw new Error('The paired page changed while its text was being read.');
       return {
@@ -150,8 +150,8 @@ async function execute(
       const url = httpUrl(args['url']);
       const refusal = pairedDestinationRefusal(url);
       if (refusal) throw new Error(refusal);
-      await authorizeBrowserToolUrl(url);
-      const current = await authorizeBrowserToolTab(tabId);
+      await authorizeBrowserToolUrl(url, { task: undefined });
+      const current = await authorizeBrowserToolTab(tabId, { task: undefined });
       if (current.url !== sourceUrl)
         throw new Error(
           'The paired browser tab changed before navigation. Ask again for the current page.',
@@ -212,7 +212,7 @@ async function execute(
       try {
         const refusal = pairedDestinationRefusal(url);
         if (refusal) throw new Error(`${refusal} The tab went back.`);
-        await authorizeBrowserToolUrl(url);
+        await authorizeBrowserToolUrl(url, { task: undefined });
       } catch (error) {
         await context.history(tabId, direction === 'back' ? 'forward' : 'back');
         throw error;
@@ -341,7 +341,7 @@ export async function runDesktopBrowserCommand(
         return failed(raw.id, 'The workspace website rules refuse this address.');
       const refusal = pairedDestinationRefusal(url);
       if (refusal) return failed(raw.id, refusal);
-      await authorizeBrowserToolUrl(url);
+      await authorizeBrowserToolUrl(url, { task: undefined });
       return succeeded(raw.id, await context.openTab(url));
     }
     if (raw.command === 'browser_list_tabs') {
@@ -359,7 +359,7 @@ export async function runDesktopBrowserCommand(
     if (tabId === null) {
       return failed(raw.id, 'No web page is open in Chrome for that action.');
     }
-    const authorized = await authorizeBrowserToolTab(tabId);
+    const authorized = await authorizeBrowserToolTab(tabId, { task: undefined });
     const onSensitiveSite = pairedDestinationRefusal(authorized.url);
     if (onSensitiveSite) return failed(raw.id, onSensitiveSite);
     const rules = siteRulesOf(raw.siteRules);

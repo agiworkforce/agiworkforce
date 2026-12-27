@@ -161,6 +161,21 @@ describe('published artifacts bounded pages (UNRUN source fixtures)', () => {
     expect(boundary.fetch).toHaveBeenCalledTimes(4);
   });
 
+  it('offers no paging where there is one page, and none where there is nothing', async () => {
+    boundary.fetch.mockResolvedValueOnce(inventory([artifact()]));
+    await show();
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Older' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Back to newest' })).toBeNull();
+
+    boundary.fetch.mockResolvedValueOnce(inventory([]));
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await screen.findByText('No published artifacts');
+    expect(
+      screen.getByText('Publish an artifact from a chat and it appears here.'),
+    ).toBeInTheDocument();
+  });
+
   it('retains the failed page and exact retry cursor, including navigation from an empty older page', async () => {
     boundary.fetch.mockResolvedValueOnce(inventory([artifact()], cursor));
     await show();
@@ -206,7 +221,7 @@ describe('published artifacts bounded pages (UNRUN source fixtures)', () => {
       render(<PublishedArtifactsSection />);
       await screen.findByRole('alert');
       expect(screen.queryByText('No published artifacts')).toBeNull();
-      expect(screen.getByRole('button', { name: 'Older' })).toBeDisabled();
+      expect(screen.queryByRole('button', { name: 'Older' })).toBeNull();
       expect(boundary.fetch).toHaveBeenCalledTimes(1);
     },
   );

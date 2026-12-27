@@ -6,12 +6,16 @@ import {
   CHAT_FILE_INTAKE_STATUS_READ_ATTEMPTS,
   CHAT_LARGE_FILE_POLICY,
   CHAT_LARGE_FILE_UPLOAD_KIND,
+  MANAGED_CLOUD_CHAT_ATTACHMENT_FROM_LIBRARY_PATH,
+  MANAGED_CLOUD_CHAT_ATTACHMENT_STAGED_PATH,
   MANAGED_CLOUD_RESUMABLE_UPLOADS_PATH,
   MAX_CHAT_ATTACHMENT_BYTES,
+  ManagedCloudChatAttachmentCompleteResponseSchema,
   ManagedCloudChatAttachmentHttpError,
   ManagedCloudChatFileIntakeStatusResponseSchema,
   ManagedCloudChatLargeFileCompleteResponseSchema,
   ManagedCloudResumableUploadAbortResponseSchema,
+  ManagedCloudStagedChatAttachmentDiscardResponseSchema,
   createManagedCloudChatAttachmentsClient,
   isRetryableAttachmentUploadError,
   managedCloudChatFileIntakePath,
@@ -40,7 +44,7 @@ export interface KeptAfterCancel {
   attachment?: Attachment;
   /** How the kept copy ends: ready with its asset, or refused with the server's reason. */
   settle: (authority?: RequestAuthority) => Promise<KeptFileOutcome>;
-  /** The person removed it: once its check ends, a ready copy goes to Recently deleted. */
+  /** The person removed it: once its check ends, a ready copy nothing else uses is discarded. */
   discard: (authority?: RequestAuthority) => Promise<void>;
 }
 
@@ -71,6 +75,13 @@ interface KeptIntakeRead {
  * twice.
  */
 const keptFiles = new WeakMap<File, KeptFile>();
+
+/** The Library asset whose bytes a File carries, so attaching it does not store them again. */
+const libraryAssets = new WeakMap<File, string>();
+
+export function rememberLibraryAsset(file: File, assetId: string): void {
+  libraryAssets.set(file, assetId);
+}
 
 export interface ChatAttachmentUploadOptions extends ManagedCloudChatAttachmentUploadOptions {
   /**
@@ -421,6 +432,34 @@ function notDeleted(file: File): Error {
   return new Error(`Could not delete ${file.name}. Delete it in your Library.`);
 }
 
+/**
+ * Asks the server to discard a copy this draft stored. Only the server can tell whether another
+ * draft, a message or the Library already uses the same file, so it may keep the file and still
+ * answer that the draft let go of it.
+ */
+async function discardStoredCopy(
+  file: File,
+  attachment: Attachment | undefined,
+  send: Fetch,
+  { draftId, keepalive = false }: { draftId?: string; keepalive?: boolean } = {},
+): Promise<void> {
+  const query = new URLSearchParams({
+    ...(attachment ? { assetId: attachment.assetId ?? attachment.id } : {}),
+    ...(draftId ? { draftId } : {}),
+  });
+  const csrfToken = await getCsrfToken();
+  const response = await send(`${MANAGED_CLOUD_CHAT_ATTACHMENT_STAGED_PATH}?${query}`, {
+    method: 'DELETE',
+    credentials: 'same-origin',
+    headers: { 'x-csrf-token': csrfToken },
+    ...(keepalive ? { keepalive: true } : {}),
+  });
+  const answer = response.ok ? await response.json().catch(() => null) : null;
+  if (!ManagedCloudStagedChatAttachmentDiscardResponseSchema.safeParse(answer).success) {
+    throw notDeleted(file);
+  }
+}
+
 async function discardKept(
   file: File,
   kept: KeptFile,
@@ -435,15 +474,7 @@ async function discardKept(
     if (kept.copy === 'gone') return;
     throw notDeleted(file);
   }
-  const assetId = outcome.attachment.assetId ?? outcome.attachment.id;
-  const csrfToken = await getCsrfToken();
-  const response = await send(`/api/media?id=${encodeURIComponent(assetId)}`, {
-    method: 'DELETE',
-    credentials: 'same-origin',
-    headers: { 'x-csrf-token': csrfToken },
-  });
-  const answer = response.ok ? await response.json().catch(() => null) : null;
-  if ((answer as { success?: unknown } | null)?.success !== true) throw notDeleted(file);
+  await discardStoredCopy(file, outcome.attachment, send);
 }
 
 type StatusReport = (status: ManagedCloudChatAttachmentUploadStatus) => void;
@@ -473,6 +504,52 @@ async function reuseKeptFiles(
     }
     report({ index, fileName: file.name, phase: 'complete' });
     reused.set(index, outcome.attachment);
+  }
+  return reused;
+}
+
+async function attachFromLibrary(
+  assetId: string,
+  send: Fetch,
+  signal: AbortSignal | undefined,
+): Promise<Attachment | null> {
+  const csrfToken = await getCsrfToken();
+  try {
+    const response = await send(MANAGED_CLOUD_CHAT_ATTACHMENT_FROM_LIBRARY_PATH, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrfToken },
+      body: JSON.stringify({ assetId }),
+      ...(signal ? { signal } : {}),
+    });
+    if (!response.ok) return null;
+    const attached = ManagedCloudChatAttachmentCompleteResponseSchema.safeParse(
+      await response.json(),
+    );
+    return attached.success ? toChatAttachment(attached.data.attachment) : null;
+  } catch (error) {
+    if (isCancellation(error)) throw error;
+    return null;
+  }
+}
+
+/** A Library file the server cannot attach as it is stays out of the answer and is uploaded. */
+async function reuseLibraryFiles(
+  files: readonly File[],
+  authority: RequestAuthority | undefined,
+  report: StatusReport,
+  signal: AbortSignal | undefined,
+): Promise<Map<number, Attachment>> {
+  const reused = new Map<number, Attachment>();
+  for (const [index, file] of files.entries()) {
+    const assetId = libraryAssets.get(file);
+    if (!assetId) continue;
+    report({ index, fileName: file.name, phase: 'verifying' });
+    const attachment = await attachFromLibrary(assetId, sendAs(authority), signal);
+    authority?.assertCurrent();
+    if (!attachment) continue;
+    report({ index, fileName: file.name, phase: 'complete' });
+    reused.set(index, attachment);
   }
   return reused;
 }
@@ -593,8 +670,6 @@ async function uploadNow(
       ? entry
       : null,
   );
-  const fresh = accepted.filter((_, index) => !kept[index]);
-  const freshIndexes = accepted.flatMap((_, index) => (kept[index] ? [] : [index]));
   try {
     await untilSettledOrCancel(
       Promise.all(
@@ -606,14 +681,18 @@ async function uploadNow(
       options.signal,
     );
     authority?.assertCurrent();
-    const reused = await reuseKeptFiles(accepted, kept, authority, report, options.signal);
+    const reused = await reuseLibraryFiles(accepted, authority, report, options.signal);
+    const keptCopies = await reuseKeptFiles(accepted, kept, authority, report, options.signal);
+    for (const [index, attachment] of keptCopies) reused.set(index, attachment);
     authority?.assertCurrent();
+    const freshIndexes = accepted.flatMap((_, index) => (reused.has(index) ? [] : [index]));
+    const fresh = freshIndexes.map((index) => accepted[index]!);
     if (fresh.length === 0 && reused.size > 0) {
       return accepted.map((_, index) => reused.get(index)!);
     }
     const uploaded = await uploadFreshFiles(
       fresh,
-      options,
+      { ...options, draftIds: freshIndexes.map((index) => options.draftIds?.[index]) },
       (status) => report({ ...status, index: freshIndexes[status.index] ?? status.index }),
       authority,
     );
@@ -654,7 +733,33 @@ interface StagedUpload {
   status: StagedChatAttachmentStatus;
   settled: Promise<Attachment | null>;
   attachment?: Attachment;
+  /** The server was asked to store the file, so a lost answer or a closed page can leave a copy. */
+  mayBeStored: boolean;
+  /** An upload tried before this one, under the same draft id, may have left a copy. */
+  leftByEarlierTry: boolean;
   released: boolean;
+  /** Set once an upload released while the server was storing it lets go of its copy. */
+  discarded?: Promise<void>;
+  draftId: string;
+}
+
+/**
+ * The id a draft's File is stored under, kept through a retry and an abandoned send so the server
+ * knows the copy is still this draft's. It is retired before a discard can leave: the File may be
+ * uploaded again while that discard is on its way, and the discard must not reach the new upload.
+ */
+const draftIds = new WeakMap<File, string>();
+
+function draftIdOf(file: File): string {
+  const known = draftIds.get(file);
+  if (known) return known;
+  const draftId = globalThis.crypto.randomUUID();
+  draftIds.set(file, draftId);
+  return draftId;
+}
+
+function retireDraftId(file: File, entry: StagedUpload): void {
+  if (draftIds.get(file) === entry.draftId) draftIds.delete(file);
 }
 
 /**
@@ -705,33 +810,45 @@ function stagedFor(
   );
 }
 
-async function deleteStoredCopy(
+function copyMayExist(entry: StagedUpload): boolean {
+  return entry.attachment !== undefined || entry.mayBeStored || entry.leftByEarlierTry;
+}
+
+/** Released uploads whose copy is not discarded yet, so leaving the page can still ask for it. */
+const releasedUploads = new Map<StagedUpload, File>();
+
+/** Without the attachment the copy is named by its draft alone, which only its own row carries. */
+async function letGoOfStoredCopy(
   file: File,
-  attachment: Attachment,
-  authority: RequestAuthority | undefined,
+  attachment: Attachment | undefined,
+  { authority, draftId }: StagedUpload,
   keepalive = false,
 ): Promise<void> {
   if (authority && !authority.isCurrent()) return;
-  const assetId = attachment.assetId ?? attachment.id;
-  const csrfToken = await getCsrfToken();
-  const response = await sendAs(authority)(`/api/media?id=${encodeURIComponent(assetId)}`, {
-    method: 'DELETE',
-    credentials: 'same-origin',
-    headers: { 'x-csrf-token': csrfToken },
-    ...(keepalive ? { keepalive: true } : {}),
-  });
-  const answer = response.ok ? await response.json().catch(() => null) : null;
-  if ((answer as { success?: unknown } | null)?.success !== true) throw notDeleted(file);
+  if (attachment && libraryAssets.get(file) === (attachment.assetId ?? attachment.id)) return;
+  await discardStoredCopy(file, attachment, sendAs(authority), { draftId, keepalive });
 }
 
-/** Stops an upload still running; a finished copy goes to Recently deleted. */
-function discardStaged(file: File, entry: StagedUpload): Promise<void> {
+/**
+ * Stops an upload still running; a finished copy is discarded unless something else uses it. The
+ * server finishes storing a file it was asked to store whether or not the page still listens, so
+ * that request is waited for and its copy discarded then.
+ */
+async function discardStaged(file: File, entry: StagedUpload): Promise<void> {
   entry.released = true;
-  if (!entry.attachment) {
-    entry.controller.abort();
-    return Promise.resolve();
+  retireDraftId(file, entry);
+  releasedUploads.set(entry, file);
+  try {
+    if (entry.attachment || entry.status.phase === 'failed') {
+      if (copyMayExist(entry)) await letGoOfStoredCopy(file, entry.attachment, entry);
+      return;
+    }
+    if (!entry.mayBeStored) entry.controller.abort();
+    await entry.settled;
+    await entry.discarded;
+  } finally {
+    releasedUploads.delete(entry);
   }
-  return deleteStoredCopy(file, entry.attachment, entry.authority);
 }
 
 interface HiddenStagedCopy {
@@ -745,21 +862,25 @@ let pageLifecycleWatched = false;
 
 /**
  * Leaving the page ends the draft, and no unmount runs then, so every copy
- * stored on attach that no send has taken goes to Recently deleted with a
- * request that outlives the page. Best effort: the request leaves only when
- * the CSRF and session tokens are already cached. A page kept in the
- * back-forward cache uploads its files again when it is shown.
+ * stored on attach that no send has taken, or that the person removed and that
+ * is not discarded yet, is discarded with a request that outlives the page. Best effort: the request leaves only when the CSRF and
+ * session tokens are already cached. A page kept in the back-forward cache
+ * uploads its files again when it is shown.
  */
 function releaseStagedOnPageHide(event: Event): void {
   const persisted = (event as PageTransitionEvent).persisted === true;
   let released = false;
+  for (const [entry, file] of releasedUploads) {
+    if (!copyMayExist(entry)) continue;
+    void letGoOfStoredCopy(file, entry.attachment, entry, true).catch(() => undefined);
+  }
   for (const [file, entry] of stagedUploads) {
-    const attachment = entry.attachment;
-    if (!attachment || entry.released) continue;
+    if (!copyMayExist(entry) || entry.released) continue;
     stagedUploads.delete(file);
     entry.released = true;
     released = true;
-    void deleteStoredCopy(file, attachment, entry.authority, true).catch(() => undefined);
+    retireDraftId(file, entry);
+    void letGoOfStoredCopy(file, entry.attachment, entry, true).catch(() => undefined);
     if (persisted) {
       hiddenStagedCopies.push({
         file,
@@ -800,6 +921,15 @@ export function stageChatAttachment(
   context: ChatAttachmentStageContext,
   authority?: RequestAuthority,
 ): void {
+  startStaging(file, context, authority, false);
+}
+
+function startStaging(
+  file: File,
+  context: ChatAttachmentStageContext,
+  authority: RequestAuthority | undefined,
+  leftByEarlierTry: boolean,
+): void {
   if (!canStageChatAttachment(file) || (authority && !authority.isCurrent())) return;
   watchPageLifecycle();
   const ownerId = authority?.session.userId;
@@ -818,7 +948,10 @@ export function stageChatAttachment(
     controller,
     status: { phase: 'preparing' },
     settled: Promise.resolve(null),
+    mayBeStored: false,
+    leftByEarlierTry,
     released: false,
+    draftId: draftIdOf(file),
   };
   const current = () => stagedUploads.get(file) === entry;
   stagedUploads.set(file, entry);
@@ -829,7 +962,13 @@ export function stageChatAttachment(
       ...(context.conversationId ? { conversationId: context.conversationId } : {}),
       signal: controller.signal,
       declineLargeFiles: true,
+      draftIds: [entry.draftId],
       onStatus: (status) => {
+        if (status.phase === 'verifying') entry.mayBeStored = true;
+        else if (status.phase === 'uploading') {
+          entry.mayBeStored = false;
+          if (entry.released) controller.abort();
+        }
         if (!current() || status.phase === 'complete') return;
         entry.status = {
           phase: status.phase,
@@ -845,7 +984,8 @@ export function stageChatAttachment(
       if (!attachment) return null;
       entry.attachment = attachment;
       if (entry.released) {
-        void deleteStoredCopy(file, attachment, authority).catch(() => undefined);
+        entry.discarded = letGoOfStoredCopy(file, attachment, entry);
+        entry.discarded.catch(() => undefined);
         return null;
       }
       if (current()) {
@@ -855,6 +995,16 @@ export function stageChatAttachment(
       return attachment;
     },
     (error: unknown) => {
+      if (
+        error instanceof ManagedCloudChatAttachmentHttpError &&
+        !isRetryableAttachmentUploadError(error)
+      ) {
+        entry.mayBeStored = false;
+      }
+      if (entry.released && copyMayExist(entry)) {
+        entry.discarded = letGoOfStoredCopy(file, undefined, entry);
+        entry.discarded.catch(() => undefined);
+      }
       if (current() && !entry.released) {
         entry.status =
           entry.status.phase === 'failed'
@@ -880,10 +1030,10 @@ export function retryStagedChatAttachment(
   const existing = stagedUploads.get(file);
   if (existing?.status.phase !== 'failed') return;
   stagedUploads.delete(file);
-  stageChatAttachment(file, context, authority);
+  startStaging(file, context, authority, copyMayExist(existing));
 }
 
-/** The person removed the file from the draft: stop its upload and delete what it stored. */
+/** The person removed the file from the draft: stop its upload and discard what it stored. */
 export function releaseStagedChatAttachment(file: File): Promise<void> {
   const entry = stagedUploads.get(file);
   if (!entry) return Promise.resolve();
@@ -912,14 +1062,16 @@ export async function uploadChatAttachments(
     const entry = stagedUploads.get(file);
     if (!entry) return;
     stagedUploads.delete(file);
-    if (entry.status.phase !== 'failed' && stagedFor(entry, ownerId, context)) {
-      taken.set(index, entry);
-    } else {
+    if (!stagedFor(entry, ownerId, context)) {
       void discardStaged(file, entry).catch(() => undefined);
+    } else if (entry.status.phase !== 'failed') {
+      // A failed one is uploaded again under the same draft id, which finds the copy it may have.
+      taken.set(index, entry);
     }
   });
   if (taken.size > 0) announceStaged();
-  if (taken.size === 0) return uploadNow(files, options, authority);
+  const namedOptions = { ...options, draftIds: files.map(draftIdOf) };
+  if (taken.size === 0) return uploadNow(files, namedOptions, authority);
 
   const report = (status: ManagedCloudChatAttachmentUploadStatus) => {
     if (!authority || authority.isCurrent()) options.onStatus?.(status);
@@ -944,6 +1096,7 @@ export async function uploadChatAttachments(
             remaining.map((index) => files[index]!),
             {
               ...options,
+              draftIds: remaining.map((index) => namedOptions.draftIds[index]),
               onStatus: (status) =>
                 options.onStatus?.({ ...status, index: remaining[status.index] ?? status.index }),
             },

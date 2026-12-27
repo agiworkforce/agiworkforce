@@ -5,12 +5,12 @@ import {
   canUseBillingPlanCapability,
   compareManagedUsage,
   connectorsReleased,
+  enterpriseSsoReleased,
   FLAGSHIP_OF_WEEKLY_BUDGET_RATIO,
   getAllowedModelsForTier,
   getBillingPlanProductLimits,
   getTierPolicy,
   hasReleasedConnectors,
-  isEnterprisePlanTier,
   isFreeBillingPlanTier,
   isPlanSelectableOnSurface,
   managedUsageMultiplier,
@@ -77,17 +77,10 @@ const INDIVIDUAL_PLAN_SUMMARY_KEYS = {
     'ultraFeature3',
     'cardLargestStorage',
     'cardHighestChats',
-    'cardExpandedScheduling',
   ],
 } as const satisfies Record<IndividualPlanCard, readonly string[]>;
 
 export const FLAGSHIP_MODEL_COUNT = getAllowedModelsForTier('flagship_additions').length;
-
-export const ENTERPRISE_TIER_BODY =
-  'Single sign-on, SCIM directory sync and audit logs, with capacity, retention and rollout agreed in your contract.';
-
-const ENTERPRISE_GOVERNANCE_FEATURE =
-  "SSO, SCIM directory sync, and audit logs: shipped, gated on the Enterprise plan's entitlement. Retention windows stay contract-scoped.";
 
 const TIER_BODY_KEYS = {
   free: 'freeTierBody',
@@ -95,7 +88,8 @@ const TIER_BODY_KEYS = {
   max: 'maxTierBody',
   ultra: 'ultraTierBody',
   team: 'teamTierBody',
-} as const satisfies Record<Exclude<PlanCard, 'enterprise'>, string>;
+  enterprise: 'enterpriseTagline',
+} as const satisfies Record<PlanCard, string>;
 
 export function presentCopy(parts: Array<string | null>): string[] {
   return parts.filter((part): part is string => Boolean(part));
@@ -344,17 +338,27 @@ export function teamSeatRows(
   });
 }
 
-export function enterprisePlanFeatures(t: PricingT): string[] {
+/** Single sign-on as the release state in `sso-release.ts` has it, never typed. */
+export function enterpriseSsoFeature(t: PricingT): string {
+  const name = t('enterpriseIncludesSso');
+  return enterpriseSsoReleased() ? name : t('featureComingSoon', { feature: name });
+}
+
+export function enterpriseGovernanceFeatures(t: PricingT): string[] {
   return [
-    t('enterpriseFeature1'),
-    t('enterpriseFeature2'),
-    ENTERPRISE_GOVERNANCE_FEATURE,
-    t('enterpriseFeature4'),
+    t('enterpriseIncludesScim'),
+    t('enterpriseIncludesAudit'),
+    t('enterpriseIncludesRetention'),
+    enterpriseSsoFeature(t),
   ];
 }
 
+export function enterprisePlanFeatures(t: PricingT): string[] {
+  return [t('enterpriseFeature1'), t('enterpriseFeature2'), ...enterpriseGovernanceFeatures(t)];
+}
+
 export function planTierBody(plan: PlanCard, t: PricingT): string {
-  return isEnterprisePlanTier(plan) ? ENTERPRISE_TIER_BODY : t(TIER_BODY_KEYS[plan]);
+  return t(TIER_BODY_KEYS[plan]);
 }
 
 export function planFeatureLead(plan: IndividualPlanCard, t: PricingT): string | null {

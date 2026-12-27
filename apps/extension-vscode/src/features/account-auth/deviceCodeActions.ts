@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { noticeText } from '../../platform/noticeText';
 
 /**
  * Internal commands behind the links in the sign-in progress. They are not
@@ -105,14 +106,16 @@ export interface DeviceCodePrompt {
  * sign-in with a code that no longer meant anything.
  */
 export function presentDeviceCode(
-  userCode: string | undefined,
+  code: string | undefined,
   verificationUrl: string,
   browser: DeviceCodeBrowserState,
   whereTheBrowserOpens?: string,
 ): DeviceCodePrompt {
   ensureCopyCommands();
+  // The only links in the notification are the ones written here.
+  const userCode = code === undefined ? undefined : noticeText(code);
   const sign: PendingSignIn = {
-    userCode,
+    userCode: code,
     verificationUrl,
     cancel: new vscode.EventEmitter<void>(),
     cancelled: false,
@@ -127,7 +130,7 @@ export function presentDeviceCode(
     message =
       userCode === undefined
         ? `Approve the sign-in in your browser.${where} ${openLink}`
-        : `Approve code ${userCode} in your browser.${where} ${copyCode} · ${openLink}`;
+        : `Approve code ${userCode} in your browser.${where} ${copyCode}, ${openLink}`;
   } else {
     message =
       userCode === undefined

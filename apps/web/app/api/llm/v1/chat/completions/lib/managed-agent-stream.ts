@@ -48,7 +48,12 @@ import {
   type PersistedTurnCitation,
   type PersistedTurnSource,
 } from './assistant-turn-sources';
-import { buildPersistedTurnResearch, type PersistedTurnResearch } from './assistant-turn-research';
+import {
+  buildPersistedTurnResearch,
+  buildProposedTurnResearch,
+  type PersistedTurnResearch,
+} from './assistant-turn-research';
+import type { ProposedResearchPlan } from './research-loop';
 import { isEmptyTurnOutput } from './turn-completeness';
 import { recordResearchRunSettledCost } from '@/lib/services/research-report-settlement';
 import type { PersistedResearchReport } from '@/lib/services/research-report-service';
@@ -161,6 +166,8 @@ export interface ManagedAgentStreamInput {
    * leaving it to a client save that a research turn's metadata size can sink.
    */
   getResearchReport?: () => PersistedResearchReport | null;
+  /** The plan the run stopped on, for the same reason; read only when there is no report. */
+  getProposedResearchPlan?: () => ProposedResearchPlan | null;
   userId?: string;
   /**
    * A reader that disconnects does not stop a turn the run journal can replay:
@@ -237,6 +244,12 @@ export function buildManagedAgentStream(
     const codeExecutionResult = sourceCollector.codeExecutionSnapshot();
     const generatedFiles = sourceCollector.generatedFilesSnapshot();
     const researchReport = input.getResearchReport?.() ?? null;
+    const proposedPlan = researchReport ? null : (input.getProposedResearchPlan?.() ?? null);
+    const research: PersistedTurnResearch | null = researchReport
+      ? buildPersistedTurnResearch(researchReport)
+      : proposedPlan
+        ? buildProposedTurnResearch(proposedPlan)
+        : null;
     const legContent = assistantText + publicText.flush();
     const content = await continuedRunContent(legContent);
     // A run that streamed no answer, no card and no artifact is recorded as
@@ -249,7 +262,7 @@ export function buildManagedAgentStream(
         (declinedBeforeContent ? (input.processed.assistantContinuationSeed ?? '') : '') + content,
       interactiveCards: interactiveCards.size,
       otherVisibleOutput: Boolean(
-        sources || citations || codeExecutionResult || generatedFiles || researchReport,
+        sources || citations || codeExecutionResult || generatedFiles || research,
       ),
     });
     const truncated = outcome !== 'completed' || producedNothing;
@@ -266,9 +279,6 @@ export function buildManagedAgentStream(
             code: EMPTY_TURN_FAILURE_CODE,
           })
         : null;
-    const research: PersistedTurnResearch | null = researchReport
-      ? buildPersistedTurnResearch(researchReport)
-      : null;
     // A continued answer is recorded on every save, however the leg ended, so
     // a row an earlier leg left is never kept as it was.
     const continuationLeg =

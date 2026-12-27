@@ -89,6 +89,6 @@ describe('the searched-the-web row source count', () => {
 
   it('counts only the cited sources on a plain searched answer', () => {
     render(<MessageBubble message={searchedAnswer(false) as never} isLatestTurn />);
-    expect(searchedRowLabel()).toBe('Searched the web · 1 source');
+    expect(searchedRowLabel()).toBe('Searched the web, 1 source');
   });
 });

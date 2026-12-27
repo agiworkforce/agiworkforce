@@ -5,6 +5,7 @@ import type {
 } from '@agiworkforce/types';
 import type { BrowserPairingState } from './browser-bridge';
 import type { AgiCodeState } from './agi-code';
+import type { AgiCodeAsk } from './agi-code-frame';
 import type { BrowserPaneState } from './browser-pane';
 import type { ComputerUseStatus } from './computer-use';
 import type {
@@ -141,11 +142,13 @@ export type DesktopRuntimeEvent =
   | { kind: 'dispatch-task'; task: DispatchTaskAssignment }
   | { kind: 'dispatch-task-cancel'; requestId: string }
   | { kind: 'dispatch-task-reply'; requestId: string; replies: DispatchTaskStepReply[] }
-  | { kind: 'device-prompt-changed'; open: boolean }
+  /** `stepIds` names the device steps whose question is open, from a shell that knows them. */
+  | { kind: 'device-prompt-changed'; open: boolean; stepIds?: string[] }
   | { kind: 'computer-use-handed-back' }
   | { kind: 'browser-sign-in-expired' }
   | { kind: 'browser-pane'; state: BrowserPaneState }
   | { kind: 'agi-code'; state: AgiCodeState }
+  | { kind: 'agi-code-ask'; place: AgiCodeAsk }
   | { kind: 'simulator-changed'; status: SimulatorStatus }
   | {
       kind: 'developer-terminal';

@@ -158,6 +158,10 @@ export function planEditRollback(
   return { userIndex, rollbackIds: messages.slice(userIndex).map((m) => m.id) };
 }
 
+/** Said when {@link planRegenerateRollback} finds nothing to ask again. */
+export const REGENERATE_NEEDS_QUESTION_MESSAGE =
+  'The question for this answer was deleted, so it cannot be answered again.';
+
 export function planRegenerateRollback(
   messages: readonly MinimalMessage[],
   assistantId: string,

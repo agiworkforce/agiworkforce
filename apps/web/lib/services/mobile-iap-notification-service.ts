@@ -36,6 +36,7 @@ import {
   recordVerifiedMobileIapPurchase,
   storePeriodStart,
 } from './mobile-iap-ledger-service';
+import { endPlanCreditPeriod } from './prepaid-credit-service';
 import { SubscriptionService } from './subscription-service';
 
 export interface MobileIapLifecycleEvent {
@@ -692,6 +693,7 @@ async function endStoreSubscription(
       returning id`,
     [userId, supersededBefore],
   );
+  for (const plan of ended) await endPlanCreditPeriod(tx, userId, plan.id);
   return ended.length > 0;
 }
 

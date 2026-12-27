@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { afterEach, beforeEach, describe, it, expect, vi, type MockInstance } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { CreditCard, Settings2 } from 'lucide-react';
 import {
@@ -8,6 +8,7 @@ import {
   NAV_MATURITY_LABEL_TESTID,
   SettingsModal,
 } from '../SettingsModal';
+import { scrollWithinColumn } from '../../lib/scroll-within-column';
 import { useUnsavedChangesGuard } from '../../primitives/UnsavedChanges';
 import {
   SETTINGS_NAV_GROUPS_WEB,
@@ -16,6 +17,12 @@ import {
 } from '../../settings-nav';
 import type { SettingsNavGroupResolved } from '../../settings-nav';
 import type { SettingsDataAdapter } from '../types';
+
+type ScrollWithinColumnModule = typeof import('../../lib/scroll-within-column');
+vi.mock('../../lib/scroll-within-column', async (importOriginal) => ({
+  ...(await importOriginal<ScrollWithinColumnModule>()),
+  scrollWithinColumn: vi.fn(),
+}));
 
 /**
  * Settings modal shell plus the connectors, skills and plugins panes: nav
@@ -147,6 +154,13 @@ describe('SettingsModal nav (web IA)', () => {
     expect(dialog.querySelector('#settings-pane')?.tagName).toBe('SECTION');
   });
 
+  it('cannot itself be scrolled by a control that is brought into view, only its columns can', () => {
+    renderModal();
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.classList.contains('overflow-clip')).toBe(true);
+    expect(dialog.className).not.toMatch(/(?<![\w-])overflow(?:-[xy])?-(?:hidden|auto|scroll)/);
+  });
+
   it('lays the sections out as a strip on phones and cues an overflowing column with a scroll fade', () => {
     renderModal();
 
@@ -216,6 +230,14 @@ describe('SettingsModal nav (web IA)', () => {
     );
 
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+  });
+
+  it('keeps hidden labels and other placed content of a section inside its own scrolling', () => {
+    renderModal();
+    const pane = document.getElementById('settings-pane')!;
+    expect(pane.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(['relative', 'overflow-y-auto']),
+    );
   });
 
   it('keeps the title and search pinned outside the scrolling entry list', () => {
@@ -445,14 +467,10 @@ describe('SettingsModal nav (web IA)', () => {
       );
     }
 
-    let scrollIntoView: MockInstance<Element['scrollIntoView']>;
+    const reveal = vi.mocked(scrollWithinColumn);
 
     beforeEach(() => {
-      scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
-    });
-
-    afterEach(() => {
-      scrollIntoView.mockRestore();
+      reveal.mockClear();
     });
 
     function searchSettings(query: string) {
@@ -482,13 +500,13 @@ describe('SettingsModal nav (web IA)', () => {
     ])('opens the section and focuses the control the query "%s" matched', (query, control) => {
       render(<FieldSearchHarness />);
       const nav = searchSettings(query);
-      scrollIntoView.mockClear();
+      reveal.mockClear();
 
       fireEvent.click(within(nav).getByRole('button', { name: 'General' }));
 
       const target = screen.getByRole('combobox', { name: control });
       expect(document.activeElement).toBe(target);
-      expect(scrollIntoView.mock.contexts).toContain(target);
+      expect(reveal).toHaveBeenCalledWith(target, 'center');
     });
 
     it('opens the address a field names, and reveals nothing inside the entry', () => {
@@ -547,12 +565,12 @@ describe('SettingsModal nav (web IA)', () => {
     it('moves focus to no control when the query names the section as well as one of its controls', () => {
       render(<FieldSearchHarness />);
       const nav = searchSettings('e');
-      scrollIntoView.mockClear();
+      reveal.mockClear();
 
       fireEvent.click(within(nav).getByRole('button', { name: 'General' }));
 
       expect(document.activeElement?.tagName).not.toBe('SELECT');
-      expect(scrollIntoView).not.toHaveBeenCalledWith({ block: 'center' });
+      expect(reveal).not.toHaveBeenCalled();
     });
 
     it('moves focus to no control when the section is opened without a search', () => {
@@ -572,7 +590,7 @@ describe('SettingsModal nav (web IA)', () => {
       render(harness);
       const general = within(searchSettings(query)).getByRole('button', { name: 'General' });
       general.focus();
-      scrollIntoView.mockClear();
+      reveal.mockClear();
       const focusReturned = vi.fn();
       general.addEventListener('focus', focusReturned);
       fireEvent.click(general);
@@ -597,7 +615,7 @@ describe('SettingsModal nav (web IA)', () => {
         const target = screen.getByRole('combobox', { name: 'Chat font' });
         await waitFor(() => expect(document.activeElement).toBe(target));
         expect(document.activeElement).not.toBe(general);
-        expect(scrollIntoView.mock.contexts).toContain(target);
+        expect(reveal).toHaveBeenCalledWith(target, 'center');
         expect(screen.queryByRole('alertdialog')).toBeNull();
       },
     );
@@ -615,7 +633,7 @@ describe('SettingsModal nav (web IA)', () => {
       expect(document.activeElement).toBe(general);
       expect(screen.getByText('Unsaved billing content')).toBeTruthy();
       expect(screen.queryByRole('combobox', { name: 'Chat font' })).toBeNull();
-      expect(scrollIntoView).not.toHaveBeenCalledWith({ block: 'center' });
+      expect(reveal).not.toHaveBeenCalled();
     });
 
     it('shows the control a query matched under its section, as the result description', () => {
@@ -1603,7 +1621,7 @@ describe('SettingsModal size', () => {
     renderModal({ activeSection: 'general', sectionContent: { general: <p>General</p> } });
     expect(dialog().className).toContain('roomy:w-[min(96vw,860px)]');
     expect(dialog().className).not.toContain('1024px');
-    expect(pane().className).toBe('mx-auto w-full max-w-[672px]');
+    expect(pane().className).toBe('mx-auto w-full pt-10 roomy:pt-0 max-w-[672px]');
   });
 
   it('gives the wide size a 1024 px dialog and a 736 px content column', () => {
@@ -1614,7 +1632,17 @@ describe('SettingsModal size', () => {
     });
     expect(dialog().className).toContain('roomy:w-[min(96vw,1024px)]');
     expect(dialog().className).not.toContain('860px');
-    expect(pane().className).toBe('mx-auto w-full max-w-[736px]');
+    expect(pane().className).toBe('mx-auto w-full pt-10 roomy:pt-0 max-w-[736px]');
+  });
+});
+
+describe('a bar pinned at the top of a settings pane', () => {
+  it('reaches the edge of the scrolling pane, which has no space of its own above the content', () => {
+    renderModal({ activeSection: 'general', sectionContent: { general: <p>General</p> } });
+    const scroller = document.getElementById('settings-pane')!;
+    expect(scroller.className).toContain('overflow-y-auto');
+    expect(scroller.className).not.toMatch(/(?:^|[\s:])(?:p|py|pt)-/);
+    expect(scroller.firstElementChild?.className).toContain('pt-10 roomy:pt-0');
   });
 });
 

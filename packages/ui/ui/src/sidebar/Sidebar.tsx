@@ -1,16 +1,22 @@
 'use client';
 
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Archive,
-  Calendar,
   Check,
+  ChevronDown,
   ChevronRight,
-  Clock,
+  Code2,
   Folder,
-  FolderOpen,
   List,
-  MessageSquare,
   MoreHorizontal,
   PanelLeft,
   Pencil,
@@ -18,31 +24,36 @@ import {
   Plus,
   Search,
   Settings,
+  Share2,
   SlidersHorizontal,
   SquarePen,
-  TerminalSquare,
   Trash2,
-  Upload,
 } from '@agiworkforce/icons';
 import { cn } from '../cn';
 import { useUiTranslation, type UiTranslate, type UiTranslatePlural } from '../i18n';
 import { isApplePlatform, useApplePlatform } from '../platformKeys';
 import { Spinner } from '../primitives/Spinner';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../primitives/Tooltip';
+import { isBehindModalLayer } from './escape-guard';
 import { isMenuPanelOpen, Menu, MenuItem, MenuSeparator } from './Menu';
-import { SessionItem, type SessionItemHandlers } from './SessionItem';
-import { getTemporalGroup, TEMPORAL_LABELS, toSafeDate } from './temporal';
+import { RunningState, SessionItem, type SessionItemHandlers } from './SessionItem';
 import { newestFirst } from './order';
+import { SurfaceSwitch, type ProductSurface } from './SurfaceSwitch';
 import { useShortViewport } from './useShortViewport';
+import {
+  SIDEBAR_EXPANDED_WIDTH,
+  SIDEBAR_MAX_WIDTH,
+  SIDEBAR_MIN_WIDTH,
+  SIDEBAR_RAIL_WIDTH,
+  clampSidebarWidth,
+} from './width';
 import { OPEN_SEARCH_SHORTCUT, TOGGLE_SIDEBAR_SHORTCUT } from './searchShortcut';
-import { resolveProjectIcon, resolveProjectAccentHex, hasKnownProjectIcon } from './project-icons';
 import type {
+  SidebarIconComponent,
   SidebarMode,
-  SidebarNavIndicator,
   SidebarNavItem,
   SidebarProject,
   SidebarSession,
-  SidebarTemporalGroup,
 } from './types';
 
 /** The phone drawer both web hosts open the sidebar in. */
@@ -116,6 +127,8 @@ export interface SidebarProps extends SessionItemHandlers {
   className?: string;
   collapsed?: boolean;
   width?: number;
+  /** Lets the person drag the edge of the list. Omitted, the width is the host's alone. */
+  onWidthChange?: (width: number) => void;
   isSimpleMode?: boolean;
 
   mode?: SidebarMode;
@@ -177,11 +190,31 @@ export interface SidebarProps extends SessionItemHandlers {
   headerSlot?: React.ReactNode;
 }
 
-const DEFAULT_EXPANDED: SidebarTemporalGroup[] = ['today', 'yesterday', 'thisWeek'];
-/** The persistent sidebar's widths, expanded and collapsed to its icon rail. */
-export const SIDEBAR_EXPANDED_WIDTH = 260;
-export const SIDEBAR_RAIL_WIDTH = 52;
+const SIDEBAR_WIDTH_KEY_STEP = 16;
 const ROW_FOCUSABLE_SELECTOR = 'a, button';
+const LIST_KEY_OWNERS: ReadonlySet<string> = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
+
+/** The room the chat keeps beside a dragged list, as it does in Code; the list's own class says the same. */
+const CHAT_KEEPS_WIDTH = 640;
+
+/** A button pressed with Enter or Space reports no click count. */
+function isKeyPress(event: React.MouseEvent): boolean {
+  return event.detail === 0;
+}
+
+function useWidestList(): number {
+  const [widest, setWidest] = useState(SIDEBAR_MAX_WIDTH);
+  useEffect(() => {
+    const measure = () => {
+      const room = Math.max(SIDEBAR_EXPANDED_WIDTH, window.innerWidth - CHAT_KEEPS_WIDTH);
+      setWidest(Math.min(SIDEBAR_MAX_WIDTH, room));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  return widest;
+}
 
 // Long enough not to flash on a sweep across the rail, short enough to read.
 export const SIDEBAR_TOOLTIP_DELAY_MS = 200;
@@ -191,10 +224,25 @@ export const SIDEBAR_TOOLTIP_DELAY_MS = 200;
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]';
 
-const SURFACE_SEGMENT = cn(
-  'flex h-8 items-center justify-center rounded-md px-3 text-sm font-medium transition-colors pointer-coarse:h-11',
+/** One row of the column: 32 high, its words 44 from the edge of the list and its icon 18. */
+const COLUMN_ROW = cn(
+  'flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-foreground transition-colors hover:bg-accent pointer-coarse:min-h-11',
   FOCUS_RING,
 );
+const COLUMN_ICON = 'h-4 w-4 shrink-0 text-muted-foreground';
+const SELECTED_ROW = 'bg-[var(--chat-surface-selected)] hover:bg-[var(--chat-surface-selected)]';
+
+/** A grey line of the list that is no chat: Show more, New project. */
+const QUIET_ROW = cn(COLUMN_ROW, 'text-muted-foreground hover:text-foreground');
+
+const HEADING_ACTION = cn(
+  'flex h-6 w-6 shrink-0 items-center justify-center rounded-compact text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11',
+  FOCUS_RING,
+);
+
+/** The buttons of a heading take no room until they are asked for, and stay in the tab order. */
+const HEADING_ACTIONS_AT_REST =
+  'flex w-0 shrink-0 items-center gap-0.5 overflow-hidden opacity-0 [@media(hover:none)]:w-auto [@media(hover:none)]:overflow-visible [@media(hover:none)]:opacity-100';
 
 export { OPEN_SEARCH_SHORTCUT, TOGGLE_SIDEBAR_SHORTCUT };
 
@@ -235,6 +283,7 @@ export function Sidebar(props: SidebarProps) {
     className,
     collapsed = false,
     width = SIDEBAR_EXPANDED_WIDTH,
+    onWidthChange,
     isSimpleMode = false,
     budgetPercent = 0,
     budgetWindowLabel,
@@ -279,42 +328,21 @@ export function Sidebar(props: SidebarProps) {
     onMarkUnread,
   } = props;
 
-  const { t, plural } = useUiTranslation('chat');
-  const usagePercent = Math.round(budgetPercent);
-  const windowName = budgetWindowLabel
-    ? budgetWindow
-      ? t(BUDGET_WINDOW_KEYS[budgetWindow], budgetWindowLabel)
-      : budgetWindowLabel
-    : null;
-  const usageLabel = windowName
-    ? t('sidebar.budgetWindowUsed', '{{window}}: {{percent}}% used', {
-        window: windowName,
-        percent: usagePercent,
-      })
-    : t('sidebar.budgetUsed', '{{percent}}% of your usage limit used', { percent: usagePercent });
-  const resetPhrase = budgetResetLabel ? wordBudgetReset(budgetResetLabel, t, plural) : null;
-  const usageTooltip = resetPhrase
-    ? t('sidebar.budgetUsageWithReset', '{{usage}}. {{reset}}', {
-        usage: usageLabel,
-        reset: resetPhrase,
-      })
-    : usageLabel;
+  const { t } = useUiTranslation('chat');
   const { t: tCommon } = useUiTranslation('common');
   const isMac = useApplePlatform();
   const codeLabel = t('sidebar.codeAction', 'Code');
 
   const [archivedViewRequested, setArchivedViewRequested] = useState(false);
-  const [expandedGroups, setExpandedGroups] = useState<Set<SidebarTemporalGroup>>(
-    new Set(DEFAULT_EXPANDED),
-  );
+  const [pinnedFolded, setPinnedFolded] = useState(false);
+  const [recentsFolded, setRecentsFolded] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState(-1);
   const [showAllProjects, setShowAllProjects] = useState(false);
   const shortViewport = useShortViewport();
   const [projectsToggled, setProjectsToggled] = useState<boolean | null>(null);
   const projectsSectionCollapsed = projectsToggled ?? shortViewport;
-  const [expandedProjectIds, setExpandedProjectIds] = useState<Set<string>>(new Set());
+  const [projectOpenById, setProjectOpenById] = useState<Record<string, boolean>>({});
   const [projectShowAllChats, setProjectShowAllChats] = useState<Set<string>>(new Set());
-  const [recentsHeaderMenuOpen, setRecentsHeaderMenuOpen] = useState(false);
   const [organizeMode, setOrganizeMode] = useState<'by-project' | 'one-list'>('by-project');
 
   const projectListEnabled = Boolean(
@@ -332,9 +360,6 @@ export function Sidebar(props: SidebarProps) {
   );
 
   const PROJECTS_SHOW_LIMIT = 3;
-  const showOrganizeMenu =
-    projectListEnabled && (pinnedProjects.length > 0 || unpinnedProjects.length > 0);
-
   const visibleUnpinnedProjects = showAllProjects
     ? unpinnedProjects
     : unpinnedProjects.slice(0, PROJECTS_SHOW_LIMIT);
@@ -351,6 +376,10 @@ export function Sidebar(props: SidebarProps) {
   );
 
   const showArchived = archivedViewRequested && archivedCount > 0;
+  const showOrganizeMenu =
+    projectListEnabled &&
+    !showArchived &&
+    (pinnedProjects.length > 0 || unpinnedProjects.length > 0);
 
   useEffect(() => {
     if (archivedViewRequested && archivedCount === 0) setArchivedViewRequested(false);
@@ -360,7 +389,7 @@ export function Sidebar(props: SidebarProps) {
     const base = showArchived
       ? sessions.filter((s) => s.archived === true)
       : sessions.filter((s) => !s.archived);
-    if (organizeMode === 'by-project' && projectListEnabled) {
+    if (organizeMode === 'by-project' && projectListEnabled && !showArchived) {
       return base.filter((s) => !s.projectId);
     }
     return base;
@@ -368,32 +397,26 @@ export function Sidebar(props: SidebarProps) {
 
   const pinned = useMemo(() => filtered.filter((s) => s.pinned).sort(newestFirst), [filtered]);
 
-  const grouped = useMemo(() => {
-    const groups = new Map<SidebarTemporalGroup, SidebarSession[]>();
-    filtered
-      .filter((s) => !s.pinned)
-      .forEach((s) => {
-        const group = getTemporalGroup(toSafeDate(s.updatedAt));
-        if (!groups.has(group)) groups.set(group, []);
-        groups.get(group)!.push(s);
-      });
-    groups.forEach((arr) => arr.sort(newestFirst));
-    return groups;
-  }, [filtered]);
+  const recent = useMemo(() => filtered.filter((s) => !s.pinned).sort(newestFirst), [filtered]);
 
-  const visible = useMemo(() => {
-    const out: SidebarSession[] = [...pinned];
-    grouped.forEach((arr, group) => {
-      if (expandedGroups.has(group)) out.push(...arr);
-    });
-    return out;
-  }, [pinned, grouped, expandedGroups]);
+  const visible = useMemo(
+    () => [...(pinnedFolded ? [] : pinned), ...(recentsFolded ? [] : recent)],
+    [pinned, recent, pinnedFolded, recentsFolded],
+  );
+
+  // The project of the open chat is open until the person says otherwise, so the open chat is in view.
+  const activeProjectId = useMemo(
+    () => sessions.find((s) => s.id === activeSessionId)?.projectId,
+    [sessions, activeSessionId],
+  );
+  const setProjectOpen = useCallback((projectId: string, open: boolean) => {
+    setProjectOpenById((current) => ({ ...current, [projectId]: open }));
+  }, []);
 
   /*
-   * `visible` counts RENDERED rows, so collapsing every temporal group emptied
-   * it and the rail claimed "No conversations yet" directly under a group
-   * header reading "(50)". Emptiness is a property of the filtered set, not of
-   * which groups happen to be open.
+   * `visible` counts RENDERED rows, so folding every heading emptied it and the
+   * list claimed "No chats yet" under a heading with 50 chats in it.
+   * Emptiness is a property of the filtered set, not of which headings are open.
    */
   const hasMatchingConversations = filtered.length > 0 || pinned.length > 0;
   const showLoadMore =
@@ -408,15 +431,6 @@ export function Sidebar(props: SidebarProps) {
    * over an already-populated rail must leave those rows alone.
    */
   const showLoadFailure = sessions.length === 0 && !isLoading && Boolean(error);
-
-  const toggleGroup = useCallback((group: SidebarTemporalGroup) => {
-    setExpandedGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(group)) next.delete(group);
-      else next.add(group);
-      return next;
-    });
-  }, []);
 
   const listRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
@@ -459,11 +473,13 @@ export function Sidebar(props: SidebarProps) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       const target = e.target as HTMLElement;
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
-        return;
-      }
-      if (visible.length === 0) return;
+      if (LIST_KEY_OWNERS.has(target.tagName) || target.isContentEditable) return;
+      // The page, or the drawer that holds the list: nothing in it has been chosen yet.
+      const nowhere = !(target instanceof HTMLElement) || target.contains(listRef.current);
+      if (!nowhere && !listRef.current?.contains(target)) return;
+      if (visible.length === 0 || isBehindModalLayer(listRef.current)) return;
       // A row's own "..." menu owns arrow/home/end navigation while it is
       // open (see Menu.tsx) - without this guard, this bubble-phase list
       // handler can still act on the same keystroke, moving list focus out
@@ -522,11 +538,10 @@ export function Sidebar(props: SidebarProps) {
   }, []);
 
   const renderSessionItem = useCallback(
-    (session: SidebarSession, isKeyboardFocused: boolean) => (
+    (session: SidebarSession) => (
       <SessionItem
         session={session}
         isActive={session.id === activeSessionId}
-        isKeyboardFocused={isKeyboardFocused}
         projectName={session.projectId ? projectNameById.get(session.projectId) : undefined}
         projects={projects}
         simple={isSimpleMode}
@@ -565,18 +580,18 @@ export function Sidebar(props: SidebarProps) {
       const globalIndex = visible.findIndex((c) => c.id === session.id);
       return (
         <div key={session.id} data-sidebar-session-index={globalIndex}>
-          {renderSessionItem(session, globalIndex === focusedIndex)}
+          {renderSessionItem(session)}
         </div>
       );
     },
-    [visible, focusedIndex, renderSessionItem],
+    [visible, renderSessionItem],
   );
 
   // A project's chats are not in `visible`, the list the arrow keys walk, so
   // they carry no session index; they still get the full row and its menu.
   const renderProjectSessionRow = useCallback(
     (session: SidebarSession) => (
-      <React.Fragment key={session.id}>{renderSessionItem(session, false)}</React.Fragment>
+      <React.Fragment key={session.id}>{renderSessionItem(session)}</React.Fragment>
     ),
     [renderSessionItem],
   );
@@ -589,26 +604,20 @@ export function Sidebar(props: SidebarProps) {
         type="button"
         onClick={item.onClick}
         aria-current={item.isActive ? 'page' : undefined}
-        className={cn(
-          'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium transition-colors pointer-coarse:min-h-11',
-          FOCUS_RING,
-          item.isActive
-            ? 'bg-accent text-foreground'
-            : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-        )}
+        className={cn(COLUMN_ROW, item.isActive && SELECTED_ROW)}
       >
-        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <Icon className={cn(COLUMN_ICON, item.isActive && 'text-foreground')} aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate text-start">{item.label}</span>
         {item.indicator ? (
           <span
             data-testid="nav-item-indicator"
             data-tone={item.indicator.tone}
             className={cn(
-              'h-2 w-2 shrink-0 rounded-full',
-              NAV_INDICATOR_TONE_CLASS[item.indicator.tone],
+              'shrink-0 text-xs',
+              item.indicator.tone === 'attention' ? 'text-foreground' : 'text-muted-foreground',
             )}
           >
-            <span className="sr-only">{item.indicator.label}</span>
+            {item.indicator.label}
           </span>
         ) : null}
         {item.badge != null && <span className="text-xs text-muted-foreground">{item.badge}</span>}
@@ -635,81 +644,139 @@ export function Sidebar(props: SidebarProps) {
   );
   const moreLabel = t('sidebar.navMore', 'More');
 
+  const archivedLabel = showArchived
+    ? t('sidebar.showActive', 'Show active')
+    : t('sidebar.archivedCount', 'Archived ({{count}})', { count: archivedCount });
+  // Like any destination of More, the archive leaves it while the person is there.
+  const archivedInMore = moreNavItems.length > 0 && !showArchived;
+  const archivedRow =
+    !isSimpleMode && archivedCount > 0 ? (
+      <button
+        type="button"
+        onClick={() => setArchivedViewRequested((v) => !v)}
+        aria-pressed={showArchived}
+        className={cn(COLUMN_ROW, showArchived && SELECTED_ROW)}
+      >
+        <Archive
+          className={cn(COLUMN_ICON, showArchived && 'text-foreground')}
+          aria-hidden="true"
+        />
+        <span className="min-w-0 flex-1 truncate">{archivedLabel}</span>
+      </button>
+    ) : null;
+
+  const navRef = useRef<HTMLElement>(null);
+  const foldedByKeyRef = useRef(false);
+  useLayoutEffect(() => {
+    if (!foldedByKeyRef.current) return;
+    foldedByKeyRef.current = false;
+    navRef.current?.querySelector<HTMLElement>('[data-sidebar-fold]')?.focus();
+  }, [collapsed]);
+  const handleFold = (event: React.MouseEvent) => {
+    foldedByKeyRef.current = isKeyPress(event);
+    onToggleCollapse?.();
+  };
+
+  const loadedBeforeRef = useRef<number | null>(null);
+  const loadMore = (event: React.MouseEvent) => {
+    if (isLoadingMoreSessions) return;
+    loadedBeforeRef.current = isKeyPress(event) ? visible.length : null;
+    onLoadMoreSessions?.();
+  };
+  useEffect(() => {
+    const before = loadedBeforeRef.current;
+    if (before === null || visible.length <= before) return;
+    loadedBeforeRef.current = null;
+    pendingFocusRef.current = true;
+    setFocusedIndex(before);
+  }, [visible.length]);
+
   if (collapsed) {
     const toggleLabel = t('sidebar.toggleSidebar', 'Toggle sidebar');
     return (
       <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
         <nav
+          ref={navRef}
           aria-label={t('sidebar.navLabel', 'Chat history')}
           className="flex flex-col border-e border-[var(--chat-border-subtle)] bg-[var(--chat-sidebar-bg)] transition-[width] duration-moved ease-standard"
           style={{ width: SIDEBAR_RAIL_WIDTH }}
         >
-          <div data-sidebar-region="rail" className="flex flex-col items-center gap-0 py-2">
+          <div data-sidebar-region="rail" className="flex min-h-0 flex-1 flex-col">
             {onToggleCollapse && (
-              <RailButton
-                label={toggleLabel}
-                accessibleName={
-                  hasUnreadConversations
-                    ? `${toggleLabel}, ${t('sidebar.unread', 'Unread')}`
-                    : undefined
-                }
-                icon={PanelLeft}
-                onClick={onToggleCollapse}
-                showsDot={hasUnreadConversations}
-                shortcut={toggleSidebarShortcutLabel(isMac === true)}
-                ariaKeyShortcuts={toggleSidebarAriaKeyShortcuts(isMac)}
-              />
-            )}
-            <RailButton
-              label={t('sidebar.newChatAction', 'New chat')}
-              icon={SquarePen}
-              onClick={onNewChat}
-            />
-            {onOpenCode && (
-              <RailButton label={codeLabel} icon={TerminalSquare} onClick={onOpenCode} />
-            )}
-            <RailButton label={tCommon('search', 'Search')} icon={Search} onClick={onOpenSearch} />
-            {directNavItems.map((item) => (
-              <RailButton
-                key={item.id}
-                label={item.label}
-                icon={item.icon}
-                isActive={item.isActive}
-                onClick={item.onClick}
-              />
-            ))}
-            {moreNavItems.length > 0 && (
-              <RailButton
-                label={moreLabel}
-                accessibleName={
-                  moreHasBadge
-                    ? `${moreLabel}, ${t('sidebar.navMoreUpdates', 'Updates')}`
-                    : undefined
-                }
-                icon={MoreHorizontal}
-                onClick={() => setMoreOpen(!moreOpen)}
-                showsDot={moreHasBadge && !moreOpen}
-                expanded={moreOpen}
-                controls={navMoreListId}
-              />
-            )}
-            {moreNavItems.length > 0 && moreOpen && (
-              <div id={navMoreListId} className="flex flex-col items-center">
-                {moreNavItems
-                  .filter((item) => !directNavIds.has(item.id))
-                  .map((item) => (
-                    <RailButton
-                      key={item.id}
-                      label={item.label}
-                      icon={item.icon}
-                      onClick={item.onClick}
-                    />
-                  ))}
+              <div
+                data-sidebar-region="rail-top"
+                className="flex h-12 shrink-0 items-center justify-center border-b border-[var(--chat-border-subtle)]"
+              >
+                <RailButton
+                  label={toggleLabel}
+                  accessibleName={
+                    hasUnreadConversations
+                      ? `${toggleLabel}, ${t('sidebar.unread', 'Unread')}`
+                      : undefined
+                  }
+                  icon={PanelLeft}
+                  onClick={handleFold}
+                  folds
+                  showsDot={hasUnreadConversations}
+                  shortcut={toggleSidebarShortcutLabel(isMac === true)}
+                  ariaKeyShortcuts={toggleSidebarAriaKeyShortcuts(isMac)}
+                />
               </div>
             )}
+            <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto py-2 [scrollbar-width:none]">
+              <RailButton
+                label={t('sidebar.newChatAction', 'New chat')}
+                icon={SquarePen}
+                onClick={onNewChat}
+              />
+              {onOpenCode && <RailButton label={codeLabel} icon={Code2} onClick={onOpenCode} />}
+              <RailButton
+                label={tCommon('search', 'Search')}
+                icon={Search}
+                onClick={onOpenSearch}
+              />
+              {directNavItems.map((item) => (
+                <RailButton
+                  key={item.id}
+                  label={item.label}
+                  icon={item.icon}
+                  isActive={item.isActive}
+                  onClick={item.onClick}
+                />
+              ))}
+              {moreNavItems.length > 0 && (
+                <RailButton
+                  label={moreLabel}
+                  accessibleName={
+                    moreHasBadge
+                      ? `${moreLabel}, ${t('sidebar.navMoreUpdates', 'Updates')}`
+                      : undefined
+                  }
+                  icon={MoreHorizontal}
+                  onClick={() => setMoreOpen(!moreOpen)}
+                  showsDot={moreHasBadge && !moreOpen}
+                  expanded={moreOpen}
+                  controls={navMoreListId}
+                />
+              )}
+              {moreNavItems.length > 0 && moreOpen && (
+                <div id={navMoreListId} className="flex flex-col items-center">
+                  {moreNavItems
+                    .filter((item) => !directNavIds.has(item.id))
+                    .map((item) => (
+                      <RailButton
+                        key={item.id}
+                        label={item.label}
+                        icon={item.icon}
+                        onClick={item.onClick}
+                      />
+                    ))}
+                </div>
+              )}
+            </div>
           </div>
           {collapsedFooterSlot && (
-            <div className="mt-auto flex flex-col items-center gap-1 border-t border-border py-3">
+            <div className="flex shrink-0 flex-col items-center gap-1 border-t border-[var(--chat-border-subtle)] py-2">
               {collapsedFooterSlot}
             </div>
           )}
@@ -718,210 +785,210 @@ export function Sidebar(props: SidebarProps) {
     );
   }
 
-  return (
-    <>
-      <nav
-        aria-label={t('sidebar.navLabel', 'Chat history')}
-        className={cn(
-          // inset-auto is load-bearing: the root is positioned only so its own
-          // descendants can anchor to it, and it is never itself offset. Without
-          // saying so, a narrow container resolved its inline end to 100% and
-          // pushed the whole sidebar exactly one container-width off-canvas,
-          // which is what left the mobile drawer rendering as an empty panel.
-          'relative inset-auto flex flex-col border-e border-[var(--chat-border-subtle)] bg-[var(--chat-sidebar-bg)] transition-[width] duration-moved ease-standard',
-          className,
-        )}
-        style={{ width }}
-      >
-        {/* Header: brand wordmark (optional) + collapse + compose + search */}
-        <div
-          data-sidebar-region="header"
-          className="border-b border-border p-[var(--chat-sidebar-header-padding)]"
-        >
-          {/* Brand row, only rendered when a surface supplies a headerSlot
-              (e.g. the web app-shell wordmark). Surfaces that pass no headerSlot
-              stay byte-identical to the previous layout. */}
-          {headerSlot && (
-            <div data-sidebar-region="header-first-row" className="mb-3 flex items-center">
-              {headerSlot}
-            </div>
-          )}
-          <div
-            data-sidebar-region={headerSlot ? undefined : 'header-first-row'}
-            className="mb-3 flex items-center justify-between"
-          >
-            {onToggleCollapse && (
-              <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      onClick={onToggleCollapse}
-                      aria-label={t('sidebar.toggleSidebar', 'Toggle sidebar')}
-                      aria-keyshortcuts={toggleSidebarAriaKeyShortcuts(isMac)}
-                      className={cn(
-                        'flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11',
-                        FOCUS_RING,
-                      )}
-                    >
-                      <PanelLeft className="h-4 w-4" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" align="start">
-                    <TooltipLabel
-                      label={t('sidebar.toggleSidebar', 'Toggle sidebar')}
-                      shortcut={toggleSidebarShortcutLabel(isMac === true)}
-                    />
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            )}
-            <div className="ms-auto flex items-center gap-1.5">
-              <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      onClick={onOpenSearch}
-                      aria-label={tCommon('search', 'Search')}
-                      aria-keyshortcuts={openSearchAriaKeyShortcuts(isMac)}
-                      className={cn(
-                        'flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11',
-                        FOCUS_RING,
-                      )}
-                    >
-                      <Search className="h-4 w-4" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">
-                    <TooltipLabel
-                      label={tCommon('search', 'Search')}
-                      shortcut={openSearchShortcutLabel(isMac === true)}
-                    />
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-              <button
-                type="button"
-                onClick={onNewChat}
-                aria-label={t('sidebar.newChatAction', 'New chat')}
-                className={cn(
-                  'flex items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent pointer-coarse:min-h-11',
-                  FOCUS_RING,
-                )}
-              >
-                <SquarePen className="h-4 w-4" />
-                {t('sidebar.newChatAction', 'New chat')}
-              </button>
-            </div>
-          </div>
-          {onOpenCode && (
-            <div
-              role="group"
-              aria-label={t('sidebar.surfaceSwitch', 'Switch between Home and Code')}
-              className="mb-3 grid grid-cols-2 gap-0.5 rounded-lg border border-border p-0.5"
-            >
-              <button
-                type="button"
-                onClick={onNewChat}
-                aria-current="page"
-                className={cn(SURFACE_SEGMENT, 'bg-accent text-foreground')}
-              >
-                {t('sidebar.home', 'Home')}
-              </button>
-              <button
-                type="button"
-                onClick={onOpenCode}
-                aria-label={codeLabel}
-                className={cn(
-                  SURFACE_SEGMENT,
-                  'text-muted-foreground hover:bg-accent hover:text-foreground',
-                )}
-              >
-                {t('sidebar.codeSegment', 'Code')}
-              </button>
-            </div>
-          )}
-        </div>
+  const hasProjects = pinnedProjects.length + unpinnedProjects.length > 0;
+  const showRecentsHeading =
+    recent.length > 0 || showOrganizeMenu || (pinned.length > 0 && !showArchived);
 
-        {/* Nav rows, filters and the conversation list share one scroll region.
-            They used to be siblings of the pinned footer, so on a short viewport
-            (1280x600) the fixed header, nav and footer left the `flex-1` list a
-            20px window that could not fit even its own "Recents" heading. */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]">
-          {/* Nav rows (Projects / Skills / surface-provided) */}
-          {!isSimpleMode && directNavItems.length + moreNavItems.length > 0 && (
-            <div className="shrink-0 space-y-0.5 border-b border-border px-2 py-1.5">
-              {directNavItems.map((item) => (renderNavLink ?? defaultRenderNavLink)(item))}
-              {moreNavItems.length > 0 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setMoreOpen(!moreOpen)}
-                    aria-expanded={moreOpen}
-                    aria-controls={navMoreListId}
+  return (
+    <nav
+      ref={navRef}
+      aria-label={t('sidebar.navLabel', 'Chat history')}
+      className={cn(
+        // inset-auto is load-bearing: the root is positioned only so its own
+        // descendants can anchor to it, and it is never itself offset. Without
+        // saying so, a narrow container resolved its inline end to 100% and
+        // pushed the whole sidebar exactly one container-width off-canvas,
+        // which is what left the mobile drawer rendering as an empty panel.
+        'relative inset-auto flex shrink-0 flex-col border-e border-[var(--chat-border-subtle)] bg-[var(--chat-sidebar-bg)] transition-[width] duration-moved ease-standard',
+        // The chat keeps 640 beside a dragged list, as it does in Code.
+        onWidthChange && 'max-w-[max(272px,calc(100vw-640px))]',
+        className,
+      )}
+      style={{ width }}
+    >
+      <div data-sidebar-region="header" className="shrink-0">
+        {(headerSlot || onOpenCode || onToggleCollapse) && (
+          <SidebarTopRow
+            brand={headerSlot}
+            {...(onToggleCollapse ? { onFold: handleFold } : {})}
+            {...(onOpenCode
+              ? { surface: 'home' as const, onHome: onNewChat, onCode: onOpenCode }
+              : {})}
+          />
+        )}
+        <div className="px-2 pt-2">
+          <SidebarRow
+            icon={SquarePen}
+            label={t('sidebar.newChatAction', 'New chat')}
+            onClick={onNewChat}
+          />
+          <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={onOpenSearch}
+                  aria-label={tCommon('search', 'Search')}
+                  aria-keyshortcuts={openSearchAriaKeyShortcuts(isMac)}
+                  className={COLUMN_ROW}
+                >
+                  <Search className={COLUMN_ICON} aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate">{tCommon('search', 'Search')}</span>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                <TooltipLabel
+                  label={tCommon('search', 'Search')}
+                  shortcut={openSearchShortcutLabel(isMac === true)}
+                />
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+      </div>
+
+      {/* The destinations and the chats share one scroll region. They used to be
+          siblings of the pinned footer, so on a short viewport (1280x600) the
+          fixed header, nav and footer left the `flex-1` list a 20px window that
+          could not fit even its own heading. */}
+      <div
+        data-sidebar-region="list"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-2 [scrollbar-width:thin]"
+      >
+        {!isSimpleMode && (directNavItems.length + moreNavItems.length > 0 || archivedRow) && (
+          <div className="shrink-0 px-2">
+            {directNavItems.map((item) => (renderNavLink ?? defaultRenderNavLink)(item))}
+            {moreNavItems.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen(!moreOpen)}
+                  aria-expanded={moreOpen}
+                  aria-controls={navMoreListId}
+                  className={COLUMN_ROW}
+                >
+                  <MoreHorizontal className={COLUMN_ICON} aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate">{moreLabel}</span>
+                  {moreHasBadge && !moreOpen && (
+                    <span
+                      data-testid="nav-more-badge"
+                      className="h-2 w-2 shrink-0 rounded-full bg-foreground"
+                    >
+                      <span className="sr-only">{t('sidebar.navMoreUpdates', 'Updates')}</span>
+                    </span>
+                  )}
+                  <ChevronRight
                     className={cn(
-                      'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:min-h-11',
-                      FOCUS_RING,
+                      'h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform rtl:rotate-180',
+                      moreOpen && 'rotate-90 rtl:rotate-90',
                     )}
-                  >
-                    <MoreHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="flex-1 text-start">{moreLabel}</span>
-                    {moreHasBadge && !moreOpen && (
-                      <span
-                        data-testid="nav-more-badge"
-                        className="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-info)]"
-                      >
-                        <span className="sr-only">{t('sidebar.navMoreUpdates', 'Updates')}</span>
-                      </span>
-                    )}
-                    <ChevronRight
-                      className={cn(
-                        'h-3 w-3 shrink-0 transition-transform',
-                        moreOpen && 'rotate-90',
-                      )}
-                      aria-hidden="true"
-                    />
-                  </button>
-                  {moreOpen && (
-                    <div id={navMoreListId} className="space-y-0.5">
-                      {moreNavItems.map((item) => {
-                        const pinned = pinnedNavSet.has(item.id);
-                        const shownDirectly = directNavIds.has(item.id);
-                        if (shownDirectly && !pinned) return null;
-                        return (
-                          <div key={item.id} className="group/navmore flex items-center gap-0.5">
-                            <div className="min-w-0 flex-1">
-                              {(renderNavLink ?? defaultRenderNavLink)(
-                                shownDirectly ? { ...item, isActive: false } : item,
-                              )}
-                            </div>
-                            {onToggleNavPin && (
-                              <button
-                                type="button"
-                                aria-pressed={pinned}
-                                aria-label={
-                                  pinned
-                                    ? t('sidebar.unpinNavItem', 'Unpin {{label}}', {
-                                        label: item.label,
-                                      })
-                                    : t('sidebar.pinNavItem', 'Pin {{label}}', {
-                                        label: item.label,
-                                      })
-                                }
-                                onClick={() => onToggleNavPin(item.id, !pinned)}
-                                className={cn(
-                                  'flex h-6 w-6 shrink-0 items-center justify-center rounded-compact text-muted-foreground transition-opacity hover:bg-accent hover:text-foreground focus-visible:opacity-100 group-hover/navmore:opacity-100 pointer-coarse:h-11 pointer-coarse:w-11 [@media(hover:none)]:opacity-100',
-                                  FOCUS_RING,
-                                  pinned ? 'text-foreground opacity-100' : 'opacity-0',
-                                )}
-                              >
-                                <Pin className="h-3 w-3" aria-hidden="true" />
-                              </button>
+                    aria-hidden="true"
+                  />
+                </button>
+                {moreOpen && (
+                  <div id={navMoreListId}>
+                    {moreNavItems.map((item) => {
+                      const pinnedItem = pinnedNavSet.has(item.id);
+                      const shownDirectly = directNavIds.has(item.id);
+                      if (shownDirectly && !pinnedItem) return null;
+                      return (
+                        <div key={item.id} className="group/navmore flex items-center gap-0.5">
+                          <div className="min-w-0 flex-1">
+                            {(renderNavLink ?? defaultRenderNavLink)(
+                              shownDirectly ? { ...item, isActive: false } : item,
                             )}
                           </div>
-                        );
-                      })}
+                          {onToggleNavPin && (
+                            <button
+                              type="button"
+                              aria-pressed={pinnedItem}
+                              aria-label={
+                                pinnedItem
+                                  ? t('sidebar.unpinNavItem', 'Unpin {{label}}', {
+                                      label: item.label,
+                                    })
+                                  : t('sidebar.pinNavItem', 'Pin {{label}}', {
+                                      label: item.label,
+                                    })
+                              }
+                              onClick={() => onToggleNavPin(item.id, !pinnedItem)}
+                              className={cn(
+                                'flex h-6 w-6 shrink-0 items-center justify-center rounded-compact text-muted-foreground transition-opacity hover:bg-accent hover:text-foreground focus-visible:opacity-100 group-hover/navmore:opacity-100 pointer-coarse:h-11 pointer-coarse:w-11 [@media(hover:none)]:opacity-100',
+                                FOCUS_RING,
+                                pinnedItem ? 'text-foreground opacity-100' : 'opacity-0',
+                              )}
+                            >
+                              <Pin className="h-3 w-3" aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {archivedInMore && archivedRow}
+                  </div>
+                )}
+              </>
+            )}
+            {!archivedInMore && archivedRow}
+          </div>
+        )}
+
+        {/* AUDIT-FIX GOV-31: the roving-tabindex container, it owns the row refs,
+            syncs the highlight with real focus, and releases it on blur. */}
+        <div
+          ref={listRef}
+          className="flex flex-1 flex-col gap-2 px-2 pt-2"
+          onFocus={handleListFocus}
+          onBlur={handleListBlur}
+        >
+          {projectListEnabled && hasProjects && !showArchived && (
+            <div>
+              {projectsSectionCollapsed ? (
+                <FoldHeading
+                  label={t('sidebar.projects', 'Projects')}
+                  open={false}
+                  onToggle={() => setProjectsToggled(false)}
+                />
+              ) : (
+                <>
+                  {[...pinnedProjects, ...visibleUnpinnedProjects].map((project) => (
+                    <ProjectSection
+                      key={project.id}
+                      project={project}
+                      sessions={sessions}
+                      open={projectOpenById[project.id] ?? project.id === activeProjectId}
+                      onOpenChange={setProjectOpen}
+                      projectShowAllChats={projectShowAllChats}
+                      setProjectShowAllChats={setProjectShowAllChats}
+                      onOpen={onProjectOpen}
+                      onNewChat={onProjectNewChat}
+                      onRename={onProjectRename}
+                      onShare={onProjectShare}
+                      onSettings={onProjectSettings}
+                      onPin={onProjectPin}
+                      onDelete={onProjectDelete}
+                      renderSession={renderProjectSessionRow}
+                    />
+                  ))}
+                  {(unpinnedProjects.length > PROJECTS_SHOW_LIMIT || onProjectCreate) && (
+                    <div>
+                      {unpinnedProjects.length > PROJECTS_SHOW_LIMIT && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAllProjects(!showAllProjects)}
+                          className={QUIET_ROW}
+                        >
+                          {showAllProjects
+                            ? t('showLess', 'Show less')
+                            : t('showMore', 'Show more')}
+                        </button>
+                      )}
+                      {onProjectCreate && (
+                        <button type="button" onClick={onProjectCreate} className={QUIET_ROW}>
+                          <Plus className="-me-1 h-4 w-4 shrink-0" aria-hidden="true" />
+                          {t('sidebar.newProject', 'New project')}
+                        </button>
+                      )}
                     </div>
                   )}
                 </>
@@ -929,438 +996,566 @@ export function Sidebar(props: SidebarProps) {
             </div>
           )}
 
-          {/* Archive toggle. The project folder filter that used to lead this row
-              was never wired: no caller passed `onSelectProjectFilter`, so
-              picking a project called `undefined?.()` and the trigger stayed
-              on "All". Projects are reached from the rail and the Projects
-              section below, which is also where claude.ai scopes them. */}
-          {!isSimpleMode && archivedCount > 0 && (
-            <div className="shrink-0 px-2 pt-1.5">
-              <button
-                type="button"
-                onClick={() => setArchivedViewRequested((v) => !v)}
-                aria-pressed={showArchived}
-                className={cn(
-                  'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium transition-colors pointer-coarse:min-h-11',
-                  FOCUS_RING,
-                  showArchived
-                    ? 'bg-accent text-foreground'
-                    : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                )}
-              >
-                <Archive className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="flex-1 text-start">
-                  {showArchived
-                    ? t('sidebar.showActive', 'Show active')
-                    : t('sidebar.archivedCount', 'Archived ({{count}})', { count: archivedCount })}
-                </span>
-              </button>
+          {pinned.length > 0 && (
+            <div data-sidebar-region="pinned">
+              <FoldHeading
+                label={t('sidebar.pinned', 'Pinned')}
+                open={!pinnedFolded}
+                onToggle={() => setPinnedFolded(!pinnedFolded)}
+              />
+              {!pinnedFolded && pinned.map(renderSessionRow)}
             </div>
           )}
 
-          {/* Conversation list.
-            AUDIT-FIX GOV-31: the roving-tabindex container, it owns the row
-            refs, syncs the highlight with real focus, and releases it on blur. */}
-          <div ref={listRef} className="flex-1" onFocus={handleListFocus} onBlur={handleListBlur}>
-            <div className="p-2">
-              {/* Projects section, header + pinned sub-section + unpinned list */}
-              {projectListEnabled && (pinnedProjects.length > 0 || unpinnedProjects.length > 0) && (
-                <div className="mb-4">
-                  {/* Section header row: "Projects" + collapse chevron + "+" + "..." */}
-                  <div className="group/projhdr mb-1 flex items-center gap-1 px-2 py-0.5">
-                    <button
-                      type="button"
-                      onClick={() => setProjectsToggled(!projectsSectionCollapsed)}
-                      aria-label={
-                        projectsSectionCollapsed
-                          ? t('sidebar.expandProjects', 'Expand projects')
-                          : t('sidebar.collapseProjects', 'Collapse projects')
-                      }
-                      className={cn(
-                        'flex min-h-6 min-w-0 flex-1 items-center gap-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground transition-colors pointer-coarse:min-h-11',
-                        FOCUS_RING,
-                      )}
-                    >
-                      <span>{t('sidebar.projects', 'Projects')}</span>
-                      <ChevronRight
-                        className={cn(
-                          'h-3 w-3 shrink-0 transition-transform',
-                          !projectsSectionCollapsed && 'rotate-90',
-                        )}
-                      />
-                    </button>
-                    {/* Right-side actions (ChatGPT pattern): hidden at rest, revealed
-                      on header hover or keyboard focus-within (a11y: hover-only
-                      affordances must also appear on focus). */}
-                    <div
-                      className={cn(
-                        'flex shrink-0 items-center gap-0.5 transition-opacity',
-                        'opacity-0 group-hover/projhdr:opacity-100 group-focus-within/projhdr:opacity-100 [@media(hover:none)]:opacity-100',
-                      )}
-                    >
-                      {onProjectCreate && (
-                        <button
-                          type="button"
-                          aria-label={t('sidebar.newProject', 'New project')}
-                          title={t('sidebar.newProject', 'New project')}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onProjectCreate();
-                          }}
-                          className={cn(
-                            'flex h-6 w-6 items-center justify-center rounded-compact text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [@media(hover:none)]:h-11 [@media(hover:none)]:w-11',
-                            FOCUS_RING,
-                          )}
-                        >
-                          <Plus className="h-3 w-3" aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {!projectsSectionCollapsed && (
-                    <>
-                      {/* Pinned sub-section */}
-                      {pinnedProjects.length > 0 && (
-                        <div className="mb-2">
-                          <div className="mb-0.5 px-3 py-0.5 text-[13px] font-semibold text-muted-foreground">
-                            {t('sidebar.pinned', 'Pinned')}
-                          </div>
-                          {pinnedProjects.map((project) => (
-                            <ProjectRow
-                              key={project.id}
-                              project={project}
-                              sessions={sessions}
-                              expandedProjectIds={expandedProjectIds}
-                              setExpandedProjectIds={setExpandedProjectIds}
-                              projectShowAllChats={projectShowAllChats}
-                              setProjectShowAllChats={setProjectShowAllChats}
-                              onOpen={onProjectOpen}
-                              onNewChat={onProjectNewChat}
-                              onRename={onProjectRename}
-                              onShare={onProjectShare}
-                              onSettings={onProjectSettings}
-                              onPin={onProjectPin}
-                              onDelete={onProjectDelete}
-                              renderSession={renderProjectSessionRow}
-                            />
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Unpinned list */}
-                      {visibleUnpinnedProjects.map((project) => (
-                        <ProjectRow
-                          key={project.id}
-                          project={project}
-                          sessions={sessions}
-                          expandedProjectIds={expandedProjectIds}
-                          setExpandedProjectIds={setExpandedProjectIds}
-                          projectShowAllChats={projectShowAllChats}
-                          setProjectShowAllChats={setProjectShowAllChats}
-                          onOpen={onProjectOpen}
-                          onNewChat={onProjectNewChat}
-                          onRename={onProjectRename}
-                          onShare={onProjectShare}
-                          onSettings={onProjectSettings}
-                          onPin={onProjectPin}
-                          onDelete={onProjectDelete}
-                          renderSession={renderProjectSessionRow}
-                        />
-                      ))}
-                      {!showAllProjects && unpinnedProjects.length > PROJECTS_SHOW_LIMIT && (
-                        <button
-                          type="button"
-                          onClick={() => setShowAllProjects(true)}
-                          className={cn(
-                            'mt-0.5 w-full rounded-md px-3 py-1.5 text-start text-xs text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:text-sm',
-                            FOCUS_RING,
-                          )}
-                        >
-                          {t('showMore', 'Show more')}
-                        </button>
-                      )}
-                      {showAllProjects && unpinnedProjects.length > PROJECTS_SHOW_LIMIT && (
-                        <button
-                          type="button"
-                          onClick={() => setShowAllProjects(false)}
-                          className={cn(
-                            'mt-0.5 w-full rounded-md px-3 py-1.5 text-start text-xs text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:text-sm',
-                            FOCUS_RING,
-                          )}
-                        >
-                          {t('showLess', 'Show less')}
-                        </button>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
-
-              {(pinned.length > 0 || grouped.size > 0 || showOrganizeMenu) && (
-                <div
-                  data-sidebar-region="recents-header"
-                  className="group/recentshdr mb-1 flex items-center gap-1 px-3 py-0.5"
-                >
-                  <h2 className="min-w-0 flex-1 text-[13px] font-semibold text-muted-foreground">
-                    {t('sidebar.recents', 'Recents')}
-                  </h2>
-                  {showOrganizeMenu && (
-                    <div
-                      className={cn(
-                        'flex shrink-0 items-center transition-opacity',
-                        'opacity-0 group-hover/recentshdr:opacity-100 group-focus-within/recentshdr:opacity-100 [@media(hover:none)]:opacity-100',
-                        recentsHeaderMenuOpen && 'opacity-100',
-                      )}
-                    >
-                      <Menu
-                        align="end"
-                        onOpenChange={setRecentsHeaderMenuOpen}
-                        trigger={({ toggle }) => (
-                          <button
-                            type="button"
-                            aria-label={t('sidebar.organizeChats', 'Organize chats')}
-                            title={t('sidebar.organizeChats', 'Organize chats')}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggle();
-                            }}
-                            className={cn(
-                              'flex h-6 w-6 items-center justify-center rounded-compact text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [@media(hover:none)]:h-11 [@media(hover:none)]:w-11',
-                              FOCUS_RING,
-                            )}
-                          >
-                            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        )}
-                        menuClassName="w-52"
-                      >
-                        {({ close }) => (
-                          <>
-                            {/* Non-interactive section label */}
-                            <div className="px-2 py-1 text-caption font-semibold text-muted-foreground">
-                              {t('sidebar.organizeChats', 'Organize chats')}
-                            </div>
-                            <MenuSeparator />
-                            <MenuItem
-                              close={close}
-                              onSelect={() => setOrganizeMode('one-list')}
-                              icon={<List className="h-4 w-4" />}
-                              trailing={
-                                organizeMode === 'one-list' ? (
-                                  <Check className="h-3.5 w-3.5 text-foreground" />
-                                ) : undefined
-                              }
+          <div data-sidebar-region="recents">
+            {showRecentsHeading && (
+              <FoldHeading
+                region="recents-header"
+                group="recents"
+                label={t('sidebar.recents', 'Recents')}
+                open={!recentsFolded}
+                onToggle={() => setRecentsFolded(!recentsFolded)}
+                actions={
+                  showOrganizeMenu
+                    ? (setMenuOpen) => (
+                        <Menu
+                          align="end"
+                          onOpenChange={setMenuOpen}
+                          trigger={({ toggle }) => (
+                            <button
+                              type="button"
+                              aria-label={t('sidebar.organizeChats', 'Organize chats')}
+                              title={t('sidebar.organizeChats', 'Organize chats')}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggle();
+                              }}
+                              className={HEADING_ACTION}
                             >
-                              {t('sidebar.organizeOneList', 'In one list')}
-                            </MenuItem>
-                            <MenuItem
-                              close={close}
-                              onSelect={() => setOrganizeMode('by-project')}
-                              icon={<Folder className="h-4 w-4" />}
-                              trailing={
-                                organizeMode === 'by-project' ? (
-                                  <Check className="h-3.5 w-3.5 text-foreground" />
-                                ) : undefined
-                              }
-                            >
-                              {t('sidebar.organizeByProject', 'By project')}
-                            </MenuItem>
-                          </>
-                        )}
-                      </Menu>
-                    </div>
-                  )}
-                  {onOpenAllChats && (
-                    <AllChatsLink
-                      href={allChatsHref}
-                      onOpen={onOpenAllChats}
-                      label={t('sidebar.viewAllChats', 'View all')}
-                      accessibleLabel={t('sidebar.viewAllChatsLabel', 'View all chats and tasks')}
+                              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          )}
+                          menuClassName="w-52"
+                        >
+                          {({ close }) => (
+                            <>
+                              <MenuItem
+                                close={close}
+                                onSelect={() => setOrganizeMode('one-list')}
+                                icon={<List className="h-4 w-4" />}
+                                trailing={
+                                  organizeMode === 'one-list' ? (
+                                    <Check className="h-3.5 w-3.5 text-foreground" />
+                                  ) : undefined
+                                }
+                              >
+                                {t('sidebar.organizeOneList', 'In one list')}
+                              </MenuItem>
+                              <MenuItem
+                                close={close}
+                                onSelect={() => setOrganizeMode('by-project')}
+                                icon={<Folder className="h-4 w-4" />}
+                                trailing={
+                                  organizeMode === 'by-project' ? (
+                                    <Check className="h-3.5 w-3.5 text-foreground" />
+                                  ) : undefined
+                                }
+                              >
+                                {t('sidebar.organizeByProject', 'By project')}
+                              </MenuItem>
+                              <MenuSeparator />
+                              <MenuItem
+                                close={close}
+                                onSelect={() => setProjectsToggled(!projectsSectionCollapsed)}
+                                icon={
+                                  projectsSectionCollapsed ? (
+                                    <ChevronDown className="h-4 w-4" />
+                                  ) : (
+                                    <ChevronRight className="h-4 w-4 rtl:rotate-180" />
+                                  )
+                                }
+                              >
+                                {projectsSectionCollapsed
+                                  ? t('sidebar.expandProjects', 'Expand projects')
+                                  : t('sidebar.collapseProjects', 'Collapse projects')}
+                              </MenuItem>
+                            </>
+                          )}
+                        </Menu>
+                      )
+                    : undefined
+                }
+              >
+                {onOpenAllChats && (
+                  <AllChatsLink
+                    href={allChatsHref}
+                    onOpen={onOpenAllChats}
+                    label={t('sidebar.viewAllChats', 'View all')}
+                    accessibleLabel={t('sidebar.viewAllChatsLabel', 'View all chats and tasks')}
+                  />
+                )}
+              </FoldHeading>
+            )}
+
+            {!recentsFolded && recent.map(renderSessionRow)}
+
+            {/* The list is one page of a longer history. Without this the rest of
+                it was unreachable: the route has always returned `hasMore` and
+                `nextOffset` and nothing rendered them. Archived is its own
+                filtered view, so it pages through the same control rather than a
+                second one. */}
+            {showLoadMore && !recentsFolded && (
+              <button
+                type="button"
+                onClick={loadMore}
+                onBlur={() => {
+                  loadedBeforeRef.current = null;
+                }}
+                aria-disabled={isLoadingMoreSessions || undefined}
+                className={cn(QUIET_ROW, 'aria-disabled:cursor-default')}
+              >
+                {isLoadingMoreSessions && <Spinner size="sm" />}
+                {isLoadingMoreSessions
+                  ? t('sidebar.loadingConversations', 'Loading chats')
+                  : t('showMore', 'Show more')}
+              </button>
+            )}
+
+            {/* Only while the list is genuinely empty so far, so a background
+                refetch on an already-populated list never replaces real rows with
+                placeholders. */}
+            {!hasMatchingConversations && isLoading && (
+              <div role="status" aria-label={t('sidebar.loadingConversations', 'Loading chats')}>
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div key={i} className="flex h-8 items-center px-2.5">
+                    <div
+                      className="h-3.5 animate-pulse rounded-compact bg-muted"
+                      style={{ width: `${72 - i * 8}%`, animationDelay: `${i * 75}ms` }}
                     />
-                  )}
-                </div>
-              )}
-
-              {pinned.length > 0 && (
-                <div className="mb-4">
-                  <div className="mb-2 flex items-center gap-1 px-3 text-[13px] font-semibold text-muted-foreground">
-                    <Pin className="h-3 w-3" /> {t('sidebar.pinned', 'Pinned')}
                   </div>
-                  {pinned.map(renderSessionRow)}
-                </div>
-              )}
+                ))}
+              </div>
+            )}
 
-              {Array.from(grouped.entries()).map(([group, convs]) => {
-                const isExpanded = expandedGroups.has(group);
-                return (
-                  <div key={group} className="mb-4">
-                    <button
-                      type="button"
-                      onClick={() => toggleGroup(group)}
-                      aria-expanded={isExpanded}
-                      className={cn(
-                        'flex w-full items-center gap-2 px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11',
-                        FOCUS_RING,
-                      )}
-                    >
-                      <ChevronRight
-                        className={cn('h-3 w-3 transition-transform', isExpanded && 'rotate-90')}
-                      />
-                      <span className="flex items-center gap-1">
-                        {group === 'today' && <Calendar className="h-3 w-3" />}
-                        {group === 'yesterday' && <Clock className="h-3 w-3" />}
-                        {t(`sidebar.temporal.${group}`, TEMPORAL_LABELS[group])}
-                      </span>
-                    </button>
-                    {isExpanded && (
-                      <div className="mt-1 space-y-1">{convs.map(renderSessionRow)}</div>
-                    )}
-                  </div>
-                );
-              })}
-
-              {/* The list is one page of a longer history. Without this the
-                rest of it was unreachable: the route has always returned
-                `hasMore` and `nextOffset` and nothing rendered them. Archived
-                is its own filtered view, so it pages through the same control
-                rather than a second one. */}
-              {showLoadMore && (
-                <div className="mb-4 flex justify-center">
+            {showLoadFailure && (
+              <div className="px-2.5 py-2">
+                <p className="text-sm text-foreground">
+                  {t('sidebar.loadFailed', "Couldn't load chats")}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">{error}</p>
+                {onRetryLoad && (
                   <button
                     type="button"
-                    onClick={onLoadMoreSessions}
-                    disabled={isLoadingMoreSessions}
+                    onClick={onRetryLoad}
                     className={cn(
-                      'inline-flex min-h-6 items-center gap-1.5 px-1 text-xs text-primary hover:underline disabled:cursor-default disabled:no-underline disabled:opacity-70 pointer-coarse:min-h-11 pointer-coarse:text-sm',
+                      'mt-1 inline-flex min-h-6 items-center text-sm font-medium text-foreground hover:underline pointer-coarse:min-h-11',
                       FOCUS_RING,
                     )}
                   >
-                    {isLoadingMoreSessions && <Spinner size="sm" />}
-                    {isLoadingMoreSessions
-                      ? t('sidebar.loadingConversations', 'Loading conversations')
-                      : t('showMore', 'Show more')}
+                    {tCommon('retry', 'Retry')}
                   </button>
-                </div>
-              )}
-
-              {/* Loading skeleton, only while the list is genuinely empty so far,
-                so a background refetch on an already-populated list never
-                replaces real rows with placeholders. */}
-              {visible.length === 0 && isLoading && (
-                <div
-                  className="space-y-1 px-2 py-1"
-                  role="status"
-                  aria-label={t('sidebar.loadingConversations', 'Loading conversations')}
-                >
-                  {[0, 1, 2, 3, 4].map((i) => (
-                    <div
-                      key={i}
-                      className="h-8 animate-pulse rounded-md bg-accent/50"
-                      style={{ animationDelay: `${i * 75}ms` }}
-                    />
-                  ))}
-                </div>
-              )}
-
-              {showLoadFailure && (
-                <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
-                  <MessageSquare className="mb-2 h-7 w-7 text-danger-text" />
-                  <p className="text-sm text-muted-foreground">
-                    {t('sidebar.loadFailed', "Couldn't load conversations")}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">{error}</p>
-                  {onRetryLoad && (
-                    <button
-                      type="button"
-                      onClick={onRetryLoad}
-                      className={cn(
-                        'mt-2 inline-flex min-h-6 items-center px-1 text-xs text-primary hover:underline pointer-coarse:min-h-11 pointer-coarse:text-sm',
-                        FOCUS_RING,
-                      )}
-                    >
-                      {tCommon('retry', 'Retry')}
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {!hasMatchingConversations && !isLoading && !showLoadFailure && !showLoadMore && (
-                <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
-                  <MessageSquare className="mb-2 h-7 w-7 text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">
-                    {showArchived
-                      ? t('sidebar.noArchivedConversations', 'No archived conversations')
-                      : t('sidebar.noConversations', 'No conversations yet')}
-                  </p>
-                  {!showArchived && (
-                    <button
-                      type="button"
-                      onClick={onNewChat}
-                      className={cn(
-                        'mt-2 inline-flex min-h-6 items-center px-1 text-xs text-primary hover:underline pointer-coarse:min-h-11 pointer-coarse:text-sm',
-                        FOCUS_RING,
-                      )}
-                    >
-                      {t('sidebar.startNewChat', 'Start a new chat')}
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Extra slot above footer (e.g. free-plan nudge) */}
-        {navExtraSlot}
-
-        {/* Footer: usage widget + mode pill + injected chrome */}
-        <div className="mt-auto space-y-2 border-t border-border px-3 py-2.5">
-          {showUsageWidget && (
-            <button
-              type="button"
-              onClick={onOpenUsage}
-              title={usageTooltip}
-              aria-label={usageTooltip}
-              className={cn(
-                'group flex min-h-6 w-full flex-col gap-1 rounded-md px-1 py-1 text-start transition-colors hover:bg-accent pointer-coarse:min-h-11',
-                FOCUS_RING,
-              )}
-            >
-              <span
-                data-testid="sidebar-usage-label"
-                aria-hidden="true"
-                className="w-full truncate text-caption tabular-nums text-muted-foreground"
-              >
-                {usageLabel}
-              </span>
-              {/* `--muted` is 1.03:1 against the light sidebar, so at 0% the meter
-                  rendered as nothing at all. The border token is the lightest
-                  value in the palette that still reads as a track. */}
-              <div
-                aria-hidden="true"
-                className="h-1 w-full overflow-hidden rounded-full bg-[var(--chat-border-strong)]"
-              >
-                <div
-                  className={cn(
-                    'h-full rounded-full transition-[width,background-color] duration-moved',
-                    budgetPercent >= 95
-                      ? 'bg-danger-fill'
-                      : budgetPercent >= 80
-                        ? 'bg-warning-fill'
-                        : 'bg-primary',
-                  )}
-                  style={{ width: `${Math.min(Math.max(budgetPercent, 0), 100)}%` }}
-                />
+                )}
               </div>
-            </button>
-          )}
-          <div className="flex items-center gap-1.5 overflow-hidden">
-            <div className="min-w-0 flex-1 overflow-hidden">{footerSlot}</div>
+            )}
+
+            {!hasMatchingConversations && !isLoading && !showLoadFailure && !showLoadMore && (
+              <div className="px-2.5 py-2">
+                <p className="text-sm text-muted-foreground">
+                  {showArchived
+                    ? t('sidebar.noArchivedConversations', 'No archived chats')
+                    : t('sidebar.noConversations', 'No chats yet')}
+                </p>
+                {!showArchived && (
+                  <button
+                    type="button"
+                    onClick={onNewChat}
+                    className={cn(
+                      'mt-1 inline-flex min-h-6 items-center text-sm font-medium text-foreground hover:underline pointer-coarse:min-h-11',
+                      FOCUS_RING,
+                    )}
+                  >
+                    {t('sidebar.startNewChat', 'Start a new chat')}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
-      </nav>
-    </>
+      </div>
+
+      {/* Extra slot above footer */}
+      {navExtraSlot}
+
+      {(footerSlot || showUsageWidget) && (
+        <div
+          data-sidebar-region="footer"
+          className="flex h-13.25 shrink-0 items-center gap-0.5 border-t border-[var(--chat-border-subtle)] px-2 pointer-coarse:h-14"
+        >
+          <div className="min-w-0 flex-1">{footerSlot}</div>
+          {showUsageWidget && (
+            <SidebarUsage
+              budgetPercent={budgetPercent}
+              budgetWindowLabel={budgetWindowLabel}
+              budgetWindow={budgetWindow}
+              budgetResetLabel={budgetResetLabel}
+              onOpenUsage={onOpenUsage}
+            />
+          )}
+        </div>
+      )}
+
+      {onWidthChange && (
+        <WidthHandle
+          listRef={navRef}
+          width={width}
+          label={t('sidebar.resize', 'Width of the list')}
+          onWidthChange={onWidthChange}
+        />
+      )}
+    </nav>
+  );
+}
+
+/** The first row of a list on Home and on Code: mark, fold, and the switch between the two. */
+export function SidebarTopRow({
+  brand,
+  onFold,
+  foldRef,
+  surface,
+  onHome,
+  onCode,
+}: {
+  brand?: React.ReactNode;
+  onFold?: (event: React.MouseEvent) => void;
+  foldRef?: React.Ref<HTMLButtonElement> | undefined;
+  surface?: ProductSurface;
+  onHome?: () => void;
+  onCode?: () => void;
+}) {
+  const { t } = useUiTranslation('chat');
+  const isMac = useApplePlatform();
+  const foldLabel = t('sidebar.toggleSidebar', 'Toggle sidebar');
+  return (
+    <div
+      data-sidebar-region="header-first-row"
+      className="flex h-12 shrink-0 items-center gap-1 border-b border-[var(--chat-border-subtle)] px-2.5"
+    >
+      {brand && (
+        <div data-sidebar-brand="" className="shrink-0">
+          {brand}
+        </div>
+      )}
+      {onFold && (
+        <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                ref={foldRef}
+                type="button"
+                data-sidebar-fold=""
+                onClick={onFold}
+                aria-label={foldLabel}
+                aria-keyshortcuts={toggleSidebarAriaKeyShortcuts(isMac)}
+                className={cn(
+                  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11',
+                  FOCUS_RING,
+                )}
+              >
+                <PanelLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" align="start">
+              <TooltipLabel
+                label={foldLabel}
+                shortcut={toggleSidebarShortcutLabel(isMac === true)}
+              />
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
+      {surface && onHome && onCode && (
+        <SurfaceSwitch current={surface} onHome={onHome} onCode={onCode} className="ms-auto" />
+      )}
+    </div>
+  );
+}
+
+/** One row of the column, an icon and a word. */
+export function SidebarRow({
+  icon: Icon,
+  label,
+  className,
+  children,
+  ref,
+  ...props
+}: React.ComponentProps<'button'> & { icon: SidebarIconComponent; label: string }) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-label={label}
+      className={cn(COLUMN_ROW, className)}
+      {...props}
+    >
+      <Icon className={COLUMN_ICON} aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {children}
+    </button>
+  );
+}
+
+export type SidebarUsageProps = Pick<
+  SidebarProps,
+  'budgetPercent' | 'budgetWindowLabel' | 'budgetWindow' | 'budgetResetLabel' | 'onOpenUsage'
+>;
+
+/** The ring at the foot of the list, for a list a surface draws itself. */
+export function SidebarUsage({
+  budgetPercent = 0,
+  budgetWindowLabel,
+  budgetWindow,
+  budgetResetLabel,
+  onOpenUsage,
+}: SidebarUsageProps) {
+  const { t, plural } = useUiTranslation('chat');
+  const usagePercent = Math.round(budgetPercent);
+  const windowName = budgetWindowLabel
+    ? budgetWindow
+      ? t(BUDGET_WINDOW_KEYS[budgetWindow], budgetWindowLabel)
+      : budgetWindowLabel
+    : null;
+  const usageLabel = windowName
+    ? t('sidebar.budgetWindowUsed', '{{window}}: {{percent}}% used', {
+        window: windowName,
+        percent: usagePercent,
+      })
+    : t('sidebar.budgetUsed', '{{percent}}% of your usage limit used', { percent: usagePercent });
+  const resetPhrase = budgetResetLabel ? wordBudgetReset(budgetResetLabel, t, plural) : null;
+  const usageTooltip = resetPhrase
+    ? t('sidebar.budgetUsageWithReset', '{{usage}}. {{reset}}', {
+        usage: usageLabel,
+        reset: resetPhrase,
+      })
+    : usageLabel;
+  return (
+    <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={onOpenUsage}
+            aria-label={usageTooltip}
+            className={cn(
+              'flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent pointer-coarse:h-11 pointer-coarse:w-11',
+              FOCUS_RING,
+            )}
+          >
+            <UsageRing percent={usagePercent} />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" align="end">
+          {usageTooltip}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
+const RING_RADIUS = 6.5;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
+/** How much of the plan is used: blue, red once little is left. */
+function UsageRing({ percent }: { percent: number }) {
+  const used = Math.min(Math.max(percent, 0), 100);
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className="h-4 w-4 -rotate-90"
+      fill="none"
+      strokeWidth={2.5}
+      aria-hidden="true"
+      data-testid="sidebar-usage-ring"
+    >
+      <circle cx="8" cy="8" r={RING_RADIUS} className="stroke-[var(--chat-border-strong)]" />
+      {used > 0 && (
+        <circle
+          cx="8"
+          cy="8"
+          r={RING_RADIUS}
+          strokeDasharray={`${(used / 100) * RING_LENGTH} ${RING_LENGTH}`}
+          className={used >= 95 ? 'stroke-danger-fill' : 'stroke-[var(--chat-accent-primary)]'}
+        />
+      )}
+    </svg>
+  );
+}
+
+function WidthHandle({
+  listRef,
+  width,
+  label,
+  onWidthChange,
+}: {
+  listRef: React.RefObject<HTMLElement | null>;
+  width: number;
+  label: string;
+  onWidthChange: (width: number) => void;
+}) {
+  const stopRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopRef.current?.(), []);
+  const widest = useWidestList();
+  const shownWidth = Math.min(width, widest);
+  const fit = (value: number) => Math.min(clampSidebarWidth(value), widest);
+
+  // The list follows the pointer through its own style and the host hears the
+  // result once, so a drag never renders the whole page for every pixel.
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    const list = listRef.current;
+    if (event.button !== 0 || !list) return;
+    event.preventDefault();
+    const start = event.clientX;
+    const from = list.getBoundingClientRect().width || shownWidth;
+    const direction = getComputedStyle(list).direction === 'rtl' ? -1 : 1;
+    const before = list.style.width;
+    let next = fit(from);
+    const move = (moved: PointerEvent) => {
+      next = fit(from + (moved.clientX - start) * direction);
+      list.style.width = `${next}px`;
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', finish);
+      window.removeEventListener('pointercancel', cancel);
+      list.style.removeProperty('transition');
+      document.body.style.removeProperty('user-select');
+      document.body.style.removeProperty('cursor');
+      stopRef.current = null;
+    };
+    const finish = () => {
+      stop();
+      if (next !== width) onWidthChange(next);
+    };
+    const cancel = () => {
+      stop();
+      list.style.width = before;
+    };
+    stopRef.current = stop;
+    list.style.transition = 'none';
+    document.body.style.setProperty('user-select', 'none');
+    document.body.style.setProperty('cursor', 'col-resize');
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', cancel);
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const list = listRef.current;
+    const direction = list && getComputedStyle(list).direction === 'rtl' ? -1 : 1;
+    const next = {
+      ArrowLeft: shownWidth - SIDEBAR_WIDTH_KEY_STEP * direction,
+      ArrowRight: shownWidth + SIDEBAR_WIDTH_KEY_STEP * direction,
+      Home: SIDEBAR_MIN_WIDTH,
+      End: widest,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onWidthChange(fit(next));
+  };
+
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-valuenow={shownWidth}
+      aria-valuemin={SIDEBAR_MIN_WIDTH}
+      aria-valuemax={widest}
+      tabIndex={0}
+      onPointerDown={onPointerDown}
+      onDoubleClick={() => onWidthChange(SIDEBAR_EXPANDED_WIDTH)}
+      onKeyDown={onKeyDown}
+      className="absolute inset-y-0 -end-1.75 z-[var(--z-control)] w-3 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:end-1.5 after:w-px after:transition-colors hover:after:bg-[var(--chat-border-strong)] focus-visible:after:w-0.5 focus-visible:after:bg-[var(--focus-ring)] motion-reduce:after:transition-none"
+    />
+  );
+}
+
+function FoldHeading({
+  label,
+  open,
+  onToggle,
+  region,
+  group,
+  state,
+  actions,
+  children,
+}: {
+  label: string;
+  open: boolean;
+  onToggle: () => void;
+  region?: string;
+  group?: 'recents' | 'project';
+  state?: React.ReactNode;
+  actions?: (setMenuOpen: (open: boolean) => void) => React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const titleTruncation = useTitleTruncated<HTMLSpanElement>(label);
+  return (
+    <div
+      data-sidebar-region={region}
+      className={cn(
+        'flex min-h-8 items-center px-2.5',
+        group === 'recents' && 'group/recentshdr',
+        group === 'project' && 'group/projrow',
+      )}
+    >
+      <h2 className="flex min-w-0 flex-1">
+        <TooltipProvider delayDuration={300}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={onToggle}
+                aria-expanded={open}
+                className={cn(
+                  'flex h-8 min-w-0 items-center gap-1.5 rounded-md text-start text-sm font-normal text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11',
+                  FOCUS_RING,
+                )}
+              >
+                <span ref={titleTruncation.ref} className="truncate">
+                  {label}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    'h-3.5 w-3.5 shrink-0 transition-transform',
+                    !open && '-rotate-90 rtl:rotate-90',
+                  )}
+                  aria-hidden="true"
+                />
+              </button>
+            </TooltipTrigger>
+            {titleTruncation.truncated && <TooltipContent side="bottom">{label}</TooltipContent>}
+          </Tooltip>
+        </TooltipProvider>
+      </h2>
+      {state}
+      {actions && (
+        <div
+          className={cn(
+            HEADING_ACTIONS_AT_REST,
+            group === 'recents' &&
+              'group-hover/recentshdr:w-auto group-hover/recentshdr:overflow-visible group-hover/recentshdr:opacity-100 group-focus-within/recentshdr:w-auto group-focus-within/recentshdr:overflow-visible group-focus-within/recentshdr:opacity-100',
+            group === 'project' &&
+              'group-hover/projrow:w-auto group-hover/projrow:overflow-visible group-hover/projrow:opacity-100 group-focus-within/projrow:w-auto group-focus-within/projrow:overflow-visible group-focus-within/projrow:opacity-100',
+            menuOpen && 'w-auto overflow-visible opacity-100',
+          )}
+        >
+          {actions(setMenuOpen)}
+        </div>
+      )}
+      {children}
+    </div>
   );
 }
 
@@ -1401,7 +1596,7 @@ function AllChatsLink({
   accessibleLabel: string;
 }) {
   const className = cn(
-    'inline-flex min-h-6 shrink-0 items-center rounded-compact px-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:min-h-11',
+    '-me-1.5 ms-1 inline-flex min-h-6 shrink-0 items-center rounded-compact px-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:min-h-11',
     FOCUS_RING,
   );
   if (!href) {
@@ -1456,12 +1651,15 @@ function RailButton({
   ariaKeyShortcuts,
   expanded,
   controls,
+  folds = false,
 }: {
   label: string;
   accessibleName?: string;
+  /** The button that opens the folded list again. */
+  folds?: boolean;
   showsDot?: boolean;
   icon: SidebarNavItem['icon'];
-  onClick?: () => void;
+  onClick?: (event: React.MouseEvent) => void;
   isActive?: boolean;
   shortcut?: string;
   ariaKeyShortcuts?: string;
@@ -1473,6 +1671,7 @@ function RailButton({
       <TooltipTrigger asChild>
         <button
           type="button"
+          data-sidebar-fold={folds ? '' : undefined}
           onClick={onClick}
           aria-label={accessibleName ?? label}
           aria-keyshortcuts={ariaKeyShortcuts}
@@ -1480,16 +1679,19 @@ function RailButton({
           aria-expanded={expanded}
           aria-controls={controls}
           className={cn(
-            'relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-accent hover:text-foreground',
+            'relative flex h-8 w-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11',
+            folds && 'h-7 w-7',
             FOCUS_RING,
-            isActive ? 'bg-accent text-foreground' : 'text-muted-foreground',
+            isActive
+              ? 'bg-[var(--chat-surface-selected)] text-foreground'
+              : 'text-muted-foreground',
           )}
         >
-          <Icon className="h-5 w-5" />
+          <Icon className="h-4 w-4" />
           {showsDot && (
             <span
               data-testid="rail-unread-dot"
-              className="pointer-events-none absolute end-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--chat-info)] ring-2 ring-[var(--chat-sidebar-bg)]"
+              className="pointer-events-none absolute end-1 top-1 h-2 w-2 rounded-full bg-foreground ring-2 ring-[var(--chat-sidebar-bg)]"
               aria-hidden="true"
             />
           )}
@@ -1504,39 +1706,14 @@ function RailButton({
 
 const EMPTY_NAV_ITEMS: SidebarNavItem[] = [];
 
-const NAV_INDICATOR_TONE_CLASS: Record<SidebarNavIndicator['tone'], string> = {
-  info: 'bg-info-fill',
-  attention: 'bg-warning-fill',
-  muted: 'bg-muted-foreground',
-};
-
 const PROJECT_CHATS_SHOW_LIMIT = 5;
 const ROW_CONTROL_SELECTOR = 'button, a[href], [role="button"], [role="menuitem"]';
 
-function ProjectRowIcon({ project, isExpanded }: { project: SidebarProject; isExpanded: boolean }) {
-  if (hasKnownProjectIcon(project.iconEmoji)) {
-    const Icon = resolveProjectIcon(project.iconEmoji);
-    return (
-      <span
-        className="flex h-4 w-4 shrink-0 items-center justify-center"
-        style={{ color: resolveProjectAccentHex(project.accentColor) }}
-      >
-        <Icon className="h-4 w-4" aria-hidden="true" />
-      </span>
-    );
-  }
-  return isExpanded ? (
-    <FolderOpen className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-  ) : (
-    <Folder className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-  );
-}
-
-interface ProjectRowProps {
+interface ProjectSectionProps {
   project: SidebarProject;
   sessions: SidebarSession[];
-  expandedProjectIds: Set<string>;
-  setExpandedProjectIds: React.Dispatch<React.SetStateAction<Set<string>>>;
+  open: boolean;
+  onOpenChange: (projectId: string, open: boolean) => void;
   projectShowAllChats: Set<string>;
   setProjectShowAllChats: React.Dispatch<React.SetStateAction<Set<string>>>;
   onOpen?: (id: string) => void;
@@ -1549,11 +1726,11 @@ interface ProjectRowProps {
   renderSession: (session: SidebarSession) => React.ReactNode;
 }
 
-function ProjectRow({
+function ProjectSection({
   project,
   sessions,
-  expandedProjectIds,
-  setExpandedProjectIds,
+  open,
+  onOpenChange,
   projectShowAllChats,
   setProjectShowAllChats,
   onOpen,
@@ -1564,7 +1741,7 @@ function ProjectRow({
   onPin: onPinProject,
   onDelete: onDeleteProject,
   renderSession,
-}: ProjectRowProps) {
+}: ProjectSectionProps) {
   const { t } = useUiTranslation('chat');
   const isOwner = (project.access ?? 'owner') === 'owner';
   const canEdit = project.access !== 'viewer';
@@ -1572,144 +1749,81 @@ function ProjectRow({
   const onSettings = canEdit ? onProjectSettings : undefined;
   const onPin = isOwner ? onPinProject : undefined;
   const onDelete = isOwner ? onDeleteProject : undefined;
-  const [menuOpen, setMenuOpen] = useState(false);
-  const titleTruncation = useTitleTruncated<HTMLSpanElement>(project.name);
-
-  const isExpanded = expandedProjectIds.has(project.id);
   const showAllChats = projectShowAllChats.has(project.id);
 
-  const toggleExpand = useCallback(() => {
-    setExpandedProjectIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(project.id)) next.delete(project.id);
-      else next.add(project.id);
-      return next;
-    });
-  }, [project.id, setExpandedProjectIds]);
-
   const projectSessions = useMemo(
-    () =>
-      sessions
-        .filter((s) => s.projectId === project.id && !s.archived)
-        .sort((a, b) => toSafeDate(b.updatedAt).getTime() - toSafeDate(a.updatedAt).getTime()),
+    () => sessions.filter((s) => s.projectId === project.id && !s.archived).sort(newestFirst),
     [sessions, project.id],
   );
-  const visibleSessions = showAllChats
-    ? projectSessions
-    : projectSessions.slice(0, PROJECT_CHATS_SHOW_LIMIT);
+  const shownCount = !open ? 0 : showAllChats ? projectSessions.length : PROJECT_CHATS_SHOW_LIMIT;
+  const hidden = projectSessions.slice(shownCount);
+
+  const toggleShowAll = () =>
+    setProjectShowAllChats((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(project.id)) next.add(project.id);
+      return next;
+    });
 
   return (
-    <div className="mb-0.5">
-      {/* Main project row */}
-      <div
-        className={cn(
-          'group/projrow relative flex items-center gap-2 rounded-md px-3 py-1.5 transition-colors',
-          'hover:bg-accent cursor-pointer',
-          (menuOpen || isExpanded) && 'bg-accent',
-        )}
-      >
-        {/* Folder icon + project name, clicking toggles expand */}
-        <button
-          type="button"
-          className={cn(
-            'flex min-h-6 min-w-0 flex-1 items-center gap-2 text-start pointer-coarse:min-h-11',
-            FOCUS_RING,
-          )}
-          onClick={toggleExpand}
-          aria-label={
-            isExpanded
-              ? t('sidebar.collapseProject', 'Collapse project {{name}}', { name: project.name })
-              : t('sidebar.expandProject', 'Expand project {{name}}', { name: project.name })
-          }
-          aria-expanded={isExpanded}
-        >
-          <ProjectRowIcon project={project} isExpanded={isExpanded} />
-          <TooltipProvider delayDuration={300}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span ref={titleTruncation.ref} className="flex-1 truncate text-sm text-foreground">
-                  {project.name}
-                </span>
-              </TooltipTrigger>
-              {titleTruncation.truncated && (
-                <TooltipContent side="bottom">{project.name}</TooltipContent>
-              )}
-            </Tooltip>
-          </TooltipProvider>
-        </button>
-
-        {/* Hover actions (ChatGPT pattern): hidden at rest, revealed on row
-            hover or keyboard focus-within, pinned while the menu is open. */}
-        <div
-          className={cn(
-            'flex shrink-0 items-center gap-0.5 transition-opacity',
-            'opacity-0 group-hover/projrow:opacity-100 group-focus-within/projrow:opacity-100 [@media(hover:none)]:opacity-100',
-            menuOpen && 'opacity-100',
-          )}
-        >
-          {/* New chat in project (compose icon) */}
-          {onNewChat && (
-            <button
-              type="button"
-              aria-label={t('sidebar.newChatInProjectNamed', 'New chat in {{name}}', {
-                name: project.name,
-              })}
-              title={t('sidebar.newChatInProject', 'New chat in project')}
-              onClick={(e) => {
-                e.stopPropagation();
-                onNewChat(project.id);
-              }}
-              className={cn(
-                'flex h-6 w-6 items-center justify-center rounded-compact text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11',
-                FOCUS_RING,
-              )}
-            >
-              <SquarePen className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          )}
-
-          {/* More actions menu */}
-          <Menu
-            align="end"
-            onOpenChange={setMenuOpen}
-            trigger={({ toggle }) => (
+    <div className={open ? 'pb-2' : undefined}>
+      <FoldHeading
+        group="project"
+        label={project.name}
+        open={open}
+        onToggle={() => onOpenChange(project.id, !open)}
+        state={<HiddenChatsState sessions={hidden} />}
+        actions={(setMenuOpen) => (
+          <>
+            {onNewChat && (
               <button
                 type="button"
-                aria-label={t('sidebar.moreOptionsFor', 'More options for {{name}}', {
+                aria-label={t('sidebar.newChatInProjectNamed', 'New chat in {{name}}', {
                   name: project.name,
                 })}
-                title={t('sidebar.moreOptions', 'More options')}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggle();
-                }}
-                className={cn(
-                  'flex h-6 w-6 items-center justify-center rounded-compact text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11',
-                  FOCUS_RING,
-                )}
+                title={t('sidebar.newChatInProject', 'New chat in project')}
+                onClick={() => onNewChat(project.id)}
+                className={HEADING_ACTION}
               >
-                <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                <SquarePen className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
-            menuClassName="w-52"
-            className="relative"
-          >
-            {({ close }) => {
-              const handleClose = close;
-              return (
+            <Menu
+              align="end"
+              onOpenChange={setMenuOpen}
+              trigger={({ toggle }) => (
+                <button
+                  type="button"
+                  aria-label={t('sidebar.moreOptionsFor', 'More options for {{name}}', {
+                    name: project.name,
+                  })}
+                  title={t('sidebar.moreOptions', 'More options')}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggle();
+                  }}
+                  className={HEADING_ACTION}
+                >
+                  <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+              menuClassName="w-52"
+              className="relative"
+            >
+              {({ close }) => (
                 <>
                   {onShare && (
                     <MenuItem
-                      close={handleClose}
+                      close={close}
                       onSelect={() => onShare(project.id)}
-                      icon={<Upload className="h-4 w-4" />}
+                      icon={<Share2 className="h-4 w-4" />}
                     >
                       {t('sidebar.shareProject', 'Share project')}
                     </MenuItem>
                   )}
                   {onRename && (
                     <MenuItem
-                      close={handleClose}
+                      close={close}
                       onSelect={() => onRename(project.id)}
                       icon={<Pencil className="h-4 w-4" />}
                     >
@@ -1718,7 +1832,7 @@ function ProjectRow({
                   )}
                   {onSettings && (
                     <MenuItem
-                      close={handleClose}
+                      close={close}
                       onSelect={() => onSettings(project.id)}
                       icon={<Settings className="h-4 w-4" />}
                     >
@@ -1727,7 +1841,7 @@ function ProjectRow({
                   )}
                   {onOpen && (
                     <MenuItem
-                      close={handleClose}
+                      close={close}
                       onSelect={() => onOpen(project.id)}
                       icon={<Folder className="h-4 w-4" />}
                     >
@@ -1737,7 +1851,7 @@ function ProjectRow({
                   {(onShare || onRename || onSettings || onOpen) && onPin && <MenuSeparator />}
                   {onPin && (
                     <MenuItem
-                      close={handleClose}
+                      close={close}
                       onSelect={() => onPin(project.id)}
                       icon={<Pin className="h-4 w-4" />}
                     >
@@ -1751,7 +1865,7 @@ function ProjectRow({
                   )}
                   {onDelete && (
                     <MenuItem
-                      close={handleClose}
+                      close={close}
                       onSelect={() => onDelete(project.id)}
                       icon={<Trash2 className="h-4 w-4" />}
                       destructive
@@ -1760,62 +1874,36 @@ function ProjectRow({
                     </MenuItem>
                   )}
                 </>
-              );
-            }}
-          </Menu>
-        </div>
-      </div>
-
-      {/* Expanded: indented conversation list */}
-      {isExpanded && (
-        <div className="mt-0.5 ps-4">
-          {projectSessions.length === 0 ? (
-            <p className="px-3 py-1.5 text-xs text-muted-foreground">
-              {t('noChats', 'No chats yet')}
-            </p>
-          ) : (
-            <>
-              {visibleSessions.map(renderSession)}
-              {!showAllChats && projectSessions.length > PROJECT_CHATS_SHOW_LIMIT && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setProjectShowAllChats((prev) => {
-                      const next = new Set(prev);
-                      next.add(project.id);
-                      return next;
-                    })
-                  }
-                  className={cn(
-                    'w-full rounded-md px-3 py-1 text-start text-xs text-muted-foreground transition-colors hover:text-muted-foreground pointer-coarse:min-h-11 pointer-coarse:text-sm',
-                    FOCUS_RING,
-                  )}
-                >
-                  {t('showMore', 'Show more')}
-                </button>
               )}
-              {showAllChats && projectSessions.length > PROJECT_CHATS_SHOW_LIMIT && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setProjectShowAllChats((prev) => {
-                      const next = new Set(prev);
-                      next.delete(project.id);
-                      return next;
-                    })
-                  }
-                  className={cn(
-                    'w-full rounded-md px-3 py-1 text-start text-xs text-muted-foreground transition-colors hover:text-muted-foreground pointer-coarse:min-h-11 pointer-coarse:text-sm',
-                    FOCUS_RING,
-                  )}
-                >
-                  {t('showLess', 'Show less')}
-                </button>
-              )}
-            </>
-          )}
-        </div>
+            </Menu>
+          </>
+        )}
+      />
+      {open && projectSessions.length === 0 && (
+        <p className="flex h-8 items-center px-2.5 text-sm text-muted-foreground">
+          {t('noChats', 'No chats yet')}
+        </p>
+      )}
+      {open && projectSessions.slice(0, shownCount).map(renderSession)}
+      {open && projectSessions.length > PROJECT_CHATS_SHOW_LIMIT && (
+        <button type="button" onClick={toggleShowAll} className={QUIET_ROW}>
+          {showAllChats ? t('showLess', 'Show less') : t('showMore', 'Show more')}
+        </button>
       )}
     </div>
   );
+}
+
+/** What a chat asks for stays in view on its project while the chat itself is folded away. */
+function HiddenChatsState({ sessions }: { sessions: readonly SidebarSession[] }) {
+  const { t } = useUiTranslation('chat');
+  const className = 'ms-auto shrink-0 text-xs text-foreground group-hover/projrow:hidden';
+  if (sessions.some((s) => s.needsYou)) {
+    return <span className={className}>{t('sidebar.needsYou', 'Needs you')}</span>;
+  }
+  if (sessions.some((s) => s.runState === 'running')) return <RunningState className={className} />;
+  if (sessions.some((s) => s.unread)) {
+    return <span className={className}>{t('sidebar.unread', 'Unread')}</span>;
+  }
+  return null;
 }

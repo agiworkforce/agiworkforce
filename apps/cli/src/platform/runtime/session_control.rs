@@ -56,6 +56,8 @@ pub struct ManagedSessionSummary {
     pub archived_at: Option<DateTime<Utc>>,
     #[serde(skip)]
     pub(crate) developer_turn_writer: Option<String>,
+    #[serde(skip)]
+    pub(crate) account_answer: Option<super::account_copy::AccountAnswer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pinned: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -168,6 +170,11 @@ impl ManagedSessionStore {
         save_session_in(&self.base_dir, session)
     }
 
+    /// Saves a session branched from another, with that one's to-do list.
+    pub fn save_fork(&self, fork: &ManagedSession) -> Result<PathBuf> {
+        save_fork_in(&self.base_dir, fork)
+    }
+
     pub fn contains(&self, session_id: &str) -> Result<bool> {
         let session_id = validate_managed_session_id(session_id)?;
         Ok(find_session_path_in(&self.base_dir, session_id).is_some())
@@ -262,6 +269,7 @@ impl ManagedSessionSummary {
             repository: session.repository.clone(),
             archived_at: session.archived_at,
             developer_turn_writer: session.developer_turn_writer.clone(),
+            account_answer: session.account_copy.answer().cloned(),
             pinned: None,
             fork: session.fork.clone(),
             routing_authority: session
@@ -364,6 +372,14 @@ fn save_session_in(base_dir: &Path, session: &ManagedSession) -> Result<PathBuf>
         super::session::MANAGED_SESSION_JSONL_EXTENSION
     ));
     session.save_to_path(&path)?;
+    Ok(path)
+}
+
+fn save_fork_in(base_dir: &Path, fork: &ManagedSession) -> Result<PathBuf> {
+    let path = save_session_in(base_dir, fork)?;
+    if let Some(ancestry) = &fork.fork {
+        crate::plan_mode::copy_todos(base_dir, &ancestry.source_session_id, &fork.session_id)?;
+    }
     Ok(path)
 }
 
@@ -550,7 +566,7 @@ fn fork_managed_session_in(
         forked_at,
         Some(resolved.path.clone()),
     );
-    let path = save_session_in(base_dir, &forked)?;
+    let path = save_fork_in(base_dir, &forked)?;
     Ok(reference_from_summary(ManagedSessionSummary::from_session(
         &forked, path,
     )))
@@ -628,6 +644,7 @@ fn delete_managed_session_in(base_dir: &Path, reference: ManagedSessionReference
         fs::remove_dir_all(&checkpoints)
             .with_context(|| format!("Failed to delete {}", checkpoints.display()))?;
     }
+    crate::plan_mode::forget_session(base_dir, &resolved.summary.session_id)?;
     let Some(file_name) = resolved.path.file_name().and_then(|name| name.to_str()) else {
         return Ok(());
     };
@@ -907,7 +924,9 @@ mod tests {
             code: None,
             transcript: None,
             hosted_message_ids: Vec::new(),
+            account_copy: Default::default(),
             memory_nonce: None,
+            no_step_refused: true,
             persistence: Default::default(),
         };
         let first_path = super::save_session_in(base, &first).unwrap();
@@ -948,7 +967,9 @@ mod tests {
             code: None,
             transcript: None,
             hosted_message_ids: Vec::new(),
+            account_copy: Default::default(),
             memory_nonce: None,
+            no_step_refused: true,
             persistence: Default::default(),
         };
         let second_path = super::save_session_in(base, &second).unwrap();
@@ -984,11 +1005,24 @@ mod tests {
             serde_json::to_value(&second).unwrap()
         );
 
+        let todos = |id: &str| base.join("plans").join(format!("{id}.todos.json"));
+        std::fs::create_dir_all(base.join("plans")).unwrap();
+        std::fs::write(todos("session-b"), "five to-dos").unwrap();
         let forked = fork_managed_session_in(
             base,
             ManagedSessionReference::SessionId("session-b".to_string()),
         )
         .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(todos(&forked.summary.session_id)).unwrap(),
+            "five to-dos"
+        );
+        let redacted = super::fork_redacted_managed_session_in(
+            base,
+            ManagedSessionReference::SessionId("session-b".to_string()),
+        )
+        .unwrap();
+        assert!(!todos(&redacted.summary.session_id).exists());
         let forked_loaded = load_managed_session_in(base, forked.reference.clone()).unwrap();
         assert_eq!(forked_loaded.messages.len(), 2);
         assert_eq!(
@@ -1170,6 +1204,15 @@ mod tests {
             "kept",
         )
         .unwrap();
+        let plans = temp_dir.path().join("plans");
+        std::fs::create_dir_all(&plans).unwrap();
+        for name in [
+            "doomed-4f1c.md",
+            "doomed-4f1c.todos.json",
+            "neighbour.todos.json",
+        ] {
+            std::fs::write(plans.join(name), "{}").unwrap();
+        }
 
         assert!(
             resolve_managed_session_reference_in(
@@ -1193,6 +1236,12 @@ mod tests {
             .filter(|name| name != super::super::session::SESSION_SAVE_LOCK_FILE)
             .collect();
         assert_eq!(remaining, vec!["neighbour.jsonl".to_string()]);
+        let plans: Vec<String> = std::fs::read_dir(&plans)
+            .unwrap()
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(plans, vec!["neighbour.todos.json".to_string()]);
         assert!(
             dir.join(super::super::session::SESSION_SAVE_LOCK_FILE)
                 .exists(),

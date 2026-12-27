@@ -2,6 +2,7 @@ import { act, render, renderHook } from '@testing-library/react';
 import { memo } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore } from '@shared/stores/web-chat-store';
+import { closeServerTurns, openServerTurns, unattendedServerTurns } from '@shared/lib/server-turns';
 import { collectPendingApprovals } from '@/features/chat/components/approvals/ApprovalInbox';
 import {
   hasPendingApproval,
@@ -207,6 +208,68 @@ describe('useChatStream, tool approval → resume', () => {
       expectApprovalStateAfterDone(true);
     },
   );
+
+  describe('a run that goes on after an approval', () => {
+    beforeEach(() => openServerTurns('user-1'));
+    afterEach(() => {
+      closeServerTurns();
+      window.localStorage.removeItem('agi.server-turns');
+    });
+
+    async function approveAndWait() {
+      mockSseStream([approvalEvent]);
+      const page = renderHook(() => useChatStream());
+      await act(async () => {
+        await page.result.current.sendMessage('summarize PR 7', {
+          conversationId: TEMP_CONVERSATION.id,
+        });
+      });
+      holdNextFetch();
+      let resumed: Promise<void> | undefined;
+      act(() => {
+        resumed = page.result.current.resolveToolApproval(
+          assistantMessage()!.id,
+          'call_1',
+          'approved',
+        );
+      });
+      await vi.waitFor(() =>
+        expect(vi.mocked(fetch).mock.calls.at(-1)?.[0]).toBe(
+          '/api/llm/v1/chat/completions/approve',
+        ),
+      );
+      return { page, resumed };
+    }
+
+    it('is kept when the page that approved it goes', async () => {
+      const { page, resumed } = await approveAndWait();
+      expect(unattendedServerTurns()).toEqual([]);
+      page.unmount();
+      await act(async () => void (await resumed?.catch(() => undefined)));
+      expect(unattendedServerTurns()).toEqual([
+        expect.objectContaining({
+          kind: 'chat',
+          id: TEMP_CONVERSATION.id,
+          runId: RUN_ID,
+          running: true,
+          resumed: true,
+        }),
+      ]);
+    });
+
+    it('is cancelled on the server by Stop, not only on this page', async () => {
+      const { page, resumed } = await approveAndWait();
+      vi.mocked(fetch).mockImplementation(async () => new Response('{}', { status: 500 }));
+      act(() => page.result.current.stopGeneration(TEMP_CONVERSATION.id));
+      await act(async () => void (await resumed?.catch(() => undefined)));
+      expect(
+        vi
+          .mocked(fetch)
+          .mock.calls.filter(([url, init]) => url === RUN_PATH && init?.method === 'POST'),
+      ).toHaveLength(1);
+      page.unmount();
+    });
+  });
 
   it('dispatches the resume request on approve and streams the continuation', async () => {
     mockSseStream([approvalEvent]);
@@ -655,6 +718,105 @@ describe('useChatStream, tool approval → resume', () => {
           String(call[0]).includes('/api/llm/v1/chat/completions/approve'),
         ),
     ).toBe(false);
+  });
+
+  describe('a request nobody answers', () => {
+    const waitingRun = () =>
+      new Response(
+        JSON.stringify({
+          run: {
+            id: RUN_ID,
+            userId: 'user-1',
+            requestId: 'request-1',
+            conversationId: TEMP_CONVERSATION.id,
+            originSurface: 'web',
+            workMode: 'chat',
+            state: 'awaiting_input',
+            provider: 'openai',
+            model: 'model-1',
+            lastEventSequence: 0,
+            cancellationRequestedAt: null,
+            completedAt: null,
+            createdAt: '2026-09-28T19:00:00.000Z',
+            updatedAt: '2026-09-28T19:00:00.000Z',
+          },
+          events: [],
+          nextAfterSequence: -1,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    const runReads = () =>
+      vi.mocked(fetch).mock.calls.filter((call) => String(call[0]).startsWith(RUN_PATH)).length;
+    const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+
+    async function askForApproval(expiresAt?: string) {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      // The last touch is remembered across tests, and the test before moved the clock ahead.
+      document.dispatchEvent(new Event('keydown'));
+      mockSseStream([
+        {
+          choices: [
+            {
+              delta: {
+                x_tool_approval_request: {
+                  ...approvalEvent.choices[0]!.delta.x_tool_approval_request,
+                  ...(expiresAt ? { expires_at: expiresAt } : {}),
+                },
+              },
+            },
+          ],
+        },
+      ]);
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('summarize PR 7', {
+          conversationId: TEMP_CONVERSATION.id,
+        });
+      });
+      vi.mocked(fetch).mockImplementation(async () => waitingRun());
+      return assistantMessage()!.id;
+    }
+
+    it('is not read while the page is hidden, and is read once on return', async () => {
+      await askForApproval();
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      await wait(10 * 60_000);
+      expect(runReads()).toBe(0);
+
+      visibility.mockReturnValue('visible');
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      expect(runReads()).toBe(1);
+    });
+
+    it('stops being read on a page nobody touches, and is read at once on the next touch', async () => {
+      await askForApproval();
+      await wait(60_000);
+      expect(runReads()).toBeGreaterThan(5);
+      await wait(10 * 60_000);
+      const untouched = runReads();
+      await wait(12 * 60 * 60_000);
+      expect(runReads()).toBe(untouched);
+
+      await act(async () => {
+        document.dispatchEvent(new Event('keydown'));
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      expect(runReads()).toBe(untouched + 1);
+    });
+
+    it('is let go once it has expired, and the card says so', async () => {
+      const assistantId = await askForApproval(new Date(Date.now() + 12_000).toISOString());
+      expect(isApprovalTurnLive(assistantId)).toBe(true);
+      await wait(20_000);
+      expect(isApprovalTurnLive(assistantId)).toBe(false);
+      const reads = runReads();
+      expect(reads).toBeGreaterThan(0);
+      await wait(60_000);
+      expect(runReads()).toBe(reads);
+    });
   });
 
   it('stops following a waiting run the server no longer knows, and when the conversation changes', async () => {

@@ -92,6 +92,14 @@ export const ShieldAlert = createIcon(
 
 export const ChevronLeft = createIcon('ChevronLeft', <path d="m15 5-7 7 7 7" />);
 
+export const ArrowLeft = createIcon(
+  'ArrowLeft',
+  <>
+    <path d="M21 12H3" />
+    <path d="m12 5-7 7 7 7" />
+  </>,
+);
+
 export const ArrowRight = createIcon(
   'ArrowRight',
   <>

@@ -29,11 +29,13 @@ import {
   Folder,
   FolderOpen,
   Telescope,
+  Scale,
   Brain,
   Maximize2,
   Minimize2,
   CircleAlert,
 } from '@agiworkforce/icons';
+import { onDemand } from '@shared/components/OnDemand';
 import { cn } from '@shared/lib/utils';
 import { toUserMessage } from '@/lib/user-error-message';
 import { formatUsageResetMoment } from '@/lib/usage-reset-moment';
@@ -47,9 +49,10 @@ import type {
   UpgradeContext,
   UpgradeTarget,
 } from '@/features/chat/components/dialogs/UpgradePlanDialog';
+import type { CouncilConfig, CouncilSpendLimit } from '@agiworkforce/cloud-contracts';
 import { SendButton } from './SendButton';
 import { ComposerInput } from './ComposerInput';
-import { composerFocusEvents } from '@agiworkforce/unified-chat/composer-focus';
+import { composerFocusEvents, markAutomaticFocus } from '@agiworkforce/unified-chat/composer-focus';
 import { ImageMaskDialog, type ImageMaskResult } from './ImageMaskDialog';
 import { ComposerFooter } from './ComposerFooter';
 import { StyleMenu, useActiveStyleName } from './StyleMenu';
@@ -69,7 +72,10 @@ import { OfficialConnectorLogo } from '@/features/connectors/components/Official
 import { DragDropOverlay } from './DragDropOverlay';
 import { VoiceInputButton } from './VoiceInputButton';
 import { VoiceEntryButton } from './VoiceEntryButton';
+import { offerSideChatSlot } from '@/features/desktop-host/lib/side-chat-slot';
 import { DictationStrip } from './DictationStrip';
+import { DOCKED_APPROVAL_SELECTOR, takeDockedApprovalFocus } from '../approvals/DockedApproval';
+import { useBoxYieldsToQuestion, writesOn } from '../../hooks/use-box-yields-to-question';
 import type { RequestAuthority } from '@/lib/identity/request-authority';
 import { useReadonlyIdentityLifetime } from '@/lib/identity/useSessionSnapshot';
 import { getProviderModeForModel } from '@shared/lib/provider-mode-for-model';
@@ -156,6 +162,7 @@ import {
 } from '@/features/billing/lib/plan-capability-release';
 import { useSearchAllowance } from '@features/chat/hooks/use-search-allowance';
 import {
+  parkUnsentDraft,
   useChatStore,
   DEFAULT_COMPOSER_TOGGLES,
   PENDING_CONVERSATION_KEY,
@@ -167,6 +174,7 @@ import {
   type ComposerImageSettings,
   type ComposerToggleState,
 } from '@shared/stores/web-chat-store';
+import { conversationContinues } from '@shared/stores/conversation-continuity';
 import { useModelStore } from '@shared/stores/model-store';
 import {
   getAllowedAutoModesForTier,
@@ -350,6 +358,7 @@ export interface ComposerStarterRequest {
 }
 
 const NO_QUEUED_FOLLOW_UPS: readonly QueuedFollowUp[] = [];
+const NO_COUNCILS: readonly string[] = [];
 
 function queuedFollowUpPreview(queued: QueuedFollowUp): string {
   return queued.args[0].trim() || queued.lostFiles?.join(', ') || 'Attachment';
@@ -360,7 +369,8 @@ function queuedFollowUpPreview(queued: QueuedFollowUp): string {
  * when it will be sent. The queueing behaviour is unchanged; the chip on the
  * send control is what says a message is waiting.
  */
-const TURN_ACTIVE_PLACEHOLDER = 'Follow up';
+const TURN_ACTIVE_PLACEHOLDER = 'Add a message. It waits until this is done.';
+const TURN_STEERED_PLACEHOLDER = 'Add a message';
 
 const NOTICE_ACTION_CLASSES =
   'flex min-h-6 shrink-0 items-center rounded-md px-2 py-1 font-medium text-foreground transition-colors hover:bg-muted pointer-coarse:min-h-11';
@@ -391,7 +401,7 @@ const WORK_BAR_LABELS = {
 
 const CONNECTOR_MARK_FALLBACK_BG = 'from-muted to-muted';
 const WORK_BAR_ITEM_CLASS =
-  'flex h-7 shrink-0 items-center gap-1 rounded-full px-1.5 text-xs font-medium sm:h-8 sm:px-2 sm:text-sm text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50';
+  'flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium sm:h-8 sm:px-2 sm:text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50';
 const WORK_BAR_ITEM_ACTIVE_CLASS = 'text-foreground';
 const WORK_BAR_GLYPH_CLASS = 'h-4 w-4 shrink-0';
 const MISTAKES_REMINDER = 'AGI can make mistakes';
@@ -409,6 +419,13 @@ const MEDIA_MODEL_NAME_CLASS = 'block break-words';
 // useSyncExternalStore (mirrors EMPTY_MESSAGES in the chat store).
 const EMPTY_DISABLED_CONNECTOR_IDS: string[] = [];
 
+export interface ComposerCouncil {
+  /** Null for the Default Council. */
+  config: CouncilConfig | null;
+  /** Where the figures the person was shown say it stops. Absent when none were shown. */
+  limit?: CouncilSpendLimit;
+}
+
 export interface ComposerSendMeta {
   /** 'auto' lets the server decide; 'agiwork' only when the draft runs a past task again. */
   workMode: CloudWorkModeRequest;
@@ -425,6 +442,8 @@ export interface ComposerSendMeta {
   officeOutputFormat?: ChatOutputFormat;
   /** Deep Research mode: server injects research system prompt and forces web search. */
   researchEnabled?: boolean;
+  /** Set when a council answers this message. */
+  council?: ComposerCouncil;
   /** Resolved Response-Style instruction (preset or custom) from StyleMenu. */
   styleInstruction?: string;
   /** Hidden output contract for an explicitly requested structured artifact. */
@@ -481,15 +500,27 @@ interface ChatComposerProps {
    * composer shares the home composer's choices.
    */
   toggleScope?: string;
+  /**
+   * Null where this chat may ask a council, a reason where it may not. Absent
+   * on a host that cannot start one, which then shows no Council at all.
+   */
+  councilBlockedReason?: string | null;
   projectId?: string | null;
   isLoading?: boolean;
+  /** AGI stopped to ask and can still be answered; set without a question once it is set aside. */
   awaitingApproval?: boolean;
+  /** What AGI waits on. It takes the place of the message box, which keeps its draft. */
+  question?: React.ReactNode;
   /**
    * True while an SSE stream is actively generating output.
    * Combined with isLoading so Stop remains available for the entire turn and
    * typed follow-ups queue until the stream finishes.
    */
   isGenerating?: boolean;
+  /** The message of the council that starts or works now: what is queued meanwhile waits for it. */
+  councilAtWork?: string | null;
+  /** The messages whose council still has to answer. One that is held leaves the composer free. */
+  unsettledCouncils?: readonly string[];
   placeholder?: string;
   disabled?: boolean;
   /** Pre-fill the textarea with this text (e.g. from empty-state pills). */
@@ -557,9 +588,10 @@ interface ChatComposerProps {
   /** Persists a model switch for the active conversation before it becomes current. */
   onModelChange?: (modelId: string) => Promise<boolean>;
   /**
-   * Called when the user submits in image-generation mode.
-   * The composer clears its state regardless; the parent owns the async flow and
-   * message injection.
+   * Called when the user submits in image-generation mode. The parent owns the
+   * async flow and message injection. `false` means it took nothing, and the
+   * draft stays; `files` are what the draft held, for a parent that has to give
+   * the request back later.
    */
   onGenerateImage?: (
     prompt: string,
@@ -568,12 +600,13 @@ interface ChatComposerProps {
       modelId: string;
       edit?: ImageEditRequest;
       transparentBackground?: boolean;
+      files?: File[];
     },
-  ) => void;
+  ) => false | void;
   /**
    * Called when the user submits in video-generation mode. Same contract as
-   * `onGenerateImage`: the composer clears its state, the parent owns the async
-   * task (POST + status polling) and the message injection.
+   * `onGenerateImage`; the parent owns the async task (POST + status polling)
+   * and the message injection.
    */
   onGenerateVideo?: (
     prompt: string,
@@ -583,8 +616,9 @@ interface ChatComposerProps {
       resolution?: string;
       durationSecs?: number;
       inputImages?: VideoInputImages;
+      files?: File[];
     },
-  ) => void;
+  ) => false | void;
   /** Website free-plan state. The server owns the unpublished usage ceiling. */
   freeTrial?: {
     enabled: boolean;
@@ -610,6 +644,8 @@ interface ChatComposerProps {
     creditTopUpTier?: string;
   };
   onSetTemporaryChat?: (isTemporary: boolean) => Promise<boolean>;
+  /** Deletes the open temporary chat on the server; false when it could not. */
+  onEndTemporaryChat?: (conversationId: string) => Promise<boolean>;
   /**
    * "Project or folder" picker (Claude-composer parity). Provided only by hosts
    * with real project data for a NEW chat (web /chat empty state). Selecting a
@@ -700,6 +736,36 @@ const KEY_ENTER = 'Enter';
 const KEY_TAB = 'Tab';
 /** Focus after the commit that caused it has been painted, not during it. */
 const FOCUS_AFTER_COMMIT_MS = 0;
+const PRESS_BURST_MS = 500;
+
+const PLAN_CHECKING_NOTICE = 'Checking your plan…';
+const PLAN_RETRYING_NOTICE = "Couldn't verify your plan. Retrying…";
+const PLAN_UNVERIFIED_NOTICE = "Couldn't verify your plan.";
+const IMAGE_CHECKING_NOTICE = 'Checking image model availability…';
+const VIDEO_CHECKING_NOTICE = 'Checking video model availability…';
+const CHECK_NOTICES: ReadonlySet<string | null> = new Set([
+  PLAN_CHECKING_NOTICE,
+  PLAN_RETRYING_NOTICE,
+  PLAN_UNVERIFIED_NOTICE,
+  IMAGE_CHECKING_NOTICE,
+  VIDEO_CHECKING_NOTICE,
+]);
+const withoutCheckNotice = (notice: string | null) => (CHECK_NOTICES.has(notice) ? null : notice);
+
+type ComposerPress = 'send' | 'queue' | 'stop' | 'voice' | 'dictate';
+
+/**
+ * Send, Send update, Stop, voice and the microphone take each other's place under the pointer, so
+ * quick presses that began on one of the first three must not reach the control that moved in.
+ * Held by the document: the first send of a new chat puts another composer on screen.
+ */
+let pressBurst: { press: ComposerPress; at: number } | null = null;
+
+/**
+ * The chat whose queue the last composer of this document showed. Going from one saved chat to
+ * another builds a new composer, which has to know what was left behind.
+ */
+let queueOwnerShown: string | null | undefined;
 function matchesComposerShortcut(event: React.KeyboardEvent, id: string): boolean {
   const shortcut = findShortcut(id);
   return shortcut !== undefined && matchesShortcut(event, shortcut, safePlatform.isMac());
@@ -783,6 +849,15 @@ const DRAFT_NOT_SAVED_NOTICE =
 export const SEND_GUARD_BLOCKED = 'guard-blocked' as const;
 const DEEP_RESEARCH_PILL_LABEL = interactionMode('research').label;
 const DEEP_RESEARCH_PILL_REMOVE_LABEL = `Turn off ${DEEP_RESEARCH_PILL_LABEL}`;
+const COUNCIL_LABEL = interactionMode('council').label;
+const CouncilComposerCost = onDemand(() =>
+  import('@/features/council/components/CouncilComposerCost').then(
+    (module) => module.CouncilComposerCost,
+  ),
+);
+const CouncilSetup = onDemand(() =>
+  import('@/features/council/components/CouncilSetup').then((module) => module.CouncilSetup),
+);
 export type ComposerSendResult = void | false | typeof SEND_GUARD_BLOCKED;
 
 // The send control looks the same while shut, so the reason goes to assistive technology.
@@ -893,9 +968,10 @@ function subscribeSendPendingFlag(listener: () => void): () => void {
 function getSendPendingFlag(): boolean {
   return sendPendingFlag;
 }
-/** Test-only: the flag is module scope by design (see above), so a suite
- *  that renders more than one send must reset it between cases itself. */
+/** Test-only: the flag and the press burst are module scope by design (see above), so a
+ *  suite that renders more than one send must reset them between cases itself. */
 export function resetSendPendingFlagForTests(): void {
+  pressBurst = null;
   setSendPendingFlag(false);
 }
 
@@ -913,8 +989,12 @@ const ChatComposerNewComponent = ({
   onSend,
   conversationId = null,
   toggleScope,
+  question,
+  awaitingApproval = false,
   isLoading = false,
   isGenerating = false,
+  councilAtWork = null,
+  unsettledCouncils = NO_COUNCILS,
   placeholder = 'Ask anything. Type / for commands',
   disabled = false,
   prefillText,
@@ -947,7 +1027,9 @@ const ChatComposerNewComponent = ({
   onGenerateVideo,
   projectPicker,
   projectId = null,
+  councilBlockedReason,
   onSetTemporaryChat,
+  onEndTemporaryChat,
   suppressAutoFocus = false,
   chatSlashActions,
 }: ChatComposerProps) => {
@@ -1053,6 +1135,7 @@ const ChatComposerNewComponent = ({
   const attachLimitNote = `Up to ${attachmentsPerMessage} files, ${chatAttachmentSizeLabel(
     attachmentLimits.maxFileBytes,
   )} each`;
+  const awaitedMediaModeRef = useRef<'image' | 'video' | null>(null);
   const deferredSendRef = useRef<{ invertFollowUp: boolean } | null>(null);
   const searchDeferredSendRef = useRef<{
     text: string;
@@ -1199,7 +1282,9 @@ const ChatComposerNewComponent = ({
   const billingUserId = useBillingStore((s) => s.user?.id ?? null);
   const entitlementTier = isFreeTrial ? normalizeBillingPlanTier(null) : subscriptionTier;
   const billingPolicyReady = useBillingStore(isBillingPolicyReady);
-  const billingPolicyError = useBillingStore((s) => s.error);
+  // The store keeps a failure until the server answers the next read, so while one runs it is
+  // the last read's: a press that waits for this one is answered when it comes back failed.
+  const billingPolicyError = useBillingStore((s) => (s.isLoading ? null : s.error));
   const refreshBillingPolicy = useBillingStore((s) => s.refreshUser);
   const videoCapability = useCapability('canUseVideoGeneration');
   const imageDecision = useCapabilityDecision('canUseImages');
@@ -1243,6 +1328,8 @@ const ChatComposerNewComponent = ({
   const {
     webSearchEnabled,
     researchEnabled,
+    councilEnabled = false,
+    councilConfig = null,
     codeExecutionEnabled,
     officeCreationEnabled,
     officeOutputFormat,
@@ -1536,8 +1623,9 @@ const ChatComposerNewComponent = ({
     imageModelId === IMAGE_MODEL_AUTOMATIC
       ? editCapableImageModel !== undefined
       : !selectedImageIsPromotional && mediaAdmissionFor(imageModelId)?.supports_edit === true;
-  const imageSourceFile = imageMode ? attachments[0] : undefined;
-  const imageMaskFile = imageMode ? attachments[1] : undefined;
+  const [imageSourceFile, imageMaskFile] = imageMode
+    ? attachments.filter((file) => isChatImageMimeType(file.type))
+    : [];
   const imageOperationOptions = useMemo(
     () =>
       IMAGE_EDIT_OPERATIONS.filter(
@@ -1826,9 +1914,17 @@ const ChatComposerNewComponent = ({
     restrictedFreeChat && !promotionalVisionChat
       ? 'This free model accepts text only. Choose Free Auto to attach files.'
       : undefined;
-  const mediaAttachmentConflict =
-    videoMode && attachments.length > 0 && (videoInputLimit === 0 || videoInputUnusable);
-  const imageEditConflict = imageMode && attachments.length > 0 && !imageModelSupportsEdit;
+  const unusedMediaAttachments = imageMode
+    ? attachments.filter((file) => !isChatImageMimeType(file.type))
+    : videoMode && (videoInputLimit === 0 || videoInputUnusable)
+      ? attachments
+      : [];
+  const mediaAttachmentConflict = unusedMediaAttachments.length > 0;
+  const imageEditConflict =
+    imageMode &&
+    attachments.length > 0 &&
+    !imageModelSupportsEdit &&
+    unusedMediaAttachments.length === 0;
   const localSelection = useLocalModelSelection((state) => state.selected);
   const { leaveLocalModel, dialog: leaveLocalModelDialog } = useLeaveLocalModel();
   const localAttachmentConflict = localSelection !== null && attachments.length > 0;
@@ -1871,6 +1967,39 @@ const ChatComposerNewComponent = ({
     researchDecision && !researchDecision.allowed && researchDecision.reason
       ? describeCapabilityDenial(researchDecision.reason).message
       : null;
+  const councilOffered = councilBlockedReason !== undefined;
+  const councilDecision = useCapabilityDecision('canUseCouncil');
+  const councilNeedsUpgrade = isFreeTrial || councilDecision?.reason === 'requires_upgrade';
+  const councilUnavailableReason =
+    councilBlockedReason ??
+    (councilDecision && !councilDecision.allowed && councilDecision.reason
+      ? describeCapabilityDenial(councilDecision.reason).message
+      : null);
+  const councilAllowed =
+    councilOffered &&
+    billingPolicyReady &&
+    !councilNeedsUpgrade &&
+    councilUnavailableReason === null;
+  const councilArmed = councilEnabled && councilAllowed;
+  const councilAttachmentConflict = councilArmed && attachments.length > 0;
+  const [councilSetupOpen, setCouncilSetupOpen] = useState(false);
+  // Where the figures shown last say the council stops, and what they were for.
+  const councilShownRef = useRef<{
+    config: CouncilConfig | null;
+    conversationId: string | null;
+    limit: CouncilSpendLimit | null;
+  } | null>(null);
+  const keepCouncilLimit = useCallback(
+    (limit: CouncilSpendLimit) => {
+      councilShownRef.current = { config: councilConfig, conversationId, limit };
+    },
+    [conversationId, councilConfig],
+  );
+  const councilToSend = useCallback((): ComposerCouncil => {
+    const shown = councilShownRef.current;
+    const known = shown?.config === councilConfig && shown.conversationId === conversationId;
+    return { config: councilConfig, ...(known && shown.limit ? { limit: shown.limit } : {}) };
+  }, [conversationId, councilConfig]);
   const modelSupportsThinkingCap = selectedModelCaps?.thinking ?? false;
   const canUseCloudExecution = useCapability('canUseCloudExecution');
   const deploymentCodeExecution = billingPolicyReady && canUseCloudExecution;
@@ -1944,6 +2073,11 @@ const ChatComposerNewComponent = ({
     researchAvailableForModel,
     setComposerToggles,
   ]);
+
+  useEffect(() => {
+    if (!billingPolicyReady) return;
+    if (councilEnabled && !councilAllowed) setComposerToggles({ councilEnabled: false });
+  }, [billingPolicyReady, councilAllowed, councilEnabled, setComposerToggles]);
 
   // If the user switches to a model that can't execute code, clear the toggle.
   useEffect(() => {
@@ -2029,12 +2163,20 @@ const ChatComposerNewComponent = ({
     dictationSwitchedOffReason(s.disabledFeatures),
   );
   const setPendingTemporaryChat = useChatStore((s) => s.setPendingTemporaryChat);
+  const openConversationIsSaved = useChatStore((s) =>
+    s.conversations.some((c) => c.id === s.activeConversationId),
+  );
   const isIncognito = useChatStore((s) => {
     const id = s.activeConversationId;
-    return id
-      ? (s.conversations.find((c) => c.id === id)?.isTemporary ?? false)
-      : resolveNewChatTemporary(s.pendingTemporaryChat, newChatsTemporary, newChatProjectId);
+    if (!id) {
+      return resolveNewChatTemporary(s.pendingTemporaryChat, newChatsTemporary, newChatProjectId);
+    }
+    // A chat shown before the server saved it has no row yet; its choice is still armed.
+    const conversation = s.conversations.find((c) => c.id === id);
+    return conversation ? (conversation.isTemporary ?? false) : s.pendingTemporaryChat === true;
   });
+  const temporaryChatUnsaved =
+    isIncognito && Boolean(activeConversationId) && !openConversationIsSaved;
   const chatProjectId = useChatStore((s) => {
     const id = s.activeConversationId;
     return id ? (s.conversations.find((c) => c.id === id)?.projectId ?? null) : newChatProjectId;
@@ -2073,12 +2215,18 @@ const ChatComposerNewComponent = ({
   }, [activeConversationId, isIncognito, onSetTemporaryChat, setPendingTemporaryChat]);
   const canToggleIncognito =
     (activeConversationId ? Boolean(onSetTemporaryChat) : true) &&
+    !temporaryChatUnsaved &&
     !isTurnActive &&
     !disabled &&
     !isSavingIncognito;
   const deleteConversationFromStore = useChatStore((s) => s.deleteConversation);
   const { confirm: confirmEndTemporaryChat, dialog: endTemporaryChatDialog } = useConfirmAction();
-  const canEndTemporaryChat = isIncognito && Boolean(activeConversationId) && !isTurnActive;
+  const canEndTemporaryChat =
+    isIncognito &&
+    Boolean(activeConversationId) &&
+    !temporaryChatUnsaved &&
+    Boolean(onEndTemporaryChat) &&
+    !isTurnActive;
 
   // Thinking / effort store
   // Styles and response length live on the account, not just in localStorage,
@@ -2246,6 +2394,14 @@ const ChatComposerNewComponent = ({
     textareaRef.current?.focus();
   }, []);
 
+  /** For a button that goes away when it is pressed: pressed by a key, it had the focus. */
+  const focusComposerAfterKey = useCallback(
+    (event: React.MouseEvent) => {
+      if (event.detail === 0) focusComposer();
+    },
+    [focusComposer],
+  );
+
   const focusComposerEnd = useCallback(() => {
     const editor = composerEditorRef.current;
     if (editor) {
@@ -2357,7 +2513,7 @@ const ChatComposerNewComponent = ({
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (active as HTMLElement).isContentEditable)
         return;
     }
-    composerFocusEvents.markAutomaticFocus(composerCardRef.current);
+    markAutomaticFocus(composerCardRef.current);
     focusComposer();
   }, [focusComposer]);
 
@@ -2366,12 +2522,77 @@ const ChatComposerNewComponent = ({
     takeIdleFocus();
   }, [suppressAutoFocus, takeIdleFocus]);
 
+  const asked = Boolean(question);
+  const {
+    yielded,
+    takeBack,
+    composition: boxComposition,
+  } = useBoxYieldsToQuestion(asked, Boolean(message.trim()) || attachments.length > 0);
+  const boxHidden = yielded && !dictation.isActive;
+  const boxWasHiddenRef = useRef(false);
+  const wasAskedRef = useRef(asked);
+  const writingOnRef = useRef(false);
+  const handleQuestionKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      const onQuestion = (event.target as HTMLElement).matches(DOCKED_APPROVAL_SELECTOR);
+      if (!onQuestion || !writesOn(event.nativeEvent)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      writingOnRef.current = true;
+      appendComposerMessage(event.key);
+      takeBack();
+    },
+    [appendComposerMessage, takeBack],
+  );
+  useEffect(() => {
+    if (!writingOnRef.current || boxHidden) return;
+    writingOnRef.current = false;
+    focusComposerEnd();
+  }, [attachments.length, boxHidden, focusComposerEnd, message]);
+  useEffect(() => {
+    const setAside = wasAskedRef.current && !asked && awaitingApproval;
+    wasAskedRef.current = asked;
+    if (!setAside) return undefined;
+    takeDockedApprovalFocus();
+    // The menu that held this choice gives the keyboard back once more after it closes.
+    const timer = setTimeout(focusComposerEnd, 0);
+    return () => clearTimeout(timer);
+  }, [asked, awaitingApproval, focusComposerEnd]);
+  useEffect(() => {
+    if (boxHidden) {
+      const active = document.activeElement;
+      if (!active || active === document.body || composerCardRef.current?.contains(active)) {
+        document.querySelector<HTMLElement>(DOCKED_APPROVAL_SELECTOR)?.focus({
+          preventScroll: true,
+        });
+      }
+    } else if (boxWasHiddenRef.current && !asked && takeDockedApprovalFocus()) {
+      takeIdleFocus();
+    }
+    boxWasHiddenRef.current = boxHidden;
+  }, [asked, boxHidden, takeIdleFocus]);
+
   const wasTurnActiveRef = useRef(isTurnActive);
   useEffect(() => {
     const wasTurnActive = wasTurnActiveRef.current;
     wasTurnActiveRef.current = isTurnActive;
     if (wasTurnActive && !isTurnActive) takeIdleFocus();
   }, [isTurnActive, takeIdleFocus]);
+
+  const handlePress = useCallback(
+    (press: ComposerPress, act: () => void) => {
+      const now = performance.now();
+      if (pressBurst && pressBurst.press !== press && now - pressBurst.at < PRESS_BURST_MS) {
+        pressBurst.at = now;
+        return;
+      }
+      const isTurnPress = press === 'send' || press === 'queue' || press === 'stop';
+      pressBurst = isTurnPress ? { press, at: now } : null;
+      act();
+      if (isTurnPress) setTimeout(takeIdleFocus, FOCUS_AFTER_COMMIT_MS);
+    },
+    [takeIdleFocus],
+  );
 
   const clearComposerState = useCallback(() => {
     messageRef.current = '';
@@ -2395,6 +2616,7 @@ const ChatComposerNewComponent = ({
     clearAttachments();
     setComposerToggles({ selectedSkillName: null, taskRerun: null });
     setSelectedMcpContext(null);
+    awaitedMediaModeRef.current = null;
     setLocalNotice(null);
     // A new draft gets its own secret warning.
     secretWarningAcknowledgedRef.current = false;
@@ -2419,14 +2641,18 @@ const ChatComposerNewComponent = ({
   /**
    * A temporary chat has no history row to come back to, so walking away from
    * it and destroying it are the same act. This is the one that says so first
-   * and then finishes the job: the transcript, its drafts and its send options
-   * leave the store with it, rather than sitting in the tab until a reload.
+   * and then finishes the job: the server deletes the chat, and the transcript,
+   * its drafts and its send options leave the store with it.
    */
   const handleEndTemporaryChat = useCallback(() => {
     confirmEndTemporaryChat({
       ...TEMPORARY_CHAT_END_CONFIRMATION,
-      onConfirm: () => {
+      onConfirm: async () => {
         const ended = activeConversationId;
+        if (ended && !(await onEndTemporaryChat?.(ended))) {
+          setLocalNotice('This temporary chat could not be ended. Try again.');
+          return;
+        }
         clearComposerState();
         setPendingTemporaryChat(null);
         if (ended) deleteConversationFromStore(ended);
@@ -2438,6 +2664,7 @@ const ChatComposerNewComponent = ({
     clearComposerState,
     confirmEndTemporaryChat,
     deleteConversationFromStore,
+    onEndTemporaryChat,
     router,
     setPendingTemporaryChat,
   ]);
@@ -2464,9 +2691,16 @@ const ChatComposerNewComponent = ({
       if (videoMode) return videoInputLimit > 0 && isVideoInputImage(file);
       if (imageMode) return isChatImageMimeType(file.type);
       if (restrictedFreeChat) return promotionalVisionChat && isChatImageMimeType(file.type);
-      return true;
+      return !councilArmed;
     },
-    [imageMode, promotionalVisionChat, restrictedFreeChat, videoInputLimit, videoMode],
+    [
+      councilArmed,
+      imageMode,
+      promotionalVisionChat,
+      restrictedFreeChat,
+      videoInputLimit,
+      videoMode,
+    ],
   );
 
   const addChatAttachments = useCallback(
@@ -2685,13 +2919,13 @@ const ChatComposerNewComponent = ({
   );
 
   const handlePaste = useCallback(
-    (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    (e: React.ClipboardEvent<HTMLElement>) => {
       if (disabled) return;
       const plain = e.clipboardData.getData('text/plain');
-      const node = e.currentTarget;
+      const node = e.currentTarget instanceof HTMLTextAreaElement ? e.currentTarget : null;
       const base = messageRef.current;
-      const start = node.selectionStart ?? base.length;
-      const end = node.selectionEnd ?? start;
+      const start = node?.selectionStart ?? base.length;
+      const end = node?.selectionEnd ?? start;
       // The paste decision itself is shared, so the same
       // clipboard produces the same attachment on web, the unified composer and
       // the extension. `text` leaves the event alone so ordinary text still
@@ -2729,6 +2963,17 @@ const ChatComposerNewComponent = ({
       trialExhausted,
       writeComposerMessage,
     ],
+  );
+
+  const handleQuestionPaste = useCallback(
+    (event: React.ClipboardEvent<HTMLDivElement>) => {
+      writingOnRef.current = true;
+      handlePaste(event);
+      if (disabled || event.defaultPrevented) return;
+      event.preventDefault();
+      appendComposerMessage(event.clipboardData.getData('text/plain'));
+    },
+    [appendComposerMessage, disabled, handlePaste],
   );
 
   const handleEditorPasteDecision = useCallback(
@@ -2928,6 +3173,11 @@ const ChatComposerNewComponent = ({
     setComposerToggles({ researchEnabled: !researchEnabled });
   }, [researchEnabled, setComposerToggles]);
 
+  const handleCouncilToggle = useCallback(() => {
+    setComposerToggles({ councilEnabled: !councilArmed });
+    if (!councilArmed) setSelectedMcpContext(null);
+  }, [councilArmed, setComposerToggles]);
+
   const handleCodeExecutionToggle = useCallback(() => {
     setComposerToggles({ codeExecutionEnabled: !codeExecutionEnabled });
   }, [codeExecutionEnabled, setComposerToggles]);
@@ -2947,15 +3197,27 @@ const ChatComposerNewComponent = ({
     setShowOverflowMenu(false);
   }, []);
   const closeStylePanel = useCallback(() => setShowStylePanel(false), []);
+  const requestCouncilUpgrade = useCallback(() => {
+    closeMenu();
+    const upgrade = planCapabilityUpgradeRequest('council');
+    onUpgradeRequest?.(upgrade.target, upgrade.context);
+  }, [closeMenu, onUpgradeRequest]);
 
   const handleCreateImageFromMenu = useCallback(() => {
     closeMenu();
+    const awaited = awaitedMediaModeRef.current === 'image';
+    awaitedMediaModeRef.current = null;
     if (!billingPolicyReady) {
+      if (billingPolicyError && awaited) {
+        setLocalNotice(PLAN_UNVERIFIED_NOTICE);
+        return;
+      }
+      awaitedMediaModeRef.current = 'image';
       if (billingPolicyError) {
-        setLocalNotice("Couldn't verify your plan. Retrying…");
+        setLocalNotice(PLAN_RETRYING_NOTICE);
         void refreshBillingPolicy();
       } else {
-        setLocalNotice('Checking your plan…');
+        setLocalNotice(PLAN_CHECKING_NOTICE);
       }
       return;
     }
@@ -2968,9 +3230,10 @@ const ChatComposerNewComponent = ({
       setLocalNotice(
         mediaAvailabilityStatus === 'error'
           ? (mediaAvailabilityError ?? 'Could not check image model availability.')
-          : 'Checking image model availability…',
+          : IMAGE_CHECKING_NOTICE,
       );
       if (mediaAvailabilityStatus === 'error') retryMediaAvailability();
+      else awaitedMediaModeRef.current = 'image';
       if (promotionalMediaStatus === 'error') retryPromotionalMedia();
       return;
     }
@@ -2978,8 +3241,9 @@ const ChatComposerNewComponent = ({
       setLocalNotice(
         mediaModelsSettled
           ? 'This deployment is not ready for image generation.'
-          : 'Checking image model availability…',
+          : IMAGE_CHECKING_NOTICE,
       );
+      if (!mediaModelsSettled) awaitedMediaModeRef.current = 'image';
       return;
     }
     if (imageDecision?.reason && imageDecision.reason !== 'requires_upgrade') {
@@ -2988,7 +3252,8 @@ const ChatComposerNewComponent = ({
     }
     if (imageAccess.label === 'upgrade') {
       if (freeMediaOfferChecking) {
-        setLocalNotice('Checking image model availability…');
+        awaitedMediaModeRef.current = 'image';
+        setLocalNotice(IMAGE_CHECKING_NOTICE);
         return;
       }
       const reason = isFreeTrial ? null : (imageDecision?.reason ?? null);
@@ -3000,8 +3265,9 @@ const ChatComposerNewComponent = ({
       }
       return;
     }
+    setLocalNotice(withoutCheckNotice);
     setImageMode(true);
-    setTimeout(focusComposer, FOCUS_AFTER_COMMIT_MS);
+    setTimeout(awaited ? takeIdleFocus : focusComposer, FOCUS_AFTER_COMMIT_MS);
   }, [
     closeMenu,
     billingPolicyReady,
@@ -3022,16 +3288,24 @@ const ChatComposerNewComponent = ({
     onUpgradeRequest,
     setImageMode,
     focusComposer,
+    takeIdleFocus,
   ]);
 
   const handleCreateVideoFromMenu = useCallback(() => {
     closeMenu();
+    const awaited = awaitedMediaModeRef.current === 'video';
+    awaitedMediaModeRef.current = null;
     if (!billingPolicyReady) {
+      if (billingPolicyError && awaited) {
+        setLocalNotice(PLAN_UNVERIFIED_NOTICE);
+        return;
+      }
+      awaitedMediaModeRef.current = 'video';
       if (billingPolicyError) {
-        setLocalNotice("Couldn't verify your plan. Retrying…");
+        setLocalNotice(PLAN_RETRYING_NOTICE);
         void refreshBillingPolicy();
       } else {
-        setLocalNotice('Checking your plan…');
+        setLocalNotice(PLAN_CHECKING_NOTICE);
       }
       return;
     }
@@ -3044,9 +3318,10 @@ const ChatComposerNewComponent = ({
       setLocalNotice(
         mediaAvailabilityStatus === 'error'
           ? (mediaAvailabilityError ?? 'Could not check video model availability.')
-          : 'Checking video model availability…',
+          : VIDEO_CHECKING_NOTICE,
       );
       if (mediaAvailabilityStatus === 'error') retryMediaAvailability();
+      else awaitedMediaModeRef.current = 'video';
       if (promotionalMediaStatus === 'error') retryPromotionalMedia();
       return;
     }
@@ -3054,8 +3329,9 @@ const ChatComposerNewComponent = ({
       setLocalNotice(
         mediaModelsSettled
           ? 'This deployment is not ready for video generation.'
-          : 'Checking video model availability…',
+          : VIDEO_CHECKING_NOTICE,
       );
+      if (!mediaModelsSettled) awaitedMediaModeRef.current = 'video';
       return;
     }
     if (videoDecision?.reason && videoDecision.reason !== 'requires_upgrade') {
@@ -3064,7 +3340,8 @@ const ChatComposerNewComponent = ({
     }
     if (videoAccess.label === 'upgrade') {
       if (freeMediaOfferChecking) {
-        setLocalNotice('Checking video model availability…');
+        awaitedMediaModeRef.current = 'video';
+        setLocalNotice(VIDEO_CHECKING_NOTICE);
         return;
       }
       const reason = isFreeTrial ? null : (videoDecision?.reason ?? null);
@@ -3076,8 +3353,9 @@ const ChatComposerNewComponent = ({
       }
       return;
     }
+    setLocalNotice(withoutCheckNotice);
     setVideoMode(true);
-    setTimeout(focusComposer, FOCUS_AFTER_COMMIT_MS);
+    setTimeout(awaited ? takeIdleFocus : focusComposer, FOCUS_AFTER_COMMIT_MS);
   }, [
     closeMenu,
     billingPolicyReady,
@@ -3098,7 +3376,33 @@ const ChatComposerNewComponent = ({
     onUpgradeRequest,
     setVideoMode,
     focusComposer,
+    takeIdleFocus,
   ]);
+
+  // Create image and Create video can be pressed before the plan and the models are known. The
+  // press is answered once they are.
+  useEffect(() => {
+    if (awaitedMediaModeRef.current === 'image') handleCreateImageFromMenu();
+  }, [handleCreateImageFromMenu]);
+  useEffect(() => {
+    if (awaitedMediaModeRef.current === 'video') handleCreateVideoFromMenu();
+  }, [handleCreateVideoFromMenu]);
+  useEffect(() => {
+    if (!billingPolicyError) return;
+    setLocalNotice((notice) => (notice === PLAN_RETRYING_NOTICE ? PLAN_UNVERIFIED_NOTICE : notice));
+  }, [billingPolicyError]);
+  useEffect(() => {
+    if (billingPolicyReady && awaitedMediaModeRef.current === null) {
+      setLocalNotice(withoutCheckNotice);
+    }
+  }, [billingPolicyReady]);
+  useEffect(
+    () => () => {
+      awaitedMediaModeRef.current = null;
+      setLocalNotice(withoutCheckNotice);
+    },
+    [conversationId],
+  );
 
   const videoChipModel =
     !selectedVideoIsPromotional && videoInputLimitFor(videoModelId) > 0
@@ -3762,6 +4066,7 @@ const ChatComposerNewComponent = ({
     const labels: string[] = [];
     if (webSearchEnabled) labels.push('Web search');
     if (researchEnabled) labels.push('Deep Research');
+    if (councilArmed) return [COUNCIL_LABEL];
     if (codeExecutionEnabled) labels.push('Run code');
     if (officeCreationEnabled) {
       labels.push(
@@ -3783,6 +4088,7 @@ const ChatComposerNewComponent = ({
   }, [
     webSearchEnabled,
     researchEnabled,
+    councilArmed,
     codeExecutionEnabled,
     officeCreationEnabled,
     officeOutputFormat,
@@ -3928,6 +4234,17 @@ const ChatComposerNewComponent = ({
     [changeQueue, clearComposerState, setEditingQueuedId],
   );
 
+  // A request with pictures leaves the box before they are read, so what is refused after that
+  // comes back: into the box, or beside whatever has been typed there since.
+  const returnMediaDraft = useCallback(
+    (prompt: string, files: File[]) => {
+      if (messageRef.current.trim()) parkUnsentDraft(conversationId, prompt);
+      else writeComposerMessage(prompt);
+      if (files.length > 0) void admitFiles(files);
+    },
+    [admitFiles, conversationId, writeComposerMessage],
+  );
+
   const submitMessage = useCallback(
     (invertFollowUp: boolean) => {
       if (!message.trim() && attachments.length === 0) return;
@@ -3948,6 +4265,15 @@ const ChatComposerNewComponent = ({
       if (searchAllowanceBlocksSend) return;
       if (localAttachmentConflict) return;
       if (localProjectConflict) return;
+      if (councilAttachmentConflict) return;
+      if (councilArmed && isTurnActive) {
+        setLocalNotice(
+          tChat('council.composer.busy', {
+            defaultValue: 'Wait for this reply to finish, then start the council.',
+          }),
+        );
+        return;
+      }
       if (attachmentPreparing) {
         searchDeferredSendRef.current = null;
         deferredSendRef.current = { invertFollowUp };
@@ -4090,6 +4416,8 @@ const ChatComposerNewComponent = ({
           sendPromotionalMedia(prompt, imageModelId);
           return;
         }
+        // A typed /image has only now turned the mode on, whose warning names these files.
+        if (attachments.some((file) => !isChatImageMimeType(file.type))) return;
         if (imageAccess.label !== 'included') {
           setLocalNotice('No free image model is available right now. Try again in a moment.');
           return;
@@ -4119,14 +4447,14 @@ const ChatComposerNewComponent = ({
           return;
         }
         if (!sourceFile) {
-          onGenerateImage(prompt, {
+          const taken = onGenerateImage(prompt, {
             aspectRatio: effectiveImageAspectRatio,
             modelId: imageModelId,
             ...(imageTransparentBackground && imageModelSupportsEdit
               ? { transparentBackground: true }
               : {}),
           });
-          clearComposerState();
+          if (taken !== false) clearComposerState();
           return;
         }
         // The files are read after the composer clears: a `File` handle stays
@@ -4144,6 +4472,7 @@ const ChatComposerNewComponent = ({
         const transparentBackground = imageTransparentBackground;
         const aspectRatio = effectiveImageAspectRatio;
         const modelId = imageModelId;
+        const files = attachments;
         clearComposerState();
         void (async () => {
           try {
@@ -4151,9 +4480,10 @@ const ChatComposerNewComponent = ({
               fitEditImages(sourceFile, maskFile),
               Promise.all(referenceFiles.map(downscaleReferenceImage)),
             ]);
-            onGenerateImage(prompt, {
+            const taken = onGenerateImage(prompt, {
               aspectRatio,
               modelId,
+              files,
               edit: {
                 operation,
                 sourceImage: fitted.source,
@@ -4162,7 +4492,9 @@ const ChatComposerNewComponent = ({
                 ...(transparentBackground ? { transparentBackground: true } : {}),
               },
             });
+            if (taken === false) returnMediaDraft(prompt, files);
           } catch (error) {
+            returnMediaDraft(prompt, []);
             setLocalNotice(
               error instanceof MediaImageTooLargeError
                 ? MEDIA_IMAGE_TOO_LARGE_MESSAGE
@@ -4237,8 +4569,7 @@ const ChatComposerNewComponent = ({
             : {}),
         };
         if (attachments.length === 0) {
-          onGenerateVideo(prompt, videoOptions);
-          clearComposerState();
+          if (onGenerateVideo(prompt, videoOptions) !== false) clearComposerState();
           return;
         }
         const inputFiles = attachments;
@@ -4247,8 +4578,14 @@ const ChatComposerNewComponent = ({
         void (async () => {
           try {
             const inputImages = await readVideoInputImages(inputFiles, inputKind);
-            onGenerateVideo(prompt, { ...videoOptions, inputImages });
+            const taken = onGenerateVideo(prompt, {
+              ...videoOptions,
+              inputImages,
+              files: inputFiles,
+            });
+            if (taken === false) returnMediaDraft(prompt, inputFiles);
           } catch {
+            returnMediaDraft(prompt, []);
             setLocalNotice('That image could not be read. Attach it again and retry.');
           }
         })();
@@ -4280,6 +4617,7 @@ const ChatComposerNewComponent = ({
           officeCreationEnabled,
           ...(officeCreationEnabled && officeOutputFormat ? { officeOutputFormat } : {}),
           researchEnabled,
+          ...(councilArmed ? { council: councilToSend() } : {}),
           styleInstruction: getStyleInstruction(responseStyle, activeCustomStyleId, responseLength),
           artifactInstruction,
           ...(refusalNotes.length > 0 ? { attachmentRefusalNote: refusalNotes.join('\n') } : {}),
@@ -4299,7 +4637,7 @@ const ChatComposerNewComponent = ({
         },
       ];
 
-      if (isTurnActive) {
+      if (isTurnActive || asked) {
         const editingId = editingQueuedIdRef.current;
         setEditingQueuedId(null);
         const queued: QueuedFollowUp = {
@@ -4307,8 +4645,9 @@ const ChatComposerNewComponent = ({
           args: sendArgs,
           // Publish the queued turn's tools immediately; the sync
           // effect above only fires on a subsequent toggle change.
-          toolsLabel: activeToolLabels.length > 0 ? activeToolLabels.join(' · ') : null,
+          toolsLabel: activeToolLabels.length > 0 ? activeToolLabels.join(', ') : null,
           invertFollowUp,
+          ...(councilAtWork ? { awaits: councilAtWork } : {}),
         };
         changeQueue((current) =>
           current.some((item) => item.id === queued.id)
@@ -4326,16 +4665,17 @@ const ChatComposerNewComponent = ({
         : onSend(...sendArgs);
 
       settleComposerSend(result);
-      if (researchEnabled) {
+      if (researchEnabled || councilArmed) {
         void Promise.resolve(result).then((outcome) => {
           if (outcome !== false && outcome !== SEND_GUARD_BLOCKED) {
-            setComposerToggles({ researchEnabled: false });
+            setComposerToggles({ researchEnabled: false, councilEnabled: false });
           }
         });
       }
     },
     [
       changeQueue,
+      councilAtWork,
       setEditingQueuedId,
       activeTaskRerun,
       sendWorkMode,
@@ -4357,6 +4697,7 @@ const ChatComposerNewComponent = ({
       connectorsError,
       memoryEnabledForChat,
       isTurnActive,
+      asked,
       disabled,
       attachmentSendBlock,
       hasAttachmentConflict,
@@ -4401,6 +4742,10 @@ const ChatComposerNewComponent = ({
       autoSearchConfigured,
       handsOverToAuto,
       researchEnabled,
+      councilArmed,
+      councilAttachmentConflict,
+      councilToSend,
+      tChat,
       setComposerToggles,
       responseStyle,
       responseLength,
@@ -4413,6 +4758,7 @@ const ChatComposerNewComponent = ({
       officeOutputFormat,
       onSend,
       clearComposerState,
+      returnMediaDraft,
       writeComposerMessage,
       activeToolLabels,
       usageBlock,
@@ -4552,11 +4898,23 @@ const ChatComposerNewComponent = ({
     const previousClaim = claimedArrivalDraftRef.current;
     if (previousClaim?.owner !== owner) {
       claimedArrivalDraftRef.current = { owner };
-      setComposerExpanded(false);
-      const typedBeforeArrival = previousClaim === null && messageRef.current.trim() !== '';
-      if (!typedBeforeArrival) {
-        const parked = useChatStore.getState().getDraftContent(conversationId);
-        writeComposerMessage(parked || readPersistedDraft(owner));
+      const typed = messageRef.current;
+      if (previousClaim && typed.trim() && conversationContinues(previousClaim.owner, owner)) {
+        clearPersistedDraft(previousClaim.owner);
+        if (!isIncognitoRef.current) {
+          writePersistedDraft(owner, typed);
+          if (conversationId) {
+            seenParkedDraftRef.current = typed;
+            setDraftContent(typed, conversationId);
+          }
+        }
+      } else {
+        setComposerExpanded(false);
+        const typedBeforeArrival = previousClaim === null && typed.trim() !== '';
+        if (!typedBeforeArrival) {
+          const parked = useChatStore.getState().getDraftContent(conversationId);
+          writeComposerMessage(parked || readPersistedDraft(owner));
+        }
       }
     }
     return () => {
@@ -4788,11 +5146,10 @@ const ChatComposerNewComponent = ({
    * The queue belongs to its chat, as the draft does: leaving the chat leaves it
    * there, and a reload reads it back from the chat's draft record.
    */
-  const queueLeftRef = useRef(queueOwner);
   useEffect(() => {
-    const left = queueLeftRef.current;
-    queueLeftRef.current = queueOwner;
-    if (left !== queueOwner) {
+    const left = queueOwnerShown;
+    queueOwnerShown = queueOwner;
+    if (left !== undefined && left !== queueOwner) {
       setEditingQueuedId(null);
       const waiting = selectQueuedFollowUps(left)(useChatStore.getState()) ?? [];
       if (waiting.some((item) => !item.steerId)) {
@@ -4876,14 +5233,25 @@ const ChatComposerNewComponent = ({
   );
 
   // One message per finished turn, in the order they were written: a held one
-  // keeps those behind it waiting too.
+  // keeps those behind it waiting too. A turn that stopped to ask is not finished;
+  // sending now would close the question before anyone read it.
+  // What was written behind a council waits for that council alone, and goes out
+  // when it settles.
+  const councilsSeenRef = useRef(unsettledCouncils);
   useEffect(() => {
     const seen = turnSeenRef.current;
+    const councilsSeen = councilsSeenRef.current;
     turnSeenRef.current = { owner: queueOwner, active: isTurnActive };
-    if (seen.owner !== queueOwner || !seen.active || isTurnActive) return;
-    const next = queuedFollowUpsRef.current[0];
+    councilsSeenRef.current = unsettledCouncils;
+    if (seen.owner !== queueOwner || isTurnActive || awaitingApproval) return;
+    const settledNow = (id: string) => councilsSeen.includes(id) && !unsettledCouncils.includes(id);
+    const next = queuedFollowUpsRef.current.find(({ awaits }) =>
+      seen.active
+        ? !awaits || !unsettledCouncils.includes(awaits)
+        : awaits !== undefined && settledNow(awaits),
+    );
     if (next && !next.held) deliverQueued(next);
-  }, [deliverQueued, isTurnActive, queueOwner]);
+  }, [awaitingApproval, deliverQueued, isTurnActive, queueOwner, unsettledCouncils]);
 
   const sendQueuedNow = useCallback(
     (id: string) => {
@@ -5036,7 +5404,7 @@ const ChatComposerNewComponent = ({
       thinkingEffort,
       styleInstruction: getStyleInstruction(responseStyle, activeCustomStyleId, responseLength),
     };
-    const toolsLabel = activeToolLabels.length > 0 ? activeToolLabels.join(' · ') : null;
+    const toolsLabel = activeToolLabels.length > 0 ? activeToolLabels.join(', ') : null;
     changeQueue((current) =>
       current.map((item) =>
         item.id === pending.id
@@ -5273,6 +5641,7 @@ const ChatComposerNewComponent = ({
   });
   const turnProjectId =
     savedConversationProjectId === undefined ? newChatProjectId : savedConversationProjectId;
+  const unsavedChatProjectId = savedConversationProjectId === undefined ? newChatProjectId : null;
   const earlierAttachments = useChatStore(
     (s) =>
       handsOverToAuto &&
@@ -5314,7 +5683,8 @@ const ChatComposerNewComponent = ({
       mediaAttachmentConflict ||
       imageEditConflict ||
       hasAttachmentConflict ||
-      localAttachmentConflict
+      localAttachmentConflict ||
+      councilAttachmentConflict
     ) {
       return SEND_REASON.attachmentConflict;
     }
@@ -5332,6 +5702,7 @@ const ChatComposerNewComponent = ({
     imageEditConflict,
     hasAttachmentConflict,
     localAttachmentConflict,
+    councilAttachmentConflict,
     localProjectConflict,
     searchAllowanceBlocksSend,
     online,
@@ -5379,7 +5750,6 @@ const ChatComposerNewComponent = ({
   return (
     <div
       data-testid="chat-composer"
-      data-composer-empty={emptyState ? 'true' : undefined}
       className="chat-composer-container @container/composer relative w-full pb-4 safe-area-bottom-additive sticky bottom-0 z-[var(--z-content-sticky)] bg-[var(--chat-bg)] md:static md:bg-transparent"
       style={
         softKeyboardInset > 0 ? { transform: `translateY(-${softKeyboardInset}px)` } : undefined
@@ -5398,12 +5768,40 @@ const ChatComposerNewComponent = ({
       {leaveLocalModelDialog}
 
       {endTemporaryChatDialog}
+      {councilSetupOpen ? (
+        <CouncilSetup
+          config={councilConfig}
+          objective={message}
+          conversationId={conversationId ?? null}
+          projectId={unsavedChatProjectId}
+          onClose={(config, limit) => {
+            setCouncilSetupOpen(false);
+            councilShownRef.current = { config, conversationId, limit };
+            setComposerToggles({ councilConfig: config });
+          }}
+          onTurnOff={() => {
+            setCouncilSetupOpen(false);
+            setComposerToggles({ councilEnabled: false });
+          }}
+          {...(onUpgradeRequest ? { onUpgradeRequest: () => onUpgradeRequest() } : {})}
+        />
+      ) : null}
+
+      {councilArmed && !councilSetupOpen ? (
+        <CouncilComposerCost
+          config={councilConfig}
+          objective={message}
+          conversationId={conversationId ?? null}
+          projectId={unsavedChatProjectId}
+          onLimit={keepCouncilLimit}
+        />
+      ) : null}
 
       {statusLines && (
         <div
           role="status"
           data-testid="composer-status-panel"
-          className="mb-2 flex items-start gap-3 rounded-xl border border-border bg-muted/60 px-3 py-2 text-xs text-muted-foreground"
+          className="mb-2 flex items-start gap-3 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground"
         >
           <dl className="grid min-w-0 flex-1 grid-cols-[auto_1fr] gap-x-3 gap-y-1">
             {statusLines.map((line) => (
@@ -5415,7 +5813,7 @@ const ChatComposerNewComponent = ({
           </dl>
           <button
             type="button"
-            className="shrink-0 font-medium text-foreground underline underline-offset-2 transition-colors hover:no-underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="shrink-0 font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2 transition-colors hover:no-underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => {
               setStatusLines(null);
               openSettings('usage');
@@ -5437,7 +5835,7 @@ const ChatComposerNewComponent = ({
       {localNotice && (
         <div
           role="alert"
-          className="mb-2 rounded-xl border border-warning-fill/30 bg-warning-fill/10 px-3 py-2 text-xs text-warning-text"
+          className="mb-2 rounded-xl border border-border bg-card px-3 py-2 text-xs text-warning-text"
         >
           {localNotice}
         </div>
@@ -5447,7 +5845,7 @@ const ChatComposerNewComponent = ({
         <div
           role="status"
           data-testid="pasted-text-notice"
-          className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border bg-muted/60 px-3 py-2 text-xs text-muted-foreground"
+          className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground"
         >
           <span>
             That paste was long, so it was attached as {pastedTextUndo.file.name} instead of filling
@@ -5456,7 +5854,7 @@ const ChatComposerNewComponent = ({
           <button
             type="button"
             data-testid="pasted-text-undo"
-            className="font-medium text-foreground underline underline-offset-2 transition-colors hover:no-underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2 transition-colors hover:no-underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => {
               const index = attachments.indexOf(pastedTextUndo.file);
               if (index >= 0) removeDraftFile(index);
@@ -5482,7 +5880,7 @@ const ChatComposerNewComponent = ({
         <div
           role="alert"
           data-testid="held-paste-notice"
-          className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-warning-fill/30 bg-warning-fill/10 px-3 py-2 text-xs text-warning-text"
+          className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border bg-card px-3 py-2 text-xs text-warning-text"
         >
           <span>
             {tChat('composerPaste.tooLong', {
@@ -5514,7 +5912,7 @@ const ChatComposerNewComponent = ({
             <button
               type="button"
               data-testid="held-paste-attach"
-              className="font-medium text-foreground underline underline-offset-2 transition-colors hover:no-underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2 transition-colors hover:no-underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               onClick={attachHeldPaste}
             >
               {tChat('composerPaste.attach', { defaultValue: 'Attach as a file' })}
@@ -5535,13 +5933,13 @@ const ChatComposerNewComponent = ({
         <div
           role="status"
           data-testid="pasted-code-notice"
-          className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border bg-muted/60 px-3 py-2 text-xs text-muted-foreground"
+          className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground"
         >
           <span>That paste looked like code, so it was wrapped in a code block.</span>
           <button
             type="button"
             data-testid="pasted-code-undo"
-            className="font-medium text-foreground underline underline-offset-2 transition-colors hover:no-underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2 transition-colors hover:no-underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => {
               writeComposerMessage(
                 messageRef.current.replace(pastedCodeUndo.fenced, pastedCodeUndo.raw),
@@ -5576,7 +5974,7 @@ const ChatComposerNewComponent = ({
             return (
               <li
                 key={queued.id}
-                className="flex items-center gap-2 rounded-xl border border-border bg-muted/60 px-3 py-2 text-xs text-muted-foreground"
+                className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground"
                 data-testid="queued-followup"
               >
                 <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -5590,13 +5988,11 @@ const ChatComposerNewComponent = ({
                         : `${QUEUED_ROW_LEAD}: `}
                   {preview}
                   {queued.toolsLabel && (
-                    <span className="ms-1 text-[var(--chat-text-muted)]">
-                      · {queued.toolsLabel}
-                    </span>
+                    <span className="ms-1 text-[var(--chat-text-muted)]">{queued.toolsLabel}</span>
                   )}
                   {queued.lostFiles && (
                     <span className="ms-1 text-[var(--chat-text-muted)]">
-                      ·{' '}
+                      ,{' '}
                       {tChat('followUps.attachAgain', {
                         defaultValue: 'Attach again: {{files}}',
                         files: queued.lostFiles.join(', '),
@@ -5685,11 +6081,14 @@ const ChatComposerNewComponent = ({
       {/* Selected Skill Badge */}
       {selectedSkillName && (
         <div className="mb-2 flex items-center gap-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-success-fill/30 bg-success-fill/10 px-2.5 py-1 text-xs text-success-text">
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-xs text-success-text">
             /{selectedSkillName}
             <button
-              onClick={() => setSelectedSkillName(null)}
-              className="rounded-full p-0.5 hover:bg-success-fill/10"
+              onClick={(event) => {
+                focusComposerAfterKey(event);
+                setSelectedSkillName(null);
+              }}
+              className="rounded-compact p-0.5 hover:bg-muted"
               aria-label={`Remove ${selectedSkillName} skill`}
             >
               <X className="h-4 w-4" />
@@ -5701,22 +6100,25 @@ const ChatComposerNewComponent = ({
       {selectedMcpContext && (
         <div className="mb-2 flex flex-wrap items-center gap-1.5">
           {selectedMcpContext.prompt ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-info-fill/30 bg-info-fill/10 px-2.5 py-1 text-xs text-info-text">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-xs text-info-text">
               Prompt: {selectedMcpContext.prompt.name}
             </span>
           ) : null}
           {(selectedMcpContext.resources ?? []).map((resource) => (
             <span
               key={`${resource.connectorId}:${resource.uri}`}
-              className="inline-flex max-w-64 items-center gap-1.5 truncate rounded-full border border-info-fill/30 bg-info-fill/10 px-2.5 py-1 text-xs text-info-text"
+              className="inline-flex max-w-64 items-center gap-1.5 truncate rounded-md border border-border bg-card px-2.5 py-1 text-xs text-info-text"
             >
               Resource: {resource.name ?? resource.uri}
             </span>
           ))}
           <button
             type="button"
-            onClick={() => setSelectedMcpContext(null)}
-            className="rounded-full p-1 text-muted-foreground hover:bg-muted"
+            onClick={(event) => {
+              focusComposerAfterKey(event);
+              setSelectedMcpContext(null);
+            }}
+            className="rounded-compact p-1 text-muted-foreground hover:bg-muted"
             aria-label="Remove selected connector context"
           >
             <X className="h-4 w-4" />
@@ -5730,13 +6132,13 @@ const ChatComposerNewComponent = ({
           surfaces without the picker. */}
       {!projectPicker && canUseWorkingDirectory && folderName && (
         <div className="mb-2 flex items-center gap-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-warning-fill/40 bg-warning-fill/10 px-2.5 py-1 text-xs text-warning-text">
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-xs text-warning-text">
             <FolderOpen className="h-4 w-4 shrink-0" />
             {folderName}
             <button
               type="button"
               onClick={clearFolder}
-              className="rounded-full p-0.5 hover:bg-warning-fill/20"
+              className="rounded-compact p-0.5 hover:bg-muted"
               aria-label="Clear working folder"
             >
               <X className="h-4 w-4" />
@@ -5751,15 +6153,15 @@ const ChatComposerNewComponent = ({
       {mediaAttachmentConflict && (
         <div
           role="alert"
-          className="mb-2 rounded-xl border border-warning-fill/40 bg-warning-fill/10 p-3 text-sm"
+          className="mb-2 rounded-xl border border-border bg-card p-3 text-sm"
           data-testid="media-attachment-conflict"
         >
           <p className="text-foreground">
-            {videoInputLimit > 0
+            {videoMode && videoInputLimit > 0
               ? `Video takes up to ${videoInputLimit} PNG, JPEG or WebP images.`
               : plural(
                   'counts.mediaAttachmentsUnused',
-                  attachments.length,
+                  unusedMediaAttachments.length,
                   {
                     one: 'The attached file is not used here: {{mode}} generation works from your prompt only.',
                     other:
@@ -5769,7 +6171,7 @@ const ChatComposerNewComponent = ({
                 )}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {videoInputLimit === 0 && videoInputCapableModel && (
+            {videoMode && videoInputLimit === 0 && videoInputCapableModel && (
               <button
                 type="button"
                 onClick={() => setVideoModelId(videoInputCapableModel.id)}
@@ -5780,10 +6182,15 @@ const ChatComposerNewComponent = ({
             )}
             <button
               type="button"
-              onClick={clearAttachments}
+              onClick={(event) => {
+                focusComposerAfterKey(event);
+                for (let index = attachments.length - 1; index >= 0; index -= 1) {
+                  if (unusedMediaAttachments.includes(attachments[index]!)) removeDraftFile(index);
+                }
+              }}
               className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
             >
-              {plural('counts.removeAttachments', attachments.length, {
+              {plural('counts.removeAttachments', unusedMediaAttachments.length, {
                 one: 'Remove attachment',
                 other: 'Remove attachments',
               })}
@@ -5802,10 +6209,43 @@ const ChatComposerNewComponent = ({
         </div>
       )}
 
+      {councilAttachmentConflict && (
+        <div
+          role="alert"
+          className="mb-2 rounded-xl border border-border bg-card p-3 text-sm"
+          data-testid="council-attachment-conflict"
+        >
+          <p className="text-foreground">
+            {tChat('council.composer.files', {
+              defaultValue: 'Council reads the text of this chat, not attached files.',
+            })}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={clearAttachments}
+              className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground pointer-coarse:min-h-11"
+            >
+              {plural('counts.removeAttachments', attachments.length, {
+                one: 'Remove attachment',
+                other: 'Remove attachments',
+              })}
+            </button>
+            <button
+              type="button"
+              onClick={() => setComposerToggles({ councilEnabled: false })}
+              className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium pointer-coarse:min-h-11"
+            >
+              {tChat('council.setup.turnOff', { defaultValue: 'Turn off Council' })}
+            </button>
+          </div>
+        </div>
+      )}
+
       {imageEditConflict && (
         <div
           role="alert"
-          className="mb-2 rounded-xl border border-warning-fill/40 bg-warning-fill/10 p-3 text-sm"
+          className="mb-2 rounded-xl border border-border bg-card p-3 text-sm"
           data-testid="image-edit-conflict"
         >
           <p className="text-foreground">
@@ -5826,7 +6266,10 @@ const ChatComposerNewComponent = ({
             ) : null}
             <button
               type="button"
-              onClick={clearAttachments}
+              onClick={(event) => {
+                focusComposerAfterKey(event);
+                clearAttachments();
+              }}
               className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium"
             >
               {plural('counts.removeAttachments', attachments.length, {
@@ -5842,7 +6285,7 @@ const ChatComposerNewComponent = ({
         <div
           role="status"
           data-testid="local-model-project-conflict"
-          className="mb-2 rounded-xl border border-warning-fill/40 bg-warning-fill/10 p-3 text-sm"
+          className="mb-2 rounded-xl border border-border bg-card p-3 text-sm"
         >
           <p className="text-foreground">{LOCAL_MODEL_PROJECT_REFUSAL}</p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -5867,7 +6310,7 @@ const ChatComposerNewComponent = ({
         <div
           role="alert"
           data-testid="local-attachment-conflict"
-          className="mb-2 rounded-xl border border-warning-fill/40 bg-warning-fill/10 p-3 text-sm"
+          className="mb-2 rounded-xl border border-border bg-card p-3 text-sm"
         >
           <p className="text-foreground">{LOCAL_ATTACHMENT_REFUSAL}</p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -5882,7 +6325,10 @@ const ChatComposerNewComponent = ({
             <button
               type="button"
               data-testid="local-attachment-remove"
-              onClick={clearAttachments}
+              onClick={(event) => {
+                focusComposerAfterKey(event);
+                clearAttachments();
+              }}
               className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium"
             >
               {plural('counts.removeAttachments', attachments.length, {
@@ -5897,7 +6343,7 @@ const ChatComposerNewComponent = ({
       {checkFreeSearchAllowance && searchAllowance.status === 'exhausted' && (
         <div
           role="alert"
-          className="mb-2 rounded-xl border border-warning-fill/40 bg-warning-fill/10 p-3 text-sm text-foreground"
+          className="mb-2 rounded-xl border border-border bg-card p-3 text-sm text-foreground"
         >
           Your Free plan has used its {searchAllowance.limit} web searches{' '}
           {searchAllowance.windowDays === 1 ? 'for today' : 'for this week'}. You can keep chatting
@@ -5918,14 +6364,14 @@ const ChatComposerNewComponent = ({
         (searchAllowance.status === 'unknown' || searchAllowance.status === 'unavailable') && (
           <div
             role="status"
-            className="mb-2 rounded-xl border border-warning-fill/40 bg-warning-fill/10 p-3 text-sm text-foreground"
+            className="mb-2 rounded-xl border border-border bg-card p-3 text-sm text-foreground"
           >
             Search availability could not be checked. You can try sending, but search may be
             unavailable.{' '}
             <button
               type="button"
               onClick={retrySearchAllowance}
-              className="ms-2 font-medium text-primary underline underline-offset-2"
+              className="ms-2 font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2"
             >
               Check again
             </button>
@@ -5935,10 +6381,7 @@ const ChatComposerNewComponent = ({
       <FreeModelTurnNotes notes={freeModelNotes} />
 
       {hasAttachmentConflict && (
-        <div
-          role="alert"
-          className="mb-2 rounded-xl border border-warning-fill/40 bg-warning-fill/10 p-3 text-sm"
-        >
+        <div role="alert" className="mb-2 rounded-xl border border-border bg-card p-3 text-sm">
           <p className="text-foreground">
             {promotionalAttachmentConflict
               ? promotionalVisionChat
@@ -5963,7 +6406,8 @@ const ChatComposerNewComponent = ({
             </button>
             <button
               type="button"
-              onClick={() => {
+              onClick={(event) => {
+                focusComposerAfterKey(event);
                 clearAttachments();
                 setShowCompatibleModels(false);
               }}
@@ -5990,7 +6434,7 @@ const ChatComposerNewComponent = ({
                     <button
                       type="button"
                       onClick={() => onUpgradeRequest()}
-                      className="mt-1 font-medium text-primary underline underline-offset-2"
+                      className="mt-1 font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2"
                     >
                       See plans with multimodal models
                     </button>
@@ -6076,16 +6520,31 @@ const ChatComposerNewComponent = ({
         </div>
       ) : null}
 
+      {question ? (
+        <div
+          className={cn(!boxHidden && 'mb-2')}
+          onKeyDown={handleQuestionKeyDown}
+          onPaste={handleQuestionPaste}
+        >
+          {question}
+        </div>
+      ) : null}
+
       <div
         id="chat-composer"
         ref={composerCardRef}
+        hidden={boxHidden}
+        {...boxComposition}
         onFocusCapture={() => void preloadTranscriptMarkdown()}
         onPointerDownCapture={(event) => {
           composerFocusEvents.onPointerDownCapture(event);
           void preloadTranscriptMarkdown();
         }}
         onBlurCapture={composerFocusEvents.onBlurCapture}
-        className="chat-composer-focus @container relative z-[var(--z-control)] rounded-2xl border-[length:var(--chat-composer-border-width)] border-solid border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)]"
+        className={cn(
+          'chat-composer-focus @container relative z-[var(--z-control)] rounded-xl border-[length:var(--chat-composer-border-width)] border-solid border-[var(--chat-border)] bg-[var(--chat-input-bg)]',
+          boxHidden && 'hidden',
+        )}
       >
         {notice}
         {/* Slash Command Menu */}
@@ -6148,10 +6607,10 @@ const ChatComposerNewComponent = ({
                   onClick={() => handleMentionSelect(skill)}
                   className={cn(
                     'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start transition-colors',
-                    i === activeMentionIndex ? 'bg-muted/70' : 'hover:bg-muted/60',
+                    i === activeMentionIndex ? 'bg-muted' : 'hover:bg-muted',
                   )}
                 >
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-primary">
                     <span className="text-caption font-bold">
                       {skill.name.substring(0, 2).toUpperCase()}
                     </span>
@@ -6168,7 +6627,7 @@ const ChatComposerNewComponent = ({
 
             {projectScopeSelectable && (
               <>
-                <div className="mb-1.5 mt-2 border-t border-border/40 px-3 pt-2 text-caption font-medium text-muted-foreground">
+                <div className="mb-1.5 mt-2 border-t border-border px-3 pt-2 text-caption font-medium text-muted-foreground">
                   Projects
                 </div>
                 {filteredMentionProjects.length === 0 ? (
@@ -6186,7 +6645,7 @@ const ChatComposerNewComponent = ({
                         onClick={() => handleMentionProjectSelect(project.id)}
                         className={cn(
                           'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start transition-colors',
-                          index === activeMentionIndex ? 'bg-muted/70' : 'hover:bg-muted/60',
+                          index === activeMentionIndex ? 'bg-muted' : 'hover:bg-muted',
                         )}
                       >
                         <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -6202,7 +6661,7 @@ const ChatComposerNewComponent = ({
 
             {filteredMentionConnectors.length > 0 && (
               <>
-                <div className="mb-1.5 mt-2 border-t border-border/40 px-3 pt-2 text-caption font-medium text-muted-foreground">
+                <div className="mb-1.5 mt-2 border-t border-border px-3 pt-2 text-caption font-medium text-muted-foreground">
                   Connected apps
                 </div>
                 {filteredMentionConnectors.map((connector, i) => {
@@ -6217,7 +6676,7 @@ const ChatComposerNewComponent = ({
                       onClick={() => handleMentionConnectorSelect(connector)}
                       className={cn(
                         'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start transition-colors',
-                        index === activeMentionIndex ? 'bg-muted/70' : 'hover:bg-muted/60',
+                        index === activeMentionIndex ? 'bg-muted' : 'hover:bg-muted',
                       )}
                     >
                       <OfficialConnectorLogo
@@ -6240,7 +6699,7 @@ const ChatComposerNewComponent = ({
 
             {mentionFolders.length > 0 && (
               <>
-                <div className="mb-1.5 mt-2 border-t border-border/40 px-3 pt-2 text-caption font-medium text-muted-foreground">
+                <div className="mb-1.5 mt-2 border-t border-border px-3 pt-2 text-caption font-medium text-muted-foreground">
                   Local folders
                 </div>
                 {mentionFolders.map((folder, i) => {
@@ -6259,7 +6718,7 @@ const ChatComposerNewComponent = ({
                       onClick={() => handleMentionFolderSelect(folder)}
                       className={cn(
                         'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start transition-colors',
-                        index === activeMentionIndex ? 'bg-muted/70' : 'hover:bg-muted/60',
+                        index === activeMentionIndex ? 'bg-muted' : 'hover:bg-muted',
                       )}
                     >
                       <FolderOpen aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -6275,7 +6734,7 @@ const ChatComposerNewComponent = ({
 
             {!attachmentsUnavailable && (
               <>
-                <div className="mb-1.5 mt-2 border-t border-border/40 px-3 pt-2 text-caption font-medium text-muted-foreground">
+                <div className="mb-1.5 mt-2 border-t border-border px-3 pt-2 text-caption font-medium text-muted-foreground">
                   Files
                 </div>
                 {mentionFiles.error ? (
@@ -6306,7 +6765,7 @@ const ChatComposerNewComponent = ({
                         onClick={() => handleMentionFileSelect(file)}
                         className={cn(
                           'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start transition-colors',
-                          index === activeMentionIndex ? 'bg-muted/70' : 'hover:bg-muted/60',
+                          index === activeMentionIndex ? 'bg-muted' : 'hover:bg-muted',
                         )}
                       >
                         <Glyph aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -6334,6 +6793,7 @@ const ChatComposerNewComponent = ({
               statuses={attachmentUploadAttempt.statuses}
               onRetry={handleRetryAttachmentUpload}
               onRemove={handleRemoveAttachmentUpload}
+              onLastRemovedByKey={focusComposer}
               disableRemove={
                 !onRemoveAttachmentUpload ||
                 attachmentUploadAttempt.statuses.every((status) => status.phase === 'complete')
@@ -6346,6 +6806,7 @@ const ChatComposerNewComponent = ({
             statuses={stagedAttachments.statuses}
             onRetry={stagedAttachments.retry}
             onRemove={removeDraftFile}
+            onLastRemovedByKey={focusComposer}
             numberImages={
               (imageMode &&
                 imageModelSupportsEdit &&
@@ -6363,7 +6824,7 @@ const ChatComposerNewComponent = ({
               <button
                 type="button"
                 onClick={handleMakeVideoFromAttachments}
-                className="flex h-8 items-center gap-1.5 rounded-full border border-border/60 bg-muted/40 px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                className="flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 aria-label={
                   attachments.length === 1
                     ? 'Make a video from the attached image'
@@ -6448,7 +6909,9 @@ const ChatComposerNewComponent = ({
                   isTurnActive && !imageMode && !videoMode
                     ? agentRedirect
                       ? `Tell ${agentRedirect.agentName} what to change`
-                      : TURN_ACTIVE_PLACEHOLDER
+                      : followUpBehavior === 'steer'
+                        ? TURN_STEERED_PLACEHOLDER
+                        : TURN_ACTIVE_PLACEHOLDER
                     : imageMode
                       ? imageModelSupportsEdit
                         ? 'Describe or edit an image'
@@ -6474,7 +6937,7 @@ const ChatComposerNewComponent = ({
                   aria-expanded={composerExpanded}
                   aria-label={expandControlLabel}
                   title={expandControlLabel}
-                  className="absolute end-0 top-0 z-[var(--z-content-sticky)] flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11 pointer-coarse:w-11"
+                  className="absolute end-0 top-0 z-[var(--z-content-sticky)] flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11 pointer-coarse:w-11"
                 >
                   {composerExpanded ? (
                     <Minimize2 className="h-4 w-4" aria-hidden="true" />
@@ -6494,7 +6957,7 @@ const ChatComposerNewComponent = ({
                 >
                   {messageLength.toLocaleString()} / {COMPOSER_MAX_CHARS.toLocaleString()}{' '}
                   characters
-                  {charCounterExceeded ? ' · limit reached' : ''}
+                  {charCounterExceeded ? ', limit reached' : ''}
                 </p>
               )}
             </div>
@@ -6517,7 +6980,7 @@ const ChatComposerNewComponent = ({
                     // D-1: a plain + at rest; 32 px on phones beside the mic, 36 px
                     // above sm. The phone hit area keeps a 44 px target. The count
                     // badge, not a tint, says tools are on.
-                    'relative flex h-8 min-h-0 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground',
+                    'relative flex h-8 min-h-0 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
                     PHONE_TOUCH_HIT_AREA_CLASS,
                     composerDisabled && 'cursor-not-allowed opacity-50',
                   )}
@@ -6544,8 +7007,8 @@ const ChatComposerNewComponent = ({
                     title={DEEP_RESEARCH_PILL_REMOVE_LABEL}
                     data-testid="composer-research-pill"
                     className={cn(
-                      'group inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium sm:h-9',
-                      'text-[var(--chat-accent-primary-text)] transition-colors hover:bg-[var(--chat-accent-primary)]/10',
+                      'group relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium sm:h-9',
+                      'text-[var(--chat-accent-primary-text)] transition-colors hover:bg-[var(--chat-surface-selected)]',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
                       PHONE_TOUCH_HIT_AREA_CLASS,
                     )}
@@ -6554,6 +7017,52 @@ const ChatComposerNewComponent = ({
                     <X className="hidden h-4 w-4 group-hover:block" aria-hidden="true" />
                     <span>{DEEP_RESEARCH_PILL_LABEL}</span>
                   </button>
+                ) : null}
+
+                {councilArmed ? (
+                  <span
+                    data-testid="composer-council-pill"
+                    className="inline-flex h-8 min-w-0 shrink items-center rounded-md text-sm font-medium text-[var(--chat-accent-primary-text)] sm:h-9"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setCouncilSetupOpen(true)}
+                      aria-haspopup="dialog"
+                      aria-label={tChat('council.composer.setUp', {
+                        defaultValue: 'Set up Council',
+                      })}
+                      className={cn(
+                        'relative inline-flex h-full min-w-0 items-center gap-1.5 rounded-s-md ps-2.5 pe-1.5 transition-colors hover:bg-[var(--chat-surface-selected)]',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
+                        PHONE_TOUCH_HIT_AREA_CLASS,
+                      )}
+                    >
+                      <Scale className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className={cn('truncate', councilConfig && 'sm:hidden')}>
+                        {COUNCIL_LABEL}
+                      </span>
+                      {councilConfig ? (
+                        <span className="hidden truncate sm:inline">
+                          {tChat('council.composer.customized', { defaultValue: 'Your Council' })}
+                        </span>
+                      ) : null}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setComposerToggles({ councilEnabled: false })}
+                      aria-label={tChat('council.setup.turnOff', {
+                        defaultValue: 'Turn off Council',
+                      })}
+                      title={tChat('council.setup.turnOff', { defaultValue: 'Turn off Council' })}
+                      className={cn(
+                        'relative inline-flex h-full w-7 shrink-0 items-center justify-center rounded-e-md transition-colors hover:bg-[var(--chat-surface-selected)]',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
+                        PHONE_TOUCH_HIT_AREA_CLASS,
+                      )}
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </span>
                 ) : null}
 
                 {/* + Menu Popover.
@@ -6687,8 +7196,38 @@ const ChatComposerNewComponent = ({
                     ? {
                         onResearchRetryPlan: () => {
                           closeMenu();
-                          setLocalNotice("Couldn't verify your plan. Retrying…");
+                          setLocalNotice(PLAN_RETRYING_NOTICE);
                           void refreshBillingPolicy();
+                        },
+                      }
+                    : {})}
+                  {...(councilOffered
+                    ? {
+                        council: {
+                          enabled: councilArmed,
+                          onToggleCouncil: () => {
+                            handleCouncilToggle();
+                            closeMenu();
+                          },
+                          ...(disabled
+                            ? { unavailableReason: SEND_REASON.unavailable }
+                            : councilBlockedReason
+                              ? { unavailableReason: councilBlockedReason }
+                              : !billingPolicyReady
+                                ? billingPolicyError
+                                  ? {
+                                      onRetryPlan: () => {
+                                        closeMenu();
+                                        setLocalNotice("Couldn't verify your plan. Retrying…");
+                                        void refreshBillingPolicy();
+                                      },
+                                    }
+                                  : { unavailableReason: 'Checking your plan…' }
+                                : councilNeedsUpgrade && onUpgradeRequest
+                                  ? { onUpgrade: requestCouncilUpgrade }
+                                  : councilUnavailableReason
+                                    ? { unavailableReason: councilUnavailableReason }
+                                    : {}),
                         },
                       }
                     : {})}
@@ -6769,7 +7308,8 @@ const ChatComposerNewComponent = ({
             stale-model-label class the capability-honesty rule forbids. Showing no
             model here is strictly better than showing the wrong one; surfacing the
             resolved video model as a read-only label is the follow-up. */}
-            {!imageMode && !videoMode && (
+            {/* A council chooses its models itself, so one named here would be the wrong one. */}
+            {!imageMode && !videoMode && !councilArmed && (
               <ComposerFooter
                 conversationId={conversationId}
                 thinkingScope={toggleScope}
@@ -6792,7 +7332,7 @@ const ChatComposerNewComponent = ({
                     setShowImageModelMenu((p) => !p);
                     setShowImageAspectMenu(false);
                   }}
-                  className="flex h-8 max-w-full items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                  className="flex h-8 max-w-full items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   aria-label="Select image model"
                   title="Image model"
                 >
@@ -6834,8 +7374,8 @@ const ChatComposerNewComponent = ({
                       className={cn(
                         'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
                         imageModelId === IMAGE_MODEL_AUTOMATIC
-                          ? 'bg-primary/10 text-primary'
-                          : 'hover:bg-muted/60',
+                          ? 'bg-muted text-primary'
+                          : 'hover:bg-muted',
                       )}
                     >
                       <span className="min-w-0 flex-1 text-start">
@@ -6870,7 +7410,7 @@ const ChatComposerNewComponent = ({
                       }}
                       className={cn(
                         'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
-                        imageModelId === m.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/60',
+                        imageModelId === m.id ? 'bg-muted text-primary' : 'hover:bg-muted',
                       )}
                     >
                       <span className="min-w-0 flex-1 text-start">
@@ -6880,8 +7420,8 @@ const ChatComposerNewComponent = ({
                           className="block text-caption text-muted-foreground"
                         >
                           {m.source === 'promotional'
-                            ? `Free · ${promotionalMediaIssuer ?? 'provider'} quota`
-                            : `Paid · ${m.provider}`}
+                            ? `Free, ${promotionalMediaIssuer ?? 'provider'} quota`
+                            : `Paid, ${m.provider}`}
                         </span>
                       </span>
                       {imageModelId === m.id && <Check className="h-4 w-4 shrink-0 text-primary" />}
@@ -6891,7 +7431,7 @@ const ChatComposerNewComponent = ({
                     <button
                       type="button"
                       onClick={retryMediaAvailability}
-                      className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                      className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
                       Retry model availability
                     </button>
@@ -6900,7 +7440,7 @@ const ChatComposerNewComponent = ({
                     <button
                       type="button"
                       onClick={retryPromotionalMedia}
-                      className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                      className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
                       Retry free model availability
                     </button>
@@ -6918,7 +7458,7 @@ const ChatComposerNewComponent = ({
               {/* Dictation follows the textarea, which stays enabled during
                   streaming so a queued follow-up can be dictated. */}
               <VoiceInputButton
-                onStart={startDictation}
+                onStart={() => handlePress('dictate', startDictation)}
                 active={dictation.isActive}
                 disabled={composerDisabled || !dictationEnabled || dictationSwitchedOff !== null}
                 disabledReason={
@@ -6940,12 +7480,16 @@ const ChatComposerNewComponent = ({
                   hasContent={hasContent}
                   queuedCount={queuedFollowUps.length}
                   disabled={composerDisabled || online === false || hasAttachmentConflict}
-                  onClick={handleSubmit}
+                  onClick={() => handlePress('queue', handleSubmit)}
                   className="shrink-0"
                 />
               ) : null}
               {onEnterVoiceMode && canUseVoice && sendButtonMode !== 'stop' && !hasContent ? (
-                <VoiceEntryButton onStart={enterVoiceMode} disabled={composerDisabled} primary />
+                <VoiceEntryButton
+                  onStart={() => handlePress('voice', enterVoiceMode)}
+                  disabled={composerDisabled}
+                  primary
+                />
               ) : (
                 <SendButton
                   mode={sendButtonMode}
@@ -6961,18 +7505,23 @@ const ChatComposerNewComponent = ({
                         mediaAttachmentConflict ||
                         imageEditConflict ||
                         localAttachmentConflict ||
+                        councilAttachmentConflict ||
                         localProjectConflict ||
                         selectedMediaModelUnavailable ||
                         attachmentSendBlock !== null))
                   }
                   disabledReason={sendDisabledReason}
-                  onClick={sendButtonMode === 'stop' ? handleStop : handleSubmit}
+                  onClick={() =>
+                    sendButtonMode === 'stop'
+                      ? handlePress('stop', handleStop)
+                      : handlePress('send', handleSubmit)
+                  }
                   className={cn(
                     'shrink-0',
                     // Beside Queue, Stop is the quieter control so the two are told apart.
                     sendButtonMode === 'stop' &&
                       hasContent &&
-                      'border border-[var(--chat-border-strong)] bg-transparent text-foreground hover:bg-muted/60',
+                      'border border-[var(--chat-border-strong)] bg-transparent text-foreground hover:bg-muted',
                   )}
                 />
               )}
@@ -7048,12 +7597,14 @@ const ChatComposerNewComponent = ({
           className={cn(
             'chat-composer-controls me-[var(--chat-composer-trailing-offset)] flex w-full min-w-0 flex-row flex-nowrap items-center gap-x-1 gap-y-1 sm:gap-x-2',
             videoMode && 'max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:gap-y-1.5',
+            imageMode && '@max-md/composer:flex-wrap',
           )}
         >
           <div
             className={cn(
               'chat-composer-leading-end flex min-w-0 flex-row items-center gap-1 sm:gap-2',
               videoMode ? 'max-sm:me-0' : 'shrink',
+              imageMode && '@max-md/composer:basis-full',
             )}
           >
             {projectPicker && !videoMode && (
@@ -7094,8 +7645,11 @@ const ChatComposerNewComponent = ({
                   {pickerHasSelection && (
                     <button
                       type="button"
-                      onClick={handleClearPickerSelection}
-                      className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                      onClick={(event) => {
+                        if (event.detail === 0) projectPickerTriggerRef.current?.focus();
+                        handleClearPickerSelection();
+                      }}
+                      className="shrink-0 rounded-compact p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       aria-label="Clear project or folder selection"
                     >
                       <X className="h-4 w-4" />
@@ -7118,7 +7672,7 @@ const ChatComposerNewComponent = ({
                     placeholder="Search projects..."
                     aria-label="Search projects"
                     autoFocus
-                    className="mb-1.5 w-full rounded-lg border border-border/40 bg-muted/30 px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-[var(--chat-accent-primary)]/40"
+                    className="mb-1.5 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-[color:var(--rule-strong)]"
                   />
                   <div className="max-h-56 overflow-y-auto">
                     {filteredPickerProjects.length === 0 && (
@@ -7133,7 +7687,7 @@ const ChatComposerNewComponent = ({
                         key={project.id}
                         type="button"
                         onClick={() => handlePickProject(project.id)}
-                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/60"
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted"
                       >
                         <span className="min-w-0 flex-1 truncate text-start">{project.name}</span>
                         {projectPicker.activeProjectId === project.id && (
@@ -7143,7 +7697,7 @@ const ChatComposerNewComponent = ({
                     ))}
                   </div>
 
-                  <div className="my-1 border-t border-border/30" />
+                  <div className="my-1 border-t border-border" />
 
                   {/* Local folder, working-directory surfaces (desktop) only.
                       Render-gated by the capability matrix so web never shows a
@@ -7158,7 +7712,7 @@ const ChatComposerNewComponent = ({
                         canPickFolder ? undefined : 'Folder access is not supported in this browser'
                       }
                       className={cn(
-                        'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/60',
+                        'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted',
                         !canPickFolder && 'cursor-not-allowed opacity-50',
                       )}
                     >
@@ -7173,7 +7727,7 @@ const ChatComposerNewComponent = ({
                       closeProjectPicker();
                       projectPicker.onCreateProject();
                     }}
-                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/60"
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted"
                   >
                     <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
                     <span className="flex-1 text-start">Create new project</span>
@@ -7185,7 +7739,7 @@ const ChatComposerNewComponent = ({
                       closeProjectPicker();
                       router.push('/chat/projects');
                     }}
-                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/60"
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted"
                   >
                     <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
                     <span className="flex-1 text-start">View all projects</span>
@@ -7206,7 +7760,7 @@ const ChatComposerNewComponent = ({
                     setExplicitImageModel(IMAGE_MODEL_AUTOMATIC);
                     setImageModelId(IMAGE_MODEL_AUTOMATIC);
                   }}
-                  className="flex h-8 items-center gap-1.5 rounded-full bg-primary/15 px-2.5 text-xs font-medium sm:text-sm text-primary ring-1 ring-primary/30 transition-colors hover:bg-primary/25"
+                  className="flex h-8 items-center gap-1.5 rounded-md bg-muted px-2.5 text-xs font-medium sm:text-sm text-primary transition-colors hover:bg-surface-active"
                   aria-label="Exit image generation mode"
                   title="Click to exit image generation mode"
                 >
@@ -7226,7 +7780,7 @@ const ChatComposerNewComponent = ({
                         setShowImageStyleMenu(false);
                         setShowImageModelMenu(false);
                       }}
-                      className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                      className="flex h-8 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       aria-label={`Select aspect ratio: ${imageAspectLabel}`}
                       title={`Aspect ratio: ${imageAspectLabel}`}
                     >
@@ -7255,8 +7809,8 @@ const ChatComposerNewComponent = ({
                           className={cn(
                             'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
                             effectiveImageAspectRatio === opt.id
-                              ? 'bg-primary/10 text-primary'
-                              : 'hover:bg-muted/60',
+                              ? 'bg-muted text-primary'
+                              : 'hover:bg-muted',
                           )}
                         >
                           <span className="flex-1 text-start">{opt.label}</span>
@@ -7278,7 +7832,7 @@ const ChatComposerNewComponent = ({
                       setShowImageAspectMenu(false);
                       setShowImageModelMenu(false);
                     }}
-                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                    className="flex h-8 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     aria-label="Add a style to the prompt"
                     title="Add a style to the prompt"
                   >
@@ -7307,7 +7861,7 @@ const ChatComposerNewComponent = ({
                           setShowImageStyleMenu(false);
                           focusComposer();
                         }}
-                        className="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-1.5 text-start text-xs transition-colors hover:bg-muted/60"
+                        className="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-1.5 text-start text-xs transition-colors hover:bg-muted"
                       >
                         <span className="font-medium text-foreground">{preset.label}</span>
                         <span className="text-muted-foreground">{preset.phrase}</span>
@@ -7326,7 +7880,7 @@ const ChatComposerNewComponent = ({
                         setShowImageAspectMenu(false);
                         setShowImageModelMenu(false);
                       }}
-                      className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                      className="flex h-8 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       aria-label={`What to do with the attached image: ${imageOperationLabel}`}
                       title={`Attached image: ${imageOperationLabel}`}
                     >
@@ -7355,8 +7909,8 @@ const ChatComposerNewComponent = ({
                           className={cn(
                             'flex w-full items-start gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
                             effectiveImageOperation === option.id
-                              ? 'bg-primary/10 text-primary'
-                              : 'hover:bg-muted/60',
+                              ? 'bg-muted text-primary'
+                              : 'hover:bg-muted',
                           )}
                         >
                           <span className="flex-1 text-start">
@@ -7375,7 +7929,7 @@ const ChatComposerNewComponent = ({
                             setShowImageOperationMenu(false);
                             setMaskDialogFile(imageSourceFile ?? null);
                           }}
-                          className="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-1.5 text-start text-xs transition-colors hover:bg-muted/60"
+                          className="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-1.5 text-start text-xs transition-colors hover:bg-muted"
                         >
                           <span className="font-medium text-foreground">Select an area</span>
                           <span className="text-muted-foreground">
@@ -7398,10 +7952,10 @@ const ChatComposerNewComponent = ({
                     aria-pressed={imageTransparentBackground}
                     onClick={() => setImageTransparentBackground((current) => !current)}
                     className={cn(
-                      'flex h-8 items-center rounded-full border px-2.5 text-xs font-medium sm:text-sm transition-colors',
+                      'flex h-8 items-center rounded-md border px-2.5 text-xs font-medium sm:text-sm transition-colors',
                       imageTransparentBackground
-                        ? 'border-primary/30 bg-primary/15 text-primary'
-                        : 'border-border/60 bg-muted/40 text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                        ? 'border-border bg-muted text-primary'
+                        : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
                     )}
                     aria-label="Transparent background"
                     title="Return the image on a transparent background"
@@ -7428,6 +7982,7 @@ const ChatComposerNewComponent = ({
           </span>
           <span className="min-w-0 flex-1 @md/composer:hidden" />
 
+          {desktopHost !== null && <span ref={offerSideChatSlot} className="contents" />}
           {!videoMode && <ComposerApprovalModeControl disabled={composerDisabled} />}
 
           {/* Per-chat Memory-off marker: visible without opening the menu,
@@ -7451,7 +8006,7 @@ const ChatComposerNewComponent = ({
                 .map((option) => option.label)
                 .join(', ')}`}
               title={overflowActiveOptions.map((option) => option.label).join(', ')}
-              className="flex h-8 min-w-0 shrink items-center gap-1.5 rounded-full border border-[var(--chat-accent-primary)]/25 bg-[var(--chat-accent-primary)]/10 px-2 text-caption font-medium text-[var(--chat-accent-primary-text)]"
+              className="flex h-8 min-w-0 shrink items-center gap-1.5 rounded-md border border-border bg-[var(--chat-surface-selected)] px-2 text-caption font-medium text-foreground"
             >
               <PrimaryOverflowIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
               <span className="hidden max-w-24 truncate sm:inline">
@@ -7480,7 +8035,7 @@ const ChatComposerNewComponent = ({
                   setShowVideoAspectMenu(false);
                   setShowVideoQualityMenu(false);
                 }}
-                className="flex h-8 items-center gap-1.5 rounded-full bg-primary/15 px-2.5 text-xs font-medium sm:text-sm text-primary ring-1 ring-primary/30 transition-colors hover:bg-primary/25"
+                className="flex h-8 items-center gap-1.5 rounded-md bg-muted px-2.5 text-xs font-medium sm:text-sm text-primary transition-colors hover:bg-surface-active"
                 aria-label="Exit video generation mode"
                 title="Click to exit video generation mode"
               >
@@ -7504,7 +8059,7 @@ const ChatComposerNewComponent = ({
                         setShowVideoDurationMenu(false);
                         setShowVideoModelMenu(false);
                       }}
-                      className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                      className="flex h-8 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       aria-label="How the attached image is used"
                     >
                       {
@@ -7531,8 +8086,8 @@ const ChatComposerNewComponent = ({
                           className={cn(
                             'flex w-full items-start gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors',
                             effectiveVideoInputKind === option.id
-                              ? 'bg-primary/10 text-primary'
-                              : 'hover:bg-muted/60',
+                              ? 'bg-muted text-primary'
+                              : 'hover:bg-muted',
                           )}
                         >
                           <span className="flex-1 text-start">
@@ -7547,7 +8102,7 @@ const ChatComposerNewComponent = ({
                     </AnchoredComposerMenu>
                   </div>
                 ) : (
-                  <span className="flex h-8 items-center rounded-full border border-border/60 bg-muted/40 px-2.5 text-sm font-medium text-muted-foreground">
+                  <span className="flex h-8 items-center rounded-md border border-border bg-card px-2.5 text-sm font-medium text-muted-foreground">
                     Reference images
                   </span>
                 ))}
@@ -7566,7 +8121,7 @@ const ChatComposerNewComponent = ({
                       setShowVideoQualityMenu(false);
                       setShowVideoModelMenu(false);
                     }}
-                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                    className="flex h-8 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     aria-label="Select video aspect ratio"
                   >
                     {effectiveVideoAspectRatio}
@@ -7590,8 +8145,8 @@ const ChatComposerNewComponent = ({
                         className={cn(
                           'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
                           effectiveVideoAspectRatio === opt.id
-                            ? 'bg-primary/10 text-primary'
-                            : 'hover:bg-muted/60',
+                            ? 'bg-muted text-primary'
+                            : 'hover:bg-muted',
                         )}
                       >
                         <span className="flex-1 text-start">{opt.label}</span>
@@ -7619,7 +8174,7 @@ const ChatComposerNewComponent = ({
                       setShowVideoAspectMenu(false);
                       setShowVideoModelMenu(false);
                     }}
-                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                    className="flex h-8 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     aria-label="Select video quality"
                   >
                     {videoQualityOptions.find((o) => o.id === effectiveVideoResolution)?.label ??
@@ -7644,8 +8199,8 @@ const ChatComposerNewComponent = ({
                         className={cn(
                           'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
                           effectiveVideoResolution === opt.id
-                            ? 'bg-primary/10 text-primary'
-                            : 'hover:bg-muted/60',
+                            ? 'bg-muted text-primary'
+                            : 'hover:bg-muted',
                         )}
                       >
                         <span className="flex-1 text-start">{opt.label}</span>
@@ -7673,7 +8228,7 @@ const ChatComposerNewComponent = ({
                       setShowVideoAspectMenu(false);
                       setShowVideoModelMenu(false);
                     }}
-                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                    className="flex h-8 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     aria-label="Select video length"
                   >
                     {effectiveVideoDurationSecs}s
@@ -7697,8 +8252,8 @@ const ChatComposerNewComponent = ({
                         className={cn(
                           'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
                           effectiveVideoDurationSecs === secs
-                            ? 'bg-primary/10 text-primary'
-                            : 'hover:bg-muted/60',
+                            ? 'bg-muted text-primary'
+                            : 'hover:bg-muted',
                         )}
                       >
                         <span className="flex-1 text-start">{secs} seconds</span>
@@ -7735,7 +8290,7 @@ const ChatComposerNewComponent = ({
                 ref={videoModelTriggerRef}
                 type="button"
                 onClick={() => setShowVideoModelMenu((p) => !p)}
-                className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                className="flex h-8 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 aria-label="Select video model"
               >
                 {/* Same contract as the image label: the catalog is the only
@@ -7767,7 +8322,7 @@ const ChatComposerNewComponent = ({
                     }}
                     className={cn(
                       'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
-                      videoModelId === m.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/60',
+                      videoModelId === m.id ? 'bg-muted text-primary' : 'hover:bg-muted',
                     )}
                   >
                     <span className="min-w-0 flex-1 text-start">
@@ -7777,8 +8332,8 @@ const ChatComposerNewComponent = ({
                         className="block text-caption text-muted-foreground"
                       >
                         {m.source === 'promotional'
-                          ? `Free · ${promotionalMediaIssuer ?? 'provider'} quota`
-                          : `Paid · ${m.provider}`}
+                          ? `Free, ${promotionalMediaIssuer ?? 'provider'} quota`
+                          : `Paid, ${m.provider}`}
                       </span>
                     </span>
                     {videoModelId === m.id && <Check className="h-4 w-4 shrink-0 text-primary" />}
@@ -7788,7 +8343,7 @@ const ChatComposerNewComponent = ({
                   <button
                     type="button"
                     onClick={retryMediaAvailability}
-                    className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                    className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     Retry model availability
                   </button>
@@ -7797,7 +8352,7 @@ const ChatComposerNewComponent = ({
                   <button
                     type="button"
                     onClick={retryPromotionalMedia}
-                    className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                    className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     Retry free model availability
                   </button>
@@ -7832,7 +8387,10 @@ export const ChatComposerNew = memo(ChatComposerNewComponent, (prev, next) => {
     prev.conversationId === next.conversationId &&
     prev.isLoading === next.isLoading &&
     prev.awaitingApproval === next.awaitingApproval &&
+    prev.question === next.question &&
     prev.isGenerating === next.isGenerating &&
+    prev.councilAtWork === next.councilAtWork &&
+    prev.unsettledCouncils === next.unsettledCouncils &&
     prev.placeholder === next.placeholder &&
     prev.disabled === next.disabled &&
     prev.prefillText === next.prefillText &&
@@ -7871,9 +8429,11 @@ export const ChatComposerNew = memo(ChatComposerNewComponent, (prev, next) => {
     prev.projectPicker?.onSelectProject === next.projectPicker?.onSelectProject &&
     prev.projectPicker?.onCreateProject === next.projectPicker?.onCreateProject &&
     prev.projectId === next.projectId &&
+    prev.councilBlockedReason === next.councilBlockedReason &&
     // Once a conversation exists, this handler's presence decides whether the
     // "Temporary chat" control can save.
     prev.onSetTemporaryChat === next.onSetTemporaryChat &&
+    prev.onEndTemporaryChat === next.onEndTemporaryChat &&
     prev.chatSlashActions === next.chatSlashActions
   );
 });

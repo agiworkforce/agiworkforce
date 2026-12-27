@@ -111,25 +111,25 @@
     "chats": "Chats",
     "closeSearch": "Fechar busca",
     "cloud": "Nuvem",
-    "collapseProject": "Recolher projeto {{name}}",
     "collapseProjects": "Recolher projetos",
     "collapseSidebar": "Recolher barra lateral",
     "conversationActions": "Ações da conversa",
     "delete": "Excluir",
     "deleteProject": "Excluir projeto",
-    "expandProject": "Expandir projeto {{name}}",
     "expandProjects": "Expandir projetos",
     "expandSidebar": "Expandir barra lateral",
     "inProject": "em {{name}}",
-    "loadFailed": "Não foi possível carregar as conversas",
-    "loadingConversations": "Carregando conversas",
+    "loadFailed": "Não foi possível carregar os chats",
+    "loadingConversations": "Carregando chats",
     "local": "Local",
     "moreActions": "Mais ações",
     "moreOptions": "Mais opções",
     "moreOptionsFor": "Mais opções para {{name}}",
     "moveToProject": "Mover para projeto",
     "removeFromProject": "Remover do projeto",
-    "codeAction": "Código AGI",
+    "codeAction": "Code",
+    "home": "Início",
+    "surfaceSwitch": "Alternar entre Início e Code",
     "newChatAction": "Novo chat",
     "newChatInProject": "Novo chat no projeto",
     "newChatInProjectNamed": "Novo chat em {{name}}",
@@ -138,8 +138,8 @@
     "navMoreUpdates": "Novidades",
     "pinNavItem": "Fixar {{label}}",
     "unpinNavItem": "Desafixar {{label}}",
-    "noArchivedConversations": "Nenhuma conversa arquivada",
-    "noConversations": "Ainda não há conversas",
+    "noArchivedConversations": "Nenhum chat arquivado",
+    "noConversations": "Ainda não há chats",
     "noConversationsFound": "Nenhuma conversa encontrada",
     "organizeByProject": "Por projeto",
     "organizeChats": "Organizar chats",
@@ -153,6 +153,7 @@
     "rename": "Renomear",
     "renameProject": "Renomear projeto",
     "restore": "Restaurar",
+    "resize": "Largura da lista",
     "running": "Em execução",
     "unread": "Não lido",
     "noPinnedChats": "Ainda não há conversas fixadas",
@@ -190,7 +191,7 @@
     "noProjectsYet": "Ainda não há projetos",
     "project": "Projeto",
     "projectOrFolder": "Projeto ou pasta",
-    "queueHint": "Mensagem na fila · será enviada quando a resposta atual terminar",
+    "queueHint": "Mensagem na fila, será enviada quando a resposta atual terminar",
     "queueMessage": "Adicionar mensagem à fila",
     "searchProjects": "Buscar projetos",
     "selectModelToStart": "Selecione um modelo para começar",
@@ -364,8 +365,8 @@
     "sharedFiles_other": "compartilhou {{count}} arquivos",
     "moreSteps_one": "mais {{count}} etapa",
     "moreSteps_other": "mais {{count}} etapas",
-    "conversations_one": "{{count}} conversa",
-    "conversations_other": "{{count}} conversas",
+    "conversations_one": "{{count}} chat",
+    "conversations_other": "{{count}} chats",
     "tools_one": "{{count}} ferramenta",
     "tools_other": "{{count}} ferramentas",
     "citations_one": "{{count}} citação",
@@ -661,7 +662,7 @@
     "public": "Qualquer pessoa com o link",
     "workspace": "Todos neste espaço de trabalho ({{count}})",
     "workspaceNotice": "Somente membros do seu espaço de trabalho podem abrir o link, e apenas com a sessão iniciada. Mais ninguém pode, com ou sem o link.",
-    "createWorkspace": "Compartilhar com o espaço de trabalho · {{expiry}}",
+    "createWorkspace": "Compartilhar com o espaço de trabalho, {{expiry}}",
     "publicLinksOff": "Seu espaço de trabalho desativou os links públicos. Você ainda pode compartilhar este chat com seu espaço de trabalho.",
     "createWorkspaceFailed": "Não foi possível compartilhar este chat com seu espaço de trabalho."
   },
@@ -672,7 +673,12 @@
     "leftWaiting": "Uma mensagem na fila ainda espera na conversa que você deixou. Ela só será enviada quando você abrir essa conversa de novo."
   },
   "question": {
-    "sendFailed": "Sua resposta não foi enviada. Tente novamente."
+    "sendFailed": "Sua resposta não foi enviada. Tente novamente.",
+    "position": "Pergunta {{position}} de {{count}}",
+    "writeInstead": "Escrever uma mensagem em vez disso",
+    "writeInsteadHint": "Ao enviá-la, esta pergunta é fechada.",
+    "answer": "Responder",
+    "waiting": "Aguardando sua resposta"
   },
   "editMessageTooLong": "Passou {{over}} do limite. Uma mensagem comporta {{limit}} caracteres. Encurte-a para salvar.",
   "reportResponse": {
@@ -702,6 +708,13 @@
     "shareText": "Compartilhar texto da resposta",
     "failed": "Não foi possível compartilhar esta resposta"
   },
+  "messageActions": {
+    "notDeleted": "A mensagem não foi excluída",
+    "notRated": "Sua avaliação não foi salva",
+    "notPinned": "A mensagem não foi fixada",
+    "notUnpinned": "A mensagem não foi desafixada",
+    "tryAgain": "Tente novamente."
+  },
   "composerPaste": {
     "tooLong": "Este texto colado tem {{count}} caracteres, mais do que os {{limit}} que uma mensagem comporta, por isso ficou fora da mensagem.",
     "attachInstead": "Anexe-o como arquivo para enviá-lo por inteiro.",
@@ -717,5 +730,438 @@
     "askFailed": "Não foi possível anexar esse arquivo. Baixe-o e anexe-o você mesmo.",
     "previewFailed": "Não foi possível carregar a prévia.",
     "unsafeFileAddress": "Este arquivo está salvo em um endereço que a biblioteca não consegue abrir."
+  },
+  "council": {
+    "actions": {
+      "approve": "Aprovar e iniciar",
+      "continue": "Continuar daqui",
+      "continuing": "Continuando…",
+      "failed": "Isso não chegou ao Council. Tente novamente.",
+      "finish": "Concluir agora",
+      "finishing": "Concluindo…",
+      "keepWorking": "Continuar",
+      "message": "Mensagem",
+      "pause": "Pausar",
+      "pausing": "Pausando…",
+      "resume": "Retomar",
+      "resuming": "Retomando…",
+      "seeAgents": "Ver agentes",
+      "starting": "Iniciando…",
+      "stop": "Parar",
+      "stopFailed": "Seu pedido para parar não chegou ao Council, então ele está em andamento. Pare-o de novo.",
+      "stopping": "Parando…"
+    },
+    "activity": {
+      "challenge": "Testando o plano",
+      "decide": "Escrevendo a resposta final",
+      "done": "Concluindo",
+      "plan": "Planejando",
+      "respond": "Respondendo de forma independente",
+      "review": "Revisando as respostas",
+      "revise": "Melhorando as respostas",
+      "verify": "Conferindo a resposta",
+      "work": "Pesquisando e preparando"
+    },
+    "agent": {
+      "artifacts": "Documentos compartilhados",
+      "assignment": "O que foi pedido a ele",
+      "back": "Todos os agentes",
+      "failed": "Não foi possível carregar a conversa deste agente.",
+      "lead": "líder da equipe",
+      "messageTitle": "Escrever para {{agent}}",
+      "messages": "Mensagens",
+      "nothingYet": "Este agente ainda não começou.",
+      "replaced": "Substitui {{model}}, que não conseguiu responder.",
+      "share": "{{share}} deste Council",
+      "stopConfirm": "Parar agente",
+      "stopDetail": "O que ele está escrevendo se perde e o Council segue sem ele. Não é possível iniciá-lo de novo.",
+      "stopTitle": "Parar {{agent}}?",
+      "tokens": "{{input}} tokens de entrada, {{output}} de saída",
+      "version": "versão {{version}}"
+    },
+    "agentStatus": {
+      "cancelled": "Parado",
+      "done": "Concluído",
+      "failed": "Falhou",
+      "paused": "Pausado",
+      "waiting": "Aguardando",
+      "working": "Trabalhando"
+    },
+    "amount": {
+      "credits_one": "{{amount}} crédito",
+      "credits_other": "{{amount}} créditos",
+      "shareUnderOne": "Menos de 1%",
+      "week": "{{percent}} da sua semana",
+      "weekUnderOne": "menos de 1% da sua semana"
+    },
+    "asked": {
+      "finish": "Termina assim que o trabalho em andamento acabar.",
+      "pause": "Pausa assim que o trabalho em andamento terminar."
+    },
+    "cancel": "Cancelar",
+    "check": {
+      "calculation": "Recalculado",
+      "failed": "Não se sustenta",
+      "model": "Lido por outro modelo",
+      "notChecked": "Não conferido",
+      "passed": "Se sustenta",
+      "source": "Comparado com a fonte",
+      "tool": "Testado com uma ferramenta"
+    },
+    "composer": {
+      "busy": "Espere esta resposta terminar e depois inicie o Council.",
+      "customized": "Seu Council",
+      "expected": "Normalmente {{typical}}, no máximo {{ceiling}}",
+      "files": "O Council lê o texto deste chat, não os arquivos anexados.",
+      "refused": "Não foi possível iniciar o Council. Tente novamente.",
+      "setUp": "Configurar Council",
+      "unanswered": "Não se sabe se o Council começou. Envie sua mensagem de novo para pedir o mesmo."
+    },
+    "continue": {
+      "cancel": "Manter esta resposta",
+      "confirm": "Continuar Council",
+      "description": "O Council vai consumir mais. Se chegar a uma nova resposta, ela substituirá a deste chat, e a atual não poderá ser recuperada.",
+      "title": "Continuar este Council?"
+    },
+    "count": {
+      "agents_one": "{{count}} agente",
+      "agents_other": "{{count}} agentes",
+      "calls_one": "cerca de {{count}} chamada de modelo",
+      "calls_other": "cerca de {{count}} chamadas de modelo"
+    },
+    "disagreement": {
+      "evidence": "Resolvido com evidências",
+      "minority": "Menos respostas defendiam esta visão, e ela venceu",
+      "reasoning": "Resolvido com argumentos",
+      "unresolved": "Ainda em aberto"
+    },
+    "diversity": {
+      "any": "Qualquer um",
+      "different": "Um por fabricante",
+      "label": "Modelos que o Council escolhe"
+    },
+    "done": {
+      "failed": "O Council não conseguiu terminar.",
+      "open": "Abrir relatório",
+      "partial": "Concluído com lacunas.",
+      "ready": "Seu Council tem uma resposta",
+      "sizeAndTime": "{{size}}, {{time}}",
+      "size_one": "Council de {{count}} agente",
+      "size_other": "Council de {{count}} agentes",
+      "stopped": "Council parado."
+    },
+    "duty": {
+      "adjudicator": "Pesa os argumentos e escreve a resposta final.",
+      "architect": "Lê o pedido e organiza o Council.",
+      "challenger": "Testam o plano antes de tudo começar.",
+      "responder": "Cada um responde sozinho, sem ver os outros.",
+      "reviewer": "Procuram erros sem saber quem escreveu o quê.",
+      "specialist": "Preparam o que as respostas precisam.",
+      "verifier": "Testam as afirmações da resposta final."
+    },
+    "estimate": {
+      "failed": "Não foi possível ler a estimativa.",
+      "most": "No máximo, depois para",
+      "tokens": "{{typical}} tokens, até {{ceiling}}",
+      "typical": "Normalmente",
+      "unpriced": "A estimativa não está disponível porque um modelo não tem preço."
+    },
+    "findings": {
+      "checks": "Conferências",
+      "disagreements": "Onde as respostas divergiram",
+      "limitations": "Limites desta resposta",
+      "none": "Este Council terminou antes de encontrar algo.",
+      "plan": "Plano",
+      "sources": "Fontes",
+      "waiting": "O plano, as divergências e as conferências aparecem aqui."
+    },
+    "finish": {
+      "description": "Nenhuma tarefa nova começa e a resposta final é escrita com o que existe. Revisões e conferências em aberto são puladas.",
+      "title": "Concluir agora?"
+    },
+    "group": {
+      "adjudicator": "Árbitro",
+      "architect": "Arquiteto",
+      "challenger": "Segundos arquitetos",
+      "responder": "Respondentes independentes",
+      "reviewer": "Críticos",
+      "specialist": "Especialistas",
+      "verifier": "Verificadores"
+    },
+    "held": {
+      "open": "Detalhes",
+      "plan": "Revise o plano",
+      "title": "Council pausado"
+    },
+    "hold": {
+      "agentPaused": "O Council está esperando um agente que você pausou.",
+      "agentShare": "Um agente usou a parte dele do limite. Aumente o limite para continuar ou conclua com o que existe.",
+      "notStarted": "O Council não conseguiu continuar agora. Retome-o para tentar de novo.",
+      "person": "Você pausou o Council.",
+      "planApproval": "O plano está pronto. Aprove-o para começar o trabalho.",
+      "spendLimit": "O Council atingiu o limite. Aumente-o para continuar ou conclua com o que existe."
+    },
+    "limit": {
+      "newCredits": "Novo limite em créditos",
+      "newPlan": "Novo limite, % da sua semana",
+      "raise": "Aumentar limite",
+      "raising": "Aumentando…"
+    },
+    "limits": {
+      "agents": "Máximo de agentes",
+      "agentsHint": "Especialistas que o Council adiciona também contam.",
+      "input": "Máximo de tokens de entrada",
+      "inputHint": "Tudo o que os agentes leem juntos.",
+      "minutes": "Máximo de minutos",
+      "minutesHint": "O tempo em pausa não conta.",
+      "none": "Nenhum",
+      "output": "Máximo de tokens de saída",
+      "outputHint": "Tudo o que os agentes escrevem juntos.",
+      "parallel": "Agentes ao mesmo tempo",
+      "parallelHint": "Com mais agentes termina antes.",
+      "rounds": "Rodadas de revisão",
+      "roundsHint": "Quantas vezes as respostas podem melhorar após uma revisão.",
+      "share": "Parte máxima por agente",
+      "shareHint": "Uma parte do limite do próprio Council.",
+      "spend": "Uso máximo",
+      "spendCreditsHint": "Em créditos. Vazio usa o valor mais alto da estimativa.",
+      "spendPlanHint": "Como parte da sua semana. Vazio usa o valor mais alto da estimativa.",
+      "title": "Limites"
+    },
+    "live": {
+      "agents": "Agentes trabalhando agora",
+      "gone": "Este Council não pode mais ser aberto.",
+      "more": "e mais {{number}}",
+      "open": "Acompanhar",
+      "opening": "Abrindo o Council…",
+      "reconnecting": "Conexão perdida. O Council continua.",
+      "unknown": "Não foi possível ler o progresso do Council.",
+      "used": "{{amount}} em uso"
+    },
+    "menu": {
+      "cost": "Custo muito alto",
+      "local": "O Council roda na nuvem. Escolha um modelo na nuvem em um novo chat para usá-lo.",
+      "temporary": "O Council precisa de um chat salvo. Desative o chat temporário."
+    },
+    "message": {
+      "council": "Council",
+      "everyone": "Todos",
+      "fromTo": "De {{from}} para {{to}}",
+      "label": "Mensagem para o Council",
+      "placeholder": "Adicione um fato, um limite ou uma correção",
+      "send": "Enviar",
+      "sending": "Enviando…",
+      "to": "Enviar para",
+      "you": "Você"
+    },
+    "messageKind": {
+      "announcement": "Aviso",
+      "assignment": "Tarefa atribuída",
+      "completion": "Concluído",
+      "direct": "Mensagem",
+      "escalation": "Escalonamento",
+      "instruction": "Instrução",
+      "reviewRequest": "Pedido de revisão",
+      "team": "Mensagem da equipe"
+    },
+    "model": {
+      "auto": "Escolhido para você",
+      "autoDetail": "O Council escolhe um modelo adequado à função.",
+      "change": "Modelo de {{seat}}: {{model}}",
+      "none": "Nenhum modelo disponível"
+    },
+    "outgrown": {
+      "confirm": "Iniciar Council",
+      "description": "Você está enviando mais do que a última estimativa contou, então o Council usaria mais.",
+      "title": "Iniciar com um limite maior?"
+    },
+    "panel": {
+      "activity": "Atividade",
+      "agents": "Agentes",
+      "allActivity": "Mostrar todos os {{total}}",
+      "close": "Fechar o painel do Council",
+      "completed": "Concluído",
+      "description": "O que o Council está fazendo, quem participa, o que encontrou e quanto usou.",
+      "failed": "Não conseguiu terminar",
+      "findings": "Achados",
+      "label": "Painel do Council",
+      "noTasks": "A primeira tarefa ainda não começou.",
+      "partial": "Concluído com lacunas",
+      "paused": "Pausado",
+      "progress": "Progresso",
+      "resize": "Redimensionar o painel do Council",
+      "stages": "Etapas",
+      "stopped": "Parado",
+      "tasks": "Tarefas",
+      "usage": "Uso"
+    },
+    "plan": {
+      "criteria": "Concluído quando",
+      "standard": "O plano padrão é usado para este pedido."
+    },
+    "preset": {
+      "copyName": "Cópia de {{name}}",
+      "delete": "Excluir",
+      "deleteDetail": "Este Council salvo é removido e não pode ser recuperado. Os que já rodaram mantêm suas respostas.",
+      "deleteTitle": "Excluir “{{name}}”?",
+      "duplicate": "Salvar como novo Council",
+      "edited": "Alterado desde a escolha.",
+      "failed": "Não foi possível alterar seus Councils.",
+      "more": "Mais opções deste Council",
+      "name": "Nome deste Council",
+      "rename": "Renomear",
+      "replace": "Substituir",
+      "replaceDetail": "O que você alterou aqui não foi salvo e não pode ser recuperado.",
+      "replaceTitle": "Substituir suas alterações?",
+      "reset": "Voltar ao padrão",
+      "save": "Salvar",
+      "saveAs": "Salvar como…",
+      "saved": "Salvos",
+      "saving": "Salvando…",
+      "start": "Começar de",
+      "starters": "Prontos"
+    },
+    "priority": {
+      "balanced": "Equilíbrio",
+      "balancedDetail": "Escolhe modelos intermediários e um árbitro final forte.",
+      "economy": "Economia",
+      "economyDetail": "Escolhe os modelos mais baratos que dão conta.",
+      "label": "Prioridade",
+      "quality": "Qualidade",
+      "qualityDetail": "Escolhe os modelos mais fortes e usa muito mais."
+    },
+    "retry": "Tentar novamente",
+    "role": {
+      "adjudicator": "Árbitro",
+      "architect": "Arquiteto",
+      "codeReviewer": "Revisor de código",
+      "critic": "Crítico",
+      "custom": "Função personalizada",
+      "dataAnalyst": "Analista de dados",
+      "domainExpert": "Especialista na área",
+      "factChecker": "Verificador",
+      "financialAnalyst": "Analista financeiro",
+      "productManager": "Gerente de produto",
+      "qualityAnalyst": "Analista de qualidade",
+      "researcher": "Pesquisador",
+      "responder": "Respondente independente",
+      "secondArchitect": "Segundo arquiteto",
+      "securityReviewer": "Revisor de segurança",
+      "softwareArchitect": "Arquiteto de software",
+      "softwareDeveloper": "Desenvolvedor de software",
+      "strategist": "Estrategista",
+      "technicalWriter": "Redator técnico"
+    },
+    "seat": {
+      "add": "Adicionar",
+      "addTo": "Adicionar a {{group}}",
+      "instructions": "Instruções para esta função",
+      "instructionsPlaceholder": "O que esta função deve observar e o que deve deixar para os outros",
+      "name": "Nome da função",
+      "nameMissing": "Dê um nome a esta função.",
+      "namePlaceholder": "Nome da função, como Advogado de contratos",
+      "remove": "Remover {{seat}}",
+      "role": "Função",
+      "useSuggested": "Usar {{model}}"
+    },
+    "setup": {
+      "close": "Fechar",
+      "customize": "Personalizar Council",
+      "default": "Council padrão",
+      "description": "Vários modelos planejam, respondem, revisam e decidem em equipe. Isso usa muito mais do que uma resposta.",
+      "done": "Usar este Council",
+      "editOnWeb": "Altere funções, modelos e limites na web.",
+      "failed": "Não foi possível carregar a configuração do Council.",
+      "how": "Como funciona",
+      "members": "Quem participa",
+      "turnOff": "Desativar Council",
+      "unavailable": "O Council não está disponível para sua conta.",
+      "unnamed": "Dê um nome à função personalizada antes de continuar."
+    },
+    "showLess": "Mostrar menos",
+    "showMore": "Mostrar mais",
+    "stage": {
+      "challenge": "Revisão do plano",
+      "count": "{{finished}} de {{total}}",
+      "decide": "Decisão",
+      "done": "Concluído",
+      "plan": "Plano",
+      "respond": "Respostas independentes",
+      "review": "Revisão",
+      "revise": "Melhoria",
+      "verify": "Conferências",
+      "work": "Pesquisa e preparação"
+    },
+    "stageState": {
+      "current": "Agora",
+      "done": "Concluído",
+      "skipped": "Pulado",
+      "upcoming": "Depois"
+    },
+    "starter": {
+      "businessAnalysis": "Análise de negócios",
+      "deepReasoning": "Raciocínio profundo",
+      "lowCost": "Baixo custo",
+      "productStrategy": "Estratégia de produto",
+      "research": "Pesquisa geral",
+      "softwareEngineering": "Engenharia de software"
+    },
+    "starting": {
+      "stopUnknown": "Nenhuma resposta voltou. Se o Council começou, ele ainda está em andamento. Recarregue este chat para vê-lo e pará-lo.",
+      "stopping": "Se o Council começou, ele será parado assim que responder.",
+      "unknown": "Nenhuma resposta voltou, então ainda não se sabe se o Council começou. Perguntando de novo…"
+    },
+    "stop": {
+      "cancel": "Continuar",
+      "confirm": "Parar Council",
+      "description": "As respostas ainda em escrita se perdem e não haverá resposta final. O que já foi usado continua contado.",
+      "title": "Parar este Council?"
+    },
+    "switch": {
+      "approve": "Perguntar antes de começar",
+      "approveDetail": "Você vê o plano primeiro e o aprova.",
+      "code": "Executar código",
+      "codeDetail": "Os agentes podem calcular e testar em uma sandbox.",
+      "delegation": "Deixar o Council adicionar especialistas",
+      "delegationDetail": "O arquiteto pode adicionar agentes dentro dos seus limites.",
+      "unavailable": "Não disponível para sua conta.",
+      "web": "Pesquisa na web",
+      "webDetail": "Agentes que precisam de fontes podem pesquisar na web."
+    },
+    "task": {
+      "reused": "Usou um resultado anterior, sem custo.",
+      "waitsFor": "Aguarda: {{tasks}}"
+    },
+    "taskStatus": {
+      "assigned": "Próxima",
+      "blocked": "Bloqueada",
+      "cancelled": "Parada",
+      "completed": "Concluída",
+      "failed": "Falhou",
+      "inProgress": "Em andamento",
+      "pending": "Aguardando",
+      "skipped": "Pulada",
+      "underReview": "Em revisão"
+    },
+    "time": {
+      "hours": "{{hours}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}} min",
+      "minutes": "{{minutes}} min",
+      "seconds": "{{seconds}} s"
+    },
+    "usage": {
+      "byAgent": "Por agente",
+      "byModel": "Por modelo",
+      "cached": "Entrada do cache",
+      "calls_one": "{{count}} chamada",
+      "calls_other": "{{count}} chamadas",
+      "input": "Entrada",
+      "limit": "Para em",
+      "ofLimit": "{{percent}} do limite usado",
+      "output": "Saída",
+      "tokenCount": "{{tokens}} tokens",
+      "tokens": "Tokens",
+      "used": "Usado"
+    }
   }
 }

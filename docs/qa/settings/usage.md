@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The usage page of Settings, and what a chat says when Free runs out. Buying credits and auto-reload are in billing; the upgrade dialog and the warning line above a chat are in chat/limits-and-upgrade-cards.
 
@@ -30,13 +30,13 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/settings/usage` | The Settings window with the heading "Usage" and "Your limits, when they reset, and where your credits went." | 30 s |
-| 2 | Look at the top of the page | A link "Learn more about usage limits" and a link "Billing history" | 5 s |
+| 2 | Look at the top of the page | A link "Learn more about usage limits", and "Billing history", drawn as a link, which opens the Billing page of Settings | 5 s |
 | 3 | Look at the card "Plan usage limits" | The line "No usage yet. Your full limits are available." and four bars: "Current session", "This week", "Proprietary models", "This billing period" | 10 s |
 | 4 | Look at the four bars | Each says "0% used" on the right and a share such as "100% left" below; "Proprietary models" adds "The everyday models Auto uses don't count." | 5 s |
 | 5 | Look below the bars | A row "Responses running now" that reads "0 of" a number "at a time" | 10 s |
 | 6 | Look at the foot of the card | "Last updated: " a time, and a button "Refresh" (read aloud "Refresh usage data") | 5 s |
 | 7 | Look at the card "Credit balances" | "Past a plan limit, bonus credits go first, soonest to expire, then bought credits.", "Bonus credits" "None" with "Credits from referrals and promotions show here with the date they expire.", "Purchased credits" "None" with "Purchased credits expire 12 months after purchase, or 6 months in Japan." | 5 s |
-| 8 | Look at the card "Monthly spend limit" | "Caps the credits used past your plan limits each month.", a button "Manage" and "No limit set · Auto-reload off" | 10 s |
+| 8 | Look at the card "Monthly spend limit" | "Caps the credits used past your plan limits each month.", a button "Manage" and "No limit set, Auto-reload off" | 10 s |
 | 9 | Click "Refresh" | The button is greyed while it reads, then "Last updated: " the time now | 10 s |
 | 10 | Click "Buy credits" in the card "Credit balances" | The Billing page of the Settings window | 10 s |
 | 11 | Set up SIGN-IN max | The account button shows your name | 15 s |
@@ -50,15 +50,15 @@ First run: to confirm
 | 14 | Loading | Open `http://localhost:3000/settings/usage` | The heading "Usage" and one card "Loading your usage" with a turning ring; no bar, no "Unavailable" and no plan before the figures; then the page, with no jump of the heading | 40 s |
 | 15 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
 | 16 | Repeated press | Rapid-click "Refresh" | One read: the button greys at the first press; nothing else moves | 15 s |
-| 17 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged or the figures are gone | 5 s |
-| 18 | Session ends while idle | Click "Refresh" | A card "Could not load usage" and "(refresh failed)" after the time, or the sign-in page. Write which | 20 s |
+| 17 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 18 | Session ends while idle | Look | No bar, balance or figure of the account | 20 s |
 | 19 | Session ends mid-action | Reload | The sign-in page | 15 s |
 | 20 | Session ends mid-action | Set up SIGN-IN premium | The account button shows your name | 15 s |
 | 21 | Input limits | Resize the window to 390 by 844 | Every card fits, long lines wrap, no sideways scroll | 5 s |
 | 22 | Empty | Set up SIGN-IN premium | The account button shows your name | 15 s |
 | 23 | Empty | Open `http://localhost:3000/settings/usage` | A reset account reads "No usage yet. Your full limits are available." and "None" for both balances; no bar is missing | 30 s |
 | 24 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
-| 25 | Error | Click "Refresh" | A card "Could not load usage"; the bars keep their figures and the foot adds "(refresh failed)" | 15 s |
+| 25 | Error | Click "Refresh" | A card "Could not load usage"; the bars keep their figures and the foot adds "(refresh failed)". A card "This month" with "Could not load this month’s usage." may show too | 15 s |
 | 26 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
 | 27 | Offline | Click "Refresh" | A card "Could not reach the server."; the figures stay | 15 s |
 | 28 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
@@ -85,14 +85,14 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/settings/usage`, signed in as `window-nearly-full`, window 1280 by 800, gate on Normal.
-- State: run `pnpm dev:accounts reset window-nearly-full` first. The five-hour window is 95 percent used.
+- State: run `pnpm dev:accounts reset window-nearly-full` first. The five-hour window is 95 percent used. In the chats of steps 4 and 9 choose the newest model with "Sonnet" in its name in the model menu.
 - Anchors: the card "Plan usage limits"; the card "Where your usage went" at the foot.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look at "Current session" | "95% used" on the right and "5% left · Resets in " a time, then the date and time in brackets | 15 s |
+| 1 | Look at "Current session" | "95% used" on the right and "5% left. Resets in " a time, then the date and time in brackets | 15 s |
 | 2 | Look at the status line | "Getting close. Some limits are nearly used up." | 5 s |
 | 3 | Scroll to "Where your usage went" | A number of requests, for example "1 request"; write it down | 10 s |
 | 4 | Open `http://localhost:3000/chat` | A new chat; a line above the message box says how much of this session is used | 20 s |
@@ -101,8 +101,8 @@ First run: to confirm
 | 7 | Open `http://localhost:3000/settings/usage` | The page reads again: "Current session" shows 95% or more, never less | 30 s |
 | 8 | Scroll to "Where your usage went" | One request more than the number you wrote. A request still being counted shows as "1 request is still settling and not counted above." | 30 s |
 | 9 | Open `http://localhost:3000/chat` | A new chat | 20 s |
-| 10 | Type `QA long` | The words are in the box | 2 s |
-| 11 | Press Return | A long answer until the window is full, then a refusal that names the limit | 60 s |
+| 10 | Type `QA short` | The words are in the box | 2 s |
+| 11 | Press Return | The answer, or a refusal that names the limit. Repeat steps 10 and 11, about 20 times, until the refusal comes | 60 s |
 | 12 | Open `http://localhost:3000/settings/usage` | "Limit reached. Use credits or wait for the reset below."; "Current session" says "100% used" in red and "Resets at " a time | 30 s |
 
 ### Edge cases
@@ -113,8 +113,8 @@ First run: to confirm
 | 14 | Loading | Reload | "Loading usage history" under "Where your usage went" until it arrives | 40 s |
 | 15 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
 | 16 | Repeated press | Triple-click "Refresh" | The figures do not change by pressing; nothing is charged | 15 s |
-| 17 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged or the figures are gone | 5 s |
-| 18 | Session ends while idle | Click "Refresh" | "(refresh failed)" after the time, or the sign-in page. Write which | 20 s |
+| 17 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 18 | Session ends while idle | Look | No bar or figure of the account | 20 s |
 | 19 | Session ends mid-action | Reload | The sign-in page | 15 s |
 | 20 | Session ends mid-action | Set up SIGN-IN window-nearly-full | The account button shows your name | 15 s |
 | 21 | Input limits | Resize the window to 390 by 844 | The percent stays on the right of its bar and the reset wraps below | 5 s |
@@ -148,7 +148,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/settings/usage`, signed in as `premium`, window 1280 by 800, gate on Normal.
-- State: run `pnpm dev:accounts reset premium` first, so there is no limit.
+- State: run `pnpm dev:accounts reset premium` first. A reset keeps a monthly spend limit, so remove one that is there ("Manage", "Remove limit").
 - Anchors: the card "Monthly spend limit" with "Manage".
 
 ### Steps
@@ -156,17 +156,17 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click "Manage" | A field "Monthly limit in credits" with "Save limit" and "Cancel"; no "Remove limit" yet | 3 s |
-| 2 | Click "Cancel" | "No limit set · Auto-reload off" again | 3 s |
+| 2 | Click "Cancel" | "No limit set, Auto-reload off" again | 3 s |
 | 3 | Click "Manage" | The field again, empty | 3 s |
 | 4 | Type `100` | 100 in the field | 2 s |
-| 5 | Click "Save limit" | The button says "Saving…", then the line "0 credits of 100 credits used this month · Auto-reload off" | 10 s |
+| 5 | Click "Save limit" | The button says "Saving…", then the line "0 credits of 100 credits used this month, Auto-reload off" | 10 s |
 | 6 | Click "Auto-reload off" | The Billing page of the Settings window | 10 s |
 | 7 | Open `http://localhost:3000/settings/usage` | The limit of 100 credits is still there | 30 s |
 | 8 | Click "Manage" | The field holds 100, and there is a button "Remove limit" | 3 s |
 | 9 | Click "Remove limit" | A dialog "Remove your monthly limit?" with "Credits past your plan limits will no longer stop at 100 credits a month. You can set a new limit any time.", "Cancel" and "Remove limit" | 3 s |
 | 10 | Click "Cancel" in the dialog | The dialog closes and the field still holds 100 | 3 s |
 | 11 | Click "Remove limit" | The dialog again | 3 s |
-| 12 | Click "Remove limit" in the dialog | The button says "Removing…", then "No limit set · Auto-reload off" | 10 s |
+| 12 | Click "Remove limit" in the dialog | The button says "Removing…", then "No limit set, Auto-reload off" | 10 s |
 | 13 | Look for the card "Resets" | BLOCKED unless the operator switch for usage promotions is on: the card says "No resets right now" or "1 reset available", a sentence "A reset brings your 5-hour and weekly limits back to full.", and with a reset a button "Use reset" that asks "Use your reset?" and reads "Using reset…" while it works | 5 s |
 
 The limit caps credits used past the plan in one month. The field takes whole numbers from 1 to 200,000,000.
@@ -181,9 +181,9 @@ The limit caps credits used past the plan in one month. The field takes whole nu
 | 17 | Repeated press | Click "Manage" | The field | 5 s |
 | 18 | Repeated press | Type `50` | 50 in the field | 2 s |
 | 19 | Repeated press | Rapid-click "Save limit" | One save: the gate counts one request and the line reads 50 credits | 15 s |
-| 20 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
-| 21 | Session ends while idle | Click "Manage" | The field opens without asking the server | 3 s |
-| 22 | Session ends mid-action | Click "Save limit" | A red sentence under the field, or the sign-in page; the limit is not changed. Write the words | 15 s |
+| 20 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 21 | Session ends while idle | Look | No "Monthly spend limit" card and no field | 3 s |
+| 22 | Session ends mid-action | Reload | The sign-in page again; the limit is not changed (step 24 reads it) | 15 s |
 | 23 | Session ends mid-action | Set up SIGN-IN premium | The account button shows your name | 15 s |
 | 24 | Input limits | Open `http://localhost:3000/settings/usage` | The limit reads 50 credits | 30 s |
 | 25 | Input limits | Click "Manage" | The field holds 50 | 3 s |
@@ -195,7 +195,7 @@ The limit caps credits used past the plan in one month. The field takes whole nu
 | 31 | Input limits | Type `200000001` | The number is in the field | 2 s |
 | 32 | Input limits | Click "Save limit" | "Enter a whole number of credits up to 200,000,000." | 10 s |
 | 33 | Empty | Click "Remove limit" | The dialog "Remove your monthly limit?" | 3 s |
-| 34 | Empty | Click "Remove limit" in the dialog | "No limit set · Auto-reload off" | 10 s |
+| 34 | Empty | Click "Remove limit" in the dialog | "No limit set, Auto-reload off" | 10 s |
 | 35 | Error | Set up GATE-FAIL-ONCE | The page of the gate says "Network gate: One server error" | 2 s |
 | 36 | Error | Click "Manage" | The field | 3 s |
 | 37 | Error | Type `25` | 25 in the field | 2 s |
@@ -218,7 +218,7 @@ Take a screenshot of the card, and write the step number, the number typed and t
 ### Reset
 
 1. Set up GATE-NORMAL.
-2. Run `pnpm dev:accounts reset premium`.
+2. Remove the limit with "Manage" and "Remove limit", which the reset does not, then run `pnpm dev:accounts reset premium`.
 
 ## Flow USAGE-04: See where usage went, download it and report a billing problem
 
@@ -247,7 +247,7 @@ First run: to confirm
 | 9 | Click "File report" | "Describe what looks wrong so support knows what to check." | 3 s |
 | 10 | Click the field "What looks wrong" | The cursor is in it | 2 s |
 | 11 | Type `QA test report` | The words are in the field | 2 s |
-| 12 | Click "File report" | "Filing report…", then "Report filed as “Billing discrepancy: usage from " a date " to " a date "”, with the usage record for that period attached." and "It is saved, but the notification to support did not send. Follow it under Help." | 30 s |
+| 12 | Click "File report" | "Filing report…", then "Report filed as “Billing discrepancy: usage from " a date " to " a date "”, with the usage record for that period attached." and "Support can see it now. Replies and status updates appear under Help." | 30 s |
 | 13 | Look below that sentence | A link "Open Help" and a button "Done" | 3 s |
 | 14 | Click "Done" | The form is gone | 3 s |
 
@@ -262,29 +262,30 @@ First run: to confirm
 | 19 | Repeated press | Click the field "What looks wrong" | The cursor is in it | 2 s |
 | 20 | Repeated press | Type `QA twice` | The words are in the field | 2 s |
 | 21 | Repeated press | Rapid-click "File report" | One report: the gate counts one request | 30 s |
-| 22 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
-| 23 | Session ends while idle | Click "Done" | The form is gone | 3 s |
-| 24 | Session ends mid-action | Click "Report a billing problem" | The form | 5 s |
-| 25 | Session ends mid-action | Click the field "What looks wrong" | The cursor is in it | 2 s |
-| 26 | Session ends mid-action | Type `QA lost` | The words are in the field | 2 s |
-| 27 | Session ends mid-action | Click "File report" | A red sentence, or the sign-in page; no report is filed. Write the words | 15 s |
-| 28 | Session ends mid-action | Set up SIGN-IN window-nearly-full | The account button shows your name; the typed report is not kept | 15 s |
-| 29 | Input limits | Open `http://localhost:3000/settings/usage` | The page | 30 s |
-| 30 | Input limits | Click "Report a billing problem" | The form | 5 s |
-| 31 | Input limits | Click the field "Request ID (optional)" | The cursor is in it | 2 s |
-| 32 | Input limits | Type `abc` | The letters are in the field | 2 s |
-| 33 | Input limits | Click the field "What looks wrong" | The cursor is in it | 2 s |
-| 34 | Input limits | Type `QA <b>x</b> مرحبا` | The words show as typed, tags as text | 2 s |
-| 35 | Input limits | Click "File report" | A red sentence "That request ID is not complete. Copy the whole value from the request_id column of the CSV."; the words stay and nothing is sent | 15 s |
-| 36 | Input limits | Look at the fields "Invoice or charge reference (optional)" and "What looks wrong" | They take at most 200 and 4,000 characters; a longer paste is cut there | 10 s |
-| 37 | Empty | Set up SIGN-IN lane-cli | The account button shows your name | 15 s |
-| 38 | Empty | Open `http://localhost:3000/settings/usage` | On an account with no requests: "No settled usage in this period." with "Download CSV" still offered | 30 s |
-| 39 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
-| 40 | Error | Click "Weeks" | "Could not load your usage history." with "Try again" | 15 s |
-| 41 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
-| 42 | Offline | Click "Try again" under that sentence | The same sentence with "Try again" | 15 s |
-| 43 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
-| 44 | Refresh | Reload | The history with "Days" selected again | 30 s |
+| 22 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself; the form is gone with it | 75 s |
+| 23 | Session ends while idle | Set up SIGN-IN window-nearly-full | The account button shows your name | 15 s |
+| 24 | Session ends mid-action | Open `http://localhost:3000/settings/usage` | The page | 30 s |
+| 25 | Session ends mid-action | Click "Report a billing problem" | The form | 5 s |
+| 26 | Session ends mid-action | Click the field "What looks wrong" | The cursor is in it | 2 s |
+| 27 | Session ends mid-action | Type `QA lost` | The words are in the field | 2 s |
+| 28 | Session ends mid-action | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself; no report is filed | 75 s |
+| 29 | Session ends mid-action | Set up SIGN-IN window-nearly-full | The account button shows your name; the typed report is not kept | 15 s |
+| 30 | Input limits | Open `http://localhost:3000/settings/usage` | The page | 30 s |
+| 31 | Input limits | Click "Report a billing problem" | The form | 5 s |
+| 32 | Input limits | Click the field "Request ID (optional)" | The cursor is in it | 2 s |
+| 33 | Input limits | Type `abc` | The letters are in the field | 2 s |
+| 34 | Input limits | Click the field "What looks wrong" | The cursor is in it | 2 s |
+| 35 | Input limits | Type `QA <b>x</b> مرحبا` | The words show as typed, tags as text | 2 s |
+| 36 | Input limits | Click "File report" | A red sentence "That request ID is not complete. Copy the whole value from the request_id column of the CSV."; the words stay and nothing is sent | 15 s |
+| 37 | Input limits | Look at the fields "Invoice or charge reference (optional)" and "What looks wrong" | They take at most 200 and 4,000 characters; a longer paste is cut there | 10 s |
+| 38 | Empty | Set up SIGN-IN lane-cli | The account button shows your name | 15 s |
+| 39 | Empty | Open `http://localhost:3000/settings/usage` | On an account with no requests: "No settled usage in this period." with "Download CSV" still offered | 30 s |
+| 40 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
+| 41 | Error | Click "Weeks" | "Could not load your usage history." with "Try again" | 15 s |
+| 42 | Offline | Set up GATE-OFFLINE | The page of the gate says "Network gate: No connection" | 2 s |
+| 43 | Offline | Click "Try again" under that sentence | The same sentence with "Try again" | 15 s |
+| 44 | Refresh | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
+| 45 | Refresh | Reload | The history with "Days" selected again | 30 s |
 
 ### Pass
 
@@ -332,7 +333,7 @@ First run: to confirm
 | 10 | Repeated press | Set up SIGN-IN free | The account button shows your name | 15 s |
 | 11 | Repeated press | Open `http://localhost:3000/settings/usage` | The Free card | 30 s |
 | 12 | Repeated press | Triple-click "Upgrade" | One dialog about upgrading | 10 s |
-| 13 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
+| 13 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
 | 14 | Session ends while idle | Reload | The sign-in page | 15 s |
 | 15 | Session ends mid-action | Set up SIGN-IN free | The account button shows your name | 15 s |
 | 16 | Input limits | Resize the window to 390 by 844 | The card fits with no sideways scroll | 5 s |
@@ -365,7 +366,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/chat`, signed in as `free-at-cap`, window 1280 by 800, gate on Normal.
-- State: run `pnpm dev:accounts reset free-at-cap`, `pnpm dev:accounts reset free-week-full` and `pnpm dev:accounts reset free-month-full` first: the day, the week and the month of Free are used up, each on its own account. Reset them on the day of the run, because a full week or month empties as days pass. When one says the shared daily Free budget stopped it, all tests of the day on this Mac used it up: go on tomorrow. Free has 1,500 credits a day, 1,800 a week and 2,000 a month until 2027-01-01, and 50, 100 and 400 from then on; the screen never shows these numbers.
+- State: run `pnpm dev:accounts reset free-at-cap`, `pnpm dev:accounts reset free-week-full` and `pnpm dev:accounts reset free-month-full` first: the day, the week and the month of Free are used up, each on its own account. Reset them on the day of the run, because a full week or month empties as days pass. When one says the shared daily Free budget stopped it, all tests of the day on this Mac used it up: go on tomorrow. The notice must then say "Free cloud usage has reached today's shared limit and is paused until " and a date and time; "Free limit reached." with no time is FAIL. Free has 1,500 credits a day, 1,800 a week and 2,000 a month until 2027-01-01, and 50, 100 and 400 from then on; the screen never shows these numbers.
 - Anchors: the message box; a notice above it.
 
 ### Steps
@@ -389,8 +390,8 @@ First run: to confirm
 | 10 | Loading | Reload | The message box first; the notice arrives when the usage has been read | 40 s |
 | 11 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
 | 12 | Repeated press | Rapid-click the send button | Nothing is sent and the gate counts no message | 5 s |
-| 13 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
-| 14 | Session ends while idle | Click "Upgrade" in the notice | The way to a plan, or the sign-in page. Write which | 15 s |
+| 13 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 14 | Session ends while idle | Look | No limit notice of the account | 15 s |
 | 15 | Session ends mid-action | Reload | The sign-in page or the chat for visitors | 15 s |
 | 16 | Session ends mid-action | Set up SIGN-IN free-at-cap | The chat with the notice again | 20 s |
 | 17 | Input limits | Resize the window to 390 by 844 | The notice is one line beside "Upgrade": on a narrow box it shows "Resets " and the time only | 10 s |

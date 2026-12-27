@@ -29,7 +29,6 @@ export interface SupportTurnViewer {
   isSignedIn: boolean;
   userId: string | null;
   organizationId: string | null;
-  planTier: string | null;
 }
 
 export interface SupportAssistantTurnContext {
@@ -46,6 +45,8 @@ export interface SupportAssistantTurnContext {
   /** Bound to this conversation and its verified owner; null when no tool may run. */
   tools: SupportToolInvoker | null;
   signal?: AbortSignal;
+  /** When `signal` fires (epoch ms), so a second try starts only when it can finish. */
+  deadlineAt?: number;
 }
 
 export type SupportTurnIntent =
@@ -53,8 +54,11 @@ export type SupportTurnIntent =
   | 'account_access'
   | 'billing_charge'
   | 'billing_plan_state'
+  | 'payment_failure'
+  | 'invoice'
   | 'refund'
   | 'cancel'
+  | 'resume'
   | 'plan_change'
   | 'usage_limits'
   | 'model_availability'
@@ -68,6 +72,8 @@ export type SupportTurnIntent =
   | 'account_deletion'
   | 'account_status'
   | 'case_status'
+  | 'service_status'
+  | 'reported_problem'
   | 'legal'
   | 'security'
   | 'general';

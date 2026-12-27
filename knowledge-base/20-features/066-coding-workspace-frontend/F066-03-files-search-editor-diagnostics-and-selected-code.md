@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F066-03 Files, search, editor, diagnostics and selected-code context
 
@@ -55,7 +56,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Press the Files shortcut, type part of a file name, open it, fix a typo, press Save.
 - Attach two files with the paperclip so the agent reads them first.
 - In the CLI type @src/app.ts#L10-20 to give the agent a range.
-- In VS Code run 'Code: Explain Error' on a red squiggle.
+- In VS Code run 'AGI Code: Explain Error' on a red squiggle.
 
 ## 2. User experience
 
@@ -65,7 +66,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Editor opens from a Files tab or from a changed file's pencil button 'Edit <path>' in Changes (LocalChangesPanel.tsx:83-93,370).
 - Context files: paperclip 'Add a file from this folder' under the message box with chips (LocalContextFiles.tsx:60-100; LocalSessionPanel.tsx:1756).
 - CLI: type @ in the prompt for a file popup (apps/cli/src/tui/widgets/mention_popup.rs).
-- VS Code: 'Code: Mention File in Chat', 'Code: Add File to Context', 'Code: Explain Selection', 'Code: Ask About Code', 'Code: Explain Error', 'Code: Send Selection to a New Chat' (package.json).
+- VS Code: 'AGI Code: Mention File in Chat', 'AGI Code: Add File to Context', 'AGI Code: Explain Selection', 'AGI Code: Ask About Code', 'AGI Code: Explain Error', 'AGI Code: Send Selection to a New Chat' (package.json).
 - Mobile: none.
 
 **Before you start**
@@ -79,7 +80,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Files panel: search box 'Search files by name', tree with folders first, a 'Delete file' button per file, close button 'Close files' (LocalFilesPanel.tsx:240-300).
 - Open files tab strip with role tablist 'Open files', dirty dot on unsaved tabs, 'Close <name>' buttons (LocalFilesPanel.tsx:340-380).
 - Editor: Save, Reload, Overwrite, Discard, 'Close the file' (LocalFileEditor.tsx; local-code.ts:150-164).
-- VS Code: command palette and editor context menu entries.
+- VS Code: command palette and the submenu 'AGI Code' of the editor right-click menu.
 
 **Journey**
 
@@ -160,7 +161,7 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- [inferred] The Delete file button removes the file permanently via file_delete; whether it goes to Trash first, as AGENTS.md section 9 requires, was not verified (deleteRegularFile in the desktop host not read).
+- The Delete file button moves the file to the Trash (deleteRegularFile, apps/desktop/electron/runtime/filesystemService.ts). When the Trash refuses it, the file stays and the app says so.
 - [inferred] The Files panel closes the Changes panel and vice versa (LocalSessionPanel.tsx:577-595).
 
 **Proposed improvements** (suggestions, not requirements)
@@ -275,7 +276,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Type @src/lib.rs#L1-5 and a question, send.
   - Expected: Only lines 1 to 5 reach the model as a file block.
 - **Explain Error in VS Code**
-  1. Put the cursor on a line with a red squiggle, run Code: Explain Error.
+  1. Put the cursor on a line with a red squiggle, run AGI Code: Explain Error.
   - Expected: A prompt with the problems and surrounding code is sent; with no problem it says 'No errors on this line.'
 
 **Where to look when it fails**
@@ -296,7 +297,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Brief says web file tree, search, editor and tabs are missing; Desktop tree and search missing. The code has all of them in the Electron web app.** Affects: Web, Desktop planning. Evidence: LocalFilesPanel.tsx; brief S66.08, S66.09, S66.12. Work needed: Update the brief; live-verify.
 - **No selected-code context on web or Desktop.** Affects: Web, Desktop. Evidence: No selection code in LocalFileEditor.tsx. Work needed: Add a send-selection action with a range reference.
 - **No diagnostics list or code-action surface; only Explain Error per line in VS Code.** Affects: All apps. Evidence: editorUtilities.ts:75. Work needed: Design a diagnostics panel per app.
-- **File delete may not use the Trash as AGENTS.md section 9 requires.** Affects: Desktop. Evidence: LocalFilesPanel.tsx:147-160; deleteRegularFile not read. Work needed: Read host implementation and route through Trash.
 - **No symbol search outside VS Code.** Affects: Web, Desktop, CLI. Evidence: mentionSearch.ts:102 only. Work needed: Decide scope.
 - **The Files tool lives under the terminal gate, so a folder without terminal access also loses files.** Affects: Desktop. Evidence: LocalSessionPanel.tsx:662,705-725. Work needed: Check whether intentional.
 - Not built on: Mobile (from the capability ledger).
@@ -316,7 +316,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- Whether file delete uses Trash.
 - Where the contract for MAX_TEXT_READ_BYTES lives and its value.
 - Which VS Code settings control context exclusion.
 - Whether CLI mention tests cover line ranges.

@@ -35,14 +35,19 @@ import {
   type ConnectorInputResponse,
 } from '@agiworkforce/client-runtime';
 import {
+  COUNCIL_LIMITS,
+  keepsEarlierAnswer,
   createManagedCloudAgentRunClient,
   createManagedCloudChatAttachmentsClient,
+  ManagedCloudChatHttpError,
   MAX_CHAT_ATTACHMENT_BYTES,
   MAX_CHAT_ATTACHMENT_MESSAGE_BYTES,
   resolveChatAttachmentMimeType,
   RESPONSE_RATING_REMOVE_FAILED,
   RESPONSE_RATING_SEND_FAILED,
   TOOL_APPROVAL_GUIDANCE_MAX_LENGTH,
+  type CouncilOverviewReply,
+  type CouncilStartRequest,
   type GeneratedFileWire,
   type ManagedCloudAgentRunReference,
   type ManagedCloudChatAttachment,
@@ -104,7 +109,6 @@ import {
   shouldOfferOtherTabs,
   type OtherTabCandidate,
 } from './features/side-panel/otherTabs';
-import { BrowserTaskSiteGrants } from './features/computer-use/taskSiteGrants';
 import { EditableRewriteController } from './features/side-panel/editableRewrite';
 import {
   parseEditableSelectionTarget,
@@ -201,11 +205,14 @@ import {
   patchStoredBrowserTurn,
   recordCloudSyncState,
   replaceStoredBrowserTurn,
+  settleStoredCouncilStart,
   settleStoredVideoStart,
   upsertConversation,
   updateConversationEntry,
   startNewConversation,
+  BACKGROUND_ANSWER_TRUNCATION_NOTICE,
   BROWSER_STORE_KEY,
+  MAX_HISTORY_CONTENT_CHARS,
   type ConversationEntry,
   type ConversationEntryChanges,
 } from './features/background/conversation-history';
@@ -225,7 +232,37 @@ import { fetchOwnSkills, type AccountSkill } from './features/cloud-bridge/skill
 import { buildMemorySheet, type MemorySheet } from './features/side-panel/memorySheet';
 import { buildTasksSheet, type TasksSheet } from './features/side-panel/tasksSheet';
 import { buildPhoneSheet } from './features/side-panel/phoneSheet';
-import { SIDE_PANEL_PORT_NAME } from './features/side-panel/panelPresence';
+import {
+  buildCouncilSheet,
+  type CouncilChoice,
+  type CouncilSheet,
+  type CouncilSheetDependencies,
+  type CouncilSheetOccasion,
+} from './features/side-panel/councilSheet';
+import { CouncilFollower } from './features/side-panel/councilFollower';
+import {
+  buildCouncilRoot,
+  buildCouncilStarting,
+  COUNCIL_CSS,
+  renderCouncilBlock,
+  resetCouncilBlocks,
+} from './features/side-panel/councilBlock';
+import {
+  ChromeCouncilError,
+  councilErrorStatus,
+  councilErrorText,
+  createChromeCouncilApi,
+} from './features/cloud-bridge/councilClient';
+import { councilReference, sameCouncilReference } from './lib/councilTurn';
+import {
+  councilTextSize,
+  isCouncilStartRefusal,
+  outgrowsCouncilEstimate,
+} from '@agiworkforce/client-runtime';
+import {
+  SIDE_PANEL_PORT_NAME,
+  SIDE_PANEL_STILL_OPEN_MESSAGE,
+} from './features/side-panel/panelPresence';
 import { OPTIONS_DESTINATION, openOptionsDestination } from './features/side-panel/optionsLinks';
 import { compactAge } from './features/side-panel/compactAge';
 import { scheduleDraftFromChat, stageScheduleDraft } from './features/side-panel/schedulesSection';
@@ -302,6 +339,7 @@ import {
   readUserSiteAllowlist,
 } from './features/site-policy/store';
 import { isUserBlockedSite, readUserSiteBlocklist } from './features/site-policy/userBlocklist';
+import { createPressBurst, type ComposerPress } from './features/side-panel/pressBurst';
 import { requestReadGrant, type ReadGrant } from './features/side-panel/readGrant';
 import { readChromeLinkedPage } from './features/cloud-bridge/pageContextClient';
 import {
@@ -466,7 +504,6 @@ import {
   isTrustedExtensionPageSender,
 } from './background/policy';
 import {
-  FilePen,
   Loader2,
   ArrowUp,
   ExternalLink,
@@ -482,6 +519,7 @@ import {
   Shield,
   X,
   Play,
+  Scale,
   Check,
   Plug,
   Navigation,
@@ -489,11 +527,40 @@ import {
   ChevronDown,
   Search,
   Lightbulb,
-  Cpu,
   Cloud,
   DollarSign,
   Eye,
   renderIcon,
+  History,
+  SquarePen,
+  TextLines,
+  Languages,
+  ListChecks,
+  Link,
+  PanelsTopLeft,
+  AppWindow,
+  SquareX,
+  SlidersHorizontal,
+  Keyboard,
+  CircleHelp,
+  Settings,
+  Gauge,
+  ListTodo,
+  Brain,
+  CircleArrowUp,
+  Pin,
+  PinOff,
+  ArchiveRestore,
+  Archive,
+  CalendarClock,
+  Pencil,
+  FolderPlus,
+  Trash,
+  Smartphone,
+  Hash,
+  Share,
+  LogOut,
+  MessageSquare,
 } from './assets/icons';
 import {
   buildBrowserApprovalCard,
@@ -630,6 +697,10 @@ import {
 import { normalizeAnsweredModel } from './features/cloud-bridge/answeredModel';
 import { logger, sleep, withTimeout } from './utils';
 import {
+  ACTIVE_PROJECT_KEY,
+  PROJECT_NAME_CACHE_KEY,
+} from './features/side-panel/accountStorageKeys';
+import {
   cancelChromeManagedRun,
   listChromeManagedRuns,
   MANAGED_RUN_CANCELLATION_TIMEOUT_MS,
@@ -668,8 +739,6 @@ let openStoredConversation: (
   reason?: HistoryOpenReason,
 ) => Promise<boolean> = async () => false;
 
-const ACTIVE_PROJECT_KEY = 'agi_active_project';
-const PROJECT_NAME_CACHE_KEY = 'agi_project_names';
 const MAX_CACHED_PROJECT_NAMES = 200;
 /**
  * Names, not authority: the binding that matters is the project id on the
@@ -1021,6 +1090,7 @@ function setManagedCloudChatState(
   document
     .getElementById('sp-blocked')
     ?.classList.toggle('visible', restrictedPageActive && state !== 'signed_out');
+  renderEmptyGreeting();
   if (restoreComposerFocus) input?.focus();
   if (becameReady) {
     checkPendingChat();
@@ -1174,6 +1244,7 @@ export interface SharedSidePanelContext {
   pendingProjectBinding?: string | null;
   temporaryChat: boolean;
   temporaryConversationId: string | null;
+  temporaryOrganizationId?: string | null;
 }
 
 function createSharedSidePanelContext(): SharedSidePanelContext {
@@ -1353,7 +1424,8 @@ function managedOutboundRoutingPayload(quickMode = managedQuickModeActive()): {
  * `conversationId`. Sending both lets the server persist the turn under the
  * same id the extension would sync, so they converge on ONE row. When the
  * conversation is not yet bound the conversation id is omitted and the
- * extension's own sync stays authoritative.
+ * extension's own sync stays authoritative. With saving to the account turned
+ * off neither is sent, because naming them is what makes the server save the reply.
  */
 function managedTurnPersistencePayload(streamId: string): {
   assistantMessageId?: string;
@@ -1363,6 +1435,7 @@ function managedTurnPersistencePayload(streamId: string): {
     const temporaryId = _ctx.temporaryConversationId;
     return temporaryId && UUID_PATTERN.test(temporaryId) ? { conversationId: temporaryId } : {};
   }
+  if (!cloudMirroringEnabledSnapshot()) return {};
   const assistantMessageId = assistantCloudIdByStreamId.get(streamId);
   // The mirror mints the cloud id before its create reaches the server (`createAcknowledged:
   // false`), so a create that failed offline leaves an id the server has never seen. Naming it
@@ -1573,6 +1646,10 @@ function serializeMessageForHistory(message: ChatMessage) {
       : {}),
     ...(message.role === 'assistant' && message.videoStartId
       ? { videoStartId: message.videoStartId }
+      : {}),
+    ...(message.role === 'assistant' && message.council ? { council: message.council } : {}),
+    ...(message.role === 'assistant' && message.councilStart
+      ? { councilStart: message.councilStart }
       : {}),
     ...(message.role === 'assistant' && message.sources ? { sources: message.sources } : {}),
     ...(message.role === 'assistant' && message.citations ? { citations: message.citations } : {}),
@@ -1931,10 +2008,9 @@ async function loadMessages(): Promise<void> {
   _ctx.selectedModel = normalizeModelId(active.routing.selectedModel) ?? 'auto';
   _ctx.currentModelKey = active.routing.currentModelKey;
   _ctx.previousTaskType = active.routing.previousTaskType;
-  const effortModel =
-    _ctx.selectedModel === 'auto' || _ctx.selectedModel.startsWith('auto-')
-      ? _ctx.currentModelKey
-      : _ctx.selectedModel;
+  const effortModel = isAutoModelSelection(_ctx.selectedModel)
+    ? _ctx.currentModelKey
+    : _ctx.selectedModel;
   _ctx.reasoningEffort = effortModel
     ? resolveModelEffort(effortModel, active.routing.effort)
     : undefined;
@@ -2105,7 +2181,7 @@ let composerVoiceInput: VoiceInputAPI | undefined;
 
 function effortForNewChat(): Effort | undefined {
   const model = _ctx.selectedModel;
-  if (!newChatEffortSelection || _ctx.quickMode || model === 'auto' || model.startsWith('auto-')) {
+  if (!newChatEffortSelection || _ctx.quickMode || isAutoModelSelection(model)) {
     return undefined;
   }
   return resolveModelEffort(model, newChatEffortSelection);
@@ -2116,7 +2192,7 @@ function advanceConversationGeneration(): void {
   composerVoiceInput?.reset();
   resetReadAloud();
   clearVoiceInputComposerNotice();
-  void taskSiteGrants.releaseTask();
+  endSitesOfEndedReplies();
   cancelComposerImageIntake();
   dismissReadQuestion?.();
   renderMemoryNotice(null);
@@ -2269,6 +2345,7 @@ async function transitionManagedCloudOwner(nextOwner: ManagedCloudOwner | null):
 
   accountMemorySheet?.reset();
   accountTasksSheet?.reset();
+  resetCouncilAccount();
   accountCommandPalette?.close();
   resetAccountSkillMenu();
   clearAnswerFilePreviews();
@@ -2329,6 +2406,7 @@ async function transitionManagedCloudOwner(nextOwner: ManagedCloudOwner | null):
   discardComposerDocuments();
   _ctx.conversationId = createBrowserConversationId();
   _ctx.activeProject = null;
+  if (previousOwner && previousOwner.accountId !== nextOwner?.accountId) projectNameById.clear();
   projectSelectionGeneration += 1;
   delete _ctx.pendingProjectBinding;
   refreshProjectChip();
@@ -2411,7 +2489,8 @@ function injectStyles(): void {
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: var(--type-ui-family);
+      -webkit-font-smoothing: antialiased;
       background: var(--agi-ext-bg);
       color: var(--agi-ext-text);
       height: 100vh;
@@ -2457,7 +2536,7 @@ function injectStyles(): void {
       border-radius: var(--corner-field);
       background: var(--agi-ext-bg);
       color: var(--agi-ext-text);
-      font: var(--type-code-size)/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+      font: var(--type-code-size)/1.5 var(--type-code-family);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
       user-select: text;
@@ -2554,7 +2633,7 @@ function injectStyles(): void {
     }
     #sp-project-chip-clear:hover {
       color: var(--agi-ext-accent-text);
-      border-color: var(--agi-ext-accent);
+      background: var(--agi-ext-hover);
     }
     #sp-project-chip-clear:focus-visible {
       outline: 2px solid var(--agi-ext-focus);
@@ -2576,8 +2655,8 @@ function injectStyles(): void {
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
       color: var(--agi-ext-accent-text);
-      background: color-mix(in srgb, var(--agi-ext-accent) 12%, transparent);
-      border: 1px solid color-mix(in srgb, var(--agi-ext-accent) 30%, transparent);
+      background: var(--agi-ext-hover);
+      border: 1px solid transparent;
       border-radius: var(--corner-compact);
       padding: 1px 6px;
       white-space: nowrap;
@@ -2746,8 +2825,8 @@ function injectStyles(): void {
       font-weight: 600;
       color: var(--agi-ext-text);
       background: var(--agi-ext-surface);
-      border: 1px solid var(--agi-ext-border-strong);
-      border-radius: var(--corner-pill);
+      border: 1px solid var(--agi-ext-border);
+      border-radius: var(--corner-field);
       cursor: pointer;
     }
     .sp-bubble-retry-btn:hover:not(:disabled) { background: var(--agi-ext-hover); }
@@ -2785,6 +2864,10 @@ function injectStyles(): void {
       color: var(--agi-ext-text-muted);
       padding: 0 3px;
       white-space: nowrap;
+    }
+    /* The time of a message is there when it is wanted: on the row under the pointer or the focus. */
+    @media (hover: hover) {
+      .sp-msg:not(:hover, :focus-within) :is(.sp-timestamp, .sp-answer-meta) { opacity: 0; }
     }
     .sp-copy-btn {
       display: inline-flex;
@@ -2824,9 +2907,9 @@ function injectStyles(): void {
     .sp-rating-chip {
       min-height: 28px;
       padding: 0 10px;
-      border: 1px solid var(--agi-ext-border-control);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-pill);
-      background: transparent;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text);
       font: inherit;
       font-size: var(--type-caption-size);
@@ -2842,9 +2925,9 @@ function injectStyles(): void {
       box-sizing: border-box;
       resize: vertical;
       padding: 8px;
-      border: 1px solid var(--agi-ext-border-control);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-field);
-      background: var(--agi-ext-bg);
+      background: var(--agi-ext-raised);
       color: var(--agi-ext-text);
       font: inherit;
     }
@@ -2871,14 +2954,13 @@ function injectStyles(): void {
       color: var(--agi-ext-on-primary);
     }
     .sp-rating-details__close {
-      border: 1px solid var(--agi-ext-border-control);
-      background: transparent;
+      border: 1px solid var(--agi-ext-border);
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text);
     }
     .sp-rating-chip:focus-visible,
     .sp-rating-details__send:focus-visible,
-    .sp-rating-details__close:focus-visible,
-    .sp-rating-details__comment:focus-visible {
+    .sp-rating-details__close:focus-visible {
       outline: 2px solid var(--agi-ext-focus);
       outline-offset: 2px;
     }
@@ -2934,7 +3016,7 @@ function injectStyles(): void {
       max-height: 280px;
       overflow-y: auto;
       padding: 4px;
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-menu);
       background: var(--agi-ext-surface);
       box-shadow: var(--agi-ext-elevation-2);
@@ -3137,7 +3219,7 @@ function injectStyles(): void {
       flex-direction: column;
       gap: 10px;
       padding: 10px;
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-menu);
       background: var(--agi-ext-surface);
       box-shadow: var(--agi-ext-elevation-2);
@@ -3223,22 +3305,20 @@ function injectStyles(): void {
 
     /* ── Markdown rendering inside assistant bubbles ── */
     .sp-bubble-assistant code {
-      background: var(--agi-ext-bg);
-      border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-compact);
-      padding: 1px 4px;
+      background: var(--agi-ext-hover);
+      border-radius: var(--corner-control);
+      padding: 2px 5px;
       font-family: var(--type-code-family);
       font-size: var(--type-code-size);
       line-height: var(--type-code-height);
-      color: var(--agi-ext-accent-text);
+      color: var(--agi-ext-text);
     }
     .sp-bubble-assistant pre {
-      background: var(--agi-ext-bg);
-      border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-control);
-      padding: 10px;
+      background: var(--agi-ext-hover);
+      border-radius: var(--corner-surface);
+      padding: 12px 14px;
       overflow-x: auto;
-      margin: 4px 0;
+      margin: 8px 0;
       font-family: var(--type-code-family);
       font-size: var(--type-code-size);
       line-height: var(--type-code-height);
@@ -3333,9 +3413,9 @@ function injectStyles(): void {
     .sp-md-image-button {
       min-height: 24px;
       padding: 0 8px;
-      border: 1px solid var(--agi-ext-border-control);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-compact);
-      background: transparent;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text);
       font: inherit;
       cursor: pointer;
@@ -3374,10 +3454,11 @@ function injectStyles(): void {
     .sp-bubble-assistant em { color: var(--agi-ext-text-muted); font-style: italic; }
     .sp-bubble-assistant a { color: var(--agi-ext-accent-text); text-decoration: underline; }
     .sp-bubble-assistant ul, .sp-bubble-assistant ol {
-      padding-left: 16px;
-      margin: 4px 0;
+      padding-left: 20px;
+      margin: 8px 0;
     }
-    .sp-bubble-assistant li { margin: 2px 0; }
+    .sp-bubble-assistant li { margin: 6px 0; padding-left: 2px; }
+    .sp-bubble-assistant li::marker { color: var(--agi-ext-text-placeholder); }
     li[data-task-item] { list-style: none; }
     li[data-task-item] [role="checkbox"] { margin-inline-end: 0.4em; }
     .sp-bubble-assistant li > ul, .sp-bubble-assistant li > ol { margin: 2px 0; }
@@ -3393,7 +3474,7 @@ function injectStyles(): void {
     .sp-bubble-assistant h4 { font-size: var(--type-body-size); line-height: var(--type-body-height); }
     .sp-bubble-assistant h5, .sp-bubble-assistant h6 { font-size: var(--type-label-size); line-height: var(--type-label-height); }
     .sp-bubble-assistant blockquote {
-      border-left: 3px solid var(--agi-ext-border-strong);
+      border-inline-start: 1px solid var(--agi-ext-border-strong);
       padding-left: 8px;
       color: var(--agi-ext-text-muted);
       margin: 4px 0;
@@ -3407,21 +3488,28 @@ function injectStyles(): void {
     .sp-bubble-assistant p + p { margin-top: var(--paragraph-gap); }
     .sp-bubble-assistant table {
       display: block;
+      width: fit-content;
+      min-width: 100%;
       max-width: 100%;
-      margin: 6px 0;
+      margin: 12px 0;
       overflow-x: auto;
       border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.45;
     }
     .sp-bubble-assistant th,
     .sp-bubble-assistant td {
-      padding: 4px 10px;
+      padding: 9px 20px 9px 0;
       overflow-wrap: normal;
       word-break: normal;
-      border: 1px solid var(--agi-ext-border);
+      border-bottom: 1px solid var(--agi-ext-border);
       text-align: left;
       vertical-align: top;
     }
-    .sp-bubble-assistant th { background: var(--agi-ext-overlay); font-weight: 600; }
+    .sp-bubble-assistant :is(th, td):first-child { min-width: 104px; }
+    .sp-bubble-assistant :is(th, td):last-child { width: 100%; padding-right: 0; }
+    .sp-bubble-assistant tbody tr:last-child td { border-bottom: 0; }
+    .sp-bubble-assistant th { padding-top: 0; color: var(--agi-ext-text-placeholder); font-weight: 500; }
 
     /* ── Validated structured result cards ── */
     .sp-interactive-card-stack {
@@ -3434,7 +3522,7 @@ function injectStyles(): void {
       width: 100%;
       overflow: hidden;
       padding: 12px;
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-panel);
       background: var(--agi-ext-surface);
       color: var(--agi-ext-text);
@@ -3516,7 +3604,7 @@ function injectStyles(): void {
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
-    .sp-code-run__output--error { border: 1px solid var(--agi-ext-danger-border); color: var(--agi-ext-danger-text); }
+    .sp-code-run__output--error { border: 1px solid var(--agi-ext-border); color: var(--agi-ext-danger-text); }
     .sp-code-run__error { color: var(--agi-ext-danger-text); }
     .sp-code-run > summary:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: -2px; }
     .sp-interactive-card__meta {
@@ -3542,7 +3630,7 @@ function injectStyles(): void {
       flex: 0 0 22px;
       height: 22px;
       place-items: center;
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-pill);
       color: var(--agi-ext-text-muted);
       font-size: var(--type-caption-size);
@@ -3577,7 +3665,7 @@ function injectStyles(): void {
       text-decoration: none;
     }
     .sp-itinerary__leg {
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       color: var(--agi-ext-text);
     }
     .sp-itinerary__leg:hover { background: var(--agi-ext-hover); }
@@ -3649,14 +3737,14 @@ function injectStyles(): void {
       padding: 0 11px;
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-pill);
-      background: transparent;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text-muted);
       cursor: pointer;
       font: inherit;
       font-size: var(--type-caption-size);
     }
     .sp-clarify__option:hover:not(:disabled) { color: var(--agi-ext-text); }
-    .sp-clarify__option[aria-pressed='true'] { border-color: var(--agi-ext-accent); color: var(--agi-ext-text); font-weight: 600; }
+    .sp-clarify__option[aria-pressed='true'] { color: var(--agi-ext-text); font-weight: 600; background: var(--agi-ext-hover); }
     .sp-clarify__option:disabled { cursor: default; }
     .sp-clarify__other {
       box-sizing: border-box;
@@ -3784,7 +3872,7 @@ function injectStyles(): void {
       box-shadow: var(--agi-ext-elevation-2);
     }
     .sp-map-preview__marker--unconfirmed {
-      border-color: var(--agi-ext-warning-text);
+      border-color: transparent;
       background: var(--agi-ext-surface);
       color: var(--agi-ext-warning-text);
     }
@@ -3938,7 +4026,7 @@ function injectStyles(): void {
       text-decoration: none;
       background: var(--agi-ext-surface);
     }
-    .sp-agent-source:hover { color: var(--agi-ext-text); border-color: var(--agi-ext-focus); }
+    .sp-agent-source:hover { color: var(--agi-ext-text); background: var(--agi-ext-hover); }
     .sp-agent-artifact-link {
       display: inline-flex;
       align-items: center;
@@ -3960,13 +4048,17 @@ function injectStyles(): void {
     .sp-agent-approval {
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid var(--agi-ext-border);
+      gap: 10px;
+      margin-top: 10px;
+      padding: 14px;
+      border: 1px solid var(--agi-ext-border);
+      border-radius: var(--corner-panel);
+      background: var(--agi-ext-surface);
+      box-shadow: var(--agi-ext-elevation-2);
       white-space: normal;
     }
-    .sp-agent-approval__summary { color: var(--agi-ext-text); line-height: var(--type-body-height); }
+    .sp-agent-approval__summary { color: var(--agi-ext-text); font-size: 15px; font-weight: 560; line-height: 1.35; }
+    .sp-approval-head { display: flex; align-items: center; gap: 12px; }
     .sp-agent-approval__recorded { color: var(--agi-ext-accent-text); font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
     .sp-agent-approval__error { color: var(--agi-ext-danger-text); font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
     .sp-agent-approval__actions { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -4000,14 +4092,16 @@ function injectStyles(): void {
     .sp-agent-approval__guidance::placeholder { color: var(--agi-ext-text-placeholder); }
     .sp-agent-approval__guidance:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: -2px; }
     .sp-agent-approval__button {
-      border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-control);
-      background: var(--agi-ext-surface);
-      color: var(--agi-ext-text);
+      min-height: var(--control-md);
+      border: 1px solid transparent;
+      border-radius: var(--corner-field);
+      background: transparent;
+      color: var(--agi-ext-text-muted);
       cursor: pointer;
       font: inherit;
       font-size: var(--type-label-size); line-height: var(--type-label-height);
-      padding: 4px 9px;
+      font-weight: 540;
+      padding: 4px 12px;
     }
     .sp-agent-approval__button:hover { background: var(--agi-ext-hover); }
     .sp-agent-approval__button--approve {
@@ -4025,7 +4119,7 @@ function injectStyles(): void {
       gap: 2px;
       margin: 0 5px 6px 26px;
       padding: 10px;
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-control);
       background: var(--agi-ext-bg);
       white-space: normal;
@@ -4052,7 +4146,7 @@ function injectStyles(): void {
       font: inherit;
       font-size: var(--type-caption-size);
     }
-    .sp-connector-input__control[aria-invalid='true'] { border-color: var(--agi-ext-danger-border); }
+    .sp-connector-input__control[aria-invalid='true'] { border-color: var(--agi-ext-border-control); }
     .sp-connector-input__check-row {
       display: flex;
       align-items: flex-start;
@@ -4146,9 +4240,9 @@ function injectStyles(): void {
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .sp-tool-btn:hover { color: var(--agi-ext-accent-text); border-color: var(--agi-ext-accent); background: color-mix(in srgb, var(--agi-ext-accent) 8%, transparent); }
-    .sp-tool-btn.active { color: var(--agi-ext-accent-text); border-color: var(--agi-ext-accent); background: color-mix(in srgb, var(--agi-ext-accent) 15%, transparent); }
-    .sp-tool-btn.has-context { color: var(--agi-ext-success-text); border-color: var(--agi-ext-success-border); background: var(--agi-ext-success-bg); }
+    .sp-tool-btn:hover { color: var(--agi-ext-accent-text); background: var(--agi-ext-hover); }
+    .sp-tool-btn.active { color: var(--agi-ext-accent-text); border-color: transparent; background: var(--agi-ext-hover); }
+    .sp-tool-btn.has-context { color: var(--agi-ext-success-text); border-color: transparent; background: var(--agi-ext-hover); }
     .sp-tool-btn:disabled { cursor: wait; color: var(--agi-ext-text-muted); background: var(--agi-ext-hover); }
 
     /* ── Mic pulsing indicator ── */
@@ -4215,11 +4309,12 @@ function injectStyles(): void {
       display: none;
       align-items: center;
       gap: 8px;
-      margin: 0 0 6px;
-      padding: 7px 10px;
+      margin: 0 0 8px;
+      padding: 10px 14px;
       border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-menu);
+      border-radius: var(--corner-panel);
       background: var(--agi-ext-surface);
+      box-shadow: var(--agi-ext-elevation-1);
       color: var(--agi-ext-text-muted);
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
@@ -4229,14 +4324,16 @@ function injectStyles(): void {
     body:has(#sp-access-card.visible) #sp-onboarding-prompt { display: none; }
     /* The first-run consent card, like the onboarding prompt: the sentence takes the full width and the
        buttons wrap below it, and a long button label wraps inside its button instead of leaving the panel. */
-    #sp-access-card { flex-wrap: wrap; }
-    #sp-access-card > #sp-access-card-text { flex-basis: 100%; color: var(--agi-ext-text); }
+    #sp-access-card,
+    #sp-onboarding-prompt { flex-wrap: wrap; gap: 12px 8px; padding: 14px; }
+    #sp-access-card > #sp-access-card-text { flex-basis: 100%; color: var(--agi-ext-text); font-size: 15px; line-height: 1.5; }
     #sp-access-card .sp-composer-notice-action { min-height: var(--control-lg); max-width: 100%; white-space: normal; text-align: start; }
-    #sp-onboarding-prompt { flex-wrap: wrap; }
-    #sp-onboarding-prompt > span { flex-basis: 100%; color: var(--agi-ext-text); }
+    #sp-onboarding-prompt > span { flex-basis: 100%; color: var(--agi-ext-text); font-size: 15px; font-weight: 540; line-height: 1.45; }
     #sp-onboarding-prompt .sp-composer-notice-action { min-height: var(--control-lg); }
     #sp-onboarding-prompt .sp-composer-notice-action[aria-disabled='true'] { cursor: wait; }
-    .sp-onboarding-disclosures { flex-basis: 100%; margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; color: var(--agi-ext-text-muted); }
+    .sp-onboarding-disclosures { flex-basis: 100%; margin: 0; padding: 0; display: grid; list-style: none; color: var(--agi-ext-text-muted); }
+    .sp-onboarding-disclosures[hidden] { display: none; }
+    .sp-onboarding-disclosures > li { display: flex; align-items: center; gap: 12px; padding: 6px 0; color: var(--agi-ext-text); line-height: 1.35; }
     #sp-mic-notice { flex-wrap: wrap; justify-content: flex-end; color: var(--agi-ext-text); }
     #sp-mic-notice > span { flex-basis: 100%; }
     /* One neutral line at every severity: the sentence carries the meaning, so
@@ -4254,12 +4351,14 @@ function injectStyles(): void {
     }
     .sp-composer-notice-action {
       flex-shrink: 0;
-      background: none;
-      border: 1px solid currentColor;
-      border-radius: var(--corner-control);
-      color: inherit;
+      min-height: var(--control-md);
+      background: var(--agi-ext-surface);
+      border: 1px solid var(--agi-ext-border);
+      border-radius: var(--corner-field);
+      color: var(--agi-ext-text);
       font: inherit;
-      padding: 2px 8px;
+      font-weight: 540;
+      padding: 0 12px;
       cursor: pointer;
       white-space: nowrap;
     }
@@ -4279,13 +4378,21 @@ function injectStyles(): void {
     .sp-composer-notice-dismiss:hover { background: var(--agi-ext-hover); }
     .sp-composer-notice-dismiss:focus-visible,
     .sp-composer-notice-action:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
-    .sp-composer-notice-action:hover {
-      background: color-mix(in srgb, currentColor 12%, transparent);
+    .sp-composer-notice-action:hover { background: var(--agi-ext-hover); }
+    /* The answer that moves a first-run card on is the one blue button on it. */
+    #sp-access-card-allow,
+    #sp-onboarding-prompt > .sp-onboarding-disclosures + .sp-composer-notice-action {
+      border-color: transparent;
+      background: var(--agi-ext-primary);
+      color: var(--agi-ext-on-primary);
     }
+    #sp-access-card-allow:hover:not(:disabled),
+    #sp-onboarding-prompt > .sp-onboarding-disclosures + .sp-composer-notice-action:hover { background: var(--agi-ext-primary-hover); }
+    #sp-access-card-allow:disabled { background: var(--agi-ext-hover); color: var(--agi-ext-text-muted); cursor: wait; }
     /* outer composer shell */
     #sp-composer-shell {
       background: var(--agi-ext-surface);
-      border: 1px solid var(--agi-ext-border-control);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-panel);
       min-height: 106px;
       padding: 10px 10px 7px;
@@ -4303,8 +4410,7 @@ function injectStyles(): void {
       outline-offset: 2px;
     }
     #sp-composer-shell.dragover {
-      border-color: color-mix(in srgb, var(--agi-ext-accent) 80%, transparent);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--agi-ext-accent) 35%, transparent);
+      background: var(--agi-ext-hover);
     }
     #sp-input-row {
       display: flex;
@@ -4371,7 +4477,6 @@ function injectStyles(): void {
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
     }
-    #sp-link-input:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: -2px; }
     .sp-link-submit, .sp-link-cancel {
       min-height: 32px;
       padding: 5px 10px;
@@ -4383,7 +4488,7 @@ function injectStyles(): void {
     }
     .sp-link-submit { border: 0; background: var(--agi-ext-accent); color: var(--agi-ext-on-accent); }
     .sp-link-submit:disabled { cursor: wait; opacity: 0.6; }
-    .sp-link-cancel { border: 1px solid var(--agi-ext-border); background: transparent; color: var(--agi-ext-text-muted); }
+    .sp-link-cancel { border: 1px solid var(--agi-ext-border); background: var(--agi-ext-surface); color: var(--agi-ext-text-muted); }
     .sp-link-cancel:hover { color: var(--agi-ext-text); }
     .sp-link-submit:focus-visible, .sp-link-cancel:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
     .sp-link-error { min-height: 0; color: var(--agi-ext-text-muted); font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
@@ -4434,7 +4539,6 @@ function injectStyles(): void {
       font-family: inherit;
     }
     .sp-slash-item:hover, .sp-slash-item.active { background: var(--agi-ext-hover); }
-    .sp-slash-item.active { outline: 1px solid var(--agi-ext-focus); outline-offset: -1px; }
     .sp-slash-name { color: var(--agi-ext-text); font-size: var(--type-body-size); line-height: var(--type-body-height); font-weight: 600; }
     .sp-slash-hint { color: var(--agi-ext-text-muted); font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
     #sp-send-btn {
@@ -4453,9 +4557,9 @@ function injectStyles(): void {
     }
     #sp-send-btn:hover:not(:disabled) { background: var(--agi-ext-primary-hover); }
     #sp-send-btn:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
+    #sp-send-btn[data-mode="stop"],
+    #sp-send-btn[data-mode="stop"]:hover { background: var(--agi-ext-text); color: var(--agi-ext-bg); }
     #sp-send-btn:disabled { background: var(--agi-ext-hover); color: var(--agi-ext-text-muted); cursor: not-allowed; }
-    #sp-send-btn[data-mode="stop"] { background: var(--agi-ext-primary); color: var(--agi-ext-on-primary); }
-    #sp-send-btn[data-mode="stop"]:hover { background: var(--agi-ext-primary-hover); }
 
     /* ── Attachment + button and menu ── */
     .sp-attach-wrapper { position: relative; flex-shrink: 0; }
@@ -4500,7 +4604,7 @@ function injectStyles(): void {
       max-height: 320px;
       overflow-y: auto;
       background: var(--agi-ext-surface);
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-surface);
       padding: 6px;
       z-index: var(--z-dropdown);
@@ -4553,7 +4657,7 @@ function injectStyles(): void {
       padding: 4px 10px;
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-control);
-      background: transparent;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text);
       font: inherit;
       text-align: left;
@@ -4605,7 +4709,7 @@ function injectStyles(): void {
       width: 16px;
       height: 16px;
       background: var(--agi-ext-hover);
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-pill);
       color: var(--agi-ext-text-muted);
       font-size: var(--type-caption-size);
@@ -4618,7 +4722,7 @@ function injectStyles(): void {
       transition: background var(--duration-instant), color var(--duration-instant);
     }
     .sp-attachment-remove::after { content: ''; position: absolute; inset: -4px; }
-    .sp-attachment-remove:hover { background: var(--agi-ext-danger-bg); color: var(--agi-ext-danger-text); border-color: var(--agi-ext-danger-border); }
+    .sp-attachment-remove:hover { background: var(--agi-ext-hover); color: var(--agi-ext-danger-text); }
     .sp-attachment-doc {
       align-items: center;
       gap: 8px;
@@ -4627,7 +4731,7 @@ function injectStyles(): void {
       padding: 6px 14px 6px 8px;
       background: var(--agi-ext-surface);
     }
-    .sp-attachment-doc[data-phase='failed'] { border-color: var(--agi-ext-danger-border); }
+    .sp-attachment-doc[data-phase='failed'] { border-color: var(--agi-ext-border); }
     .sp-attachment-doc-icon { display: inline-flex; flex-shrink: 0; color: var(--agi-ext-text-muted); }
     .sp-attachment-doc[aria-busy='true'] .sp-attachment-doc-icon svg { animation: sp-spin var(--duration-spin) linear infinite; }
     .sp-attachment-doc-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
@@ -4651,7 +4755,7 @@ function injectStyles(): void {
       padding: 2px 8px;
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-control);
-      background: none;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-accent-text);
       font: inherit;
       font-size: var(--type-caption-size);
@@ -4731,13 +4835,13 @@ function injectStyles(): void {
       border-radius: var(--corner-pill);
       cursor: pointer;
       white-space: nowrap;
-      background: var(--agi-ext-success-bg);
-      border: 1px solid var(--agi-ext-success-border);
+      background: var(--agi-ext-hover);
+      border: 1px solid transparent;
       color: var(--agi-ext-success-text);
     }
     .sp-autonomy-chip[data-mode='yolo'] {
-      background: var(--agi-ext-warning-bg);
-      border-color: var(--agi-ext-warning-border);
+      background: var(--agi-ext-hover);
+      border-color: transparent;
       color: var(--agi-ext-warning-text);
     }
     .sp-autonomy-chip:hover { filter: brightness(1.12); }
@@ -4770,8 +4874,8 @@ function injectStyles(): void {
       align-items: center;
       gap: 6px;
       padding: 6px 12px;
-      background: color-mix(in srgb, var(--agi-ext-danger) 8%, transparent);
-      border-top: 1px solid var(--agi-ext-danger-border);
+      background: var(--agi-ext-raised);
+      border-top: 1px solid var(--agi-ext-border);
       font-size: var(--type-caption-size); line-height: var(--type-caption-height);
       color: var(--agi-ext-danger-text);
       flex-shrink: 0;
@@ -4787,7 +4891,7 @@ function injectStyles(): void {
     #sp-bridge-notice-text { flex: 1; line-height: var(--type-caption-height); }
     #sp-bridge-notice-reconnect {
       background: none;
-      border: 1px solid var(--agi-ext-danger-border);
+      border: 1px solid var(--agi-ext-border);
       color: var(--agi-ext-danger-text);
       border-radius: var(--corner-control);
       padding: 2px 8px;
@@ -4832,8 +4936,8 @@ function injectStyles(): void {
     #sp-chat-panel { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
     #sp-chat-panel.sp-tab-hidden { display: none; }
     .sp-model-selector-wrap { position: relative; min-width: 0; }
-    #sp-model-selector-btn { display: flex; align-items: center; gap: 4px; background: color-mix(in srgb, var(--agi-ext-accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--agi-ext-accent) 30%, transparent); border-radius: var(--corner-control); padding: 3px 8px; color: var(--agi-ext-accent-text); font-size: var(--type-caption-size); line-height: var(--type-caption-height); font-weight: 500; cursor: pointer; transition: background var(--duration-instant), border-color var(--duration-instant); white-space: nowrap; min-width: 0; max-width: 100%; overflow: hidden; }
-    #sp-model-selector-btn:hover { background: color-mix(in srgb, var(--agi-ext-accent) 22%, transparent); border-color: var(--agi-ext-accent); }
+    #sp-model-selector-btn { display: flex; align-items: center; gap: 4px; background: var(--agi-ext-raised); border: 1px solid var(--agi-ext-border); border-radius: var(--corner-control); padding: 3px 8px; color: var(--agi-ext-accent-text); font-size: var(--type-caption-size); line-height: var(--type-caption-height); font-weight: 500; cursor: pointer; transition: background var(--duration-instant), border-color var(--duration-instant); white-space: nowrap; min-width: 0; max-width: 100%; overflow: hidden; }
+    #sp-model-selector-btn:hover { background: var(--agi-ext-hover); }
     #sp-model-selector-btn:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
     #sp-model-dropdown { display: none; position: absolute; top: 100%; left: 0; right: auto; margin-top: 4px; min-width: 200px; max-width: calc(100vw - 24px); max-height: 70vh; overflow-y: auto; background: var(--agi-ext-surface); border: 1px solid var(--agi-ext-border); border-radius: var(--corner-field); padding: 4px; z-index: var(--z-popover); box-shadow: var(--agi-ext-elevation-3); }
     #sp-model-dropdown.open { display: block; }
@@ -4950,20 +5054,15 @@ function injectStyles(): void {
       width: 100%;
       margin-top: 7px;
       padding: 7px 9px;
-      border: 1px solid var(--agi-ext-border-control);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-control);
-      background: var(--agi-ext-surface);
+      background: var(--agi-ext-raised);
       color: var(--agi-ext-text);
       font: inherit;
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
     }
     #sp-drawer-history-search::placeholder { color: var(--agi-ext-text-placeholder); }
-    #sp-drawer-history-search:focus {
-      border-color: var(--agi-ext-accent);
-      outline: 2px solid color-mix(in srgb, var(--agi-ext-focus) 45%, transparent);
-      outline-offset: 1px;
-    }
     #sp-drawer-history-search[hidden] { display: none; }
     .sp-drawer-history-error {
       margin-top: 6px;
@@ -5055,19 +5154,22 @@ function injectStyles(): void {
       z-index: var(--z-dropdown);
       display: flex;
       flex-direction: column;
-      min-width: 168px;
-      padding: 4px;
+      min-width: 200px;
+      padding: 6px;
       border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-menu);
+      border-radius: 14px;
       background: var(--agi-ext-surface);
       box-shadow: var(--agi-ext-elevation-3);
     }
     .sp-history-menu[hidden] { display: none; }
     .sp-history-menu-item {
-      min-height: var(--control-md);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 34px;
       padding: 6px 10px;
       border: none;
-      border-radius: var(--corner-control);
+      border-radius: var(--corner-field);
       background: none;
       color: var(--agi-ext-text);
       cursor: pointer;
@@ -5075,18 +5177,17 @@ function injectStyles(): void {
       font-size: var(--type-body-size);
       line-height: var(--type-body-height);
       text-align: left;
+      white-space: nowrap;
     }
     .sp-history-menu-item:hover,
     .sp-history-menu-item:focus-visible { background: var(--agi-ext-hover); }
-    .sp-history-menu-item.is-danger { color: var(--agi-ext-danger-text); }
+    .sp-history-menu-item > .agi-icon:first-child { color: var(--agi-ext-text-placeholder); }
+    .sp-history-menu-item.is-danger,
+    .sp-history-menu-item.is-danger > .agi-icon:first-child { color: var(--agi-ext-danger-text); }
     .sp-history-menu-item[aria-disabled='true'] { cursor: not-allowed; color: var(--agi-ext-text-muted); }
-    .sp-history-menu-item.has-external-mark {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .sp-history-menu-item .sp-external-mark { color: var(--agi-ext-text-muted); }
+    .sp-history-menu-item.has-external-mark { justify-content: space-between; }
+    .sp-history-menu-item.has-external-mark > span:nth-child(2) { flex: 1; }
+    .sp-history-menu-item .sp-external-mark { color: var(--agi-ext-text-placeholder); opacity: 0.7; }
     .sp-drawer-history-edit { display: flex; flex: 1 1 100%; align-items: center; gap: 6px; padding: 6px 8px; }
     .sp-drawer-history-edit-input {
       flex: 1;
@@ -5100,14 +5201,13 @@ function injectStyles(): void {
       font: inherit;
       font-size: var(--type-body-size);
     }
-    .sp-drawer-history-edit-input:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 1px; }
     .sp-drawer-history-edit-btn {
       flex-shrink: 0;
       min-height: var(--control-md);
       padding: 4px 10px;
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-control);
-      background: transparent;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text);
       cursor: pointer;
       font: inherit;
@@ -5137,7 +5237,7 @@ function injectStyles(): void {
       padding: 4px 10px;
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-field);
-      background: transparent;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text-muted);
       cursor: pointer;
       font: inherit;
@@ -5145,7 +5245,7 @@ function injectStyles(): void {
       line-height: var(--type-label-height);
     }
     #sp-recents-archived[hidden] { display: none; }
-    #sp-recents-archived[aria-pressed='true'] { border-color: var(--agi-ext-accent); color: var(--agi-ext-text); }
+    #sp-recents-archived[aria-pressed='true'] { color: var(--agi-ext-text); background: var(--agi-ext-hover); }
 
     /* Respect the OS "reduce motion" setting. Five infinite animations (typing
        dots, spinners, pulse states) plus smooth scrolling ran unconditionally,
@@ -5212,8 +5312,8 @@ function injectStyles(): void {
     }
 
     #sp-messages {
-      padding: 18px max(14px, calc((100% - var(--sp-reading-column)) / 2)) 10px;
-      gap: 18px;
+      padding: 10px max(18px, calc((100% - var(--sp-reading-column)) / 2)) 14px;
+      gap: 12px;
     }
     #sp-empty {
       padding: 52px 22px 28px;
@@ -5228,8 +5328,15 @@ function injectStyles(): void {
       opacity: 0.58;
     }
     .sp-msg { max-width: 92%; gap: 5px; }
-    .sp-msg-user { max-width: 75%; }
+    .sp-msg-user { max-width: 86%; margin-bottom: -8px; }
     .sp-msg-assistant { max-width: 100%; }
+    .sp-msg-assistant:not(.sp-thinking-wrap)::before {
+      content: '';
+      width: 20px;
+      height: 20px;
+      margin-bottom: 2px;
+      background: url('../icons/agi-symbol.png') center / contain no-repeat;
+    }
     .sp-bubble {
       padding: 9px 12px;
       border-radius: var(--corner-panel);
@@ -5237,8 +5344,8 @@ function injectStyles(): void {
       line-height: var(--type-prose-height);
     }
     .sp-bubble-user {
-      background: var(--agi-ext-overlay);
-      border: 1px solid color-mix(in srgb, var(--agi-ext-border) 76%, transparent);
+      padding: 9px 14px;
+      background: var(--agi-ext-hover);
       border-bottom-right-radius: var(--corner-panel);
     }
     .sp-bubble-assistant {
@@ -5249,7 +5356,7 @@ function injectStyles(): void {
     }
 
     #sp-input-area {
-      padding: 6px max(14px, calc((100% - var(--sp-reading-column)) / 2)) 8px;
+      padding: 6px max(12px, calc((100% - var(--sp-reading-column)) / 2)) 12px;
       border-top: 0;
       background: var(--agi-ext-bg);
     }
@@ -5262,7 +5369,6 @@ function injectStyles(): void {
       background: var(--agi-ext-raised);
       box-shadow: none;
     }
-    #sp-composer-shell:focus-within { border-color: var(--agi-ext-border-strong); }
     #sp-input-row { align-items: stretch; }
     #sp-input {
       min-height: 40px;
@@ -5330,8 +5436,8 @@ function injectStyles(): void {
     .sp-autonomy-chip:hover { background: var(--agi-ext-hover); filter: none; }
     .sp-autonomy-chevron { display: inline-flex; color: var(--agi-ext-text-muted); }
     .sp-autonomy-chip[data-mode='yolo'] {
-      border-color: var(--agi-ext-warning-border);
-      background: var(--agi-ext-warning-bg);
+      border-color: transparent;
+      background: var(--agi-ext-hover);
     }
     #sp-autonomy-popover {
       position: absolute;
@@ -5341,7 +5447,7 @@ function injectStyles(): void {
       display: none;
       width: min(270px, calc(100vw - 24px));
       padding: 7px;
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-surface);
       background: var(--agi-ext-surface);
       box-shadow: var(--agi-ext-elevation-3);
@@ -5380,16 +5486,26 @@ function injectStyles(): void {
     #sp-slash-menu,
     #sp-mention-menu {
       padding: 6px;
-      border-color: var(--agi-ext-border-strong);
+      border-color: var(--agi-ext-border);
       border-radius: var(--corner-surface);
       box-shadow: var(--agi-ext-elevation-3);
+    }
+    /* The command and mention lists open inside the message box, so they need no frame of their own. */
+    #sp-slash-menu,
+    #sp-mention-menu {
+      margin: -4px -2px 4px;
+      padding: 0 0 6px;
+      border-width: 0 0 1px;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
     }
     #sp-model-dropdown { margin-top: 8px; min-width: min(232px, calc(100vw - 24px)); }
     /* The model picker: a sheet across the bottom of the panel, laid out as on AGI Mobile. */
     #sp-model-dropdown {
       padding: 0 0 12px;
       border-radius: var(--corner-panel);
-      border-color: var(--agi-ext-border-strong);
+      border-color: var(--agi-ext-border);
       background: var(--agi-ext-bg);
       box-shadow: var(--agi-ext-elevation-4), 0 0 0 100vmax var(--agi-ext-scrim);
     }
@@ -5437,10 +5553,10 @@ function injectStyles(): void {
       padding: 0 14px;
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-pill);
-      background: var(--agi-ext-surface);
+      background: var(--agi-ext-raised);
       color: var(--agi-ext-text-muted);
     }
-    .sp-picker-search:focus-within { border-color: var(--agi-ext-focus); }
+    .sp-picker-search:focus-within { border-color: color-mix(in srgb, var(--agi-ext-border-control) 35%, var(--agi-ext-border)); }
     .sp-picker-search input {
       flex: 1;
       min-width: 0;
@@ -5690,25 +5806,145 @@ function injectStyles(): void {
     #sp-cloud-gate[data-sign-in] #sp-cloud-gate-action { max-inline-size: 100%; }
 
     /* ── 2026-09 side panel: one header, one glyph, one composer card ── */
-    #sp-header { justify-content: flex-end; }
+    #sp-header {
+      gap: 4px;
+      padding: 8px 8px 8px 16px;
+      border-bottom: 0;
+    }
+    #sp-header-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: var(--type-title-size);
+      line-height: var(--type-title-height);
+      font-weight: 560;
+    }
+    #sp-title-row:not([hidden], .sp-tab-hidden) + #sp-header-name { display: none; }
+    .sp-header-mark { width: 20px; height: 20px; flex-shrink: 0; margin-inline-end: 6px; object-fit: contain; }
 
-    #sp-empty { padding: 24px 20px; gap: 0; }
+    /* ── An icon that names an action, a state or a site ── */
+    .sp-tile {
+      --tile: var(--agi-ext-text-muted);
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      color: var(--tile);
+    }
+    .sp-tile[data-tone='accent'] { --tile: var(--agi-ext-accent-text); }
+    .sp-tile[data-tone='success'] { --tile: var(--agi-ext-success-text); }
+    .sp-tile[data-tone='warning'] { --tile: var(--agi-ext-warning-text); }
+    .sp-tile[data-tone='danger'] { --tile: var(--agi-ext-danger-text); }
+    .sp-site-tile {
+      border-radius: 6px;
+      background: var(--agi-ext-hover);
+      color: var(--agi-ext-text);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .sp-site-tile:has(img) { background: transparent; }
+    .sp-site-tile img { width: 22px; height: 22px; object-fit: contain; border-radius: 6px; }
+
+    #sp-empty {
+      align-items: stretch;
+      justify-content: flex-end;
+      padding: 24px 0 0;
+      gap: 0;
+      text-align: start;
+    }
     #sp-empty-icon {
-      width: 110px;
-      height: 110px;
-      margin: 0;
-      color: var(--agi-ext-text-muted);
+      width: 48px;
+      height: 48px;
+      margin: 0 0 16px;
       opacity: 1;
     }
-    #sp-empty-icon img { width: 72px; height: 72px; object-fit: contain; }
+    #sp-empty-icon img { width: 40px; height: 40px; object-fit: contain; }
     #sp-empty-icon.sp-empty-icon-hidden { display: none; }
     #sp-empty-greeting {
-      margin: 0 0 12px;
+      max-width: 16ch;
+      margin: 0 0 14px;
       color: var(--agi-ext-text);
-      font-size: var(--type-h1-size);
-      font-weight: 600;
-      line-height: var(--type-h1-height);
+      font-size: 26px;
+      font-weight: 580;
+      letter-spacing: -0.032em;
+      line-height: 1.22;
+      text-wrap: balance;
     }
+    .sp-start-page {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      line-height: 1.35;
+    }
+    .sp-start-page[hidden] { display: none; }
+    .sp-start-page > strong { overflow: hidden; font-size: 15px; font-weight: 520; text-overflow: ellipsis; white-space: nowrap; }
+    .sp-start-actions {
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--agi-ext-border);
+      list-style: none;
+    }
+    .sp-start-actions[hidden] { display: none; }
+    .sp-start-actions > li { border-bottom: 1px solid var(--agi-ext-border); }
+    .sp-start-actions > li:last-child { border-bottom: 0; }
+    .sp-start-action {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 48px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--agi-ext-text);
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+    .sp-start-action > strong { font-size: 15px; font-weight: 560; letter-spacing: -0.01em; }
+    .sp-start-action > span:last-child {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      color: var(--agi-ext-text-placeholder);
+      text-align: end;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sp-start-action:hover > strong,
+    .sp-start-action:focus-visible > strong { color: var(--agi-ext-accent-text); }
+    .sp-start-recent { margin-bottom: auto; padding-bottom: 24px; }
+    .sp-start-recent[hidden] { display: none; }
+    .sp-start-recent > h3 {
+      margin: 0 0 4px;
+      color: var(--agi-ext-text-placeholder);
+      font-size: var(--type-caption-size);
+      font-weight: 500;
+    }
+    .sp-start-recent-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: calc(100% + 16px);
+      min-height: 36px;
+      margin: 0 -8px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: var(--corner-field);
+      background: transparent;
+      color: var(--agi-ext-text-muted);
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+    .sp-start-recent-row:hover { background: var(--agi-ext-hover); color: var(--agi-ext-text); }
+    .sp-start-recent-row > .agi-icon,
+    .sp-start-recent-row > span:last-child { flex: none; color: var(--agi-ext-text-placeholder); }
+    .sp-start-recent-row > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #sp-empty-greeting[hidden] { display: none; }
 
     /* One muted line: AGI cannot read this page, chat still works. */
@@ -5758,11 +5994,14 @@ function injectStyles(): void {
 
     #sp-composer-shell {
       min-height: 0;
-      padding: 8px 10px;
+      padding: 10px 8px 8px;
+      gap: 6px;
+      border-color: var(--agi-ext-border);
       border-radius: var(--corner-panel);
-      gap: 4px;
+      background: var(--agi-ext-raised);
+      box-shadow: var(--agi-ext-elevation-1);
     }
-    #sp-input { field-sizing: content; min-width: 0; min-height: 28px; font-size: var(--type-body-large-size); line-height: var(--type-body-large-height); }
+    #sp-input { field-sizing: content; min-width: 0; min-height: 28px; padding-inline: 8px; font-size: 15px; line-height: 1.55; }
     #sp-composer-bar {
       padding: 0;
       gap: 4px;
@@ -5789,6 +6028,7 @@ function injectStyles(): void {
     #sp-model-selector-btn:hover,
     #sp-model-selector-btn[aria-expanded='true'] { background: var(--agi-ext-hover); }
     .sp-model-chevron { display: inline-flex; flex-shrink: 0; color: var(--agi-ext-text-muted); }
+    .sp-model-trigger-mark { width: 15px; height: 15px; flex-shrink: 0; object-fit: contain; }
     #sp-model-effort-badge:not(:empty)::before { content: '·'; margin-inline-end: 6px; }
     #sp-model-badge {
       max-width: 132px;
@@ -5799,7 +6039,7 @@ function injectStyles(): void {
       color: var(--agi-ext-text);
       font-size: var(--type-body-size);
       line-height: var(--type-body-height);
-      font-weight: 400;
+      font-weight: 540;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -5982,41 +6222,38 @@ function injectStyles(): void {
 
     #sp-recents {
       position: fixed;
-      inset: 8px;
+      inset: 0;
       z-index: var(--z-sheet);
       display: flex;
       flex-direction: column;
-      padding: 6px 12px 12px;
-      border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-panel);
-      background: var(--agi-ext-surface);
+      padding: 0 16px 16px;
+      background: var(--agi-ext-bg);
       box-shadow: var(--agi-ext-elevation-3);
     }
     #sp-recents[hidden] { display: none; }
     .sp-sheet {
       position: fixed;
-      inset: 8px;
+      inset: 0;
       z-index: var(--z-sheet);
       display: flex;
       flex-direction: column;
       gap: 10px;
-      padding: 6px 12px 12px;
+      padding: 0 16px 16px;
       overflow-y: auto;
-      border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-panel);
-      background: var(--agi-ext-surface);
+      background: var(--agi-ext-bg);
       box-shadow: var(--agi-ext-elevation-3);
     }
     .sp-sheet[hidden] { display: none; }
-    .sp-sheet-header { display: flex; align-items: center; gap: 8px; padding: 10px 2px 0; }
+    .sp-sheet-header { display: flex; align-items: center; gap: 8px; min-height: 48px; }
     .sp-sheet-title {
       flex: 1;
       min-width: 0;
       margin: 0;
       color: var(--agi-ext-text);
-      font-size: var(--type-h1-size);
+      font-size: 20px;
       font-weight: 600;
-      line-height: var(--type-h1-height);
+      letter-spacing: -0.028em;
+      line-height: 1.3;
     }
     .sp-sheet-close {
       display: inline-flex;
@@ -6024,7 +6261,7 @@ function injectStyles(): void {
       justify-content: center;
       width: 32px;
       height: 32px;
-      border: 1px solid var(--agi-ext-border);
+      border: 0;
       border-radius: var(--corner-field);
       background: transparent;
       color: var(--agi-ext-text-muted);
@@ -6039,36 +6276,47 @@ function injectStyles(): void {
       min-width: 0;
       min-height: var(--control-md);
       padding: 0 10px;
-      border: 1px solid var(--agi-ext-border-control);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-field);
-      background: var(--agi-ext-bg);
+      background: var(--agi-ext-raised);
       color: var(--agi-ext-text);
       font: inherit;
     }
     .sp-memory-edit textarea { resize: vertical; }
     .sp-memory-status { min-height: 1em; color: var(--agi-ext-text-muted); font-size: var(--type-caption-size); }
-    .sp-memory-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .sp-memory-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
     .sp-memory-item {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      padding: 10px 12px;
-      border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-field);
+      gap: 4px;
+      padding: 14px 0;
+      border-top: 1px solid var(--agi-ext-border);
     }
     .sp-memory-text { margin: 0; color: var(--agi-ext-text); font-size: var(--type-body-size); line-height: var(--type-body-height); overflow-wrap: anywhere; white-space: pre-wrap; }
-    .sp-memory-source { color: var(--agi-ext-text-muted); font-size: var(--type-caption-size); }
+    .sp-memory-source { color: var(--agi-ext-text-placeholder); font-size: var(--type-caption-size); }
+    .sp-task-item {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 2px 12px;
+      align-items: center;
+    }
+    .sp-task-item > .sp-tile { grid-row: 1 / span 2; }
+    .sp-task-item > .sp-memory-text { font-weight: 540; }
+    .sp-task-item > .sp-memory-source { grid-column: 2; grid-row: 2; }
+    .sp-task-item > .sp-memory-actions { grid-column: 3; grid-row: 1 / span 2; }
+    .sp-task-item > .sp-memory-confirm { grid-column: 1 / -1; }
     .sp-memory-actions, .sp-memory-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .sp-memory-confirm p { flex-basis: 100%; margin: 0; color: var(--agi-ext-text); font-size: var(--type-body-size); }
     .sp-memory-item button, .sp-memory-add button, .sp-memory-manage {
-      min-height: 28px;
-      padding: 0 10px;
+      min-height: var(--control-md);
+      padding: 0 12px;
       border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-control);
-      background: transparent;
+      border-radius: var(--corner-field);
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text);
       font: inherit;
       font-size: var(--type-label-size);
+      font-weight: 520;
       cursor: pointer;
     }
     .sp-memory-item button.is-danger { color: var(--agi-ext-danger-text); }
@@ -6091,7 +6339,7 @@ function injectStyles(): void {
       padding: 0 14px;
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-pill);
-      background: transparent;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text);
       font: inherit;
       font-size: var(--type-label-size);
@@ -6103,15 +6351,16 @@ function injectStyles(): void {
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 10px 2px 12px;
+      min-height: 48px;
+      padding: 0 0 6px;
     }
     #sp-recents-header > #sp-recents-title { flex: 1; min-width: 0; }
     #sp-recents-title {
       color: var(--agi-ext-text);
-      font-size: var(--type-h1-size);
-      line-height: var(--type-h1-height);
+      font-size: 20px;
+      line-height: 1.3;
       font-weight: 600;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.028em;
     }
     #sp-recents-close {
       display: inline-flex;
@@ -6120,7 +6369,7 @@ function injectStyles(): void {
       width: 32px;
       height: 32px;
       flex-shrink: 0;
-      border: 1px solid var(--agi-ext-border);
+      border: 0;
       border-radius: var(--corner-field);
       background: transparent;
       color: var(--agi-ext-text-muted);
@@ -6161,6 +6410,13 @@ function injectStyles(): void {
       .sp-composer-controls-start,
       .sp-composer-controls-end { gap: 2px; }
     }
+    /* The caret says where the typing goes, so a field's edge only firms up a little. The clear outline
+       is drawn in forced colours, where the edge does not change. */
+    :is(textarea, input:not([type='checkbox'], [type='radio'], [type='range'])):focus-visible {
+      border-color: color-mix(in srgb, var(--agi-ext-border-control) 35%, var(--agi-ext-border));
+      outline: 2px solid transparent;
+    }
+    select:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
     @media (forced-colors: active) {
       * { forced-color-adjust: auto; }
       #sp-composer-shell:has(#sp-input:focus-visible:not([data-pointer-focus])) {
@@ -6181,7 +6437,7 @@ function injectStyles(): void {
       border-bottom: 1px solid var(--agi-ext-border);
     }
     .sp-more-account[hidden] { display: none; }
-    .sp-more-usage { display: flex; align-items: center; gap: 8px; }
+    .sp-more-usage.has-external-mark > span:nth-child(2) { flex: 0 0 auto; }
     .sp-more-usage-meter {
       flex: 1;
       height: 4px;
@@ -6236,14 +6492,12 @@ function injectStyles(): void {
     }
     #sp-title-row {
       display: flex;
+      flex: 1;
       flex-wrap: wrap;
       align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
+      gap: 2px;
+      min-width: 0;
       min-height: var(--control-md);
-      padding: 2px 12px;
-      border-bottom: 1px solid color-mix(in srgb, var(--agi-ext-border) 70%, transparent);
-      background: var(--agi-ext-bg);
     }
     #sp-title-row[hidden],
     #sp-title-row.sp-tab-hidden { display: none; }
@@ -6255,9 +6509,9 @@ function injectStyles(): void {
       text-overflow: ellipsis;
       white-space: nowrap;
       color: var(--agi-ext-text);
-      font-size: var(--type-body-size);
-      line-height: var(--type-body-height);
-      font-weight: 600;
+      font-size: var(--type-title-size);
+      line-height: var(--type-title-height);
+      font-weight: 560;
     }
     #sp-title-row .sp-drawer-history-more-wrap { margin-right: 0; }
     .sp-title-status {
@@ -6318,7 +6572,7 @@ function injectStyles(): void {
       padding: 4px 8px;
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-control);
-      background: transparent;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text-muted);
       font: inherit;
       font-size: var(--type-caption-size);
@@ -6342,6 +6596,7 @@ function injectStyles(): void {
     ARTIFACT_PANEL_CSS,
     COMMAND_PALETTE_CSS,
     AGIWORK_PLAN_REVIEW_CSS,
+    COUNCIL_CSS,
     HELP_LINK_CSS,
   ].join('\n');
   if (
@@ -6420,6 +6675,7 @@ function resolveManagedToolApproval(
   expectedConversationId: string,
   expectedGeneration: number,
 ): void {
+  if (temporaryChatIsEnding()) return;
   if (
     expectedConversationId !== _ctx.conversationId ||
     expectedGeneration !== _ctx.conversationGeneration ||
@@ -6554,6 +6810,7 @@ function resolveManagedToolInput(
   toolCallId: string,
   responses: Record<string, ConnectorInputResponse>,
 ): void {
+  if (temporaryChatIsEnding()) return;
   const assistant = _ctx.messages.find(
     (message) => message.id === assistantMessageId && message.role === 'assistant',
   );
@@ -6699,16 +6956,195 @@ function loadPromptShortcuts(): void {
 
 let chooseChatProject: (project: ActiveProjectSelection | null) => void = () => {};
 
+type TileTone = 'accent' | 'neutral' | 'success' | 'warning' | 'danger';
+
+/** An icon in the colour of what it says: the mark every action, state and notice of the panel shares. */
+function iconTile(icon: string, tone: TileTone = 'neutral'): HTMLElement {
+  return el('span', { class: 'sp-tile', 'data-tone': tone }, renderIcon(icon, 19));
+}
+
+/** The site's own icon where Chrome has one, else the first letter of its name. */
+function siteTile(host: string, iconUrl?: string): HTMLElement {
+  const name = host.replace(/^www\./, '');
+  const tile = el(
+    'span',
+    { class: 'sp-tile sp-site-tile', 'aria-hidden': 'true' },
+    name.charAt(0).toUpperCase(),
+  );
+  if (iconUrl && /^(https:|data:image\/)/.test(iconUrl)) {
+    const image = el('img', { src: iconUrl, alt: '', width: '18', height: '18' });
+    image.addEventListener('load', () => tile.replaceChildren(image), { once: true });
+  }
+  return tile;
+}
+
+const START_ACTIONS = [
+  {
+    command: '/summarize',
+    icon: TextLines,
+    title: () => t('spStartSummarizeTitle'),
+    hint: () => t('spStartSummarizeHint'),
+    sentence: () => t('spStartSummarize'),
+  },
+  {
+    command: '/extract',
+    icon: ListChecks,
+    title: () => t('spStartExtractTitle'),
+    hint: () => t('spStartExtractHint'),
+    sentence: () => t('spStartExtract'),
+  },
+  {
+    command: '/explain',
+    icon: Lightbulb,
+    title: () => t('spStartExplainTitle'),
+    hint: () => t('spStartExplainHint'),
+    sentence: () => t('spStartExplain'),
+  },
+  {
+    command: '/translate',
+    icon: Languages,
+    title: () => t('spStartTranslateTitle'),
+    hint: () => t('spStartTranslateHint'),
+    sentence: () => t('spStartTranslate'),
+  },
+] as const;
+
+/** Each row sends a page command, so the page is read as for a typed one, and shows plain words. */
+function buildStartActions(): HTMLElement {
+  const list = el('ul', { id: 'sp-start-actions', class: 'sp-start-actions', hidden: '' });
+  for (const { command, icon, title, hint, sentence } of START_ACTIONS) {
+    const text = sentence();
+    const action = el(
+      'button',
+      { class: 'sp-start-action', type: 'button' },
+      iconTile(icon, 'accent'),
+      el('strong', {}, title()),
+      ' ',
+      el('span', {}, hint()),
+    );
+    action.addEventListener('click', () => sendMessage(command, text));
+    list.appendChild(el('li', {}, action));
+  }
+  return list;
+}
+
+let startPageRequest = 0;
+
+/** The page AGI would read, by its own name and icon, so it is never in doubt which one is meant. */
+function renderStartPage(shown: boolean): void {
+  const card = document.getElementById('sp-start-page');
+  if (!card) return;
+  const request = ++startPageRequest;
+  const page = activePageSource;
+  card.hidden = !shown || !page;
+  if (!shown || !page) return;
+  const host = pageChipLabel(page.url);
+  const paint = (title?: string, iconUrl?: string): void =>
+    card.replaceChildren(
+      siteTile(host, iconUrl),
+      el('strong', { title: host }, sanitizePageText(title ?? '') || host),
+    );
+  paint(page.title);
+  if (page.tabId === undefined) return;
+  void chrome.tabs
+    .get(page.tabId)
+    .then((tab) => {
+      if (request === startPageRequest) paint(tab.title ?? page.title, tab.favIconUrl);
+    })
+    .catch(() => undefined);
+}
+
+function formatCompactHistoryAge(ts: number): string {
+  const age = compactAge(Date.now() - ts);
+  switch (age.unit) {
+    case 'now':
+      return t('spAgeNow');
+    case 'minute':
+      return t('spAgeMinutes', [String(age.value)]);
+    case 'hour':
+      return t('spAgeHours', [String(age.value)]);
+    case 'day':
+      return t('spAgeDays', [String(age.value)]);
+    case 'week':
+      return t('spAgeWeeks', [String(age.value)]);
+    case 'date':
+      return formatDaysAgoIn(chrome.i18n.getUILanguage(), ts);
+  }
+}
+
+function historyActivityAt(entry: ConversationEntry): number {
+  const remote = Date.parse(entry.cloudSync?.remoteUpdatedAt ?? '');
+  if (!Number.isFinite(remote)) return entry.savedAt;
+  return entry.cloudSync?.remoteImportedAt !== undefined &&
+    entry.savedAt > entry.cloudSync.remoteImportedAt
+    ? Math.max(entry.savedAt, remote)
+    : remote;
+}
+
+const START_RECENT_CHATS = 3;
+let startRecentRequest = 0;
+
+function renderStartRecent(shown: boolean): void {
+  const section = document.getElementById('sp-start-recent');
+  if (!section) return;
+  const request = ++startRecentRequest;
+  const owner = _ctx.managedCloudOwner;
+  if (!shown || !owner) {
+    section.hidden = true;
+    return;
+  }
+  void listConversations(owner)
+    .catch(() => [])
+    .then((entries) => {
+      if (request !== startRecentRequest) return;
+      const recent = entries
+        .filter(
+          (entry) =>
+            !entry.archived && entry.id !== _ctx.conversationId && entry.title.trim() !== '',
+        )
+        .sort((first, second) => historyActivityAt(second) - historyActivityAt(first))
+        .slice(0, START_RECENT_CHATS);
+      section.hidden = recent.length === 0;
+      section.replaceChildren(
+        el('h3', {}, t('spRecentsTitle')),
+        ...recent.map((entry) => {
+          const row = el(
+            'button',
+            { type: 'button', class: 'sp-start-recent-row' },
+            renderIcon(MessageSquare, 16),
+            el('span', {}, entry.title),
+            el('span', {}, formatCompactHistoryAge(historyActivityAt(entry))),
+          );
+          row.addEventListener('click', () => void openStoredConversation(entry.id));
+          return row;
+        }),
+      );
+    });
+}
+
 function renderEmptyGreeting(): void {
   const greeting = document.getElementById('sp-empty-greeting');
   const icon = document.getElementById('sp-empty-icon');
+  const actions = document.getElementById('sp-start-actions');
   if (!greeting) return;
   const signedIn = accountIdentity !== null && managedCloudChatState !== 'signed_out';
-  greeting.textContent = signedIn
-    ? resolveGreetingHeadline(new Date(), accountIdentity?.greetingName)
-    : '';
-  greeting.hidden = !signedIn;
-  icon?.classList.toggle('sp-empty-icon-hidden', signedIn);
+  const pageReady =
+    managedCloudChatState === 'ready' &&
+    activePageSource !== null &&
+    !restrictedPageActive &&
+    !_ctx.temporaryChat;
+  const headline = pageReady
+    ? t('spStartTitle')
+    : signedIn
+      ? resolveGreetingHeadline(new Date(), accountIdentity?.greetingName)
+      : '';
+  greeting.textContent = headline;
+  greeting.hidden = !headline;
+  if (actions) actions.hidden = !pageReady;
+  const empty = _ctx.messages.length === 0;
+  renderStartPage(empty && pageReady);
+  renderStartRecent(empty && managedCloudChatState === 'ready' && !_ctx.temporaryChat);
+  icon?.classList.toggle('sp-empty-icon-hidden', headline !== '');
 }
 
 function renderMessages(): void {
@@ -6719,9 +7155,11 @@ function renderMessages(): void {
 
   if (_ctx.messages.length === 0) {
     if (emptyEl) emptyEl.classList.remove('hidden');
+    renderEmptyGreeting();
     container.querySelectorAll('.sp-msg, .sp-thinking-wrap').forEach((n) => n.remove());
     _ctx.lastRenderedCount = 0;
     _ctx.needsMessageRebuild = false;
+    councils.show([]);
     return;
   }
 
@@ -6758,8 +7196,10 @@ function renderMessages(): void {
         finishedBrowserGalleries.set(msg, restored);
       }
       const videoTurn = isVideoTurn(msg) || isVideoTurn(_ctx.messages[i + 1]);
+      const councilTurn = isCouncilTurn(msg) || isCouncilTurn(_ctx.messages[i + 1]);
       const regenerable =
         !videoTurn &&
+        !councilTurn &&
         lastUserIndex >= 0 &&
         (msg.role === 'user' ? i === lastUserIndex : i === _ctx.messages.length - 1) &&
         i >= lastUserIndex;
@@ -6790,7 +7230,9 @@ function renderMessages(): void {
               ? undefined
               : videoTurn
                 ? (messageId) => retryVideoTurn(messageId)
-                : (messageId) => retryFailedMessage(messageId),
+                : councilTurn
+                  ? (messageId) => retryCouncilTurn(messageId)
+                  : (messageId) => retryFailedMessage(messageId),
           onSwitchModel: () => document.getElementById('sp-model-selector-btn')?.click(),
           quotaRecovery: { label: inlineQuotaRecoveryLabel, open: openQuotaRecovery },
           ...(regenerable
@@ -6813,6 +7255,7 @@ function renderMessages(): void {
               }),
           ...(msg.role === 'assistant'
             ? {
+                council: buildCouncilElement(msg),
                 rating: answerRatingBinding,
                 browserControls:
                   browserControlsByMessageId.get(msg.id)?.element ??
@@ -6840,6 +7283,7 @@ function renderMessages(): void {
   _ctx.lastRenderedCount = _ctx.messages.length;
   artifactOutputs.sync(_ctx.messages);
   resumeVideoPolling();
+  followShownCouncils();
   renderTemporaryChatState();
 
   scrollToBottom();
@@ -6870,7 +7314,7 @@ function applyModelSelection(value: string): void {
     _ctx.currentModelKey = undefined;
     _ctx.previousTaskType = undefined;
     _ctx.reasoningEffort =
-      _ctx.quickMode || value === 'auto' || value.startsWith('auto-')
+      _ctx.quickMode || isAutoModelSelection(value)
         ? undefined
         : resolveModelEffort(value, _ctx.reasoningEffort);
   }
@@ -7182,6 +7626,509 @@ function retryVideoTurn(messageId: string): void {
   _ctx.needsMessageRebuild = true;
   void runVideoTurn(assistant, userMsg.content, owner);
   renderMessages();
+}
+
+let composerCouncil: CouncilChoice | null = null;
+let councilSheet: CouncilSheet | undefined;
+let renderCouncilItem: () => void = () => undefined;
+let councilAccess: Pick<CouncilOverviewReply, 'available' | 'unavailable'> | null = null;
+let councilAccessReadAt = 0;
+let councilAccessAbort: AbortController | null = null;
+const COUNCIL_ACCESS_TTL_MS = 5 * 60_000;
+const COUNCIL_PLAN = capabilityUpgradeTier('council');
+const COUNCIL_UPGRADE_RECOVERY: ManagedQuotaRecovery = {
+  action: 'upgrade',
+  href: '/upgrade',
+  ...(COUNCIL_PLAN ? { plan: COUNCIL_PLAN } : {}),
+};
+
+interface CouncilAsk extends Pick<CouncilStartRequest, 'objective' | 'attached'> {
+  choice: CouncilChoice;
+  /** Set once a try got no answer: the council may be at work under this id. */
+  mayHaveStarted?: true;
+  /** Set when the limit no longer fits what is sent, so a retry shows a new estimate first. */
+  limitOutdated?: true;
+}
+/** What each start asked, by request id, for a retry while this panel stays open. */
+const councilAsks = new Map<string, CouncilAsk>();
+/** The starts on their way now, by request id. */
+const councilStarts = new Set<string>();
+/** The answer whose council the open setup sheet starts again. Null when it is for the next message. */
+let councilToRestart: string | null = null;
+
+const councilApi = createChromeCouncilApi({
+  getAuthToken: async () => {
+    const owner = _ctx.managedCloudOwner;
+    return owner ? videoAccountToken(owner)() : null;
+  },
+});
+const councils = new CouncilFollower({ api: councilApi, changed: councilChanged });
+
+function isCouncilTurn(msg: ChatMessage | undefined): boolean {
+  return Boolean(msg && (msg.council || msg.councilStart));
+}
+
+/** A council works on a chat the account holds: not a temporary one, and not one kept only here. */
+function councilChatIsInAccount(): boolean {
+  return (
+    managedModelAccess !== null &&
+    _ctx.managedCloudOwner !== null &&
+    !_ctx.temporaryChat &&
+    cloudMirroringEnabledSnapshot() &&
+    activePersistenceEntry?.cloudSync?.blockedReason !== 'non-cloud-runtime' &&
+    _ctx.messages.every((message) => message.runtime !== 'local')
+  );
+}
+
+/** Asks the account whether Council is open to it, when the menu that would offer it opens. */
+function readCouncilAccess(): void {
+  const owner = _ctx.managedCloudOwner;
+  if (!owner || !councilChatIsInAccount() || councilAccessAbort) return;
+  if (councilAccess && Date.now() - councilAccessReadAt < COUNCIL_ACCESS_TTL_MS) return;
+  const controller = new AbortController();
+  councilAccessAbort = controller;
+  void councilApi
+    .overview(controller.signal)
+    .then(({ available, unavailable }) => {
+      if (controller.signal.aborted) return;
+      councilAccess = { available, unavailable };
+      councilAccessReadAt = Date.now();
+      if (!available) turnOffCouncil();
+      renderCouncilItem();
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      if (councilAccessAbort === controller) councilAccessAbort = null;
+    });
+}
+
+function turnOffCouncil(): void {
+  if (!composerCouncil) return;
+  composerCouncil = null;
+  updateAttachmentPreview();
+}
+
+function resetCouncilAccount(): void {
+  councilAccessAbort?.abort();
+  councilAccessAbort = null;
+  councilAccess = null;
+  councilSheet?.close();
+  composerCouncil = null;
+  councilAsks.clear();
+  councils.reset();
+  resetCouncilBlocks();
+}
+
+function acknowledgedCloudConversationId(): string | null {
+  const sync = activePersistenceEntry?.cloudSync;
+  return sync?.createAcknowledged === true &&
+    sync.conversationId &&
+    UUID_PATTERN.test(sync.conversationId)
+    ? sync.conversationId
+    : null;
+}
+
+/** The page text on the composer's own chips: what the person attached and can see and remove. */
+function attachedPageText(): string | undefined {
+  const text = _ctx.pendingPageContext;
+  if (text === null) return undefined;
+  const source = _ctx.pendingPageContextSource;
+  return source && pendingBrowserContextTabs.length === 0
+    ? labelPageContext(text, source, pendingSelectionAttached() ? 'selection' : 'page')
+    : text;
+}
+
+/** What the composer's text asks for once its shortcuts are written out. */
+function councilObjective(text: string): { objective: string; asksForPage: boolean } {
+  const written = expandPromptShortcut(text.trim(), promptShortcuts);
+  const command = expandSlashCommand(written);
+  return {
+    objective: command?.prompt ?? written,
+    asksForPage: command?.captureContext === true,
+  };
+}
+
+/** The open chat as an estimate reads it: which one, how far it goes and its project. */
+function councilChatMark(): string {
+  return [_ctx.conversationId, _ctx.messages.length, _ctx.activeProject?.id].join(' ');
+}
+
+function askToRestart(): CouncilAsk | undefined {
+  const answer = _ctx.messages.find((message) => message.id === councilToRestart);
+  return answer?.councilStart ? councilAsks.get(answer.councilStart.id) : undefined;
+}
+
+function councilEstimateRequest(): ReturnType<CouncilSheetDependencies['request']> {
+  const input = document.getElementById('sp-input') as HTMLTextAreaElement | null;
+  const projectId = _ctx.activeProject?.id;
+  const ask = askToRestart();
+  return {
+    text: ask
+      ? [ask.objective, ...(ask.attached ?? []).map(({ text }) => text)].join('')
+      : `${councilObjective(input?.value ?? '').objective}${attachedPageText() ?? ''}`,
+    chat: councilChatMark(),
+    conversationId: acknowledgedCloudConversationId(),
+    projectId: projectId && UUID_PATTERN.test(projectId) ? projectId : null,
+  };
+}
+
+function openCouncilSheet(
+  current: CouncilChoice | null,
+  trigger: HTMLElement | null,
+  occasion?: CouncilSheetOccasion & { restarts?: string },
+): void {
+  councilToRestart = occasion?.restarts ?? null;
+  councilSheet?.open(current, trigger, occasion);
+}
+
+function useCouncil(choice: CouncilChoice): void {
+  const ask = askToRestart();
+  if (ask && councilToRestart) {
+    ask.choice = choice;
+    delete ask.limitOutdated;
+    retryCouncilTurn(councilToRestart);
+    return;
+  }
+  composerCouncil = choice;
+  composerVideoMode = false;
+  composerSkill = null;
+  if (composerContextNotice === t('spCouncilOutgrown')) composerContextNotice = null;
+  updateAttachmentPreview();
+}
+
+/** Sends the composer's message to a council. False leaves the draft and the council as they are. */
+function sendCouncilMessage(text: string, choice: CouncilChoice): boolean {
+  const refuse = (notice: string): false => {
+    composerContextNotice = notice;
+    updateAttachmentPreview();
+    return false;
+  };
+  if (!councilChatIsInAccount()) return refuse(t('spCouncilNeedsAccountChat'));
+  if (_ctx.isStreaming && text.trim()) return refuse(t('spCouncilBusy'));
+  if (pendingAttachmentCount() > 0) return refuse(t('spCouncilNoFiles'));
+  if (editableRewrites.current()) return refuse(t('spCouncilNoRewrite'));
+  if (!canAdmitComposerMessage(text)) return false;
+  const pageText = attachedPageText();
+  const { objective, asksForPage } = councilObjective(text);
+  if (asksForPage && !pageText) return refuse(t('spCouncilAttachPage'));
+  if (
+    objective.length > COUNCIL_LIMITS.maxObjectiveChars ||
+    (pageText?.length ?? 0) > COUNCIL_LIMITS.maxAttachedChars
+  ) {
+    return refuse(t('spCouncilTooLong'));
+  }
+  const size = councilTextSize(`${objective}${pageText ?? ''}`);
+  if (
+    choice.limit &&
+    (choice.counted.chat !== councilChatMark() || outgrowsCouncilEstimate(size, choice.counted))
+  ) {
+    openCouncilSheet(choice, document.getElementById('sp-input'), {
+      note: t('spCouncilOutgrown'),
+      startsNow: false,
+    });
+    return refuse(t('spCouncilOutgrown'));
+  }
+
+  const pages = !pageText
+    ? []
+    : _ctx.pendingPageContextSource
+      ? [pageReference(_ctx.pendingPageContextSource)]
+      : pendingBrowserContextTabs.map(({ source }) =>
+          pageReference({ title: source.title, url: new URL(source.url).origin }),
+        );
+  advanceConversationGeneration();
+  dismissAllPendingApprovals();
+  renderModelNotice(null);
+  composerCouncil = null;
+  clearPendingPageContext();
+  composerAttachmentNotices = [];
+  composerContextNotice = null;
+  updateContextButton();
+  updateAttachmentPreview();
+
+  const startId = crypto.randomUUID();
+  const question: ChatMessage = {
+    id: `u-${Date.now()}`,
+    role: 'user',
+    content: objective,
+    timestamp: Date.now(),
+    runtime: 'managed-cloud',
+    cloudMessageId: crypto.randomUUID(),
+    ...(pages.length > 0 ? { pages } : {}),
+  };
+  const answer: ChatMessage = {
+    id: `c-${startId}`,
+    role: 'assistant',
+    content: '',
+    timestamp: Date.now(),
+    runtime: 'managed-cloud',
+    cloudMessageId: startId,
+    councilStart: { id: startId },
+  };
+  _ctx.messages.push(question, answer);
+  const [page] = pages.length === 1 ? pages : [];
+  councilAsks.set(startId, {
+    objective,
+    // Sent beside the question, never in it: only what the person wrote becomes their message.
+    ...(pageText
+      ? {
+          attached: [
+            {
+              title: (page?.title.trim() || t('spCouncilAttachedTitle')).slice(0, 300),
+              ...(page?.url ? { url: page.url.slice(0, 2_000) } : {}),
+              text: pageText,
+            },
+          ],
+        }
+      : {}),
+    choice,
+  });
+  trimLiveMessages();
+  _ctx.needsMessageRebuild = true;
+  void runCouncilStart(question, answer);
+  renderMessages();
+  return true;
+}
+
+async function runCouncilStart(question: ChatMessage, answer: ChatMessage): Promise<void> {
+  const owner = _ctx.managedCloudOwner;
+  const startId = answer.councilStart?.id;
+  const ask = startId ? councilAsks.get(startId) : undefined;
+  const userMessageId = question.cloudMessageId;
+  if (!owner || !startId || !ask || !userMessageId || councilStarts.has(startId)) return;
+  const conversationId = _ctx.conversationId;
+  const api = createChromeCouncilApi({ getAuthToken: videoAccountToken(owner) });
+  councilStarts.add(startId);
+  try {
+    let result: Parameters<typeof settleStoredCouncilStart>[3];
+    let started: Awaited<ReturnType<typeof api.start>> | undefined;
+    try {
+      await persistMessages();
+      const saved = (await chrome.runtime.sendMessage({
+        type: 'ENSURE_CLOUD_CONVERSATION',
+        owner,
+        conversationId,
+      })) as { success?: boolean; cloudConversationId?: string } | undefined;
+      if (!saved?.success || !saved.cloudConversationId) {
+        result = { errorText: t('spWorkChatNotSaved'), refused: true };
+      } else {
+        const request: CouncilStartRequest = {
+          requestId: startId,
+          conversationId: saved.cloudConversationId,
+          userMessageId,
+          assistantMessageId: startId,
+          objective: ask.objective,
+          ...(ask.attached ? { attached: ask.attached } : {}),
+          ...(ask.choice.config ? { config: ask.choice.config } : {}),
+          ...(ask.choice.limit ? { limit: ask.choice.limit } : {}),
+          surface: 'chrome',
+        };
+        // An answer lost on the way is asked for once more: the same id returns the same council.
+        started = await api.start(request).catch((error: unknown) => {
+          const refused = isCouncilStartRefusal(
+            councilErrorStatus(error),
+            ask.mayHaveStarted === true,
+          );
+          if (refused) throw error;
+          ask.mayHaveStarted = true;
+          return api.start(request);
+        });
+        result = { council: councilReference(started.run) };
+      }
+    } catch (error) {
+      if (error instanceof ChromeCouncilError && error.limitOutdated) ask.limitOutdated = true;
+      result = {
+        errorText: councilErrorText(error, t('spCouncilStartFailed')),
+        refused: isCouncilStartRefusal(councilErrorStatus(error), ask.mayHaveStarted === true),
+      };
+    }
+    if (!sameManagedCloudOwner(_ctx.managedCloudOwner, owner)) return;
+    await settleStoredCouncilStart(owner, conversationId, startId, result);
+    const live =
+      _ctx.conversationId === conversationId
+        ? _ctx.messages.find((message) => message.councilStart?.id === startId)
+        : undefined;
+    if (!live) return;
+    if ('council' in result) {
+      delete live.councilStart;
+      live.council = result.council;
+      councilAsks.delete(startId);
+    } else {
+      live.councilStart = { id: startId, ...(result.refused ? { refused: true as const } : {}) };
+      live.error = true;
+      live.errorText = result.errorText;
+    }
+    _ctx.needsMessageRebuild = true;
+    if (started) councils.receive(started.run);
+    saveMessages();
+    renderMessages();
+    if (ask.limitOutdated) retryCouncilTurn(live.id);
+  } catch (error) {
+    console.warn('[SidePanel] Could not settle the council start:', error);
+  } finally {
+    councilStarts.delete(startId);
+  }
+}
+
+function retryCouncilTurn(messageId: string): void {
+  const index = _ctx.messages.findIndex((message) => message.id === messageId);
+  const answer = _ctx.messages[index];
+  const question = _ctx.messages[index - 1];
+  if (!answer?.councilStart || question?.role !== 'user') return;
+  const ask = councilAsks.get(answer.councilStart.id);
+  if (!ask) {
+    // Which council was chosen is not known any more, and an ordinary answer is not what was asked.
+    restoreTurnToComposer(question);
+    if (composerContextNotice === t('spRetryNeedsAttachments')) {
+      composerContextNotice = t('spCouncilAskAgain');
+      updateAttachmentPreview();
+    }
+    return;
+  }
+  if (ask.limitOutdated) {
+    openCouncilSheet(ask.choice, document.getElementById('sp-input'), {
+      note: t('spCouncilLimitOutdated'),
+      startsNow: true,
+      restarts: messageId,
+    });
+    return;
+  }
+  // The account said no to the old id. A start that may have arrived keeps its id.
+  if (answer.councilStart.refused) {
+    const startId = crypto.randomUUID();
+    councilAsks.delete(answer.councilStart.id);
+    delete ask.mayHaveStarted;
+    councilAsks.set(startId, ask);
+    answer.councilStart = { id: startId };
+    answer.cloudMessageId = startId;
+  }
+  delete answer.error;
+  delete answer.errorText;
+  _ctx.needsMessageRebuild = true;
+  void runCouncilStart(question, answer);
+  renderMessages();
+}
+
+function openCouncilOnWeb(): void {
+  const conversationId = acknowledgedCloudConversationId();
+  void openAgiWebTab(
+    conversationId ? `/chat/${encodeURIComponent(conversationId)}` : '/chat',
+  ).catch(() => {});
+}
+
+function drawCouncil(root: HTMLElement, reference: NonNullable<ChatMessage['council']>): void {
+  const { runId } = reference;
+  renderCouncilBlock(root, reference, councils.view(runId), {
+    act: (action) => void councils.act(runId, action),
+    open: () => councils.open(runId),
+    openWeb: openCouncilOnWeb,
+  });
+}
+
+function buildCouncilElement(msg: ChatMessage): HTMLElement | null {
+  if (msg.council) {
+    const root = buildCouncilRoot(msg.council);
+    drawCouncil(root, msg.council);
+    return root;
+  }
+  return msg.councilStart && !msg.error ? buildCouncilStarting() : null;
+}
+
+function boundedCouncilAnswer(answer: string): string {
+  return answer.length <= MAX_HISTORY_CONTENT_CHARS
+    ? answer
+    : `${answer.slice(0, MAX_HISTORY_CONTENT_CHARS - BACKGROUND_ANSWER_TRUNCATION_NOTICE.length)}${BACKGROUND_ANSWER_TRUNCATION_NOTICE}`;
+}
+
+/** Brings what the panel just learned of a council to its message in the open chat. */
+function councilChanged(runId: string): void {
+  const message = _ctx.messages.find((candidate) => candidate.council?.runId === runId);
+  if (!message?.council) return;
+  const { run } = councils.view(runId);
+  if (run) {
+    const reference = councilReference(run);
+    const answer =
+      run.outcome === null || keepsEarlierAnswer(run)
+        ? ''
+        : boundedCouncilAnswer(run.answer?.trim() ?? '');
+    // The account's own text may say more than the answer, such as a check that did not hold.
+    const written = answer !== '' && !message.content.startsWith(answer);
+    if (written) message.content = answer;
+    if (written || !sameCouncilReference(message.council, reference)) {
+      message.council = reference;
+      saveMessages();
+    }
+    if (written) {
+      _ctx.needsMessageRebuild = true;
+      renderMessages();
+      return;
+    }
+  }
+  const root = document.querySelector<HTMLElement>(`[data-council="${CSS.escape(runId)}"]`);
+  if (root) drawCouncil(root, message.council);
+}
+
+/** Follows the councils of the open chat. One that lost its start is said to have. */
+function followShownCouncils(): void {
+  councils.show(_ctx.messages.flatMap((message) => (message.council ? [message.council] : [])));
+  for (const message of _ctx.messages) {
+    const start = message.councilStart;
+    if (!start || message.council || message.error || councilStarts.has(start.id)) continue;
+    message.error = true;
+    message.errorText = t('spCouncilStartInterrupted');
+    _ctx.needsMessageRebuild = true;
+    queueMicrotask(renderMessages);
+  }
+}
+
+function renderCouncilChip(bar: HTMLElement): void {
+  if (!composerCouncil) return;
+  const choice = composerCouncil;
+  const chip = el('div', { class: 'sp-attachment-chip sp-attachment-doc', id: 'sp-council-chip' });
+  const icon = el('span', { class: 'sp-attachment-doc-icon', 'aria-hidden': 'true' });
+  icon.appendChild(renderIcon(Scale, 16));
+  chip.appendChild(icon);
+  chip.appendChild(
+    el(
+      'div',
+      { class: 'sp-attachment-doc-copy' },
+      el('span', { class: 'sp-attachment-doc-name' }, choice.name),
+      el(
+        'span',
+        { class: 'sp-attachment-doc-status' },
+        choice.usually ? t('spCouncilChipUsually', [choice.usually]) : t('spCouncilCost'),
+      ),
+    ),
+  );
+  const change = el(
+    'button',
+    { class: 'sp-attachment-doc-retry', type: 'button' },
+    t('spCouncilChange'),
+  );
+  change.addEventListener('click', () =>
+    openCouncilSheet(choice, document.getElementById('sp-input')),
+  );
+  chip.appendChild(change);
+  const removeBtn = el(
+    'button',
+    {
+      class: 'sp-attachment-remove',
+      type: 'button',
+      title: t('spCouncilTurnOff'),
+      'aria-label': t('spCouncilTurnOff'),
+    },
+    '×',
+  );
+  removeBtn.addEventListener('click', () => {
+    turnOffCouncil();
+    document.getElementById('sp-input')?.focus();
+  });
+  chip.appendChild(removeBtn);
+  bar.appendChild(chip);
+  if (_ctx.pendingPageContext !== null)
+    bar.appendChild(
+      el('div', { class: 'sp-attachment-retention', role: 'status' }, t('spCouncilPageSaved')),
+    );
 }
 
 function messageArtifactsBinding(msg: ChatMessage): MessageArtifactsBinding {
@@ -7686,11 +8633,7 @@ async function capturePageContextWithSiteAccess(
   if (access.status !== 'granted') {
     return { ok: false, reason: access.reason ?? PAGE_CONTEXT_DENIED_REASON };
   }
-  try {
-    return await capturePageContext(undefined, MAX_PAGE_TEXT_CHARACTERS, gate);
-  } finally {
-    await access.release?.();
-  }
+  return capturePageContext(undefined, MAX_PAGE_TEXT_CHARACTERS, gate);
 }
 
 async function readTabText(
@@ -8237,13 +9180,13 @@ function beginManagedStream(quickMode: boolean): string {
   const owner = _ctx.managedCloudOwner;
   if (!owner) throw new Error('Managed Cloud authority is unavailable.');
   const streamId = `stream-${crypto.randomUUID()}`;
-  void taskSiteGrants.releaseTask();
   ownerByStreamId.set(streamId, { ...owner });
   pendingManagedAdmissions.add(streamId);
   quickModeByStreamId.set(streamId, quickMode);
   assistantCloudIdByStreamId.set(streamId, crypto.randomUUID());
   streamStartedAtById.set(streamId, Date.now());
   _ctx.currentStreamId = streamId;
+  endSitesOfEndedReplies();
   _ctx.isStreaming = true;
   startManagedChatKeepalive();
   updateSendButton();
@@ -8378,6 +9321,8 @@ interface ComposerBrowserRun {
   cancelling: boolean;
   finalMessage: string | null;
   activityTimer: ReturnType<typeof setTimeout> | null;
+  /** When the task last reported a step, started or went on after a pause; null while it is paused. */
+  reportedAt: number | null;
   runGeneration: number | null;
   tabId: number | null;
   windowId: number | null;
@@ -8749,6 +9694,7 @@ function adoptLinkedBrowserRuns(
       cancelling: false,
       finalMessage: null,
       activityTimer: null,
+      reportedAt: Date.now(),
       runGeneration: null,
       tabId: link.browserContext?.tabId ?? null,
       windowId: link.browserContext?.windowId ?? null,
@@ -8825,6 +9771,19 @@ function endTurnsForOwnerChange(signedOut: boolean): void {
 }
 
 /**
+ * The session has ended, so the open reply and every task this panel started end with that reason,
+ * and not as if the person had pressed Stop.
+ */
+async function stopWorkOfEndedSession(owner: ManagedCloudOwner): Promise<void> {
+  if (!sameManagedCloudOwner(owner, _ctx.managedCloudOwner)) return;
+  const streamId = _ctx.currentStreamId;
+  followUpQueue.clear();
+  endTurnsForOwnerChange(true);
+  cancelCurrentManagedStream(true);
+  if (streamId) await pendingStreamCancellations.get(streamId)?.completion;
+}
+
+/**
  * A panel that reopens (or reloads) takes back the composer tasks this window's earlier panel started
  * and the worker still runs: each comes back into its own stored turn, shown in its chat with its
  * status and Stop. Steps from the time no panel was open are written to the turn by the worker.
@@ -8887,6 +9846,7 @@ async function adoptLiveComposerRunsAtBoot(expectedGeneration: number): Promise<
       cancelling: false,
       finalMessage: null,
       activityTimer: null,
+      reportedAt: Date.now(),
       runGeneration: entry.runGeneration,
       tabId: entry.tabId,
       windowId: entry.windowId ?? null,
@@ -8928,6 +9888,8 @@ interface DetachedChatStream {
   turn: ChatMessage;
   /** The model the reply's chat used, for a browser task the reply starts while off screen. */
   modelSelection: string;
+  /** The person's message the reply answers. */
+  userRequest: string | undefined;
 }
 
 const detachedChatStreams = new Map<string, DetachedChatStream>();
@@ -8943,6 +9905,20 @@ function chatStreamIsLive(streamId: string, owner: ManagedCloudOwner | null): bo
   if (_ctx.currentStreamId === streamId) return true;
   const detached = detachedChatStreams.get(streamId);
   return detached !== undefined && sameManagedCloudOwner(detached.owner, owner);
+}
+
+/**
+ * The person's own message a reply answers, whichever chat is on screen. Undefined when it is not
+ * known, and then it authorizes nothing.
+ */
+function requestOfReply(streamId: string): string | undefined {
+  const detached = detachedChatStreams.get(streamId);
+  if (detached) return detached.userRequest;
+  const turn = _ctx.messages.findIndex((message) => message.id === streamId);
+  return _ctx.messages
+    .slice(0, Math.max(0, turn))
+    .reverse()
+    .find((message) => message.role === 'user')?.content;
 }
 
 /** The turn a reply or task writes to: on screen, or kept for a reply whose chat is off screen. */
@@ -8978,6 +9954,7 @@ function detachOpenChatStream(): void {
     conversationId: _ctx.conversationId,
     turn,
     modelSelection: _ctx.selectedModel,
+    userRequest: requestOfReply(streamId),
   });
   const nested = composerBrowserRunForMessage(streamId);
   if (nested) nested.offScreen = true;
@@ -9012,7 +9989,7 @@ function finishDetachedChatStream(streamId: string): void {
   if (!detached) return;
   detachedChatStreams.delete(streamId);
   dismissPendingSiteGrants(streamId);
-  void taskSiteGrants.releaseTask(streamId);
+  endTaskSites(streamId);
   browserTaskStatusChanged();
 }
 
@@ -9209,12 +10186,18 @@ function noteComposerBrowserActivity(run: ComposerBrowserRun): void {
 /** Stops one task by its own run id; every other task keeps going. */
 function cancelComposerBrowserTask(
   run: ComposerBrowserRun,
-  reason: 'user_stopped' | 'user_cleared' = 'user_stopped',
+  reason: 'user_stopped' | 'user_cleared' | 'task_silent' = 'user_stopped',
 ): void {
   if (!liveComposerBrowserRun(run) || run.cancelling) return;
   run.cancelling = true;
+  const silent = reason === 'task_silent' ? describeCancellationReason(reason) : null;
   if (!run.startSent) {
-    finishComposerBrowserTask(run, 'Browser task stopped before it started.', false, 'stopped');
+    finishComposerBrowserTask(
+      run,
+      silent ?? 'Browser task stopped before it started.',
+      false,
+      'stopped',
+    );
     return;
   }
   void (async () => {
@@ -9233,7 +10216,7 @@ function cancelComposerBrowserTask(
     }
     if (!liveComposerBrowserRun(run)) return;
     if (response?.success === true && response.running !== true) {
-      finishComposerBrowserTask(run, 'Browser task stopped.', false, 'stopped');
+      finishComposerBrowserTask(run, silent ?? 'Browser task stopped.', false, 'stopped');
     } else {
       run.cancelling = false;
       run.controls.setError(
@@ -9294,6 +10277,7 @@ function startComposerBrowserTask(
     cancelling: false,
     finalMessage: null,
     activityTimer: null,
+    reportedAt: Date.now(),
     runGeneration: null,
     tabId: null,
     windowId: null,
@@ -9587,6 +10571,7 @@ function noteComposerRunQueued(run: ComposerBrowserRun, position: number): void 
 function noteComposerRunLeftQueue(run: ComposerBrowserRun): void {
   if (run.queuePosition === null) return;
   run.queuePosition = null;
+  run.reportedAt = Date.now();
   browserTaskStatusChanged();
   run.controls.setQueued(null);
   recordComposerRunActivity(run, [
@@ -9616,6 +10601,7 @@ function applyComposerBrowserMessage(message: Record<string, unknown>): void {
   if (message['type'] === 'AGI_CU_STEP') {
     const step = message['step'] as AgentLoopStep | undefined;
     if (!step || typeof step !== 'object') return;
+    run.reportedAt = Date.now();
     if (step.kind === 'screenshot' && typeof step.screenshotDataUrl === 'string') {
       run.controls.setScreenshot(step.screenshotDataUrl, run.translator.lastScreenshotCallId);
       return;
@@ -9637,6 +10623,7 @@ function applyComposerBrowserMessage(message: Record<string, unknown>): void {
   }
   if (status === 'running') {
     noteComposerRunLeftQueue(run);
+    run.reportedAt = Date.now();
     if (typeof message['runGeneration'] === 'number') run.runGeneration = message['runGeneration'];
     run.controls.setPaused(null);
     if (run.message?.browserActivity?.status === 'paused') {
@@ -9646,6 +10633,7 @@ function applyComposerBrowserMessage(message: Record<string, unknown>): void {
     return;
   }
   if (status === 'paused') {
+    run.reportedAt = null;
     const reason =
       typeof message['reason'] === 'string' ? message['reason'] : t('spBrowserStepHandingOver');
     run.controls.setPaused(
@@ -9706,9 +10694,6 @@ function applyComposerBrowserMessage(message: Record<string, unknown>): void {
 
 function cancelCurrentManagedStream(preservePartialOutput: boolean): void {
   dismissPendingSiteGrants();
-  // Grants of a reply whose chat is off screen stay with that reply.
-  if (_ctx.currentStreamId) void taskSiteGrants.releaseTask(_ctx.currentStreamId);
-  else if (detachedChatStreams.size === 0) void taskSiteGrants.releaseTask();
   const browserRun =
     openComposerBrowserRun() ??
     (_ctx.currentStreamId ? composerBrowserRunForMessage(_ctx.currentStreamId) : null);
@@ -9729,6 +10714,8 @@ function cancelCurrentManagedStream(preservePartialOutput: boolean): void {
   }
   const streamId = _ctx.currentStreamId;
   if (!streamId) return;
+  // After its browser task, so the task says it was stopped and not that its permission ended.
+  endTaskSites(streamId);
   const stopped = _ctx.messages.find((message) => message.id === streamId);
   const owner = _ctx.managedCloudOwner;
   const generation = _ctx.conversationGeneration;
@@ -9875,8 +10862,6 @@ interface BrowserSiteAccess {
   reason?: string;
   /** The short line for the activity list, when `reason` is too long for a row. */
   summary?: string;
-  release?: () => Promise<void>;
-  grantId?: string;
   /** Unavailable only for want of the one approval to work on websites, or Chrome limiting it. */
   gap?: 'not-approved' | 'chrome-limited';
 }
@@ -9890,7 +10875,36 @@ function chromeRefusedAccess(origin: string, host: string): BrowserSiteAccess {
   };
 }
 
-const taskSiteGrants = new BrowserTaskSiteGrants();
+/**
+ * The replies a site was allowed for in this panel. The worker holds the grants and their rules
+ * (`taskSiteGrants`); the panel's part is to name the reply when it asks and to say when it ended.
+ */
+const repliesWithSites = new Set<string>();
+
+/** Whether the person already allowed this site for this reply. */
+async function siteAllowedForReply(
+  streamId: string,
+  origin: string,
+  use: SiteGrantScope,
+): Promise<boolean> {
+  const checked = await chrome.runtime
+    .sendMessage({ type: 'CHECK_SITE_ONCE', taskId: streamId, origin, use })
+    .catch(() => undefined);
+  return checked?.success === true;
+}
+
+function endTaskSites(streamId: string): void {
+  if (!repliesWithSites.delete(streamId)) return;
+  void chrome.runtime
+    .sendMessage({ type: 'REVOKE_SITE_ONCE', taskId: streamId })
+    .catch(() => undefined);
+}
+
+/** Another chat or reply comes on screen: only a reply this panel no longer serves gives its sites back. */
+function endSitesOfEndedReplies(): void {
+  for (const streamId of [...repliesWithSites])
+    if (!chatStreamIsLive(streamId, _ctx.managedCloudOwner)) endTaskSites(streamId);
+}
 const pendingSiteGrants = new Set<() => void>();
 /** The reply each open card belongs to, so leaving a chat never answers the cards of a reply off screen. */
 const siteCardStreams = new WeakMap<() => void, string>();
@@ -9927,7 +10941,7 @@ function originApprovedOnItsOwn(origin: string): Promise<boolean> {
   return originApprovedForBrowserControl(
     origin,
     readUserSiteAllowlist,
-    hasBrowserControlConsent,
+    (site) => hasBrowserControlConsent(site, undefined, undefined, undefined),
     async () => false,
   );
 }
@@ -10052,11 +11066,9 @@ async function requestBrowserSiteAccess(
   scope: SiteGrantScope,
 ): Promise<BrowserSiteAccess> {
   const owner = _ctx.managedCloudOwner;
-  const context = { streamId, generation: _ctx.conversationGeneration, owner: owner! };
   const stillCurrent = (): boolean => chatStreamIsLive(streamId, owner);
   if (!owner || !stillCurrent())
     return { status: 'unavailable', reason: 'The browser task is no longer active.' };
-  await taskSiteGrants.settled();
   let tab: chrome.tabs.Tab | undefined;
   try {
     [tab] = await boundTurnTabs(streamId);
@@ -10129,11 +11141,9 @@ async function requestBrowserSiteAccess(
       plan.gap === 'chrome-limited' ? t('spAllSitesLimitedNext') : t('spAllSitesNeededNext');
     return { status: 'unavailable', origin, reason, summary: reason, gap: plan.gap };
   }
-  const cached = await taskSiteGrants.get(context, origin, tabId, 'read');
-  if (cached) {
-    let active = await originHasHostPermission(origin);
-    if (!active) {
-      await taskSiteGrants.releaseGrant(cached);
+  if (await siteAllowedForReply(streamId, origin, scope)) {
+    if (!(await originHasHostPermission(origin))) {
+      endTaskSites(streamId);
       return {
         status: 'unavailable',
         origin,
@@ -10141,15 +11151,7 @@ async function requestBrowserSiteAccess(
         summary: t('spSiteAccessRevokedStep', [host]),
       };
     }
-    if (active && cached.scope === 'act') {
-      const checked = await chrome.runtime
-        .sendMessage({ type: 'CHECK_SITE_ONCE', grantId: cached.grantId, origin })
-        .catch(() => undefined);
-      active = checked?.success === true;
-    }
-    if (active && (scope === 'read' || cached.scope === 'act') && stillCurrent())
-      return { status: 'granted', origin, tabId };
-    await taskSiteGrants.releaseGrant(cached);
+    if (stillCurrent()) return { status: 'granted', origin, tabId };
   }
   if (!stillCurrent())
     return { status: 'unavailable', reason: 'The browser task is no longer active.' };
@@ -10192,7 +11194,7 @@ async function requestBrowserSiteAccess(
         summary: t('spSiteAccessDismissedStep', [host]),
       });
     pendingSiteGrants.add(dismiss);
-    siteCardStreams.set(dismiss, context.streamId);
+    siteCardStreams.set(dismiss, streamId);
     card = buildSiteGrantCard({
       host,
       scope,
@@ -10232,11 +11234,9 @@ async function requestBrowserSiteAccess(
               if (ruled) finish({ status: 'unavailable', origin, reason: ruled, summary: ruled });
               else dismiss();
             }
-            await taskSiteGrants.discard(async () => {
-              if (granted && !hadHostPermission && !(await originApprovedForBrowserControl(origin)))
-                await removeBrowserControlHostPermission(origin);
-              await forgetTransientHostPermissions([transientId]).catch(() => []);
-            });
+            if (granted && !hadHostPermission && !(await originApprovedForBrowserControl(origin)))
+              await removeBrowserControlHostPermission(origin);
+            await forgetTransientHostPermissions([transientId]).catch(() => []);
             return;
           }
           if (!granted) {
@@ -10267,40 +11267,23 @@ async function requestBrowserSiteAccess(
               });
               return;
             }
-            const hostPermissionAdded = !hadHostPermission;
-            if (scope === 'read') {
-              finish({
-                status: 'granted',
-                origin,
-                tabId,
-                reason: t('spBrowserAccessAllowedOnce', [host]),
-                release: async () => {
-                  if (hostPermissionAdded && !(await originApprovedForBrowserControl(origin)))
-                    await removeBrowserControlHostPermission(origin);
-                  await forgetTransientHostPermissions([transientId]).catch(() => []);
-                },
-              });
-              return;
-            }
-            const grantId = transientId;
+            repliesWithSites.add(streamId);
             const response = (await chrome.runtime.sendMessage({
               type: 'GRANT_SITE_ONCE',
-              grantId,
+              grantId: transientId,
+              taskId: streamId,
+              clientInstanceId: SIDE_PANEL_CLIENT_INSTANCE_ID,
               origin,
-              hostPermissionAdded,
+              tabId,
+              use: scope,
+              hostPermissionAdded: !hadHostPermission,
             })) as { success?: boolean } | undefined;
             if (response?.success !== true) throw new Error('grant refused');
             finish({
               status: 'granted',
               origin,
               tabId,
-              grantId,
               reason: t('spBrowserAccessAllowedOnce', [host]),
-              release: async () => {
-                await chrome.runtime
-                  .sendMessage({ type: 'REVOKE_SITE_ONCE', grantId })
-                  .catch(() => undefined);
-              },
             });
           } catch {
             if (choice === 'once' && !hadHostPermission) {
@@ -10323,26 +11306,16 @@ async function requestBrowserSiteAccess(
       armManagedStreamInactivityWatchdog(streamId);
   }
   releaseBrowserTurnControls(streamId);
-  if (access.status === 'granted') {
-    if (!stillCurrent()) {
-      if (access.release) await taskSiteGrants.discard(access.release);
-      return {
-        status: 'dismissed',
-        origin,
-        reason: t('spSiteAccessDismissedNext', [host]),
-        summary: t('spSiteAccessDismissedStep', [host]),
-      };
-    }
-    if (access.release) {
-      taskSiteGrants.retain(context, {
-        origin,
-        tabId,
-        scope,
-        grantId: access.grantId,
-        release: access.release,
-      });
-      delete access.release;
-    }
+  if (access.status === 'granted' && !stillCurrent()) {
+    // The reply ended while the answer was on its way: nothing may stay allowed for it.
+    repliesWithSites.add(streamId);
+    endTaskSites(streamId);
+    return {
+      status: 'dismissed',
+      origin,
+      reason: t('spSiteAccessDismissedNext', [host]),
+      summary: t('spSiteAccessDismissedStep', [host]),
+    };
   }
   recordBrowserActivity(streamId, [
     {
@@ -10398,7 +11371,7 @@ async function captureBrowserToolPage(
  * not asked a second time with the same button when the task goes on to act.
  */
 async function readCardScope(streamId: string): Promise<SiteGrantScope> {
-  const request = [..._ctx.messages].reverse().find((message) => message.role === 'user')?.content;
+  const request = requestOfReply(streamId);
   if (typeof request !== 'string' || !requestsPageAction(request)) return 'read';
   return (await activeBrowserToolTier(streamId)) === 'act' ? 'act' : 'read';
 }
@@ -10566,8 +11539,6 @@ async function runReadPageTool(
   } catch (error) {
     finish('The page could not be read.', true);
     throw error;
-  } finally {
-    await access.release?.();
   }
 }
 
@@ -10738,45 +11709,38 @@ async function runBrowserTaskTool(
       throw new Error('The browser task stopped or changed accounts.');
   };
   assertCurrent();
-  const userRequest = _ctx.messages
-    .slice()
-    .reverse()
-    .find((message) => message.role === 'user')?.content;
+  const userRequest = requestOfReply(streamId);
   actedTurnIds.add(streamId);
   const taskGoal = browserTaskGoalWithUserRequest(goal, userRequest);
   if ((await currentPermissionMode()) === 'ask' && !(await confirmBrowserTaskStart(streamId, goal)))
     return t('spBrowserTaskStartDeclined');
   const access = await requestBrowserSiteAccess(streamId, 'act');
   if (access.status !== 'granted') return siteAccessRefusal(access);
-  try {
-    const outcome = await startComposerBrowserTask(taskGoal, {
-      messageId: streamId,
-      startedByModel: true,
-      // The user's own words, as their own field: the task's goal carries the model's summary, and an
-      // approval rests on the user's words only. A message with none authorizes nothing.
-      userRequest: typeof userRequest === 'string' ? userRequest.trim().slice(0, 4000) : '',
-      ...(callerHandoff ? { callerHandoff } : {}),
-    });
+  const outcome = await startComposerBrowserTask(taskGoal, {
+    messageId: streamId,
+    startedByModel: true,
+    // The user's own words, as their own field: the task's goal carries the model's summary, and an
+    // approval rests on the user's words only. A message with none authorizes nothing.
+    userRequest: typeof userRequest === 'string' ? userRequest.trim().slice(0, 4000) : '',
+    ...(callerHandoff ? { callerHandoff } : {}),
+  });
+  assertCurrent();
+  if (outcome.status === 'completed' && outcome.browserContext) {
+    const context = await readCallerBrowserContext(outcome.browserContext, assertCurrent);
     assertCurrent();
-    if (outcome.status === 'completed' && outcome.browserContext) {
-      const context = await readCallerBrowserContext(outcome.browserContext, assertCurrent);
-      assertCurrent();
-      if (!context.documentId)
-        throw new Error('The completed browser task has no document identity.');
-      const assistant = browserTurnMessage(streamId);
-      if (!assistant) throw new Error('The browser task conversation changed.');
-      assistant.browserContext = context;
-      assistant.browserSource = {
-        tabId: context.tabId,
-        windowId: context.windowId,
-        url: context.url,
-      };
-      delete assistant.browserObservation;
-    }
-    return buildBrowserTaskToolResult(outcome);
-  } finally {
-    await access.release?.();
+    if (!context.documentId)
+      throw new Error('The completed browser task has no document identity.');
+    const assistant = browserTurnMessage(streamId);
+    if (!assistant) throw new Error('The browser task conversation changed.');
+    assistant.browserContext = context;
+    assistant.browserSource = {
+      tabId: context.tabId,
+      windowId: context.windowId,
+      url: context.url,
+    };
+    delete assistant.browserObservation;
   }
+  return buildBrowserTaskToolResult(outcome);
 }
 
 /** The identifier fields the person confirmed in each turn, by site and field, so one answer is enough. */
@@ -10902,6 +11866,7 @@ async function runFormFillTool(
         formSnapshotId: observation!.formSnapshotId,
         plan: fieldPlan,
         describeOnly: true,
+        taskId: streamId,
         owner,
       })) as
         { described?: Array<{ key?: unknown; label?: unknown; identifier?: unknown }> } | undefined;
@@ -10957,6 +11922,7 @@ async function runFormFillTool(
           formSnapshotId: observation!.formSnapshotId,
           plan: fieldPlan,
           ...(confirmedIdentifiers.length > 0 ? { confirmedIdentifiers } : {}),
+          taskId: streamId,
           owner,
         }
       : {
@@ -10966,6 +11932,7 @@ async function runFormFillTool(
           ...(documentId ? { documentId } : {}),
           profile,
           ...(replaceExisting !== undefined ? { replaceExisting } : {}),
+          taskId: streamId,
           owner,
         };
     if (fieldPlan) delete browserTurnMessage(streamId)?.browserObservation;
@@ -11012,8 +11979,6 @@ async function runFormFillTool(
       },
     ]);
     throw error;
-  } finally {
-    await access.release?.();
   }
 }
 
@@ -11148,12 +12113,24 @@ async function runChatToolHandoff(message: ChatToolHandoffMessage): Promise<void
   ensureStreamingAssistant(streamId, quickModeByStreamId.get(streamId) === true);
   const results: ChatToolResult[] = [];
   localToolHandoffs.add(streamId);
-  const deadline = setTimeout(() => {
+  // A task at work ends by its own bounds, not by how long this step has been open. One that is paused
+  // or waits in line for a free slot has nothing to report, so its silence is not counted.
+  const expire = (): void => {
+    const run = composerBrowserRunForMessage(streamId);
+    if (
+      run?.nested &&
+      (run.reportedAt === null ||
+        run.queuePosition !== null ||
+        Date.now() - run.reportedAt < CHAT_TOOL_HANDOFF_TIMEOUT_MS)
+    ) {
+      deadline = setTimeout(expire, CHAT_TOOL_HANDOFF_TIMEOUT_MS);
+      return;
+    }
     dismissPendingSiteGrants(streamId);
-    void taskSiteGrants.releaseTask(streamId);
-    const nestedRun = composerBrowserRunForMessage(streamId);
-    if (nestedRun?.nested) cancelComposerBrowserTask(nestedRun);
-  }, CHAT_TOOL_HANDOFF_TIMEOUT_MS);
+    if (run?.nested) cancelComposerBrowserTask(run, 'task_silent');
+    endTaskSites(streamId);
+  };
+  let deadline = setTimeout(expire, CHAT_TOOL_HANDOFF_TIMEOUT_MS);
   for (const [index, call] of message.calls.entries()) {
     if (!stillCurrent()) break;
     if (index >= MAX_CHAT_TOOL_CALLS_PER_HANDOFF) {
@@ -11374,6 +12351,7 @@ function canQueueFollowUp(text: string): boolean {
     managedCloudChatState === 'ready' &&
     _ctx.managedCloudOwner !== null &&
     (_ctx.isStreaming || stoppingStreamId !== null) &&
+    !temporaryChatIsEnding() &&
     !historyRestoreInProgress &&
     text.trim().length > 0
   );
@@ -11619,25 +12597,30 @@ function sendMessage(text: string, displayText?: string, explicitBrowserTask = f
 }
 
 let temporaryEndPending = false;
+let temporaryEndState: 'idle' | 'ending' | 'failed' = 'idle';
+const TEMPORARY_END_TIMEOUT_MS = 20_000;
 
 function renderTemporaryChatState(): void {
   const notice = document.getElementById('sp-temporary-notice');
   const text = document.getElementById('sp-temporary-notice-text');
-  const end = document.getElementById('sp-temporary-notice-end');
-  const keep = document.getElementById('sp-temporary-notice-keep');
+  const end = document.getElementById('sp-temporary-notice-end') as HTMLButtonElement | null;
+  const keep = document.getElementById('sp-temporary-notice-keep') as HTMLButtonElement | null;
   const item = document.getElementById('sp-temporary-item');
   if (notice && text && end && keep) {
     notice.classList.toggle('visible', _ctx.temporaryChat);
     const started = _ctx.messages.length > 0;
-    text.textContent = temporaryEndPending
-      ? t('spTemporaryChatEndPrompt')
-      : t('spTemporaryChatActive');
+    text.textContent = !temporaryEndPending
+      ? t('spTemporaryChatActive')
+      : temporaryEndState === 'failed'
+        ? t('spTemporaryChatEndFailed')
+        : t('spTemporaryChatEndPrompt');
     end.textContent = temporaryEndPending
       ? t('spTemporaryChatEndConfirm')
       : started
         ? t('spTemporaryChatEnd')
         : t('spTemporaryChatTurnOff');
     keep.hidden = !temporaryEndPending;
+    end.disabled = keep.disabled = temporaryChatIsEnding();
   }
   if (item) {
     item.setAttribute('aria-checked', String(_ctx.temporaryChat));
@@ -11650,20 +12633,35 @@ function renderTemporaryChatState(): void {
   }
 }
 
+function temporaryChatIsEnding(): boolean {
+  return temporaryEndState === 'ending';
+}
+
+function setTemporaryEndState(state: typeof temporaryEndState): void {
+  temporaryEndState = state;
+  const newChat = document.getElementById('sp-new-chat-btn') as HTMLButtonElement | null;
+  if (newChat) newChat.disabled = temporaryChatIsEnding();
+  renderTemporaryChatState();
+  updateSendButton();
+}
+
 function leaveTemporaryChat(): void {
   _ctx.temporaryChat = false;
   _ctx.temporaryConversationId = null;
+  _ctx.temporaryOrganizationId = undefined;
   temporaryEndPending = false;
-  renderTemporaryChatState();
+  setTemporaryEndState('idle');
 }
 
 function startTemporaryChat(): void {
   if (_ctx.messages.length > 0 || _ctx.isStreaming) return;
   _ctx.temporaryChat = true;
+  composerCouncil = null;
   bindComposerDraft();
   _ctx.temporaryConversationId = null;
+  _ctx.temporaryOrganizationId = undefined;
   temporaryEndPending = false;
-  renderTemporaryChatState();
+  setTemporaryEndState('idle');
 }
 
 function leaveEmptyTemporaryChat(): void {
@@ -11677,13 +12675,46 @@ function leaveEmptyTemporaryChat(): void {
   bindComposerDraft();
 }
 
-function endTemporaryChat(): void {
+async function deleteTemporaryConversation(
+  owner: ManagedCloudOwner,
+  conversationId: string,
+  organizationId: string | null | undefined,
+): Promise<boolean> {
+  try {
+    await createExtensionCloudChatClient(owner).deleteConversation(conversationId, {
+      signal: AbortSignal.timeout(TEMPORARY_END_TIMEOUT_MS),
+      ...(organizationId === undefined ? {} : { organizationId }),
+    });
+    return true;
+  } catch (error) {
+    // Without a named workspace the server may have looked in another one.
+    return (
+      organizationId !== undefined &&
+      error instanceof ManagedCloudChatHttpError &&
+      error.status === 404
+    );
+  }
+}
+
+async function endTemporaryChat(): Promise<void> {
   const owner = _ctx.managedCloudOwner;
   const conversationId = _ctx.temporaryConversationId;
   if (owner && conversationId) {
-    void createExtensionCloudChatClient(owner)
-      .deleteConversation(conversationId)
-      .catch(() => undefined);
+    // Set before the reply is stopped, so stopping it never sends the next queued message.
+    setTemporaryEndState('ending');
+    dismissAllPendingApprovals();
+    cancelCurrentManagedStream(true);
+    const deleted = await deleteTemporaryConversation(
+      owner,
+      conversationId,
+      _ctx.temporaryOrganizationId,
+    );
+    if (_ctx.temporaryConversationId !== conversationId) return;
+    if (!deleted) {
+      returnFollowUpsToComposer();
+      setTemporaryEndState('failed');
+      return;
+    }
   }
   cancelCurrentManagedStream(false);
   resetConversationView();
@@ -11803,11 +12834,22 @@ async function ensureTemporaryConversation(owner: ManagedCloudOwner): Promise<st
   });
   if (!_ctx.temporaryChat) return null;
   _ctx.temporaryConversationId = conversation.id;
+  _ctx.temporaryOrganizationId = conversation.organizationId;
   return conversation.id;
 }
 
 function projectChatAwaitsAccountCopy(): boolean {
   return conversationAwaitsProjectBinding(activePersistenceEntry, _ctx.pendingProjectBinding);
+}
+
+/** A project's instructions and files reach a turn through its account chat, which saving off rules out. */
+function projectChatNeedsAccount(): boolean {
+  if (_ctx.temporaryChat || cloudMirroringEnabledSnapshot()) return false;
+  const projectId =
+    _ctx.pendingProjectBinding === undefined
+      ? activePersistenceEntry?.projectId
+      : _ctx.pendingProjectBinding;
+  return Boolean(projectId);
 }
 
 async function ensureChatInAccount(owner: ManagedCloudOwner): Promise<boolean> {
@@ -11854,7 +12896,11 @@ function dispatchTurn(userMsg: ChatMessage, payload: TurnPayload, quickMode: boo
     sameManagedCloudOwner(owner, _ctx.managedCloudOwner);
   if (payload.editableTarget) editableRewrites.bind(streamId, payload.editableTarget);
   renderMemoryNotice(null);
-  const projectBindingPending = projectChatAwaitsAccountCopy();
+  if (projectChatNeedsAccount()) {
+    handleStreamError(streamId, t('spProjectChatNeedsAccount'));
+    return;
+  }
+  const projectBindingPending = cloudMirroringEnabledSnapshot() && projectChatAwaitsAccountCopy();
   const saved = activePersistenceEntry;
   const workBindingPending =
     cloudMirroringEnabledSnapshot() &&
@@ -12492,6 +13538,7 @@ function canReplayTurn(): boolean {
     stoppingStreamId === null &&
     openComposerBrowserRun() === null &&
     !hasUnconfirmedStreamCancellation() &&
+    !temporaryChatIsEnding() &&
     !historyRestoreInProgress
   );
 }
@@ -12624,7 +13671,7 @@ function finishVisibleChatTurn(streamId: string): void {
     return;
   pendingManagedAdmissions.delete(streamId);
   confirmedIdentifiersByStream.delete(streamId);
-  void taskSiteGrants.releaseTask(streamId);
+  endTaskSites(streamId);
   if (quotaWarnedStreamIds.has(streamId)) {
     quotaWarnedStreamIds.delete(streamId);
     void refreshCloudAccountUI();
@@ -12724,7 +13771,7 @@ function handleStreamError(
   if (_ctx.currentStreamId !== id) return;
   pendingManagedAdmissions.delete(id);
   dismissPendingSiteGrants();
-  void taskSiteGrants.releaseTask(id);
+  endTaskSites(id);
   const quotaPresentation = classifyManagedQuotaErrorCode(quota?.code);
   const resetLabel =
     quota && quotaPresentation?.showResetTime
@@ -12939,7 +13986,7 @@ function updateSendButton(): void {
 }
 
 function updateHistoryRestoreControls(): void {
-  const disabled = _ctx.isStreaming || historyRestoreInProgress;
+  const disabled = _ctx.isStreaming || historyRestoreInProgress || temporaryChatIsEnding();
   for (const control of document.querySelectorAll<HTMLButtonElement>(
     '[data-conversation-restore="true"]',
   )) {
@@ -12957,6 +14004,7 @@ function canAdmitComposerMessage(text: string): boolean {
     stoppingStreamId === null &&
     openComposerBrowserRun() === null &&
     !hasUnconfirmedStreamCancellation() &&
+    !temporaryChatIsEnding() &&
     !historyRestoreInProgress &&
     composerAttachmentIntakes.size === 0 &&
     composerDocumentsSettled() &&
@@ -12971,6 +14019,7 @@ function updateComposerAdmissionControls(): void {
     !_ctx.isStreaming &&
     openComposerBrowserRun() === null &&
     !hasUnconfirmedStreamCancellation() &&
+    !temporaryChatIsEnding() &&
     !historyRestoreInProgress &&
     composerAttachmentIntakes.size === 0;
   for (const control of document.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
@@ -13478,7 +14527,10 @@ function renderComposerDocumentChip(entry: ComposerDocument): HTMLElement {
     },
     '×',
   );
-  removeBtn.addEventListener('click', () => removeComposerDocument(entry.key));
+  removeBtn.addEventListener('click', () => {
+    removeComposerDocument(entry.key);
+    document.getElementById('sp-input')?.focus();
+  });
   chip.appendChild(removeBtn);
   return chip;
 }
@@ -13764,7 +14816,9 @@ function updateAttachmentPreview(): void {
   clearChildren(bar);
   const editableChip = editableRewrites.renderChip();
   const pageAttached = _ctx.pendingPageContext !== null;
+  // A council reads only what is attached by hand, so an armed one shows no page as shared.
   const sharingChip =
+    composerCouncil === null &&
     (pageSharingState === 'sharing' || pageSharingState === 'needs-access') &&
     !hasExplicitPageContext() &&
     currentPageHostname !== '';
@@ -13777,6 +14831,7 @@ function updateAttachmentPreview(): void {
     !pageAttached &&
     !editableChip &&
     !composerVideoMode &&
+    !composerCouncil &&
     !composerSkill &&
     composerAttachmentIntakes.size === 0
   ) {
@@ -13787,6 +14842,7 @@ function updateAttachmentPreview(): void {
   if (editableChip) bar.appendChild(editableChip);
   bar.style.display = 'flex';
   renderVideoModeChip(bar);
+  renderCouncilChip(bar);
   renderSkillChip(bar);
   const pageSource = _ctx.pendingPageContextSource;
   if (_ctx.pendingPageContext && pageSource)
@@ -13802,7 +14858,7 @@ function updateAttachmentPreview(): void {
     });
   }
   for (const entry of pendingDocuments) bar.appendChild(renderComposerDocumentChip(entry));
-  renderPageSharingChip(bar);
+  if (composerCouncil === null) renderPageSharingChip(bar);
   if (composerContextNotice) {
     bar.appendChild(
       el(
@@ -14302,6 +15358,7 @@ function setBlockedState(blocked: boolean): void {
   // Before sign-in the gate is the only thing to read; the notice would say
   // something about a page the user has not asked about yet.
   blockedEl.classList.toggle('visible', blocked && managedCloudChatState !== 'signed_out');
+  renderEmptyGreeting();
   if (inputEl) {
     inputEl.disabled = !availability.chat || managedCloudChatState !== 'ready';
     if (managedCloudChatState === 'ready') {
@@ -14364,6 +15421,24 @@ function refreshPageHostname(): void {
   }
 }
 
+function isAutoModelSelection(selection: string): boolean {
+  return selection === 'auto' || selection.startsWith('auto-');
+}
+
+/** AGI's own mark: it opens the header, and stands for Auto wherever a model is named. */
+function buildAutoMark(className: string): HTMLImageElement {
+  const mark = document.createElement('img');
+  mark.className = className;
+  mark.alt = '';
+  mark.setAttribute('aria-hidden', 'true');
+  try {
+    mark.src = chrome.runtime.getURL('icons/agi-symbol.png');
+  } catch {
+    // Unit imports of this module have no extension runtime.
+  }
+  return mark;
+}
+
 function buildUI(): void {
   clearChildren(document.body);
 
@@ -14387,7 +15462,14 @@ function buildUI(): void {
   modelModeBadge.hidden = true;
   const modelChevron = el('span', { class: 'sp-model-chevron', 'aria-hidden': 'true' });
   modelChevron.appendChild(renderIcon(ChevronDown, 14));
-  modelSelectorBtn.replaceChildren(modelBadge, modelEffortBadge, modelModeBadge, modelChevron);
+  const modelAutoMark = buildAutoMark('sp-model-trigger-mark');
+  modelSelectorBtn.replaceChildren(
+    modelAutoMark,
+    modelBadge,
+    modelEffortBadge,
+    modelModeBadge,
+    modelChevron,
+  );
   const modelDropdownEl = el('div', {
     id: 'sp-model-dropdown',
     role: 'menu',
@@ -14480,7 +15562,7 @@ function buildUI(): void {
 
     if (isAuto) {
       const mark = el('span', { class: 'sp-model-auto-mark', 'aria-hidden': 'true' });
-      mark.appendChild(renderIcon(Cpu, 16));
+      mark.appendChild(buildAutoMark('sp-model-trigger-mark'));
       opt.appendChild(mark);
     } else if (m.provider && PROVIDER_MARK_IDS.has(m.provider)) {
       // The provider's mark in the text colour, as AGI Mobile draws it: the bundled logo is a mask.
@@ -14516,7 +15598,7 @@ function buildUI(): void {
         m.description ?? getManagedCapabilityLabel(m),
       ]
         .filter(Boolean)
-        .join(' · ');
+        .join(', ');
       if (detail) opt.title = detail;
     }
     opt.appendChild(textBlock);
@@ -14748,10 +15830,7 @@ function buildUI(): void {
       return chips;
     };
 
-    const manualPick =
-      _ctx.selectedModel !== 'auto' && !_ctx.selectedModel.startsWith('auto-')
-        ? _ctx.selectedModel
-        : null;
+    const manualPick = !isAutoModelSelection(_ctx.selectedModel) ? _ctx.selectedModel : null;
     const defaultSet = newChatModelSelection !== 'auto';
     const options = el('div', { class: 'sp-picker-group sp-picker-options' });
     modelDropdownEl.appendChild(options);
@@ -14916,6 +15995,7 @@ function buildUI(): void {
   }
   function renderModelTrigger(): void {
     updateModelBadge(_ctx.selectedModel);
+    modelAutoMark.hidden = !isAutoModelSelection(_ctx.selectedModel);
     const state = currentEffortState();
     const effortLabel =
       state.status === 'ready' && state.effort !== undefined ? EFFORT_LABEL[state.effort] : '';
@@ -15055,7 +16135,7 @@ function buildUI(): void {
     title: t('spRecentsTitle'),
     'aria-label': t('spRecentsTitle'),
   });
-  historyBtn.appendChild(renderIcon(Clock, 16));
+  historyBtn.appendChild(renderIcon(History, 17));
   headerRight.appendChild(historyBtn);
 
   const newChatBtn = el('button', {
@@ -15064,7 +16144,7 @@ function buildUI(): void {
     title: t('spNewChatLabel'),
     'aria-label': t('spNewChatLabel'),
   });
-  newChatBtn.appendChild(renderIcon(FilePen, 16));
+  newChatBtn.appendChild(renderIcon(SquarePen, 17));
   newChatBtn.addEventListener('click', () => {
     if (hasUnstartedComposerDraft()) {
       composerContextNotice = t('spUnstartedDraftKeep');
@@ -15086,9 +16166,12 @@ function buildUI(): void {
     title: t('spMoreLabel'),
     'aria-label': t('spMoreLabel'),
   });
-  menuBtn.textContent = '⋮';
+  menuBtn.appendChild(renderIcon(Ellipsis, 17));
   moreWrap.appendChild(menuBtn);
   headerRight.appendChild(moreWrap);
+  header.appendChild(buildAutoMark('sp-header-mark'));
+  const headerName = el('span', { id: 'sp-header-name' }, t('spNewChatLabel'));
+  header.appendChild(headerName);
   header.appendChild(headerRight);
   document.body.appendChild(header);
 
@@ -15184,33 +16267,6 @@ function buildUI(): void {
     return '';
   }
 
-  function formatCompactHistoryAge(ts: number): string {
-    const age = compactAge(Date.now() - ts);
-    switch (age.unit) {
-      case 'now':
-        return t('spAgeNow');
-      case 'minute':
-        return t('spAgeMinutes', [String(age.value)]);
-      case 'hour':
-        return t('spAgeHours', [String(age.value)]);
-      case 'day':
-        return t('spAgeDays', [String(age.value)]);
-      case 'week':
-        return t('spAgeWeeks', [String(age.value)]);
-      case 'date':
-        return formatDaysAgoIn(chrome.i18n.getUILanguage(), ts);
-    }
-  }
-
-  function historyActivityAt(entry: ConversationEntry): number {
-    const remote = Date.parse(entry.cloudSync?.remoteUpdatedAt ?? '');
-    if (!Number.isFinite(remote)) return entry.savedAt;
-    return entry.cloudSync?.remoteImportedAt !== undefined &&
-      entry.savedAt > entry.cloudSync.remoteImportedAt
-      ? Math.max(entry.savedAt, remote)
-      : remote;
-  }
-
   async function restoreHistoryEntry(
     conversationId: string,
     reason: HistoryOpenReason = 'navigation',
@@ -15226,6 +16282,7 @@ function buildUI(): void {
       !ownerAtStart ||
       (_ctx.isStreaming &&
         !(switchingChats && (browserTaskCanMoveOffScreen() || chatStreamCanDetach()))) ||
+      temporaryChatIsEnding() ||
       historyRestoreInProgress ||
       (background && openChatRefreshAbort)
     )
@@ -15372,10 +16429,9 @@ function buildUI(): void {
       _ctx.selectedModel = normalizeModelId(entry.routing.selectedModel) ?? 'auto';
       _ctx.currentModelKey = entry.routing.currentModelKey;
       _ctx.previousTaskType = entry.routing.previousTaskType;
-      const effortModel =
-        _ctx.selectedModel === 'auto' || _ctx.selectedModel.startsWith('auto-')
-          ? _ctx.currentModelKey
-          : _ctx.selectedModel;
+      const effortModel = isAutoModelSelection(_ctx.selectedModel)
+        ? _ctx.currentModelKey
+        : _ctx.selectedModel;
       _ctx.reasoningEffort = effortModel
         ? resolveModelEffort(effortModel, entry.routing.effort)
         : undefined;
@@ -15462,6 +16518,7 @@ function buildUI(): void {
   moreWrap.appendChild(moreMenu);
   interface MoreDestination {
     id: string;
+    icon: string;
     label: string;
     external?: boolean;
     run: () => void;
@@ -15469,35 +16526,39 @@ function buildUI(): void {
   const moreMenuDestinations: MoreDestination[] = [
     {
       id: 'close-tabs',
+      icon: SquareX,
       label: t('spCloseTabs'),
       external: false,
       run: () => void closeUnusedBrowserTabs(),
     },
     {
       id: 'settings',
+      icon: SlidersHorizontal,
       label: t('spExtensionSettings'),
       run: () => void openOptionsDestination(OPTIONS_DESTINATION.permissions),
     },
     {
       id: 'shortcuts',
+      icon: Keyboard,
       label: t('spMoreShortcuts'),
       run: () => void openOptionsDestination(OPTIONS_DESTINATION.shortcuts),
     },
     {
       id: 'help',
+      icon: CircleHelp,
       label: t('spMoreHelp'),
       run: () => void openOptionsDestination(OPTIONS_DESTINATION.help),
     },
   ];
-  const buildExternalMenuRow = (label: string, ...trailing: Node[]): HTMLButtonElement =>
+  const buildExternalMenuRow = (icon: string, label: string): HTMLButtonElement =>
     el(
       'button',
       { type: 'button', role: 'menuitem', class: 'sp-history-menu-item has-external-mark' },
+      renderIcon(icon, 16),
       el('span', {}, label),
-      ...trailing,
       renderIcon(ExternalLink, 14, 'sp-external-mark'),
     );
-  const openChatInWebItem = buildExternalMenuRow(t('spHistoryOpenInWeb'));
+  const openChatInWebItem = buildExternalMenuRow(AppWindow, t('spHistoryOpenInWeb'));
   const memorySheet = buildMemorySheet({
     send: (message) => {
       const owner = _ctx.managedCloudOwner;
@@ -15516,6 +16577,14 @@ function buildUI(): void {
   });
   accountTasksSheet = tasksSheet;
   document.body.appendChild(tasksSheet.element);
+  councilSheet = buildCouncilSheet({
+    api: councilApi,
+    request: councilEstimateRequest,
+    use: useCouncil,
+    turnOff: turnOffCouncil,
+    openWeb: (path) => void openAgiWebTab(path).catch(() => {}),
+  });
+  document.body.appendChild(councilSheet.element);
   const phoneSheet = buildPhoneSheet({ copy: (text) => navigator.clipboard.writeText(text) });
   document.body.appendChild(phoneSheet.element);
   const accountBlock = el('div', { class: 'sp-more-account', role: 'none' });
@@ -15526,12 +16595,13 @@ function buildUI(): void {
     void openAgiWebTab(path).catch(() => {});
   };
   const accountMenuItem = (
+    icon: string,
     label: string,
     run: () => void,
     { danger = false, external = false } = {},
   ): HTMLElement => {
     const row = external
-      ? buildExternalMenuRow(label)
+      ? buildExternalMenuRow(icon, label)
       : el(
           'button',
           {
@@ -15539,6 +16609,7 @@ function buildUI(): void {
             role: 'menuitem',
             class: danger ? 'sp-history-menu-item is-danger' : 'sp-history-menu-item',
           },
+          renderIcon(icon, 16),
           label,
         );
     row.addEventListener('click', run);
@@ -15571,6 +16642,7 @@ function buildUI(): void {
     accountBlock.appendChild(header);
     accountBlock.appendChild(
       accountMenuItem(
+        Settings,
         t('spAccountSettings'),
         () => openWebFromMenu('/settings?from=chrome-extension'),
         { external: true },
@@ -15582,6 +16654,7 @@ function buildUI(): void {
         Math.max(0, ...usageWindowViews(managedModelAccess.usage).map((view) => view.usedPercent)),
       );
       const usageRow = accountMenuItem(
+        Gauge,
         t('spAccountUsage'),
         () => openWebFromMenu('/settings/usage?from=chrome-extension'),
         { external: true },
@@ -15592,20 +16665,20 @@ function buildUI(): void {
       const fill = el('span', { class: 'sp-more-usage-fill' });
       fill.style.width = `${Math.min(100, percent)}%`;
       meter.appendChild(fill);
-      usageRow.children[0]?.after(
+      usageRow.children[1]?.after(
         meter,
         el('span', { class: 'sp-more-usage-percent' }, `${percent}%`),
       );
       accountBlock.appendChild(usageRow);
     }
     accountBlock.appendChild(
-      accountMenuItem(t('spAccountTasks'), () => {
+      accountMenuItem(ListTodo, t('spAccountTasks'), () => {
         moreHandle.close();
         tasksSheet.open(menuBtn);
       }),
     );
     accountBlock.appendChild(
-      accountMenuItem(t('spAccountMemory'), () => {
+      accountMenuItem(Brain, t('spAccountMemory'), () => {
         moreHandle.close();
         memorySheet.open(menuBtn);
       }),
@@ -15613,6 +16686,7 @@ function buildUI(): void {
     if (identity.planTier && getNextUpgradeTier(identity.planTier) !== null) {
       accountBlock.appendChild(
         accountMenuItem(
+          CircleArrowUp,
           t('spAccountUpgrade'),
           () => openWebFromMenu('/upgrade?from=chrome-extension'),
           { external: true },
@@ -15632,22 +16706,23 @@ function buildUI(): void {
   logOutNote.hidden = true;
   const disarmLogOut = (): void => {
     logOutArmed = false;
-    logOutItem.textContent = t('spAccountLogOut');
+    logOutItem.replaceChildren(renderIcon(LogOut, 16), t('spAccountLogOut'));
     logOutNote.hidden = true;
     logOutNote.textContent = '';
     logOutCancel.remove();
   };
   // Present only while the log out waits for its second press.
-  const logOutCancel = accountMenuItem(t('optLogoutCancel'), () => {
+  const logOutCancel = accountMenuItem(X, t('optLogoutCancel'), () => {
     disarmLogOut();
     logOutItem.focus();
   });
   const logOutItem = accountMenuItem(
+    LogOut,
     t('spAccountLogOut'),
     () => {
       if (!logOutArmed) {
         logOutArmed = true;
-        logOutItem.textContent = t('optLogoutConfirm');
+        logOutItem.replaceChildren(renderIcon(LogOut, 16), t('optLogoutConfirm'));
         logOutNote.textContent = t('optLogoutAsk');
         logOutNote.hidden = false;
         logOutItem.after(logOutCancel);
@@ -15657,26 +16732,18 @@ function buildUI(): void {
       disarmLogOut();
       moreHandle.close();
       const owner = _ctx.managedCloudOwner;
-      const streamId = _ctx.currentStreamId;
-      followUpQueue.clear();
-      // The open reply and every running task end with the reason, not as if the person pressed Stop.
-      endTurnsForOwnerChange(true);
-      cancelCurrentManagedStream(true);
-      void Promise.resolve(
-        streamId ? pendingStreamCancellations.get(streamId)?.completion : undefined,
-      )
-        .catch(() => undefined)
-        .then(() => {
-          if (!owner || !sameManagedCloudOwner(owner, _ctx.managedCloudOwner)) return;
-          return signOutOfAccount();
-        })
-        .then((result) => {
-          if (!result) return;
-          if (!result.profileCleared) showTitleStatus(t('spAccountLogOutProfileKept'));
-          else if (!result.webSessionEnded) showTitleStatus(t('spAccountLogOutWebKept'));
-        })
+      if (!owner) return void refreshCloudAccountUI(true);
+      logOutItem.toggleAttribute('disabled', true);
+      showTitleStatus(t('optLoggingOut'), true);
+      void signOutOfAccount(owner, () => stopWorkOfEndedSession(owner))
+        .then(({ profileCleared }) =>
+          showTitleStatus(profileCleared ? '' : t('spAccountLogOutProfileKept')),
+        )
         .catch(() => showTitleStatus(t('spAccountLogOutFailed')))
-        .finally(() => void refreshCloudAccountUI(true));
+        .finally(() => {
+          logOutItem.removeAttribute('disabled');
+          void refreshCloudAccountUI(true);
+        });
     },
     { danger: true },
   );
@@ -15719,9 +16786,10 @@ function buildUI(): void {
         ? el(
             'button',
             { type: 'button', role: 'menuitem', class: 'sp-history-menu-item' },
+            renderIcon(destination.icon, 16),
             destination.label,
           )
-        : buildExternalMenuRow(destination.label);
+        : buildExternalMenuRow(destination.icon, destination.label);
     row.addEventListener('click', () => {
       moreHandle.close();
       destination.run();
@@ -16282,6 +17350,7 @@ function buildUI(): void {
     });
     const handle = wirePopupMenu(moreBtn, menu);
     const addItem = (
+      icon: string,
       label: string,
       run: () => void,
       danger = false,
@@ -16295,6 +17364,7 @@ function buildUI(): void {
           class: danger ? 'sp-history-menu-item is-danger' : 'sp-history-menu-item',
           ...(unavailableReason ? { 'aria-disabled': 'true', title: unavailableReason } : {}),
         },
+        renderIcon(icon, 16),
         label,
       );
       menuItem.addEventListener('click', () => {
@@ -16309,72 +17379,79 @@ function buildUI(): void {
     };
     const cloudConversationId = entry.cloudSync?.conversationId;
     const addPin = (): void => {
-      addItem(entry.pinned ? t('spHistoryUnpin') : t('spHistoryPin'), () => {
-        void changeHistoryEntry(
-          entry,
-          { pinned: !entry.pinned },
-          entry.pinned ? t('spHistoryUnpinned') : t('spHistoryPinned'),
-        );
-      });
+      addItem(
+        entry.pinned ? PinOff : Pin,
+        entry.pinned ? t('spHistoryUnpin') : t('spHistoryPin'),
+        () => {
+          void changeHistoryEntry(
+            entry,
+            { pinned: !entry.pinned },
+            entry.pinned ? t('spHistoryUnpinned') : t('spHistoryPinned'),
+          );
+        },
+      );
     };
     const addArchive = (): void => {
       if (!cloudConversationId) return;
       if (entry.archived) {
-        addItem(t('spHistoryUnarchive'), () => {
+        addItem(ArchiveRestore, t('spHistoryUnarchive'), () => {
           void changeHistoryEntry(entry, { archived: false }, t('spHistoryUnarchived'));
         });
         return;
       }
-      addItem(t('spHistoryArchive'), () => confirmHistoryArchive(entry, item, moreBtn));
+      addItem(Archive, t('spHistoryArchive'), () => confirmHistoryArchive(entry, item, moreBtn));
     };
     if (options.title) {
-      addItem(t('spTitleSchedule'), options.title.onSchedule);
-      addItem(t('spHistoryRename'), () => startHistoryRename(entry, item, openButton));
+      addItem(CalendarClock, t('spTitleSchedule'), options.title.onSchedule);
+      addItem(Pencil, t('spHistoryRename'), () => startHistoryRename(entry, item, openButton));
       if (!entry.archived) addPin();
-      addItem(t('spTitleAddToProject'), () => startHistoryMove(entry, item, openButton));
+      addItem(FolderPlus, t('spTitleAddToProject'), () =>
+        startHistoryMove(entry, item, openButton),
+      );
       addArchive();
       if (cloudConversationId) {
-        addItem(t('spTitleContinueOnPhone'), () =>
+        addItem(Smartphone, t('spTitleContinueOnPhone'), () =>
           phoneSheet.open(agiWebUrl(productLinkPath('chat', cloudConversationId)), moreBtn),
         );
       }
-      addItem(t('spHistoryCopySessionId'), () => {
+      addItem(Hash, t('spHistoryCopySessionId'), () => {
         void navigator.clipboard.writeText(cloudConversationId ?? entry.id).then(
           () => showHistoryStatus(t('spHistorySessionIdCopied')),
           () => showHistoryStatus(t('spHistorySessionIdCopyFailed')),
         );
       });
-      addItem(t('spHistoryDelete'), () => confirmHistoryDelete(entry, item, moreBtn), true);
+      addItem(Trash, t('spHistoryDelete'), () => confirmHistoryDelete(entry, item, moreBtn), true);
       wrapper.appendChild(moreBtn);
       wrapper.appendChild(menu);
       return wrapper;
     }
     addItem(
+      Share,
       t('spHistoryShare'),
       () => confirmHistoryShare(entry, item, moreBtn),
       false,
       historyShareAvailability(entry) === 'local-only' ? t('spHistoryShareLocalOnly') : undefined,
     );
-    addItem(t('spHistoryRename'), () => startHistoryRename(entry, item, openButton));
+    addItem(Pencil, t('spHistoryRename'), () => startHistoryRename(entry, item, openButton));
     if (!entry.archived) {
       addPin();
-      addItem(t('spHistoryMove'), () => startHistoryMove(entry, item, openButton));
+      addItem(FolderPlus, t('spHistoryMove'), () => startHistoryMove(entry, item, openButton));
     }
     addArchive();
     if (cloudConversationId) {
-      addItem(t('spHistoryOpenInWeb'), () => {
+      addItem(AppWindow, t('spHistoryOpenInWeb'), () => {
         void chrome.tabs.create({
           url: agiWebUrl(`/chat/${encodeURIComponent(cloudConversationId)}`),
         });
       });
     }
-    addItem(t('spHistoryCopySessionId'), () => {
+    addItem(Hash, t('spHistoryCopySessionId'), () => {
       void navigator.clipboard.writeText(cloudConversationId ?? entry.id).then(
         () => showHistoryStatus(t('spHistorySessionIdCopied')),
         () => showHistoryStatus(t('spHistorySessionIdCopyFailed')),
       );
     });
-    addItem(t('spHistoryDelete'), () => confirmHistoryDelete(entry, item, moreBtn), true);
+    addItem(Trash, t('spHistoryDelete'), () => confirmHistoryDelete(entry, item, moreBtn), true);
     wrapper.appendChild(moreBtn);
     wrapper.appendChild(menu);
     return wrapper;
@@ -16435,6 +17512,7 @@ function buildUI(): void {
       // A composer task in the open chat keeps running when another chat opens, so it does not lock Recents.
       openButton.disabled =
         (_ctx.isStreaming && !browserTaskCanMoveOffScreen() && !chatStreamCanDetach()) ||
+        temporaryChatIsEnding() ||
         historyRestoreInProgress;
 
       const persistence = conversationPersistencePresentation(entry);
@@ -16461,7 +17539,7 @@ function buildUI(): void {
           formatCompactHistoryAge(historyActivityAt(entry)),
         ]
           .filter(Boolean)
-          .join(' · '),
+          .join(', '),
       );
       textCol.appendChild(title);
       textCol.appendChild(date);
@@ -16697,14 +17775,16 @@ function buildUI(): void {
   });
   titleRow.appendChild(titleText);
   titleRow.appendChild(titleStatus);
-  document.body.appendChild(titleRow);
+  headerName.before(titleRow);
   let titleMenuWrap: HTMLElement | null = null;
   let renderedTitleKey = '';
   let titleStatusTimer: ReturnType<typeof setTimeout> | null = null;
 
-  function showTitleStatus(message: string): void {
+  function showTitleStatus(message: string, untilReplaced = false): void {
     titleStatus.textContent = message;
     if (titleStatusTimer !== null) clearTimeout(titleStatusTimer);
+    titleStatusTimer = null;
+    if (untilReplaced) return;
     titleStatusTimer = setTimeout(() => {
       titleStatus.textContent = '';
       titleStatusTimer = null;
@@ -16735,6 +17815,7 @@ function buildUI(): void {
     const owner = _ctx.managedCloudOwner;
     if (_ctx.messages.length === 0 || _ctx.temporaryChat || !owner) {
       titleRow.hidden = true;
+      headerName.textContent = _ctx.temporaryChat ? t('spTemporaryChatLabel') : t('spNewChatLabel');
       renderedTitleKey = '';
       return;
     }
@@ -16864,9 +17945,11 @@ function buildUI(): void {
       return;
     }
 
-    const coveredByPurchased = usage.has_usage_remaining === false;
-    const warning = coveredByPurchased ? null : usageWarning(views, managedPlanTier(access));
-    const banner: UsageBanner | null = coveredByPurchased
+    const coveredByCredits =
+      purchased?.spendable === true &&
+      (usage.has_usage_remaining === false || blockingUsageWindow(views) !== null);
+    const warning = coveredByCredits ? null : usageWarning(views, managedPlanTier(access));
+    const banner: UsageBanner | null = coveredByCredits
       ? { text: t('spQuotaUsingPurchased'), severity: 'warning', recovery }
       : warning
         ? {
@@ -16941,7 +18024,12 @@ function buildUI(): void {
         if (!(error instanceof ManagedAccessAuthRequiredError)) throw error;
         const renewed = await getManagedCloudAuthContext(true);
         if (refreshGeneration !== cloudAccountRefreshGeneration) return;
-        if (!renewed || !sameManagedCloudOwner(authContext?.owner, renewed.owner)) {
+        // Another account signed in meanwhile: the panel starts again with that one.
+        if (renewed && !sameManagedCloudOwner(authContext?.owner, renewed.owner)) {
+          void refreshCloudAccountUI();
+          return;
+        }
+        if (!renewed) {
           sessionEnded = true;
           throw error;
         }
@@ -17278,7 +18366,17 @@ function buildUI(): void {
     // Unit imports of this module have no extension runtime.
   }
   emptyState.appendChild(emptyIcon);
-  emptyState.appendChild(el('h2', { id: 'sp-empty-greeting', hidden: '' }));
+  emptyState.append(
+    el('section', {
+      id: 'sp-start-recent',
+      class: 'sp-start-recent',
+      'aria-label': t('spRecentsTitle'),
+      hidden: '',
+    }),
+    el('h2', { id: 'sp-empty-greeting', hidden: '' }),
+    el('div', { id: 'sp-start-page', class: 'sp-start-page', hidden: '' }),
+    buildStartActions(),
+  );
   chooseChatProject = (project) => selectActiveProject(project);
   msgsArea.appendChild(emptyState);
 
@@ -18177,6 +19275,7 @@ function buildUI(): void {
     if (option.kind === 'skill') {
       replaceComposerRange(inputEl, mention.start, mention.end, '');
       composerSkill = option.skill;
+      composerCouncil = null;
       updateAttachmentPreview();
       updateSendButton();
       return;
@@ -18243,7 +19342,13 @@ function buildUI(): void {
 
   function sendFromComposer(viaClick: boolean): void {
     const text = inputEl.value;
-    if (!(viaClick ? sendMessage(text) : submitComposerText(text))) {
+    if (
+      !(composerCouncil
+        ? sendCouncilMessage(text, composerCouncil)
+        : viaClick
+          ? sendMessage(text)
+          : submitComposerText(text))
+    ) {
       // A file still being added or checked holds the message; say so instead of doing nothing.
       if (
         text.trim() &&
@@ -18550,11 +19655,14 @@ function buildUI(): void {
     'data-mode': 'send',
   });
   sendBtn.appendChild(renderIcon(ArrowUp, 16));
+  const pressBurst = createPressBurst();
   sendBtn.addEventListener('click', () => {
     if (sendBtn.getAttribute('data-mode') === 'stop') {
+      pressBurst.acts('stop');
       cancelCurrentManagedStream(true);
       return;
     }
+    pressBurst.acts('send');
     const text = inputEl.value;
     if (handleUnattendedCommand(text)) return;
     if (offerOtherTabs(text, true)) return;
@@ -18800,7 +19908,7 @@ function buildUI(): void {
     type: 'button',
     role: 'menuitem',
   });
-  linkItem.appendChild(renderIcon(Globe, 16));
+  linkItem.appendChild(renderIcon(Link, 16));
   linkItem.appendChild(el('span', { class: 'sp-attach-menu-label' }, t('spLinkItem')));
   linkItem.addEventListener('click', () => {
     attachMenu.classList.remove('open');
@@ -18937,7 +20045,7 @@ function buildUI(): void {
     role: 'menuitemcheckbox',
     'aria-checked': String(pageSharingEnabled),
   }) as HTMLButtonElement;
-  sharingItem.appendChild(renderIcon(Globe, 16));
+  sharingItem.appendChild(renderIcon(Eye, 16));
   const sharingItemText = el('span', { class: 'sp-attach-menu-label' });
   sharingItemText.appendChild(el('span', {}, t('spPageShareToggle')));
   sharingItem.title = t('spPageShareToggleHint');
@@ -18965,7 +20073,7 @@ function buildUI(): void {
     type: 'button',
     role: 'menuitem',
   });
-  tabsItem.appendChild(renderIcon(Globe, 16));
+  tabsItem.appendChild(renderIcon(PanelsTopLeft, 16));
   tabsItem.appendChild(el('span', { class: 'sp-attach-menu-label' }, t('spAttachTabsItem')));
   tabsItem.addEventListener('click', async () => {
     if (_ctx.isStreaming || composerAttachmentIntakes.size > 0 || !_ctx.managedCloudOwner) return;
@@ -19099,6 +20207,7 @@ function buildUI(): void {
       return;
     }
     composerVideoMode = !composerVideoMode;
+    if (composerVideoMode) composerCouncil = null;
     updateAttachmentPreview();
     document.getElementById('sp-input')?.focus();
   });
@@ -19165,6 +20274,7 @@ function buildUI(): void {
         () => {
           closeSkillMenu(false);
           composerSkill = composerSkill === skill.name ? null : skill.name;
+          if (composerSkill) composerCouncil = null;
           updateAttachmentPreview();
           inputEl.focus();
         },
@@ -19274,6 +20384,38 @@ function buildUI(): void {
       chrome.storage.local.set({ agi_thinking_enabled: _ctx.thinkingEnabled }).catch(() => {});
     },
   );
+  const councilItem = el('button', {
+    class: 'sp-attach-menu-item',
+    id: 'sp-council-item',
+    type: 'button',
+    role: 'menuitem',
+    title: t('spCouncilHint'),
+    hidden: '',
+  }) as HTMLButtonElement;
+  councilItem.appendChild(renderIcon(Scale, 16));
+  const councilLabel = el('span', { class: 'sp-attach-menu-label' }, t('spCouncil'));
+  councilItem.appendChild(councilLabel);
+  const councilCost = el('span', { class: 'sp-attach-menu-hint' }, t('spCouncilCost'));
+  councilItem.appendChild(councilCost);
+  const councilCheck = el('span', { class: 'sp-attach-menu-check' });
+  councilItem.appendChild(councilCheck);
+  renderCouncilItem = () => {
+    const access = councilAccess;
+    const locked = access?.available === false && access.unavailable?.reason === 'plan';
+    councilItem.hidden = !(access?.available || locked) || !councilChatIsInAccount();
+    councilLabel.textContent = locked ? t('spCouncilUpgrade') : t('spCouncil');
+    councilCost.hidden = locked;
+    if (locked) councilItem.removeAttribute('aria-haspopup');
+    else councilItem.setAttribute('aria-haspopup', 'dialog');
+    clearChildren(councilCheck);
+    if (composerCouncil) councilCheck.appendChild(renderIcon(Check, 14));
+  };
+  councilItem.addEventListener('click', () => {
+    attachMenu.classList.remove('open');
+    attachBtn.setAttribute('aria-expanded', 'false');
+    if (councilAccess?.available) openCouncilSheet(composerCouncil, attachBtn);
+    else openQuotaRecovery(COUNCIL_UPGRADE_RECOVERY);
+  });
   const renderModeItems = (): void => {
     const researchAllowed =
       managedModelAccess !== null && capabilityAllowed(capabilityDocument, 'canUseDeepResearch');
@@ -19299,6 +20441,7 @@ function buildUI(): void {
     skillsItem,
     connectorsItem,
     researchMode.item,
+    councilItem,
     thinkingMode.item,
     sharingItem,
     temporaryItem,
@@ -19332,6 +20475,8 @@ function buildUI(): void {
     e.stopPropagation();
     renderVideoModeItem();
     renderModeItems();
+    renderCouncilItem();
+    readCouncilAccess();
     const isOpen = attachMenu.classList.toggle('open');
     attachBtn.setAttribute('aria-expanded', String(isOpen));
     if (isOpen) fitMenuToViewport(attachMenu);
@@ -19652,6 +20797,34 @@ function buildUI(): void {
 
   composerBarEnd.appendChild(micBtn);
   composerBarEnd.appendChild(sendBtn);
+  const pressOn = (target: EventTarget | null): ComposerPress | null => {
+    if (!(target instanceof Node)) return null;
+    if (micBtn.contains(target)) return 'voice';
+    if (!sendBtn.contains(target)) return null;
+    const mode = sendBtn.getAttribute('data-mode');
+    return mode === 'stop' || mode === 'stopping' ? mode : 'send';
+  };
+  // A button that is switched off reports no click, only the pointer going down on it.
+  composerBarEnd.addEventListener(
+    'pointerdown',
+    (event) => {
+      const press = pressOn(event.target);
+      if (press) pressBurst.ignores(press);
+    },
+    true,
+  );
+  composerBarEnd.addEventListener(
+    'click',
+    (event) => {
+      const press = pressOn(event.target);
+      if (!press) return;
+      if (pressBurst.ignores(press)) {
+        event.stopImmediatePropagation();
+        event.preventDefault();
+      } else if (press === 'voice') pressBurst.acts(press);
+    },
+    true,
+  );
   composerShell.appendChild(composerBar);
 
   const bridgeNotice = el('div', { id: 'sp-bridge-notice' });
@@ -19763,7 +20936,7 @@ function buildUI(): void {
       renderTemporaryChatState();
       return;
     }
-    endTemporaryChat();
+    void endTemporaryChat();
   });
   const temporaryKeep = el(
     'button',
@@ -19777,7 +20950,7 @@ function buildUI(): void {
   );
   temporaryKeep.addEventListener('click', () => {
     temporaryEndPending = false;
-    renderTemporaryChatState();
+    setTemporaryEndState('idle');
   });
   temporaryNotice.append(
     temporaryEnd,
@@ -20221,17 +21394,24 @@ function announceSidePanelPresence(): void {
     trackedPort = port;
     port.onDisconnect.addListener(() => release(port));
     void presence.then((windowId) => {
-      if (windowId === undefined || trackedPort !== port) return;
+      if (trackedPort !== port) return;
       try {
-        port.postMessage({ windowId });
+        // The id names whose permissions end when this port drops, whatever other panels are open.
+        port.postMessage({ clientInstanceId: SIDE_PANEL_CLIENT_INSTANCE_ID, windowId });
       } catch {
         release(port);
       }
     });
   };
   register();
-  chrome.runtime.onMessage.addListener(() => {
+  chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
     register();
+    const { type, clientInstanceId } = (message ?? {}) as Record<string, unknown>;
+    if (
+      type === SIDE_PANEL_STILL_OPEN_MESSAGE &&
+      clientInstanceId === SIDE_PANEL_CLIENT_INSTANCE_ID
+    )
+      sendResponse(true);
   });
   let hostWindowId: number | undefined;
   void presence.then((windowId) => {
@@ -20290,6 +21470,7 @@ function refreshOpenAccountChatOnReturn(): void {
     openChatRefreshAbort ||
     document.getElementById('sp-recents')?.hidden === false ||
     _ctx.isStreaming ||
+    councilStarts.size > 0 ||
     tabCleanupInProgress ||
     _ctx.temporaryChat ||
     _ctx.messages.length === 0 ||
@@ -20326,7 +21507,14 @@ setInterval(refreshAccountWhileOpen, ACCOUNT_REFRESH_WHILE_OPEN_MS);
 setInterval(() => refreshAgentActivityClocks(document), 1000);
 subscribeBrowserActivity(refreshAccountOnReturn);
 window.addEventListener('pagehide', () => void flushProductEvents());
-window.addEventListener('pagehide', () => void taskSiteGrants.releaseTask());
+window.addEventListener('pagehide', () => {
+  void chrome.runtime
+    .sendMessage({
+      type: 'REVOKE_SITE_ONCE',
+      clientInstanceId: SIDE_PANEL_CLIENT_INSTANCE_ID,
+    })
+    .catch(() => undefined);
+});
 
 function attachedPageUsesTab(tabId: number): boolean {
   return (
@@ -20338,7 +21526,6 @@ function attachedPageUsesTab(tabId: number): boolean {
 chrome.tabs.onUpdated?.addListener((_tabId, changeInfo) => {
   if (changeInfo.url !== undefined || changeInfo.status === 'loading')
     editableRewrites.invalidateTab(_tabId);
-  if (changeInfo.url !== undefined) void taskSiteGrants.releaseTab(_tabId, changeInfo.url);
   if (
     attachedPageUsesTab(_tabId) &&
     (changeInfo.url !== undefined || changeInfo.status === 'loading')
@@ -20355,10 +21542,15 @@ chrome.tabs.onUpdated?.addListener((_tabId, changeInfo) => {
   if (changeInfo.url !== undefined || changeInfo.status === 'complete') {
     refreshPageHostname();
   }
+  // A page names itself, and gets its icon, after it has loaded.
+  if (
+    _tabId === activePageSource?.tabId &&
+    (changeInfo.title !== undefined || changeInfo.favIconUrl !== undefined)
+  )
+    renderEmptyGreeting();
 });
 chrome.tabs.onRemoved?.addListener((tabId) => {
   editableRewrites.invalidateTab(tabId);
-  void taskSiteGrants.releaseTab(tabId);
   if (!attachedPageUsesTab(tabId)) return;
   if (!removeBrowserTabSnapshot(tabId)) clearPendingPageContext();
   composerContextNotice = t('spAttachedTabClosed');
@@ -20467,6 +21659,7 @@ function pendingChatInvocationCurrent(): () => boolean {
   }));
   const intakes = [...composerAttachmentIntakes];
   const video = composerVideoMode;
+  const council = composerCouncil;
   const skill = composerSkill;
   const model = _ctx.selectedModel;
   const quickMode = _ctx.quickMode;
@@ -20492,6 +21685,7 @@ function pendingChatInvocationCurrent(): () => boolean {
     intakes.length === composerAttachmentIntakes.size &&
     intakes.every((entry) => composerAttachmentIntakes.has(entry)) &&
     video === composerVideoMode &&
+    council === composerCouncil &&
     skill === composerSkill &&
     model === _ctx.selectedModel &&
     quickMode === _ctx.quickMode;
@@ -20517,6 +21711,7 @@ function composerAvailableForContext(requireEmptyText: boolean): boolean {
     pendingAttachmentCount() === 0 &&
     composerAttachmentIntakes.size === 0 &&
     !composerVideoMode &&
+    composerCouncil === null &&
     composerSkill === null
   );
 }

@@ -55,6 +55,11 @@ function clearUnsentCloudWorkNow(ownerId?: string | null): void {
     clearUnsentArtifactWork(ownerId ?? undefined);
   });
 
+  runTeardownStep('unsent feedback', () => {
+    const { clearUnsentFeedback } = require('@/src/features/feedback/draft');
+    clearUnsentFeedback(ownerId ?? undefined);
+  });
+
   runTeardownStep('unsent work kept for the account', () => {
     const { forgetKeptUnsentWork } = require('@/src/features/auth/services/keptUnsentWork');
     forgetKeptUnsentWork(ownerId);
@@ -97,6 +102,13 @@ function clearLocalCloudAccountStateNow({
   runTeardownStep('active Cloud chat execution', () => {
     const { clearCloudExecutionState } = require('@/stores/chat/chatExecutionStore');
     clearCloudExecutionState();
+  });
+
+  runTeardownStep('councils', () => {
+    const { clearCouncilRuns } = require('@/src/features/council/runStore');
+    const { clearCouncilComposers } = require('@/src/features/council/composerStore');
+    clearCouncilRuns();
+    clearCouncilComposers();
   });
 
   runTeardownStep('active Cloud image generation', () => {
@@ -163,9 +175,11 @@ function clearLocalCloudAccountStateNow({
 
   runTeardownStep('picker copies', () => {
     const { listDraftAttachmentUris } = require('@/src/features/chat/draftStore');
+    const { listFeedbackPictureUris } = require('@/services/feedbackQueue');
     const { clearPickerCopies } = require('@/src/features/media/pickerCache');
-    // Runs after the draft and hand-off steps, so only the files of drafts that stay are kept.
-    void clearPickerCopies(listDraftAttachmentUris()).catch((error: unknown) => {
+    // Runs after the draft, feedback and hand-off steps, so only the files of what stays are kept.
+    const kept = [...listDraftAttachmentUris(), ...listFeedbackPictureUris()];
+    void clearPickerCopies(kept).catch((error: unknown) => {
       console.warn('[auth] Failed to clear Cloud picker copies state:', error);
     });
   });

@@ -12,8 +12,8 @@ import {
   type CloudCodeSharedVisibility,
 } from '@agiworkforce/types';
 import { assertTenantNotLockedDown } from '@/lib/feature-flags/tenant-lockdown';
+import { linkedOwnerReadRefusal } from '@/lib/github-write-access';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { getUserGithubInstallations } from '@/lib/user-connector-tools';
 import {
   CloudCodeNotFoundError,
   CloudCodeValidationError,
@@ -24,10 +24,17 @@ import {
   validateCloudCodeSessionId,
   type CloudCodeOwner,
 } from './cloud-code-session-service';
+import { shareOwnerMayServe } from './share-owner-eligibility';
 
 const SHARE_TOKEN_BYTES = 18;
 const SHARE_PERMISSION = 'content.share';
 const MAX_OWNER_NAME_LENGTH = 120;
+/**
+ * An installation has one link, usually the sharer's. A viewer who connects GitHub is refused, or
+ * takes the link away from the sharer, so this must not advise it.
+ */
+const VIEWER_NOT_LINKED =
+  'AGI can check access to it only for the person who connected GitHub for it, so it cannot open this session for you. Ask the person who shared it to send you the branch or pull request.';
 
 export class CloudCodeSharingForbiddenError extends Error {
   constructor() {
@@ -37,10 +44,11 @@ export class CloudCodeSharingForbiddenError extends Error {
 }
 
 export class CloudCodeSharedRepositoryError extends Error {
-  constructor(readonly repository: string) {
-    super(
-      `This session works on ${repository}. Connect a GitHub account that can open ${repository} to view it.`,
-    );
+  constructor(
+    readonly repository: string,
+    refusal: string,
+  ) {
+    super(`This session works on ${repository}. ${refusal}`);
     this.name = 'CloudCodeSharedRepositoryError';
   }
 }
@@ -114,14 +122,6 @@ async function readOwnerName(db: DatabaseAdapter, ownerUserId: string): Promise<
   return name === '' ? null : name.slice(0, MAX_OWNER_NAME_LENGTH);
 }
 
-async function viewerCanOpenRepository(viewerId: string, repositoryUrl: string): Promise<boolean> {
-  const repository = cloudCodeRepositoryLabel(repositoryUrl).toLowerCase();
-  const installations = await getUserGithubInstallations(viewerId);
-  return installations.some((installation) =>
-    (installation.verifiedRepositories ?? []).includes(repository),
-  );
-}
-
 export async function openSharedCloudCodeSession(
   viewerDb: DatabaseAdapter,
   viewerId: string,
@@ -133,7 +133,7 @@ export async function openSharedCloudCodeSession(
        from public.app_shared_cloud_code_session($1)`,
     [token],
   );
-  if (!grant) return null;
+  if (!grant || !(await shareOwnerMayServe(grant.owner_user_id))) return null;
   await assertTenantNotLockedDown(grant.organization_id);
 
   const ownerDb = getNeonDb();
@@ -145,10 +145,11 @@ export async function openSharedCloudCodeSession(
   if (
     grant.share_visibility === 'team' &&
     session.repositoryUrl &&
-    viewerId !== grant.owner_user_id &&
-    !(await viewerCanOpenRepository(viewerId, session.repositoryUrl))
+    viewerId !== grant.owner_user_id
   ) {
-    throw new CloudCodeSharedRepositoryError(cloudCodeRepositoryLabel(session.repositoryUrl));
+    const repository = cloudCodeRepositoryLabel(session.repositoryUrl);
+    const refusal = await linkedOwnerReadRefusal(ownerDb, viewerId, repository, VIEWER_NOT_LINKED);
+    if (refusal) throw new CloudCodeSharedRepositoryError(repository, refusal);
   }
   const [terminalEntries, { turns, truncated }, ownerName] = await Promise.all([
     listCloudCodeTerminalEntries(ownerDb, owner, grant.session_id),

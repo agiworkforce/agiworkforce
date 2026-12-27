@@ -37,6 +37,7 @@ import { settleRunningSteps } from './conversationTurnState';
 import { normalizeManagedCloudConversationForMobile } from './managedCloudConversationSummary';
 import { uuidv7 } from '@agiworkforce/utils/uuidv7';
 import {
+  appendToThread,
   CONVERSATION_TITLE_MAX_LENGTH,
   MANAGED_CLOUD_CHAT_MAX_PAGE_SIZE,
   ManagedCloudChatHttpError,
@@ -47,6 +48,7 @@ import {
   RESPONSE_RATING_RATE_LIMITED,
   RESPONSE_RATING_REMOVE_FAILED,
   RESPONSE_RATING_SEND_FAILED,
+  lineAfterRemoval,
   resolveSurvivingLeaf,
   type ManagedCloudConversation,
   type ManagedCloudConversationHistoryStats,
@@ -68,6 +70,7 @@ import {
 import {
   deriveAndMapToMobileArtifacts,
   generatedImageToMobileArtifact,
+  provideChatLookup,
   useArtifactStore,
 } from '@/src/features/artifacts/store';
 import type { MobileArtifactProvenance } from '@/src/features/artifacts/types';
@@ -88,6 +91,7 @@ import {
   invalidateAllCloudHistoryLoads,
   isCloudHistoryLoadCurrent,
   publishCloudHistoryLoading,
+  recordCloudHistoryLeafWrite,
   subscribeCloudHistoryLoading,
 } from './cloudHistoryLoad';
 
@@ -312,6 +316,8 @@ interface MessageState {
   pinConversation: (id: string) => Promise<void>;
   moveConversationToProject: (id: string, projectId: string | null) => Promise<boolean>;
   makeConversationPermanent: (id: string) => void;
+  /** The server still has, or finished, the job of a picture or video shown as failed. */
+  reopenMediaGeneration: (conversationId: string, messageId: string) => void;
   keepTemporaryConversation: (id: string) => Promise<void>;
   markConversationRead: (id: string) => void;
   markConversationUnread: (id: string) => void;
@@ -402,6 +408,20 @@ interface MessageState {
     conversationId: string,
     turn: { id: string; role: 'user' | 'assistant'; content: string; model: string },
   ) => void;
+}
+
+/** Rows this phone adds to a chat, and the leaf to record when that chat has versions. */
+function continuedThread(
+  conversations: readonly ConversationSummary[],
+  conversationId: string,
+  rows: readonly ChatMessage[],
+  added: readonly ChatMessage[],
+): { rows: ChatMessage[]; leaf: Pick<ConversationSummary, 'activeLeafMessageId'> } {
+  const leafId = conversations.find((c) => c.id === conversationId)?.activeLeafMessageId;
+  const next = appendToThread(rows, leafId, added);
+  if (next.activeLeafId === (leafId ?? null)) return { rows: next.rows, leaf: {} };
+  recordCloudHistoryLeafWrite(conversationId);
+  return { rows: next.rows, leaf: { activeLeafMessageId: next.activeLeafId } };
 }
 
 function setConversationUnread(id: string, unread: boolean): void {
@@ -727,7 +747,11 @@ export const useChatMessageStore = create<MessageState>()(
             onCloudDeleteStarted?.();
             let deleted = false;
             try {
-              deleted = await deleteCloudConversationWithRetry(id, account);
+              deleted = await deleteCloudConversationWithRetry(
+                id,
+                account,
+                cloudConversation?.organizationId,
+              );
             } finally {
               if (!deleted) releaseUnsentOfflinePrompts(id);
             }
@@ -741,6 +765,7 @@ export const useChatMessageStore = create<MessageState>()(
             }
           }
           cloudStore.getState().removeCloudConversation(id);
+          useArtifactStore.getState().removeConversationArtifacts(id);
           discardUnsentOfflinePrompts(id);
           releaseUnsentOfflinePrompts(id);
           set((state) => ({
@@ -763,6 +788,10 @@ export const useChatMessageStore = create<MessageState>()(
               state.currentConversationId === id ? null : state.currentConversationId,
           };
         });
+        useArtifactStore.getState().removeConversationArtifacts(
+          id,
+          deletedMessages.map((message) => message.id),
+        );
         await releaseDeletedConversationAttachments(deletedMessages, {
           ...getCloudStore().getState().messages,
           ...get().messages,
@@ -786,7 +815,7 @@ export const useChatMessageStore = create<MessageState>()(
           state.currentConversationId === id ? { currentConversationId: null } : state,
         );
         if (account && shouldSyncConversationRemote(cloudConversation)) {
-          await deleteCloudConversationWithRetry(id, account);
+          await deleteCloudConversationWithRetry(id, account, cloudConversation.organizationId);
         }
       },
 
@@ -830,6 +859,9 @@ export const useChatMessageStore = create<MessageState>()(
           const normalizedMessages: ChatMessage[] = [];
           let loadedConversation: ManagedCloudConversation | undefined;
           let messageOffset = 0;
+          let firstTotal: number | undefined;
+          let readAgain = true;
+          let missesMessages = false;
           let hasMoreMessages = true;
           while (hasMoreMessages) {
             if (!isCurrent()) return;
@@ -852,9 +884,26 @@ export const useChatMessageStore = create<MessageState>()(
             if (hasMoreMessages && nextOffset <= messageOffset) {
               throw new Error('Cloud message pagination did not advance.');
             }
+            firstTotal ??= page.total;
+            // Pages are counted from the start, so a message deleted elsewhere between
+            // two of them moves a live one into neither.
+            missesMessages =
+              !hasMoreMessages &&
+              messageOffset > 0 &&
+              (page.total !== firstTotal || nextOffset !== page.total);
             messageOffset = nextOffset;
+            if (missesMessages && readAgain) {
+              readAgain = false;
+              normalizedMessages.length = 0;
+              firstTotal = undefined;
+              messageOffset = 0;
+              hasMoreMessages = true;
+            }
           }
           if (!isCurrent() || !loadedConversation) return;
+          // A second read that also moved cannot say which messages are gone, so the
+          // copy here stays until the next one.
+          if (missesMessages && cloudStore.getState().messages[conversationId]?.length) return;
           if (!cloudConversation) {
             if (
               cloudStore
@@ -871,9 +920,13 @@ export const useChatMessageStore = create<MessageState>()(
               );
           } else {
             if (!load.leafChanged && loadedConversation.activeLeafMessageId !== undefined) {
-              cloudStore.getState().patchCloudConversation(conversationId, {
-                activeLeafMessageId: loadedConversation.activeLeafMessageId,
-              });
+              cloudStore
+                .getState()
+                .patchCloudConversation(
+                  conversationId,
+                  { activeLeafMessageId: loadedConversation.activeLeafMessageId },
+                  { reported: true },
+                );
             }
             const continuation = continuationPatch(loadedConversation);
             if (continuation) {
@@ -1053,6 +1106,7 @@ export const useChatMessageStore = create<MessageState>()(
         } else {
           getCloudStore().getState().patchCloudConversation(id, { temporary: false });
         }
+        useArtifactStore.getState().keepConversationArtifacts(id);
       },
 
       keepTemporaryConversation: async (id) => {
@@ -1091,28 +1145,32 @@ export const useChatMessageStore = create<MessageState>()(
         const handedDown = rows.map((m) =>
           m.parentId === messageId ? { ...m, parentId: heir } : m,
         );
-        const remaining = handedDown.filter((m) => m.id !== messageId);
-        const leafWasRemoved =
-          conversations.find((c) => c.id === conversationId)?.activeLeafMessageId === messageId;
-        const survivingLeaf = leafWasRemoved ? resolveSurvivingLeaf(handedDown, messageId) : null;
+        const leaf =
+          conversations.find((c) => c.id === conversationId)?.activeLeafMessageId ?? null;
+        const kept = handedDown.filter((m) => m.id !== messageId);
+        const left = lineAfterRemoval(rows, leaf, kept) ?? {
+          rows: kept,
+          activeLeafId: leaf === messageId ? resolveSurvivingLeaf(handedDown, messageId) : leaf,
+        };
+        const leafMoved = left.activeLeafId !== leaf;
         const cloudStore = getCloudStore();
         if (ownerStore === cloudStore) {
           ownerStore.setState((state) => ({
-            messages: { ...state.messages, [conversationId]: remaining },
+            messages: { ...state.messages, [conversationId]: left.rows },
           }));
-          if (leafWasRemoved) {
+          if (leafMoved) {
             cloudStore
               .getState()
-              .patchCloudConversation(conversationId, { activeLeafMessageId: survivingLeaf });
+              .patchCloudConversation(conversationId, { activeLeafMessageId: left.activeLeafId });
           }
           return;
         }
         ownerStore.setState((state) => ({
-          messages: { ...state.messages, [conversationId]: remaining },
-          ...(leafWasRemoved
+          messages: { ...state.messages, [conversationId]: left.rows },
+          ...(leafMoved
             ? {
                 conversations: state.conversations.map((c) =>
-                  c.id === conversationId ? { ...c, activeLeafMessageId: survivingLeaf } : c,
+                  c.id === conversationId ? { ...c, activeLeafMessageId: left.activeLeafId } : c,
                 ),
               }
             : {}),
@@ -1206,12 +1264,14 @@ export const useChatMessageStore = create<MessageState>()(
         ownerStore.setState((state) => {
           const existing = state.messages[conversationId] ?? [];
           if (existing.some((m) => m.id === turn.id)) return state;
+          const thread = continuedThread(state.conversations, conversationId, existing, [message]);
           return {
-            messages: { ...state.messages, [conversationId]: [...existing, message] },
+            messages: { ...state.messages, [conversationId]: thread.rows },
             conversations: state.conversations.map((conversation) =>
               conversation.id === conversationId
                 ? {
                     ...conversation,
+                    ...thread.leaf,
                     lastMessage: turn.content,
                     messageCount: (conversation.messageCount ?? 0) + 1,
                     updatedAt: now,
@@ -1263,16 +1323,19 @@ export const useChatMessageStore = create<MessageState>()(
         };
 
         ownerStore.setState((state) => {
-          const existingMessages = state.messages[conversationId] ?? [];
+          const thread = continuedThread(
+            state.conversations,
+            conversationId,
+            state.messages[conversationId] ?? [],
+            [userMessage, assistantMessage],
+          );
           return {
-            messages: {
-              ...state.messages,
-              [conversationId]: [...existingMessages, userMessage, assistantMessage],
-            },
+            messages: { ...state.messages, [conversationId]: thread.rows },
             conversations: state.conversations.map((conversation) =>
               conversation.id === conversationId
                 ? {
                     ...conversation,
+                    ...thread.leaf,
                     lastMessage: commandContent,
                     messageCount: (conversation.messageCount ?? 0) + 2,
                     updatedAt: now,
@@ -1363,6 +1426,7 @@ export const useChatMessageStore = create<MessageState>()(
           useArtifactStore.getState().addArtifacts([
             generatedImageToMobileArtifact({
               messageId: assistantMessageId,
+              conversationId,
               imagePath: durableImagePath,
               prompt: result.revisedPrompt,
               createdAt: now,
@@ -1377,6 +1441,30 @@ export const useChatMessageStore = create<MessageState>()(
           markMessageForSync(conversationId, assistantMessageId);
           void syncNow();
         }
+      },
+
+      reopenMediaGeneration: (conversationId, messageId) => {
+        const message = videoGenerationMessage(conversationId, messageId);
+        if (!message) return;
+        patchGenerationMessage(
+          conversationId,
+          messageId,
+          message.videoTaskId
+            ? {
+                content: '',
+                isGeneratingVideo: true,
+                videoGenStatus: 'processing',
+                videoGenError: undefined,
+              }
+            : {
+                content: '',
+                isGeneratingImage: true,
+                imageGenStatus: 'generating',
+                imageGenProgress: undefined,
+                imageGenError: undefined,
+                imageGenRetryAt: undefined,
+              },
+        );
       },
 
       failImageGeneration: (conversationId, assistantMessageId, errorMessage, retryAt) => {
@@ -1497,16 +1585,19 @@ export const useChatMessageStore = create<MessageState>()(
         };
 
         ownerStore.setState((state) => {
-          const existingMessages = state.messages[conversationId] ?? [];
+          const thread = continuedThread(
+            state.conversations,
+            conversationId,
+            state.messages[conversationId] ?? [],
+            [userMessage, assistantMessage],
+          );
           return {
-            messages: {
-              ...state.messages,
-              [conversationId]: [...existingMessages, userMessage, assistantMessage],
-            },
+            messages: { ...state.messages, [conversationId]: thread.rows },
             conversations: state.conversations.map((conversation) =>
               conversation.id === conversationId
                 ? {
                     ...conversation,
+                    ...thread.leaf,
                     lastMessage: commandContent,
                     messageCount: (conversation.messageCount ?? 0) + 2,
                     updatedAt: now,
@@ -1787,6 +1878,20 @@ export const useChatMessageStore = create<MessageState>()(
   ),
 );
 
+provideChatLookup({
+  isTemporary: (id) =>
+    [
+      ...useChatMessageStore.getState().conversations,
+      ...getCloudStore().getState().conversations,
+    ].some((conversation) => conversation.id === id && conversation.temporary === true),
+  holdsLocalAnswer: ({ conversationId, messageId }) => {
+    const { conversations, messages } = useChatMessageStore.getState();
+    return conversationId
+      ? conversations.some((conversation) => conversation.id === conversationId)
+      : Object.values(messages).some((rows) => rows.some((message) => message.id === messageId));
+  },
+});
+
 subscribeCloudHistoryLoading((isLoadingMessages) => {
   if (useChatMessageStore.getState().isLoadingMessages === isLoadingMessages) return;
   useChatMessageStore.setState({ isLoadingMessages });
@@ -1905,6 +2010,7 @@ async function knownOffline(): Promise<boolean> {
 async function deleteCloudConversationWithRetry(
   id: string,
   account: CloudAccountEpoch,
+  organizationId: string | null | undefined,
 ): Promise<boolean> {
   const controller = new AbortController();
   const stop = subscribeCloudAccountEpochChange(() => controller.abort());
@@ -1913,7 +2019,10 @@ async function deleteCloudConversationWithRetry(
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       if (!isCloudAccountEpochCurrent(account)) return false;
       try {
-        await managedCloudChat.deleteConversation(id, { signal: controller.signal });
+        await managedCloudChat.deleteConversation(id, {
+          signal: controller.signal,
+          ...(organizationId === undefined ? {} : { organizationId }),
+        });
         return isCloudAccountEpochCurrent(account);
       } catch (error) {
         if (!isCloudAccountEpochCurrent(account)) return false;
@@ -1972,7 +2081,8 @@ function shouldLoadCloudConversationList(): boolean {
 export const PROJECT_UNAVAILABLE_MESSAGE =
   'That project is no longer available, so it was removed from this chat. Send again to start the chat without it.';
 
-function resolveCloudProjectId(explicit?: string): string | undefined {
+/** The project a new Cloud chat goes into: the one named, or the one that is open. */
+export function resolveCloudProjectId(explicit?: string): string | undefined {
   const { activeProjectId, projects } = useCloudProjectStore.getState();
   const candidate = explicit ?? activeProjectId ?? undefined;
   if (!candidate) return undefined;

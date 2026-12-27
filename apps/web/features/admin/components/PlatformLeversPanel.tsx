@@ -14,9 +14,9 @@ import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 import { sendWithStepUp } from './staff-admin-request';
 
 const LEVERS_ENDPOINT = OPERATOR_PLATFORM_LEVERS_PATH;
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
-  'w-full max-w-sm rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'w-full max-w-sm rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 
 const SOURCE_LABEL: Record<PlatformLeverView['source'], string> = {
   env_pin: 'pinned off by the deployment',
@@ -49,7 +49,9 @@ function LeverCard({
   const target = opposite(lever.effective);
   const pinned = lever.pinnedByEnv;
   const targetPhrase = lever.typedPhrase[target];
-  const rollbackTo = lever.rollbackTo !== lever.effective ? lever.rollbackTo : null;
+  const refused = lever.refused[target];
+  const mayRollBack = lever.rollbackTo !== lever.effective && !refused;
+  const rollbackTo = mayRollBack ? lever.rollbackTo : null;
   const rollbackPhrase = rollbackTo ? lever.typedPhrase[rollbackTo] : undefined;
   const phrase = targetPhrase ?? rollbackPhrase;
   const phraseOk = (needed: string | undefined) => needed === undefined || typed.trim() === needed;
@@ -62,11 +64,11 @@ function LeverCard({
         <div className="min-w-0 flex-1">
           <p className="text-base font-medium">{lever.label}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {lever.effective === 'on' ? 'On' : 'Off'} · {SOURCE_LABEL[lever.source]}
+            {lever.effective === 'on' ? 'On' : 'Off'}, {SOURCE_LABEL[lever.source]}
           </p>
         </div>
         <span
-          className={`rounded-full border px-3 py-1 text-sm ${lever.effective === 'on' ? 'border-foreground/30' : 'border-border text-muted-foreground'}`}
+          className={`rounded-md border px-3 py-1 text-sm ${lever.effective === 'on' ? 'border-border' : 'border-border text-muted-foreground'}`}
         >
           {lever.effective === 'on' ? 'On' : 'Off'}
         </span>
@@ -83,7 +85,8 @@ function LeverCard({
           ? `${turnedLabel(lever.lastChange.after[0])} by ${lever.lastChange.actorLabel ?? 'an unknown operator'} on ${formatDateTime(lever.lastChange.at)}${lever.lastChange.status === 'rolled_back' ? ' (a rollback)' : ''}.`
           : 'Never changed in this console.'}
       </p>
-      {phrase ? (
+      {refused ? <p className="mt-3 text-sm text-muted-foreground">{refused}</p> : null}
+      {phrase && !refused ? (
         <div className="mt-3 flex flex-col gap-1">
           <label htmlFor={fieldId} className="text-sm text-muted-foreground">
             Type {phrase} to confirm
@@ -99,14 +102,16 @@ function LeverCard({
         </div>
       ) : null}
       <div className="mt-4 flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={busy || blockedByPin(target) || !phraseOk(targetPhrase)}
-          onClick={() => onChange(lever, target, false, typed)}
-          className={targetPhrase ? DESTRUCTIVE_CLASS : ACTION_CLASS}
-        >
-          {turnLabel(target)}
-        </button>
+        {refused ? null : (
+          <button
+            type="button"
+            disabled={busy || blockedByPin(target) || !phraseOk(targetPhrase)}
+            onClick={() => onChange(lever, target, false, typed)}
+            className={targetPhrase ? DESTRUCTIVE_CLASS : ACTION_CLASS}
+          >
+            {turnLabel(target)}
+          </button>
+        )}
         {rollbackTo ? (
           <button
             type="button"

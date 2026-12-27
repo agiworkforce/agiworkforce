@@ -30,6 +30,7 @@ import {
   isSlackInstallStatus,
   type SlackInstallStatus,
 } from '@/lib/slack/slack-contract';
+import { readableToolName } from '@/lib/tool-copy';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useDesktopHost } from '@/features/desktop-host/lib/host';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
@@ -37,6 +38,7 @@ import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { openUpgrade } from '@shared/lib/app-commands';
 import { SlackChannelPolicies } from '@/features/slack/components/SlackChannelPolicies';
 import { formatDaysAgo } from '@agiworkforce/utils/format';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 const OVERVIEW_UNREADABLE = 'Your Slack settings could not be loaded.';
 const INSTALL_IN_BROWSER =
@@ -206,8 +208,7 @@ function ApprovalItem({
           in {approval.teamName}
         </p>
         <p style={{ margin: 0, fontSize: 12, color: 'var(--text-3)' }}>
-          Asked {formatDateTime(approval.requestedAt)} · Expires{' '}
-          {formatDateTime(approval.expiresAt)}
+          Asked {formatDateTime(approval.requestedAt)}, expires {formatDateTime(approval.expiresAt)}
         </p>
         {approval.taskPath ? (
           <p style={{ margin: 'var(--space-1) 0 0', fontSize: 12 }}>
@@ -220,9 +221,13 @@ function ApprovalItem({
           {approval.toolCalls.map((call) => (
             <li key={call.id} style={{ marginTop: 'var(--space-2)' }}>
               <p style={{ margin: 0, fontSize: 13, color: 'var(--text-1)' }}>
-                {call.summary || call.name}
+                {call.summary || readableToolName(call.name)}
               </p>
-              <p style={{ margin: 0, fontSize: 12, color: 'var(--text-3)' }}>{call.name}</p>
+              {call.summary ? (
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--text-3)' }}>
+                  {readableToolName(call.name)}
+                </p>
+              ) : null}
               {call.input ? (
                 <pre
                   style={{
@@ -471,17 +476,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       {current() ? confirmDialog : null}
       <div>
-        <h1
-          style={{
-            fontFamily: 'var(--sans)',
-            fontSize: 24,
-            fontWeight: 500,
-            color: 'var(--text-1)',
-            margin: '0 0 var(--space-1)',
-          }}
-        >
-          Slack app
-        </h1>
+        <PaneTitle className="mb-1">Slack app</PaneTitle>
         <p style={{ margin: 0, color: 'var(--text-3)', fontSize: 12 }}>
           AGI answers in Slack threads, using each person&apos;s own plan and settings.
         </p>
@@ -600,7 +595,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
                         {link.slackUserName ?? 'Slack account'} in {link.teamName}
                       </p>
                       <p style={{ margin: 0, fontSize: 12, color: 'var(--text-3)' }}>
-                        Answers in {link.workspaceName ?? 'your personal workspace'} · Linked{' '}
+                        Answers in {link.workspaceName ?? 'your personal workspace'}, linked{' '}
                         {formatDaysAgo(link.linkedAt)}
                       </p>
                     </div>

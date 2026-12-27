@@ -128,6 +128,18 @@ describe('ToolApprovalDefaultsPanel', () => {
     await waitFor(() => expect(screen.getByRole('radio', { name: SKIP_APPROVALS })).toBeDisabled());
   });
 
+  it('names no workspace rule and keeps the default mark when nothing could be read', async () => {
+    preferences.fetchPreferenceNamespace.mockRejectedValue(new Error('offline'));
+    preferences.readAutonomousToolApprovalsAllowed.mockRejectedValue(new Error('offline'));
+
+    render(<ToolApprovalDefaultsPanel />);
+
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByText(/workspace does not allow/i)).toBeNull();
+    const skip = screen.getByRole('radio', { name: /Run actions without asking\s*Default/i });
+    expect(skip).toBeDisabled();
+  });
+
   it('marks Run actions without asking as the website default in the list', async () => {
     preferences.fetchPreferenceNamespace.mockResolvedValue({ defaultPolicy: 'autonomous' });
 

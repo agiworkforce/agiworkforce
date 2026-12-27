@@ -42,6 +42,7 @@ vi.mock('@/lib/identity/client', async (importOriginal) => {
 vi.mock('@/lib/client/csrf', () => ({
   getCsrfToken: async () => 'csrf-token',
   addCsrfHeaders: async (headers: HeadersInit = {}) => ({ ...headers, 'x-csrf-token': 'token' }),
+  clearCsrfToken: () => undefined,
 }));
 
 vi.mock('@agiworkforce/unified-chat', async (importOriginal) => {
@@ -301,7 +302,7 @@ describe('lane transparency reaches the transcript', () => {
     render(<MessageBubble message={bubbleMessage('free')} />);
 
     await user.click(screen.getByLabelText('More message actions'));
-    expect(screen.getAllByText(`${POOL_MODEL_NAME} · via free pool`)).not.toHaveLength(0);
+    expect(screen.getAllByText(`${POOL_MODEL_NAME}, via free pool`)).not.toHaveLength(0);
   });
 
   it('reads exactly as before for a managed turn and an unlabelled one', async () => {

@@ -10,6 +10,7 @@ import {
   type Effort,
 } from '@agiworkforce/types';
 import { resolveWireMode } from '@/app/api/llm/v1/chat/completions/lib/adapter-providers';
+import { withSameRouteRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import { drainToLlmResponse } from '@/app/api/llm/v1/chat/completions/lib/adapter-response';
 import { logger } from '@/lib/logger';
 import { orderInstructionBlocks } from '@/lib/prompts/instruction-precedence';
@@ -139,7 +140,7 @@ export async function resolveSecurityScanModel(
     try {
       await lease.providerStarted();
       response = await drainToLlmResponse(
-        buildServerProviderAdapter(dispatchProvider).stream(request, signal),
+        withSameRouteRetry(buildServerProviderAdapter(dispatchProvider)).stream(request, signal),
         route.modelKey,
         (chunk) => toGenericUpstreamError(dispatchProvider, chunk),
         resolveWireMode(dispatchProvider),

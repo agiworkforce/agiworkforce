@@ -35,7 +35,10 @@ import {
   fetchTierInfo,
   fetchUsageHistory,
   AgiWorkforceClientUpdateRequiredError,
+  borrowedSession,
   forgetSharedCredentialRefusal,
+  replaceBorrowedSession,
+  resolveAccountSessionOwner,
   shareAccountCredentialFrom,
 } from '../utils/api';
 import {
@@ -726,6 +729,11 @@ describe('cloud completion error envelopes', () => {
     ['points at another origin', { action: 'upgrade', href: 'https://attacker.example/pricing' }],
     ['is protocol-relative', { action: 'upgrade', href: '//attacker.example/pricing' }],
     ['names an action the editor cannot take', { action: 'open_anything', href: '/pricing' }],
+    [
+      'reaches another site through a backslash',
+      { action: 'top_up', href: '/\\attacker.example/pay' },
+    ],
+    ['reaches another site through a tab', { action: 'top_up', href: '/\t/attacker.example/pay' }],
   ])('drops a recovery link that %s', (_case, recovery) => {
     const error = parseCloudCompletionError(
       429,
@@ -1484,6 +1492,49 @@ describe('one sign-in shared with the AGI CLI', () => {
     now += 11;
     await expect(getAccountToken(secrets)).resolves.toBeUndefined();
     await expect(getAccountAuthState(secrets)).resolves.toEqual({ status: 'expired' });
+  });
+
+  it('exchanges a borrowed session for the account the CLI signed in as since', async () => {
+    const secrets = new ExtensionContext().secrets as unknown as vscode.SecretStorage;
+    const accounts = [
+      { token: 'a-token', id: 'a-id', email: 'a@example.com' },
+      { token: 'b-token', id: 'b-id', email: 'b@example.com' },
+    ];
+    let signedInAs = accounts[0]!;
+    shareAccountCredentialFrom(async () => ({ token: signedInAs.token }));
+    vi.mocked(https.request).mockImplementation(((
+      options: https.RequestOptions,
+      callback: (response: EventEmitter) => void,
+    ) => {
+      const bearer = (options.headers as Record<string, string>)['Authorization'];
+      const account = accounts.find(({ token }) => bearer === `Bearer ${token}`);
+      const response = Object.assign(new EventEmitter(), { statusCode: 200, headers: {} });
+      queueMicrotask(() => {
+        callback(response);
+        response.emit(
+          'data',
+          Buffer.from(JSON.stringify({ id: account?.id, email: account?.email })),
+        );
+        response.emit('end');
+      });
+      return Object.assign(new EventEmitter(), { end: vi.fn(), setTimeout: vi.fn() });
+    }) as never);
+    await expect(getAccountToken(secrets)).resolves.toBe('a-token');
+    await expect(borrowedSession(secrets)).resolves.toEqual({
+      ownerId: 'a-id',
+      email: 'a@example.com',
+      current: true,
+    });
+
+    signedInAs = accounts[1]!;
+    await replaceBorrowedSession(secrets, 'a-id');
+
+    await expect(getAccountToken(secrets)).resolves.toBe('b-token');
+    await expect(resolveAccountSessionOwner(secrets)).resolves.toBe('cli:b-id');
+
+    // A window that noticed late does not end the session another one just borrowed.
+    await replaceBorrowedSession(secrets, 'a-id');
+    await expect(resolveAccountSessionOwner(secrets)).resolves.toBe('cli:b-id');
   });
 
   it('honors an explicit editor sign-out even if the CLI still has a token', async () => {

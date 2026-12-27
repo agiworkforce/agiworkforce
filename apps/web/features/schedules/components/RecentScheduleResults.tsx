@@ -82,7 +82,7 @@ export function RecentScheduleResults({
   return (
     <section
       aria-labelledby="recent-schedule-results-heading"
-      className="rounded-2xl border border-border p-4"
+      className="rounded-xl border border-border p-4"
     >
       <div className="flex items-center justify-between gap-3">
         <h2 id="recent-schedule-results-heading" className="text-sm font-medium text-foreground">
@@ -114,7 +114,7 @@ export function RecentScheduleResults({
               </Button>
             </div>
           ) : state.runs.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No schedule has run yet.</p>
+            <p className="text-sm text-muted-foreground">No task has run yet.</p>
           ) : (
             <>
               <ul className="space-y-2">

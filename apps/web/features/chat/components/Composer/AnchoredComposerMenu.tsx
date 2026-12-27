@@ -32,8 +32,10 @@ const ANCHOR_OFFSET_PX = 8;
 const VIEWPORT_PADDING_PX = 8;
 const MIN_USABLE_SPACE_PX = 160;
 const FOCUSABLE_ITEM_SELECTOR =
-  'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const NAV_KEYS = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
+/** Marks a form inside a menu: its keys belong to its fields until it is saved or cancelled. */
+export const MENU_FORM_ATTRIBUTE = 'data-composer-menu-form';
 
 function isRendered(el: HTMLElement): boolean {
   return typeof el.checkVisibility === 'function' ? el.checkVisibility() : true;
@@ -215,11 +217,21 @@ export function AnchoredComposerMenu({
         if (!onRequestClose || !autoFocusFirstItem) return;
         const panel = contentRef?.current ?? internalRef.current;
         if (!panel?.contains(document.activeElement)) return;
+        const form = panel.querySelector<HTMLElement>(`[${MENU_FORM_ATTRIBUTE}]`);
+        if (form) {
+          const fields = focusableItems(form);
+          const edge = event.shiftKey ? fields[0] : fields.at(-1);
+          if (form.contains(document.activeElement) && document.activeElement !== edge) return;
+          event.preventDefault();
+          (event.shiftKey ? fields.at(-1) : fields[0])?.focus();
+          return;
+        }
         anchorRef.current?.focus();
         onRequestClose();
         return;
       }
       if (!autoFocusFirstItem || !NAV_KEYS.includes(event.key)) return;
+      if (document.activeElement?.closest(`[${MENU_FORM_ATTRIBUTE}]`)) return;
       const node = contentRef?.current ?? internalRef.current;
       const items = focusableItems(node);
       if (items.length === 0) return;
@@ -263,7 +275,7 @@ export function AnchoredComposerMenu({
       }}
       onScroll={updateMoreBelow}
       className={cn(
-        'z-[var(--z-popover)] overflow-y-auto overscroll-contain rounded-xl border border-border/60 bg-popover shadow-e3',
+        'z-[var(--z-popover)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-popover shadow-e3',
         className,
       )}
     >

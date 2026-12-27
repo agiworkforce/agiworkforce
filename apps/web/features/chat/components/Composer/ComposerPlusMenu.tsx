@@ -28,10 +28,10 @@ import {
   MoreHorizontal,
   Palette,
   Paperclip,
+  Scale,
   ShieldCheck,
   Telescope,
   Terminal,
-  TriangleAlert,
   Video,
   X,
 } from '@agiworkforce/icons';
@@ -47,6 +47,7 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
+  useUiTranslation,
 } from '@agiworkforce/ui';
 import { Portal as TooltipPortal } from '@radix-ui/react-tooltip';
 import { useTranslation } from 'react-i18next';
@@ -171,12 +172,13 @@ const ROW_LABEL_CONNECTORS = 'Connectors';
 
 const ROW_LABEL_PLUGINS = 'Plugins';
 const ROW_LABEL_RESEARCH = interactionMode('research').label;
+const ROW_LABEL_COUNCIL = interactionMode('council').label;
 const ROW_LABEL_STUDY = 'Study';
 const STUDY_PATH = '/chat/study';
 const ROW_LABEL_OUTPUT = 'Output';
 const ROW_LABEL_MEMORY = 'Memory';
 const ROW_LABEL_MORE = 'More';
-const ROW_LABEL_TEMPORARY_SAVING = `${TEMPORARY_CHAT_LABEL} · saving…`;
+const ROW_LABEL_TEMPORARY_SAVING = `${TEMPORARY_CHAT_LABEL}, saving…`;
 const ROW_LABEL_OPEN_CONNECTORS = 'Manage connectors';
 const ROW_LABEL_ADD_CUSTOM_CONNECTOR = 'Add custom connector';
 const ROW_LABEL_MANAGE_SKILLS = 'Manage skills';
@@ -193,12 +195,12 @@ const SETTINGS_SECTION_SKILLS = 'skills';
 const SETTINGS_SECTION_PLUGINS = 'plugins';
 const CONNECTORS_EMPTY_COPY = 'No connectors connected yet.';
 const SUBMENU_ROW_CLASS =
-  'flex w-full items-center gap-3 rounded-lg py-2 ps-8 pe-3 text-start text-sm transition-colors hover:bg-muted/60';
+  'flex w-full items-center gap-3 rounded-lg py-2 ps-8 pe-3 text-start text-sm transition-colors hover:bg-muted';
 const NESTED_ROW_CLASS =
-  'flex w-full items-center gap-3 rounded-lg py-2 ps-12 pe-3 text-start text-sm transition-colors hover:bg-muted/60';
+  'flex w-full items-center gap-3 rounded-lg py-2 ps-12 pe-3 text-start text-sm transition-colors hover:bg-muted';
 const SUBMENU_EMPTY_CLASS = 'px-3 py-2 ps-8 text-caption text-muted-foreground';
 const SUBMENU_MANAGE_CLASS =
-  'flex w-full items-center gap-3 rounded-lg py-2 ps-8 pe-3 text-start text-sm text-muted-foreground transition-colors hover:bg-muted/60';
+  'flex w-full items-center gap-3 rounded-lg py-2 ps-8 pe-3 text-start text-sm text-muted-foreground transition-colors hover:bg-muted';
 const BADGE_CHECKING = 'Checking';
 const BADGE_RETRY = 'Retry';
 const BADGE_UNAVAILABLE = 'Unavailable';
@@ -213,16 +215,16 @@ const FOLDER_UNSUPPORTED_TITLE = 'Folder access is not supported in this browser
 const CLEAR_FOLDER_LABEL = 'Clear working folder';
 
 const ROW_CLASS = 'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors';
-const ROW_HOVER_CLASS = 'hover:bg-muted/60';
+const ROW_HOVER_CLASS = 'hover:bg-muted';
 const ROW_DISABLED_CLASS = 'cursor-not-allowed opacity-50';
 const GLYPH_CLASS = 'h-4 w-4 shrink-0';
-const BADGE_BASE_CLASS = 'shrink-0 rounded-full px-2 py-0.5 text-caption font-semibold';
+const BADGE_BASE_CLASS = 'shrink-0 rounded-compact px-2 py-0.5 text-caption font-semibold';
 const BADGE_MUTED_CLASS = 'bg-muted text-muted-foreground';
-const BADGE_UPGRADE_CLASS = 'bg-primary/10 text-primary';
-const DIVIDER_CLASS = 'my-1 border-t border-border/30';
+const BADGE_UPGRADE_CLASS = 'bg-muted text-primary';
+const DIVIDER_CLASS = 'my-1 border-t border-border';
 const TEMPORARY_EXPLANATION_CLASS = 'px-3 pb-1 ps-10 text-caption text-muted-foreground';
 const MEDIA_OFFER_NOTE_CLASS = 'px-3 pb-1 ps-10 text-xs text-muted-foreground';
-const CHAT_PANEL_CLASS = 'w-64 p-1.5';
+const CHAT_PANEL_CLASS = 'w-80 p-1.5';
 
 type SettingsBrowseSection = Parameters<typeof buildSettingsBrowseHash>[0];
 
@@ -383,6 +385,7 @@ function MenuToggleRow({
   disabled,
   title,
   reason,
+  tag,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
@@ -393,6 +396,8 @@ function MenuToggleRow({
   title?: string;
   /** Why the row is disabled, printed under it so touch and keyboard users read it too. */
   reason?: string;
+  /** A quiet word on what choosing the row means, shown while it can be chosen. */
+  tag?: string;
 }) {
   const row = (
     <button
@@ -405,6 +410,9 @@ function MenuToggleRow({
     >
       <Icon className="h-4 w-4 text-muted-foreground" />
       <span className="flex-1 text-start">{label}</span>
+      {tag && !disabled ? (
+        <span className="shrink-0 text-xs text-muted-foreground">{tag}</span>
+      ) : null}
       {checked && <Check className="h-4 w-4 text-foreground" />}
     </button>
   );
@@ -595,6 +603,9 @@ export interface ComposerPlusMenuProps {
   /** Set when the plan could not be verified: the row then retries the check instead of toggling. */
   onResearchRetryPlan?: () => void;
 
+  /** Absent where the chat cannot run a council at all. */
+  council?: ComposerPlusMenuCouncil;
+
   codeExecutionEnabled: boolean;
   codeExecutionDisabled: boolean;
   codeExecutionTitle?: string;
@@ -620,6 +631,18 @@ export interface ComposerPlusMenuProps {
 
   skills: SkillItem[];
   onSelectSkill: (skillName: string) => void;
+}
+
+/** The Council row: armed for the next message, or the one step that would open it. */
+export interface ComposerPlusMenuCouncil {
+  enabled: boolean;
+  onToggleCouncil: () => void;
+  /** Why it cannot be chosen here; absent while it can. */
+  unavailableReason?: string;
+  /** Set when the plan lacks Council: the row then offers Upgrade instead of arming it. */
+  onUpgrade?: () => void;
+  /** Set when the plan could not be verified: the row then retries the check. */
+  onRetryPlan?: () => void;
 }
 
 type MenuProps = ComposerPlusMenuProps & { recordSkill: SkillRecorderEntry };
@@ -734,6 +757,50 @@ function ResearchRow({ props }: { props: ComposerPlusMenuProps }) {
       disabled={props.researchDisabled}
       title={props.researchTitle}
       {...(props.researchDisabled && props.researchTitle ? { reason: props.researchTitle } : {})}
+    />
+  );
+}
+
+function CouncilRow({ council }: { council: ComposerPlusMenuCouncil }) {
+  const { t } = useUiTranslation('chat');
+  const action = council.onRetryPlan
+    ? {
+        onSelect: council.onRetryPlan,
+        title: PLAN_UNVERIFIED_TITLE,
+        badge: { label: BADGE_RETRY, upgrade: false },
+      }
+    : council.onUpgrade
+      ? {
+          onSelect: council.onUpgrade,
+          title: undefined,
+          badge: { label: BADGE_UPGRADE, upgrade: true },
+        }
+      : null;
+  if (action) {
+    return (
+      <button
+        type="button"
+        onClick={action.onSelect}
+        title={action.title}
+        className={cn(ROW_CLASS, ROW_HOVER_CLASS)}
+      >
+        <Scale className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
+        <span className="flex-1 text-start">{ROW_LABEL_COUNCIL}</span>
+        <RowBadge badge={action.badge} />
+      </button>
+    );
+  }
+  return (
+    <MenuToggleRow
+      icon={Scale}
+      label={ROW_LABEL_COUNCIL}
+      checked={council.enabled}
+      onToggle={council.onToggleCouncil}
+      disabled={council.unavailableReason !== undefined}
+      tag={t('council.menu.cost', 'Very high cost')}
+      {...(council.unavailableReason
+        ? { title: council.unavailableReason, reason: council.unavailableReason }
+        : {})}
     />
   );
 }
@@ -1388,6 +1455,8 @@ function ChatMenu(props: MenuProps) {
 
       <ResearchRow props={props} />
 
+      {props.council ? <CouncilRow council={props.council} /> : null}
+
       {props.hostCanGenerateImage && <ImageRow props={props} />}
 
       <button
@@ -1452,7 +1521,7 @@ function ChatMenu(props: MenuProps) {
                     type="button"
                     role="menuitem"
                     onClick={() => setPluginsFailed(false)}
-                    className="mt-1 min-h-6 font-medium text-foreground underline underline-offset-2"
+                    className="mt-1 min-h-6 font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2"
                   >
                     {PLUGINS_RETRY_LABEL}
                   </button>
@@ -1602,7 +1671,6 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
   const options = TOOL_APPROVAL_POLICY_OPTIONS.filter(
     (option) => option.policy !== AUTONOMOUS_APPROVAL_POLICY || state?.autonomyAllowed === true,
   );
-  const ModeGlyph = appliedPolicy === AUTONOMOUS_APPROVAL_POLICY ? TriangleAlert : ShieldCheck;
 
   return (
     <DropdownMenu>
@@ -1619,14 +1687,14 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
           }
           title={applied?.hint}
           className={cn(
-            'flex h-8 min-h-0 shrink-0 items-center gap-1 rounded-full px-[var(--chat-composer-control-pad-x)] text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground sm:h-9 sm:text-sm pointer-coarse:min-h-11',
+            'flex h-8 min-h-0 shrink-0 items-center gap-1 rounded-md px-[var(--chat-composer-control-pad-x)] text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-9 sm:text-sm pointer-coarse:min-h-11',
             (disabled || state === null) && 'cursor-not-allowed opacity-50',
           )}
         >
           {state === null || saving ? (
             <Spinner size="sm" />
           ) : (
-            <ModeGlyph className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
           )}
           {applied && (
             <span className="whitespace-nowrap @max-xs/composer:hidden">

@@ -23,6 +23,8 @@ import {
   type LocalDeveloperSession,
 } from '@agiworkforce/local-runtime-contract';
 import { emitAppCommand, onAppCommand } from '@shared/lib/app-commands';
+import { reportedRunningTurns } from '@shared/lib/running-turns';
+import { closeServerTurns, openServerTurns, unattendedServerTurns } from '@shared/lib/server-turns';
 import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { LOCAL_MODELS_SETTINGS_SECTION } from '@/features/settings/lib/web-settings-sections';
 import {
@@ -54,6 +56,7 @@ import { listLocalBranches, listWorkspaceFiles, switchLocalBranch } from '@/feat
 import { CloudCodePage } from './CloudCodePage';
 import { CodeComposerDraftProvider } from './CodeComposerDrafts';
 import { CODE_NEXT_STEP_COPY } from './code-next-step';
+import { onePixelPng } from '@features/chat/lib/__tests__/picture-fixtures';
 import { CodeComposer, EMPTY_CODE_DRAFT, type CodeLocalState } from './components/CodeComposer';
 import { forgetLocalSession } from './local-session-memory';
 import {
@@ -519,7 +522,7 @@ function modelNamed(model: string) {
 }
 
 async function openEnvironment(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: /^(Cloud · .+|Local)$/ }));
+  await user.click(await screen.findByRole('button', { name: /^(Cloud, .+|Local)$/ }));
   return screen.findByRole('menu');
 }
 
@@ -553,7 +556,7 @@ describe('CloudCodePage', () => {
     await user.type(await enabledComposer(), 'Build review follow-up');
     await openSession(user, session.title);
     expect(await enabledComposer()).toHaveValue('Test suite follow-up');
-    await user.click(screen.getByRole('button', { name: 'New session' }));
+    await user.click(screen.getByRole('button', { name: 'New chat' }));
     expect(await enabledComposer()).toHaveValue('New session draft');
     await openSession(user, other.title);
     expect(await enabledComposer()).toHaveValue('Build review follow-up');
@@ -1130,15 +1133,13 @@ describe('CloudCodePage', () => {
     expect(mic).toBeVisible();
   });
 
-  it('renders inside the shared app shell and keeps the rail destinations as links', async () => {
+  it('renders inside the shared app shell and opens the rail destinations', async () => {
     render(<CloudCodePage api={createApi()} />);
 
     expect(await screen.findByTestId('web-app-shell')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Artifacts' })).toHaveAttribute(
-      'href',
-      '/chat/library?surface=artifact',
-    );
-    expect(screen.queryByRole('link', { name: 'Customize' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Artifacts' }));
+    expect(router.push).toHaveBeenCalledWith('/chat/library?surface=artifact');
+    expect(screen.queryByRole('button', { name: 'Customize' })).not.toBeInTheDocument();
   });
 
   it('opens the existing Plugins settings from the Code sidebar', async () => {
@@ -1215,11 +1216,9 @@ describe('CloudCodePage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Done' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(screen.getByRole('link', { name: 'Scheduled' })).toHaveAttribute(
-      'href',
-      '/chat/schedules',
-    );
-    expect(screen.queryByRole('link', { name: 'Artifacts' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Artifacts' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Scheduled' }));
+    expect(router.push).toHaveBeenCalledWith('/chat/schedules');
     expect(useSettingsStore.getState().codeRailPins).toEqual({ routines: true, artifacts: false });
 
     await user.click(screen.getByRole('button', { name: 'More' }));
@@ -1332,7 +1331,7 @@ describe('CloudCodePage', () => {
     render(<CloudCodePage api={api} />);
 
     expect(await screen.findByTestId('code-upgrade')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'New session' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New chat' })).not.toBeInTheDocument();
   });
 
   it('says there are no sessions yet rather than showing an empty list', async () => {
@@ -1925,6 +1924,42 @@ describe('CloudCodePage', () => {
     expect(api.cancelAgentTurn).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves the turn it followed to the rest of the app when the page closes', async () => {
+    await openServerTurns('user_1');
+    const turnId = '33333333-3333-4333-8333-333333333333';
+    const api = createApi({
+      get: vi.fn(async () => ({
+        session: { ...session, state: 'running' as const },
+        terminalEntries: [],
+        turns: [
+          {
+            turnId,
+            goal: 'Continue a task from another window',
+            mode: 'agent' as const,
+            stopReason: null,
+            stepsUsed: 0,
+            inputTokens: 0,
+            outputTokens: 0,
+            cancelRequestedAt: null,
+            finalMessage: '',
+            errorMessage: null,
+            createdAt: '2026-07-30T12:05:00.000Z',
+            steps: [],
+          },
+        ],
+      })),
+    });
+    const view = render(<CloudCodePage api={api} sessionId={session.id} />);
+    await screen.findByRole('button', { name: 'Stop the task' });
+    expect(unattendedServerTurns()).toEqual([]);
+    view.unmount();
+    expect(unattendedServerTurns()).toEqual([
+      expect.objectContaining({ kind: 'code', id: session.id, runId: turnId, running: true }),
+    ]);
+    closeServerTurns();
+    window.localStorage.removeItem('agi.server-turns');
+  });
+
   it('follows the first task of a new session across the page change and shows its steps as they land', async () => {
     const user = userEvent.setup();
     const goal = 'Write sum.js with a test and run it';
@@ -2361,7 +2396,7 @@ describe('CloudCodePage', () => {
     render(<CloudCodePage api={api} />);
 
     await openSession(user, repoSession.title);
-    expect(await screen.findByText('Isolated · owner/repository')).toBeInTheDocument();
+    expect(await screen.findByText('Isolated, owner/repository')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Changes' }));
     const message = await screen.findByRole('textbox', { name: 'Commit message' });
@@ -2563,7 +2598,7 @@ describe('CloudCodePage', () => {
     const picker = await screen.findByLabelText('Coding harness');
     expect(picker).toBeEnabled();
     expect(
-      screen.getByRole('option', { name: 'codex, A coding agent CLI · 4 vCPU, 8 GB RAM' }),
+      screen.getByRole('option', { name: 'codex, A coding agent CLI, 4 vCPU, 8 GB RAM' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Coding agents' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Environments' })).toBeInTheDocument();
@@ -2778,7 +2813,7 @@ describe('CloudCodePage', () => {
     window.addEventListener('agi:open-search', openSearch, { once: true });
     render(<CloudCodePage api={createApi()} />);
 
-    const collapse = await screen.findByRole('button', { name: 'Collapse the session list' });
+    const collapse = await screen.findByRole('button', { name: 'Toggle sidebar' });
     await user.click(collapse);
 
     expect(screen.queryByRole('navigation', { name: 'Cloud' })).not.toBeInTheDocument();
@@ -2790,7 +2825,7 @@ describe('CloudCodePage', () => {
     await user.click(expand);
 
     expect(await screen.findByRole('navigation', { name: 'Cloud' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Collapse the session list' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Toggle sidebar' })).toHaveFocus();
   });
 
   it('restores the session list without closing the active local session', async () => {
@@ -2803,7 +2838,7 @@ describe('CloudCodePage', () => {
     await user.click(await rail.findByRole('button', { name: /^Quote the readme/u }));
     const composer = within(await screen.findByTestId('local-code-composer')).getByRole('textbox');
     await user.type(composer, 'Keep this draft');
-    await user.click(screen.getByRole('button', { name: 'Collapse the session list' }));
+    await user.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
     await user.click(screen.getByRole('button', { name: 'Expand the session list' }));
 
     expect(await screen.findByTestId('local-code-section')).toBeInTheDocument();
@@ -2814,7 +2849,7 @@ describe('CloudCodePage', () => {
   it('handles the desktop sidebar command without changing the Chat sidebar preference', async () => {
     useUIStore.getState().setSidebarCollapsed(false);
     render(<CloudCodePage api={createApi()} />);
-    await screen.findByRole('button', { name: 'Collapse the session list' });
+    await screen.findByRole('button', { name: 'Toggle sidebar' });
 
     act(() => window.dispatchEvent(new Event('agi:toggle-sidebar', { cancelable: true })));
 
@@ -2875,7 +2910,7 @@ describe('CloudCodePage', () => {
 
     await openSession(user, repoSession.title);
 
-    expect(await screen.findByText('Trusted hosts · owner/repository')).toBeInTheDocument();
+    expect(await screen.findByText('Trusted hosts, owner/repository')).toBeInTheDocument();
   });
 
   it('lists what provisioning did behind the initialized session row', async () => {
@@ -3058,7 +3093,10 @@ describe('CloudCodePage', () => {
 
     await waitFor(() => expect(changes).toHaveBeenCalledWith(repoSession.id, expect.anything()));
     expect(await screen.findByText('main')).toBeInTheDocument();
-    expect(screen.getAllByText('agi/run-the-test-suite').length).toBeGreaterThan(1);
+    expect(screen.getByText('agi/run-the-test-suite')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: repoSession.title })).toHaveAccessibleDescription(
+      /agi\/run-the-test-suite/,
+    );
     expect(screen.getByText('apps/web/page.tsx')).toBeInTheDocument();
     expect(screen.getByText('Untracked')).toBeInTheDocument();
 
@@ -3164,6 +3202,73 @@ describe('CloudCodePage', () => {
     expect(
       screen.getByText('A pull request needs a repository and a working branch.'),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a task still waiting for its environment, and gives its words back', 'provisioning'],
+    ['a sent task', 'ready'],
+  ] as const)('ends %s from the desktop shell after the page is gone', async (_what, state) => {
+    const user = userEvent.setup();
+    const goal = 'Run the tests in the background';
+    const created = { ...session, state };
+    let end: (reason: Error) => void = () => undefined;
+    const answer = () =>
+      new Promise<never>((_resolve, reject) => {
+        end = reject;
+      });
+    const api = createApi({
+      create: vi.fn(async () => ({ session: created, terminalEntries: [], turns: [] })),
+      get: vi.fn(async (...args: Parameters<CloudCodeApi['get']>) =>
+        args.length === 1 && state === 'provisioning'
+          ? answer()
+          : { session: created, terminalEntries: [], turns: [] },
+      ),
+      startAgentTurn: vi.fn(answer),
+    });
+    const view = render(<CloudCodePage api={api} />);
+    await user.type(await enabledComposer(), `${goal}{Enter}`);
+    await waitFor(() => expect(reportedRunningTurns()).toContain(session.id));
+    if (state === 'ready') await waitFor(() => expect(api.startAgentTurn).toHaveBeenCalled());
+    view.unmount();
+    expect(reportedRunningTurns()).toEqual([session.id]);
+
+    emitAppCommand('stop-running-turns');
+
+    if (state === 'ready') {
+      expect(api.cancelAgentTurn).toHaveBeenCalledExactlyOnceWith(session.id);
+      end(new Error('stopped'));
+      await waitFor(() => expect(reportedRunningTurns()).toEqual([]));
+    } else {
+      expect(reportedRunningTurns()).toEqual([]);
+      expect(api.startAgentTurn).not.toHaveBeenCalled();
+    }
+  });
+
+  it('stops the running turn when the desktop shell says Stop, and tells the shell of it', async () => {
+    const user = userEvent.setup();
+    let end: (reason: Error) => void = () => undefined;
+    const api = createApi({
+      startAgentTurn: vi.fn(
+        () =>
+          new Promise<never>((_resolve, reject) => {
+            end = reject;
+          }),
+      ),
+      list: vi.fn(async () => ({ availability, sessions: [session], runtimes: [] })),
+    });
+    render(<CloudCodePage api={api} />);
+    await openSession(user, session.title);
+    await user.type(await enabledComposer(), 'run the tests{Enter}');
+    await screen.findByRole('button', { name: 'Stop the task' });
+    expect(reportedRunningTurns()).toContain(session.id);
+
+    act(() => {
+      emitAppCommand('stop-running-turns');
+    });
+
+    await waitFor(() => expect(api.cancelAgentTurn).toHaveBeenCalledExactlyOnceWith(session.id));
+    end(new Error('stopped'));
+    await waitFor(() => expect(reportedRunningTurns()).toEqual([]));
   });
 
   it('offers a stop while a turn runs and records the cancelled turn', async () => {
@@ -3796,7 +3901,7 @@ describe('CloudCodePage', () => {
     });
     render(<CloudCodePage api={api} sessionId={closed.id} />);
 
-    await user.click(await screen.findByRole('button', { name: 'New session' }));
+    await user.click(await screen.findByRole('button', { name: 'New chat' }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/code'));
   });
@@ -4709,8 +4814,9 @@ describe('the environment the composer starts a session in', () => {
 
     const rail = within(await screen.findByTestId('code-rail-session-scroll'));
     expect(await rail.findByRole('button', { name: /^Fix the tests/ })).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Search sessions' }));
-    const field = screen.getByRole('searchbox', { name: 'Search sessions' });
+    await user.click(screen.getByRole('button', { name: 'Filter sessions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Search sessions' }));
+    const field = await screen.findByRole('searchbox', { name: 'Search sessions' });
     await user.type(field, 'unknown title');
     expect(await rail.findByText('No sessions match that search.')).toBeVisible();
     expect(rail.queryByRole('button', { name: /^Fix the tests/ })).toBeNull();
@@ -4738,8 +4844,9 @@ describe('the environment the composer starts a session in', () => {
 
     const rail = within(await screen.findByTestId('code-rail-session-scroll'));
     expect(rail.queryByRole('button', { name: /^Earlier build notes/u })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Search sessions' }));
-    await user.type(screen.getByRole('searchbox', { name: 'Search sessions' }), 'Earlier');
+    await user.click(screen.getByRole('button', { name: 'Filter sessions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Search sessions' }));
+    await user.type(await screen.findByRole('searchbox', { name: 'Search sessions' }), 'Earlier');
     await user.click(await rail.findByRole('button', { name: /^Earlier build notes/u }));
     expect(listDeveloperSessions).toHaveBeenCalledWith({
       titleQuery: 'Earlier',
@@ -4752,7 +4859,7 @@ describe('the environment the composer starts a session in', () => {
     const user = userEvent.setup();
     render(<CloudCodePage api={createApi()} />);
 
-    expect(await screen.findByRole('button', { name: 'Cloud · Isolated' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Cloud, Isolated' })).toBeInTheDocument();
 
     const menu = await openEnvironment(user);
 
@@ -4889,6 +4996,25 @@ describe('the environment the composer starts a session in', () => {
     expect(files.queryByRole('button', { name: 'Delete file' })).not.toBeInTheDocument();
     expect(startDeveloperSession).not.toHaveBeenCalled();
     expect(startDeveloperTurn).not.toHaveBeenCalled();
+  });
+
+  it('puts the cursor in the message box when a key removes the last picture', async () => {
+    const user = userEvent.setup();
+    host = { shell: 'electron' };
+    localGroups = [folder({ sessions: [] })];
+    render(<CloudCodePage api={createApi()} />);
+    await screen.findByRole('button', { name: 'Change the folder: qa-project' });
+    const field = await enabledComposer();
+    await user.click(field);
+    await user.paste({
+      files: [onePixelPng('shot.png')],
+    } as unknown as DataTransfer);
+    const remove = await screen.findByRole('button', { name: 'Remove shot.png' });
+
+    act(() => remove.focus());
+    await user.keyboard('{Enter}');
+
+    expect(field).toHaveFocus();
   });
 
   it('opens and focuses draft Files through the existing app find command', async () => {
@@ -5372,7 +5498,7 @@ describe('the environment the composer starts a session in', () => {
       folder({ sessions: [] }),
       folder({
         rootId: WORKTREE_ROOT_ID,
-        name: 'qa-project · worktree 0a1b2c3d',
+        name: 'qa-project, worktree 0a1b2c3d',
         branch: null,
         sessions: [inWorktree],
         worktree: {
@@ -5791,7 +5917,7 @@ describe('the environment the composer starts a session in', () => {
     localGroups = [];
     render(<CloudCodePage api={createApi()} />);
 
-    expect(await screen.findByRole('button', { name: 'Cloud · Isolated' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Cloud, Isolated' })).toBeInTheDocument();
   });
 
   it('never proposes a folder whose runtime cannot start a session', async () => {
@@ -5801,7 +5927,7 @@ describe('the environment the composer starts a session in', () => {
     ];
     render(<CloudCodePage api={createApi()} />);
 
-    expect(await screen.findByRole('button', { name: 'Cloud · Isolated' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Cloud, Isolated' })).toBeInTheDocument();
   });
 
   it('lists the approved folders and the folder action above cloud, in the shell', async () => {
@@ -5855,9 +5981,7 @@ describe('the environment the composer starts a session in', () => {
     const menu = await openEnvironment(user);
     await user.click(within(menu).getByRole('menuitemradio', { name: /Trusted hosts/ }));
 
-    expect(
-      await screen.findByRole('button', { name: 'Cloud · Trusted hosts' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Cloud, Trusted hosts' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Select repository' })).toBeInTheDocument();
   });
 
@@ -6064,7 +6188,7 @@ describe('the model a local session starts on', () => {
   it('keeps the cloud model selector on the cloud environment', async () => {
     render(<CloudCodePage api={createApi()} />);
 
-    expect(await screen.findByRole('button', { name: 'Cloud · Isolated' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Cloud, Isolated' })).toBeInTheDocument();
     expect(screen.getByTestId('model-trigger')).toBeInTheDocument();
   });
 });
@@ -6267,7 +6391,7 @@ describe('leaving unsaved local edits', () => {
     'Back to cloud sessions',
     'Another local session',
     'Cloud session',
-    'New session',
+    'New chat',
     'New session in qa-project',
   ])('confirms %s at its navigation owner', async (destination) => {
     const user = userEvent.setup();
@@ -6495,7 +6619,7 @@ describe('local Code on a plan without cloud models on this computer', () => {
     await screen.findByRole('button', { name: modelNamed(LOCAL_CODE_COPY.chooseModel) });
     const menu = await openEnvironment(user);
     await user.click(within(menu).getByRole('menuitemradio', { name: /Trusted hosts/ }));
-    await screen.findByRole('button', { name: 'Cloud · Trusted hosts' });
+    await screen.findByRole('button', { name: 'Cloud, Trusted hosts' });
     await user.click(screen.getByRole('button', { name: 'New session in qa-project' }));
 
     expect(
@@ -6531,7 +6655,7 @@ describe('local Code on a plan without cloud models on this computer', () => {
     await act(async () => {});
     const menu = await openEnvironment(user);
     await user.click(within(menu).getByRole('menuitemradio', { name: /Trusted hosts/ }));
-    await screen.findByRole('button', { name: 'Cloud · Trusted hosts' });
+    await screen.findByRole('button', { name: 'Cloud, Trusted hosts' });
     await user.click(screen.getByRole('button', { name: 'New session in qa-project' }));
 
     expect(await screen.findByTestId('local-plan-required')).toHaveTextContent(

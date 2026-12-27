@@ -1,10 +1,12 @@
 import {
+  CHAT_SYNC_ARTIFACTS_SCOPE,
   ChatSyncPullResponseSchema,
   ChatSyncPushResponseSchema,
   SYNC_PROTOCOL_VERSION,
   type ArtifactSyncPushItem,
   type ArtifactWireDelta,
   type ChatSyncPushResponse,
+  chatSyncPullPath,
 } from '@agiworkforce/cloud-contracts';
 import { selectNextCursor } from '@agiworkforce/sync';
 
@@ -102,7 +104,7 @@ export async function pullArtifactCloudChanges({
   for (let pageNumber = 0; pageNumber < MAX_PULL_PAGES; pageNumber += 1) {
     const body = await requestJson(
       fetchImpl,
-      `/api/chat/sync?since=${encodeURIComponent(nextCursor)}`,
+      chatSyncPullPath(nextCursor, CHAT_SYNC_ARTIFACTS_SCOPE),
       { headers: { Authorization: `Bearer ${token}` } },
       signal,
       async (response) =>

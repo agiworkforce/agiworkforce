@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Badge,
   Button,
@@ -14,7 +14,6 @@ import {
   useConfirmAction,
   useUiTranslation,
 } from '@agiworkforce/ui';
-import { Keyboard } from 'lucide-react';
 import { findShortcut, shortcutChordKey, type ShortcutChord } from '@agiworkforce/unified-chat';
 import { safePlatform } from '@shared/utils/browser-utils';
 import {
@@ -22,12 +21,15 @@ import {
   chordFromKeyboardEvent,
   formatShortcutKeys,
   isRebindableShortcut,
+  shortcutClashes,
   withShortcutBindings,
   type KeyboardShortcutDoc,
+  type ShortcutClash,
 } from '../../hooks/use-keyboard-shortcuts';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { memoWhenClosed } from '@shared/lib/memo-when-closed';
 import { useHostShortcuts } from '@/features/desktop-host';
+import { PreferenceSyncNotice } from '@/features/settings/components/SettingsPreferenceRow';
 import {
   COMMAND_PALETTE_SHORTCUT,
   COMMAND_PALETTE_SHORTCUT_DESCRIPTION,
@@ -36,7 +38,8 @@ import {
 const EMPTY_SHORTCUT_IDS: string[] = [];
 const EMPTY_SHORTCUT_BINDINGS: Readonly<Record<string, ShortcutChord>> = {};
 
-const SHORTCUT_ROW_CLASS = 'flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3';
+const SHORTCUT_ROW_CLASS =
+  'flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2 min-h-14';
 const GROUP_LABEL_CLASS =
   'sticky top-14 z-[var(--z-control)] border-b border-border bg-background py-2 text-sm font-normal text-muted-foreground';
 const SEARCH_BAR_CLASS =
@@ -90,39 +93,87 @@ function bindingMessage(
   return `${keys} is already used by ${check.by}.`;
 }
 
+function clashMessage({ other, runs }: ShortcutClash, keys: string): string {
+  return runs
+    ? `${keys} is also set for ${other}, which does not run while this one has it.`
+    : `${keys} already runs ${other}. Record other keys for one of them.`;
+}
+
 interface ShortcutRowProps {
   shortcut: KeyboardShortcutDoc;
   effective: readonly KeyboardShortcutDoc[];
   isMac: boolean;
+  clash: ShortcutClash | undefined;
   enabled: boolean;
   onEnabledChange: (enabled: boolean) => void;
 }
 
-function ShortcutRow({ shortcut, effective, isMac, enabled, onEnabledChange }: ShortcutRowProps) {
+function ShortcutRow({
+  shortcut,
+  effective,
+  isMac,
+  clash,
+  enabled,
+  onEnabledChange,
+}: ShortcutRowProps) {
   const setShortcutBinding = useSettingsStore((state) => state.setShortcutBinding);
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const errorId = useId();
+  const messageId = useId();
   const keys = formatShortcutKeys(shortcut, isMac);
+  const message = error ?? (clash ? clashMessage(clash, keys.join(' ')) : null);
+
+  const cancelRecording = () => {
+    setRecording(false);
+    setError(null);
+  };
+
+  const pressing = useRef(false);
+  useEffect(() => {
+    if (!recording) return;
+    const notePress = (event: MouseEvent) => {
+      pressing.current = event.type === 'mousedown' && event.button === 0;
+    };
+    window.addEventListener('mousedown', notePress, true);
+    window.addEventListener('mouseup', notePress, true);
+    return () => {
+      window.removeEventListener('mousedown', notePress, true);
+      window.removeEventListener('mouseup', notePress, true);
+      pressing.current = false;
+    };
+  }, [recording]);
+
+  // The press that takes the focus away becomes a click only if what is under the pointer has not
+  // moved by its release, so the row keeps its height until that click has been sent.
+  const handleBlur = () => {
+    if (!pressing.current) {
+      cancelRecording();
+      return;
+    }
+    window.addEventListener('mouseup', () => setTimeout(cancelRecording), {
+      once: true,
+      capture: true,
+    });
+  };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (!recording) return;
     if (event.key === 'Tab') {
-      setRecording(false);
+      cancelRecording();
       return;
     }
     event.preventDefault();
     event.stopPropagation();
     if (event.key === 'Escape' && !event.metaKey && !event.ctrlKey) {
-      setRecording(false);
+      cancelRecording();
       return;
     }
     const chord = chordFromKeyboardEvent(event.nativeEvent, isMac);
     if (!chord) return;
     const check = checkShortcutBinding(shortcut, chord, effective);
-    const message = bindingMessage(check, formatShortcutKeys(chord, isMac).join(' '), isMac);
-    if (message) {
-      setError(message);
+    const refusal = bindingMessage(check, formatShortcutKeys(chord, isMac).join(' '), isMac);
+    if (refusal) {
+      setError(refusal);
       return;
     }
     const original = findShortcut(shortcut.id);
@@ -145,14 +196,14 @@ function ShortcutRow({ shortcut, effective, isMac, enabled, onEnabledChange }: S
                 : `Change keys for ${shortcut.description}, now ${keys.join(' ')}`
             }
             aria-pressed={recording}
-            aria-describedby={error ? errorId : undefined}
+            aria-describedby={message ? messageId : undefined}
             {...(recording ? { [INLINE_EDIT_ATTRIBUTE]: '' } : {})}
             onClick={() => {
               setError(null);
               setRecording((value) => !value);
             }}
             onKeyDown={handleKeyDown}
-            onBlur={() => setRecording(false)}
+            onBlur={handleBlur}
             className={`${KEY_GROUP_CLASS} min-h-8 rounded-md px-1 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-ring pointer-coarse:min-h-11`}
           >
             {recording ? (
@@ -180,9 +231,13 @@ function ShortcutRow({ shortcut, effective, isMac, enabled, onEnabledChange }: S
           />
         ) : null}
       </div>
-      {error ? (
-        <p id={errorId} role="alert" className="basis-full text-end text-sm text-destructive-text">
-          {error}
+      {message ? (
+        <p
+          id={messageId}
+          role={error ? 'alert' : undefined}
+          className="basis-full text-end text-sm text-destructive-text"
+        >
+          {message}
         </p>
       ) : null}
     </li>
@@ -211,6 +266,7 @@ export function KeyboardShortcutsPane({
   const restoreShortcutDefaults = useSettingsStore((state) => state.restoreShortcutDefaults);
 
   const effective = useMemo(() => withShortcutBindings(shortcuts, bindings), [shortcuts, bindings]);
+  const clashes = useMemo(() => shortcutClashes(effective, disabledIds), [effective, disabledIds]);
   const changedCount = effective.filter((doc, index) => doc !== shortcuts[index]).length;
   const atDefaults = disabledIds.length === 0 && changedCount === 0;
 
@@ -269,6 +325,9 @@ export function KeyboardShortcutsPane({
     <div className="flex flex-col">
       {showHeading ? <h1 className="text-2xl font-medium text-foreground">Keyboard</h1> : null}
       <p className={`text-sm text-muted-foreground ${showHeading ? 'mt-2' : ''}`}>{INSTRUCTION}</p>
+      <div className="mt-2 empty:hidden">
+        <PreferenceSyncNotice />
+      </div>
 
       <div className={SEARCH_BAR_CLASS}>
         <SearchInput
@@ -276,7 +335,7 @@ export function KeyboardShortcutsPane({
           placeholder="Search shortcuts"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="rounded-full"
+          className="rounded-md"
         />
       </div>
 
@@ -298,6 +357,7 @@ export function KeyboardShortcutsPane({
                 shortcut={shortcut}
                 effective={effective}
                 isMac={isMac}
+                clash={clashes.get(shortcut.id)}
                 enabled={!disabledIds.includes(shortcut.id)}
                 onEnabledChange={(next) => setShortcutEnabled(shortcut.id, next)}
               />
@@ -361,7 +421,7 @@ export function KeyboardShortcutsPane({
           type="button"
           variant="secondary"
           size="sm"
-          className="ms-auto rounded-full"
+          className="ms-auto rounded-md"
           disabled={atDefaults}
           onClick={restore}
         >
@@ -388,12 +448,10 @@ function KeyboardShortcutsDialogImpl({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl" onEscapeKeyDown={keepOpenForMenuEscape}>
-        <DialogHeader>
-          <div className="flex items-center gap-2">
-            <Keyboard className="h-5 w-5" />
-            <DialogTitle>Keyboard Shortcuts</DialogTitle>
-          </div>
+      {/* The top space sits in the header, so the pinned search box reaches the edge of the scroller. */}
+      <DialogContent className="max-w-2xl pt-0" onEscapeKeyDown={keepOpenForMenuEscape}>
+        <DialogHeader className="pt-6">
+          <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>
             Speed up your workflow with these keyboard shortcuts
           </DialogDescription>
@@ -401,7 +459,7 @@ function KeyboardShortcutsDialogImpl({
 
         <KeyboardShortcutsPane shortcuts={shortcuts} showHeading={false} />
 
-        <div className="mt-4 rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
+        <div className="mt-4 rounded-lg bg-muted p-3 text-sm text-muted-foreground">
           <p>
             <strong>Tip:</strong> Press{' '}
             <Badge variant="outline" className="font-mono">

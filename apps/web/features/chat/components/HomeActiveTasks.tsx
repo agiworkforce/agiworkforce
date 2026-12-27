@@ -5,10 +5,16 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ListChecks } from '@agiworkforce/icons';
-import { Button } from '@agiworkforce/ui';
+import { Button, Spinner } from '@agiworkforce/ui';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
-import { isLiveTaskState, taskStateLabel } from '@agiworkforce/unified-chat';
+import { pollWhileWatched } from '@agiworkforce/client-runtime';
+import { isLiveTaskState, isPausableState, taskStateLabel } from '@agiworkforce/unified-chat';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import {
+  useAccountReadFailed,
+  useAccountReading,
+  useRereadAccount,
+} from '@shared/hooks/use-account-read-retry';
 import { conversationHref } from '@shared/components/layout/sidebar-session-actions';
 import { cn } from '@shared/lib/utils';
 import {
@@ -68,11 +74,16 @@ interface HomeActiveTasksProps {
 export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
   const { t } = useTranslation('v3');
   const userId = useAuthStore((state) => state.user?.id ?? null);
+  const accountFailed = useAccountReadFailed();
+  const accountReading = useAccountReading();
+  const rereadAccount = useRereadAccount();
   const client = useMemo(() => createWebCloudTasksClient(), []);
   const [runs, setRuns] = useState<CloudAgentRun[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [reloading, setReloading] = useState(false);
   const [clearing, setClearing] = useState(false);
   const mountedRef = useRef(true);
+  const changesRef = useRef(0);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -84,8 +95,14 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
   const load = useCallback(
     async (signal?: AbortSignal) => {
       try {
-        const page = await client.listRuns({ limit: HOME_ACTIVE_FETCH_LIMIT, signal });
-        if (signal?.aborted || !mountedRef.current) return;
+        let changes: number;
+        let page: Awaited<ReturnType<typeof client.listRuns>>;
+        // A list read before a clear or restore finished is older than what the person now sees.
+        do {
+          changes = changesRef.current;
+          page = await client.listRuns({ limit: HOME_ACTIVE_FETCH_LIMIT, signal });
+          if (signal?.aborted || !mountedRef.current) return;
+        } while (changesRef.current !== changes);
         setRuns(page.runs.filter(isTaskRun));
         setLoadFailed(false);
       } catch {
@@ -103,15 +120,26 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
     return () => controller.abort();
   }, [load, userId]);
 
+  const retry = useCallback(async () => {
+    if (!userId) {
+      rereadAccount();
+      return;
+    }
+    setReloading(true);
+    await load();
+    if (mountedRef.current) setReloading(false);
+  }, [load, rereadAccount, userId]);
+
   const hasLiveRun = runs?.some((run) => !isFinished(run)) ?? false;
+  const selfAdvancing = runs?.some((run) => isPausableState(runState(run))) ?? false;
 
   useEffect(() => {
     if (!hasLiveRun) return;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void load();
-    }, HOME_ACTIVE_POLL_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, [hasLiveRun, load]);
+    return pollWhileWatched(() => load(), {
+      intervalMs: HOME_ACTIVE_POLL_INTERVAL_MS,
+      selfAdvancing,
+    });
+  }, [hasLiveRun, load, selfAdvancing]);
 
   const restore = useCallback(
     async (runIds: readonly string[]) => {
@@ -120,6 +148,7 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
       );
       const failed = results.filter((result) => result.status === 'rejected').length;
       if (failed > 0) toast.error(failedRestoreMessage(failed));
+      changesRef.current += 1;
       await load();
     },
     [load],
@@ -139,6 +168,7 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
       .map((run) => run.id);
     const failed = finishedRuns.length - cleared.length;
     const clearedIds = new Set(cleared);
+    changesRef.current += 1;
     setRuns((current) => (current ?? []).filter((run) => !clearedIds.has(run.id)));
     setClearing(false);
     if (cleared.length > 0) {
@@ -149,9 +179,10 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
     if (failed > 0) toast.error(failedClearMessage(failed));
   }, [clearing, finishedRuns, restore]);
 
-  if (!userId) return null;
+  if (!userId && !accountFailed) return null;
 
-  if (loadFailed && !runs) {
+  if (!userId || (loadFailed && !runs)) {
+    const retrying = userId ? reloading : accountReading;
     return (
       <section
         aria-label={t('agiWork.home.active')}
@@ -163,9 +194,14 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
           type="button"
           variant="ghost"
           size="sm"
-          className="h-8 rounded-full px-3"
-          onClick={() => void load()}
+          className="h-8 rounded-md px-3"
+          aria-busy={retrying || undefined}
+          aria-disabled={retrying || undefined}
+          onClick={() => {
+            if (!retrying) void retry();
+          }}
         >
+          {retrying && <Spinner size="sm" aria-hidden="true" />}
           Retry
         </Button>
       </section>
@@ -195,7 +231,7 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
             type="button"
             variant="ghost"
             size="sm"
-            className="h-8 rounded-full px-3 text-sm text-muted-foreground"
+            className="h-8 rounded-md px-3 text-sm text-muted-foreground"
             disabled={clearing}
             aria-busy={clearing || undefined}
             onClick={() => void clearActive()}
@@ -244,7 +280,7 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
         <div className="mt-2 flex justify-end px-1">
           <Link
             href={TASKS_PAGE_ROUTE}
-            className="rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
             {TASKS_PAGE_LABEL}
           </Link>

@@ -20,7 +20,6 @@ import {
   getPickerModels,
   resolveModelEffort,
 } from '@agiworkforce/types';
-import { BrowserTaskSiteGrants } from '../src/features/computer-use/taskSiteGrants';
 import { ROUTING_TASK_TYPES } from '../src/features/cloud-bridge/managedChatRouting';
 import { normalizeAnsweredModel } from '../src/features/cloud-bridge/answeredModel';
 
@@ -423,7 +422,7 @@ describe('a reply that failed before streaming keeps the answered model', () => 
       needsMessageRebuild: false,
     };
     const dependencies = {
-      taskSiteGrants: new BrowserTaskSiteGrants(),
+      endTaskSites: vi.fn(),
       dismissPendingSiteGrants: vi.fn(),
       _ctx: context,
       resolvedRouteFrom,

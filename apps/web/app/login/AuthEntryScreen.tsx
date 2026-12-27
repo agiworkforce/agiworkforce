@@ -13,9 +13,12 @@ import {
   buildSsoCallbackUrl,
   readAuthRouteContext,
 } from '@/features/auth/authRoutes';
+import { AUTH_STATUS_SPOKEN_CLASS } from '@/features/auth/authStyles';
+import { SessionEndedNotice } from '@/features/auth/SessionEndedNotice';
 import { DesktopBrowserSignIn } from '@/features/desktop-host/components/DesktopBrowserSignIn';
 import { postAuthDestination } from '@/features/auth/postAuthDestination';
 import { getRequestIdentity } from '@/lib/server/identity';
+import { OtherDevicesNotice } from '@shared/components/OtherDevicesNotice';
 
 export interface AuthEntryParams {
   redirectTo?: string;
@@ -40,7 +43,9 @@ export async function AuthEntryScreen({ params }: { params: AuthEntryParams }) {
   }
 
   return (
-    <AuthLayout embedded={context.desktopSurface} scene>
+    <AuthLayout embedded={context.desktopSurface}>
+      <SessionEndedNotice className={`${AUTH_STATUS_SPOKEN_CLASS} mb-4`} />
+      <OtherDevicesNotice />
       <AuthFlow
         providers={configuredAuthProviders()}
         passkeySignIn={configuredPasskeySignIn()}

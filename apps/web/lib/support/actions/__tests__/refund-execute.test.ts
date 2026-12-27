@@ -113,17 +113,20 @@ describe('a confirmed refund whose settlement did not finish', () => {
       created: true,
       settlement: 'failed',
       providerRefundStatus: null,
+      plan: 'unknown',
     });
     mocks.refresh.mockResolvedValue({
       request: request('refunded'),
       change: 'refunded',
       planEnded: true,
+      plan: 'ended',
       link: { providerRefundStatus: 'succeeded' },
     });
 
     const result = await requestRefundAction.execute(context, params, prepared);
 
     expect(result.message).toMatch(/^Refunded \$8\.00/);
+    expect(result.message).toContain('The plan this paid for has ended.');
     expect(mocks.openCase).not.toHaveBeenCalled();
     expect(mocks.append).toHaveBeenCalledWith(
       db,
@@ -137,6 +140,7 @@ describe('a confirmed refund whose settlement did not finish', () => {
       created: true,
       settlement: 'failed',
       providerRefundStatus: null,
+      plan: 'unknown',
     });
     mocks.refresh.mockResolvedValue(null);
 
@@ -152,12 +156,29 @@ describe('a confirmed refund whose settlement did not finish', () => {
     );
   });
 
+  it.each([
+    ['kept', 'The refund did not end your plan.'],
+    ['unknown', 'whether your plan has ended'],
+  ] as const)('says no plan has ended when it was %s', async (plan, words) => {
+    mocks.fileRefundRequest.mockResolvedValue({
+      request: request('refunded'),
+      created: true,
+      settlement: 'refunded',
+      providerRefundStatus: 'succeeded',
+      plan,
+    });
+    const result = await requestRefundAction.execute(context, params, prepared);
+    expect(result.message).toContain(words);
+    expect(result.message).not.toContain('The plan this paid for has ended.');
+  });
+
   it('does not ask Stripe again when the settlement finished', async () => {
     mocks.fileRefundRequest.mockResolvedValue({
       request: request('refunded'),
       created: true,
       settlement: 'refunded',
       providerRefundStatus: 'succeeded',
+      plan: 'ended',
     });
     await requestRefundAction.execute(context, params, prepared);
     expect(mocks.refresh).not.toHaveBeenCalled();

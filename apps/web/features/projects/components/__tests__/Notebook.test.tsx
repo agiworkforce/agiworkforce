@@ -34,6 +34,8 @@ vi.mock('@features/chat/components/artifacts/ArtifactDocumentEditor', () => ({
 }));
 
 import { SourcesPanel } from '../SourcesPanel';
+import { toast } from 'sonner';
+import { ManagedCloudProjectKnowledgeHttpError } from '@agiworkforce/cloud-contracts';
 import { ProjectNotes } from '../ProjectNotes';
 import { ProjectStudio } from '../ProjectStudio';
 
@@ -120,6 +122,124 @@ describe('notebook sources', () => {
     const uploaded = (service.upload.mock.calls[0]![0] as { file: File }).file;
     expect(uploaded.name).toBe('Notes.md');
     expect(await uploaded.text()).toBe('# Ideas\n\nSecond idea');
+  });
+
+  it('keeps two pasted notes with one title, or none, as two sources', async () => {
+    service.list.mockResolvedValue([file('a', 'Text note.txt')]);
+    service.upload.mockResolvedValue({});
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ origins: [] }))),
+    );
+    render(<SourcesPanel projectId="project-1" access="owner" />);
+    await screen.findByText('Text note.txt');
+    fireEvent.click(screen.getAllByRole('button', { name: /add sources/i })[0]!);
+    fireEvent.click(await screen.findByRole('button', { name: /text input/i }));
+    fireEvent.change(screen.getByPlaceholderText('Paste or type text to add as a source...'), {
+      target: { value: 'A different note' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add text' }));
+    await waitFor(() => expect(service.upload).toHaveBeenCalled());
+    expect(service.upload.mock.calls[0]![0]).toMatchObject({
+      file: { name: 'Text note (2).txt' },
+      replacesFileId: null,
+    });
+  });
+
+  it('never saves notes over newer ones, and keeps the draft beside them', async () => {
+    service.list.mockResolvedValue([file('v1', 'Notes.md')]);
+    const read = vi.fn(async () => new Response('First'));
+    vi.stubGlobal('fetch', read);
+    render(<ProjectNotes projectId="project-1" readOnly={false} />);
+    fireEvent.click(screen.getByTestId('project-notes-toggle'));
+    fireEvent.change(await screen.findByLabelText('Notes text'), { target: { value: 'Mine' } });
+
+    service.list.mockResolvedValue([file('v2', 'Notes.md')]);
+    read.mockImplementation(async () => new Response('Theirs'));
+    service.upload.mockRejectedValueOnce(
+      new ManagedCloudProjectKnowledgeHttpError('Notes.md changed', 409),
+    );
+    fireEvent.click(screen.getByTestId('project-notes-save'));
+
+    expect(await screen.findByLabelText('Newer notes')).toHaveTextContent('Theirs');
+    expect(screen.getByLabelText('Notes text')).toHaveValue('Mine');
+    expect(service.upload.mock.calls[0]![0]).toMatchObject({ replacesFileId: 'v1' });
+
+    service.upload.mockResolvedValueOnce({ id: 'v3' });
+    fireEvent.click(screen.getByTestId('project-notes-save'));
+    await waitFor(() => expect(screen.queryByTestId('project-notes-newer')).toBeNull());
+    expect(service.upload.mock.calls[1]![0]).toMatchObject({ replacesFileId: 'v2' });
+
+    fireEvent.change(screen.getByLabelText('Notes text'), { target: { value: 'Mine again' } });
+    service.upload.mockResolvedValueOnce({ id: 'v4' });
+    fireEvent.click(screen.getByTestId('project-notes-save'));
+    await waitFor(() => expect(service.upload).toHaveBeenCalledTimes(3));
+    expect(service.upload.mock.calls[2]![0]).toMatchObject({ replacesFileId: 'v3' });
+  });
+
+  it('takes a save whose answer was lost as saved when it is sent again', async () => {
+    service.list.mockResolvedValue([file('v1', 'Notes.md')]);
+    const read = vi.fn(async () => new Response('First'));
+    vi.stubGlobal('fetch', read);
+    const onSaved = vi.fn();
+    render(<ProjectNotes projectId="project-1" readOnly={false} onSaved={onSaved} />);
+    fireEvent.click(screen.getByTestId('project-notes-toggle'));
+    fireEvent.change(await screen.findByLabelText('Notes text'), { target: { value: 'Mine' } });
+    service.upload.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    fireEvent.click(screen.getByTestId('project-notes-save'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+
+    service.list.mockResolvedValue([file('v2', 'Notes.md')]);
+    read.mockImplementation(async () => new Response('Mine'));
+    service.upload.mockRejectedValueOnce(
+      new ManagedCloudProjectKnowledgeHttpError('Notes.md changed', 409),
+    );
+    fireEvent.click(screen.getByTestId('project-notes-save'));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(toast.success).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('project-notes-newer')).toBeNull();
+    expect(screen.queryByText('Unsaved changes')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Notes text'), { target: { value: 'More' } });
+    service.upload.mockResolvedValueOnce({ id: 'v3' });
+    fireEvent.click(screen.getByTestId('project-notes-save'));
+    await waitFor(() => expect(service.upload).toHaveBeenCalledTimes(3));
+    expect(service.upload.mock.calls[2]![0]).toMatchObject({ replacesFileId: 'v2' });
+  });
+
+  it('says why the notes cannot be opened when the server gives a reason', async () => {
+    const reason = 'Free includes 1 GB of file downloads a month, and this month’s is used up.';
+    service.list.mockResolvedValue([file('v1', 'Notes.md')]);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ error: { message: reason } }, { status: 429 })),
+    );
+    render(<ProjectNotes projectId="project-1" readOnly={false} />);
+    fireEvent.click(screen.getByTestId('project-notes-toggle'));
+    expect(await screen.findByText(reason)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('asks before it drops the draft for the newer notes', async () => {
+    service.list.mockResolvedValue([]);
+    render(<ProjectNotes projectId="project-1" readOnly={false} />);
+    fireEvent.click(screen.getByTestId('project-notes-toggle'));
+    fireEvent.change(await screen.findByLabelText('Notes text'), { target: { value: 'Mine' } });
+    service.list.mockResolvedValue([file('v2', 'Notes.md')]);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('Theirs')),
+    );
+    service.upload.mockRejectedValueOnce(
+      new ManagedCloudProjectKnowledgeHttpError('Notes.md exists', 409),
+    );
+    fireEvent.click(screen.getByTestId('project-notes-save'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use newer notes' }));
+    expect(screen.getByLabelText('Notes text')).toHaveValue('Mine');
+    const dialog = await screen.findByRole('alertdialog', { name: 'Use the newer notes?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Use newer notes' }));
+    await waitFor(() => expect(screen.getByLabelText('Notes text')).toHaveValue('Theirs'));
+    expect(screen.queryByTestId('project-notes-newer')).toBeNull();
   });
 
   it('retains unsaved notes across collapse without reloading', async () => {

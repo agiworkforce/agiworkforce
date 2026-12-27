@@ -143,11 +143,12 @@ describe('the port of the server', () => {
 });
 
 describe('what the hosted page may ask', () => {
-  it('is four commands, three buttons, and a thread id that cannot carry a path', () => {
+  it('is five commands, three buttons, and a thread id that cannot carry a path', () => {
     expect(AGI_CODE_COMMANDS).toEqual([
       'agi_code_show',
       'agi_code_hide',
       'agi_code_open_thread',
+      'agi_code_open_settings',
       'agi_code_act',
     ]);
     for (const action of ['retry', 'copy-details', 'open-app'])

@@ -4,13 +4,13 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 Loading, first run, side panel, sign in, messages, model picker, plus menu and Recent chats. Answers and their buttons are in [answers-artifacts-and-files.md](answers-artifacts-and-files.md), acting on a page in [page-control-and-approvals.md](page-control-and-approvals.md), settings in [options.md](options.md).
 
 ## Covers
 
-`window:chrome/toolbar-icon`, `window:chrome/side-panel`, `window:chrome/first-run`, `shortcut:chrome/execute-action`, `shortcut:chrome/capture-page`, `shortcut:chrome/stop-agent`, `shortcut:chrome/focus-side-panel`, `panel:chrome/first-run-popup`, `panel:chrome/error-screen`, `panel:chrome/startup-guard`, `outside:chrome/install-and-site-access`, `outside:chrome/debugger-bar`, `panel:chrome/side-panel-build-ui`, `panel:chrome/side-panel-build-model-option-row`, `panel:chrome/side-panel-picker-option-row`, `panel:chrome/side-panel-append-effort-section`, `panel:chrome/side-panel-render-model-dropdown`, `panel:chrome/side-panel-render-composer-document-chip`, `panel:chrome/side-panel-render-video-mode-chip`, `panel:chrome/side-panel-render-skill-chip`, `panel:chrome/side-panel-render-pending-page-chip`, `panel:chrome/side-panel-render-page-sharing-chip`, `panel:chrome/side-panel-render-slash-menu`, `panel:chrome/side-panel-render-mention-menu`, `panel:chrome/side-panel-render-queued-follow-ups`, `panel:chrome/side-panel-build-history-editor`, `panel:chrome/side-panel-start-history-rename`, `panel:chrome/side-panel-start-history-move`, `panel:chrome/side-panel-confirm-history-action`, `panel:chrome/side-panel-confirm-history-share`, `panel:chrome/side-panel-build-history-menu`, `panel:chrome/side-panel-render-drawer-history`
+`window:chrome/toolbar-icon`, `window:chrome/side-panel`, `window:chrome/first-run`, `shortcut:chrome/execute-action`, `shortcut:chrome/capture-page`, `shortcut:chrome/stop-agent`, `shortcut:chrome/focus-side-panel`, `panel:chrome/first-run-popup`, `panel:chrome/error-screen`, `panel:chrome/startup-guard`, `outside:chrome/install-and-site-access`, `outside:chrome/debugger-bar`, `panel:chrome/side-panel-build-ui`, `panel:chrome/side-panel-build-start-actions`, `panel:chrome/side-panel-render-start-recent`, `panel:chrome/side-panel-build-model-option-row`, `panel:chrome/side-panel-picker-option-row`, `panel:chrome/side-panel-append-effort-section`, `panel:chrome/side-panel-render-model-dropdown`, `panel:chrome/side-panel-render-composer-document-chip`, `panel:chrome/side-panel-render-video-mode-chip`, `panel:chrome/side-panel-render-skill-chip`, `panel:chrome/side-panel-render-pending-page-chip`, `panel:chrome/side-panel-render-page-sharing-chip`, `panel:chrome/side-panel-render-slash-menu`, `panel:chrome/side-panel-render-mention-menu`, `panel:chrome/side-panel-render-queued-follow-ups`, `panel:chrome/side-panel-build-history-editor`, `panel:chrome/side-panel-start-history-rename`, `panel:chrome/side-panel-start-history-move`, `panel:chrome/side-panel-confirm-history-action`, `panel:chrome/side-panel-confirm-history-share`, `panel:chrome/side-panel-build-history-menu`, `panel:chrome/side-panel-render-drawer-history`
 
 ## Set up for this file
 
@@ -119,7 +119,7 @@ First run: seen in part 2026-12-25 (the header, the review card, the three-dot m
 | 7 | Press Escape | The menu closes | 2 s |
 | 8 | Click "Sign in" | One new tab on the local site opens; the panel says "Finish sign-in in the new tab, then return here." with "Check sign-in" | 5 s |
 | 9 | Set up SIGN-IN lane-chrome, in that new tab | The page "Signed in to AGI Cloud." with "Return to the AGI side panel in Chrome to continue with your account." | 30 s |
-| 10 | Look | The panel now has a greeting with the first name, the message box with "How can I help you today?", and at the top the clock ("Recent chats"), new chat ("New chat") and the three dots | 15 s |
+| 10 | Look | The start of a new chat: "New chat" at the top left; above the message box "What do you need from this page?", a card with the page's name, and four cards ("Summarize", "Find the facts", "Explain", "Translate"), or a greeting with the first name on a page AGI cannot read; the message box with "How can I help you today?"; at the top right the clock ("Recent chats"), new chat ("New chat") and three dots. Later steps call either start "the greeting" | 15 s |
 | 11 | Look | A short card about the open tab ends with "Next"; if it shows, the old "Sign in" line is gone | 3 s |
 | 12 | Click the three-dot button | The name, the plan, "Settings", "Usage", "Tasks", "Memory", then "Close tabs…", "Extension settings", "Shortcuts", "Help", "Log out" | 3 s |
 | 13 | Press Escape | The menu closes | 2 s |
@@ -133,7 +133,7 @@ First run: seen in part 2026-12-25 (the header, the review card, the three-dot m
 | 16 | Loading | Click the AGI icon in the toolbar | "Checking your AGI Cloud account…" first, then the greeting; nothing else jumps | 25 s |
 | 17 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 18 | Repeated press | Click the three-dot button | The menu with "Log out" | 2 s |
-| 19 | Repeated press | Click "Log out" | The row becomes "Yes, log out", with "Log out of AGI here and on the web app? Your saved autofill profile on this device is removed." and "Cancel" | 2 s |
+| 19 | Repeated press | Click "Log out" | The row becomes "Yes, log out", with "Log out of AGI here and on the web app? Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer." and "Cancel" | 2 s |
 | 20 | Repeated press | Click "Cancel" | "Log out" again; still signed in | 2 s |
 | 21 | Session ends while idle | Set up SESSION-END | The panel changes by itself to "Sign in to chat"; the old messages are gone | 15 s |
 | 22 | Session ends while idle | Rapid-click "Sign in" | One new tab only | 5 s |
@@ -156,7 +156,7 @@ First run: seen in part 2026-12-25 (the header, the review card, the three-dot m
 | 39 | Refresh | Open Google Chrome with the "AGI QA" profile | The profile opens | 15 s |
 | 40 | Refresh | Click the AGI icon in the toolbar | Still signed in; the review card does not come back | 15 s |
 | 41 | Error | Set up SIGN-IN suspended | A line that the account cannot be used, with "Open account" | 30 s |
-| 42 | Error | Look | Other lines: "View plans" (no plan for chat), "Manage billing" (failed payment), "Open AGI" (a build with no sign-in). The card about websites offers "Allow all websites", "Not now" and "Review how AGI handles your data". BLOCKED on this stack "Reconnect" shows only after a paired AGI Desktop goes away (BLOCKED) | 2 s |
+| 42 | Error | Look | Other lines: "View plans" (no plan for chat), "Manage billing" (failed payment), "Open AGI" (a build with no sign-in). With the plan's usage spent and bought or given credits left, the message box stays open under "Plan limit reached. Your credits are covering usage." The card about websites offers "Allow all websites", "Not now" and "Review how AGI handles your data". BLOCKED on this stack "Reconnect" shows only after a paired AGI Desktop goes away (BLOCKED) | 2 s |
 | 43 | Session ends mid-action | Set up SIGN-IN lane-chrome | The greeting again | 30 s |
 | 44 | Empty | Look | Lines from a chat memory request end in "Forget", "Keep" or "Dismiss"; a retired model offers "Choose model"; see answers-artifacts-and-files.md. "Stop using this project", "Keep chatting", "Dismiss tab cleanup notice", "Search chats", "Ask first" and "YOLO" are in the other files | 2 s |
 
@@ -174,7 +174,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow CHROME-CHAT-01: Write, send, stop and queue a message
 
-Covers: `panel:chrome/side-panel-build-ui`, `panel:chrome/side-panel-render-queued-follow-ups`
+Covers: `panel:chrome/side-panel-build-ui`, `panel:chrome/side-panel-build-start-actions`, `panel:chrome/side-panel-render-start-recent`, `panel:chrome/side-panel-render-queued-follow-ups`
 
 First run: to confirm
 
@@ -191,50 +191,54 @@ First run: to confirm
 | 1 | Type `QA short` | The arrow-up button shows ("Send message"; resting on it says "Send", not "Send (Enter, Shift+Enter for a new line)") | 2 s |
 | 2 | Press Return | The box empties, "QA short" stands at the right, and Terminal 1 prints one line with "QA short" | 5 s |
 | 3 | Look | "Short answer from the test model." | 15 s |
-| 4 | Type `QA long` | The words are in the box | 2 s |
-| 5 | Press Return | Numbered lines start to appear; the arrow becomes a square ("Stop generating"); the box reads "Reply to send it after this answer" | 10 s |
-| 6 | Type `QA echo after` | The words are in the box | 2 s |
-| 7 | Press Return | The box empties; above it "Queued: QA echo after" with "Edit" and "Cancel" | 2 s |
-| 8 | Click "Edit" | "QA echo after" is back in the box and the queued line is gone (its buttons read "Edit queued message: …" and "Cancel queued message: …") | 2 s |
-| 9 | Press Return | "Queued: QA echo after" again | 2 s |
-| 10 | Click "Cancel" beside it | The queued line is gone and is never sent | 2 s |
-| 11 | Click the square ("Stop generating") | The lines stop growing, the square goes away and the text so far stays | 5 s |
-| 12 | Type `QA echo unsent` | The words are in the box | 2 s |
-| 13 | Close the panel with its x | The panel is gone | 2 s |
-| 14 | Click the AGI icon in the toolbar | The same chat, "QA echo unsent" still in the box, and "Restored your unsent text." | 10 s |
-| 15 | Click the microphone ("Voice input") | A note that the microphone listens only while you dictate, with "Not now" and "Continue" | 10 s |
-| 16 | Click "Not now" | The note closes and nothing is recorded | 2 s |
+| 4 | Open `https://example.com` in the tab | The page "Example Domain"; the panel keeps its chat | 10 s |
+| 5 | Click the new-chat button ("New chat") | Above the message box "What do you need from this page?", a card "Example Domain" and four cards, "Summarize" first | 5 s |
+| 6 | Click "Summarize" | At the right your message "Summarize this page", not "/summarize"; an answer follows | 20 s |
+| 7 | Open `http://localhost:3000` in the tab | The site; the panel keeps its chat | 10 s |
+| 8 | Type `QA long` | The words are in the box | 2 s |
+| 9 | Press Return | Numbered lines start to appear; the arrow becomes a square ("Stop generating"); the box reads "Reply to send it after this answer" | 10 s |
+| 10 | Type `QA echo after` | The words are in the box | 2 s |
+| 11 | Press Return | The box empties; above it "Queued: QA echo after" with "Edit" and "Cancel" | 2 s |
+| 12 | Click "Edit" | "QA echo after" is back in the box and the queued line is gone (its buttons read "Edit queued message: …" and "Cancel queued message: …") | 2 s |
+| 13 | Press Return | "Queued: QA echo after" again | 2 s |
+| 14 | Click "Cancel" beside it | The queued line is gone and is never sent | 2 s |
+| 15 | Click the square ("Stop generating") | The lines stop growing, the square goes away and the text so far stays | 5 s |
+| 16 | Type `QA echo unsent` | The words are in the box | 2 s |
+| 17 | Close the panel with its x | The panel is gone | 2 s |
+| 18 | Click the AGI icon in the toolbar | The same chat, "QA echo unsent" still in the box, and "Restored your unsent text." | 10 s |
+| 19 | Click the microphone ("Voice input") | A note that the microphone listens only while you dictate, with "Not now" and "Continue" | 10 s |
+| 20 | Click "Not now" | The note closes and nothing is recorded | 2 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 17 | Loading | Type `QA wait` | The words are in the box | 2 s |
-| 18 | Loading | Press Return | A sign of work under the message, then the answer after about 10 seconds | 20 s |
-| 19 | Repeated press | Type `QA echo once` | The arrow shows | 2 s |
-| 20 | Repeated press | Rapid-click the arrow ("Send message") | One "QA echo once" and at most one numbered line in Terminal 1. A later press lands on the square and may stop it: a reply cut short is right then | 15 s |
-| 21 | Session ends while idle | Set up SESSION-END | "Sign in to chat" | 15 s |
-| 22 | Session ends while idle | Set up SIGN-IN lane-chrome | The greeting and an empty box | 30 s |
-| 23 | Session ends mid-action | Type `QA long` | The words are in the box | 2 s |
-| 24 | Session ends mid-action | Press Return | Lines appear | 10 s |
-| 25 | Session ends mid-action | Set up SESSION-END | The reply stops and "Sign in to chat" shows | 15 s |
-| 26 | Session ends mid-action | Set up SIGN-IN lane-chrome | The greeting; the chat is under "Recent chats" | 30 s |
-| 27 | Input limits | Press Return | With an empty box nothing is sent | 2 s |
-| 28 | Input limits | Type `QA echo <b>x</b> 👍 مرحبا` | The words are in the box | 3 s |
-| 29 | Empty | Click the new-chat button ("New chat") | A greeting, the AGI mark gone, and no messages | 3 s |
-| 30 | Error | Type `QA error` | The words are in the box | 2 s |
-| 31 | Error | Press Return | A red line under your message with "Retry" and "Switch model"; write the words. No raw code | 60 s |
-| 32 | Error | Type `QA stall` | The words are in the box | 2 s |
-| 33 | Error | Press Return | Three words, then nothing; after 90 seconds "AGI Cloud sent nothing for 90 seconds, so this reply was stopped. Use Retry to send your message again." | 100 s |
-| 34 | Offline | Click the new-chat button ("New chat") | An empty chat | 3 s |
-| 35 | Offline | Set up GATE-OFFLINE | "Network gate: No connection" | 2 s |
-| 36 | Offline | Type `QA short` | The words are in the box | 2 s |
-| 37 | Offline | Press Return | Under the message an error, "Network error reaching AGI cloud. Check your connection." with "Retry" | 30 s |
-| 38 | Offline | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
-| 39 | Offline | Click "Retry" | The short answer arrives under the same message | 20 s |
-| 40 | Refresh | Quit Google Chrome | Chrome is gone | 5 s |
-| 41 | Refresh | Open Google Chrome with the "AGI QA" profile | The profile opens | 15 s |
-| 42 | Refresh | Click the AGI icon in the toolbar | The last chat with its messages | 15 s |
+| 21 | Loading | Type `QA wait` | The words are in the box | 2 s |
+| 22 | Loading | Press Return | A sign of work under the message, then the answer after about 10 seconds | 20 s |
+| 23 | Repeated press | Type `QA echo once` | The arrow shows | 2 s |
+| 24 | Repeated press | Rapid-click the arrow ("Send message") | One "QA echo once" and at most one numbered line in Terminal 1. A later press lands on the square and may stop it: a reply cut short is right then | 15 s |
+| 25 | Session ends while idle | Set up SESSION-END | "Sign in to chat" | 15 s |
+| 26 | Session ends while idle | Set up SIGN-IN lane-chrome | The greeting and an empty box | 30 s |
+| 27 | Session ends mid-action | Type `QA long` | The words are in the box | 2 s |
+| 28 | Session ends mid-action | Press Return | Lines appear | 10 s |
+| 29 | Session ends mid-action | Set up SESSION-END | The reply stops and "Sign in to chat" shows | 15 s |
+| 30 | Session ends mid-action | Set up SIGN-IN lane-chrome | The greeting; the chat is under "Recent chats" | 30 s |
+| 31 | Input limits | Press Return | With an empty box nothing is sent | 2 s |
+| 32 | Input limits | Type `QA echo <b>x</b> 👍 مرحبا` | The words are in the box | 3 s |
+| 33 | Empty | Click the new-chat button ("New chat") | "What do you need from this page?" with its four cards, or a greeting; the AGI mark gone, and no messages | 3 s |
+| 34 | Error | Type `QA error` | The words are in the box | 2 s |
+| 35 | Error | Press Return | A red line under your message with "Retry" and "Switch model"; write the words. No raw code | 60 s |
+| 36 | Error | Type `QA stall` | The words are in the box | 2 s |
+| 37 | Error | Press Return | Three words, then nothing; after 90 seconds "AGI Cloud sent nothing for 90 seconds, so this reply was stopped. Use Retry to send your message again." | 100 s |
+| 38 | Offline | Click the new-chat button ("New chat") | An empty chat | 3 s |
+| 39 | Offline | Set up GATE-OFFLINE | "Network gate: No connection" | 2 s |
+| 40 | Offline | Type `QA short` | The words are in the box | 2 s |
+| 41 | Offline | Press Return | Under the message an error, "Network error reaching AGI cloud. Check your connection." with "Retry" | 30 s |
+| 42 | Offline | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
+| 43 | Offline | Click "Retry" | The short answer arrives under the same message | 20 s |
+| 44 | Refresh | Quit Google Chrome | Chrome is gone | 5 s |
+| 45 | Refresh | Open Google Chrome with the "AGI QA" profile | The profile opens | 15 s |
+| 46 | Refresh | Click the AGI icon in the toolbar | The last chat with its messages | 15 s |
 
 ### Pass
 
@@ -277,7 +281,7 @@ First run: to confirm
 | 10 | Click the line "Auto" | The model name reads "Auto" | 2 s |
 | 11 | Click the model name | "Models" opens; "Filters" now also offers "Quick" ("Answers faster on a cheaper route, good for summaries and quick lookups" when you rest on it) | 3 s |
 | 12 | Click the x ("Close model picker") | The picker closes and the cursor is on the model name | 2 s |
-| 13 | Click the plus ("Add attachment") | A menu: "Upload from device", "Take a screenshot", "Add the browser page", "Add selected text", "Attach tabs", "Add a web page by link", "Create a video", "Skills", "Connectors", "Deep Research", "Extended thinking" (if the model has it), "Share the open page by default" (ticked), "Temporary chat" | 3 s |
+| 13 | Click the plus ("Add attachment") | A menu: "Upload from device", "Take a screenshot", "Add the browser page", "Add selected text", "Attach tabs", "Add a web page by link", "Create a video", "Skills", "Connectors", "Deep Research", "Council" ("Very high cost", a moment later than the rest), "Extended thinking" (if the model has it), "Share the open page by default" (ticked), "Temporary chat" | 3 s |
 | 14 | Choose "Upload from device" | The file window opens | 3 s |
 | 15 | Choose `notes.txt` | A chip "notes.txt" with "Uploading…", then "Ready to send" | 15 s |
 | 16 | Click the x of the chip ("Remove notes.txt") | The chip is gone | 2 s |
@@ -302,7 +306,7 @@ First run: to confirm
 | 35 | Switch to the tab `http://localhost:8800/index.html` after approving it as page-control-and-approvals.md says | A small chip "localhost" at the message box; resting on it shows "localhost · Shared with your next message" | 10 s |
 | 36 | Click the x of that chip ("Stop sharing localhost with this message") | The chip is gone | 3 s |
 | 37 | Click the plus | The menu | 2 s |
-| 38 | Click "Add the browser page" | A chip with the page title and "Snapshot · localhost", "Refresh" ("Refresh snapshot of …") and an x ("Remove …") | 10 s |
+| 38 | Click "Add the browser page" | A chip with the page title and "Snapshot of localhost", "Refresh" ("Refresh snapshot of …") and an x ("Remove …") | 10 s |
 | 39 | Click "Refresh" | "Snapshot refreshed." | 10 s |
 | 40 | Click the x of the chip | The chip is gone | 2 s |
 | 41 | Look | On a bank or health site the open-page card offers "Share this page" and "Always on this site"; BLOCKED: no real sites | 2 s |
@@ -337,6 +341,8 @@ First run: to confirm
 | 65 | Error | Look | A picture over 20 MB is refused on its chip with the words "Images can be up to 20 MB each. Attach a smaller image." BLOCKED: no such test file | 2 s |
 | 66 | Refresh | Close the panel with its x | The panel is gone | 2 s |
 | 67 | Refresh | Click the AGI icon in the toolbar | The model set for new chats is kept; chips and files are gone | 10 s |
+
+A temporary chat that holds a message has "End temporary chat" above the message box. It asks "End this temporary chat?"; "End and discard" empties the panel once the server has deleted the chat, and "Keep chatting" leaves it. With GATE-OFFLINE the chat stays and the line reads "This temporary chat could not be ended. Try again."
 
 ### Pass
 
@@ -426,6 +432,7 @@ First run: to confirm
 | 53 | Refresh | Close the panel with its x | The panel is gone | 2 s |
 | 54 | Refresh | Click the AGI icon in the toolbar | The titles, pins and deletions are kept | 15 s |
 | 55 | Loading | Look | A row with a running task says "Task running" and has a square ("Stop the task in …"); see page-control-and-approvals.md | 2 s |
+| 56 | Error | Look (BLOCKED: the account must refuse a deletion for a day, for example a chat of a workspace the person has left) | A Chrome notification "Not deleted from your account": "A chat you deleted here is still in your AGI account. If it is in a workspace you left, ask its admin to delete it. If not, delete it on the web." Chats deleted after it are still removed from the account | 5 s |
 
 ### Pass
 

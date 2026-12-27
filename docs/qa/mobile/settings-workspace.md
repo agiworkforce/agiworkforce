@@ -44,7 +44,7 @@ First run: to confirm
 | 5 | Tap the workspace's name (read aloud "Switch to" and the name) | The tick moves back to the workspace | 15 s |
 | 6 | Tap "Change role" on the member (read aloud "Change role for" and the name) | A dialog "Role for" and the member's name, a card for each role with one line about it, "Member" marked, what a member can do, "Cancel", and "Save role" faded | 5 s |
 | 7 | Tap the role "Viewer" | "Viewer" is marked, the list under it says what a viewer can do, and "Save role" is bright | 3 s |
-| 8 | Tap the role "Primary Owner" | "Transfer ownership" stands where "Save role" was, and a warning names the member, "takes over billing and every admin control" and the workspace. Do not tap the button | 3 s |
+| 8 | Tap the role "Primary Owner" | "Transfer ownership" stands where "Save role" was, and a warning names the member, "takes over every admin control" and the workspace, and says "Billing does not move". Do not tap the button | 3 s |
 | 9 | Tap "Cancel" | The dialog closes and the member's card still reads "Member" | 3 s |
 | 10 | Tap "Remove" on the member (read aloud "Remove" and the name) | "Remove from workspace?" with the name and "will lose access to this workspace.", "Cancel" and "Remove" | 3 s |
 | 11 | Tap "Cancel" | The member's card is still there | 3 s |

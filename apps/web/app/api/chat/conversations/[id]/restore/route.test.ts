@@ -74,6 +74,12 @@ describe('POST /api/chat/conversations/[id]/restore', () => {
     expect(params).toEqual([CONVERSATION_ID, 'user-1', null]);
   });
 
+  it('never brings back a temporary chat, which was ended for good', async () => {
+    await POST(request(), context);
+
+    expect(String(mocks.query.mock.calls[0]![0])).toContain('and not is_temporary');
+  });
+
   it('returns the restored conversation so the caller can put it back in the sidebar', async () => {
     const response = await POST(request(), context);
     const body = (await response.json()) as { conversation: { id: string; archived: boolean } };

@@ -1,6 +1,8 @@
 import type { WebFetch } from '@/test/fetch';
 import React, { StrictMode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import i18next from 'i18next';
+import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Address = {
@@ -56,8 +58,8 @@ vi.mock('@agiworkforce/ui', async (original) => {
       fixture.dialogs.push(props);
       return <actual.Dialog {...props} />;
     },
-    useConfirmAction: () => {
-      const result = actual.useConfirmAction();
+    useConfirmAction: (options?: Parameters<typeof actual.useConfirmAction>[0]) => {
+      const result = actual.useConfirmAction(options);
       return {
         ...result,
         confirm: (request: Parameters<typeof result.confirm>[0]) => {
@@ -640,6 +642,25 @@ describe('email editor ownership and completion', () => {
     expect(changed).not.toHaveBeenCalled();
   });
 
+  it('marks its English text as English and a translated refusal as Spanish', async () => {
+    const i18n = i18next.createInstance();
+    await i18n.use(initReactI18next).init({ lng: 'es', fallbackLng: 'en', resources: {} });
+    vi.mocked(fixture.sdk.user!.emailAddresses[0]!.prepareVerification).mockRejectedValueOnce({
+      errors: [{ code: 'too_many_requests' }],
+    });
+    render(<I18nextProvider i18n={i18n}>{view()}</I18nextProvider>);
+    await screen.findByLabelText('New email address');
+    expect(screen.getByRole('dialog')).toHaveAttribute('lang', 'en');
+    submitAddress();
+
+    const refusal = await screen.findByText(/Por seguridad pausamos/);
+    expect(refusal.closest('[lang]')).toHaveAttribute('lang', 'es');
+    expect(screen.getByText(/Code delivery was not confirmed/).closest('[lang]')).toHaveAttribute(
+      'lang',
+      'en',
+    );
+  });
+
   it('retries a nonverified code result without re-adding or promoting before confirmation', async () => {
     const address = fixture.sdk.user!.emailAddresses[0]!;
     vi.mocked(address.attemptVerification).mockResolvedValueOnce(address);
@@ -649,7 +670,9 @@ describe('email editor ownership and completion', () => {
     await screen.findByText(/Address verification was not confirmed/);
     expect(fixture.confirmations).toHaveLength(0);
     await enterCode();
-    await screen.findByRole('alertdialog', { name: 'Use this email address?' });
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Use this email address?' }),
+    ).toHaveAttribute('lang', 'en');
     expect(address.attemptVerification).toHaveBeenCalledTimes(2);
     expect(writes('POST')).toHaveLength(1);
     expect(writes('PATCH')).toHaveLength(0);
@@ -672,7 +695,7 @@ describe('email editor ownership and completion', () => {
     expect(writes('PATCH')).toHaveLength(1);
   });
 
-  it('settles confirmed success refresh feedback when a same-account native user resource is replaced', async () => {
+  it('finishes the refresh after a confirmed change when the sdk rebuilds the same user', async () => {
     await renderReady();
     submitAddress();
     await enterCode();
@@ -688,8 +711,8 @@ describe('email editor ownership and completion', () => {
     await act(async () => {
       refresh.resolve(user);
     });
-    await screen.findByText(/Your email was changed, but account details could not refresh/);
-    expect(screen.queryByText('Refreshing account details…')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('Refreshing account details…')).toBeNull());
+    expect(screen.queryByText(/account details could not refresh/)).toBeNull();
     expect(changed).toHaveBeenCalledOnce();
   });
 

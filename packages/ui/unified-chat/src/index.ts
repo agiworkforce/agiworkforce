@@ -77,6 +77,7 @@ export { repairContinuationSeam, SEAM_INSPECTION_WINDOW } from './lib/continuati
 export {
   getRegenerateReplayDecision,
   planRegenerateRollback,
+  REGENERATE_NEEDS_QUESTION_MESSAGE,
   replayToSendOptions,
 } from './lib/regenerateReplay';
 export type {
@@ -501,6 +502,7 @@ export {
   taskStateTone,
   isCancellableState,
   isLiveTaskState,
+  isPausableState,
   TASK_TONE_BADGE_CLASS,
 } from './components/tasks/task-display';
 export type { AgentTaskState, TaskStateTone } from './components/tasks/task-display';
@@ -571,11 +573,12 @@ export { BackgroundTaskRows, BACKGROUND_TASK_REFRESH_MS } from './components/Bac
 export type { BackgroundTaskRowsProps } from './components/BackgroundTaskRows';
 export type {
   AgentActivityReasoning,
+  DeviceStepHere,
   AgentActivityTimelineProps,
 } from './components/AgentActivityTimeline';
 export { agiWorkPlanSentence } from './lib/agi-work-progress';
 export { ToolCallCard, detectCodeBlock } from './components/ToolCallCard';
-export type { ToolCallCardProps, ToolCallStatus } from './components/ToolCallCard';
+export type { DeviceWaitOver, ToolCallCardProps, ToolCallStatus } from './components/ToolCallCard';
 export { ConnectorConnectCard, ConnectorConnectProvider } from './components/ConnectorConnectCard';
 export type {
   ConnectorConnectCardProps,

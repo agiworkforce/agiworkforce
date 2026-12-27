@@ -5,6 +5,7 @@ import { lockStripeCustomer } from './stripe-customer-lock';
 
 import { logger } from '@/lib/logger';
 import {
+  endPlanCreditPeriod,
   holdUsageCredits,
   lockCreditAccount,
   releaseUsageCredits,
@@ -536,13 +537,17 @@ async function restoreWonDispute(
 
 async function endHeldPlan(db: DatabaseAdapter, dispute: DisputeRow): Promise<void> {
   if (!dispute.stripe_customer_id) return;
-  await db.execute(
+  const ended = await db.query<{ id: string; user_id: string | null }>(
     `update subscriptions
         set status = 'canceled', plan_tier = 'free', cancel_at_period_end = false,
             canceled_at = coalesce(canceled_at, now())
-      where stripe_customer_id = $1 and status = 'past_due' and cancel_at_period_end = true`,
+      where stripe_customer_id = $1 and status = 'past_due' and cancel_at_period_end = true
+      returning id, user_id`,
     [dispute.stripe_customer_id],
   );
+  for (const plan of ended) {
+    if (plan.user_id) await endPlanCreditPeriod(db, plan.user_id, plan.id);
+  }
 }
 
 async function closeLostDispute(

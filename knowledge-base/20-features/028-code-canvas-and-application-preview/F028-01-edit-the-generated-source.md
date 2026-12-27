@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F028-01 Edit the generated source
 
@@ -63,7 +64,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Web (also the public Electron Desktop, which shows the hosted web app, doc: AGENTS.md section 5): artifact side panel, More menu item 'Edit source' (ArtifactPreview.tsx:2317), after the Preview/Source toggle (aria-labels 'Preview' at ArtifactPreview.tsx:2600 and 'Source' at :2617).
 - Desktop Tauri build (internal): shared artifact panel button 'Edit artifact' (packages/ui/unified-chat/src/components/ArtifactPanel.tsx:779).
 - Mobile: full-screen artifact, More actions menu item 'Edit source' (apps/mobile/src/features/chat/components/ArtifactFullScreen.tsx:1221).
-- VS Code: tree 'Code: Open Artifact' opens a read-only document (apps/extension-vscode/src/features/artifacts/artifactActions.ts:104); 'Code: Save Artifact into Workspace' gives a normal editable file.
+- VS Code: tree 'AGI Code: Open Artifact' opens a read-only document (apps/extension-vscode/src/features/artifacts/artifactActions.ts:104); 'AGI Code: Save Artifact into Workspace' gives a normal editable file.
 - Chrome side panel: 'Code' toggle shows source read-only (apps/extension/src/features/side-panel/artifactPanel.ts:865). CLI: prints or writes the source, no editor (apps/cli/src/lib.rs:3917).
 
 **Before you start**

@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ConfirmDialog, translateUiPlural } from '@agiworkforce/ui';
 import { useChatStore } from '@shared/stores/web-chat-store';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import { useAccountWorkspaces } from '@/features/workspaces/hooks/use-workspaces';
@@ -112,7 +113,7 @@ function BulkRows({
                 fontWeight: 600,
                 color: deleting ? 'var(--settings-destructive-text)' : 'var(--text-1)',
                 background: 'transparent',
-                border: `1px solid ${deleting ? 'var(--settings-destructive-text)' : 'var(--settings-border)'}`,
+                border: '1px solid var(--settings-border)',
                 borderRadius: 'var(--radius-md)',
                 cursor: disabled ? 'not-allowed' : 'pointer',
               }}
@@ -327,6 +328,7 @@ function OwnedBulkControls({
       />
       {intent?.phase === 'confirming' ? (
         <ConfirmDialog
+          {...ENGLISH_ONLY}
           open
           title={
             intent.action === 'archive_all'
@@ -351,7 +353,7 @@ function OwnedBulkControls({
           style={{
             padding: 'var(--space-3) var(--space-5)',
             borderBottom: '1px solid var(--settings-border)',
-            color: view.error ? 'var(--chat-accent-primary)' : 'var(--text-2)',
+            color: view.error ? 'var(--settings-destructive-text)' : 'var(--text-2)',
             fontSize: 14,
           }}
         >

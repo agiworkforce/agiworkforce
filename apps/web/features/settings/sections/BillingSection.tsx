@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Switch, useConfirmAction } from '@agiworkforce/ui';
 import { addCsrfHeaders } from '@/lib/client/csrf';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { openBillingPortal } from '@/features/billing/services/stripe-payments';
 import {
@@ -19,17 +20,19 @@ import {
   formatRecurringMoney,
   formatUsdAmount,
 } from '@/features/billing/lib/billing-format';
+import { RECEIPT_TABLE } from '@/features/billing/lib/receipt-table-layout';
 import { planUsageComparisonLabel } from '@/features/billing/lib/plan-display';
 import {
   BillingPlanNotices,
   type OpenInvoiceLink,
 } from '@/features/billing/components/BillingPlanNotices';
+import { OwnPlanPanel } from '@/features/billing/components/OwnPlanPanel';
 import { BillingPaymentHistory } from '@/features/billing/components/BillingPaymentHistory';
 import { DowngradeReviewDialog } from '@/features/billing/components/DowngradeReviewDialog';
 import { TopUpPanel } from '@/features/billing/components/TopUpPanel';
 import { AutoReloadPanel } from '@/features/billing/components/AutoReloadPanel';
 import { useUpgradeWaitlistStatus } from '@/features/billing/hooks/use-upgrade-waitlist';
-import { upgradeNeedsWaitlist } from '@/features/billing/services/upgrade-waitlist';
+import { resolveUpgradeAccess } from '@/features/billing/services/upgrade-waitlist';
 import {
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   getBillingPlanPricing,
@@ -64,6 +67,7 @@ import {
   planPeriodEndKind,
   type PlanPeriodEndKind,
 } from '@/features/billing/lib/subscription-owner-presentation';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 const PERIOD_END_ROW_LABEL: Record<PlanPeriodEndKind, string> = {
   trial: 'Trial ends on',
@@ -198,14 +202,13 @@ function cardExpiry(card: SavedCard): string {
 }
 
 function PlanIcon({ tier }: { tier: string }) {
-  const isPaid = !isFreeBillingPlanTier(tier);
   return (
     <div
       style={{
         width: 48,
         height: 48,
         borderRadius: '50%',
-        background: isPaid ? 'var(--chat-accent-primary)' : 'var(--bg-hover)',
+        background: 'var(--bg-hover)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -216,7 +219,7 @@ function PlanIcon({ tier }: { tier: string }) {
         size={26}
         mono
         ariaLabel=""
-        style={{ color: isPaid ? 'var(--chat-accent-on-primary)' : 'var(--text-3)' }}
+        style={{ color: isFreeBillingPlanTier(tier) ? 'var(--text-3)' : 'var(--text-1)' }}
       />
     </div>
   );
@@ -236,6 +239,10 @@ const TABLE_HEADER_CELL_STYLE: React.CSSProperties = {
   color: 'var(--text-3)',
   whiteSpace: 'nowrap',
 };
+
+const TABLE_CELL_CLASS = 'px-[var(--space-4)] py-[var(--space-3)]';
+/** An invoice row names no number here, so on a phone its link takes that place, beside the status. */
+const INVOICE_ACTION_CLASS = `${RECEIPT_TABLE.detail} max-md:text-start`;
 
 function SectionHeader({ title }: { title: string }) {
   return (
@@ -303,7 +310,7 @@ export function BillingSection() {
   const [planActionPending, setPlanActionPending] = useState(false);
   const [planActionError, setPlanActionError] = useState<string | null>(null);
   const [downgradeOpen, setDowngradeOpen] = useState(false);
-  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
   const planStateRevision = useRef(0);
 
   function adoptPlanState(state: PlanChangeState) {
@@ -419,8 +426,11 @@ export function BillingSection() {
         : null;
 
   const isFreeTier = isFreeBillingPlanTier(tier);
-  const { status: upgradeWaitlistStatus } = useUpgradeWaitlistStatus({ enabled: isFreeTier });
-  const offersOnlyUpgradeWaitlist = isFreeTier && upgradeNeedsWaitlist(upgradeWaitlistStatus);
+  const { status: upgradeWaitlistStatus, checking: checkingUpgradeAccess } =
+    useUpgradeWaitlistStatus({ enabled: isFreeTier });
+  const hidesBillingTrouble =
+    isFreeTier &&
+    (checkingUpgradeAccess || resolveUpgradeAccess(upgradeWaitlistStatus) === 'waitlist');
 
   const billingSource = subscription?.subscription_source ?? null;
   const storeManagementUrl = isStoreBillingSource(billingSource)
@@ -446,7 +456,7 @@ export function BillingSection() {
       {PERSONAL_GRANT_PLAN_SENTENCE}{' '}
       <SettingsPageLink
         href={PERSONAL_GRANT_SUPPORT_PATH}
-        style={{ color: 'inherit', textDecoration: 'underline' }}
+        style={{ color: 'var(--chat-accent-primary-text)', textDecoration: 'underline' }}
       >
         Contact support
       </SettingsPageLink>{' '}
@@ -464,6 +474,8 @@ export function BillingSection() {
     'Billing ownership is not verified. Refresh your account before changing plans.'
   );
   const hasStripeBilling = billingInitialized && billingSource === 'stripe';
+  const ownPlan = billingInitialized ? (subscription?.own_subscription ?? null) : null;
+  const paysThroughStripe = hasStripeBilling || ownPlan?.subscription_source === 'stripe';
   const canBuyTopUps =
     (isFreeTier && creditsSoldOnFree) ||
     (isManagedPaid &&
@@ -517,7 +529,7 @@ export function BillingSection() {
       .catch(() => {
         if (!cancelled) setOverageRead('failed');
       });
-    if (!hasStripeBilling) {
+    if (!paysThroughStripe) {
       setPaymentMethods({ status: 'ready', items: [] });
       setInvoices({ status: 'ready', items: [] });
       return;
@@ -564,11 +576,11 @@ export function BillingSection() {
     return () => {
       cancelled = true;
     };
-  }, [billingDetailsRefresh, billingInitialized, billingLoading, hasStripeBilling]);
+  }, [billingDetailsRefresh, billingInitialized, billingLoading, paysThroughStripe]);
 
   useEffect(() => {
     let cancelled = false;
-    if (!hasStripeBilling || billingLoading) {
+    if (!paysThroughStripe || billingLoading) {
       setDispute(null);
       setDisputeUnknown(false);
       return;
@@ -587,7 +599,7 @@ export function BillingSection() {
     return () => {
       cancelled = true;
     };
-  }, [billingDetailsRefresh, billingLoading, hasStripeBilling]);
+  }, [billingDetailsRefresh, billingLoading, paysThroughStripe]);
 
   useEffect(() => {
     let cancelled = false;
@@ -666,14 +678,17 @@ export function BillingSection() {
 
   if (!billingInitialized || billingLoading) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
+      <div
+        {...ENGLISH_ONLY}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}
+      >
         <span role="status" aria-live="polite" className="sr-only">
           Loading your billing account…
         </span>
         <div aria-hidden="true" className="flex items-center gap-4">
-          <div className="h-12 w-12 shrink-0 animate-pulse rounded-full bg-foreground/10" />
+          <div className="h-12 w-12 shrink-0 animate-pulse rounded-full bg-muted" />
           <div className="flex flex-col gap-2">
-            <div className="h-4 w-40 animate-pulse rounded-compact bg-foreground/10" />
+            <div className="h-4 w-40 animate-pulse rounded-compact bg-muted" />
             <div className="h-3 w-56 animate-pulse rounded-compact bg-foreground/[0.07]" />
           </div>
         </div>
@@ -691,8 +706,11 @@ export function BillingSection() {
 
   if (billingUnauthenticated && !subscription) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-        <h1 style={{ margin: 0, fontSize: 24, color: 'var(--text-1)' }}>Billing</h1>
+      <div
+        {...ENGLISH_ONLY}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
+      >
+        <PaneTitle>Billing</PaneTitle>
         <p
           role="alert"
           style={{ margin: 0, color: 'var(--settings-destructive-text)', fontSize: 14 }}
@@ -717,8 +735,11 @@ export function BillingSection() {
 
   if (!subscription) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-        <h1 style={{ margin: 0, fontSize: 24, color: 'var(--text-1)' }}>Billing</h1>
+      <div
+        {...ENGLISH_ONLY}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
+      >
+        <PaneTitle>Billing</PaneTitle>
         <p
           role="alert"
           style={{ margin: 0, color: 'var(--settings-destructive-text)', fontSize: 14 }}
@@ -743,19 +764,12 @@ export function BillingSection() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+    <div
+      {...ENGLISH_ONLY}
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}
+    >
       <div>
-        <h1
-          style={{
-            fontFamily: 'var(--sans)',
-            fontSize: 24,
-            fontWeight: 500,
-            color: 'var(--text-1)',
-            margin: '0 0 var(--space-1)',
-          }}
-        >
-          Billing
-        </h1>
+        <PaneTitle className="mb-1">Billing</PaneTitle>
         <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
           Your plan, credits, and payment details.
         </p>
@@ -764,7 +778,7 @@ export function BillingSection() {
         </div>
       </div>
 
-      {offersOnlyUpgradeWaitlist ? null : <ServiceNotices scope="billing" />}
+      {hidesBillingTrouble ? null : <ServiceNotices scope="billing" />}
 
       <EnterpriseCollectionBanner />
 
@@ -807,7 +821,7 @@ export function BillingSection() {
                   href="/pricing"
                   style={{
                     ...OUTLINE_BUTTON_STYLE,
-                    borderRadius: 'var(--corner-pill)',
+                    borderRadius: 'var(--corner-control)',
                     fontSize: 14,
                     fontWeight: 600,
                     textDecoration: 'none',
@@ -821,10 +835,10 @@ export function BillingSection() {
                 style={{
                   flexShrink: 0,
                   padding: 'var(--space-2) var(--space-4)',
-                  background: 'var(--action-primary)',
+                  background: 'var(--chat-text-primary)',
                   border: 'none',
                   borderRadius: 'var(--radius)',
-                  color: 'var(--action-primary-foreground)',
+                  color: 'var(--chat-bg)',
                   fontSize: 14,
                   fontWeight: 600,
                   textDecoration: 'none',
@@ -862,7 +876,9 @@ export function BillingSection() {
           >
             <Row label="Status">
               <span style={{ fontSize: 14, color: 'var(--text-2)' }}>
-                {dispute ? 'Payment disputed' : humanizeStatus(subscription.status ?? 'none')}
+                {dispute && !ownPlan
+                  ? 'Payment disputed'
+                  : humanizeStatus(subscription.status ?? 'none')}
               </span>
             </Row>
             {billingSource && billingSource !== 'none' && (
@@ -891,8 +907,8 @@ export function BillingSection() {
               catalogPriceLabel={planPriceLabel}
               paymentMethodLabel={defaultCard ? describeCard(defaultCard) : null}
               openInvoice={openInvoice}
-              dispute={dispute}
-              disputeUnknown={disputeUnknown}
+              dispute={ownPlan ? null : dispute}
+              disputeUnknown={ownPlan ? false : disputeUnknown}
               actionPending={planActionPending}
               actionError={planActionError}
               portalPending={portalPending}
@@ -971,6 +987,18 @@ export function BillingSection() {
             )}
           </div>
         ) : null}
+        {ownPlan ? (
+          <OwnPlanPanel
+            plan={ownPlan}
+            statusLabel={humanizeStatus(ownPlan.status)}
+            openInvoice={openInvoice}
+            disputed={dispute !== null}
+            disputeUnknown={disputeUnknown}
+            portalPending={portalPending}
+            onOpenPortal={() => void openPortal()}
+            onCancel={() => void openPortal('cancel')}
+          />
+        ) : null}
         {portalError && (
           <p
             role="alert"
@@ -986,7 +1014,7 @@ export function BillingSection() {
         )}
       </div>
 
-      {hasStripeBilling && (
+      {paysThroughStripe && (
         <div>
           <h2 style={SECTION_HEADING_STYLE}>Payment</h2>
           {paymentMethods.status === 'loading' || paymentMethods.status === 'idle' ? (
@@ -994,7 +1022,7 @@ export function BillingSection() {
               aria-hidden="true"
               className="flex items-center gap-3 border-b border-[var(--settings-border)] py-3.5"
             >
-              <div className="h-6 w-9 shrink-0 animate-pulse rounded-compact bg-foreground/10" />
+              <div className="h-6 w-9 shrink-0 animate-pulse rounded-compact bg-muted" />
               <div className="h-3 w-40 animate-pulse rounded-compact bg-foreground/[0.07]" />
             </div>
           ) : (
@@ -1032,7 +1060,7 @@ export function BillingSection() {
                           padding: 'var(--space-1) var(--space-3)',
                           background: 'var(--bg-hover)',
                           border: '1px solid var(--settings-border)',
-                          borderRadius: 'var(--corner-pill)',
+                          borderRadius: 'var(--corner-control)',
                           color: 'var(--text-2)',
                           fontSize: 14,
                           lineHeight: 1.2,
@@ -1117,10 +1145,15 @@ export function BillingSection() {
             ))}
           </div>
         ) : invoices.status === 'ready' && invoices.items.length > 0 ? (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-              <thead>
+          <div className="relative overflow-x-auto max-md:rounded-lg max-md:border max-md:border-border">
+            <table
+              role="table"
+              className={RECEIPT_TABLE.table}
+              style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}
+            >
+              <thead role="rowgroup" className={RECEIPT_TABLE.head}>
                 <tr
+                  role="row"
                   style={{
                     borderBottom: '1px solid var(--settings-border)',
                     background: 'var(--bg-hover)',
@@ -1129,6 +1162,7 @@ export function BillingSection() {
                   {['Date', 'Total', 'Status', 'Actions'].map((col, i) => (
                     <th
                       key={col}
+                      role="columnheader"
                       scope="col"
                       style={{
                         ...TABLE_HEADER_CELL_STYLE,
@@ -1140,10 +1174,12 @@ export function BillingSection() {
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup" className={RECEIPT_TABLE.body}>
                 {invoices.items.map((inv, idx) => (
                   <tr
                     key={inv.id}
+                    role="row"
+                    className={RECEIPT_TABLE.row}
                     style={{
                       borderBottom:
                         idx < invoices.items.length - 1
@@ -1152,8 +1188,9 @@ export function BillingSection() {
                     }}
                   >
                     <td
+                      role="cell"
+                      className={`${TABLE_CELL_CLASS} ${RECEIPT_TABLE.date}`}
                       style={{
-                        padding: 'var(--space-3) var(--space-4)',
                         color: 'var(--text-1)',
                         whiteSpace: 'nowrap',
                       }}
@@ -1161,8 +1198,9 @@ export function BillingSection() {
                       {formatBillingDate(inv.created_at) ?? ''}
                     </td>
                     <td
+                      role="cell"
+                      className={`${TABLE_CELL_CLASS} ${RECEIPT_TABLE.amount}`}
                       style={{
-                        padding: 'var(--space-3) var(--space-4)',
                         color: 'var(--text-2)',
                         fontFamily: 'var(--mono)',
                         whiteSpace: 'nowrap',
@@ -1171,8 +1209,9 @@ export function BillingSection() {
                       {formatBillingMoney(inv.amount, inv.currency)}
                     </td>
                     <td
+                      role="cell"
+                      className={`${TABLE_CELL_CLASS} ${RECEIPT_TABLE.status}`}
                       style={{
-                        padding: 'var(--space-3) var(--space-4)',
                         color: 'var(--text-3)',
                         textTransform: 'capitalize',
                       }}
@@ -1180,9 +1219,9 @@ export function BillingSection() {
                       {inv.status}
                     </td>
                     <td
+                      role="cell"
+                      className={`${TABLE_CELL_CLASS} text-right ${INVOICE_ACTION_CLASS}`}
                       style={{
-                        padding: 'var(--space-3) var(--space-4)',
-                        textAlign: 'right',
                         whiteSpace: 'nowrap',
                       }}
                     >
@@ -1193,7 +1232,7 @@ export function BillingSection() {
                           rel="noopener noreferrer"
                           style={{
                             fontSize: 14,
-                            color: 'var(--text-2)',
+                            color: 'var(--chat-accent-primary-text)',
                             textDecoration: 'underline',
                           }}
                         >
@@ -1316,10 +1355,15 @@ export function BillingSection() {
       >
         <SectionHeader title="Credit history" />
         {creditHistory.status === 'ready' && creditHistory.items.length > 0 ? (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-              <thead>
+          <div className="relative overflow-x-auto">
+            <table
+              role="table"
+              className={RECEIPT_TABLE.table}
+              style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}
+            >
+              <thead role="rowgroup" className={RECEIPT_TABLE.head}>
                 <tr
+                  role="row"
                   style={{
                     borderBottom: '1px solid var(--settings-border)',
                     background: 'var(--bg-hover)',
@@ -1328,6 +1372,7 @@ export function BillingSection() {
                   {['Date', 'Description', 'Amount'].map((col) => (
                     <th
                       key={col}
+                      role="columnheader"
                       scope="col"
                       style={{
                         ...TABLE_HEADER_CELL_STYLE,
@@ -1339,13 +1384,15 @@ export function BillingSection() {
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup" className={RECEIPT_TABLE.body}>
                 {creditHistory.items.map((entry, idx) => {
                   const cents = entry.balance_effect_cents;
                   const signed = typeof entry.credits === 'number' ? entry.credits : cents;
                   return (
                     <tr
                       key={entry.id}
+                      role="row"
+                      className={RECEIPT_TABLE.row}
                       style={{
                         borderBottom:
                           idx < creditHistory.items.length - 1
@@ -1354,8 +1401,9 @@ export function BillingSection() {
                       }}
                     >
                       <td
+                        role="cell"
+                        className={`${TABLE_CELL_CLASS} ${RECEIPT_TABLE.date}`}
                         style={{
-                          padding: 'var(--space-3) var(--space-4)',
                           color: 'var(--text-1)',
                           whiteSpace: 'nowrap',
                         }}
@@ -1363,14 +1411,16 @@ export function BillingSection() {
                         {formatBillingDate(entry.created_at) ?? ''}
                       </td>
                       <td
-                        style={{ padding: 'var(--space-3) var(--space-4)', color: 'var(--text-2)' }}
+                        role="cell"
+                        className={`${TABLE_CELL_CLASS} ${RECEIPT_TABLE.detail}`}
+                        style={{ color: 'var(--text-2)' }}
                       >
                         {entry.label ?? CREDIT_CHANGE_FALLBACK_LABEL}
                       </td>
                       <td
+                        role="cell"
+                        className={`${TABLE_CELL_CLASS} text-right ${RECEIPT_TABLE.amount}`}
                         style={{
-                          padding: 'var(--space-3) var(--space-4)',
-                          textAlign: 'right',
                           color: signed < 0 ? 'var(--text-2)' : 'var(--text-1)',
                           fontFamily: 'var(--mono)',
                           whiteSpace: 'nowrap',

@@ -1,7 +1,7 @@
 ---
 title: Code in the cloud
 description: Hand a coding task to an agent that works in its own isolated cloud environment, then review its changes and open a pull request.
-updated: 2026-12-01
+updated: 2026-12-26
 ---
 
 Code gives coding tasks to an agent that works in an isolated environment in the cloud. Nothing runs on your computer, and your local files and credentials are not touched. You describe the task, watch the agent work, and decide what to keep.
@@ -38,6 +38,8 @@ The **Changes** panel shows every changed file and its diff against the branch t
 
 The agent itself never pushes. Pushing is always your action.
 
+A session you leave keeps its files for 24 hours after you last used it. After that the environment and everything not pushed are deleted, and the transcript stays readable. Push what you want to keep, or download it from a session without a repository.
+
 ## Share, close and delete
 
 - **Share** a session with your workspace or by link with anyone signed in. A shared session can contain private code, so check it first.
@@ -47,4 +49,8 @@ The agent itself never pushes. Pushing is always your action.
 
 ## From other apps
 
-In VS Code, **AGI Code: Open AGI Code Session** opens a cloud session beside your editor, and **Continue in VS Code** in the web app moves the other way. To work on code on your own machine instead, use the [CLI](/docs/get-started/cli) or [VS Code](/docs/get-started/vscode).
+In VS Code, open **Chats**, choose **Cloud** and pick a session. A list opens with its transcript, any waiting approvals and **Continue here**, which puts the session's conversation in the message box for you to send, in place of what is typed there. Choose **New chat** first to keep it apart from the open chat.
+
+For a session with a repository and a branch, **Continue in VS Code** in the web app puts a draft about the task in the message box instead. Both offer to bring the branch in, so commit and push first.
+
+To work on code on your own machine instead, use the [CLI](/docs/get-started/cli) or [VS Code](/docs/get-started/vscode).

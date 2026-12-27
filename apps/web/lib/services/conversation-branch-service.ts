@@ -1,9 +1,13 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import type {
-  ManagedCloudConversationBranchGroup,
-  ManagedCloudConversationWire,
+import {
+  COUNCIL_MESSAGE_METADATA_KEY,
+  COUNCIL_NOTICES,
+  CouncilMessageReferenceSchema,
+  isOpenCouncil,
+  type ManagedCloudConversationBranchGroup,
+  type ManagedCloudConversationWire,
 } from '@agiworkforce/cloud-contracts';
 import { createError } from '@/lib/errors';
 import { jsonbObjectSql } from '@/lib/server/jsonb-object-merge';
@@ -13,6 +17,17 @@ import {
   FreeDailyLimitError,
   assertFreeDailyAllowance,
 } from '@/lib/services/tier-unit-quota-service';
+
+const COUNCIL_LEFT_BEHIND =
+  'A council was still working on this in the original chat when this branch was made.';
+
+/** Whether a message is the answer of a council that has not ended. */
+function waitsForCouncil(message: { metadata: Record<string, unknown> | null }): boolean {
+  const council = CouncilMessageReferenceSchema.safeParse(
+    message.metadata?.[COUNCIL_MESSAGE_METADATA_KEY],
+  );
+  return council.success && isOpenCouncil(council.data);
+}
 
 type CopiedAssistantMessage = {
   id: string;
@@ -456,6 +471,24 @@ export async function forkConversation(
         userId,
       ],
     );
+
+    // An open council goes on in the chat it was asked in, and the branch can neither follow nor stop it.
+    const waiting = copied.filter(waitsForCouncil).map((message) => message.id);
+    if (waiting.length > 0) {
+      await tx.execute(
+        `update public.web_messages
+            set metadata = metadata - $2::text,
+                content = case when content = $3 then $4 else content end
+          where id = any($1::uuid[]) and conversation_id = $5`,
+        [
+          waiting,
+          COUNCIL_MESSAGE_METADATA_KEY,
+          COUNCIL_NOTICES.working,
+          COUNCIL_LEFT_BEHIND,
+          target.id,
+        ],
+      );
+    }
 
     copiedAssistantMessages = copied
       .filter((message) => message.role === 'assistant')

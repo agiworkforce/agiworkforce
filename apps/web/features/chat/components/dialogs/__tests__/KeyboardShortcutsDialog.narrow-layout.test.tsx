@@ -67,10 +67,20 @@ describe('KeyboardShortcutsDialog at a narrow width', () => {
     }
   });
 
+  it('pins the search box to the top edge, with no strip above it where rows would show', () => {
+    renderDialog();
+
+    const dialog = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    expect(dialog).toHaveClass('overflow-y-auto', 'pt-0');
+    expect(dialog.firstElementChild).toHaveClass('pt-6');
+    const box = screen.getByRole('searchbox', { name: 'Search shortcuts' });
+    expect(box.closest('.sticky')).toHaveClass('top-0');
+  });
+
   it('keeps the subtitle as wrapping text that describes the dialog', () => {
     renderDialog();
 
-    const dialog = screen.getByRole('dialog', { name: 'Keyboard Shortcuts' });
+    const dialog = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
     const subtitle = screen.getByText(SUBTITLE);
 
     expect(dialog.getAttribute('aria-describedby')).toBe(subtitle.id);

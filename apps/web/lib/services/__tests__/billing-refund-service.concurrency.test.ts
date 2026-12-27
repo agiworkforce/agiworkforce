@@ -604,6 +604,28 @@ describe('a pending automatic request filed again', () => {
     expect(again.request.status).toBe('refunded');
   });
 
+  it('keeps what the customer wrote without its secrets, and within what the row holds', async () => {
+    const ledger = ledgerWithUnspentPurchase(1, PURCHASED_LEDGER_CENTS);
+    const { db } = createLedgerDb(ledger);
+    mocks.getNeonDb.mockReturnValue(db);
+    const charge = topUpCharge('ch_detailsddd4', 'US');
+    stubStripe(new Map([[charge.reference, charge]]));
+
+    await fileRefundRequest({
+      db,
+      userId: USER_ID,
+      customerId: CUSTOMER_ID,
+      chargeId: charge.reference,
+      reason: 'accidental_purchase',
+      details: `Key AKIAABCDEFGHIJ123456 ${'a'.repeat(1_975)}`,
+      now: NOW,
+    });
+
+    expect(ledger.requests[0]?.details).toMatch(/^Key .+ a+$/);
+    expect(ledger.requests[0]?.details).not.toContain('AKIA');
+    expect(ledger.requests[0]!.details!.length).toBeLessThanOrEqual(2_000);
+  });
+
   it('files nothing when the assessment no longer matches what the customer confirmed', async () => {
     const ledger = ledgerWithUnspentPurchase(1, 0);
     const { db } = createLedgerDb(ledger);

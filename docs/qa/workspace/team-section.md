@@ -36,7 +36,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/settings/team` | Settings on "Workspace" with "Manage workspace details and the AGI accounts with access." and "How workspaces work" | 30 s |
-| 2 | Look at the top | "Workspace administration" with an arrow, and a row "Workspace" with a list that shows "Test workspace (team) · Owner" | 10 s |
+| 2 | Look at the top | "Workspace administration" with an arrow, and a row "Workspace" with a list that shows "Test workspace (team), Owner" | 10 s |
 | 3 | Look at "Workspace details" | "Plan: Team", "Workspace name", "Workspace slug" and "Save workspace" | 5 s |
 | 4 | Look at "Seats & billing" | "Licensed" 2, "In use" 2, "Available" 0, "Change seats", "Manage billing" and "Active members and pending invitations each reserve one seat." | 5 s |
 | 5 | Scroll to "Invite teammate" | "Invitations expire after 7 days.", "Email address", "Role" showing "Member role", a greyed out "Create invitation" and "No seats are available. Revoke an invitation, remove a member, or buy more seats." | 5 s |
@@ -46,16 +46,16 @@ First run: to confirm
 | 9 | Click "Cancel" | The list shows "Member role" again | 3 s |
 | 10 | Click the bin ("Remove" and the name) | "Remove team member?" with "Remove member" and "Cancel" | 3 s |
 | 11 | Click "Cancel" | Both people are still there | 3 s |
-| 12 | Scroll to "Workspace ownership" | "New owner" showing "Choose a member", "Your role afterwards" showing "Admin", and a greyed out "Transfer ownership"; the lists are read aloud as "Member to receive ownership" and "Your role after the transfer" | 3 s |
+| 12 | Scroll to "Workspace ownership" | "Billing stays with the person who bought the plan.", "New owner" showing "Choose a member", "Your role afterwards" showing "Admin", and a greyed out "Transfer ownership"; the lists are read aloud as "Member to receive ownership" and "Your role after the transfer" | 3 s |
 | 13 | Click the "New owner" list | The other person is in it | 2 s |
 | 14 | Choose the other person | "Transfer ownership" is dark | 2 s |
-| 15 | Click "Transfer ownership" | "Transfer ownership?" saying who gains and what you lose | 3 s |
+| 15 | Click "Transfer ownership" | "Transfer ownership?" saying who gains and what you lose, "Billing does not move." and "If you bought the plan, your card keeps being charged until you cancel it in Settings > Billing." | 3 s |
 | 16 | Click "Cancel" | Nothing changed | 3 s |
 | 17 | Scroll to "Delete this workspace" | A sentence that names 2 members, and "Delete workspace" | 3 s |
 | 18 | Scroll to "Workspace membership" | "Choose a successor. Ownership moves to them as you leave.", "New owner" and a greyed out "Transfer ownership and leave"; the list is read aloud as "New workspace owner" | 3 s |
 | 19 | Click the "Workspace membership" "New owner" list | "Choose a member" and the other person | 2 s |
 | 20 | Choose the other person | "Transfer ownership and leave" is dark | 2 s |
-| 21 | Click "Transfer ownership and leave" | "Transfer ownership and leave?" with "Transfer and leave" and "You cannot undo this yourself." at the end | 3 s |
+| 21 | Click "Transfer ownership and leave" | "Transfer ownership and leave?" with "Transfer and leave", "Billing does not move." and "You cannot undo this yourself." at the end | 3 s |
 | 22 | Click "Cancel" | You are still the owner | 3 s |
 | 23 | Click "Delete workspace" | The page where deletion is typed; nothing is deleted | 30 s |
 | 24 | Go back | The app again | 20 s |
@@ -137,67 +137,68 @@ First run: to confirm
 | 2 | Type `agi-dev-free+clerk_test@example.com` in "Email address" | The words stand in the field (the field is read aloud as "Invitee email", the role list as "Invitation role") | 3 s |
 | 3 | Click "Create invitation" | "Creating…", a toast "Invitation created. Copy the private link to share it.", and a box "Private link for" that address with "No transactional email provider is configured. Send this link to the invited address yourself; it expires with the invitation." | 30 s |
 | 4 | Click "Copy link" | The button reads "Copied"; the link field is read aloud as "Private invitation link" | 3 s |
-| 5 | Look at "Pending invitations" | "1 pending invitation" and a row with the address, "Member · expires" and a date, "New link" and "Revoke" (read aloud "Renew invitation for" and "Revoke invitation for" with the address) | 5 s |
+| 5 | Look at "Pending invitations" | "1 pending invitation" and a row with the address, "Member, expires" and a date, "New link" and "Revoke" (read aloud "Renew invitation for" and "Revoke invitation for" with the address) | 5 s |
 | 6 | Click "New link" | A toast "A new private invitation link is ready." and the box says "The previous link is now invalid; send this one instead." after its first sentence | 20 s |
 | 7 | Click "Copy link" | "Copied" | 3 s |
 | 8 | Open the copied link in the second browser, signed out | "Join the workspace." with "Sign in to continue" and "Create account" | 30 s |
 | 9 | Click "Sign in to continue" | The sign-in page | 20 s |
-| 10 | Type `agi-dev-free+clerk_test@example.com` in the address field of the sign-in page | The words stand in the field | 3 s |
-| 11 | Press Return | The field for the code | 20 s |
-| 12 | Type `424242` | The invitation page again with "Accept invitation" and "Decline" | 40 s |
-| 13 | Click "Decline" | "Decline this invitation?" with "Keep invitation" and "Decline invitation" | 3 s |
-| 14 | Click "Keep invitation" | Both buttons again | 3 s |
-| 15 | Click "Decline" | "Decline this invitation?" | 3 s |
-| 16 | Click "Decline invitation" | "Declining…", then "Invitation declined." with "Return to AGI" | 30 s |
-| 17 | Switch to the first browser | The settings of the owner | 3 s |
-| 18 | Reload | "No pending invitations." and one person in "Members" | 30 s |
-| 19 | Type `agi-dev-free+clerk_test@example.com` in "Email address" | The words stand in the field | 3 s |
-| 20 | Click "Create invitation" | A new private link | 30 s |
-| 21 | Click "Copy link" | "Copied" | 3 s |
-| 22 | Switch to the second browser | The page that said "Invitation declined." | 3 s |
-| 23 | Open the newly copied link there | "Join the workspace." with "Accept invitation" and "Decline" | 30 s |
-| 24 | Click "Accept invitation" | "Joining…", then "Invitation accepted as member." with "Open team settings" | 30 s |
-| 25 | Click "Open team settings" | Settings, "Workspace", "Test workspace (team-premium)" with "Member role", fields that cannot be typed in, "You will immediately lose access." and "Leave workspace" | 30 s |
-| 26 | Click "Leave workspace" | "Leave workspace?" with "Leave workspace" and "Cancel" | 3 s |
-| 27 | Click "Cancel" | You are still a member | 3 s |
-| 28 | Switch to the first browser | The settings of the owner | 3 s |
-| 29 | Reload | "Members" shows two people and "No pending invitations." | 30 s |
-| 30 | Click the bin ("Remove" and the new name) | "Remove team member?" | 3 s |
-| 31 | Click "Remove member" | A toast "Team member removed" and one person in "Members" | 30 s |
-| 32 | Type `agi-dev-free+clerk_test@example.com` in "Email address" | The words stand in the field | 3 s |
-| 33 | Click "Create invitation" | A new private link | 30 s |
-| 34 | Click "Dismiss invitation link" (the x) | The box is gone; the row under "Pending invitations" stays | 3 s |
-| 35 | Click "Revoke" | "Revoke invitation?" with "Revoke invitation" and "Cancel" | 3 s |
-| 36 | Click "Revoke invitation" | A toast "Invitation revoked and its seat released." and "No pending invitations." | 20 s |
+| 10 | Click "Log In" | The heading "Log In", the field "Email address" with the cursor in it, "Continue" and "Back" | 2 s |
+| 11 | Type `agi-dev-free+clerk_test@example.com` in the address field of the sign-in page | The words stand in the field | 3 s |
+| 12 | Press Return | The field for the code | 20 s |
+| 13 | Type `424242` | The invitation page again with "Accept invitation" and "Decline" | 40 s |
+| 14 | Click "Decline" | "Decline this invitation?" with "Keep invitation" and "Decline invitation" | 3 s |
+| 15 | Click "Keep invitation" | Both buttons again | 3 s |
+| 16 | Click "Decline" | "Decline this invitation?" | 3 s |
+| 17 | Click "Decline invitation" | "Declining…", then "Invitation declined." with "Return to AGI" | 30 s |
+| 18 | Switch to the first browser | The settings of the owner | 3 s |
+| 19 | Reload | "No pending invitations." and one person in "Members" | 30 s |
+| 20 | Type `agi-dev-free+clerk_test@example.com` in "Email address" | The words stand in the field | 3 s |
+| 21 | Click "Create invitation" | A new private link | 30 s |
+| 22 | Click "Copy link" | "Copied" | 3 s |
+| 23 | Switch to the second browser | The page that said "Invitation declined." | 3 s |
+| 24 | Open the newly copied link there | "Join the workspace." with "Accept invitation" and "Decline" | 30 s |
+| 25 | Click "Accept invitation" | "Joining…", then "Invitation accepted as member." with "Open team settings" | 30 s |
+| 26 | Click "Open team settings" | Settings, "Workspace", "Test workspace (team-premium)" with "Member role", fields that cannot be typed in, "You will immediately lose access." and "Leave workspace" | 30 s |
+| 27 | Click "Leave workspace" | "Leave workspace?" with "Leave workspace" and "Cancel" | 3 s |
+| 28 | Click "Cancel" | You are still a member | 3 s |
+| 29 | Switch to the first browser | The settings of the owner | 3 s |
+| 30 | Reload | "Members" shows two people and "No pending invitations." | 30 s |
+| 31 | Click the bin ("Remove" and the new name) | "Remove team member?" | 3 s |
+| 32 | Click "Remove member" | A toast "Team member removed" and one person in "Members" | 30 s |
+| 33 | Type `agi-dev-free+clerk_test@example.com` in "Email address" | The words stand in the field | 3 s |
+| 34 | Click "Create invitation" | A new private link | 30 s |
+| 35 | Click "Dismiss invitation link" (the x) | The box is gone; the row under "Pending invitations" stays | 3 s |
+| 36 | Click "Revoke" | "Revoke invitation?" with "Revoke invitation" and "Cancel" | 3 s |
+| 37 | Click "Revoke invitation" | A toast "Invitation revoked and its seat released." and "No pending invitations." | 20 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 37 | Empty | Open `http://localhost:3000/invite` | "This invitation link is missing or incomplete. Ask the workspace administrator for a new private link." with "Return to AGI" | 20 s |
-| 38 | Input limits | Open `http://localhost:3000/settings/team` | The workspace page | 30 s |
-| 39 | Input limits | Click "Create invitation" | The browser asks you to fill in the address; nothing is created | 3 s |
-| 40 | Input limits | Type `QA <b>` in "Email address" | The words stand in the field | 2 s |
-| 41 | Input limits | Click "Create invitation" | The browser says it is not an address | 3 s |
-| 42 | Input limits | Clear "Email address" | The field is empty | 2 s |
-| 43 | Input limits | Type `agi-dev-team-premium+clerk_test@example.com` | The words stand in the field | 3 s |
-| 44 | Error | Click "Create invitation" | "That person is already a member of this organization" under the form and as a toast | 20 s |
-| 45 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 46 | Offline | Click "Create invitation" | "Could not reach the server." and no new row | 30 s |
-| 47 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 48 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 49 | Loading | Clear "Email address" | The field is empty | 2 s |
-| 50 | Loading | Type `qa-invite@example.com` in "Email address" | The words stand in the field | 2 s |
-| 51 | Repeated press | Rapid-click "Create invitation" | "Creating…" and, after it, one pending row and one request on the gate's page | 40 s |
-| 52 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 53 | Refresh | Reload | The pending row is there; the private link is gone for good | 30 s |
-| 54 | Session ends while idle | Set up SESSION-REVOKED | The first screen is unchanged | 5 s |
-| 55 | Session ends while idle | Click "New link" | A toast that is not "A new private invitation link is ready." and no new link | 20 s |
-| 56 | Session ends mid-action | Set up SIGN-IN team-premium | Signed in again | 15 s |
-| 57 | Session ends mid-action | Open `http://localhost:3000/settings/team` | The pending row | 30 s |
-| 58 | Session ends mid-action | Type `qa-two@example.com` in "Email address" | The words stand in the field | 2 s |
-| 59 | Session ends mid-action | Set up SESSION-END | The first tab loses the workspace; nothing was created | 60 s |
-| 60 | Session ends mid-action | Set up SIGN-IN team-premium | Signed in; one pending row only | 15 s |
+| 38 | Empty | Open `http://localhost:3000/invite` | "This invitation link is missing or incomplete. Ask the workspace administrator for a new private link." with "Return to AGI" | 20 s |
+| 39 | Input limits | Open `http://localhost:3000/settings/team` | The workspace page | 30 s |
+| 40 | Input limits | Click "Create invitation" | The browser asks you to fill in the address; nothing is created | 3 s |
+| 41 | Input limits | Type `QA <b>` in "Email address" | The words stand in the field | 2 s |
+| 42 | Input limits | Click "Create invitation" | The browser says it is not an address | 3 s |
+| 43 | Input limits | Clear "Email address" | The field is empty | 2 s |
+| 44 | Input limits | Type `agi-dev-team-premium+clerk_test@example.com` | The words stand in the field | 3 s |
+| 45 | Error | Click "Create invitation" | "That person is already a member of this organization" under the form and as a toast | 20 s |
+| 46 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 47 | Offline | Click "Create invitation" | "Could not reach the server." and no new row | 30 s |
+| 48 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 49 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 50 | Loading | Clear "Email address" | The field is empty | 2 s |
+| 51 | Loading | Type `qa-invite@example.com` in "Email address" | The words stand in the field | 2 s |
+| 52 | Repeated press | Rapid-click "Create invitation" | "Creating…" and, after it, one pending row and one request on the gate's page | 40 s |
+| 53 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 54 | Refresh | Reload | The pending row is there; the private link is gone for good | 30 s |
+| 55 | Session ends while idle | Set up SESSION-REVOKED | The first screen is unchanged | 5 s |
+| 56 | Session ends while idle | Click "New link" | A toast that is not "A new private invitation link is ready." and no new link | 20 s |
+| 57 | Session ends mid-action | Set up SIGN-IN team-premium | Signed in again | 15 s |
+| 58 | Session ends mid-action | Open `http://localhost:3000/settings/team` | The pending row | 30 s |
+| 59 | Session ends mid-action | Type `qa-two@example.com` in "Email address" | The words stand in the field | 2 s |
+| 60 | Session ends mid-action | Set up SESSION-END | The first tab loses the workspace; nothing was created | 60 s |
+| 61 | Session ends mid-action | Set up SIGN-IN team-premium | Signed in; one pending row only | 15 s |
 
 ### Pass
 
@@ -236,7 +237,7 @@ First run: to confirm
 | 7 | Type `qa-agi.example.org` in "Email domain" | The words stand in the field | 2 s |
 | 8 | Type `QA IdP` in "Display name" | The words stand in the field | 2 s |
 | 9 | Type `https://idp.example.com/metadata` in "IdP metadata URL" | The words stand in the field | 2 s |
-| 10 | Click "Add connection" | A card "QA IdP", "SAML · qa-agi.example.org", "Domain not verified", "Record type" TXT, "Record name", "Record value", "Verify domain", "Reissue challenge" and "Remove" | 30 s |
+| 10 | Click "Add connection" | A card "QA IdP", "SAML, qa-agi.example.org", "Domain not verified", "Record type" TXT, "Record name", "Record value", "Verify domain", "Reissue challenge" and "Remove" | 30 s |
 | 11 | Click "Reissue challenge" | "Reissue this domain challenge?" with "Reissue challenge" and "Cancel" | 3 s |
 | 12 | Click "Cancel" | The record value is unchanged | 3 s |
 | 13 | Click "Remove" | "Remove this SSO connection?" with "Remove connection" | 3 s |
@@ -305,10 +306,10 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look for Premium seats | BLOCKED: needs a paid seat subscription: "Premium seats", a "Seat type for" list, "Reduce to (seats)", "Reduce seats", "Pay the invoice" | 3 s |
-| 2 | Look for creating a workspace | BLOCKED: needs a Team plan with no workspace: "Create your workspace", "acme-team" in "Workspace slug", "Create workspace", "Creating…"; other plans see "Choose Team seats" | 3 s |
+| 1 | Look for Premium seats | BLOCKED: needs a paid seat subscription: "Premium seats", a "Seat type for" list, "Reduce to (seats)", "Reduce seats", "Pay the invoice". After a handover, while the previous owner still pays, the new owner sees the same seat lists and can give out paid Premium seats that are free; one more Premium seat is refused with "The plan that pays for this workspace belongs to someone who no longer owns it, so no Premium seat can be added to it." Once the plan has ended: "This workspace is on the Free plan. Workspace administration needs a Team or Enterprise workspace plan. You can still remove people and revoke invitations.", with the bin beside each member and "Revoke" beside each invitation, and no "Invite teammate", role list or "New link". An invitation opened then says "This workspace has no active plan, so nobody can join it right now." | 3 s |
+| 2 | Look for creating a workspace | BLOCKED: needs a Team plan with no workspace: "Create your workspace", "acme-team" in "Workspace slug", "Create workspace", "Creating…"; other plans see "Choose Team seats". Buying Team is refused with "Your workspace is scheduled for deletion." while yours is, and with "Someone else’s plan already pays for your workspace." after it was handed to you | 3 s |
 | 3 | Look for what follows a transfer or leaving | BLOCKED here, since it changes the seeded workspace: "Confirming workspace action", "Ownership transferred", "You left the workspace", "Continue", "Reload to check workspace", "Reload to resolve workspace status", "Refreshing…", "Transferring…", "Leaving…" | 3 s |
-| 4 | Look for a workspace switch | BLOCKED: needs a second workspace: "Active workspace" also offers "Personal", and unsaved work asks "Switch workspace?" | 3 s |
+| 4 | Look for a workspace switch | BLOCKED: needs a second workspace: "Active workspace" also offers "Personal", and unsaved work asks "Switch workspace?". A message sent from a new-chat page after a switch in another tab says "Your workspace changed after this page was opened, so this chat was not started. Reload this page, then send it again." and stays in the message box. The side chat, "Study" and a task sent to the desktop from the phone say the same words | 3 s |
 | 5 | Look for domain proof | BLOCKED: needs real DNS: "Verify domain", "OIDC client secret", "Activate", "Deactivate", "Retry" when SSO cannot load | 3 s |
 | 6 | Look for shared things | BLOCKED until something is shared: "Stop sharing", "Open", "Retry", "Project to share", "Who can open it", "Connector to share", "Sharing…" | 3 s |
 | 7 | Look for invitation mail | BLOCKED: needs a mail key, which stays empty here | 3 s |

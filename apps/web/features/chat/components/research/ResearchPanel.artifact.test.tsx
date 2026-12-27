@@ -116,8 +116,8 @@ describe('ResearchPanel · follow-up hand-off', () => {
     await user.click(screen.getByTestId('research-report-follow-up-send'));
 
     expect(onAskFollowUp).toHaveBeenCalledTimes(1);
-    expect(onAskFollowUp.mock.calls[0]![0]).toContain('Which line should we pin?');
-    expect(onAskFollowUp.mock.calls[0]![0]).toContain('Node 24 is LTS');
+    expect(onAskFollowUp.mock.calls[0]![0]).toBe('Which line should we pin?');
+    expect(onAskFollowUp.mock.calls[0]![1]).toMatchObject({ title: 'Node.js release status' });
     expect(useResearchPanelStore.getState().panelOpen).toBe(false);
   });
 
@@ -128,5 +128,29 @@ describe('ResearchPanel · follow-up hand-off', () => {
     await user.click(screen.getByRole('tab', { name: 'Report' }));
     await screen.findByTestId('research-report-view');
     expect(screen.queryByTestId('research-report-follow-up')).toBeNull();
+  });
+});
+
+describe('ResearchPanel · report tab', () => {
+  it('offers to keep the report in the library', async () => {
+    const user = userEvent.setup();
+    render(<ResearchPanel />);
+
+    await user.click(screen.getByRole('tab', { name: 'Report' }));
+    expect(await screen.findByTitle('Save to library')).toBeInTheDocument();
+  });
+
+  it('loads the report again when Retry is pressed after a failed read', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: async () => ({}),
+    } as Response);
+    const user = userEvent.setup();
+    render(<ResearchPanel />);
+
+    await user.click(screen.getByRole('tab', { name: 'Report' }));
+    await user.click(await screen.findByRole('button', { name: 'Retry' }));
+    expect(await screen.findByTestId('research-report-view')).toBeInTheDocument();
   });
 });

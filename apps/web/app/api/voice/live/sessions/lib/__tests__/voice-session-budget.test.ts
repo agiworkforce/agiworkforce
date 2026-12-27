@@ -95,8 +95,8 @@ beforeEach(() => {
   fixtureCaps();
   mocks.rollingUsage.mockImplementation(async (_db: unknown, _user: string, hours: number) =>
     hours === 5
-      ? { usedMicrousd: 0, oldestAt: FIVE_HOUR_OLDEST }
-      : { usedMicrousd: 0, oldestAt: WEEKLY_OLDEST },
+      ? { usedMicrousd: 0, halfUsedAt: FIVE_HOUR_OLDEST }
+      : { usedMicrousd: 0, halfUsedAt: WEEKLY_OLDEST },
   );
   mocks.balance.mockResolvedValue({
     credits_remaining_microusd: 1_000_000,

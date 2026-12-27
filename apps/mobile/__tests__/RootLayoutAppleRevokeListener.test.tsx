@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 jest.mock('../global.css', () => ({}));
@@ -226,6 +226,10 @@ jest.mock('../src/integrations/universalLinks', () => ({
 jest.mock('../src/lib/Capabilities', () => ({
   CapabilityProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
+const mockResumeGeneratedMedia = jest.fn();
+jest.mock('../src/features/chat/actions/resumeGeneratedMedia', () => ({
+  resumeGeneratedMedia: (look?: unknown) => mockResumeGeneratedMedia(look),
+}));
 jest.mock('../services/cloudSyncEngine', () => ({
   startCloudSyncLoop: jest.fn(),
   stopCloudSyncLoop: jest.fn(),
@@ -256,11 +260,12 @@ jest.mock('expo-apple-authentication', () => ({
 import RootLayout from '../app/_layout';
 
 async function renderRootLayout() {
-  render(<RootLayout />);
+  const screen = render(<RootLayout />);
   await act(async () => {
     await Promise.resolve();
     await Promise.resolve();
   });
+  return screen;
 }
 
 jest.mock('@/src/features/auth/services/reinstallReset', () => ({
@@ -294,5 +299,49 @@ describe('RootLayout Sign in with Apple revoke listener', () => {
     await renderRootLayout();
 
     expect(mockAddRevokeListener).not.toHaveBeenCalled();
+  });
+});
+
+describe('RootLayout pictures and videos left unfinished', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('asks how they ended at start and at every return to the app', async () => {
+    const listen = jest.spyOn(AppState, 'addEventListener');
+    mockAddRevokeListener.mockReturnValue({ remove: mockRemove });
+    mockResumeGeneratedMedia.mockClear();
+
+    await renderRootLayout();
+    await waitFor(() => expect(mockResumeGeneratedMedia).toHaveBeenCalled());
+    await act(async () => undefined);
+    const atStart = mockResumeGeneratedMedia.mock.calls.length;
+
+    const changed = listen.mock.calls
+      .filter(([event]) => event === 'change')
+      .map(([, listener]) => listener as (state: string) => void);
+    act(() => changed.forEach((listener) => listener('background')));
+    act(() => changed.forEach((listener) => listener('active')));
+    await waitFor(() =>
+      expect(mockResumeGeneratedMedia.mock.calls.length).toBeGreaterThan(atStart),
+    );
+  });
+  it('keeps asking while the app stays open, until the account leaves', async () => {
+    mockAddRevokeListener.mockReturnValue({ remove: mockRemove });
+    mockResumeGeneratedMedia.mockClear();
+    const every = jest.spyOn(global, 'setInterval');
+
+    const screen = await renderRootLayout();
+    await waitFor(() => expect(mockResumeGeneratedMedia).toHaveBeenCalled());
+    mockResumeGeneratedMedia.mockClear();
+
+    const asks = every.mock.calls.findIndex(([, ms]) => ms === 30_000);
+    expect(asks).toBeGreaterThan(-1);
+    act(() => (every.mock.calls[asks]![0] as () => void)());
+    await waitFor(() => expect(mockResumeGeneratedMedia).toHaveBeenCalledWith({ checkOnce: true }));
+
+    const stopped = jest.spyOn(global, 'clearInterval');
+    screen.unmount();
+    expect(stopped).toHaveBeenCalledWith(every.mock.results[asks]!.value);
   });
 });

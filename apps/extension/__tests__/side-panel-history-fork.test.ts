@@ -110,6 +110,7 @@ function harness() {
     leaveTemporaryChat: vi.fn(),
     adoptChatProject: vi.fn(),
     normalizeModelId: (value: string) => value,
+    isAutoModelSelection: (selection: string) => selection.startsWith('auto'),
     resolveModelEffort: () => undefined,
     MAX_STORED_MESSAGES: 50,
     hydrateStoredChatMessage,
@@ -123,6 +124,7 @@ function harness() {
     browserTaskCanMoveOffScreen: vi.fn(() => false),
     moveOpenBrowserTaskOffScreen: vi.fn(),
     chatStreamCanDetach: vi.fn(() => false),
+    temporaryChatIsEnding: () => false,
     detachOpenChatStream: vi.fn(),
     bringBrowserTasksOnScreen: vi.fn(),
     adoptLiveComposerRunsAtBoot: vi.fn(async () => undefined),
@@ -166,6 +168,7 @@ function returnRefreshHarness(recentsVisible: boolean) {
     openChatRefreshAbort: null,
     _ctx: { conversationId: 'active', isStreaming: false, temporaryChat: false, messages: [{}] },
     tabCleanupInProgress: false,
+    councilStarts: new Set<string>(),
     editableRewrites: { hasActiveEdits: () => false },
     activePersistenceEntry: { id: 'active', cloudSync: { conversationId: originalId } },
     document: {

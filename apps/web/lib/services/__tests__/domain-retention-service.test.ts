@@ -347,7 +347,7 @@ describe('per-domain retention sweep', () => {
         .then(() => calls.map((call) => call.sql).join('\n'));
     };
     return Promise.all([statements('work'), statements('code_sessions')]).then(([work, code]) => {
-      expect(work).toMatch(/state in \('completed', 'failed', 'cancelled', 'archived'\)/);
+      expect(work).toMatch(/state in \('completed', 'partial', 'failed', 'cancelled', 'archived'\)/);
       expect(code).toMatch(/state in \('failed', 'closed'\)/);
     });
   });

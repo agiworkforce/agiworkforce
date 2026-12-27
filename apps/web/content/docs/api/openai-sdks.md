@@ -1,7 +1,7 @@
 ---
 title: Use the OpenAI SDKs
 description: Call the gateway with OpenAI's official Python and TypeScript libraries, choose Auto or a model, stream replies and track what each request cost.
-updated: 2026-12-01
+updated: 2026-12-26
 ---
 
 The {{NAME.company}} gateway speaks the OpenAI chat completions format. There is no separate SDK: OpenAI's official libraries are the client. Point them at the gateway, use an {{NAME.company}} API key, and every model your plan includes is one request away.
@@ -70,7 +70,9 @@ There is no Responses, Assistants, Batch, Files, Images or fine-tuning endpoint.
 
 ## Retries and cost
 
-Send an `Idempotency-Key` header with each request. A retry with the same key and the same body is counted once, and the key lets you look up what the request cost afterwards. In Python pass it in `extra_headers`; in TypeScript, in the request options' `headers`.
+Send an `Idempotency-Key` header with each request. The key lets you look up what the model's work cost afterwards. Web searches and sandbox time are charged apart from it, and that figure leaves them out. In Python pass it in `extra_headers`; in TypeScript, in the request options' `headers`.
+
+After a 429 or a 5xx, send the same key and the same body again. The retry runs as a new attempt, and the model's work on a request that failed is not charged, so you pay for one answer. Web searches and sandbox time that ran before the failure are charged, and the retry can run them again. If the first attempt did finish and only its response was lost, the retry answers 409 `idempotency_replay`: you are not charged twice, but the answer cannot be fetched again. Send a new key to ask again.
 
 ```bash sample=http/Settled cost
 
@@ -86,21 +88,15 @@ You can also estimate a request before sending it, and read your balance. The es
 
 ```
 
-## Errors you will see
+## Errors and limits
 
-| Status | Code                        | What to do                                                                                          |
-| ------ | --------------------------- | --------------------------------------------------------------------------------------------------- |
-| 401    |                             | The key is missing, wrong or revoked.                                                               |
-| 403    | `insufficient_scope`        | Create a key with the scope the endpoint names.                                                     |
-| 400    | `unsupported_parameter`     | The model does not take that parameter. Remove it or pick another model.                            |
-| 403    | `managed_api_plan_required` | Your plan does not include API access.                                                              |
-| 422    | `model_route_unavailable`   | The model id is unknown, or no route can serve it for you. Use an id from `GET /models`, or `auto`. |
-| 429    |                             | You hit a rate limit. Wait for `Retry-After` and retry with the same `Idempotency-Key`.             |
+Every error has an HTTP status, and most have a `code` you can act on. A 401 means the key is missing, wrong or revoked. A 429 is usually a rate limit: wait for `Retry-After` and send the request again with the same `Idempotency-Key`. When its code is `project_spend_limit_reached`, stop instead, because waiting a moment does not clear a spending limit.
 
-Chat completions are limited per account, and that limit grows with your plan. Other endpoints have their own limits. The `X-RateLimit-Limit` and `X-RateLimit-Remaining` headers on a limited response tell you where you stand, so read the limit from them rather than assuming one.
+[Errors and limits](/docs/api/errors-and-limits) lists the status codes, the codes to retry and the headers that tell you where you stand.
 
 ## Next
 
+- [Errors and limits](/docs/api/errors-and-limits) for what to do when a request is refused.
 - [API reference](/docs/api/reference) for every endpoint, parameter and response.
 - [Build agents with the API](/docs/playbooks/building-agents) for tools, hosted search and approvals.
 - [Webhooks](/api-docs#webhooks) for events about your keys.

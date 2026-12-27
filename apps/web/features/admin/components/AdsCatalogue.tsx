@@ -8,7 +8,7 @@ import {
   AD_TITLE_MAX_CHARS,
   AD_TOPICS,
 } from '@agiworkforce/cloud-contracts';
-import { Spinner, useConfirmAction } from '@agiworkforce/ui';
+import { Spinner, tabClass, useConfirmAction } from '@agiworkforce/ui';
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
 import { formatDateTime } from '../lib/operator-format';
@@ -25,9 +25,9 @@ import {
   type CatalogueCreative,
 } from './ads-panel-model';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
-  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 const STATUS_FILTERS = ['all', 'draft', 'approved', 'paused'] as const;
 type StatusFilter = (typeof STATUS_FILTERS)[number];
 
@@ -434,14 +434,14 @@ export default function AdsCatalogue() {
         </form>
       ) : null}
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Show ads by status">
+      <div className="flex flex-wrap gap-1" role="group" aria-label="Show ads by status">
         {STATUS_FILTERS.map((value) => (
           <button
             key={value}
             type="button"
             aria-pressed={filter === value}
             onClick={() => setFilter(value)}
-            className={`rounded-full border px-3 py-1 text-sm ${filter === value ? 'border-foreground/40' : 'border-border text-muted-foreground'}`}
+            className={tabClass(filter === value)}
           >
             {value === 'all' ? 'All' : STATUS_LABEL[value]}
           </button>
@@ -472,12 +472,12 @@ export default function AdsCatalogue() {
                     <p className="text-base font-medium">{creative.title}</p>
                     <p className="mt-1 text-sm">{creative.body}</p>
                   </div>
-                  <span className="rounded-full border border-border px-3 py-1 text-sm">
+                  <span className="rounded-md border border-border px-3 py-1 text-sm">
                     {STATUS_LABEL[creative.status]}
                   </span>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {creative.locale} · {creative.topics.join(', ')} · {creative.ctaLabel} to{' '}
+                  {creative.locale}, {creative.topics.join(', ')}, {creative.ctaLabel} to{' '}
                   {creative.href}
                 </p>
                 <p className="text-sm text-muted-foreground">{windowLine(creative)}</p>

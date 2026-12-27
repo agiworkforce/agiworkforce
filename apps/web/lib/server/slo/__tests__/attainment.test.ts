@@ -206,6 +206,7 @@ describe('SLO attainment', () => {
       attainment: 0.9,
       errorBudgetRemaining: 0,
       latencyP95Ms: null,
+      latestFailureAtMs: null,
     };
 
     expect(burnRateOf(attainment, 0.99)).toBeCloseTo(10, 6);
@@ -215,7 +216,7 @@ describe('SLO attainment', () => {
   it('alerts once per objective and says which windows fired', async () => {
     const { db } = fakeDb(() => ({ eligible: '500', good: '400', latency_p95_ms: null }));
 
-    const alerts = await evaluateBurnRates(NOW, db);
+    const { alerts } = await evaluateBurnRates(NOW, db);
 
     const chat = alerts.filter((alert) => alert.id === 'chat');
     expect(chat).toHaveLength(1);
@@ -228,7 +229,7 @@ describe('SLO attainment', () => {
   it('gives one page per objective rather than one per window', async () => {
     const { db } = fakeDb(() => ({ eligible: '500', good: '400', latency_p95_ms: null }));
 
-    const alerts = await evaluateBurnRates(NOW, db);
+    const { alerts } = await evaluateBurnRates(NOW, db);
 
     expect(new Set(alerts.map((alert) => alert.id)).size).toBe(alerts.length);
     expect(new Set(alerts.map((alert) => alert.dedupeKey)).size).toBe(alerts.length);
@@ -237,7 +238,7 @@ describe('SLO attainment', () => {
   it('names the runbook, the dashboard and the switch for every objective it alerts on', async () => {
     const { db } = fakeDb(() => ({ eligible: '500', good: '400', latency_p95_ms: null }));
 
-    const alerts = await evaluateBurnRates(NOW, db);
+    const { alerts } = await evaluateBurnRates(NOW, db);
 
     expect(alerts.length).toBeGreaterThan(0);
     for (const alert of alerts) {
@@ -247,20 +248,78 @@ describe('SLO attainment', () => {
     }
   });
 
-  it('stays silent below the sample floor, so one bad minute is not an incident', async () => {
-    const { db } = fakeDb(() => ({
-      eligible: String(BURN_RATE_MIN_SAMPLES - 1),
-      good: '0',
-      latency_p95_ms: null,
-    }));
+  describe('with too few samples for a burn rate', () => {
+    const only = (table: string, eligible: number, good: number) =>
+      fakeDb((sql) => {
+        const [samples, successes] = sql.includes(`public.${table}`) ? [eligible, good] : [0, 0];
+        return { eligible: String(samples), good: String(successes), latency_p95_ms: null };
+      }).db;
 
-    await expect(evaluateBurnRates(NOW, db)).resolves.toEqual([]);
+    it('warns when every one of a few chat turns failed', async () => {
+      const { alerts } = await evaluateBurnRates(NOW, only('routing_decision_traces', 5, 0));
+
+      expect(alerts).toMatchObject([
+        { id: 'chat', severity: 'warning', window: 'slow', samples: 5, fewSamples: true },
+      ]);
+    });
+
+    it('warns just below the floor, where a burn rate stays silent', async () => {
+      const { alerts } = await evaluateBurnRates(
+        NOW,
+        only('routing_decision_traces', BURN_RATE_MIN_SAMPLES - 1, 0),
+      );
+
+      expect(alerts.map((alert) => alert.id)).toEqual(['chat']);
+    });
+
+    it.each([
+      ['one of them worked', 5, 1],
+      ['there were only two', 2, 0],
+      ['nobody used it', 0, 0],
+    ])('stays silent about chat when %s', async (_label, eligible, good) => {
+      await expect(
+        evaluateBurnRates(NOW, only('routing_decision_traces', eligible, good)),
+      ).resolves.toEqual({ alerts: [], failed: [] });
+    });
+
+    it.each([
+      ['billing-events', 'processed_stripe_events'],
+      ['billing-usage', 'managed_usage_requests'],
+      ['entitlement-activation', 'credit_settlement_jobs'],
+    ])("warns about a single failure of %s, which is somebody's money", async (id, table) => {
+      const { alerts } = await evaluateBurnRates(NOW, only(table, 4, 3));
+
+      expect(alerts).toMatchObject([{ id, severity: 'warning', samples: 4, fewSamples: true }]);
+    });
+  });
+
+  it('counts no billing work that is still in progress as a failure', () => {
+    const eligible = (id: string) => findSlo(id)?.source?.eligible;
+
+    expect(eligible('billing-usage')).not.toContain('is not null');
+    expect(eligible('billing-usage')).not.toContain('pending');
+    expect(eligible('billing-events')).toContain(
+      `status = 'processing' and locked_at < now() - interval '10 minutes'`,
+    );
   });
 
   it('stays silent while every measured domain is inside its budget', async () => {
     const { db } = fakeDb(() => ({ eligible: '1000', good: '1000', latency_p95_ms: null }));
 
-    await expect(evaluateBurnRates(NOW, db)).resolves.toEqual([]);
+    await expect(evaluateBurnRates(NOW, db)).resolves.toEqual({ alerts: [], failed: [] });
+  });
+
+  it('still reports a burning objective when another one cannot be read', async () => {
+    const { db } = fakeDb((sql) => {
+      if (sql.includes('public.background_jobs')) throw new Error('permission denied');
+      return { eligible: '500', good: '400', latency_p95_ms: null };
+    });
+
+    const { alerts, failed } = await evaluateBurnRates(NOW, db);
+
+    expect(alerts.map((alert) => alert.id)).toContain('chat');
+    expect(alerts.map((alert) => alert.id)).not.toContain('work');
+    expect(failed).toEqual([{ id: 'work', error: 'permission denied' }]);
   });
 
   it('evaluates a short and a long window so a sharp outage and a slow bleed both surface', () => {

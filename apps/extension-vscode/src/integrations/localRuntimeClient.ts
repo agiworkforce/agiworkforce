@@ -6,17 +6,22 @@ import { parseAgentEventDelta } from '@agiworkforce/cloud-contracts';
 import { cliEnvironment } from './serviceEnvironment';
 import { DEVELOPER_SESSION_TABLE } from '@agiworkforce/types/protocol';
 import type {
+  AgentListResponse,
+  EditorAnswer,
+  EditorQuery,
   AgentEventApprovalRiskLevel,
   AgentEventEnvelope,
   BackgroundCommandListResponse,
   BackgroundCommandReadResponse,
   CheckpointDiffResponse,
   CheckpointFileResponse,
+  CheckpointSectionsResponse,
   CheckpointListResponse,
   ChildTaskStopParams,
   ChildTaskStopResponse,
   ChildTaskTranscriptParams,
   ChildTaskTranscriptResponse,
+  LocalContextStatus,
   TurnFailureAction,
   TurnFailureCode,
 } from '@agiworkforce/types/protocol';
@@ -221,10 +226,12 @@ const capabilitiesSchema = z.object({
   workspaceFileRecoveryBrowser: z.boolean().optional(),
   workspaceTerminal: z.boolean().optional(),
   backgroundCommands: z.boolean().optional(),
+  backgroundCommandDetach: z.boolean().optional(),
   instructions: z.boolean().optional(),
   skills: z.boolean().optional(),
   plugins: z.boolean().optional(),
   hooks: z.boolean().optional(),
+  agents: z.boolean().optional(),
   settings: z.boolean().optional(),
   settingsInstructions: z.boolean().optional(),
   worktreeApplyReview: z.boolean().optional(),
@@ -258,6 +265,7 @@ const capabilitiesSchema = z.object({
   pullRequests: z.boolean().optional(),
   forkThroughTurn: z.boolean().optional(),
   threadCompact: z.boolean().optional(),
+  threadCompactInstructions: z.boolean().optional(),
   sideQuestion: z.boolean().optional(),
   bypassPerTurn: z.boolean().optional(),
   revertRestore: z.boolean().optional(),
@@ -268,6 +276,19 @@ const capabilitiesSchema = z.object({
   requireShellApproval: z.boolean().optional(),
   reasoningEffortLadder: z.boolean().optional(),
   mcpSetEnabled: z.boolean().optional(),
+  editorContext: z.boolean().optional(),
+  cloudProjectInstructions: z.boolean().optional(),
+});
+
+const editorRequestSchema = z.object({
+  threadId: z.string().min(1),
+  turnId: z.string().min(1),
+  requestId: z.string().min(1),
+  query: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('problems'), path: z.string().optional() }),
+    z.object({ kind: z.literal('openTabs') }),
+    z.object({ kind: z.literal('terminalCommands'), limit: z.number().int().positive() }),
+  ]),
 });
 
 const worktreeSummarySchema = z.object({
@@ -352,6 +373,15 @@ const threadSummarySchema = z.object({
   worktreeRoot: z.string().min(1).max(16_384).optional(),
   client: z.string().min(1).max(200).optional(),
   writer: threadWriterSchema.optional().catch(undefined),
+  accountStanding: z
+    .discriminatedUnion('kind', [
+      z.object({ kind: z.literal('not_shown') }),
+      z.object({ kind: z.literal('not_in_project'), projectId: z.string().min(1) }),
+      z.object({ kind: z.literal('not_saved'), projectId: z.string().min(1) }),
+      z.object({ kind: z.literal('project_unavailable'), projectId: z.string().min(1) }),
+    ])
+    .optional()
+    .catch(undefined),
 });
 
 const threadStartResponseSchema = z.object({ thread: threadSummarySchema });
@@ -405,6 +435,7 @@ const backgroundCommandSchema = z.object({
   startedAt: z.string().max(64),
   state: z.enum(['running', 'stopped', 'exited']),
   exitCode: z.number().int().optional(),
+  leftAProcess: z.boolean().optional(),
 });
 const backgroundCommandOutputSchema = z.object({
   command: backgroundCommandSchema,
@@ -415,6 +446,21 @@ const turnChildTaskSchema = z.object({
   turnId: z.string().min(1).max(200),
   task: developerChildTaskSchema,
   canStop: z.boolean().optional().catch(undefined),
+});
+
+const threadTodosSchema = z
+  .array(
+    z.object({
+      content: z.string().max(4_000),
+      status: developerStepStatusSchema,
+      priority: z.string().max(40),
+    }),
+  )
+  .max(500);
+
+const threadTodosEventSchema = z.object({
+  threadId: z.string().min(1),
+  todos: threadTodosSchema,
 });
 
 const threadReadResponseSchema = z.object({
@@ -430,17 +476,7 @@ const threadReadResponseSchema = z.object({
     .max(200)
     .optional()
     .catch(undefined),
-  todos: z
-    .array(
-      z.object({
-        content: z.string().max(4_000),
-        status: developerStepStatusSchema,
-        priority: z.string().max(40),
-      }),
-    )
-    .max(500)
-    .optional()
-    .catch(undefined),
+  todos: threadTodosSchema.optional().catch(undefined),
   messages: z
     .array(
       z.object({
@@ -532,6 +568,14 @@ const checkpointDiffSchema = z.object({
   ),
   outsideFiles: z.array(z.string().max(4_096)).max(10_000).optional(),
 }) satisfies z.ZodType<CheckpointDiffResponse>;
+
+const checkpointSectionsSchema = z.object({
+  applied: z.array(z.string().max(4_096)).max(10_000),
+  conflicted: z
+    .array(z.object({ path: z.string().max(4_096), reason: z.string().max(20_000) }))
+    .max(10_000),
+  preview: z.boolean(),
+}) satisfies z.ZodType<CheckpointSectionsResponse>;
 
 const checkpointFileSchema = z.object({
   threadId: z.string(),
@@ -939,6 +983,21 @@ const hookListResponseSchema = z.object({
     )
     .max(2_000),
 });
+const agentListResponseSchema = z.object({
+  agents: z
+    .array(
+      z.object({
+        name: z.string().max(200),
+        description: z.string().max(8_192),
+        scope: z.enum(['project', 'user', 'plugin']),
+        path: z.string().min(1).max(16_384),
+        tools: z.array(z.string().max(200)).max(1_000).optional(),
+        trusted: z.boolean(),
+        overridden: z.boolean(),
+      }),
+    )
+    .max(2_000),
+});
 const lenient = <T extends z.ZodTypeAny>(schema: T) => schema.optional().catch(undefined);
 /**
  * What the host asks before a project or plugin MCP server may start. The launch details are
@@ -1142,6 +1201,14 @@ const TURN_FAILURE_ACTIONS = Object.keys(TURN_FAILURE_ACTION_KNOWN) as [
   TurnFailureAction,
   ...TurnFailureAction[],
 ];
+const localContextSchema: z.ZodType<LocalContextStatus> = z.object({
+  provider: z.string().min(1).max(200),
+  model: z.string().min(1).max(200),
+  state: z.enum(['small', 'full', 'exceeded']),
+  loadedTokens: z.number().int().positive().optional(),
+  neededTokens: z.number().int().positive().optional(),
+  remedy: z.enum(['raise-context', 'raise-context-for-coding', 'choose-another-model']),
+});
 const turnFailureSchema = z.object({
   code: z.enum(TURN_FAILURE_CODES).catch('unknown'),
   message: z.string().max(10_000),
@@ -1155,7 +1222,10 @@ const turnFailureSchema = z.object({
   alternativeModel: z.string().min(1).max(200).optional().catch(undefined),
   resetsAt: z.string().min(1).max(64).optional().catch(undefined),
   recoveryHref: z.string().min(1).max(2_048).optional().catch(undefined),
+  localContext: localContextSchema.optional().catch(undefined),
 });
+/** Follow-ups steered into the turn that it ended before reading, the newest last. */
+const unsentSteersSchema = z.number().int().positive().optional().catch(undefined);
 const turnTerminalEventSchema = z.object({
   threadId: z.string().min(1),
   turnId: z.string().min(1),
@@ -1169,6 +1239,7 @@ const turnTerminalEventSchema = z.object({
   failure: turnFailureSchema.nullable().optional().catch(null),
   managedRequestIds: z.array(z.string().min(1).max(200)).max(500).optional().catch(undefined),
   contextTokens: z.number().int().nonnegative().optional().catch(undefined),
+  unsentSteers: unsentSteersSchema,
 });
 const turnModelEventSchema = z.object({
   threadId: z.string().min(1),
@@ -1197,6 +1268,36 @@ const approvalQuestionSchema = z
   .nullish()
   .catch(undefined);
 
+/** What an approval shows beyond its text. A field that does not parse is left out, never guessed. */
+const approvalShownFields = {
+  command: z.string().max(100_000).optional().catch(undefined),
+  fileChanges: z
+    .array(
+      z.object({
+        path: z.string().min(1).max(8_192),
+        oldText: z.string().max(1_000_000).nullable(),
+        newText: z.string().max(1_000_000),
+      }),
+    )
+    .optional()
+    .catch(undefined),
+  askReason: z
+    .enum([
+      'permission_mode',
+      'policy_rule',
+      'saved_rule',
+      'untrusted_folder',
+      'protected_path',
+      'outside_folder',
+      'sensitive_file',
+      'repeated_action',
+      'agent_request',
+      'always_asks',
+    ])
+    .optional()
+    .catch(undefined),
+} as const;
+
 const approvalRequestedEventSchema = z.object({
   threadId: z.string().min(1),
   turnId: z.string().min(1),
@@ -1214,6 +1315,7 @@ const approvalRequestedEventSchema = z.object({
   alwaysAllowSaved: z.boolean().optional().catch(undefined),
   requiresExplicitDecision: z.boolean().optional().catch(undefined),
   question: approvalQuestionSchema,
+  ...approvalShownFields,
 });
 const threadReconnectResponseSchema = z.object({
   activeTurn: z
@@ -1234,6 +1336,7 @@ const threadReconnectResponseSchema = z.object({
             alwaysAllowSaved: z.boolean().optional().catch(undefined),
             requiresExplicitDecision: z.boolean().optional().catch(undefined),
             question: approvalQuestionSchema,
+            ...approvalShownFields,
           }),
         )
         .default([]),
@@ -1249,6 +1352,7 @@ const turnInterruptedEventSchema = z.object({
   threadId: z.string().min(1),
   turnId: z.string().min(1),
   status: z.literal('interrupted'),
+  unsentSteers: unsentSteersSchema,
 });
 const mcpStatusEventSchema = z.object({
   threadId: z.string().min(1),
@@ -1292,6 +1396,8 @@ const progressUpdateSchema = z.object({
   summary: z.string().min(1),
   detail: z.string().optional(),
   status: z.enum(['running', 'completed', 'failed']),
+  // Words this version cannot read leave the English ones beside them.
+  localContext: localContextSchema.optional().catch(undefined),
 });
 const agentEventSourceSchema: z.ZodType<AgentEventSource> = z.object({
   url: z.string().min(1).max(8_192),
@@ -1362,12 +1468,19 @@ export type LocalRuntimeEvent =
       status: 'loading' | 'ready' | 'unavailable';
     } & z.infer<typeof mcpStatusEventSchema>)
   | { type: 'agent_event'; threadId: string; turnId: string; envelope: AgentEventEnvelope }
+  | ({ type: 'thread_todos' } & z.infer<typeof threadTodosEventSchema>)
   | { type: 'runtime_disconnected'; error: string };
+
+export type LocalTurnEvent = Extract<LocalRuntimeEvent, { turnId: string }>;
 
 function parseRuntimeEvent(notification: AppServerNotification): LocalRuntimeEvent | undefined {
   if (notification.method === 'turn/childTask') {
     const parsed = turnChildTaskSchema.safeParse(notification.params);
     return parsed.success ? { type: 'child_task', ...parsed.data } : undefined;
+  }
+  if (notification.method === 'thread/plan') {
+    const parsed = threadTodosEventSchema.safeParse(notification.params);
+    return parsed.success ? { type: 'thread_todos', ...parsed.data } : undefined;
   }
   if (notification.method === 'turn/output_delta') {
     const parsed = outputDeltaEventSchema.safeParse(notification.params);
@@ -1458,6 +1571,7 @@ function parseRuntimeEvent(notification: AppServerNotification): LocalRuntimeEve
       summary: event.summary,
       detail: event.detail,
       status: event.status,
+      ...(event.localContext === undefined ? {} : { localContext: event.localContext }),
     };
   }
   if (notification.method === 'turn/interrupted') {
@@ -1692,11 +1806,24 @@ export interface LocalRuntimeClientOptions {
   cwd: string;
   clientVersion: string;
   environmentLabel?: string;
+  /**
+   * Answers what a turn asks about this window. Given here and not to one chat,
+   * so every turn of this runtime has it, whoever started it.
+   */
+  answerEditor?: (query: EditorQuery, cwd: string) => Promise<EditorAnswer>;
   /** The AGI service the editor is signed in to; the CLI is pointed at the same one. */
   serviceOrigin?: () => string;
   spawn?: SpawnLocalRuntime;
   terminateProcessTree?: TerminateLocalRuntimeTree;
 }
+
+interface RunningTurn {
+  threadId: string;
+  mode?: { mode: NonNullable<TurnStartParams['agentMode']>; editAutomatically: boolean };
+  unansweredChecks?: number;
+}
+
+const MAX_UNANSWERED_CHECKS = 3;
 
 export class LocalRuntimeClient {
   private child?: ChildProcessWithoutNullStreams;
@@ -1707,6 +1834,13 @@ export class LocalRuntimeClient {
   private restartPromise?: Promise<void>;
   private readonly notificationListeners = new Set<(value: AppServerNotification) => void>();
   private readonly eventListeners = new Set<(value: LocalRuntimeEvent) => void>();
+  private readonly runningTurns = new Map<string, RunningTurn>();
+  private readonly threadsWithTurns = new Set<string>();
+  private readonly turnsEndedEarly = new Set<string>();
+  private readonly workListeners = new Set<() => void>();
+  private pendingWork = 0;
+  private openTurnAnswers = 0;
+  private workCheck: Promise<void> | undefined;
   private stderrTail = '';
   private disposed = false;
   private launchedBypassPermissionsAvailable = false;
@@ -1953,10 +2087,16 @@ export class LocalRuntimeClient {
   async reconnectThread(threadId: string): Promise<ThreadActiveTurn | null> {
     const connection = await this.readyConnection();
     if (!(await this.offers('reconnect'))) return null;
-    const result = threadReconnectResponseSchema.parse(
-      await connection.request('thread/reconnect', { threadId }),
-    );
-    return result.activeTurn ?? null;
+    return this.whileTurnAnswerIsOpen(async () => {
+      const counted = this.turnsOf(threadId);
+      const result = threadReconnectResponseSchema.parse(
+        await connection.request('thread/reconnect', { threadId }),
+      );
+      const activeTurn = result.activeTurn ?? null;
+      this.forgetTurns(counted.filter((turnId) => turnId !== activeTurn?.turnId));
+      if (activeTurn !== null) this.countTurn(activeTurn.turnId, { threadId });
+      return activeTurn;
+    });
   }
 
   async releaseWriter(threadId: string): Promise<void> {
@@ -2023,6 +2163,27 @@ export class LocalRuntimeClient {
   }
 
   /**
+   * Reverses what one turn did to these files and nothing else. A file that has moved on from the
+   * turn is reported as conflicted and left as it is. With `preview` nothing changes.
+   */
+  async revertTurnFiles(
+    threadId: string,
+    turnId: string,
+    paths: readonly string[],
+    preview: boolean,
+  ): Promise<CheckpointSectionsResponse> {
+    const connection = await this.readyConnection();
+    return checkpointSectionsSchema.parse(
+      await connection.request(DEVELOPER_SESSION_TABLE.methods.CHECKPOINT_REVERT, {
+        threadId,
+        turnId,
+        sections: paths.map((path) => ({ path })),
+        preview,
+      }),
+    );
+  }
+
+  /**
    * Restores the files of a turn, and with `restore` its conversation, from the turn checkpoints:
    * only what this chat's own tools wrote unless `alsoRestore` names more. With `preview` nothing
    * changes and the answer sorts every file that differs into the groups a person chooses from.
@@ -2077,7 +2238,14 @@ export class LocalRuntimeClient {
     return threadRewindResponseSchema.parse(await connection.request('thread/rewind', params));
   }
 
-  async askSideQuestion(
+  askSideQuestion(
+    params: ThreadSideQuestionParams,
+    onDelta: (delta: string) => void,
+  ): Promise<ThreadSideQuestionResponse> {
+    return this.whileWorking(() => this.requestSideQuestion(params, onDelta));
+  }
+
+  private async requestSideQuestion(
     params: ThreadSideQuestionParams,
     onDelta: (delta: string) => void,
   ): Promise<ThreadSideQuestionResponse> {
@@ -2107,7 +2275,14 @@ export class LocalRuntimeClient {
     }
   }
 
-  async compactThread(threadId: string): Promise<ThreadCompactResponse> {
+  compactThread(threadId: string, instructions?: string): Promise<ThreadCompactResponse> {
+    return this.whileWorking(() => this.requestCompaction(threadId, instructions));
+  }
+
+  private async requestCompaction(
+    threadId: string,
+    instructions?: string,
+  ): Promise<ThreadCompactResponse> {
     const connection = await this.readyConnection();
     if (!(await this.offers('threadCompact'))) {
       throw new Error(
@@ -2115,11 +2290,161 @@ export class LocalRuntimeClient {
       );
     }
     return threadCompactResponseSchema.parse(
-      await connection.request('thread/compact', { threadId }, THREAD_COMPACT_TIMEOUT_MS),
+      await connection.request(
+        'thread/compact',
+        { threadId, ...(instructions === undefined ? {} : { instructions }) },
+        THREAD_COMPACT_TIMEOUT_MS,
+      ),
     );
   }
 
-  async startTurn(params: TurnStartParams): Promise<TurnSummary> {
+  startTurn(params: TurnStartParams): Promise<TurnSummary> {
+    return this.whileWorking(() =>
+      this.whileTurnAnswerIsOpen(async () => {
+        const { threadId, agentMode, requireShellApproval } = params;
+        const counted = this.turnsOf(threadId);
+        const turn = await this.requestTurn(params);
+        this.threadsWithTurns.add(threadId);
+        this.forgetTurns(counted);
+        this.countTurn(turn.id, {
+          threadId,
+          ...(agentMode === undefined
+            ? {}
+            : {
+                mode: {
+                  mode: agentMode,
+                  editAutomatically:
+                    agentMode === 'auto' &&
+                    (requireShellApproval === true ||
+                      this.options.requireShellApproval?.() === true),
+                },
+              }),
+        });
+        return turn;
+      }),
+    );
+  }
+
+  turnMode(turnId: string): RunningTurn['mode'] {
+    return this.runningTurns.get(turnId)?.mode;
+  }
+
+  runningWork(): number {
+    return this.runningTurns.size + this.pendingWork;
+  }
+
+  confirmRunningWork(): Promise<void> {
+    this.workCheck ??= Promise.all(
+      [...new Set([...this.runningTurns.values()].map(({ threadId }) => threadId))].map(
+        (threadId) => this.confirmTurnsOf(threadId),
+      ),
+    ).then(() => {
+      this.workCheck = undefined;
+    });
+    return this.workCheck;
+  }
+
+  private async confirmTurnsOf(threadId: string): Promise<void> {
+    const counted = this.turnsOf(threadId);
+    try {
+      if (await this.offers('reconnect')) {
+        await this.reconnectThread(threadId);
+      } else {
+        const { status } = (await this.readThread(threadId)).thread;
+        if (status !== 'running' && status !== 'awaiting_approval') this.forgetTurns(counted);
+      }
+      for (const turnId of counted) delete this.runningTurns.get(turnId)?.unansweredChecks;
+    } catch (error) {
+      const gone =
+        error instanceof LocalRuntimeProtocolError && error.code === RUNTIME_NOT_FOUND_CODE;
+      this.forgetTurns(
+        counted.filter((turnId) => {
+          const turn = this.runningTurns.get(turnId);
+          if (turn === undefined) return false;
+          turn.unansweredChecks = (turn.unansweredChecks ?? 0) + 1;
+          return gone || turn.unansweredChecks >= MAX_UNANSWERED_CHECKS;
+        }),
+      );
+    }
+  }
+
+  private turnsOf(threadId: string): string[] {
+    return [...this.runningTurns].flatMap(([id, turn]) => (turn.threadId === threadId ? [id] : []));
+  }
+
+  private countTurn(turnId: string, turn: RunningTurn): void {
+    if (this.turnsEndedEarly.has(turnId) || this.runningTurns.has(turnId)) return;
+    this.runningTurns.set(turnId, turn);
+  }
+
+  private forgetTurns(turnIds: readonly string[]): void {
+    for (const turnId of turnIds) this.runningTurns.delete(turnId);
+    if (turnIds.length > 0) this.reportWorkChange();
+  }
+
+  mayRunBackgroundCommands(): boolean {
+    return this.connection !== undefined && this.threadsWithTurns.size > 0;
+  }
+
+  async runningBackgroundCommands(): Promise<number | undefined> {
+    if (!this.mayRunBackgroundCommands()) return 0;
+    try {
+      const lists = await Promise.all(
+        [...this.threadsWithTurns].map((threadId) =>
+          this.listBackgroundCommands(threadId).catch((error: unknown) => {
+            if (
+              error instanceof LocalRuntimeProtocolError &&
+              error.code === RUNTIME_NOT_FOUND_CODE
+            ) {
+              return { commands: [] };
+            }
+            throw error;
+          }),
+        ),
+      );
+      return lists.flatMap(({ commands }) => commands.filter(({ state }) => state === 'running'))
+        .length;
+    } catch {
+      return undefined;
+    }
+  }
+
+  onWorkChange(listener: () => void): { dispose(): void } {
+    this.workListeners.add(listener);
+    return { dispose: () => this.workListeners.delete(listener) };
+  }
+
+  private async whileWorking<T>(work: () => Promise<T>): Promise<T> {
+    this.pendingWork += 1;
+    try {
+      return await work();
+    } finally {
+      this.pendingWork -= 1;
+      this.reportWorkChange();
+    }
+  }
+
+  private async whileTurnAnswerIsOpen<T>(answer: () => Promise<T>): Promise<T> {
+    this.openTurnAnswers += 1;
+    try {
+      return await answer();
+    } finally {
+      this.openTurnAnswers -= 1;
+      if (this.openTurnAnswers === 0) this.turnsEndedEarly.clear();
+    }
+  }
+
+  private noteTurnEnd(turnId: string): void {
+    this.runningTurns.delete(turnId);
+    if (this.openTurnAnswers > 0) this.turnsEndedEarly.add(turnId);
+    queueMicrotask(() => this.reportWorkChange());
+  }
+
+  private reportWorkChange(): void {
+    for (const listener of [...this.workListeners]) listener();
+  }
+
+  private async requestTurn(params: TurnStartParams): Promise<TurnSummary> {
     const connection = await this.readyConnection();
     this.assertPermissionAuthority();
     const requireShellApproval =
@@ -2187,6 +2512,16 @@ export class LocalRuntimeClient {
     const connection = await this.readyConnection();
     return backgroundCommandOutputSchema.parse(
       await connection.request('backgroundCommand/stop', { threadId, commandId }),
+    );
+  }
+
+  async detachBackgroundCommand(
+    threadId: string,
+    toolCallId: string,
+  ): Promise<BackgroundCommandReadResponse> {
+    const connection = await this.readyConnection();
+    return backgroundCommandOutputSchema.parse(
+      await connection.request('backgroundCommand/detach', { threadId, toolCallId }),
     );
   }
 
@@ -2329,6 +2664,13 @@ export class LocalRuntimeClient {
     return hookListResponseSchema.parse(
       await connection.request('hooks/list', {}),
     ) as HookListResponse;
+  }
+
+  async listAgents(): Promise<AgentListResponse> {
+    const connection = await this.readyConnection();
+    return agentListResponseSchema.parse(
+      await connection.request('agents/list', {}),
+    ) as AgentListResponse;
   }
 
   async installSkill(source: string): Promise<SkillListResponse> {
@@ -2653,6 +2995,7 @@ export class LocalRuntimeClient {
           title: PRODUCT_NAMES.code,
           version: this.options.clientVersion,
         },
+        ...(this.options.answerEditor === undefined ? {} : { editorContext: true }),
         protocolVersion: SUPPORTED_PROTOCOL_VERSION,
       })
       .catch((error: unknown) => {
@@ -2700,6 +3043,23 @@ export class LocalRuntimeClient {
       throw new Error('Installed AGI CLI does not support the required developer-session protocol');
     }
     return result;
+  }
+
+  private async answerEditorRequest(connection: JsonlConnection, params: unknown): Promise<void> {
+    const parsed = editorRequestSchema.safeParse(params);
+    const answerEditor = this.options.answerEditor;
+    if (!parsed.success || answerEditor === undefined) return;
+    const { query, ...request } = parsed.data;
+    const answer = await answerEditor(query as EditorQuery, this.options.cwd).catch(
+      (): EditorAnswer => ({
+        kind: 'unavailable',
+        reason: 'This window could not read what was asked for.',
+      }),
+    );
+    // The turn may have ended or stopped waiting; it then goes on without this.
+    await connection
+      .request(DEVELOPER_SESSION_TABLE.methods.EDITOR_RESPOND, { ...request, answer })
+      .catch(() => undefined);
   }
 
   private async readyConnection(): Promise<JsonlConnection> {
@@ -2789,10 +3149,22 @@ export class LocalRuntimeClient {
     );
     this.connection = connection;
     connection.onNotification((notification) => {
+      if (notification.method === DEVELOPER_SESSION_TABLE.notifications.EDITOR_REQUESTED) {
+        void this.answerEditorRequest(connection, notification.params);
+        return;
+      }
       for (const listener of this.notificationListeners) listener(notification);
+      if (readNotificationLag(notification) !== undefined) void this.confirmRunningWork();
       const event = parseRuntimeEvent(notification);
       if (event !== undefined) {
         for (const listener of this.eventListeners) listener(event);
+        if (
+          event.type === 'turn_completed' ||
+          event.type === 'turn_failed' ||
+          event.type === 'turn_interrupted'
+        ) {
+          this.noteTurnEnd(event.turnId);
+        }
       }
     });
     child.stderr.setEncoding('utf8');
@@ -2833,6 +3205,9 @@ export class LocalRuntimeClient {
     delete this.childExitPromise;
     delete this.initializePromise;
     connection?.close(error);
+    this.runningTurns.clear();
+    this.threadsWithTurns.clear();
+    this.reportWorkChange();
     if (terminate && child !== undefined) {
       const terminateProcessTree =
         this.options.terminateProcessTree ?? terminateLocalRuntimeProcessTree;

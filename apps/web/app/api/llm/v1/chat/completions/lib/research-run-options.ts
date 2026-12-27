@@ -7,6 +7,7 @@ import {
   markConversationGoogleUserData,
 } from '@/lib/connectors/google-user-data';
 import { researchNextRoundMicrousd } from '@/lib/billing/credit-estimates';
+import { logger } from '@/lib/logger';
 import { getSpendableCredits } from '@/lib/server/spendable-credits';
 import { notifyResearchReportSettled } from '@/lib/services/agent-notification-service';
 import {
@@ -15,11 +16,16 @@ import {
   takeCloudAgentRunSteers,
 } from '@/lib/services/cloud-agent-run-service';
 import { readResearchConnectorSources } from '@/lib/services/research-connector-source-service';
+import { fileResearchReport } from '@/lib/services/research-report-library';
 import {
   saveResearchReport,
   type PersistedResearchReport,
 } from '@/lib/services/research-report-service';
 import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
+import {
+  researchReportFilename,
+  researchReportToMarkdown,
+} from '@agiworkforce/unified-chat/research-report';
 
 import {
   scopeConnectorPermissionsToTurn,
@@ -28,7 +34,7 @@ import {
 } from './connector-tool-permissions';
 import type { ProcessedRequest } from './request-processor';
 import type { ResearchLoopOptions } from './research-loop';
-import type { ResearchFileSource } from './research-sources';
+import type { ResearchFileOutcome, ResearchFileSource } from './research-sources';
 import type { ToolLoopFailoverPlan } from './tool-loop';
 
 export interface ResearchRunContext {
@@ -38,12 +44,15 @@ export interface ResearchRunContext {
   db: DatabaseAdapter;
   connectorIds: readonly string[];
   fileSources: readonly ResearchFileSource[];
+  /** Set when the person chose their files as a source. */
+  fileOutcome?: ResearchFileOutcome | undefined;
   connectorPermissions: ConnectorToolPermissions;
   toolApprovalPolicy: ToolApprovalPolicy;
   signal: AbortSignal;
   failover: ToolLoopFailoverPlan;
   onCancellationRequested?: () => void;
   onReportStored: (report: PersistedResearchReport) => void;
+  onPlanProposed?: ResearchLoopOptions['onPlanProposed'];
 }
 
 /**
@@ -68,10 +77,37 @@ export function scopeResearchConnectors(
   };
 }
 
+const REPORT_MIME_TYPE = 'text/markdown';
+
+/** The plan card's "Save the finished report to my library". The report itself is already stored. */
+async function keepReportInLibrary(
+  { processed, userId, db }: ResearchRunContext,
+  report: PersistedResearchReport,
+): Promise<void> {
+  if (report.status !== 'completed' || report.deliverable?.saveToLibrary !== true) return;
+  const outcome = await fileResearchReport(db, report.id, {
+    userId,
+    organizationId: processed.organizationId ?? null,
+    data: Buffer.from(researchReportToMarkdown(report), 'utf8'),
+    mimeType: REPORT_MIME_TYPE,
+    filename: `${researchReportFilename(report)}.md`,
+    provider: processed.provider,
+    origin: 'research_report',
+    ...(processed.conversationId ? { conversationId: processed.conversationId } : {}),
+  });
+  if (outcome.ok) return;
+  logger.error(
+    { requestId: processed.requestId, reason: outcome.reason },
+    'A research report could not be kept in the library',
+  );
+}
+
 export function buildResearchRunOptions(context: ResearchRunContext): ResearchLoopOptions {
   const { processed, userId, runId, db } = context;
   const resume = processed.researchResume;
   const connectorIds = [...context.connectorIds];
+  // The run may move to another model partway; the report names the one that wrote it.
+  let serving = processed;
   return {
     persistReport: async (report) => {
       const stored: PersistedResearchReport = {
@@ -79,8 +115,8 @@ export function buildResearchRunOptions(context: ResearchRunContext): ResearchLo
           userId,
           requestId: processed.requestId,
           conversationId: processed.conversationId ?? null,
-          model: processed.chatRequest.model,
-          provider: processed.provider,
+          model: serving.chatRequest.model,
+          provider: serving.provider,
           ...report,
         })),
         deliverable: report.deliverable,
@@ -94,6 +130,12 @@ export function buildResearchRunOptions(context: ResearchRunContext): ResearchLo
         title: stored.title || stored.query,
         status: stored.status,
         sourcesConsulted: stored.sourcesConsulted,
+      });
+      await keepReportInLibrary(context, stored).catch((error: unknown) => {
+        logger.error(
+          { error, requestId: processed.requestId },
+          'A research report could not be kept in the library',
+        );
       });
       return stored;
     },
@@ -112,6 +154,7 @@ export function buildResearchRunOptions(context: ResearchRunContext): ResearchLo
         }
       : {}),
     requirePlanApproval: (resume?.approvedSteps.length ?? 0) === 0,
+    ...(context.onPlanProposed ? { onPlanProposed: context.onPlanProposed } : {}),
     domainPolicy: processed.webSearchDomainPolicy ?? null,
     sources: {
       files: processed.researchSources?.files ?? false,
@@ -148,6 +191,7 @@ export function buildResearchRunOptions(context: ResearchRunContext): ResearchLo
         }
       : {}),
     fileSources: context.fileSources,
+    ...(context.fileOutcome ? { fileOutcome: context.fileOutcome } : {}),
     toolApprovalPolicy: context.toolApprovalPolicy,
     connectorPermissions: processed.conversationIsTemporary
       ? withoutStandingApprovals(context.connectorPermissions)
@@ -171,6 +215,12 @@ export function buildResearchRunOptions(context: ResearchRunContext): ResearchLo
         runId,
       }),
     signal: context.signal,
-    failover: context.failover,
+    failover: {
+      next: (...failure) => {
+        const attempt = context.failover.next(...failure);
+        if (attempt) serving = attempt.processed;
+        return attempt;
+      },
+    },
   };
 }

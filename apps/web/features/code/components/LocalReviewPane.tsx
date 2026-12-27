@@ -24,6 +24,7 @@ import {
   localReviewLines,
   localReviewTotals,
   localSkippedFilesLine,
+  type LocalComposedMessage,
   type LocalReviewComment,
   type LocalReviewLine,
 } from '../local-code';
@@ -365,7 +366,7 @@ export interface LocalReviewPaneProps {
   worktree: DeveloperWorktree | null;
   onClose: () => void;
   /** Absent where the session cannot take a turn, which leaves the diff read-only. */
-  onSendComments?: (message: string) => void;
+  onSendComments?: (message: LocalComposedMessage) => void;
 }
 
 /**
@@ -496,7 +497,7 @@ export function LocalReviewPane({
                           : null,
                       ]
                         .filter(Boolean)
-                        .join(' · ')}
+                        .join(', ')}
                 </span>
               </button>
             ))}

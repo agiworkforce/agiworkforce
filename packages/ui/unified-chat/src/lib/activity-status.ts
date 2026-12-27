@@ -3,6 +3,7 @@ import type {
   AgentActivityState,
   AgentActivityToolEntry,
 } from '@agiworkforce/client-runtime';
+import { isAgentActivityTerminal } from '@agiworkforce/client-runtime';
 import { isAgiWorkPlanOverviewEntry } from './agi-work-progress';
 import {
   readConnectorConnectRequest,
@@ -54,11 +55,23 @@ function lastStepFailed(activity: Pick<AgentActivityState, 'entries'>): boolean 
   return false;
 }
 
+/**
+ * A step of the run waits for the device it was given to. Read from the entries
+ * for the reason above: the pause that follows the request says only `paused`.
+ */
+function waitsForDevice(activity: Pick<AgentActivityState, 'entries' | 'status'>): boolean {
+  return (
+    !isAgentActivityTerminal(activity.status) &&
+    activity.entries.some((entry) => entry.kind === 'tool' && entry.status === 'awaiting-device')
+  );
+}
+
 // An undecided approval reads as awaiting one whatever task-state-changed wrote later; a partial run whose last step succeeded reads as completed.
 export function settledActivityStatus(
   activity: Pick<AgentActivityState, 'entries' | 'status'>,
 ): AgentActivityState['status'] {
   if (hasOpenApprovalDecision(activity)) return 'awaiting-approval';
+  if (waitsForDevice(activity)) return 'awaiting-device';
   if (activity.status === 'partial' && !lastStepFailed(activity)) return 'completed';
   return activity.status;
 }

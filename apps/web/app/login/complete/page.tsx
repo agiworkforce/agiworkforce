@@ -14,7 +14,8 @@ import {
 } from '../../signup/complete/RecordTermsAcceptance';
 import { getRequestIdentity } from '@/lib/server/identity';
 import { accountAccessForSignIn } from '@/lib/auth/account-lifecycle';
-import { readPrimaryEmailState } from '@/lib/auth/email-confirmation';
+import { primaryEmailStateOf, readAccountForEmailCheck } from '@/lib/auth/email-confirmation';
+import { endDeviceSignInsOlderThanPassword } from '@/lib/server/device-password-change';
 import { IDENTITY_SIGN_IN_LOOKUP_TIMEOUT_MS } from '@/lib/server/identity-timeouts';
 import { AccountAccessNotice } from '@/features/auth/AccountAccessNotice';
 import { AgeConfirmationStep } from '@/features/auth/AgeConfirmationStep';
@@ -58,7 +59,7 @@ export default async function LoginCompletePage({
       isDesktopSurface ? '&surface=desktop' : ''
     }&authRetry=1`;
     return (
-      <AuthLayout embedded={isDesktopSurface} scene>
+      <AuthLayout embedded={isDesktopSurface}>
         <StaleSessionRecovery loginUrl={loginUrl} alreadyRetried={params.authRetry === '1'} />
       </AuthLayout>
     );
@@ -72,15 +73,20 @@ export default async function LoginCompletePage({
       isDesktopSurface ? '&surface=desktop' : ''
     }`;
     return (
-      <AuthLayout embedded={isDesktopSurface} scene>
+      <AuthLayout embedded={isDesktopSurface}>
         <AccountAccessNotice denial={access} signInHref={loginHref} />
       </AuthLayout>
     );
   }
 
-  if (!(await readPrimaryEmailState(userId, IDENTITY_SIGN_IN_LOOKUP_TIMEOUT_MS)).confirmed) {
+  const account = await readAccountForEmailCheck(userId, IDENTITY_SIGN_IN_LOOKUP_TIMEOUT_MS);
+  // Every way of signing in ends here, so this covers a password that was reset on a page
+  // the person then left.
+  await endDeviceSignInsOlderThanPassword(userId, account);
+
+  if (!primaryEmailStateOf(account).confirmed) {
     return (
-      <AuthLayout embedded={isDesktopSurface} scene>
+      <AuthLayout embedded={isDesktopSurface}>
         <ConfirmEmailStep footer={<TermsReviewSignOut />} />
       </AuthLayout>
     );
@@ -91,14 +97,14 @@ export default async function LoginCompletePage({
   const adultEligibility = await readAdultEligibilityState(userId);
   if (adultEligibility === 'ineligible') {
     return (
-      <AuthLayout embedded={isDesktopSurface} scene>
+      <AuthLayout embedded={isDesktopSurface}>
         <AgeIneligibleNotice footer={<TermsReviewSignOut />} />
       </AuthLayout>
     );
   }
   if (adultEligibility === 'unconfirmed') {
     return (
-      <AuthLayout embedded={isDesktopSurface} scene>
+      <AuthLayout embedded={isDesktopSurface}>
         <AgeConfirmationStep footer={<TermsReviewSignOut />} />
       </AuthLayout>
     );
@@ -112,7 +118,7 @@ export default async function LoginCompletePage({
       : await mustAcceptTerms(userId, 'login-complete');
   if (!mustAccept) {
     return (
-      <AuthLayout embedded={isDesktopSurface} scene>
+      <AuthLayout embedded={isDesktopSurface}>
         <ContinueWithCurrentTerms redirectTo={redirectTo} />
       </AuthLayout>
     );
@@ -122,7 +128,7 @@ export default async function LoginCompletePage({
   const optedOutBySignal = offerMarketingEmail && readGlobalPrivacyControlHeader(await headers());
 
   return (
-    <AuthLayout embedded={isDesktopSurface} scene>
+    <AuthLayout embedded={isDesktopSurface}>
       <AuthStepFrame
         heading="Finish signing in"
         detail={<p>Review the details below to continue.</p>}

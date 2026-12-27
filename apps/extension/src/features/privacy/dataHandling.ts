@@ -38,7 +38,7 @@ export const DATA_HANDLING_DISCLOSURES: DataHandlingDisclosure[] = [
   {
     id: 'cloud-mirroring',
     label: 'Managed Cloud chats are mirrored to your account',
-    body: 'Chats you run on AGI Managed Cloud are copied to your AGI account so they appear on the web and mobile apps. Turn the mirror off to keep those chats in this browser only; nothing already stored locally is sent while it is off.',
+    body: 'Chats you run on AGI Managed Cloud are copied to your AGI account so they appear on the web and mobile apps. Turn the mirror off to keep those chats in this browser only; nothing already stored locally is sent while it is off. AGI Cloud still answers them, and when an answer uses a web tool or Deep Research it keeps a working record of that answer for up to three days, so an interrupted reply can resume, then deletes it.',
   },
   {
     id: 'training',

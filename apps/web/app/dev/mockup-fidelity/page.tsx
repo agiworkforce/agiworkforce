@@ -42,7 +42,6 @@ const LABEL = {
 const PREVIEWS = [
   ['Chat', <WebAppPreview key="web" />],
   ['Desktop', <DesktopAppPreview key="desktop" />],
-  ['Desktop with the Local and Cloud switch', <DesktopAppPreview key="switch" modeSwitch />],
   ['CLI', <TerminalAppPreview key="cli" />],
   ['Extension', <ChromeAppPreview key="chrome" />],
   ['Chrome side panel alone', <SidePanelPreview key="panel" />],

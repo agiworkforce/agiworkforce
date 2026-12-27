@@ -8,9 +8,10 @@ vi.mock('@/lib/logger', () => ({
   shouldUsePrettyLogTransport: vi.fn(),
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
+const limiter = vi.hoisted(() => ({ withRateLimit: vi.fn(async () => null) }));
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  withRateLimit: vi.fn(async () => null),
+  withRateLimit: limiter.withRateLimit,
 }));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -61,6 +62,11 @@ vi.mock('@/lib/server/step-up-auth', async (importOriginal) => ({
   requireStepUp: stepUp.requireStepUp,
 }));
 
+const alerts = vi.hoisted(() => ({ dispatch: vi.fn() }));
+vi.mock('@/lib/support/notifications/after-response', () => ({
+  dispatchSupportNotificationsAfterResponse: alerts.dispatch,
+}));
+
 const storage = vi.hoisted(() => ({ getPrivateObject: vi.fn() }));
 vi.mock('@/lib/server/object-storage', () => storage);
 
@@ -70,9 +76,10 @@ const metrics = vi.hoisted(() => ({
   grantBonusCredits: vi.fn(),
   resetUserUsage: vi.fn(),
   readOperatorOverview: vi.fn(),
-  readRecentFeedback: vi.fn(),
   readRecentUsers: vi.fn(),
 }));
+const inbox = vi.hoisted(() => ({ readFeedbackInbox: vi.fn() }));
+vi.mock('@/features/admin/services/feedback-inbox', () => inbox);
 vi.mock('@/features/admin/services/operator-metrics', () => metrics);
 
 const feedback = vi.hoisted(() => ({
@@ -105,6 +112,7 @@ import {
   grantBankedResetResource,
   spendBankedResetResource,
 } from '@/features/admin/lib/step-up-resources';
+import { recordAuditEvent } from '@/lib/security-audit';
 import { GET, POST } from '../route';
 
 type GateModule = typeof import('@/lib/server/account-security/gate');
@@ -128,10 +136,13 @@ beforeEach(() => {
   audits.length = 0;
   vi.clearAllMocks();
   auth.getClerkAuthUser.mockResolvedValue({ userId: 'operator_1' });
-  metrics.readRecentFeedback.mockResolvedValue([
-    { id: FEEDBACK_ID, userId: 'user_1' },
-    { id: 'f2', userId: null },
-  ]);
+  inbox.readFeedbackInbox.mockResolvedValue({
+    feedback: [
+      { id: FEEDBACK_ID, userId: 'user_1' },
+      { id: 'f2', userId: null },
+    ],
+    nextCursor: null,
+  });
 });
 
 describe('staff access to user content is audited', () => {
@@ -163,6 +174,15 @@ describe('staff access to user content is audited', () => {
     });
   });
 
+  it.each([
+    ['feedback', 'admin-feedback'],
+    ['feedback-screenshot&key=feedback%2Fuser_1%2Fshot.png', 'admin-feedback'],
+    ['account&q=a%40example.com', 'admin-operator'],
+  ])('counts a read of %s against %s', async (view, bucket) => {
+    await GET(get(`view=${view}`));
+    expect(limiter.withRateLimit).toHaveBeenLastCalledWith(expect.anything(), bucket);
+  });
+
   it('records a data_accessed event naming the account looked up', async () => {
     accounts.lookupFounderAccount.mockResolvedValue({ id: 'user_1', email: 'a@example.com' });
     accounts.listResetPromotionOptions.mockResolvedValue([]);
@@ -180,6 +200,25 @@ describe('staff access to user content is audited', () => {
     });
   });
 
+  it.each([
+    ['feedback'],
+    ['feedback-screenshot&key=feedback%2Fuser_1%2Fshot.png'],
+    ['account&q=a%40example.com'],
+    ['users'],
+  ])('answers nothing a user sent for %s when its audit row cannot be written', async (view) => {
+    const sent = 'reporter@example.com';
+    const actual = await vi.importActual<SecurityAuditModule>('@/lib/security-audit');
+    vi.mocked(recordAuditEvent).mockImplementationOnce(actual.recordAuditEvent);
+    db.execute.mockRejectedValueOnce(new Error('No space left on device'));
+    inbox.readFeedbackInbox.mockResolvedValue({ feedback: [{ id: 'f1', email: sent }] });
+    storage.getPrivateObject.mockResolvedValue({ data: Buffer.from(sent), contentType: null });
+    accounts.lookupFounderAccount.mockResolvedValue({ id: 'user_1', email: sent });
+    metrics.readRecentUsers.mockResolvedValue([{ id: 'user_1', email: sent }]);
+    const res = await GET(get(`view=${view}`));
+    expect(res.status).toBe(500);
+    expect(await res.text()).not.toContain(sent);
+  });
+
   it('audits nothing and answers 404 when the lookup finds no account', async () => {
     accounts.lookupFounderAccount.mockResolvedValue(null);
     const res = await GET(get('view=account&q=nobody'));
@@ -191,7 +230,7 @@ describe('staff access to user content is audited', () => {
     auth.getClerkAuthUser.mockResolvedValue({ userId: 'someone_else' });
     const res = await GET(get('view=feedback'));
     expect(res.status).toBe(404);
-    expect(metrics.readRecentFeedback).not.toHaveBeenCalled();
+    expect(inbox.readFeedbackInbox).not.toHaveBeenCalled();
   });
 });
 
@@ -241,6 +280,7 @@ describe('feedback triage', () => {
     });
     const res = await POST(post({ action: 'feedback-ticket', feedbackId: FEEDBACK_ID }));
     expect(res.status).toBe(200);
+    expect(alerts.dispatch).toHaveBeenCalledTimes(1);
     expect(audits[0]).toMatchObject({
       detail: {
         resourceType: 'feedback',

@@ -14,6 +14,7 @@ import {
   readSharedMessageCards,
   type SharedCardSummary,
 } from '@/features/chat/lib/shared-conversation-snapshot';
+import { readableToolName } from '@/lib/tool-copy';
 import { webEntryHref, webSignInHref } from '@/features/marketing/components/system/nav';
 
 interface ToolCall {
@@ -115,7 +116,7 @@ export function SharedSessionViewer({
   return (
     <main id="main-content" className="min-h-screen bg-background text-foreground">
       {/* Top banner */}
-      <div className="border-b border-border bg-primary/10 px-4 py-3 text-center text-sm text-foreground">
+      <div className="border-b border-border bg-muted px-4 py-3 text-center text-sm text-foreground">
         Read-only shared session.
         {signedIn ? null : (
           <>
@@ -190,7 +191,9 @@ export function SharedSessionViewer({
                         message.role === 'user' ? 'bg-background' : 'bg-muted'
                       }`}
                     >
-                      <summary className="cursor-pointer text-foreground">{tool.tool_name}</summary>
+                      <summary className="cursor-pointer text-foreground">
+                        {readableToolName(tool.tool_name)}
+                      </summary>
                       {tool.display_args && (
                         <pre className="mt-1 whitespace-pre-wrap text-muted-foreground">
                           {tool.display_args}
@@ -205,7 +208,7 @@ export function SharedSessionViewer({
                   {message.attachments.map((attachment, ai) => (
                     <div
                       key={ai}
-                      className="rounded-compact bg-background/60 px-2 py-1 text-xs italic text-muted-foreground"
+                      className="rounded-compact bg-background px-2 py-1 text-xs italic text-muted-foreground"
                     >
                       {attachment.name}, [attachment omitted from shared snapshot]
                     </div>

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAuthSceneBridge } from '@agiworkforce/ui/auth-scene';
 import type { AuthProviderId } from '@agiworkforce/client-runtime';
-import { PRODUCT_BRAND } from '@agiworkforce/types';
+import { COMPANY_SITE_NAME, toAsciiDigits } from '@agiworkforce/types';
 import { Spinner } from '@/ui/Spinner';
 import { WEB_APP_URL } from '../../api/config';
 import { supportsLocalAppMode } from '../../lib/runtimeEnvironment';
@@ -42,16 +41,20 @@ import { AuthSubmitButton } from './AuthSubmitButton';
 import {
   AUTH_ASIDE_CLASS,
   AUTH_DETAIL_ROW_CLASS,
+  AUTH_DIVIDER_CLASS,
+  AUTH_DIVIDER_LINE_CLASS,
+  AUTH_ENTRY_CHOICES_CLASS,
+  AUTH_ENTRY_LOG_IN_CLASS,
+  AUTH_ENTRY_SIGN_UP_CLASS,
   AUTH_ERROR_CLASS,
   AUTH_FOOTER_LINK_CLASS,
-  AUTH_PROVIDERS_AFTER_ACTION_CLASS,
   AUTH_QUIET_BUTTON_CLASS,
   AUTH_QUIET_LINKS_CLASS,
   AUTH_STEP_LINKS_CLASS,
-  AUTH_SWITCH_CLASS,
 } from './authStyles';
 
-type Step = 'email' | 'password' | 'email_code' | 'second_factor' | 'password_reset_required';
+type Step =
+  'entry' | 'email' | 'password' | 'email_code' | 'second_factor' | 'password_reset_required';
 
 type Busy = null | 'email' | 'password' | 'code' | 'send_code' | 'mfa' | 'browser';
 
@@ -75,8 +78,9 @@ const SECOND_STEP_STATUSES: ReadonlySet<string> = new Set([
 const WEB_SIGNUP_PATH = '/signup';
 const DESKTOP_SURFACE_QUERY = 'surface=desktop';
 
-const SIGN_IN_DETAIL = `Log in to ${PRODUCT_BRAND}.`;
+const SIGN_IN_DETAIL = `Log in to ${COMPANY_SITE_NAME}.`;
 const HEADINGS: Readonly<Record<Step, string>> = {
+  entry: 'Log in or sign up',
   email: 'Welcome back',
   password: 'Enter your password',
   email_code: 'Check your inbox',
@@ -121,7 +125,8 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
   const storeAuthError = useAuthStore(selectAuthError);
   const setMode = useAppModeStore((state) => state.setMode);
 
-  const [step, setStep] = useState<Step>('email');
+  const [step, setStep] = useState<Step>('entry');
+  const [cameBack, setCameBack] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -139,18 +144,10 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
 
   const displayedError = error ?? storeAuthError;
   const isBusy = busy !== null;
-  const scene = useAuthSceneBridge();
-
-  useEffect(() => {
-    if (displayedError) scene.setMood('error');
-    else if (isBusy || ssoPending !== null) scene.setMood('pending');
-    else scene.setMood('neutral');
-  }, [displayedError, isBusy, scene, ssoPending]);
 
   const finish = useCallback(() => {
-    scene.celebrate();
     onSuccess?.();
-  }, [onSuccess, scene]);
+  }, [onSuccess]);
 
   useEffect(() => {
     return () => {
@@ -333,7 +330,7 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
     beginAttempt();
     setBusy('code');
     try {
-      await applySignInState(await attemptEmailCode(signIn.id, code.trim()));
+      await applySignInState(await attemptEmailCode(signIn.id, toAsciiDigits(code.trim())));
     } catch (attemptError) {
       setError(describeFailure(attemptError));
     } finally {
@@ -352,7 +349,7 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
     setBusy('mfa');
     try {
       await applySignInState(
-        await attemptSecondFactor(signIn.id, secondFactor.strategy, code.trim()),
+        await attemptSecondFactor(signIn.id, secondFactor.strategy, toAsciiDigits(code.trim())),
       );
     } catch (attemptError) {
       setError(describeFailure(attemptError));
@@ -461,8 +458,8 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
     };
   }, [completeNativeSignIn, finish]);
 
-  const restart = useCallback(() => {
-    setStep('email');
+  const restartAt = useCallback((first: 'entry' | 'email') => {
+    setStep(first);
     setSignIn(null);
     setSecondFactor(null);
     setCode('');
@@ -471,6 +468,21 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
     setNotice(null);
     resetClerkClient();
   }, []);
+  const restart = () => restartAt('email');
+
+  const signUp = () =>
+    void openExternalUrl(`${WEB_APP_URL}${WEB_SIGNUP_PATH}?${DESKTOP_SURFACE_QUERY}`);
+
+  const entryChoices = (onLogIn: () => void) => (
+    <div className={AUTH_ENTRY_CHOICES_CLASS}>
+      <button type="button" className={AUTH_ENTRY_LOG_IN_CLASS} disabled={isBusy} onClick={onLogIn}>
+        Log in
+      </button>
+      <button type="button" className={AUTH_ENTRY_SIGN_UP_CLASS} disabled={isBusy} onClick={signUp}>
+        Sign up
+      </button>
+    </div>
+  );
 
   const detail =
     step === 'password' || step === 'email_code' ? (
@@ -532,7 +544,8 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
 
   if (!nativeConfigured) {
     return (
-      <AuthStepFrame heading={HEADINGS.email} footer={footer}>
+      <AuthStepFrame heading={HEADINGS.entry} footer={footer}>
+        {entryChoices(() => void signInThroughBrowser())}
         <p className={AUTH_ASIDE_CLASS}>
           In-app sign-in is not configured in this build, so AGI Desktop signs you in through your
           browser instead.
@@ -614,7 +627,6 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
             label={secondFactorLabel(secondFactor)}
             inputMode={secondFactor.strategy === 'backup_code' ? 'text' : 'numeric'}
             autoComplete="one-time-code"
-            sensitive="readable"
             autoFocus
             value={code}
             disabled={isBusy}
@@ -674,7 +686,6 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
             label={CODE_FIELD_LABEL}
             inputMode="numeric"
             autoComplete="one-time-code"
-            sensitive="readable"
             autoFocus
             value={code}
             disabled={isBusy}
@@ -731,28 +742,36 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
     );
   }
 
+  if (step === 'entry') {
+    return (
+      <AuthStepFrame heading={HEADINGS.entry} focusHeading={cameBack} footer={footer}>
+        <AuthProviderButtons
+          providers={providers}
+          pending={null}
+          disabled={isBusy}
+          onStart={(provider) => {
+            const chosen = providers.find((candidate) => candidate.id === provider);
+            if (chosen) void startSocial(chosen.id, chosen.label);
+          }}
+        />
+        {providers.length > 0 ? (
+          <div className={AUTH_DIVIDER_CLASS} aria-hidden="true">
+            <span className={AUTH_DIVIDER_LINE_CLASS} />
+            <span>or</span>
+            <span className={AUTH_DIVIDER_LINE_CLASS} />
+          </div>
+        ) : null}
+        {entryChoices(() => {
+          beginAttempt();
+          setStep('email');
+        })}
+        {messages}
+      </AuthStepFrame>
+    );
+  }
+
   return (
-    <AuthStepFrame
-      heading={HEADINGS.email}
-      detail={SIGN_IN_DETAIL}
-      footer={
-        <>
-          <p className={AUTH_SWITCH_CLASS}>
-            Don&apos;t have an account?{' '}
-            <button
-              type="button"
-              className={AUTH_QUIET_BUTTON_CLASS}
-              onClick={() =>
-                void openExternalUrl(`${WEB_APP_URL}${WEB_SIGNUP_PATH}?${DESKTOP_SURFACE_QUERY}`)
-              }
-            >
-              Sign up
-            </button>
-          </p>
-          {footer}
-        </>
-      }
-    >
+    <AuthStepFrame heading={HEADINGS.email} detail={SIGN_IN_DETAIL} footer={footer}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -772,17 +791,18 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
         {messages}
         <AuthSubmitButton label={CONTINUE_LABEL} busy={busy === 'email'} disabled={isBusy} />
       </form>
-
-      <div className={AUTH_PROVIDERS_AFTER_ACTION_CLASS}>
-        <AuthProviderButtons
-          providers={providers}
-          pending={null}
+      <div className={AUTH_STEP_LINKS_CLASS}>
+        <button
+          type="button"
+          className={AUTH_QUIET_BUTTON_CLASS}
           disabled={isBusy}
-          onStart={(provider) => {
-            const chosen = providers.find((candidate) => candidate.id === provider);
-            if (chosen) void startSocial(chosen.id, chosen.label);
+          onClick={() => {
+            setCameBack(true);
+            restartAt('entry');
           }}
-        />
+        >
+          Back
+        </button>
       </div>
     </AuthStepFrame>
   );

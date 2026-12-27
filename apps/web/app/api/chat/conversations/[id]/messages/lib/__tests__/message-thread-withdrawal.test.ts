@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { StatementScanPostgres, type Row } from '@/lib/services/__tests__/statement-scan-postgres';
-import {
-  messageExists,
-  resolveAnsweredParentId,
-  resolveLinearTail,
-  resolveSurvivingLeaf,
-} from '../message-thread';
+import { messageExists, resolveAnsweredParentId, resolveSurvivingLeaf } from '../message-thread';
 
 const CONVERSATION = '11111111-1111-4111-8111-111111111111';
 const PARENT = '22222222-2222-4222-8222-222222222222';
@@ -43,13 +38,6 @@ describe('the thread reads that resolve a visible turn', () => {
   it('answers no deleted leaf, so a new turn is never hung off one', async () => {
     expect(await resolveAnsweredParentId(seeded(), CONVERSATION, WITHDRAWN)).toBeNull();
     expect(await resolveAnsweredParentId(seeded(), CONVERSATION, KEPT)).toBe(PARENT);
-  });
-
-  it('never makes a deleted turn the tail a linear thread grows from', async () => {
-    const db = new StatementScanPostgres({
-      web_messages: [turn(WITHDRAWN, null, '2026-09-19T00:00:00.000Z'), turn(KEPT, null, null)],
-    }) as unknown as DatabaseAdapter;
-    expect(await resolveLinearTail(db, CONVERSATION)).toBe(KEPT);
   });
 
   it('never lands the reader on a deleted sibling after a delete', async () => {

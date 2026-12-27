@@ -11,10 +11,11 @@
  * visible here rather than hidden in four files; consolidating two of them
  * changes an output and belongs in its own change with its fixture.
  *
- * Every quantifier in the detection rules and in the rules the redaction
- * policies apply is bounded where a second run follows a required literal,
- * which is what keeps them linear on hostile input; the web ReDoS test measures
- * the detection rules and the policy timing test measures every policy.
+ * Every rule stays linear on hostile input. Where a second run follows a
+ * required literal, either the first run is bounded, or a start that must fail
+ * like the one before it is not tried again (`JWT_START`), or the search stops
+ * at the last place a match can end (`end`). The policy timing test measures how
+ * the cost of every policy grows, and the web ReDoS test the detection rules.
  */
 
 export type SecretRuleSeverity = 'low' | 'medium' | 'high' | 'critical';
@@ -22,24 +23,67 @@ export type SecretRuleSeverity = 'low' | 'medium' | 'high' | 'critical';
 export interface SecretPatternRule {
   readonly label: string;
   readonly severity: SecretRuleSeverity;
+  /** Run through `redactWithSteps` or `ruleMatches`, which keep a rule with an `end` linear. */
   readonly pattern: RegExp;
+  /**
+   * Captures, without consuming it, what every match ends with. Behind the last end nothing can
+   * match, and a search there would read the rest of the text again for each start in it.
+   */
+  readonly end?: RegExp;
   /** Safe to assert on in outbound payloads without drowning in false positives. */
   readonly assertable?: boolean;
   /** How likely a match is a real secret rather than a lookalike. */
   readonly confidence?: 'high' | 'low';
 }
 
+const PRIVATE_KEY_MARKER = String.raw`(?:(?:RSA|EC|DSA|OPENSSH|ENCRYPTED|PGP) )?PRIVATE KEY(?: BLOCK)?-----`;
+
+/** From a BEGIN to the first END after it. */
+function keyBlock(marker: string) {
+  return {
+    pattern: new RegExp(`-----BEGIN ${marker}[\\s\\S]*?-----END ${marker}`, 'g'),
+    end: new RegExp(`(?=(-----END ${marker}))`, 'g'),
+  };
+}
+
+/** What a diff, a log, a search or a numbered listing puts in front of a line. */
+const LINE_PREFIX = String.raw`(?:[^\n=]{0,60}[ \t|:>\]-])?[-+]?["'\x60]?`;
+/** How a line ends when it is a string in source code, or nothing. */
+const LINE_SUFFIX = String.raw`(?:\\[nr])*["'\x60]?,?(?:[ \t]*[+\\])?[ \t\r]*`;
+const KEY_LINE = String.raw`${LINE_PREFIX}[A-Za-z0-9+/]{40,}={0,2}${LINE_SUFFIX}(?=\n|$)`;
+const KEY_HEADER_LINE = String.raw`(?:[^\n]{0,60}(?:Proc-Type|DEK-Info|Version|Comment):[^\n]*|(?:[^\n=]{0,60}[|:>]|[ \t]*\d{1,6}\t)?[ \t\r]*)`;
+const KEY_ON_ONE_LINE = String.raw`(?:\\+[nr]|[ \t])*(?:(?:Proc-Type|DEK-Info):[^\\\n]{0,200}(?:\\+[nr])+){0,2}[A-Za-z0-9+/]{40}(?:\\+[nr]|[A-Za-z0-9+/= \t])*`;
+
+/**
+ * The first `eyJ` of a run. What follows the run decides whether it heads a token, so a later `eyJ`
+ * of the same run fails wherever the first one does. The look back comes after the match, because an
+ * engine that does not skip ahead to an `eyJ` would else read the run back from every letter.
+ */
+const JWT_START = String.raw`eyJ(?<!eyJ[A-Za-z0-9_-]*?eyJ)`;
+
 export const SECRET_PATTERN_RULES = Object.freeze({
   'private-key': {
     label: 'Private key block',
     severity: 'critical',
-    pattern:
-      /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/g,
+    ...keyBlock(PRIVATE_KEY_MARKER),
+  },
+  /**
+   * A key whose END was cut off with the rest of the text. Runs after `private-key`. Whether the
+   * lines are a key and not paths or checksums is for `keptUnlessKey` to say.
+   */
+  'private-key-cut-short': {
+    label: 'Private key block',
+    severity: 'critical',
+    pattern: new RegExp(
+      `-----BEGIN ${PRIVATE_KEY_MARKER}(?:${KEY_ON_ONE_LINE}|${LINE_SUFFIX}(?:\\n${KEY_HEADER_LINE}){0,6}\\n${KEY_LINE})` +
+        `(?:\\n${KEY_LINE})*(?:\\n[ \\t]*(?:\\d{1,6}\\t)?[-+]?["'\\x60]?[A-Za-z0-9+/]{1,80}={0,2}${LINE_SUFFIX}(?=\\n|$))?`,
+      'g',
+    ),
   },
   'private-key-any-type': {
     label: 'Private key block',
     severity: 'critical',
-    pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,
+    ...keyBlock('[A-Z ]*PRIVATE KEY-----'),
   },
   'private-key-header': {
     label: 'Private Key',
@@ -93,6 +137,12 @@ export const SECRET_PATTERN_RULES = Object.freeze({
     assertable: true,
     confidence: 'low',
   },
+  /** A word such as `task-management-application` holds `sk-` too, so a key needs a dense part. */
+  'generic-api-key-dense': {
+    label: 'API key',
+    severity: 'high',
+    pattern: /\bsk-(?=[A-Za-z0-9_-]{0,48}?[A-Za-z0-9]{16})[A-Za-z0-9_-]+/g,
+  },
   'google-api-key': {
     label: 'Google API key',
     severity: 'critical',
@@ -129,6 +179,21 @@ export const SECRET_PATTERN_RULES = Object.freeze({
     label: 'Stripe or webhook secret',
     severity: 'critical',
     pattern: /(?:sk|rk|whsec)_[A-Za-z0-9_-]{16,}/g,
+  },
+  'webhook-secret': {
+    label: 'Webhook secret',
+    severity: 'critical',
+    pattern: /\bwhsec_[A-Za-z0-9+/=_-]{16,}/g,
+  },
+  'npm-token': {
+    label: 'npm token',
+    severity: 'critical',
+    pattern: /\bnpm_[A-Za-z0-9]{30,}/g,
+  },
+  'gitlab-token': {
+    label: 'GitLab token',
+    severity: 'critical',
+    pattern: /\bglpat-[A-Za-z0-9_.-]{20,}/g,
   },
   'stripe-live-key': {
     label: 'Stripe Live Key',
@@ -198,17 +263,26 @@ export const SECRET_PATTERN_RULES = Object.freeze({
   jwt: {
     label: 'JWT',
     severity: 'high',
-    pattern: /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,
+    pattern: new RegExp(
+      String.raw`${JWT_START}[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}`,
+      'g',
+    ),
   },
   'jwt-any-signature': {
     label: 'JWT',
     severity: 'high',
-    pattern: /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+/g,
+    pattern: new RegExp(
+      String.raw`${JWT_START}[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+`,
+      'g',
+    ),
   },
   'jwt-short-signature': {
     label: 'JWT',
     severity: 'high',
-    pattern: /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{6,}/g,
+    pattern: new RegExp(
+      String.raw`${JWT_START}[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{6,}`,
+      'g',
+    ),
   },
   'jwt-header-payload': {
     label: 'JWT',
@@ -267,6 +341,19 @@ export const SECRET_PATTERN_RULES = Object.freeze({
     severity: 'high',
     pattern:
       /\b([A-Za-z0-9_]{0,32}(?:password|passwd|api[_-]?key|apikey|secret[_-]?key|client[_-]?secret|access[_-]?token|auth[_-]?token|refresh[_-]?token))["']?\s*[=:]\s*["']?[^\s,'"}]{8,}/gi,
+  },
+  /** Wide on purpose: `withoutNamedCredential` decides by the name and the value. */
+  'credential-assignment': {
+    label: 'Credential assignment',
+    severity: 'high',
+    pattern:
+      /(?<![A-Za-z0-9_-])([A-Za-z0-9_-]{0,64}?(?:password|passwd|pwd|passphrase|credential|secret|token|key)s?)(["']?[ \t]*[=:][ \t]*["']?)([^\s,'"}]{8,})/gi,
+  },
+  'password-argument': {
+    label: 'Password argument',
+    severity: 'high',
+    pattern:
+      /(\b(?:mysql|mysqldump|mysqladmin|mariadb|sshpass)\b[^\n]{0,200}?[ \t]-p[ \t]+|--password(?:=|[ \t]+))(\S+)/gi,
   },
   'quoted-credential-assignment': {
     label: 'Credential assignment',
@@ -366,8 +453,88 @@ export interface RedactionStep {
   readonly replacement: RedactionReplacement;
 }
 
+const REDACTED = '[REDACTED]';
+
 function hasMixedCharacterClasses(token: string): boolean {
   return /[a-z]/.test(token) && /[A-Z]/.test(token) && /[0-9]/.test(token);
+}
+
+/**
+ * A cut key as [REDACTED], or the text as it is when its long lines are paths or checksums: the
+ * lines of a key hold capitals, small letters and digits together.
+ */
+function keptUnlessKey(match: string): string {
+  const lines = match.match(/[A-Za-z0-9+/]{40,}/g) ?? [];
+  return hasMixedCharacterClasses(lines.join('')) ? REDACTED : match;
+}
+
+const CREDENTIAL_WORDS = /^(?:password|passwd|pwd|passphrase|credential|secret|token)s?$/;
+const HARMLESS_KEYS =
+  /^(?:public|publishable|idempotency|partition|primary|foreign|composite|sort|row|object|cache|shard|group|index|locale|translation|column|query|search|route|storage|bucket|blob|map|dedupe?)$/;
+
+function namesCredential(name: string): boolean {
+  const words = name
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .toLowerCase()
+    .split(/[_-]+/)
+    .filter((word) => word !== '');
+  const last = words[words.length - 1] ?? '';
+  if (CREDENTIAL_WORDS.test(last) || last === 'apikey') return true;
+  return (
+    /^keys?$/.test(last) && words.length > 1 && !HARMLESS_KEYS.test(words[words.length - 2] ?? '')
+  );
+}
+
+/** The value is an expression of source code or a shell, not the secret itself. */
+function isCodeReference(value: string): boolean {
+  return (
+    /^(?:[$:]|-----)/.test(value) ||
+    /[()[\]<>{]|::/.test(value) ||
+    /^[A-Za-z_]+(?:\.[A-Za-z_]+)+$/.test(value) ||
+    /^[A-Z][A-Z0-9]*_[A-Z0-9_]*=?$/.test(value)
+  );
+}
+
+const KNOWN_CREDENTIAL_NAME =
+  /(?:api[_-]?key|secret[_-]?key|access[_-]?(?:key|token)|auth[_-]?token|session[_-]?token)$/i;
+
+function isPlainWords(value: string): boolean {
+  return value
+    .replace(/^`+|`+$/g, '')
+    .replace(/^[*&!]/, '')
+    .split(/[-_.:/]+/)
+    .every((word) => word === '' || /^(?:[A-Za-z]+|v?[0-9]{1,3})$/.test(word));
+}
+
+/**
+ * Under a compound name a count is no secret, and neither are plain words where the line is code:
+ * `refresh_token = current_token`, `const DRAFT_KEY = 'agi-draft:v1'`, or a pattern. Written as a
+ * shell writes a variable, `DB_PASSWORD=correcthorse` is one.
+ */
+function isOrdinaryUnderCompoundName(name: string, between: string, value: string): boolean {
+  if (!/[_-]/.test(name) || KNOWN_CREDENTIAL_NAME.test(name)) return false;
+  if (/^[0-9_]+$/.test(value)) return /s$/i.test(name);
+  const isShellVariable = !/[a-z]/.test(name) && /^=["']?$/.test(between);
+  return !isShellVariable && (isPlainWords(value) || /[|\\]/.test(value));
+}
+
+function withoutNamedCredential(match: string, name = '', between = '', value = ''): string {
+  const bare = value.replace(/;+$/, '');
+  if (
+    bare.length < 8 ||
+    !namesCredential(name) ||
+    isCodeReference(bare) ||
+    isOrdinaryUnderCompoundName(name, between, bare)
+  ) {
+    return match;
+  }
+  return `${name}${between}${REDACTED}`;
+}
+
+function withoutPasswordArgument(match: string, flag = '', value = ''): string {
+  return isCodeReference(value) || /^[/.~]/.test(value) || /^[0-9:.]+$/.test(value)
+    ? match
+    : `${flag}${REDACTED}`;
 }
 
 /**
@@ -397,8 +564,6 @@ export const SECRET_DETECTION_RULES: readonly SecretRuleId[] = Object.freeze([
   'credit-card-number',
 ]);
 
-const REDACTED = '[REDACTED]';
-
 export const REDACTION_POLICIES = Object.freeze({
   /** Log sinks: every match names the kind of secret it was. */
   log: [
@@ -425,6 +590,7 @@ export const REDACTION_POLICIES = Object.freeze({
   /** Product telemetry: a match says only that something was removed. */
   telemetry: [
     { rule: 'private-key', replacement: REDACTED },
+    { rule: 'private-key-cut-short', replacement: keptUnlessKey },
     { rule: 'jwt-any-signature', replacement: REDACTED },
     { rule: 'bearer-token', replacement: REDACTED },
     { rule: 'anthropic-api-key', replacement: REDACTED },
@@ -440,6 +606,32 @@ export const REDACTION_POLICIES = Object.freeze({
     { rule: 'aws-access-key', replacement: REDACTED },
     { rule: 'url-credentials', replacement: '$1://[REDACTED]@' },
     { rule: 'named-credential-assignment', replacement: '$1=[REDACTED]' },
+  ],
+  /**
+   * Text on its way to a model. It loses what the CLI takes out of tool output and stays readable
+   * as code; both are tested with the samples in `__fixtures__/secret-samples.json`.
+   */
+  model: [
+    { rule: 'private-key', replacement: REDACTED },
+    { rule: 'private-key-cut-short', replacement: keptUnlessKey },
+    { rule: 'jwt-any-signature', replacement: REDACTED },
+    { rule: 'bearer-token', replacement: `Bearer ${REDACTED}` },
+    { rule: 'anthropic-api-key', replacement: REDACTED },
+    { rule: 'generic-api-key-dense', replacement: REDACTED },
+    { rule: 'stripe-key-16', replacement: REDACTED },
+    { rule: 'webhook-secret', replacement: REDACTED },
+    { rule: 'groq-api-key', replacement: REDACTED },
+    { rule: 'xai-api-key', replacement: REDACTED },
+    { rule: 'slack-token', replacement: REDACTED },
+    { rule: 'github-pat', replacement: REDACTED },
+    { rule: 'github-token', replacement: REDACTED },
+    { rule: 'gitlab-token', replacement: REDACTED },
+    { rule: 'npm-token', replacement: REDACTED },
+    { rule: 'google-api-key', replacement: REDACTED },
+    { rule: 'aws-access-key', replacement: REDACTED },
+    { rule: 'url-credentials', replacement: `$1://${REDACTED}@` },
+    { rule: 'credential-assignment', replacement: withoutNamedCredential },
+    { rule: 'password-argument', replacement: withoutPasswordArgument },
   ],
   /** A support transcript a person reads: each redaction says what it hid. */
   content: [
@@ -472,22 +664,37 @@ export const REDACTION_POLICIES = Object.freeze({
 
 export type RedactionPolicy = keyof typeof REDACTION_POLICIES;
 
-/** A rule's pattern, matching every occurrence. */
-export function globalRulePattern(rule: SecretRuleId): RegExp {
-  const { pattern } = SECRET_PATTERN_RULES[rule];
-  return new RegExp(
-    pattern.source,
-    pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`,
-  );
+/** Each rule's pattern, matching every occurrence. */
+const GLOBAL_PATTERNS = Object.fromEntries(
+  Object.entries(SECRET_PATTERN_RULES).map(([rule, { pattern }]) => [
+    rule,
+    new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`),
+  ]),
+) as Record<SecretRuleId, RegExp>;
+
+/** The text up to the last place where a match of the rule can end. */
+function searchedText(text: string, rule: SecretRuleId): string {
+  const { end }: SecretPatternRule = SECRET_PATTERN_RULES[rule];
+  if (!end) return text;
+  let length = 0;
+  for (const found of text.matchAll(end)) length = found.index + (found[1] ?? '').length;
+  return text.slice(0, length);
+}
+
+/** Every match of a rule, with its position in the text. */
+export function ruleMatches(text: string, rule: SecretRuleId): IterableIterator<RegExpExecArray> {
+  return searchedText(text, rule).matchAll(GLOBAL_PATTERNS[rule]);
 }
 
 export function redactWithSteps(text: string, steps: readonly RedactionStep[]): string {
   let out = text;
   for (const { rule, replacement } of steps) {
+    const searched = searchedText(out, rule);
+    const pattern = GLOBAL_PATTERNS[rule];
     out =
-      typeof replacement === 'string'
-        ? out.replace(globalRulePattern(rule), replacement)
-        : out.replace(globalRulePattern(rule), replacement);
+      (typeof replacement === 'string'
+        ? searched.replace(pattern, replacement)
+        : searched.replace(pattern, replacement)) + out.slice(searched.length);
   }
   return out;
 }

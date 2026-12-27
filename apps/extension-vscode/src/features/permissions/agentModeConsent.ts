@@ -2,9 +2,12 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 import {
   DEVELOPER_AGENT_MODE_LABELS,
   DEVELOPER_REASONING_EFFORTS,
+  DEVELOPER_REASONING_EFFORT_LABELS,
   type DeveloperReasoningEffort,
 } from '@agiworkforce/local-runtime-contract';
 import * as vscode from 'vscode';
+import { recordFailure } from '../../core/subsystemHealth';
+import { openedFromNotice } from '../../platform/selfOpenedQuestion';
 
 export type ExtensionAgentMode = 'ask' | 'auto' | 'plan' | 'bypass';
 export type ExtensionAgentEffort = DeveloperReasoningEffort;
@@ -14,6 +17,8 @@ const BYPASS_CONSENT_VERSION = 2;
 const MAX_BYPASS_CONSENT_KEY = 'agiWorkforce.agentMode.maxBypassConsentVersion';
 const MAX_BYPASS_CONSENT_VERSION = 2;
 
+const BYPASS_QUESTION = 'Turn on Bypass Permissions?';
+const MAX_BYPASS_QUESTION = 'Use Max reasoning with Bypass Permissions?';
 export const BYPASS_CONFIRM_ACTION = 'Turn On Bypass Permissions';
 export const BYPASS_CANCEL_ACTION = 'Cancel';
 export const MAX_BYPASS_CONFIRM_ACTION = 'Use Max with Bypass Permissions';
@@ -29,6 +34,11 @@ let maxBypassConsentWorkspace: string | undefined;
 let trustedConfigurationWrites = 0;
 let trustedEffortWrites = 0;
 let reconciliationQueue = Promise.resolve();
+let latestBypassOffer = 0;
+let latestMaxBypassOffer = 0;
+
+const bypassConsentChanged = new vscode.EventEmitter<void>();
+export const onDidChangeBypassConsent = bypassConsentChanged.event;
 
 function workspaceIdentity(): string {
   const workspaceFile = vscode.workspace.workspaceFile;
@@ -80,7 +90,9 @@ async function persistBypassConsent(
   active: boolean,
 ): Promise<void> {
   const workspace = workspaceIdentity();
+  const before = bypassConsentWorkspace;
   bypassConsentWorkspace = active ? workspace : undefined;
+  if (before !== bypassConsentWorkspace) bypassConsentChanged.fire();
   await context.workspaceState.update(
     BYPASS_CONSENT_KEY,
     active
@@ -132,7 +144,7 @@ async function confirmBypassPermissions(): Promise<boolean> {
   };
   const confirm: vscode.MessageItem = { title: BYPASS_CONFIRM_ACTION };
   const choice = await vscode.window.showWarningMessage(
-    'Turn on Bypass Permissions?',
+    BYPASS_QUESTION,
     {
       modal: true,
       detail: `Bypass Permissions removes approval prompts from every enabled agent tool. That includes tools that read or modify the current workspace and any additional directories you already granted, terminal commands that can install software or change system settings using the app's OS-level access, network-capable commands, and configured MCP tools. It does not expand existing OS or workspace grants, but it significantly increases the risk of data loss, sensitive-data exposure, and prompt-injection attacks. You can turn it off from the mode picker or Settings. This applies only to ${workspaceLabel()}; every other project you open asks again.`,
@@ -150,7 +162,7 @@ async function confirmMaxBypassCombination(): Promise<boolean> {
   };
   const confirm: vscode.MessageItem = { title: MAX_BYPASS_CONFIRM_ACTION };
   const choice = await vscode.window.showWarningMessage(
-    'Use Max reasoning with Bypass Permissions?',
+    MAX_BYPASS_QUESTION,
     {
       modal: true,
       detail:
@@ -249,6 +261,37 @@ export async function setAgentEffortWithConsent(
   return true;
 }
 
+/**
+ * Asks about a mode that was written into the settings and refused. The notice can stay unanswered
+ * for hours, so nothing waits for it, and what it asks is judged by what is set once it is opened.
+ */
+async function offerRefusedBypass(context: vscode.ExtensionContext): Promise<void> {
+  const offer = ++latestBypassOffer;
+  const opened = await openedFromNotice(BYPASS_QUESTION);
+  if (offer !== latestBypassOffer || hasBypassConsent()) return;
+  if (opened && (await setAgentModeWithConsent(context, 'bypass'))) return;
+
+  vscode.window.showInformationMessage(
+    `${PRODUCT_NAMES.code} is set to ${DEVELOPER_AGENT_MODE_LABELS[configuredAgentMode()]}. ${DEVELOPER_AGENT_MODE_LABELS.bypass} was not turned on.`,
+  );
+}
+
+async function offerRefusedMaxBypass(context: vscode.ExtensionContext): Promise<void> {
+  const offer = ++latestMaxBypassOffer;
+  const opened = await openedFromNotice(MAX_BYPASS_QUESTION);
+  if (offer !== latestMaxBypassOffer || hasMaxBypassConsent()) return;
+  const bypassIsOn = enforceAgentModeConsent(configuredAgentMode()) === 'bypass';
+  if (opened && bypassIsOn && (await setAgentEffortWithConsent(context, 'max'))) return;
+
+  vscode.window.showInformationMessage(
+    `${PRODUCT_NAMES.code} kept ${DEVELOPER_REASONING_EFFORT_LABELS[configuredAgentEffort()]} reasoning effort. Max with Bypass Permissions was not enabled.`,
+  );
+}
+
+function recordOfferFailure(error: unknown): void {
+  recordFailure('agent-mode-consent', error);
+}
+
 export async function reconcileAgentModeConsent(context: vscode.ExtensionContext): Promise<void> {
   const configured = configuredAgentMode();
   if (configured !== 'bypass') {
@@ -258,11 +301,7 @@ export async function reconcileAgentModeConsent(context: vscode.ExtensionContext
   if (hasBypassConsent() || trustedConfigurationWrites > 0) return;
 
   await writeAgentMode('auto');
-  if (await setAgentModeWithConsent(context, 'bypass')) return;
-
-  vscode.window.showInformationMessage(
-    `${PRODUCT_NAMES.code} is set to ${DEVELOPER_AGENT_MODE_LABELS.auto}. ${DEVELOPER_AGENT_MODE_LABELS.bypass} was not turned on.`,
-  );
+  void offerRefusedBypass(context).catch(recordOfferFailure);
 }
 
 export async function reconcileAgentEffortConsent(context: vscode.ExtensionContext): Promise<void> {
@@ -277,11 +316,7 @@ export async function reconcileAgentEffortConsent(context: vscode.ExtensionConte
   if (hasMaxBypassConsent() || trustedEffortWrites > 0) return;
 
   await writeAgentEffort('high');
-  if (await setAgentEffortWithConsent(context, 'max')) return;
-
-  vscode.window.showInformationMessage(
-    `${PRODUCT_NAMES.code} kept High reasoning effort. Max with Bypass Permissions was not enabled.`,
-  );
+  void offerRefusedMaxBypass(context).catch(recordOfferFailure);
 }
 
 export async function reconcileAgentControlConsent(

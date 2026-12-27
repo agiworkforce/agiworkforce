@@ -13,10 +13,10 @@ const clerkOpenSignIn = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const accountRefresh = vi.hoisted(() =>
   vi.fn(
     async (
-      _getToken: () => Promise<string | null>,
-      render: (state: { signedIn: boolean; unavailable: boolean; loading: boolean }) => void,
+      _readOwner: () => Promise<unknown>,
+      render: (state: { owner: unknown; unavailable: boolean; loading: boolean }) => void,
     ) => {
-      render({ signedIn: false, unavailable: false, loading: false });
+      render({ owner: null, unavailable: false, loading: false });
     },
   ),
 );
@@ -32,6 +32,9 @@ const chromeHarness = vi.hoisted(() => {
     value: [],
   });
 
+  type StorageListener = (changes: Record<string, { newValue?: unknown }>, area: string) => void;
+  const storageListeners: StorageListener[] = [];
+  const stored: Record<string, unknown> = {};
   const storageSet = vi.fn((_items: unknown, cb?: () => void) => {
     if (cb) cb();
     return Promise.resolve();
@@ -47,13 +50,13 @@ const chromeHarness = vi.hoisted(() => {
     storage: {
       local: {
         get: (_keys: unknown, cb?: (result: Record<string, unknown>) => void) => {
-          if (cb) cb({});
-          return Promise.resolve({});
+          if (cb) cb({ ...stored });
+          return Promise.resolve({ ...stored });
         },
         set: storageSet,
         remove: () => Promise.resolve(),
       },
-      onChanged: { addListener: () => undefined },
+      onChanged: { addListener: (listener: StorageListener) => storageListeners.push(listener) },
       sync: {
         get: () => Promise.resolve({}),
         set: () => Promise.resolve(),
@@ -79,14 +82,14 @@ const chromeHarness = vi.hoisted(() => {
         ]),
     },
   };
-  return { storageSet };
+  return { storageSet, storageListeners, stored };
 });
 
 vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) => ({
   ...(await importOriginal<FreeTrialClientModule>()),
   FREE_TRIAL_GATEWAY: 'https://agiworkforce.com',
   getAuthToken: vi.fn().mockResolvedValue(null),
-  signOutOfAccount: vi.fn().mockResolvedValue({ webSessionEnded: true }),
+  signOutOfAccount: vi.fn().mockResolvedValue({ profileCleared: true }),
 }));
 
 vi.mock('../src/features/cloud-bridge/clerkAuth', () => ({
@@ -94,8 +97,7 @@ vi.mock('../src/features/cloud-bridge/clerkAuth', () => ({
   openClerkSignIn: clerkOpenSignIn,
   getFreshClerkAuthContext: vi.fn().mockResolvedValue(null),
   getFreshClerkToken: vi.fn().mockResolvedValue(null),
-  signOutClerk: vi.fn().mockResolvedValue(undefined),
-  revokeSyncedWebSession: vi.fn().mockResolvedValue(undefined),
+  endSession: vi.fn().mockResolvedValue(undefined),
   syncHostSessionCookieState: vi.fn().mockResolvedValue('unknown'),
   watchSyncHostSession: vi.fn(() => () => undefined),
   observeClerkAuth: vi.fn().mockResolvedValue(() => undefined),
@@ -132,6 +134,14 @@ function profileStatus(): HTMLElement {
 }
 
 describe('options page, autofill profile save', () => {
+  it('fills the form with the saved profile', async () => {
+    chromeHarness.stored[AUTOFILL_PROFILE_STORAGE_KEY] = { firstName: 'Grace', phone: '1' };
+    await import('../src/options');
+    await vi.waitFor(() => expect(field('firstName').value).toBe('Grace'));
+    expect(field('phone').value).toBe('1');
+    delete chromeHarness.stored[AUTOFILL_PROFILE_STORAGE_KEY];
+  });
+
   it('saves the trimmed, non-empty fields through saveAutofillProfile under the profile key', async () => {
     await import('../src/options');
     field('firstName').value = '  Ada ';
@@ -150,6 +160,24 @@ describe('options page, autofill profile save', () => {
       [AUTOFILL_PROFILE_STORAGE_KEY]: { firstName: 'Ada', email: 'ada@example.test' },
     });
     expect(profileStatus().className).toBe('opt-save-status saved');
+  });
+
+  it('empties the form when the profile goes with its account, so it cannot be saved again', async () => {
+    await import('../src/options');
+    field('firstName').value = 'Ada';
+    for (const listener of chromeHarness.storageListeners)
+      listener({ [AUTOFILL_PROFILE_STORAGE_KEY]: { newValue: { firstName: 'Ada' } } }, 'local');
+    expect(field('firstName').value).toBe('Ada');
+    for (const listener of chromeHarness.storageListeners)
+      listener({ [AUTOFILL_PROFILE_STORAGE_KEY]: {} }, 'local');
+    expect(field('firstName').value).toBe('');
+  });
+
+  it('shows an account it could not read as unavailable, and never as signed out', async () => {
+    const { getFreshClerkAuthContext } = await import('../src/features/cloud-bridge/clerkAuth');
+    vi.mocked(getFreshClerkAuthContext).mockRejectedValueOnce(new Error('offline'));
+    const readOwner = accountRefresh.mock.calls.at(-1)![0];
+    await expect(readOwner()).rejects.toThrow('could not be read');
   });
 
   it('says the profile could not be saved when the write fails', async () => {

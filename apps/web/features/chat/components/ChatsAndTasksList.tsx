@@ -21,6 +21,9 @@ import {
   SearchInput,
   Spinner,
   useConfirmAction,
+  PageFrame,
+  PageHeader,
+  EmptyState,
 } from '@agiworkforce/ui';
 import { formatRelativeTime } from '@shared/utils/format';
 import { cn } from '@shared/lib/utils';
@@ -29,6 +32,7 @@ import { useUnreadConversations } from '@shared/hooks/use-unread-conversations';
 import { AGI_WORK_MODE, useChatStore, type Conversation } from '@shared/stores/web-chat-store';
 import { useConversations } from '@/lib/hooks/useConversations';
 import { useManagedCloudProjects } from '@/features/projects';
+import { unarchivedProjects } from '@/features/projects/lib/unarchived-projects';
 import {
   conversationDeleteConfirm,
   conversationHref,
@@ -54,7 +58,7 @@ const FILTER_ORDER: readonly ChatsAndTasksFilter[] = ['all', 'chats', 'tasks'];
 
 const RELATIVE_TIME_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
-const PILL = 'h-9 rounded-full px-4';
+const PILL = 'h-9 rounded-md px-4';
 const SEARCH_AUTOFOCUS_QUERY = '(pointer: fine)';
 
 export function formatListTime(updatedAt: string, now: number = Date.now()): string {
@@ -109,7 +113,8 @@ export function ChatsAndTasksList() {
   const workModeByConversation = useChatStore((state) => state.workModeByConversation);
   const loadingConversationIds = useChatStore((state) => state.loadingConversationIds);
   const streamingConversationIds = useChatStore((state) => state.streamingConversationIds);
-  const { projects } = useManagedCloudProjects();
+  const { projects: allProjects } = useManagedCloudProjects();
+  const projects = unarchivedProjects(allProjects);
   const { isUnread } = useUnreadConversations();
   const { confirm, dialog } = useConfirmAction();
 
@@ -285,49 +290,49 @@ export function ChatsAndTasksList() {
     (searching ? searchSettled && search.hasMore : rows.length > 0 && hasMoreConversations);
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <PageFrame>
       {dialog}
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="min-w-0 flex-1 text-2xl font-semibold text-foreground max-md:basis-full max-md:text-display max-md:font-medium">
-          Chats and tasks
-        </h1>
-        <div className="flex shrink-0 items-center gap-2">
-          {(rows.length > 0 || selecting) && (
-            <Button
-              type="button"
-              variant="secondary"
-              className={PILL}
-              aria-pressed={selecting}
-              onClick={() => (selecting ? exitSelection() : setSelecting(true))}
-            >
-              {selecting ? 'Cancel' : 'Select'}
-            </Button>
-          )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant="secondary" className={cn(PILL, 'gap-1.5')}>
-                Filter by {FILTER_LABELS[filter]}
-                <ChevronDown className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuRadioGroup
-                value={filter}
-                onValueChange={(value) => setFilter(value as ChatsAndTasksFilter)}
+      <PageHeader
+        title="Chats and tasks"
+        actions={
+          <>
+            {(rows.length > 0 || selecting) && (
+              <Button
+                type="button"
+                variant="secondary"
+                className={PILL}
+                aria-pressed={selecting}
+                onClick={() => (selecting ? exitSelection() : setSelecting(true))}
               >
-                {FILTER_ORDER.map((option) => (
-                  <DropdownMenuRadioItem key={option} value={option}>
-                    {FILTER_LABELS[option]}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Button type="button" className={PILL} onClick={() => router.push('/chat')}>
-            New
-          </Button>
-        </div>
-      </div>
+                {selecting ? 'Cancel' : 'Select'}
+              </Button>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="secondary" className={cn(PILL, 'gap-1.5')}>
+                  Filter by {FILTER_LABELS[filter]}
+                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuRadioGroup
+                  value={filter}
+                  onValueChange={(value) => setFilter(value as ChatsAndTasksFilter)}
+                >
+                  {FILTER_ORDER.map((option) => (
+                    <DropdownMenuRadioItem key={option} value={option}>
+                      {FILTER_LABELS[option]}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button type="button" className={PILL} onClick={() => router.push('/chat')}>
+              New
+            </Button>
+          </>
+        }
+      />
 
       <SearchInput
         aria-label="Search chats and tasks"
@@ -335,8 +340,6 @@ export function ChatsAndTasksList() {
         ref={searchInputRef}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        containerClassName="mt-6"
-        className="h-11 rounded-xl bg-muted text-base"
       />
 
       {selecting && (
@@ -418,9 +421,11 @@ export function ChatsAndTasksList() {
         )}
 
         {showEmpty && (
-          <p className="py-10 text-sm text-muted-foreground">
-            No chats or tasks yet. Start one with New.
-          </p>
+          <EmptyState
+            title="No chats or tasks yet"
+            description="Every chat and task in this account shows up here."
+            action={{ label: 'New chat', onClick: () => router.push('/chat') }}
+          />
         )}
 
         {showEarlierHistory && (
@@ -502,7 +507,7 @@ export function ChatsAndTasksList() {
           </div>
         )}
       </div>
-    </div>
+    </PageFrame>
   );
 }
 

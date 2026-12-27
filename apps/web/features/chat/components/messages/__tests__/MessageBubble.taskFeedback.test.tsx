@@ -9,6 +9,7 @@ vi.mock('@/lib/client/csrf', () => ({
     'x-csrf-token': 'test-token',
   })),
   getCsrfToken: vi.fn(async () => 'test-token'),
+  clearCsrfToken: vi.fn(),
 }));
 
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));

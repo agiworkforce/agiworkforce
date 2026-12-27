@@ -17,6 +17,7 @@ import {
 import type { LifecycleStatus } from '@agiworkforce/types';
 import { zonedLocalInputToIso } from '@agiworkforce/utils/scheduling/local-input';
 import { openClerkSignIn } from '../cloud-bridge/clerkAuth';
+import { SCHEDULE_DRAFT_STORAGE_KEY } from './accountStorageKeys';
 import {
   createChromeSchedule,
   deleteChromeSchedule,
@@ -114,11 +115,11 @@ export const SCHEDULES_SECTION_CSS = `
   }
   .sp-schedule-badge[data-tone='active'] {
     color: var(--agi-ext-success-text);
-    border-color: var(--agi-ext-success-border);
+    border-color: transparent;
   }
   .sp-schedule-badge[data-tone='failed'] {
     color: var(--agi-ext-danger-text);
-    border-color: var(--agi-ext-danger-border);
+    border-color: transparent;
   }
   .sp-schedule-sub { font-size: var(--type-caption-size); color: var(--agi-ext-text-muted); }
   .sp-schedule-description {
@@ -137,7 +138,7 @@ export const SCHEDULES_SECTION_CSS = `
     flex-direction: column;
     gap: 6px;
     padding: 6px 8px;
-    border: 1px solid var(--agi-ext-danger-border);
+    border: 1px solid var(--agi-ext-border);
     border-radius: var(--corner-control);
     font-size: var(--type-caption-size);
     color: var(--agi-ext-text);
@@ -146,7 +147,7 @@ export const SCHEDULES_SECTION_CSS = `
   .sp-schedule-actions { display: flex; gap: 6px; flex-wrap: wrap; }
   .sp-schedule-btn {
     background: none;
-    border: 1px solid var(--agi-ext-border-control);
+    border: 1px solid var(--agi-ext-border);
     border-radius: var(--corner-control);
     color: var(--agi-ext-text-muted);
     font-size: var(--type-label-size);
@@ -157,7 +158,7 @@ export const SCHEDULES_SECTION_CSS = `
   }
   .sp-schedule-btn:hover:not(:disabled) { color: var(--agi-ext-text); background: var(--agi-ext-hover); }
   .sp-schedule-btn.is-danger,
-  .sp-schedule-btn.is-danger:hover:not(:disabled) { color: var(--agi-ext-danger-text); border-color: var(--agi-ext-danger-border); }
+  .sp-schedule-btn.is-danger:hover:not(:disabled) { color: var(--agi-ext-danger-text); background: var(--agi-ext-hover); }
   .sp-schedule-btn:disabled { cursor: wait; color: var(--agi-ext-text-muted); }
   .sp-schedule-approval {
     display: flex;
@@ -200,7 +201,7 @@ export const SCHEDULES_SECTION_CSS = `
     text-align: left;
     cursor: pointer;
   }
-  .sp-schedule-template:hover { border-color: var(--agi-ext-accent); }
+  .sp-schedule-template:hover { background: var(--agi-ext-hover); }
   .sp-schedule-template-cadence { color: var(--agi-ext-text-muted); }
   .sp-schedule-field { display: flex; flex-direction: column; gap: 3px; }
   .sp-schedule-field[hidden] { display: none; }
@@ -212,7 +213,7 @@ export const SCHEDULES_SECTION_CSS = `
     padding: 4px 8px;
     border: 1px solid var(--agi-ext-border);
     border-radius: var(--corner-control);
-    background: var(--agi-ext-bg);
+    background: var(--agi-ext-raised);
     color: var(--agi-ext-text);
     font: inherit;
     font-size: var(--type-caption-size);
@@ -225,7 +226,6 @@ export const SCHEDULES_SECTION_CSS = `
   .sp-schedule-form-error { color: var(--agi-ext-danger-text); }
   .sp-schedule-form-error:empty { display: none; }
   .sp-schedule-template:focus-visible,
-  .sp-schedule-input:focus-visible,
   .sp-schedule-btn:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 1px; }
   .sp-schedule-runs {
     display: flex;
@@ -389,8 +389,6 @@ function clampToField(value: string, limit: number | null): string {
   const trimmed = value.trim();
   return limit === null ? trimmed : trimmed.slice(0, limit);
 }
-
-export const SCHEDULE_DRAFT_STORAGE_KEY = 'agi_schedule_draft';
 
 export function scheduleDraftFromChat(title: string, firstPrompt: string): ScheduleDraft {
   return {
@@ -893,7 +891,7 @@ export function buildSchedulesSection(
     const last = formatRelative(schedule.lastExecutedAt, now);
     const sub = [next, last ? t('spSchedulesLast', [last]) : t('spSchedulesNeverRun')]
       .filter(Boolean)
-      .join(' · ');
+      .join(', ');
     row.appendChild(el('div', { class: 'sp-schedule-sub' }, sub));
     if (schedule.lastError) {
       row.appendChild(

@@ -2,7 +2,10 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-26
+
+The defect gate was added on 2026-12-26. The rest was last read on
+2026-12-12.
 
 Canonical procedure for creating the store item once and releasing every
 version after it.
@@ -422,10 +425,10 @@ If the installed Desktop predates this release, skip checks 17 to 23 and note th
     quit Chrome. After about a minute Desktop shows "Paired, not answering right now". Open Chrome
     again.
 20. Quit Desktop. In **Extension settings** press **Unpair** and confirm. You should see "Unpaired
-    in this browser, but Desktop could not be reached to remove the pairing. It is removed the next
-    time Desktop is open while Chrome is running, or you can remove it in Desktop's settings now."
-    Open Desktop and use the side panel for a few minutes. Note whether, and after how long,
-    Desktop's **Chrome** section stops showing a paired browser.
+    in this browser, but Desktop has not removed the pairing yet. Chrome asks Desktop again while
+    both are open, or you can remove it in Desktop's settings now." Open Desktop and use the side
+    panel for a few minutes. Note whether, and after how long, Desktop's **Chrome** section stops
+    showing a paired browser.
 21. Pair again as in check 17. In Desktop's **Chrome** section press **Unpair** and confirm. Within
     about 40 seconds **Extension settings** shows **Not paired** with **Pair with Desktop**. Pairing
     again works without pressing **Unpair** in the extension first.
@@ -553,6 +556,9 @@ Note the check number and what you saw, then go on to the next check. The update
 exception: a failure there stops the release (its step 6).
 
 ## Release
+
+Before the tag, `node scripts/check-audit-progress.mjs` must show no release-blocking row for this app
+(`docs/standards/qa-governance.md`, section 16).
 
 1. Update both source versions and any user-facing listing copy/assets affected by the release.
 2. Run `pnpm --filter @agiworkforce/extension test:e2e` against the

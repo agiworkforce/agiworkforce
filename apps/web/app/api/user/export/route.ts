@@ -866,8 +866,8 @@ async function queryExportRows<T>(params: {
     }
     return parsedRows;
   } catch (error) {
-    // An ads table that is not there yet (the code shipped before migration 0469) holds none of
-    // this person's data: the section is empty, not unavailable. Any other error still is.
+    // A table that is not there yet (the ads tables before migration 0469, the council tables before
+    // 0507) holds none of this person's data: the section is empty, not unavailable. Any other error still is.
     if (absentUntilMigrated && isMissingRelation(error, section)) return [];
     ledger.sectionUnavailable(section);
     logger.warn({ error, userId, section }, 'User data export section unavailable');
@@ -1113,6 +1113,93 @@ const imageGenerationJobExportSchema = z.object({
   updated_at: timestampSchema,
 });
 
+// What a person asked a council, how they set it up and what its agents wrote. The council's own
+// machinery (leases, input hashes, holds on money) is left out, and so is one that ran in a chat
+// that was temporary.
+const councilExportSchema = z.object({
+  run_id: z.string(),
+  organization_id: z.string().nullable(),
+  conversation_id: z.string().nullable(),
+  user_message_id: z.string().nullable(),
+  assistant_message_id: z.string().nullable(),
+  continued_from_run_id: z.string().nullable(),
+  objective: z.string(),
+  context_text: z.string(),
+  instructions_text: z.string(),
+  config: z.unknown(),
+  plan: z.unknown().nullable(),
+  stage: z.string(),
+  round: z.number().int(),
+  plan_approved_at: nullableTimestampSchema,
+  disagreements: z.unknown(),
+  checks: z.unknown(),
+  limitations: z.unknown(),
+  answer: z.string().nullable(),
+  outcome: z.string().nullable(),
+  created_at: timestampSchema,
+  updated_at: timestampSchema,
+});
+
+const councilTaskExportSchema = z.object({
+  id: z.string(),
+  run_id: z.string(),
+  agent_name: z.string(),
+  agent_role: z.string(),
+  agent_instructions: z.string(),
+  agent_responsibility: z.string(),
+  model: z.string(),
+  kind: z.string(),
+  stage: z.string(),
+  round: z.number().int(),
+  team: z.string().nullable(),
+  title: z.string(),
+  assignment: z.string(),
+  status: z.string(),
+  attempt: z.number().int(),
+  output: z.string(),
+  structured: z.unknown().nullable(),
+  sources: z.unknown(),
+  note: z.string().nullable(),
+  tools_used: z.array(z.string()),
+  started_at: nullableTimestampSchema,
+  completed_at: nullableTimestampSchema,
+  created_at: timestampSchema,
+  updated_at: timestampSchema,
+});
+
+const councilMessageExportSchema = z.object({
+  id: z.string(),
+  run_id: z.string(),
+  kind: z.string(),
+  author: z.string(),
+  from_agent: z.string().nullable(),
+  to_agent: z.string().nullable(),
+  team: z.string().nullable(),
+  task_id: z.string().nullable(),
+  body: z.string(),
+  created_at: timestampSchema,
+});
+
+const councilArtifactExportSchema = z.object({
+  id: z.string(),
+  run_id: z.string(),
+  agent_name: z.string(),
+  task_id: z.string(),
+  name: z.string(),
+  version: z.number().int(),
+  content: z.string(),
+  created_at: timestampSchema,
+});
+
+const councilPresetExportSchema = z.object({
+  id: z.string(),
+  organization_id: z.string().nullable(),
+  name: z.string(),
+  config: z.unknown(),
+  created_at: timestampSchema,
+  updated_at: timestampSchema,
+});
+
 const workPlanExportSchema = z.object({
   id: z.string(),
   run_id: z.string().nullable(),
@@ -1309,6 +1396,8 @@ const githubInstallationExportSchema = z.object({
   review_model: z.string().nullable(),
   verified_repositories: z.array(z.string()).nullable(),
   writable_repositories: z.array(z.string()).nullable(),
+  linked_github_user_id: nullableNumericSchema,
+  linked_github_login: z.string().nullable(),
   ownership_verified_at: nullableTimestampSchema,
   created_at: timestampSchema,
 });
@@ -1796,7 +1885,7 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
   rowLimit?: number;
   acrossWorkspaces?: boolean;
   requiresChatFileSchema?: boolean;
-  /** See `queryExportRows`: set on the ads sections only. */
+  /** See `queryExportRows`: set on the ads and council sections only. */
   absentUntilMigrated?: true;
 }> = [
   // Two roles, two sections. Each one carries what this person supplied or was
@@ -2089,6 +2178,84 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
     schema: workPlanRevisionExportSchema,
   },
   {
+    section: 'councils',
+    table: 'councils',
+    sql: `select k.run_id, r.organization_id, r.conversation_id, k.user_message_id,
+                 k.assistant_message_id, k.continued_from_run_id, k.objective, k.context_text,
+                 k.instructions_text, k.config, k.plan, k.stage, k.round, k.plan_approved_at, k.disagreements,
+                 k.checks, k.limitations, k.answer, k.outcome, k.created_at, k.updated_at
+          from councils k
+          join cloud_agent_runs r on r.id = k.run_id and r.user_id = k.user_id
+          left join web_conversations c on c.id = r.conversation_id
+          where k.user_id = $1 and (c.id is null or c.is_temporary = false)
+          order by k.created_at asc`,
+    schema: councilExportSchema,
+    acrossWorkspaces: true,
+    absentUntilMigrated: true,
+  },
+  {
+    section: 'council_tasks',
+    table: 'council_tasks',
+    sql: `select t.id, t.run_id, a.name as agent_name, a.role as agent_role,
+                 a.instructions as agent_instructions, a.responsibility as agent_responsibility,
+                 a.model, t.kind, t.stage, t.round, t.team, t.title, t.assignment, t.status,
+                 t.attempt, t.output, t.structured, t.sources, t.note, t.tools_used,
+                 t.started_at, t.completed_at, t.created_at, t.updated_at
+          from council_tasks t
+          join council_agents a on a.run_id = t.run_id and a.id = t.agent_id
+          join cloud_agent_runs r on r.id = t.run_id and r.user_id = t.user_id
+          left join web_conversations c on c.id = r.conversation_id
+          where t.user_id = $1 and (c.id is null or c.is_temporary = false)
+          order by t.run_id asc, t.created_at asc, t.id asc`,
+    schema: councilTaskExportSchema,
+    acrossWorkspaces: true,
+    absentUntilMigrated: true,
+  },
+  {
+    section: 'council_messages',
+    table: 'council_messages',
+    sql: `select m.id, m.run_id, m.kind, m.author, sender.name as from_agent,
+                 reader.name as to_agent, m.team, m.task_id, m.body, m.created_at
+          from council_messages m
+          left join council_agents sender
+                 on sender.run_id = m.run_id and sender.id = m.from_agent_id
+          left join council_agents reader
+                 on reader.run_id = m.run_id and reader.id = m.to_agent_id
+          join cloud_agent_runs r on r.id = m.run_id and r.user_id = m.user_id
+          left join web_conversations c on c.id = r.conversation_id
+          where m.user_id = $1 and (c.id is null or c.is_temporary = false)
+          order by m.run_id asc, m.created_at asc, m.id asc`,
+    schema: councilMessageExportSchema,
+    acrossWorkspaces: true,
+    absentUntilMigrated: true,
+  },
+  {
+    section: 'council_artifacts',
+    table: 'council_artifacts',
+    sql: `select f.id, f.run_id, a.name as agent_name, f.task_id, f.name, f.version, f.content,
+                 f.created_at
+          from council_artifacts f
+          join council_agents a on a.run_id = f.run_id and a.id = f.agent_id
+          join cloud_agent_runs r on r.id = f.run_id and r.user_id = f.user_id
+          left join web_conversations c on c.id = r.conversation_id
+          where f.user_id = $1 and (c.id is null or c.is_temporary = false)
+          order by f.run_id asc, f.name asc, f.version asc`,
+    schema: councilArtifactExportSchema,
+    acrossWorkspaces: true,
+    absentUntilMigrated: true,
+  },
+  {
+    section: 'council_presets',
+    table: 'council_presets',
+    sql: `select id, organization_id, name, config, created_at, updated_at
+          from council_presets
+          where user_id = $1
+          order by created_at asc`,
+    schema: councilPresetExportSchema,
+    acrossWorkspaces: true,
+    absentUntilMigrated: true,
+  },
+  {
     section: 'plugin_installations',
     table: 'plugin_installations',
     sql: `select id, plugin_id, installed_version, enabled, enabled_skills,
@@ -2228,7 +2395,8 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
     section: 'github_installations',
     table: 'github_installations',
     sql: `select id, installation_id, account_login, account_type, pr_review_enabled,
-                 review_model, verified_repositories, writable_repositories, ownership_verified_at, created_at
+                 review_model, verified_repositories, writable_repositories, linked_github_user_id,
+                 linked_github_login, ownership_verified_at, created_at
           from github_installations
           where user_id = $1
           order by created_at asc`,
@@ -3393,13 +3561,16 @@ async function collectUserData(
     ledger,
   });
 
+  // The account's own cases only: a recovery request filed by somebody signed out names the
+  // account but belongs to its requester. app_rls may not read the conversation that says so.
   exportData['support_tickets'] = await queryExportRows({
-    db,
-    sql: `select id, name, email, subject, message, status, priority,
-                 created_at, updated_at, resolved_at
-          from support_tickets
-          where user_id = $1
-          order by created_at asc`,
+    db: restrictedDb,
+    sql: `select t.id, t.name, t.email, t.subject, t.message, t.status, t.priority,
+                 t.created_at, t.updated_at, t.resolved_at
+          from public.support_tickets t
+          join public.support_handoff_sessions s on s.id = t.handoff_session_id
+          where t.user_id = $1 and s.owner_user_id = $1
+          order by t.created_at asc`,
     values: [user.id],
     schema: supportTicketExportSchema,
     section: 'support_tickets',
@@ -3410,11 +3581,12 @@ async function collectUserData(
   // The whole thread on the account's own tickets, staff answers included. The
   // replying staff member's user id is not the requester's personal data.
   exportData['support_ticket_replies'] = await queryExportRows({
-    db,
+    db: restrictedDb,
     sql: `select r.id, r.ticket_id, r.message, r.is_staff, r.created_at
-          from support_ticket_replies r
-          inner join support_tickets t on t.id = r.ticket_id
-          where t.user_id = $1
+          from public.support_ticket_replies r
+          join public.support_tickets t on t.id = r.ticket_id
+          join public.support_handoff_sessions s on s.id = t.handoff_session_id
+          where t.user_id = $1 and s.owner_user_id = $1
           order by r.created_at asc`,
     values: [user.id],
     schema: supportTicketReplyExportSchema,

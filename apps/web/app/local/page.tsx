@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { Action } from '@/features/site/components/Action';
-import { Reveal } from '@/features/site/components/Reveal';
 import { SitePage } from '@/features/site/components/SitePage';
 import { Boundary } from '@/features/site/developers/local/Boundary';
 import styles from '@/features/site/developers/local/local.module.css';
@@ -89,9 +88,7 @@ export default function LocalPage() {
                 session anywhere else.
               </p>
               <div className="s-actions">
-                <Action href={CLI_CTA.href} arrow>
-                  {CLI_CTA.label}
-                </Action>
+                <Action href={CLI_CTA.href}>{CLI_CTA.label}</Action>
                 <Action href="/desktop" kind="line">
                   See Desktop
                 </Action>
@@ -143,10 +140,10 @@ export default function LocalPage() {
 
       <section className={`s-wrap ${styles['leave']}`} aria-labelledby="agi-local-boundary-title">
         <div className={styles['leaveHead']}>
-          <Reveal as="h2" className="s-h1" id="agi-local-boundary-title">
+          <h2 className="s-h1" id="agi-local-boundary-title">
             The runtime checks the boundary before every request.{' '}
             <span className="s-tone">Try to leave.</span>
-          </Reveal>
+          </h2>
         </div>
         <Boundary />
         <div className={styles['leaveText']}>

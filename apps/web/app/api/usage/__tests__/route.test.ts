@@ -93,7 +93,7 @@ describe('GET /api/usage', () => {
       credits_used_cents: 100,
       credits_remaining_cents: 1900,
     });
-    mockGetRollingUsage.mockResolvedValue({ usedMicrousd: 0, usedCents: 0, oldestAt: null });
+    mockGetRollingUsage.mockResolvedValue({ usedMicrousd: 0, usedCents: 0, halfUsedAt: null });
     mockDbQuery.mockResolvedValue([{ overage_enabled: true, available_microusd: '12340000' }]);
 
     const json = await (await GET(makeRequest())).json();
@@ -112,7 +112,7 @@ describe('GET /api/usage', () => {
       credits_used_cents: 100,
       credits_remaining_cents: 1900,
     });
-    mockGetRollingUsage.mockResolvedValue({ usedMicrousd: 0, usedCents: 0, oldestAt: null });
+    mockGetRollingUsage.mockResolvedValue({ usedMicrousd: 0, usedCents: 0, halfUsedAt: null });
     mockDbQuery.mockRejectedValue(new Error('connection lost'));
 
     const json = await (await GET(makeRequest())).json();
@@ -142,17 +142,17 @@ describe('GET /api/usage', () => {
       .mockResolvedValueOnce({
         usedMicrousd: 100000,
         usedCents: 10,
-        oldestAt: '2026-07-05T03:00:00.000Z',
+        halfUsedAt: '2026-07-05T03:00:00.000Z',
       })
       .mockResolvedValueOnce({
         usedMicrousd: 500000,
         usedCents: 50,
-        oldestAt: '2026-07-01T12:00:00.000Z',
+        halfUsedAt: '2026-07-01T12:00:00.000Z',
       })
       .mockResolvedValueOnce({
         usedMicrousd: 100000,
         usedCents: 10,
-        oldestAt: '2026-07-02T00:00:00.000Z',
+        halfUsedAt: '2026-07-02T00:00:00.000Z',
       });
 
     const res = await GET(makeRequest());
@@ -229,7 +229,7 @@ describe('GET /api/usage', () => {
       period_start: null,
       period_end: null,
     });
-    mockGetRollingUsage.mockResolvedValue({ usedMicrousd: 0, usedCents: 0, oldestAt: null });
+    mockGetRollingUsage.mockResolvedValue({ usedMicrousd: 0, usedCents: 0, halfUsedAt: null });
 
     const res = await GET(makeRequest());
     const json = await res.json();
@@ -255,14 +255,14 @@ describe('GET /api/usage', () => {
       .mockResolvedValueOnce({
         usedMicrousd: 1250000,
         usedCents: 125,
-        oldestAt: '2026-07-18T16:00:00.000Z',
+        halfUsedAt: '2026-07-18T16:00:00.000Z',
       })
       .mockResolvedValueOnce({
         usedMicrousd: 1000000,
         usedCents: 100,
-        oldestAt: '2026-07-15T00:00:00.000Z',
+        halfUsedAt: '2026-07-15T00:00:00.000Z',
       })
-      .mockResolvedValueOnce({ usedMicrousd: 0, usedCents: 0, oldestAt: null });
+      .mockResolvedValueOnce({ usedMicrousd: 0, usedCents: 0, halfUsedAt: null });
 
     const res = await GET(makeRequest());
     const json = await res.json();
@@ -285,17 +285,17 @@ describe('GET /api/usage', () => {
       .mockResolvedValueOnce({
         usedMicrousd: 100000,
         usedCents: 10,
-        oldestAt: '2026-07-18T16:00:00.000Z',
+        halfUsedAt: '2026-07-18T16:00:00.000Z',
       })
       .mockResolvedValueOnce({
         usedMicrousd: 1000000,
         usedCents: 100,
-        oldestAt: '2026-07-15T00:00:00.000Z',
+        halfUsedAt: '2026-07-15T00:00:00.000Z',
       })
       .mockResolvedValueOnce({
         usedMicrousd: 2500000,
         usedCents: 250,
-        oldestAt: '2026-07-15T00:00:00.000Z',
+        halfUsedAt: '2026-07-15T00:00:00.000Z',
       });
 
     const res = await GET(makeRequest());

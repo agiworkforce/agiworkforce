@@ -19,7 +19,7 @@ import {
 } from './design-brief';
 
 const FIELD =
-  'w-full rounded-md border border-border/60 bg-background px-2.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 export function DesignBriefDialog({
   open,
@@ -124,10 +124,10 @@ export function DesignBriefDialog({
                     aria-pressed={active}
                     onClick={() => toggleStyle(style)}
                     className={cn(
-                      'min-h-11 rounded-full border px-3 text-sm sm:min-h-8',
+                      'min-h-11 rounded-md border px-3 text-sm sm:min-h-8',
                       active
                         ? 'border-[var(--chat-border-strong)] bg-[var(--chat-surface-hover)] text-foreground'
-                        : 'border-border/60 text-muted-foreground',
+                        : 'border-border text-muted-foreground',
                     )}
                   >
                     {style}

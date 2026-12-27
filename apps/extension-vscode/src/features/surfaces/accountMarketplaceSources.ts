@@ -10,6 +10,7 @@ import {
   pluginMarketplaceSourcePath,
   type PluginMarketplaceSource,
 } from '@agiworkforce/cloud-contracts';
+import { noticeText } from '../../platform/noticeText';
 import { boundedRefusalText } from '../../utils/accountRefusal';
 
 export type MarketplaceRequest = (
@@ -47,7 +48,7 @@ async function addSource(request: MarketplaceRequest): Promise<boolean> {
     'Add this marketplace source to AGI Cloud?',
     {
       modal: true,
-      detail: `${body.repositoryUrl}${body.ref === undefined ? '' : ` · ${body.ref}`}\n\nAdding an existing repository updates its catalog. Entries removed by the publisher can also remove their installations.`,
+      detail: `${body.repositoryUrl}${body.ref === undefined ? '' : `, ${body.ref}`}\n\nAdding an existing repository updates its catalog. Entries removed by the publisher can also remove their installations.`,
     },
     add,
   );
@@ -95,7 +96,9 @@ async function changeSource(
     );
     if (result.source.status === 'error') {
       void vscode.window.showWarningMessage(
-        boundedRefusalText(result.source.lastError ?? '') ?? 'Marketplace refresh failed.',
+        noticeText(
+          boundedRefusalText(result.source.lastError ?? '') ?? 'Marketplace refresh failed.',
+        ),
       );
     }
   } else {

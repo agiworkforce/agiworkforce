@@ -27,7 +27,7 @@ const ICONS: Record<HomeStarterIconName, ComponentType<{ className?: string }>> 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]';
 const LIST_ROW_CLASS = `flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-start text-base text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] active:bg-[var(--chat-surface-hover)] ${FOCUS_RING}`;
-const PILL_CLASS = `inline-flex h-9 items-center gap-2 rounded-full border border-[var(--chat-border)] px-3 text-sm text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] active:bg-[var(--chat-surface-hover)] pointer-coarse:min-h-11 ${FOCUS_RING}`;
+const PILL_CLASS = `inline-flex h-9 items-center gap-2 rounded-md border border-[var(--chat-border)] px-3 text-sm text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] active:bg-[var(--chat-surface-hover)] pointer-coarse:min-h-11 ${FOCUS_RING}`;
 const FADE_IN_CLASS = 'motion-safe:animate-in motion-safe:fade-in duration-quick ease-reveal';
 
 export type HomeStartersLayout = 'list' | 'pills';
@@ -50,6 +50,8 @@ interface HomeStartersProps {
    * arrive. The rows keep their reserved height hidden until then, so that notice never moves them.
    */
   composerNoticesSettled?: boolean;
+  /** Keeps the place of the starters without showing them, so what is above does not move. */
+  held?: boolean;
 }
 
 export function HomeStarters({
@@ -59,6 +61,7 @@ export function HomeStarters({
   onPrefill,
   onRequest,
   composerNoticesSettled = true,
+  held = false,
 }: HomeStartersProps) {
   const { t } = useTranslation('chat');
   const { openSettings } = useSettingsModal();
@@ -108,7 +111,11 @@ export function HomeStarters({
   }
 
   return (
-    <ul aria-label={t('homeStarters.label')} className={cn(listClass, FADE_IN_CLASS)}>
+    <ul
+      aria-label={t('homeStarters.label')}
+      aria-hidden={held || undefined}
+      className={cn(listClass, held ? 'invisible' : FADE_IN_CLASS)}
+    >
       {starters.map((starter) => {
         const Icon = ICONS[starter.iconName];
         return (

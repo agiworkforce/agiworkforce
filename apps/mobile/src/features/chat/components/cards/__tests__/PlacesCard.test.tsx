@@ -217,7 +217,7 @@ describe('InteractiveCardBlock places card', () => {
     expect(first.getByText('Cafe One')).toBeTruthy();
     expect(first.getByText('4.6')).toBeTruthy();
     expect(first.getByText(`(${(1234).toLocaleString()})`)).toBeTruthy();
-    expect(first.getByText('$$ · Cafe')).toBeTruthy();
+    expect(first.getByText('$$, Cafe')).toBeTruthy();
     expect(first.getByText('Open')).toHaveStyle({ color: 'colour-success' });
     const second = within(rows[1]!);
     expect(second.getByText('Bean Two')).toBeTruthy();
@@ -246,7 +246,7 @@ describe('InteractiveCardBlock places card', () => {
     const sheet = within(getByTestId('places-detail-sheet'));
     expect(sheet.getByText('Cafe One')).toBeTruthy();
     expect(sheet.getByText('4.6')).toBeTruthy();
-    expect(sheet.getByText('$$ · Cafe')).toBeTruthy();
+    expect(sheet.getByText('$$, Cafe')).toBeTruthy();
     expect(sheet.getByText('100 Congress Ave, Austin').props.selectable).toBe(true);
     expect(sheet.getByText('Google Maps')).toBeTruthy();
 

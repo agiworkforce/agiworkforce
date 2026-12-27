@@ -93,7 +93,6 @@ import {
 } from '@agiworkforce/unified-chat/research-plan';
 import {
   researchReportFilename,
-  researchReportFollowUpPrompt,
   researchReportToMarkdown,
 } from '@agiworkforce/unified-chat/research-report';
 const OPAQUE_PROVIDER_TOKEN =
@@ -110,7 +109,7 @@ describe('shared chat entries in the mobile runtime', () => {
         priceLevel: 'moderate',
         category: 'Cafe',
       }),
-    ).toBe('$$ · Cafe');
+    ).toBe('$$, Cafe');
     expect(assistantNoteForPlace('Blue Bottle pours well. Others too.', 'Blue Bottle')).toBe(
       'Blue Bottle pours well.',
     );
@@ -295,7 +294,7 @@ describe('shared chat entries in the mobile runtime', () => {
         memoryMB: 4096,
         needsUserCredential: false,
       }),
-    ).toBe('Droid, A software engineering agent · 2 vCPU, 4 GB RAM');
+    ).toBe('Droid, A software engineering agent, 2 vCPU, 4 GB RAM');
     expect(
       isDeclinedWebSearchError({
         code: 'web_search_not_performed',
@@ -343,7 +342,6 @@ describe('shared chat entries in the mobile runtime', () => {
     expect(researchReportToMarkdown(report)).toBe(
       '# Node status\n\nNode 24 is LTS.\n\n## Key findings\n- v24 is LTS\n\nBody [1].\n\n## Sources\n1. [Node](https://nodejs.org)',
     );
-    expect(researchReportFollowUpPrompt(report, 'Why?')).toContain('<research_report>');
     expect(researchReportFilename(report)).toBe('node-status');
     expect(parseResearchPlanQuestions({ questions: [' Which country? '] })).toEqual([
       'Which country?',

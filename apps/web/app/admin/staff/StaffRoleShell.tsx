@@ -2,11 +2,15 @@ import type { ReactNode } from 'react';
 
 import AccountLookupPanel from '@/features/admin/components/AccountLookupPanel';
 import CostOperationsPanel from '@/features/admin/components/CostOperationsPanel';
+import CouncilOperationsPanel, {
+  type CouncilControlLinks,
+} from '@/features/admin/components/CouncilOperationsPanel';
 import EconomicsSummaryPanel from '@/features/admin/components/EconomicsSummaryPanel';
 import FeatureFlagsPanel from '@/features/admin/components/FeatureFlagsPanel';
 import FeedbackInboxPanel from '@/features/admin/components/FeedbackInboxPanel';
 import FlagMaintenancePanel from '@/features/admin/components/FlagMaintenancePanel';
 import FreeProgramPanel from '@/features/admin/components/FreeProgramPanel';
+import ImprovementSummaryPanel from '@/features/admin/components/ImprovementSummaryPanel';
 import KillSwitchesPanel from '@/features/admin/components/KillSwitchesPanel';
 import ModelRolloutPanel from '@/features/admin/components/ModelRolloutPanel';
 import OverviewStatsPanel from '@/features/admin/components/OverviewStatsPanel';
@@ -22,8 +26,10 @@ import SupportTicketQueuePanel from '@/features/admin/components/SupportTicketQu
 import TestAccountsPanel from '@/features/admin/components/TestAccountsPanel';
 import UpgradeAccessPanel from '@/features/admin/components/UpgradeAccessPanel';
 import UsagePromotionsPanel from '@/features/admin/components/UsagePromotionsPanel';
+import { staffAccountsPage } from '@/features/admin/lib/account-links';
 import { panelsForRole, type StaffPanelId } from '@/features/admin/lib/staff-role-panels';
 import { roleHasCapability, type StaffRole } from '@/features/admin/lib/staff-capabilities';
+import { PageTitle } from '@shared/components/PaneTitle';
 
 const ROLE_TITLE: Record<StaffRole, string> = {
   support: 'Support',
@@ -44,6 +50,17 @@ const ROLE_SUMMARY: Record<StaffRole, string> = {
 const REFUNDS_PATH = '/admin/refunds';
 const SUPPORT_REFUND_REVIEW_PATH = '/admin/support/refunds';
 
+/** The panels that control Council, linked only where this role's page draws them. */
+function councilControlLinks(role: StaffRole): CouncilControlLinks {
+  const drawn = new Set(panelsForRole(role).map((panel) => panel.id));
+  const anchor = (id: StaffPanelId) => (drawn.has(id) ? `#${id}` : undefined);
+  return {
+    killSwitches: anchor('killSwitches'),
+    featureFlags: anchor('featureFlags'),
+    settings: anchor('settingsRegistry'),
+  };
+}
+
 function panelFor(id: StaffPanelId, role: StaffRole): ReactNode {
   switch (id) {
     case 'overview':
@@ -51,9 +68,11 @@ function panelFor(id: StaffPanelId, role: StaffRole): ReactNode {
     case 'accountLookup':
       return <AccountLookupPanel />;
     case 'feedbackInbox':
-      return <FeedbackInboxPanel />;
+      return <FeedbackInboxPanel accounts={staffAccountsPage(role)} />;
     case 'ticketQueue':
       return <SupportTicketQueuePanel />;
+    case 'improvement':
+      return <ImprovementSummaryPanel />;
     case 'economics':
       return <EconomicsSummaryPanel />;
     case 'routeEconomics':
@@ -67,13 +86,13 @@ function panelFor(id: StaffPanelId, role: StaffRole): ReactNode {
         <div className="flex flex-wrap gap-2">
           <a
             href={REFUNDS_PATH}
-            className="self-start rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-foreground/20"
+            className="self-start rounded-md border border-border px-4 py-1.5 text-sm transition-colors hover:bg-muted"
           >
             Refunds and disputes
           </a>
           <a
             href={SUPPORT_REFUND_REVIEW_PATH}
-            className="self-start rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-foreground/20"
+            className="self-start rounded-md border border-border px-4 py-1.5 text-sm transition-colors hover:bg-muted"
           >
             Support refund reviews
           </a>
@@ -91,6 +110,8 @@ function panelFor(id: StaffPanelId, role: StaffRole): ReactNode {
       return <ServiceDashboardsPanel />;
     case 'routingHealth':
       return <RoutingHealthPanel />;
+    case 'councilOperations':
+      return <CouncilOperationsPanel links={councilControlLinks(role)} />;
     case 'killSwitches':
       return <KillSwitchesPanel />;
     case 'platformLevers':
@@ -121,11 +142,16 @@ export default function StaffRoleShell({ role }: { role: StaffRole }) {
   return (
     <main id="main-content" className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-10">
       <div>
-        <h1 className="text-display">{ROLE_TITLE[role]}</h1>
+        <PageTitle>{ROLE_TITLE[role]}</PageTitle>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{ROLE_SUMMARY[role]}</p>
       </div>
       {panels.map((panel) => (
-        <div key={panel.id} data-panel={panel.id} className="flex min-w-0 flex-col gap-4">
+        <div
+          key={panel.id}
+          id={panel.id}
+          data-panel={panel.id}
+          className="flex min-w-0 flex-col gap-4"
+        >
           {panelFor(panel.id, role)}
         </div>
       ))}

@@ -2,7 +2,6 @@ import type { CSSProperties, ReactNode } from 'react';
 import { WaitlistTrigger } from '@/features/marketing/components/WaitlistModal';
 import { Action } from '@/features/site/components/Action';
 import { Box } from '@/features/site/components/Box';
-import { Reveal } from '@/features/site/components/Reveal';
 import { More } from '@/features/site/features/Kit';
 import styles from './mobile.module.css';
 
@@ -15,7 +14,7 @@ const order = (index: number) => ({ '--s-i': index }) as CSSProperties;
 
 export function MobileWords({
   id,
-  eyebrow,
+  status,
   title,
   lead,
   notify,
@@ -23,7 +22,7 @@ export function MobileWords({
   note,
 }: {
   id: string;
-  eyebrow: string;
+  status: string;
   title: string;
   lead: string;
   notify: PageLink;
@@ -33,7 +32,6 @@ export function MobileWords({
   return (
     <>
       <div className="s-arrive">
-        <p className={styles['status']}>{eyebrow}</p>
         <h1 className={`s-hero ${styles['title']}`} id={id}>
           {title}
         </h1>
@@ -42,15 +40,15 @@ export function MobileWords({
         {lead}
       </p>
       <div className={`s-arrive ${styles['actions']}`} style={order(2)}>
-        <Action href={notify.href} arrow>
-          {notify.label}
-        </Action>
+        <Action href={notify.href}>{notify.label}</Action>
         <WaitlistTrigger
           label={enterprise}
           source="website"
           className={`s-btn ${styles['quiet']}`}
         />
-        <p className="s-small s-soft">{note}</p>
+        <p className="s-small s-soft">
+          {status} {note}
+        </p>
       </div>
     </>
   );
@@ -146,12 +144,12 @@ export function PhoneFeatures({ title, items }: { title: string; items: readonly
         {title}
       </h2>
       <div className={styles['features']}>
-        {items.map((item, index) => (
-          <Reveal key={item.title} order={index % 3}>
+        {items.map((item) => (
+          <div key={item.title}>
             <Box name={item.title} href={item.href} words={item.body} whole={item.whole}>
               {item.piece}
             </Box>
-          </Reveal>
+          </div>
         ))}
       </div>
     </section>

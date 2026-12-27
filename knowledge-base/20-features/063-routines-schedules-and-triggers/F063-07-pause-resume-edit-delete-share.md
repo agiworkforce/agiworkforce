@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F063-07 Pause, resume, edit, delete, share
 
@@ -67,7 +67,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop (internal Tauri build, DesktopShellV3): a list with 'Pause'/'Resume', 'Share schedule', 'Delete schedule' buttons and a 'Stop sharing' button once a link exists (apps/desktop/src/features/schedules/DesktopCloudSchedules.tsx:1229, :1283-1309, :1383). This is not the screen the Electron window shows.
 - Mobile: Schedules screen (Cloud mode only). Each card has a switch, a 'More actions' button; the menu lists Run now, Pause/Resume, Show history, Edit, Delete (apps/mobile/src/features/schedules/components/ScheduleCard.tsx:229-242, :297).
 - CLI: agi schedules pause|resume|edit|delete <id or name> (apps/cli/src/lib.rs:1541-1585, handlers at :4413-4486).
-- VS Code: commands 'Code: Pause Schedule' and 'Code: Resume Schedule' on the schedules view; no edit or delete (apps/extension-vscode/package.json:621-627; apps/extension-vscode/src/features/schedules/scheduleActions.ts:233).
+- VS Code: commands 'AGI Code: Pause Schedule' and 'AGI Code: Resume Schedule' on the schedules view; no edit or delete (apps/extension-vscode/package.json:621-627; apps/extension-vscode/src/features/schedules/scheduleActions.ts:233).
 - Chrome extension side panel Schedules section: 'Pause'/'Resume', 'Edit', 'Delete' buttons per row (apps/extension/src/features/side-panel/schedulesSection.ts:905, :940-972).
 
 **Before you start**
@@ -270,6 +270,7 @@ From reading the code. Not a test result.
 | Share blocked | Validation or sharing-gate response; the dialog shows the error text | share/route.ts:45-62; SchedulesPage.tsx:759-770 |
 | Offline or request failure | Web row error 'Schedule status could not be changed.'; Mobile sets a retry message. Offline queueing: not handled in the code | SchedulesPage.tsx:540; apps/mobile/src/features/schedules/store.ts:240-253 |
 | Local routine suspended (sleep) | Section says 'Local runs are suspended until this computer wakes.' | LocalRoutinesSection.tsx:218-222 |
+| Local routine after the app restarts | The folder's permission ended with the app, so the routine stays on, says 'Waiting for permission' and offers 'Allow agent'. One notification asks for the folder, and one more when a run is due. Resume asks for the folder first | LocalRoutinesSection.tsx; localRoutineEngine.ts (askForGrant) |
 | Local routine cannot resume | Resume button is hidden for a one-time routine already past, an expired one, or one at its run limit; resume needs the folder grant | LocalRoutinesSection.tsx:231-237, :267; localRoutineEngine.ts:336-346 |
 | Accessibility | Web switch label 'Pause <name>'/'Resume <name>'; Mobile exposes More actions as a VoiceOver action | ScheduleCard.tsx:385; apps/mobile/__tests__/ScheduleCardControls.test.tsx:195 |
 | Mobile list cannot be read | The phone says that scheduled tasks could not be loaded and offers a retry; it never says that there are none. The list is read again when the person comes back to the screen. | apps/mobile/app/(app)/schedules/index.tsx; apps/mobile/src/features/schedules/store.ts |

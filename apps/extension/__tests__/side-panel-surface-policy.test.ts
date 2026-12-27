@@ -70,6 +70,7 @@ function navigationState(source: PageContextSource) {
     t: (key: string) => key,
     updateAttachmentPreview,
     updateContextButton: vi.fn(),
+    renderEmptyGreeting: vi.fn(),
     updateAgentPageIndicator: vi.fn(),
     refreshComputerUseSiteHook: vi.fn(),
     updateSendButton: vi.fn(),
@@ -132,10 +133,10 @@ function tabContextEvents(source: PageContextSource, tabs: readonly { tabId: num
     fenceUntrustedContent,
     MAX_PAGE_TEXT_CHARACTERS,
     editableRewrites: { invalidateTab: vi.fn() },
-    taskSiteGrants: { releaseTab: vi.fn(async () => {}) },
     updateAttachmentPreview,
     updateContextButton: vi.fn(),
     refreshPageHostname: vi.fn(),
+    renderEmptyGreeting: vi.fn(),
     t: (key: string) => key,
   };
   const compiled = ts.transpileModule(
@@ -146,6 +147,7 @@ function tabContextEvents(source: PageContextSource, tabs: readonly { tabId: num
          text: `Snapshot from tab ${tabId}`,
        })),
      )};
+     let activePageSource = null;
      let composerContextNotice = null;
      let composerGeneratedSelectionPrompt = null;
      ${helpers.map((node) => node.getText(navigationProgram)).join('\n')}

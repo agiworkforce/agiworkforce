@@ -192,25 +192,10 @@ pub fn handle_shared_command(
         "/route" => ParityCommandResult::SystemMessage(session.routing_profile(arg)),
         "/replay" => ParityCommandResult::SystemMessage(render_replay()),
         "/insights" => ParityCommandResult::SystemMessage(render_insights(session)),
-        "/feedback" | "/bug" if arg.trim().is_empty() => {
-            ParityCommandResult::SystemMessage(crate::cloud::feedback::USAGE.to_string())
-        }
-        "/feedback" | "/bug" => {
-            let request = arg.trim();
-            let feature = (command == "/feedback")
-                .then(|| request.strip_prefix("feature "))
-                .flatten();
-            ParityCommandResult::Feedback {
-                kind: if command == "/bug" {
-                    crate::cloud::feedback::FeedbackKind::Bug
-                } else if feature.is_some() {
-                    crate::cloud::feedback::FeedbackKind::Feature
-                } else {
-                    crate::cloud::feedback::FeedbackKind::Feedback
-                },
-                message: feature.unwrap_or(request).trim().to_string(),
-            }
-        }
+        "/feedback" | "/bug" => match crate::cloud::feedback::requested(&command, arg) {
+            Some((kind, message)) => ParityCommandResult::Feedback { kind, message },
+            None => ParityCommandResult::SystemMessage(crate::cloud::feedback::USAGE.to_string()),
+        },
         "/advisor" => ParityCommandResult::NotHandled,
         "/team-onboarding" => ParityCommandResult::SystemMessage(render_team_onboarding()),
         "/terminal-setup" | "/shell-setup" => {
@@ -587,6 +572,7 @@ fn select_handoff_transcript(session: &AgentSession, arg: &str) -> HandoffTransc
     let transferable = session
         .messages
         .iter()
+        .filter(|message| !crate::agent::is_host_note(message))
         .filter_map(|message| {
             let role = if message.role.eq_ignore_ascii_case("user") {
                 "user"
@@ -616,7 +602,7 @@ fn select_handoff_transcript(session: &AgentSession, arg: &str) -> HandoffTransc
     let mut used_bytes = 0usize;
     let mut omitted_budget_count = 0usize;
     for (role, message) in candidates.iter().rev() {
-        let text = message.text_content();
+        let text = crate::agent::shown_text(message);
         let separator_bytes = usize::from(!fragments.is_empty()) * separator.len();
         let raw_bytes = role.len() + 2 + text.len();
         if used_bytes
@@ -2992,7 +2978,7 @@ fn render_auto_setup_review(
     let mut lines = vec![
         format!("Auto mode setup for {}", status.root.display()),
         format!(
-            "This session runs in {}. In auto, file edits, read-only tools and commands the safety classifier clears run; everything else asks. Shift+Tab switches modes.",
+            "This session runs in {}. In auto, file edits, read-only tools and commands known to be safe run. A second model checks other ordinary commands and lets them run, stops them or asks you; it can be wrong. It sees the command, not the files a build or test runs, and the agent may have written those. With a local model you are asked. Shift+Tab switches modes.",
             mode_word(session.governed_permission_mode())
         ),
         String::new(),
@@ -3667,7 +3653,10 @@ mod tests {
         };
 
         assert!(review.starts_with("Auto mode setup for "), "{review}");
-        assert!(review.contains("safety classifier"), "{review}");
+        assert!(
+            review.contains("A second model checks other ordinary commands"),
+            "{review}"
+        );
         if review.contains("Suggested.") {
             assert!(review.contains("Approve: /auto-mode-setup "), "{review}");
         }

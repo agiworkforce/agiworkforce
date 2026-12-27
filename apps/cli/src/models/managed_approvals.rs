@@ -7,7 +7,7 @@ use crate::tui::approval_broker::{ApprovalRequest, ApprovalRequestKind};
 const TOOL_APPROVAL_REQUEST_EVENT: &str = "x_tool_approval_request";
 const AGENT_EVENT: &str = "x_agent_event";
 const APPROVAL_REQUESTED: &str = "approval-requested";
-const CONNECTOR_HOST: &str = "AGI";
+pub(crate) const CONNECTOR_HOST: &str = "AGI";
 
 tokio::task_local! {
     static MANAGED_TOOL_APPROVAL: ManagedToolApproval;

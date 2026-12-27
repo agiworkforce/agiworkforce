@@ -55,10 +55,12 @@ import {
   type UpgradeConfirmRequest,
 } from '@/features/billing/components/UpgradeConfirmDialog';
 import { SSOPanel } from './team/SSOPanel';
+import { OWNERSHIP_BILLING_NOTICE } from '@/lib/billing/ownership-billing-notice';
 import { overCapacitySeatNotice } from '@/lib/billing/team-seat-capacity';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useWorkspaceSwitchInterruptions } from '@/features/workspaces/lib/workspace-switch-interruptions';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 type MemberRole = TeamMember['role'];
 
@@ -80,11 +82,14 @@ const controlStyle = {
 } as const;
 
 const primaryButtonStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
   minHeight: 38,
   border: 0,
   borderRadius: 'var(--radius-md)',
-  background: 'var(--action-primary)',
-  color: 'var(--action-primary-foreground)',
+  background: 'var(--chat-text-primary)',
+  color: 'var(--chat-bg)',
   fontSize: 13,
   fontWeight: 600,
   padding: 'var(--space-2) var(--space-4)',
@@ -92,6 +97,9 @@ const primaryButtonStyle = {
 } as const;
 
 const secondaryButtonStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
   minHeight: 36,
   border: '1px solid var(--settings-border)',
   borderRadius: 'var(--radius-md)',
@@ -312,7 +320,7 @@ export function TeamSection({
     askMembership(
       {
         title: successor ? 'Transfer ownership and leave?' : 'Leave workspace?',
-        description: `${successor ? `${successor.name} becomes owner of ${membershipWorkspaceName}, then you` : `You`} immediately lose access to ${membershipWorkspaceName} and your seat becomes available. Cleanup will attempt to revoke this workspace's device tokens and API keys and disconnect its shared connectors. The result will report any cleanup problems. You may need to sign in again. You cannot undo this yourself.`,
+        description: `${successor ? `${successor.name} becomes owner of ${membershipWorkspaceName}, then you` : `You`} immediately lose access to ${membershipWorkspaceName} and your seat becomes available. ${successor ? `Billing does not move. ${OWNERSHIP_BILLING_NOTICE} ` : ''}Cleanup will attempt to revoke this workspace's device tokens and API keys and disconnect its shared connectors. The result will report any cleanup problems. You may need to sign in again. You cannot undo this yourself.`,
         confirmLabel: successor ? 'Transfer and leave' : 'Leave workspace',
       },
       () => leaveOrganization.prepare(input),
@@ -430,17 +438,17 @@ export function TeamSection({
           onClick={() => void overviewQuery.refetch()}
           style={{ ...primaryButtonStyle, alignSelf: 'flex-start' }}
         >
-          <RefreshCw size={14} style={{ marginRight: 'var(--space-2)', verticalAlign: -2 }} />
+          <RefreshCw size={14} style={{ marginInlineEnd: 'var(--space-2)' }} />
           Try again
         </button>
       </div>
     );
   }
 
-  const canAdminister =
-    access.canManageTeam &&
-    organization !== null &&
-    isOrganizationAdminRole(organization.currentUserRole);
+  // Taking access away never waits for a payment, so these controls outlive the plan.
+  const canTakeAccessAway =
+    organization !== null && isOrganizationAdminRole(organization.currentUserRole);
+  const canAdminister = access.canManageTeam && canTakeAccessAway;
   const isOwner = organization?.currentUserRole === 'owner';
   const pendingInvitations =
     invitationsQuery.data?.invitations.filter((invitation) => invitation.status === 'pending') ??
@@ -559,7 +567,7 @@ export function TeamSection({
               {workspaces.map((workspace) => (
                 <option key={workspace.id} value={workspace.organizationId!}>
                   {workspace.name}
-                  {workspace.role ? ` · ${titleCase(workspace.role)}` : ''}
+                  {workspace.role ? `, ${workspace.role}` : ''}
                 </option>
               ))}
             </select>
@@ -683,17 +691,7 @@ export function TeamSection({
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
         {showHeader && (
           <div>
-            <h1
-              style={{
-                fontFamily: 'var(--sans)',
-                fontSize: 24,
-                fontWeight: 500,
-                color: 'var(--text-1)',
-                margin: '0 0 var(--space-1)',
-              }}
-            >
-              Workspace
-            </h1>
+            <PaneTitle className="mb-1">Workspace</PaneTitle>
             <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
               Create and manage your AGI workspace.
             </p>
@@ -798,7 +796,7 @@ export function TeamSection({
                 disabled={createOrganization.isPending || createOrganization.canMutate === false}
                 style={{ ...primaryButtonStyle, justifySelf: 'start' }}
               >
-                <Building2 size={14} style={{ marginRight: 'var(--space-2)', verticalAlign: -2 }} />
+                <Building2 size={14} style={{ marginInlineEnd: 'var(--space-2)' }} />
                 {createOrganization.isPending ? 'Creating…' : 'Create workspace'}
               </button>
             </form>
@@ -812,17 +810,7 @@ export function TeamSection({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
       {showHeader && (
         <div>
-          <h1
-            style={{
-              fontFamily: 'var(--sans)',
-              fontSize: 24,
-              fontWeight: 500,
-              color: 'var(--text-1)',
-              margin: '0 0 var(--space-1)',
-            }}
-          >
-            Workspace
-          </h1>
+          <PaneTitle className="mb-1">Workspace</PaneTitle>
           <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
             Manage workspace details and the AGI accounts with access.
           </p>
@@ -841,6 +829,7 @@ export function TeamSection({
         >
           This workspace is on the {planLabel(access.plan)} plan. Workspace administration needs a
           Team or Enterprise workspace plan.
+          {canTakeAccessAway ? ' You can still remove people and revoke invitations.' : null}
         </p>
       ) : null}
 
@@ -1036,7 +1025,7 @@ export function TeamSection({
               </button>
               <p style={{ color: 'var(--text-3)', fontSize: 12, margin: 0, flexBasis: '100%' }}>
                 Seats in use and pending invitations stay. Unused time on removed seats is credited
-                to your next invoice.
+                to the next invoice.
               </p>
             </form>
           ) : seatsAllHeld ? (
@@ -1146,7 +1135,7 @@ export function TeamSection({
               disabled={createInvitation.isPending || seatsAvailable === 0}
               style={primaryButtonStyle}
             >
-              <Mail size={14} style={{ marginRight: 'var(--space-2)', verticalAlign: -2 }} />
+              <Mail size={14} style={{ marginInlineEnd: 'var(--space-2)' }} />
               {createInvitation.isPending ? 'Creating…' : 'Create invitation'}
             </button>
             <div style={{ flexBasis: '100%' }}>
@@ -1214,7 +1203,7 @@ export function TeamSection({
                   onClick={() => void copyInvitationLink()}
                   style={primaryButtonStyle}
                 >
-                  <Copy size={14} style={{ marginRight: 'var(--space-2)', verticalAlign: -2 }} />
+                  <Copy size={14} style={{ marginInlineEnd: 'var(--space-2)' }} />
                   {copyStatus === 'copied' ? 'Copied' : 'Copy link'}
                 </button>
               </div>
@@ -1231,7 +1220,7 @@ export function TeamSection({
         </SectionCard>
       ) : null}
 
-      {canAdminister ? (
+      {canTakeAccessAway ? (
         <SectionCard
           title="Pending invitations"
           description={translateUiPlural(
@@ -1300,22 +1289,21 @@ export function TeamSection({
                     {invitation.email}
                   </div>
                   <div style={{ color: 'var(--text-3)', fontSize: 12 }}>
-                    {titleCase(invitation.role)} · expires {formatDate(invitation.expiresAt)}
+                    {titleCase(invitation.role)}, expires {formatDate(invitation.expiresAt)}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  aria-label={`Renew invitation for ${invitation.email}`}
-                  disabled={resendInvitation.isPending}
-                  onClick={() => handleRenewInvitation(invitation)}
-                  style={secondaryButtonStyle}
-                >
-                  <RotateCw
-                    size={13}
-                    style={{ marginRight: 'var(--space-2)', verticalAlign: -2 }}
-                  />
-                  New link
-                </button>
+                {canAdminister ? (
+                  <button
+                    type="button"
+                    aria-label={`Renew invitation for ${invitation.email}`}
+                    disabled={resendInvitation.isPending}
+                    onClick={() => handleRenewInvitation(invitation)}
+                    style={secondaryButtonStyle}
+                  >
+                    <RotateCw size={13} style={{ marginInlineEnd: 'var(--space-2)' }} />
+                    New link
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   aria-label={`Revoke invitation for ${invitation.email}`}
@@ -1371,13 +1359,14 @@ export function TeamSection({
           </div>
         ) : membersQuery.data && membersQuery.data.length > 0 ? (
           membersQuery.data.map((member, index) => {
-            const canManageThisMember =
-              canAdminister && (isOwner || member.role !== 'owner') && !member.isCurrentUser;
+            const canRemoveThisMember =
+              canTakeAccessAway && (isOwner || member.role !== 'owner') && !member.isCurrentUser;
             return (
               <div
                 key={member.id}
                 style={{
                   display: 'flex',
+                  flexWrap: 'wrap',
                   alignItems: 'center',
                   gap: 'var(--space-3)',
                   minHeight: 66,
@@ -1402,7 +1391,7 @@ export function TeamSection({
                 >
                   {member.name.slice(0, 2).toUpperCase()}
                 </div>
-                <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ minWidth: 0, flex: '1 1 150px' }}>
                   <div
                     style={{
                       color: 'var(--text-1)',
@@ -1459,46 +1448,46 @@ export function TeamSection({
                     {TEAM_SEAT_TYPE_LABELS[member.seatType]} seat
                   </span>
                 ) : null}
-                {canManageThisMember ? (
-                  <>
-                    <select
-                      aria-label={`Role for ${member.name}`}
-                      value={member.role}
-                      onChange={(event) =>
-                        setPendingAction({
-                          kind: 'role',
-                          member,
-                          role: event.target.value as MemberRole,
-                        })
-                      }
-                      style={{ ...controlStyle, width: 135, flexShrink: 0 }}
-                    >
-                      <option value="viewer">Viewer role</option>
-                      <option value="member">Member role</option>
-                      <option value="admin">Admin role</option>
-                    </select>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${member.name}`}
-                      onClick={() => setPendingAction({ kind: 'remove', member })}
-                      style={{
-                        width: 36,
-                        height: 36,
-                        border: '1px solid var(--settings-border)',
-                        borderRadius: 'var(--radius-md)',
-                        background: 'transparent',
-                        color: 'var(--settings-destructive-text)',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </>
+                {canRemoveThisMember && canAdminister ? (
+                  <select
+                    aria-label={`Role for ${member.name}`}
+                    value={member.role}
+                    onChange={(event) =>
+                      setPendingAction({
+                        kind: 'role',
+                        member,
+                        role: event.target.value as MemberRole,
+                      })
+                    }
+                    style={{ ...controlStyle, width: 135, flexShrink: 0 }}
+                  >
+                    <option value="viewer">Viewer role</option>
+                    <option value="member">Member role</option>
+                    <option value="admin">Admin role</option>
+                  </select>
                 ) : (
                   <span style={{ color: 'var(--text-3)', fontSize: 12 }}>
                     {titleCase(member.role)} role
                   </span>
                 )}
+                {canRemoveThisMember ? (
+                  <button
+                    type="button"
+                    aria-label={`Remove ${member.name}`}
+                    onClick={() => setPendingAction({ kind: 'remove', member })}
+                    style={{
+                      width: 36,
+                      height: 36,
+                      border: '1px solid var(--settings-border)',
+                      borderRadius: 'var(--radius-md)',
+                      background: 'transparent',
+                      color: 'var(--settings-destructive-text)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                ) : null}
               </div>
             );
           })
@@ -1525,8 +1514,8 @@ export function TeamSection({
         >
           <div style={{ padding: 'var(--space-5)' }}>
             <p style={{ color: 'var(--text-2)', fontSize: 12, lineHeight: 1.55, margin: 0 }}>
-              The new owner gets billing, deletion and all admin controls. Only they can give it
-              back.
+              The new owner gets all admin controls, and only they can give ownership back. Billing
+              stays with the person who bought the plan.
             </p>
             <div
               style={{
@@ -1610,7 +1599,7 @@ export function TeamSection({
                 askMembership(
                   {
                     title: 'Transfer ownership?',
-                    description: `${target.name} becomes the owner of ${membershipWorkspaceName}, with billing, workspace deletion and every administrative control. You become ${titleCase(outgoingOwnerRole)} and lose those controls immediately. Only ${target.name} can transfer ownership back.`,
+                    description: `${target.name} becomes the owner of ${membershipWorkspaceName}, with workspace deletion and every administrative control. You become ${titleCase(outgoingOwnerRole)} and lose those controls immediately. Billing does not move. ${OWNERSHIP_BILLING_NOTICE} Only ${target.name} can transfer ownership back.`,
                     confirmLabel: 'Transfer ownership',
                   },
                   () => transferOwnership.prepare(input),

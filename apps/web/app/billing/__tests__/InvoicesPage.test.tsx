@@ -102,8 +102,23 @@ describe('billing invoices page', () => {
   });
 });
 
-describe('billing invoices page on a phone', () => {
-  it('leads back to Settings, Billing from a 48px top row shown only below md', async () => {
+describe('billing invoices page', () => {
+  it('puts the status and the receipt in the lines of a row instead of past the right edge', async () => {
+    mockInvoices({ invoices: [PAID_INVOICE] });
+
+    render(<InvoiceList />);
+
+    const row = (await screen.findByText('AGI-0001')).closest('tr')!;
+    expect(row).toHaveClass('max-md:grid');
+    expect(screen.getByText('paid').closest('td')).toHaveClass('max-md:row-start-2');
+    expect(screen.getByRole('link', { name: 'PDF' }).closest('td')).toHaveClass(
+      'max-md:col-span-2',
+      'max-md:row-start-3',
+    );
+    for (const element of [row, ...row.children]) expect(element).toHaveAttribute('role');
+  });
+
+  it('leads back to Settings, Billing from a 48px top row at every width', async () => {
     mockInvoices({ invoices: [] });
     const { default: BillingInvoicesPage } = await import('../invoices/page');
 
@@ -112,8 +127,8 @@ describe('billing invoices page on a phone', () => {
     const back = screen.getByRole('link', { name: 'Back to billing' });
     expect(back.getAttribute('href')).toBe('/settings/billing');
     expect(back.className).toContain('min-h-11');
-    expect(back.parentElement!.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(['h-12', 'md:hidden']),
-    );
+    const row = back.parentElement!.className.split(/\s+/);
+    expect(row).toContain('h-12');
+    expect(row).not.toContain('md:hidden');
   });
 });

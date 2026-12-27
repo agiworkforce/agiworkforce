@@ -235,7 +235,7 @@ export function selectUsageWarning(
       severity: 'warning',
       percentRemaining: bindingRemaining,
       headline: usageWarningHeadline(binding, bindingRemaining, used),
-      note: `Now using extra usage · ${creditAmount(extra)} credits left`,
+      note: `Now using extra usage, ${creditAmount(extra)} credits left`,
       resetLabel: formatUsageResetIn(binding.resetAt, now),
     };
   }

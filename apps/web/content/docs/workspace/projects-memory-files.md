@@ -1,7 +1,7 @@
 ---
 title: Projects, memory and files
 description: How projects, memory and files feed context into a reply, how they relate to each other, and where each one is stored.
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 A model only knows what is in the request it receives. Projects, memory and files are the three ways {{NAME.company}} adds the right context to that request for you, so you do not have to paste it every time.
@@ -29,7 +29,7 @@ Context windows have limits, so not everything is included every time. The most 
 
 A project groups chats around shared context. Its settings hold a description, **Instructions** that apply to every chat in it, and **Files** whose passages can be used in replies. Project files show whether they are indexed for search, matched by keyword only, or not indexed.
 
-A project also sets a memory scope. With "Use memories from outside this project" off, only the project's own remembered facts are used, which keeps work for different clients or topics apart. [Projects](/help/projects) covers creating, sharing, duplicating and deleting them.
+A project also sets a memory scope. With "Use memories from outside this project" off, only the project's own remembered facts, chats and files are used, which keeps work for different clients or topics apart. A project's files are never searched from another project. A file attached in its chats is not either, unless you also attach it in a chat outside any project. [Projects](/help/projects) covers creating, sharing, duplicating and deleting them.
 
 ## Memory
 

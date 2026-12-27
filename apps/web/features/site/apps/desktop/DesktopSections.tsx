@@ -1,10 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { AgiMark } from '@shared/components/agi/AgiMark';
 import { WaitlistTrigger } from '@/features/marketing/components/WaitlistModal';
-import { Action, Arrow } from '@/features/site/components/Action';
+import { Action } from '@/features/site/components/Action';
 import { Box } from '@/features/site/components/Box';
 import { More } from '@/features/site/features/Kit';
-import { Reveal } from '@/features/site/components/Reveal';
 import styles from './desktop.module.css';
 
 interface PageLink {
@@ -51,7 +50,6 @@ export function DesktopHero({
           <div className="s-actions">
             <a href={check.href} className="s-btn">
               {check.label}
-              <Arrow />
             </a>
             <Action href={chat.href} kind="line">
               {chat.label}
@@ -87,11 +85,11 @@ export function DesktopAdds({ title, items }: { title: string; items: readonly W
       </h2>
       <div className={styles['adds']}>
         {items.map((item) => (
-          <Reveal key={item.title} className={styles[item.size]}>
+          <div key={item.title} className={styles[item.size]}>
             <Box name={item.title} href={item.href} words={item.body} whole>
               {item.piece}
             </Box>
-          </Reveal>
+          </div>
         ))}
       </div>
     </section>

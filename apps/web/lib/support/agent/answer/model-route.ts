@@ -9,13 +9,21 @@ import {
   resolveModelFamilySlot,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   type ModelFamilySlot,
+  type StreamChunk,
 } from '@agiworkforce/types';
 import { resolveWireMode } from '@/app/api/llm/v1/chat/completions/lib/adapter-providers';
+import {
+  createUsageAccumulator,
+  ingestUsageChunk,
+} from '@/app/api/llm/v1/chat/completions/lib/adapter-usage';
 import { drainToLlmResponse } from '@/app/api/llm/v1/chat/completions/lib/adapter-response';
+import { SUPPORT_SECOND_TRY_KEY } from '@/features/admin/lib/settings-definitions';
+import { readSetting } from '@/lib/server/settings-registry';
 import {
   buildServerProviderAdapter,
   toGenericUpstreamError,
 } from '@/lib/services/provider-adapter-service';
+import { withShortCallRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
 import {
   lookupSemanticResponseCache,
@@ -29,7 +37,11 @@ import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
 import { assertNoLeaks } from '@/lib/leak-detector';
 import { platformLeverOn, SUPPORT_AGENT_LEVER } from '@/lib/feature-flags/platform-levers';
 import { logger } from '@/lib/logger';
-import { admitManagedCloudRoute } from '@/lib/server/managed-cloud-routing/admission';
+import {
+  admitManagedCloudRoute,
+  type ManagedCloudAdmission,
+  type ManagedCloudAdmitted,
+} from '@/lib/server/managed-cloud-routing/admission';
 import type { SupportModelCallGate } from '../types';
 
 /**
@@ -38,6 +50,9 @@ import type { SupportModelCallGate } from '../types';
  * signed in.
  */
 const SUPPORT_ROUTING_TIER = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER[0];
+
+/** Names support's model spend in the cost ledger, whoever asked. */
+const COST_OPERATION = 'support_turn';
 
 export const SUPPORT_MODEL_FAMILY: ModelFamilySlot = 'openai/gpt-fast';
 
@@ -71,7 +86,31 @@ export const SUPPORT_TURN_MODEL_FAMILY: ModelFamilySlot | null = stableFamilySlo
   'fast',
 );
 
+/**
+ * What rewrites a turn's reply when the first one was malformed or not supported by its
+ * sources: the same provider's next tier, so who receives the customer's text does not change.
+ */
+export const SUPPORT_TURN_STRONGER_FAMILY: ModelFamilySlot | null = stableFamilySlot(
+  'anthropic',
+  'balanced',
+);
+
 export const SUPPORT_TURN_PROMPT_ID = 'support.turn';
+
+/** One try may not use the whole turn: a provider that hangs leaves room for the second. */
+const ATTEMPT_TIMEOUT_MS = 20_000;
+/** A try started with less than this left would be cut off before it could answer. */
+export const MIN_ATTEMPT_MS = 8_000;
+
+function timeLeftForAnother(input: { signal?: AbortSignal; deadlineAt?: number }): boolean {
+  if (input.signal?.aborted) return false;
+  return input.deadlineAt === undefined || input.deadlineAt - Date.now() >= MIN_ATTEMPT_MS;
+}
+
+/** Whether the founder's setting lets a withheld reply be written again by the stronger model. */
+export async function mayAskStrongerModel(): Promise<boolean> {
+  return (await readSetting(SUPPORT_SECOND_TRY_KEY)) === 'route_and_model';
+}
 
 /**
  * A support answer drawn only from help excerpts already inside the prompt
@@ -157,9 +196,13 @@ export interface SupportModelCallInput {
   personal: boolean;
   userId: string | null;
   organizationId?: string | null;
+  /** The conversation the call answers, so its cost can be read per conversation. */
+  conversationId?: string;
   surface: 'app' | 'marketing';
   admitModelCall: SupportModelCallGate;
   signal?: AbortSignal;
+  /** When `signal` fires (epoch ms), if the caller has one. */
+  deadlineAt?: number;
 }
 
 async function modelCallAdmitted(gate: SupportModelCallGate): Promise<boolean> {
@@ -174,6 +217,54 @@ async function modelCallAdmitted(gate: SupportModelCallGate): Promise<boolean> {
   }
 }
 
+type Admission = (options?: {
+  provider: string;
+  policy: ManagedCloudAdmitted['policy'];
+}) => Promise<ManagedCloudAdmission>;
+
+function admissionFor(input: SupportModelCallInput, modelKey: string): Admission {
+  return (other) =>
+    admitManagedCloudRoute({
+      kind: 'platform',
+      account: input.userId
+        ? { db: null, userId: input.userId, organizationId: input.organizationId ?? null }
+        : null,
+      planTier: SUPPORT_ROUTING_TIER,
+      need: {
+        selection: modelKey,
+        exactSelection: true,
+        requiredCapabilities: ['structuredOutput'],
+        taskType: 'simple_chat',
+        ...(other ? { provider: other.provider, turnPolicy: other.policy } : {}),
+      },
+    });
+}
+
+/**
+ * Another admitted route of the same model, for when the first one's provider failed. It is
+ * admitted under the same account rules as the first: never a different model, and never a
+ * route those rules refuse.
+ */
+async function otherRoute(
+  first: ManagedCloudAdmitted,
+  admit: Admission,
+): Promise<ManagedCloudAdmitted | null> {
+  const next = first.route.fallbacks.find(
+    (candidate) =>
+      candidate.modelKey === first.route.modelKey && candidate.provider !== first.route.provider,
+  );
+  if (!next) return null;
+  const admission = await admit({ provider: next.provider, policy: first.policy });
+  return admission.status === 'admitted' && admission.route.modelKey === first.route.modelKey
+    ? admission
+    : null;
+}
+
+/**
+ * One reply from the support model. When the provider fails and the model has another
+ * admitted route, that route is tried once inside the same deadline; the second call passes
+ * the same daily ceilings as the first.
+ */
 export async function callSupportModel(input: SupportModelCallInput): Promise<SupportModelResult> {
   if (!(await isSupportAgentEnabled())) {
     return { status: 'unavailable', reason: 'disabled', route: null };
@@ -184,19 +275,8 @@ export async function callSupportModel(input: SupportModelCallInput): Promise<Su
     return { status: 'unavailable', reason: 'no_route', route: null };
   }
   const modelKey = resolveModelFamilySlot(input.family ?? SUPPORT_MODEL_FAMILY);
-  const admission = await admitManagedCloudRoute({
-    kind: 'platform',
-    account: input.userId
-      ? { db: null, userId: input.userId, organizationId: input.organizationId ?? null }
-      : null,
-    planTier: SUPPORT_ROUTING_TIER,
-    need: {
-      selection: modelKey,
-      exactSelection: true,
-      requiredCapabilities: ['structuredOutput'],
-      taskType: 'simple_chat',
-    },
-  });
+  const admit = admissionFor(input, modelKey);
+  const admission = await admit();
   if (admission.status === 'refused') {
     logger.warn(
       {
@@ -208,13 +288,107 @@ export async function callSupportModel(input: SupportModelCallInput): Promise<Su
     );
     return { status: 'unavailable', reason: 'no_route', route: null };
   }
-  const { route, dispatchProvider } = admission;
-  if (route.modelKey !== modelKey) {
+  if (admission.route.modelKey !== modelKey) {
     logger.error('[support-agent] selected model does not match the support family');
     return { status: 'unavailable', reason: 'no_route', route: null };
   }
 
-  const routeInfo = { provider: route.provider, modelKey: route.modelKey };
+  if (!timeLeftForAnother(input)) {
+    return { status: 'unavailable', reason: 'provider_error', route: routeInfoOf(admission) };
+  }
+  const first = await callRoute(input, admission);
+  if (first.status === 'ok' || first.reason !== 'provider_error' || !timeLeftForAnother(input)) {
+    return first;
+  }
+  if ((await readSetting(SUPPORT_SECOND_TRY_KEY)) === 'off') return first;
+  const other = await otherRoute(admission, admit);
+  if (!other) return first;
+  logger.warn(
+    { from: admission.route.provider, to: other.route.provider },
+    '[support-agent] provider failed; trying the model on its other route',
+  );
+  const second = await callRoute(input, other);
+  return second.status === 'ok' ? second : first;
+}
+
+function routeInfoOf(admission: ManagedCloudAdmitted): { provider: string; modelKey: string } {
+  return { provider: admission.route.provider, modelKey: admission.route.modelKey };
+}
+
+/** What the provider said it used, kept as it arrives so a reply that breaks off is still costed. */
+interface MeteredUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  cacheReadInputTokens?: number;
+  cacheCreationInputTokens?: number;
+  cacheCreation1hInputTokens?: number;
+}
+
+async function* metered(
+  stream: AsyncIterable<StreamChunk>,
+  usage: ReturnType<typeof createUsageAccumulator>,
+): AsyncGenerator<StreamChunk> {
+  for await (const chunk of stream) {
+    ingestUsageChunk(usage, chunk);
+    yield chunk;
+  }
+}
+
+async function recordCost(
+  input: SupportModelCallInput,
+  route: ManagedCloudAdmitted['route'],
+  usage: MeteredUsage,
+  promptStamp: string,
+  delivered: boolean,
+): Promise<void> {
+  try {
+    await recordSettledProviderCost({
+      userId: input.userId ?? 'anonymous',
+      provider: route.provider,
+      model: route.modelKey,
+      routeId: route.routeId,
+      actualCostCents: LLMCostCalculator.calculateCost(
+        route.provider,
+        route.modelKey,
+        usage,
+        undefined,
+        route.routeId,
+      ),
+      providerEstimatedCostMicrousd: LLMCostCalculator.calculateCostMicrousd(
+        route.provider,
+        route.modelKey,
+        usage,
+        undefined,
+        route.routeId,
+      ),
+      sourceRef: `support:${randomUUID()}`,
+      taskOutcome: delivered ? 'delivered' : 'undelivered',
+      surface: input.surface,
+      ...(input.conversationId ? { sessionId: input.conversationId } : {}),
+      customerCanonicalMicrousd: 0,
+      usage: { ...usage, operation: COST_OPERATION },
+      promptIds: [promptStamp],
+    });
+  } catch (error) {
+    // A sound answer is not thrown away because its cost could not be written.
+    logger.error(
+      {
+        event: 'support_cost_unrecorded',
+        error: error instanceof Error ? error.message : String(error),
+      },
+      '[support-agent] model call cost not recorded',
+    );
+  }
+}
+
+async function callRoute(
+  input: SupportModelCallInput,
+  admission: ManagedCloudAdmitted,
+): Promise<SupportModelResult> {
+  const { route, dispatchProvider } = admission;
+
+  const routeInfo = routeInfoOf(admission);
   const prompt = resolvePrompt(input.promptId);
   const cacheSafety = supportCacheSafety(input.personal);
   const system = prompt.text;
@@ -272,9 +446,18 @@ export async function callSupportModel(input: SupportModelCallInput): Promise<Su
     return { status: 'unavailable', reason: 'limit_reached', route: routeInfo };
   }
 
+  const seen = createUsageAccumulator();
+  const attempt = AbortSignal.timeout(ATTEMPT_TIMEOUT_MS);
   try {
     const response = await drainToLlmResponse(
-      adapterStream(dispatchProvider, chatRequest, input.signal),
+      metered(
+        adapterStream(
+          dispatchProvider,
+          chatRequest,
+          input.signal ? AbortSignal.any([input.signal, attempt]) : attempt,
+        ),
+        seen,
+      ),
       route.modelKey,
       (chunk) => toGenericUpstreamError(dispatchProvider, chunk),
       wireMode,
@@ -287,32 +470,7 @@ export async function callSupportModel(input: SupportModelCallInput): Promise<Su
       cacheCreationInputTokens: response.cacheCreationInputTokens,
       cacheCreation1hInputTokens: response.cacheCreation1hInputTokens,
     };
-    await recordSettledProviderCost({
-      userId: input.userId ?? 'anonymous',
-      provider: route.provider,
-      model: route.modelKey,
-      routeId: route.routeId,
-      actualCostCents: LLMCostCalculator.calculateCost(
-        route.provider,
-        route.modelKey,
-        usage,
-        undefined,
-        route.routeId,
-      ),
-      providerEstimatedCostMicrousd: LLMCostCalculator.calculateCostMicrousd(
-        route.provider,
-        route.modelKey,
-        usage,
-        undefined,
-        route.routeId,
-      ),
-      sourceRef: `support:${randomUUID()}`,
-      taskOutcome: 'delivered',
-      surface: input.surface,
-      customerCanonicalMicrousd: 0,
-      usage,
-      promptIds: [prompt.stamp],
-    });
+    await recordCost(input, route, usage, prompt.stamp, true);
 
     const text = response.content.trim();
     if (!text) return { status: 'unavailable', reason: 'empty_response', route: routeInfo };
@@ -331,6 +489,23 @@ export async function callSupportModel(input: SupportModelCallInput): Promise<Su
     );
     return { status: 'ok', text, route: routeInfo };
   } catch (error) {
+    // A broken-off reply is billed for what it used; one refused before it began used nothing.
+    if (seen.inputTokens + seen.outputTokens > 0) {
+      await recordCost(
+        input,
+        route,
+        {
+          promptTokens: seen.inputTokens,
+          completionTokens: seen.outputTokens,
+          totalTokens: seen.inputTokens + seen.outputTokens,
+          cacheReadInputTokens: seen.cacheReadInputTokens,
+          cacheCreationInputTokens: seen.cacheCreationInputTokens,
+          cacheCreation1hInputTokens: seen.cacheCreation1hInputTokens,
+        },
+        prompt.stamp,
+        false,
+      );
+    }
     logger.error(
       {
         provider: route.provider,
@@ -345,8 +520,8 @@ export async function callSupportModel(input: SupportModelCallInput): Promise<Su
 function adapterStream(
   provider: string,
   chatRequest: ReturnType<typeof openAIWireRequestToChatRequest>,
-  signal: AbortSignal | undefined,
+  signal: AbortSignal,
 ): ReturnType<ReturnType<typeof buildServerProviderAdapter>['stream']> {
-  const adapter = buildServerProviderAdapter(provider);
-  return adapter.stream(chatRequest, signal ?? new AbortController().signal);
+  const adapter = withShortCallRetry(buildServerProviderAdapter(provider));
+  return adapter.stream(chatRequest, signal);
 }

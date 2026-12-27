@@ -8,7 +8,6 @@ import {
   useLayoutEffect,
   type ReactNode,
 } from 'react';
-import dynamic from 'next/dynamic';
 import {
   Tabs,
   TabsContent,
@@ -80,6 +79,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { exportDocument } from '@features/chat/services/document-export-service';
+import { saveTextFileToLibrary } from '@features/chat/services/library-save';
 import { extractMarkdownHeadings } from '@agiworkforce/unified-chat/markdown-headings';
 import {
   connectorsReleased,
@@ -121,6 +121,7 @@ import {
   WORKBOOK_PREVIEW_TOO_LARGE,
 } from '../../lib/office-file-preview';
 import { storedOfficeArchive } from '../../lib/office-archive';
+import { toastCopied } from '../../lib/copied-toast';
 import { StudyDocument } from './study/StudyDocument';
 import { replaceImageInHtml } from './design/design-edits';
 import { ArtifactChangesReview } from './review/ArtifactChangesReview';
@@ -163,6 +164,7 @@ import { classifyArtifactDocument } from './artifact-document-classification';
 import { cn } from '@shared/lib/utils';
 import { safeOpenTarget } from '@shared/lib/safe-open-target';
 import { useMounted } from '@shared/hooks/useMounted';
+import { onDemand } from '@shared/components/OnDemand';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -263,7 +265,7 @@ function SimplifiedPreviewNote() {
   return (
     <p
       data-testid="artifact-simplified-preview"
-      className="shrink-0 border-b border-border/60 px-3 py-1.5 text-sm text-muted-foreground"
+      className="shrink-0 border-b border-border px-3 py-1.5 text-sm text-muted-foreground"
     >
       {SIMPLIFIED_PREVIEW_NOTE}
     </p>
@@ -380,7 +382,7 @@ function MarkdownDocumentPreview({
           {pendingChecklistSave ? 'Checklist changes save as a new version when you pause.' : ''}
         </p>
         {headings.length >= OUTLINE_MIN_HEADINGS && (
-          <details className="group mb-5 rounded-lg border border-border/40 bg-muted/20">
+          <details className="group mb-5 rounded-lg border border-border bg-card">
             <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1.5 px-3 py-2 text-xs font-medium text-muted-foreground marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
               <List className="h-3.5 w-3.5" aria-hidden="true" />
               Outline
@@ -440,14 +442,14 @@ function PreviewFrameLoading() {
   );
 }
 
-const ArtifactCodeEditor = dynamic(
+const ArtifactCodeEditor = onDemand(
   () => import('./ArtifactCodeEditor').then((module) => module.ArtifactCodeEditor),
-  { ssr: false, loading: EditorLoading },
+  { Loading: EditorLoading },
 );
 
-const ArtifactDocumentEditor = dynamic(
+const ArtifactDocumentEditor = onDemand(
   () => import('./ArtifactDocumentEditor').then((module) => module.ArtifactDocumentEditor),
-  { ssr: false, loading: EditorLoading },
+  { Loading: EditorLoading },
 );
 
 const MARKDOWN_SHORTCUTS: Readonly<
@@ -459,6 +461,7 @@ const MARKDOWN_SHORTCUTS: Readonly<
 };
 
 const CHECKLIST_COMMIT_IDLE_MS = 4_000;
+const LIBRARY_SAVE_FAILED = 'That artifact could not be saved to your Library';
 
 interface SourceDraftSession {
   owner: { active: boolean };
@@ -1130,6 +1133,13 @@ export function ArtifactPreview({
     !isImage &&
     !designedDeck;
 
+  // Fetched while there is a connection, so the first press on Edit works without one.
+  useEffect(() => {
+    if (!canEditSource) return;
+    ArtifactCodeEditor.preload();
+    if (isMarkdownDoc) ArtifactDocumentEditor.preload();
+  }, [canEditSource, isMarkdownDoc]);
+
   const [editTrail, setEditTrail] = useState<{
     artifactId: string;
     versionCount: number;
@@ -1578,23 +1588,10 @@ export function ArtifactPreview({
   const handleSaveToLibrary = useCallback(async () => {
     setSavingToLibrary(true);
     try {
-      const file = artifactSourceFile();
-      const response = await fetch('/api/library', {
-        method: 'POST',
-        credentials: 'include',
-        headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ fileName: file.name, content: await file.text() }),
-      });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: { message?: string } | string;
-        } | null;
-        const message = typeof body?.error === 'string' ? body.error : body?.error?.message;
-        throw new Error(message ?? 'That artifact could not be saved to your Library');
-      }
+      await saveTextFileToLibrary(artifactSourceFile(), LIBRARY_SAVE_FAILED);
       toast.success('Saved to your Library');
     } catch (error) {
-      toast.error(toUserMessage(error, 'That artifact could not be saved to your Library'));
+      toast.error(toUserMessage(error, LIBRARY_SAVE_FAILED));
     } finally {
       setSavingToLibrary(false);
     }
@@ -2102,7 +2099,7 @@ export function ArtifactPreview({
       if (layout !== 'deck') return null;
       return (
         <div
-          className={cn('flex items-center justify-center bg-muted/20', containerClassName)}
+          className={cn('flex items-center justify-center bg-muted', containerClassName)}
           role="status"
         >
           <Spinner size="sm" aria-label="Loading the preview" />
@@ -2111,7 +2108,7 @@ export function ArtifactPreview({
     }
     if (pagePreviews.status !== 'ready') return null;
     return (
-      <div className={cn('bg-muted/20', containerClassName)}>
+      <div className={cn('bg-muted', containerClassName)}>
         <RenderedPages
           key={previewFileId}
           fileId={previewFileId}
@@ -2196,7 +2193,7 @@ export function ArtifactPreview({
 
   const renderPdfPreview = (containerClassName: string) =>
     renderPagePreviews(containerClassName, 'pages') ?? (
-      <div className={cn('bg-muted/20', containerClassName)}>
+      <div className={cn('bg-muted', containerClassName)}>
         {pdfBlobPending ? (
           <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
             Loading PDF…
@@ -2229,13 +2226,13 @@ export function ArtifactPreview({
             <div className="flex items-center gap-2">
               {pdfError && (
                 <Button variant="ghost" size="sm" onClick={handleRefresh}>
-                  <RefreshCw className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   Retry
                 </Button>
               )}
               {pdfDownload && (
                 <Button variant="outline" size="sm" onClick={pdfDownload}>
-                  <Download className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   Download
                 </Button>
               )}
@@ -2254,7 +2251,7 @@ export function ArtifactPreview({
           alt={artifact.title || 'Generated image'}
           referrerPolicy="no-referrer"
           onError={() => setImageError(true)}
-          className="max-h-full max-w-full rounded-xl object-contain shadow-sm"
+          className="max-h-full max-w-full rounded-xl object-contain "
         />
       ) : (
         <div
@@ -2559,6 +2556,16 @@ export function ArtifactPreview({
         testId: 'artifact-publish',
       });
     }
+    const sourceEditNote =
+      sourceDraft !== null &&
+      canEditSource &&
+      (!showPreview || isMarkdownDoc) &&
+      !showChanges &&
+      draftStatus
+        ? draftStatus === 'saved'
+          ? 'Draft kept on this device'
+          : 'Draft not kept'
+        : null;
     const headerEditShown = canEditSource && isMarkdownDoc && showPreview && sourceDraft === null;
     if (
       canEditSource &&
@@ -2817,14 +2824,14 @@ export function ArtifactPreview({
             rest live in the More menu, so nothing wraps, clips or hides at
             400px or at phone width. Request edits and Publish also sit in the
             menu below the container width where their buttons are hidden. */}
-        <div className="@container flex shrink-0 items-center gap-2 border-b border-border/30 bg-card/80 px-3 py-1.5">
+        <div className="@container flex shrink-0 items-center gap-2 border-b border-border bg-card px-3 py-1.5">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             {/* Eye/Code segmented toggle, for renderable artifacts (sandbox)
                 and shared-renderer types (spreadsheet/presentation/email).
                 PDF/DOCX are single-view (their "source" is an opaque data URI),
                 so they get no toggle per the claude.ai artifact header. */}
             {hasSourceToggle && (
-              <div className="flex shrink-0 items-center rounded-md border border-border/40 bg-muted/40 p-0.5">
+              <div className="flex shrink-0 items-center rounded-md border border-border bg-card p-0.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -2834,7 +2841,7 @@ export function ArtifactPreview({
                   className={cn(
                     'flex h-6 min-h-6 w-6 items-center justify-center rounded-compact transition-colors pointer-coarse:h-8 pointer-coarse:w-8',
                     activeTab === 'preview' && !showChanges
-                      ? 'bg-background text-foreground shadow-e1'
+                      ? 'bg-background text-foreground '
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                   aria-label="Preview"
@@ -2852,7 +2859,7 @@ export function ArtifactPreview({
                   className={cn(
                     'flex h-6 min-h-6 w-6 items-center justify-center rounded-compact transition-colors pointer-coarse:h-8 pointer-coarse:w-8',
                     activeTab === 'code' && !showChanges
-                      ? 'bg-background text-foreground shadow-e1'
+                      ? 'bg-background text-foreground '
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                   aria-label="Source"
@@ -2878,12 +2885,27 @@ export function ArtifactPreview({
                 }}
                 onDone={() => setRenaming(false)}
               />
-              <div className="flex h-5 min-w-0 items-center gap-x-1 overflow-hidden whitespace-nowrap text-xs leading-5 text-muted-foreground">
+              {/* A narrow panel has no room for this beside Save, so it takes this line. */}
+              {sourceEditNote ? (
+                <p
+                  className="h-5 truncate text-xs leading-5 text-muted-foreground @[30rem]:hidden"
+                  role="status"
+                  data-testid="artifact-draft-status-narrow"
+                >
+                  {sourceEditNote}
+                </p>
+              ) : null}
+              <div
+                className={cn(
+                  'flex h-5 min-w-0 items-center gap-x-1 overflow-hidden whitespace-nowrap text-xs leading-5 text-muted-foreground',
+                  sourceEditNote && '@max-[30rem]:hidden',
+                )}
+              >
                 <TypeIcon type={artifact.type} className="h-3 w-3 shrink-0" />
                 <span className="min-w-0 truncate">{typeLabel}</span>
                 {showVersionChip && versionTimeline.total > 1 && (
                   <div
-                    className="flex shrink-0 items-center gap-0.5 rounded-md border border-border/40 bg-muted/40 px-0.5"
+                    className="flex shrink-0 items-center gap-0.5 rounded-md border border-border bg-card px-0.5"
                     data-testid="artifact-version-chip"
                   >
                     <button
@@ -2931,7 +2953,7 @@ export function ArtifactPreview({
                 )}
                 {showVersionChip && versionTimeline.total <= 1 && (
                   <span className="shrink-0 tabular-nums" data-testid="artifact-version-label">
-                    <span aria-hidden="true">· </span>v{versionTimeline.position}
+                    v{versionTimeline.position}
                   </span>
                 )}
                 {modifiedLabel && shownVersionModifiedAt && (
@@ -2944,7 +2966,6 @@ export function ArtifactPreview({
                     className="min-w-0 truncate"
                     data-testid="artifact-last-modified"
                   >
-                    <span aria-hidden="true">· </span>
                     {modifiedLabel}
                   </time>
                 )}
@@ -2973,12 +2994,12 @@ export function ArtifactPreview({
                     <Check className="h-3.5 w-3.5" />
                     <span className="ms-1 hidden text-xs @[30rem]:inline">Save</span>
                   </Button>
-                  {draftStatus ? (
+                  {sourceEditNote ? (
                     <span
                       className="hidden text-xs text-muted-foreground @[30rem]:inline"
                       role="status"
                     >
-                      {draftStatus === 'saved' ? 'Draft kept on this device' : 'Draft not kept'}
+                      {sourceEditNote}
                     </span>
                   ) : null}
                   <Button
@@ -3134,7 +3155,7 @@ export function ArtifactPreview({
 
         {projectLink && (
           <div
-            className="flex shrink-0 items-center gap-2 border-b border-border/30 px-4 py-2"
+            className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2"
             data-testid="artifact-project-link"
           >
             <FolderOpen className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -3150,7 +3171,7 @@ export function ArtifactPreview({
 
         {shownPublishedUrl && (
           <div
-            className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border/30 bg-muted/20 px-4 py-2"
+            className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2"
             data-testid="artifact-published-url"
           >
             <Globe className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -3170,7 +3191,7 @@ export function ArtifactPreview({
                 if (!publicationView.active) return;
                 void writeToClipboard(shownPublishedUrl).then((ok) => {
                   if (!publicationView.active) return;
-                  if (ok) toast.success('Link copied');
+                  if (ok) toastCopied('Link copied');
                   else toast.error('Could not copy the link');
                 });
               }}
@@ -3193,7 +3214,7 @@ export function ArtifactPreview({
                         : 'public',
                     )
                   }
-                  className="h-7 min-w-0 flex-1 rounded-md border border-border/60 bg-background px-2 text-xs text-foreground"
+                  className="h-7 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs text-foreground"
                 >
                   <option
                     value="public"
@@ -3230,7 +3251,7 @@ export function ArtifactPreview({
         )}
 
         {securityNotice && (
-          <Alert className="m-4 shrink-0 border-warning-fill/40 bg-warning-fill/10">
+          <Alert className="m-4 shrink-0 border-border bg-muted">
             <Shield className="h-4 w-4 text-warning-text" />
             <AlertDescription className="text-warning-text">
               <strong>Security Notice:</strong> {SECURITY_NOTICE_TEXT}
@@ -3240,7 +3261,7 @@ export function ArtifactPreview({
 
         {hasGeneratedFileManifest && generatedFileSummary.localOnly && (
           <p
-            className="shrink-0 border-b border-border/30 px-4 py-1.5 text-caption text-muted-foreground"
+            className="shrink-0 border-b border-border px-4 py-1.5 text-caption text-muted-foreground"
             data-testid="artifact-local-file-note"
           >
             Local file. Web shares a reference only; it is not uploaded.
@@ -3388,11 +3409,11 @@ export function ArtifactPreview({
                 </div>
                 <div className="flex items-center gap-2">
                   <Button variant="outline" size="sm" onClick={() => setActiveTab('code')}>
-                    <Code className="me-1 h-3.5 w-3.5" />
+                    <Code className="h-3.5 w-3.5" />
                     View source
                   </Button>
                   <Button variant="ghost" size="sm" onClick={handleRefresh}>
-                    <RefreshCw className="me-1 h-3.5 w-3.5" />
+                    <RefreshCw className="h-3.5 w-3.5" />
                     Retry
                   </Button>
                 </div>
@@ -3549,7 +3570,7 @@ export function ArtifactPreview({
       ref={containerRef}
       data-testid="artifact-preview-card"
       className={cn(
-        'mt-3 w-full min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-e3',
+        'mt-3 w-full min-w-0 overflow-hidden rounded-xl border border-border bg-card',
         isFullscreen && 'fixed inset-0 z-[var(--z-overlay-panel)] rounded-none',
         className,
       )}
@@ -3558,7 +3579,7 @@ export function ArtifactPreview({
           truncate on the title is what lets the left group give way instead
           of pushing the action buttons past the right edge, where they would
           be clipped and unreachable rather than merely hidden. */}
-      <div className="@container flex items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2">
+      <div className="@container flex items-center justify-between gap-2 border-b border-border bg-card px-4 py-2">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <Code className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -3569,7 +3590,7 @@ export function ArtifactPreview({
           {artifact.type && (
             <span
               data-testid="artifact-type-badge"
-              className="shrink-0 rounded-compact bg-primary/10 px-2 py-0.5 text-xs font-medium text-foreground"
+              className="shrink-0 rounded-compact bg-muted px-2 py-0.5 text-xs font-medium text-foreground"
             >
               {artifact.type}
             </span>
@@ -3738,7 +3759,7 @@ export function ArtifactPreview({
       </div>
 
       {securityNotice && (
-        <Alert className="m-4 border-warning-fill/40 bg-warning-fill/10">
+        <Alert className="m-4 border-border bg-muted">
           <Shield className="h-4 w-4 text-warning-text" />
           <AlertDescription className="text-warning-text">
             <strong>Security Notice:</strong> {SECURITY_NOTICE_TEXT}
@@ -3747,7 +3768,7 @@ export function ArtifactPreview({
       )}
 
       {hasGeneratedFileManifest && (
-        <div className="border-b border-border bg-muted/10 px-4 py-3">
+        <div className="border-b border-border bg-card px-4 py-3">
           <GeneratedFileCard
             presentation={generatedFileSummary}
             onDownload={
@@ -3771,7 +3792,7 @@ export function ArtifactPreview({
         className="w-full"
       >
         {(canPreview || isMermaid || isPdf || isDocx || isSharedRendered || isMarkdownDoc) && (
-          <TabsList className="w-full justify-start rounded-none border-b border-border bg-muted/30 px-4">
+          <TabsList className="w-full justify-start rounded-none border-b border-border bg-card px-4">
             <TabsTrigger value="preview" className="gap-2">
               <Eye className="h-3.5 w-3.5" />
               Preview
@@ -3801,11 +3822,11 @@ export function ArtifactPreview({
                   </div>
                   <div className="flex items-center gap-2">
                     <Button variant="outline" size="sm" onClick={() => setActiveTab('code')}>
-                      <Code className="me-1 h-3.5 w-3.5" />
+                      <Code className="h-3.5 w-3.5" />
                       View source
                     </Button>
                     <Button variant="ghost" size="sm" onClick={handleRefresh}>
-                      <RefreshCw className="me-1 h-3.5 w-3.5" />
+                      <RefreshCw className="h-3.5 w-3.5" />
                       Retry
                     </Button>
                   </div>

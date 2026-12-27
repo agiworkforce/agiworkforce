@@ -147,16 +147,16 @@ import {
   type ModelPickerRowModel,
 } from '@agiworkforce/unified-chat/model-picker';
 
-const FREE_LANE_SLOT_TEXT = 'Auto (free) · community models, capacity varies';
+const FREE_LANE_SLOT_TEXT = 'Auto (free), community models, capacity varies';
 const TRIAL_SLOT_SUFFIX = 'is selected for the free web trial';
 const MODEL_CATALOG_ENDPOINT = '/api/models';
 
 /** Locked slot (upgrade prompt): a bordered pill signals it is not a live picker. */
 const MODEL_LOCKED_TRIGGER_CLASS =
-  'flex items-center gap-1.5 rounded-md border border-border/50 bg-muted/35 px-2 py-0.5 text-xs sm:px-2.5 sm:py-1 sm:text-sm text-muted-foreground transition-colors hover:bg-muted/55 hover:text-foreground pointer-coarse:min-h-11';
+  'flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-0.5 text-xs sm:px-2.5 sm:py-1 sm:text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:min-h-11';
 /** Live model trigger: plain text plus a chevron, no border or fill. */
 const EFFORT_TRIGGER_CLASS =
-  'flex min-h-7 shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground sm:min-h-8 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-sm pointer-coarse:min-h-11';
+  'flex min-h-7 shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-8 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-sm pointer-coarse:min-h-11';
 const EFFORT_THUMB_INSET = '0.875rem';
 const EFFORT_TRACK_CLASS = 'h-7 rounded-full bg-muted';
 const EFFORT_RANGE_CLASS = 'bg-info';
@@ -172,10 +172,10 @@ const FAST_MODE_LABEL = 'Fast mode';
 const FAST_PILL_CLASS =
   'flex min-h-7 shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:text-sm pointer-coarse:min-h-11 @max-[32rem]:gap-0 @max-[32rem]:px-2 @max-[32rem]:pointer-coarse:min-w-11 @max-[32rem]:pointer-coarse:justify-center';
 const FAST_PILL_OFF_CLASS =
-  'border-[var(--chat-border)] text-muted-foreground hover:bg-muted/60 hover:text-foreground';
-const FAST_PILL_ON_CLASS = 'border-transparent bg-muted text-foreground hover:bg-muted/80';
+  'border-[var(--chat-border)] text-muted-foreground hover:bg-muted hover:text-foreground';
+const FAST_PILL_ON_CLASS = 'border-transparent bg-muted text-foreground hover:bg-surface-active';
 const MODEL_TRIGGER_CLASS =
-  'flex min-h-7 min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground sm:min-h-8 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-sm pointer-coarse:min-h-11 max-md:pointer-coarse:min-w-11 max-md:pointer-coarse:justify-center';
+  'flex min-h-7 min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-8 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-sm pointer-coarse:min-h-11 max-md:pointer-coarse:min-w-11 max-md:pointer-coarse:justify-center';
 
 const CACHE_RESET_HINT_TEXT = 'Switching models here starts a new prompt cache';
 
@@ -189,7 +189,7 @@ const PICKER_ROW_CLASS =
 const PICKER_ROW_NAME_CLASS = 'block truncate text-sm leading-5';
 const PICKER_ROW_GUIDANCE_CLASS = 'block truncate text-xs leading-4 text-muted-foreground';
 const PICKER_ROW_WRAPPED_GUIDANCE_CLASS = 'block text-xs leading-4 text-muted-foreground';
-const PICKER_BADGE_CLASS = 'shrink-0 rounded-full px-1.5 py-px text-xs font-semibold';
+const PICKER_BADGE_CLASS = 'shrink-0 rounded-compact px-1.5 py-px text-xs font-semibold';
 const PICKER_ICON_SIZE = 16;
 const NEW_MODEL_LABEL = 'New';
 const PLAN_LOADING_LABEL = "Loading your plan's models…";
@@ -215,7 +215,7 @@ const CAPABILITY_GLYPHS: Readonly<
 
 const LOCAL_SECTION_LABEL = 'On this device';
 const LOCAL_BADGE_LABEL = 'Local';
-const LOCAL_BADGE_TONE_CLASS = 'bg-[var(--chat-info)]/15 text-[var(--chat-info-text)]';
+const LOCAL_BADGE_TONE_CLASS = 'bg-[var(--chat-surface-hover)] text-[var(--chat-info-text)]';
 const LOCAL_GROUP_LABEL_CLASS = 'px-3 pb-0.5 pt-1.5 text-xs font-medium text-muted-foreground';
 const FREE_QUOTA_BADGE_LABEL = 'Free';
 const LOCAL_GRANT_LABEL = 'Use models on this device';
@@ -229,39 +229,62 @@ const PICKER_QUERY_LABEL = 'Matching';
 const PICKER_COMPOSER_CARD_ID = 'chat-composer';
 const PICKER_COMPOSER_CARD_GAP_PX = 8;
 const PICKER_MAX_HEIGHT_PX = 544;
+/** The heading, search, filters and footer rows, and four model rows under them. */
+const PICKER_MIN_HEIGHT_PX = 456;
 const PICKER_UNMEASURED_MAX_HEIGHT = `min(34rem,var(--radix-popover-content-available-height))`;
 
 type PickerPlacement = {
-  side: 'top' | 'bottom';
+  side: 'top' | 'bottom' | 'left' | 'right';
   shiftPx: number;
   maxHeightPx: number | null;
+  maxWidthPx: number | null;
 };
 
-const PICKER_UNMEASURED_PLACEMENT: PickerPlacement = { side: 'top', shiftPx: 0, maxHeightPx: null };
+const PICKER_UNMEASURED_PLACEMENT: PickerPlacement = {
+  side: 'top',
+  shiftPx: 0,
+  maxHeightPx: null,
+  maxWidthPx: null,
+};
 
 function pickerPlacementFor(
-  trigger: Pick<DOMRect, 'top' | 'bottom'>,
+  trigger: Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'>,
   card: Pick<DOMRect, 'top' | 'bottom' | 'width'>,
-  viewportHeight: number,
+  viewport: { height: number; width: number },
 ): PickerPlacement {
   if (card.width === 0) return PICKER_UNMEASURED_PLACEMENT;
   const clear = PICKER_COMPOSER_CARD_GAP_PX - PICKER_ANCHOR_OFFSET_PX;
   const roomAbove = Math.max(0, card.top - PICKER_COMPOSER_CARD_GAP_PX - PICKER_VIEWPORT_INSET_PX);
   const roomBelow = Math.max(
     0,
-    viewportHeight - card.bottom - PICKER_COMPOSER_CARD_GAP_PX - PICKER_VIEWPORT_INSET_PX,
+    viewport.height - card.bottom - PICKER_COMPOSER_CARD_GAP_PX - PICKER_VIEWPORT_INSET_PX,
   );
+  // A composer in the middle of the page leaves too little on either side of it for a list, so the
+  // menu opens beside its trigger, over the message box, and has the height of the page.
+  if (Math.max(roomAbove, roomBelow) < PICKER_MIN_HEIGHT_PX) {
+    const roomLeft = trigger.left;
+    const roomRight = viewport.width - trigger.right;
+    return {
+      side: roomLeft >= roomRight ? 'left' : 'right',
+      shiftPx: 0,
+      maxHeightPx: Math.min(PICKER_MAX_HEIGHT_PX, viewport.height - 2 * PICKER_VIEWPORT_INSET_PX),
+      maxWidthPx:
+        Math.max(roomLeft, roomRight) - PICKER_ANCHOR_OFFSET_PX - PICKER_VIEWPORT_INSET_PX,
+    };
+  }
   if (roomAbove >= PICKER_MAX_HEIGHT_PX || roomAbove >= roomBelow) {
     return {
       side: 'top',
       shiftPx: -Math.max(0, trigger.top - card.top + clear),
       maxHeightPx: Math.min(PICKER_MAX_HEIGHT_PX, roomAbove),
+      maxWidthPx: null,
     };
   }
   return {
     side: 'bottom',
     shiftPx: Math.max(0, card.bottom - trigger.bottom + clear),
     maxHeightPx: Math.min(PICKER_MAX_HEIGHT_PX, roomBelow),
+    maxWidthPx: null,
   };
 }
 const MANAGED_CLOUD_PROVIDER_KEY = 'managed_cloud';
@@ -414,7 +437,7 @@ function PriceBand({ band }: { band: ModelPickerPriceBand }) {
           aria-hidden="true"
           className={[
             'w-0.5 rounded-sm',
-            index < band.filled ? 'bg-foreground/45' : 'bg-muted-foreground/25',
+            index < band.filled ? 'bg-muted' : 'bg-muted-foreground/25',
           ].join(' ')}
           style={{ height: `${(index + 1) * 2 + 2}px` }}
         />
@@ -451,7 +474,7 @@ function AutoRow({
       className={[
         PICKER_ROW_CLASS,
         'h-auto min-h-12 py-2',
-        'cursor-pointer hover:bg-muted/60 focus-visible:bg-muted/60',
+        'cursor-pointer hover:bg-muted focus-visible:bg-muted',
       ].join(' ')}
       onClick={onSelect}
       aria-pressed={isSelected}
@@ -477,15 +500,28 @@ function AutoRow({
   );
 }
 
-function UnresolvedPlanRow({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
+function UnresolvedPlanRow({
+  failed,
+  reading,
+  onRetry,
+}: {
+  failed: boolean;
+  reading: boolean;
+  onRetry: () => void;
+}) {
   if (failed) {
     return (
       <button
         type="button"
         {...{ [PICKER_ROW_ATTR]: '' }}
-        className={`${PICKER_ROW_CLASS} cursor-pointer text-sm text-foreground hover:bg-muted/60 focus-visible:bg-muted/60`}
-        onClick={onRetry}
+        className={`${PICKER_ROW_CLASS} cursor-pointer text-sm text-foreground hover:bg-muted focus-visible:bg-muted`}
+        aria-busy={reading || undefined}
+        aria-disabled={reading || undefined}
+        onClick={() => {
+          if (!reading) onRetry();
+        }}
       >
+        {reading && <Spinner size="sm" aria-hidden="true" />}
         {PLAN_RETRY_LABEL}
       </button>
     );
@@ -554,7 +590,7 @@ function LocalModelSection({
         <button
           type="button"
           {...{ [PICKER_ROW_ATTR]: '' }}
-          className={`${PICKER_ROW_CLASS} hover:bg-muted/60 focus-visible:bg-muted/60`}
+          className={`${PICKER_ROW_CLASS} hover:bg-muted focus-visible:bg-muted`}
           onClick={() => void state.grant()}
         >
           <Monitor className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -582,7 +618,7 @@ function LocalModelSection({
                   key={model.id}
                   type="button"
                   {...{ [PICKER_ROW_ATTR]: '' }}
-                  className={`${PICKER_ROW_CLASS} hover:bg-muted/60 focus-visible:bg-muted/60`}
+                  className={`${PICKER_ROW_CLASS} hover:bg-muted focus-visible:bg-muted`}
                   onClick={() => onSelect(model)}
                   aria-pressed={isSelected}
                   aria-label={`${model.name} - ${model.serverLabel}, runs on this device`}
@@ -738,13 +774,13 @@ function ModelRow({
         {usageLabel && !hasPriorityGuidance && (
           <>
             {usageLabel}
-            {' · '}
+            {', '}
           </>
         )}
         {guidance}
         {usageLabel && hasPriorityGuidance && (
           <>
-            {' · '}
+            {', '}
             {usageLabel}
           </>
         )}
@@ -765,8 +801,8 @@ function ModelRow({
           : isEnvLocked
             ? 'cursor-not-allowed opacity-80'
             : isLocked
-              ? 'cursor-pointer opacity-80 hover:bg-muted/40 hover:opacity-100 focus-visible:bg-muted/40 focus-visible:opacity-100'
-              : 'cursor-pointer hover:bg-muted/60 focus-visible:bg-muted/60',
+              ? 'cursor-pointer opacity-80 hover:bg-muted hover:opacity-100 focus-visible:bg-muted focus-visible:opacity-100'
+              : 'cursor-pointer hover:bg-muted focus-visible:bg-muted',
       ].join(' ')}
       onClick={isLocked ? handleLockedClick : onSelect}
       aria-pressed={isSelected && !isLocked}
@@ -795,7 +831,7 @@ function ModelRow({
         {newLabel && (
           <span
             data-testid="model-new-badge"
-            className={`${PICKER_BADGE_CLASS} border border-[var(--chat-info)] normal-case text-[var(--chat-info-text)]`}
+            className={`${PICKER_BADGE_CLASS} bg-muted normal-case text-foreground`}
           >
             {newLabel}
           </span>
@@ -809,13 +845,13 @@ function ModelRow({
           </span>
         )}
         {releaseStageLabel && (
-          <span className={`${PICKER_BADGE_CLASS} bg-muted/60 text-muted-foreground`}>
+          <span className={`${PICKER_BADGE_CLASS} bg-muted text-muted-foreground`}>
             {releaseStageLabel}
           </span>
         )}
         {isComingSoon && (
           <span
-            className={`${PICKER_BADGE_CLASS} bg-muted/50 text-muted-foreground`}
+            className={`${PICKER_BADGE_CLASS} bg-muted text-muted-foreground`}
             aria-label={lockReason ?? 'coming soon'}
             title={lockReason}
           >
@@ -824,7 +860,7 @@ function ModelRow({
         )}
         {isEnvLocked && (
           <span
-            className={`${PICKER_BADGE_CLASS} bg-muted/60 text-muted-foreground`}
+            className={`${PICKER_BADGE_CLASS} bg-muted text-muted-foreground`}
             aria-label={lockReason ?? 'environment not available'}
             title={lockReason}
           >
@@ -833,7 +869,7 @@ function ModelRow({
         )}
         {!isHardDisabled && isLocked && (
           <span
-            className={`${PICKER_BADGE_CLASS} shrink-0 whitespace-nowrap bg-primary/10 normal-case text-primary`}
+            className={`${PICKER_BADGE_CLASS} shrink-0 whitespace-nowrap bg-muted normal-case text-primary`}
             aria-label={planLockLabel ?? 'Requires upgrade'}
           >
             <Lock className="me-0.5 inline h-4 w-4 align-[-0.1em]" aria-hidden="true" />
@@ -952,7 +988,12 @@ export function ComposerFooter({
       }
       const triggerRect = trigger.getBoundingClientRect();
       const cardRect = card.getBoundingClientRect();
-      setPickerPlacement(pickerPlacementFor(triggerRect, cardRect, window.innerHeight));
+      setPickerPlacement(
+        pickerPlacementFor(triggerRect, cardRect, {
+          height: window.innerHeight,
+          width: window.innerWidth,
+        }),
+      );
       setCatalogueAnchor({
         alignOffsetPx: -(cardRect.right - triggerRect.right),
         widthPx: cardRect.width,
@@ -1129,6 +1170,7 @@ export function ComposerFooter({
     free: freePlan,
   });
   const planRequestFailed = useBillingStore((s) => s.error !== null);
+  const planReading = useBillingStore((s) => s.isLoading);
   const reloadPlan = useBillingStore((s) => s.refreshUser);
 
   useEffect(() => {
@@ -1450,10 +1492,10 @@ export function ComposerFooter({
   const promotedModel = freePlan && promotedModelId ? findSelectableModel(promotedModelId) : null;
 
   const triggerReceipt = localSelection
-    ? `${localSelection.serverLabel} on this device · nothing leaves this Mac`
+    ? `${localSelection.serverLabel} on this device, nothing leaves this Mac`
     : selectedModelId === shortList.auto?.id
       ? (shortList.auto.continuity ?? shortList.auto.guidance)
-      : `${selectedModel.provider} · ${selectedModel.description}`;
+      : `${selectedModel.provider}, ${selectedModel.description}`;
 
   const selectedDeprecation = localSelection ? null : deprecationWarningFor(selectedModel);
 
@@ -1725,7 +1767,7 @@ export function ComposerFooter({
                     <span
                       className={
                         localSelection
-                          ? `${PICKER_BADGE_CLASS} bg-muted/60 text-muted-foreground`
+                          ? `${PICKER_BADGE_CLASS} bg-muted text-muted-foreground`
                           : PICKER_BADGE_CLASS
                       }
                     >
@@ -1784,7 +1826,7 @@ export function ComposerFooter({
                         </button>
                         <button
                           type="button"
-                          className="h-8 rounded-md px-3 text-xs font-medium text-muted-foreground hover:bg-muted/60"
+                          className="h-8 rounded-md px-3 text-xs font-medium text-muted-foreground hover:bg-muted"
                           onClick={() => setPendingSwitch(null)}
                         >
                           {`Keep ${selectedModel.name}`}
@@ -1901,7 +1943,11 @@ export function ComposerFooter({
                             />
                           )}
                           {!planResolved && (
-                            <UnresolvedPlanRow failed={planRequestFailed} onRetry={reloadPlan} />
+                            <UnresolvedPlanRow
+                              failed={planRequestFailed}
+                              reading={planReading}
+                              onRetry={reloadPlan}
+                            />
                           )}
                           {promotedModel && renderModelRow(promotedModel, { compact: true })}
                           {
@@ -1973,7 +2019,7 @@ export function ComposerFooter({
                       <button
                         type="button"
                         {...{ [PICKER_ROW_ATTR]: '' }}
-                        className={`${PICKER_ROW_CLASS} hover:bg-muted/60 focus-visible:bg-muted/60`}
+                        className={`${PICKER_ROW_CLASS} hover:bg-muted focus-visible:bg-muted`}
                         onClick={() => setCatalogueOpen(true)}
                         aria-expanded={false}
                       >
@@ -2020,7 +2066,7 @@ export function ComposerFooter({
                           closeModelPopover();
                           openSettings(LOCAL_MODELS_SETTINGS_SECTION);
                         }}
-                        className={`${PICKER_ROW_CLASS} h-9 w-full text-sm text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:bg-muted/60`}
+                        className={`${PICKER_ROW_CLASS} h-9 w-full text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-muted`}
                       >
                         <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span>{tModels('selector.manageLocalModels', 'Manage local models')}</span>
@@ -2036,7 +2082,7 @@ export function ComposerFooter({
                           setOpen(false);
                           openUpgrade((href) => window.location.assign(href));
                         }}
-                        className={`${PICKER_ROW_CLASS} h-9 w-full text-xs font-medium text-primary hover:bg-muted/60 focus-visible:bg-muted/60`}
+                        className={`${PICKER_ROW_CLASS} h-9 w-full text-xs font-medium text-primary hover:bg-muted focus-visible:bg-muted`}
                       >
                         {PLAN_PAGE_LINK_TEXT}
                       </button>
@@ -2094,10 +2140,12 @@ export function ComposerFooter({
                   <PopoverContent
                     ref={pickerPanelRef}
                     side={pickerPlacement.side}
-                    align="end"
+                    align={pickerPlacement.maxWidthPx === null ? 'end' : 'center'}
                     sideOffset={PICKER_ANCHOR_OFFSET_PX}
                     alignOffset={
-                      catalogueOpen && catalogueAnchor ? catalogueAnchor.alignOffsetPx : 0
+                      catalogueOpen && catalogueAnchor && pickerPlacement.maxWidthPx === null
+                        ? catalogueAnchor.alignOffsetPx
+                        : 0
                     }
                     collisionPadding={PICKER_VIEWPORT_INSET_PX}
                     data-picker-side={pickerPlacement.side}
@@ -2109,6 +2157,9 @@ export function ComposerFooter({
                             ? PICKER_UNMEASURED_MAX_HEIGHT
                             : `${pickerPlacement.maxHeightPx}px`,
                         '--picker-catalogue-width': `${catalogueAnchor?.widthPx ?? 0}px`,
+                        ...(pickerPlacement.maxWidthPx === null
+                          ? {}
+                          : { maxWidth: pickerPlacement.maxWidthPx }),
                       } as CSSProperties
                     }
                     data-catalogue-open={catalogueOpen ? 'true' : 'false'}
@@ -2198,7 +2249,7 @@ export function ComposerFooter({
                         setEffortOpen(false);
                         setOpen(true);
                       }}
-                      className="flex w-full items-center justify-center gap-1 rounded-md px-1 py-1 text-sm transition-colors hover:bg-muted/60"
+                      className="flex w-full items-center justify-center gap-1 rounded-md px-1 py-1 text-sm transition-colors hover:bg-muted"
                       aria-label={`${selectedModel.name} ${selectedEffortLabel}. Change model`}
                     >
                       <span className="min-w-0 truncate font-semibold text-foreground">
@@ -2333,7 +2384,7 @@ export function ComposerFooter({
               disabled={!fastAvailability.allowed}
               title={
                 fastAvailability.reason ??
-                [FAST_MODE_LABEL, fastModeMaturityLabel].filter(Boolean).join(' · ')
+                [FAST_MODE_LABEL, fastModeMaturityLabel].filter(Boolean).join(', ')
               }
               onClick={() => setFastEnabled(!fastOn)}
             >

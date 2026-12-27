@@ -2,7 +2,10 @@
 
 Status: Current standing guidance and dated research seed
 Owner: Founder + product/architecture leads
-Last updated: 2026-12-05
+Last updated: 2026-12-26
+
+The file list was corrected on 2026-12-26. The rest was last read on
+2026-12-05.
 
 **Repository location:** `docs/product/competitive-guidance.md`
 **Primary references:** ChatGPT, Claude and Gemini, across the whole stack (D-2026-12-02-01);
@@ -580,7 +583,7 @@ AGENTS.md                                           # concise standing rule and 
 docs/product/competitive-guidance.md                # this policy and 192-point inventory
 docs/research/*-YYYY-MM-DD.md                       # dated sources, observations and deltas
 docs/product/surface-feature-matrix.{json,md}       # generated from audit/ledger; edit the ledger
-audit/prior-audits/parity-implementation-matrix.md                  # current implementation evidence
+audit/prior-audits/parity-implementation-matrix.md                  # historical record, not current status
 docs/decisions/README.md                            # governing product decisions
 ```
 

@@ -27,19 +27,25 @@ import {
 import { cn } from '@shared/lib/utils';
 import { ServiceNotices } from '@shared/components/ServiceNotices';
 import { useUpgradeWaitlistStatus } from '@features/billing/hooks/use-upgrade-waitlist';
-import { upgradeNeedsWaitlist } from '@features/billing/services/upgrade-waitlist';
+import { useAuthStore } from '@shared/stores/authentication-store';
+import { sessionStanding } from '@shared/stores/session-standing';
+import {
+  resolveUpgradeAccess,
+  type UpgradeAccess,
+} from '@features/billing/services/upgrade-waitlist';
 import type { SelectablePaidPlan } from '@features/billing/lib/plan-display';
 import { useLocalizedPricing } from '@features/billing/hooks/use-localized-pricing';
 import {
   CHECKOUT_AVAILABILITY_ERROR_NOTICE,
   CHECKOUT_AVAILABILITY_LOADING_NOTICE,
   CHECKOUT_DISABLED_NOTICE,
-  CHECKOUT_ENABLED,
+  checkoutState,
   checkoutUnavailableNotice,
   localizedFreePrice,
   localizedPricePerMonth,
   planCheckoutReady,
   teamBillingInterval,
+  type CheckoutState,
   type LocalizedPlanPrices,
   type LocalizedPricingStatus,
 } from '@features/billing/lib/localized-pricing';
@@ -65,7 +71,7 @@ export type UpgradeAction = 'checkout' | 'join-waitlist' | 'open-waitlist';
 export interface UpgradeContext {
   reason?: string;
 }
-type UpgradeAccess = 'checking' | 'checkout' | 'waitlist';
+type DialogUpgradeAccess = 'checking' | UpgradeAccess;
 
 interface UpgradePlanDialogProps {
   open: boolean;
@@ -168,9 +174,10 @@ function buildPlanCard(
 function checkoutNotices(
   hasPaidPlan: boolean,
   pricingStatus: LocalizedPricingStatus,
+  checkout: CheckoutState,
   plans: LocalizedPlanPrices | undefined,
 ): string[] {
-  if (!CHECKOUT_ENABLED) return [CHECKOUT_DISABLED_NOTICE];
+  if (checkout === 'closed') return [CHECKOUT_DISABLED_NOTICE];
   if (hasPaidPlan) return [];
   if (pricingStatus === 'loading') return [CHECKOUT_AVAILABILITY_LOADING_NOTICE];
   if (pricingStatus === 'error') return [CHECKOUT_AVAILABILITY_ERROR_NOTICE];
@@ -193,7 +200,7 @@ interface PlanCardViewProps {
   relationship: Relationship;
   recommended: boolean;
   checkoutBlocked: boolean;
-  upgradeAccess: UpgradeAccess;
+  upgradeAccess: DialogUpgradeAccess;
   waitlisted: boolean;
   t: PricingT;
   onUpgrade: (plan: UpgradeTarget, action: UpgradeAction) => void;
@@ -296,8 +303,8 @@ function PlanCardView(props: PlanCardViewProps) {
       data-testid={`plan-card-${plan.id}`}
       data-recommended={recommended || undefined}
       className={cn(
-        'relative flex flex-col rounded-2xl border bg-background p-4 sm:p-5',
-        recommended ? 'border-primary/40' : 'border-border/60',
+        'relative flex flex-col rounded-2xl border border-border p-4 sm:p-5',
+        recommended ? 'bg-muted' : 'bg-card',
       )}
     >
       <div className="mb-3">
@@ -320,7 +327,7 @@ function PlanCardView(props: PlanCardViewProps) {
 
       {plan.seats.length > 0 ? (
         <div className="mb-4">
-          <ul className="divide-y divide-border/60 border-y border-border/60">
+          <ul className="divide-y divide-border border-y border-border">
             {plan.seats.map((seat) => (
               <li key={seat.type} className="space-y-0.5 py-3">
                 <h4 className="text-sm font-medium text-foreground">{seat.name}</h4>
@@ -372,6 +379,7 @@ export function UpgradePlanDialog({
   const [audienceChoice, setAudienceChoice] = useState<Audience | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { localizedPricing, pricingStatus } = useLocalizedPricing(open);
+  const checkout = checkoutState(localizedPricing);
   const plans = localizedPricing?.plans;
 
   const currentTier = isFreeOfChargePlanTier(reportedTier)
@@ -384,13 +392,12 @@ export function UpgradePlanDialog({
   const { status: waitlistStatus, checking: checkingAccess } = useUpgradeWaitlistStatus({
     enabled: open && waitlistApplies,
   });
-  const upgradeAccess: UpgradeAccess = !waitlistApplies
+  const resolvingAccount = useAuthStore((state) => sessionStanding(state) === 'checking');
+  const upgradeAccess: DialogUpgradeAccess = !waitlistApplies
     ? 'checkout'
-    : !waitlistStatus && checkingAccess
+    : !waitlistStatus && (checkingAccess || resolvingAccount)
       ? 'checking'
-      : upgradeNeedsWaitlist(waitlistStatus)
-        ? 'waitlist'
-        : 'checkout';
+      : resolveUpgradeAccess(waitlistStatus);
   const waitlistedPlans = waitlistStatus?.joinedPlans ?? [];
 
   const handleOpenChange = useCallback(
@@ -428,14 +435,19 @@ export function UpgradePlanDialog({
     tierKnown || targetTier ? (offerCards[0]?.id ?? null) : null;
 
   const checkoutBlocked = (plan: PlanCard) =>
-    !CHECKOUT_ENABLED ||
+    checkout === 'closed' ||
+    upgradeAccess === 'unknown' ||
     (!hasPaidPlan &&
       (pricingStatus !== 'ready' ||
         !PAID_INDIVIDUAL_PLANS.some(
           (paidPlan) => paidPlan === plan && planCheckoutReady(plans, paidPlan, 'monthly'),
         )));
   const notices =
-    upgradeAccess === 'checkout' ? checkoutNotices(hasPaidPlan, pricingStatus, plans) : [];
+    upgradeAccess === 'unknown'
+      ? checkoutNotices(false, 'error', checkout, plans)
+      : upgradeAccess === 'checkout'
+        ? checkoutNotices(hasPaidPlan, pricingStatus, checkout, plans)
+        : [];
   const focusedPlanLabel = targetTier ? BILLING_PLAN_PRICING[targetTier].label : null;
   const title = focusedPlanLabel ? `Upgrade to ${focusedPlanLabel}` : 'Upgrade your plan';
 
@@ -445,7 +457,7 @@ export function UpgradePlanDialog({
         className={cn(
           // One height cap for the whole card: the plans scroll and the footer
           // with the refund and compare links stays inside the viewport.
-          'flex max-h-[min(90dvh,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden border-border/70 bg-background p-0 sm:rounded-2xl',
+          'flex max-h-[min(90dvh,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden border-border bg-background p-0 sm:rounded-2xl',
           showAll ? 'w-[min(98vw,56rem)]' : 'w-[min(94vw,38rem)]',
         )}
         closeLabel="Close upgrade plan dialog"
@@ -482,7 +494,7 @@ export function UpgradePlanDialog({
 
           {showAll ? (
             <div
-              className="mb-5 inline-flex rounded-full border border-border/60 p-1"
+              className="mb-5 inline-flex rounded-compact border border-border p-1"
               role="group"
               aria-label={t('audienceLabel')}
             >
@@ -493,7 +505,7 @@ export function UpgradePlanDialog({
                   aria-pressed={audience === option}
                   onClick={() => setAudienceChoice(option)}
                   className={cn(
-                    'rounded-full px-4 py-1.5 text-sm font-medium',
+                    'rounded-md px-4 py-1.5 text-sm font-medium',
                     audience === option
                       ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:text-foreground',
@@ -572,7 +584,7 @@ export function UpgradePlanDialog({
 
         <div
           data-testid="upgrade-dialog-footer"
-          className="shrink-0 border-t border-border/60 px-6 py-3 text-sm text-muted-foreground"
+          className="shrink-0 border-t border-border px-6 py-3 text-sm text-muted-foreground"
         >
           <p className="flex justify-center gap-x-6 whitespace-nowrap">
             <a

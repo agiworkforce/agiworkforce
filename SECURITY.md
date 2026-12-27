@@ -2,21 +2,33 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-10-23
+Last updated: 2026-12-26
 
 ## Reporting a vulnerability
 
-Report privately through GitHub's **Report a vulnerability** advisory flow on
-this repository. Do not open a public issue, pull request, or discussion for a
-security report.
+Use either private channel. Do not open a public issue, pull request, or
+discussion for a security report.
+
+- **GitHub:** the **Report a vulnerability** flow under this repository's
+  Security tab. It exists only while the repository is public.
+- **Email:** the contact address in
+  [security.txt](https://agiworkforce.com/.well-known/security.txt), with
+  "security" in the subject line.
 
 Include what you did, what happened, what you expected, and the affected surface
 and version. A proof of concept helps; a working exploit chain is not required
 and should be minimized. If a report includes a live credential, say so at the
 top so it can be rotated first.
 
-Expect an acknowledgement within three business days. Please give us a
-reasonable window to ship a fix before disclosing.
+We do not promise a fixed time to acknowledge or fix a report. Reports are
+reviewed on a best-effort basis during working hours. Please give us a
+reasonable window to ship a fix before disclosing. There is no paid bounty; we
+credit you by name if you want it.
+
+The published policy, with scope and safe harbour, is
+<https://agiworkforce.com/security#report>. Where this file and that page differ,
+the page applies. How we handle a report after it arrives is
+`docs/security/vulnerability-management.md`.
 
 ## Scope
 
@@ -31,13 +43,15 @@ infrastructure we do not operate.
 
 ## Security model
 
-`docs/security/security.md` is the single security document. It holds the agent
+`docs/security/security.md` is the security policy. It holds the agent
 authority and connector matrix, the OAuth scope ceilings, the encryption key
 rotation procedure, the desktop updater key custody procedure, the data
-retention and erasure rules, and the gaps each of those records rather than
-papers over. Local, BYOK and Managed Cloud are
-separate trust boundaries there, security behavior fails closed, tenant data is
-isolated per user, and secrets never enter the repository.
+retention and erasure rules, and the known gaps in each. Local, BYOK and Managed
+Cloud are separate trust boundaries (`docs/architecture/trust-boundaries.md`).
 
-`docs/runbooks/incident-response.md` holds the operational response, and
-`apps/extension/docs/threat-model.md` holds the browser extension threat model.
+- `docs/security/threat-model.md`: what we protect, from whom, and with which
+  control in each component. `apps/extension/docs/threat-model.md` holds the
+  browser extension's.
+- `docs/security/secrets-and-encryption.md`: where secrets live and what is
+  encrypted.
+- `docs/runbooks/incident-response.md`: the operational response.

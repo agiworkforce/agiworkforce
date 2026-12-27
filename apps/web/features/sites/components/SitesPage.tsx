@@ -2,8 +2,8 @@
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Globe, RefreshCw } from '@agiworkforce/icons';
-import { Button, SearchInput, Spinner } from '@agiworkforce/ui';
+import { RefreshCw } from '@agiworkforce/icons';
+import { Button, SearchInput, Spinner, PageFrame, PageHeader, EmptyState } from '@agiworkforce/ui';
 import { NEW_CHAT_PATH } from '@features/chat/lib/new-chat-entry';
 import { cn } from '@shared/lib/utils';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -46,19 +46,16 @@ function interruptRead(view: SitesView) {
 
 export function SitesEmptyState() {
   return (
-    <div
+    <EmptyState
       data-testid="sites-empty"
-      className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-[var(--chat-border)] px-6 py-16 text-center"
-    >
-      <Globe className="h-6 w-6 text-[var(--chat-text-muted)]" aria-hidden="true" />
-      <h2 className="text-base font-medium text-[var(--chat-text-primary)]">No sites yet</h2>
-      <p className="max-w-md text-sm text-[var(--chat-text-secondary)]">
-        Ask AGI to build an app, then Publish it from the artifact panel.
-      </p>
-      <Button asChild size="sm" className="mt-1 pointer-coarse:min-h-11">
-        <Link href={NEW_CHAT_PATH}>Start a chat</Link>
-      </Button>
-    </div>
+      title="No sites yet"
+      description="Ask AGI to build an app, then publish it from the artifact panel."
+      action={
+        <Button asChild className="pointer-coarse:min-h-11">
+          <Link href={NEW_CHAT_PATH}>Start a chat</Link>
+        </Button>
+      }
+    />
   );
 }
 
@@ -216,39 +213,33 @@ function SitesPageView({ lease }: { lease: PublicationLease | null }) {
   );
 
   return (
-    <section
-      data-design="agi"
-      className="min-h-full bg-background px-gutter-compact pt-6 pb-8 text-foreground sm:px-gutter-regular sm:py-12 lg:px-gutter-wide"
-    >
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-        <header className="flex items-start justify-between gap-4 max-md:flex-wrap max-md:items-center max-md:gap-y-2">
-          <div className="flex min-w-0 flex-col gap-2 max-md:contents">
-            <h1 className="text-h2 text-[var(--chat-text-primary)] max-md:text-display max-md:font-medium">
-              Sites
-            </h1>
-            <p className="max-w-2xl text-sm text-[var(--chat-text-secondary)] max-md:order-last max-md:basis-full">
-              Your published apps.
-              {state.status === 'ready' && (state.cursor !== null || state.nextCursor !== null)
-                ? ' Search and sorting apply to this page only.'
-                : null}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Refresh sites"
-              disabled={state.status === 'loading' || (state.status === 'ready' && state.loading)}
-              onClick={() => void load()}
-              className="pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-            >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            </Button>
-            <Button asChild size="sm" className="rounded-full pointer-coarse:min-h-11">
-              <Link href={NEW_CHAT_PATH}>Create</Link>
-            </Button>
-          </div>
-        </header>
+    <section data-design="agi" className="min-h-full bg-background text-foreground">
+      <PageFrame>
+        <PageHeader
+          title="Sites"
+          description={
+            state.status === 'ready' && (state.cursor !== null || state.nextCursor !== null)
+              ? 'Your published apps. Search and sorting apply to this page only.'
+              : 'Your published apps.'
+          }
+          actions={
+            <>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Refresh sites"
+                disabled={state.status === 'loading' || (state.status === 'ready' && state.loading)}
+                onClick={() => void load()}
+                className="pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              </Button>
+              <Button asChild size="sm" className="rounded-md pointer-coarse:min-h-11">
+                <Link href={NEW_CHAT_PATH}>Create</Link>
+              </Button>
+            </>
+          }
+        />
 
         {state.status === 'ready' && sites.length > 0 && (
           <SearchInput
@@ -260,8 +251,6 @@ function SitesPageView({ lease }: { lease: PublicationLease | null }) {
             }
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            containerClassName="w-full"
-            className="h-11 rounded-full bg-[var(--chat-input-bg)] placeholder:text-[var(--chat-text-placeholder)]"
           />
         )}
 
@@ -357,7 +346,7 @@ function SitesPageView({ lease }: { lease: PublicationLease | null }) {
             ))}
           </ul>
         )}
-      </div>
+      </PageFrame>
 
       <RenameSiteDialog
         site={renaming}

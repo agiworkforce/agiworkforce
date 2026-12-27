@@ -13,13 +13,13 @@ import {
   FileText,
   HardDrive,
   RefreshCw,
-  Search,
   Trash2,
   Upload,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
+import { useConfirmAction, translateUiPlural, SearchInput } from '@agiworkforce/ui';
 import { FilePreviewModal } from './FilePreviewModal';
+import { ProjectLoadError } from './ProjectLoadError';
 import {
   INDEX_POLL_INTERVAL_MS,
   KnowledgeIndexStatus,
@@ -35,11 +35,13 @@ import {
   uploadProjectKnowledgeFile,
 } from '../services/project-knowledge-upload';
 import { listRefreshableSources, refreshProjectSource } from '../services/project-source-origins';
+import { freeFileName } from '@/lib/free-file-name';
 import { toUserMessage } from '@/lib/user-error-message';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { beginActiveUpload } from '@/features/workspaces/lib/active-uploads';
 import { fetchGoogleDrivePickerConfig, pickGoogleDriveFiles } from '../lib/google-drive-picker';
 import { restoreRemovedFile } from '../lib/restore-removed-file';
+import { uploadEach } from '../lib/upload-each';
 import { formatFileSize } from '../lib/format-file-size';
 import type { ProjectSourceAccess } from '../lib/project-source-access';
 
@@ -239,7 +241,7 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
     }
   }
 
-  async function uploadSource(file: File) {
+  async function uploadSource(file: File, replacesFileId?: null) {
     setUploadState({ status: 'uploading', fileName: file.name, progress: 0 });
 
     try {
@@ -249,6 +251,7 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
         onProgress: (progress) =>
           setUploadState({ status: 'uploading', fileName: file.name, progress }),
         onNotice: (notice) => toast.info(notice),
+        ...(replacesFileId === undefined ? {} : { replacesFileId }),
       });
       setUploadState({ status: 'idle' });
       setLoadState('loading');
@@ -259,15 +262,13 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
     }
   }
 
-  async function handleUpload(file: File) {
-    try {
-      await uploadSource(file);
-    } catch (err) {
-      setUploadState({
-        status: 'error',
-        message: toUserMessage(err, `Could not add ${file.name}.`),
-      });
-    }
+  async function handleUpload(dropped: File[]) {
+    const failure = await uploadEach(
+      dropped,
+      (file) => uploadSource(file),
+      (file) => `Could not add ${file.name}.`,
+    );
+    if (failure) setUploadState({ status: 'error', message: failure });
   }
 
   async function handleAddFromGoogleDrive(): Promise<'added' | 'connect'> {
@@ -326,10 +327,14 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
   async function handleUploadText(text: string, title: string) {
     const safeTitle =
       title.replace(/[^\p{L}\p{M}\p{N}\p{Join_Control}\s_-]/gu, '').trim() || 'text-note';
-    const fileName = `${safeTitle}.txt`;
+    // Two notes under one title are two notes, not two versions of one file.
+    const fileName = freeFileName(
+      `${safeTitle}.txt`,
+      filesRef.current.map((entry) => entry.fileName),
+    );
     const blob = new Blob([text], { type: 'text/plain' });
     const file = new File([blob], fileName, { type: 'text/plain' });
-    await uploadSource(file);
+    await uploadSource(file, null);
   }
 
   const displayedFiles = useMemo(() => {
@@ -417,7 +422,7 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
               background: 'transparent',
               border: 0,
               padding: 0,
-              color: 'var(--agi-error)',
+              color: 'var(--chat-accent-primary-text)',
               fontSize: 12,
               cursor: 'pointer',
               textDecoration: 'underline',
@@ -444,36 +449,11 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
 
       {/* Error state */}
       {loadState === 'error' && (
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 'var(--space-3)',
-            padding: 'var(--space-7) 0',
-          }}
-        >
-          <p style={{ fontSize: 12, color: 'var(--agi-ink-2)', textAlign: 'center', margin: 0 }}>
-            Failed to load sources.
-          </p>
-          <button
-            type="button"
-            data-testid="sources-retry"
-            onClick={() => setRetryToken((token) => token + 1)}
-            style={{
-              padding: 'var(--space-2) var(--space-4)',
-              borderRadius: 'var(--corner-pill)',
-              border: '1px solid var(--agi-rule-strong)',
-              background: 'transparent',
-              color: 'var(--agi-ink-2)',
-              fontSize: 12,
-              fontWeight: 500,
-              cursor: 'pointer',
-            }}
-          >
-            Retry
-          </button>
-        </div>
+        <ProjectLoadError
+          message="Failed to load sources."
+          onRetry={() => setRetryToken((token) => token + 1)}
+          testId="sources-retry"
+        />
       )}
 
       {/* Empty state (ChatGPT-style) */}
@@ -541,10 +521,10 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
               data-testid="sources-add-btn"
               style={{
                 padding: 'var(--space-3) var(--space-5)',
-                borderRadius: 'var(--corner-pill)',
+                borderRadius: 'var(--corner-control)',
                 border: 'none',
-                background: 'var(--chat-accent-primary)',
-                color: 'var(--chat-accent-on-primary)',
+                background: 'var(--color-primary)',
+                color: 'var(--color-primary-foreground)',
                 fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -591,16 +571,16 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
                   data-testid="sources-add-btn-inline"
                   style={{
                     padding: 'var(--space-1) var(--space-3)',
-                    borderRadius: 'var(--corner-pill)',
-                    border: '1px solid var(--color-primary)',
+                    borderRadius: 'var(--corner-control)',
+                    border: '1px solid var(--agi-rule-strong)',
                     background: 'transparent',
-                    color: 'var(--color-primary)',
+                    color: 'var(--agi-ink)',
                     fontSize: 12,
                     fontWeight: 500,
                     cursor: 'pointer',
                   }}
                 >
-                  + Add sources
+                  Add sources
                 </button>
               )}
             </div>
@@ -650,38 +630,14 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
             </div>
           </div>
 
-          <label
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 'var(--space-2)',
-              marginBottom: 'var(--space-3)',
-              padding: '0 var(--space-3)',
-              minHeight: 36,
-              borderRadius: 'var(--corner-field)',
-              border: '1px solid var(--agi-rule-strong)',
-              background: 'var(--agi-bg-2)',
-            }}
-          >
-            <Search size={14} aria-hidden style={{ color: 'var(--agi-ink-2)' }} />
-            <span className="sr-only">Search sources</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search sources by name or summary"
-              data-testid="sources-search"
-              style={{
-                flex: 1,
-                minWidth: 0,
-                border: 0,
-                background: 'transparent',
-                color: 'var(--agi-ink)',
-                fontSize: 13,
-                outline: 'none',
-              }}
-            />
-          </label>
+          <SearchInput
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search sources"
+            placeholder="Search sources by name or summary"
+            data-testid="sources-search"
+            containerClassName="mb-3"
+          />
 
           {/* File list */}
           {displayedFiles.length === 0 ? (
@@ -868,11 +824,11 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
       <input
         ref={fileInputRef}
         type="file"
+        multiple
         accept={ALLOWED_ATTACHMENT_ACCEPT}
         style={{ display: 'none' }}
         onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) void handleUpload(file);
+          void handleUpload(Array.from(e.target.files ?? []));
           e.target.value = '';
         }}
         data-testid="sources-file-input"
@@ -882,7 +838,7 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
       <AddSourcesModal
         open={addSourcesOpen && !readOnly}
         onClose={() => setAddSourcesOpen(false)}
-        onUploadFile={uploadSource}
+        onUploadFile={(file) => uploadSource(file)}
         onUploadText={handleUploadText}
         onAddFromGoogleDrive={isOwner ? handleAddFromGoogleDrive : undefined}
         isUploading={isUploading}
@@ -922,7 +878,7 @@ function SourceTypeIcon({ children }: { children: React.ReactNode }) {
   );
 }
 
-function DropOverlay({ onDrop }: { onDrop: (file: File) => void }) {
+function DropOverlay({ onDrop }: { onDrop: (files: File[]) => void }) {
   const [isDragging, setIsDragging] = useState(false);
 
   return (
@@ -937,8 +893,7 @@ function DropOverlay({ onDrop }: { onDrop: (file: File) => void }) {
       onDrop={(e) => {
         e.preventDefault();
         setIsDragging(false);
-        const file = e.dataTransfer.files?.[0];
-        if (file) onDrop(file);
+        onDrop(Array.from(e.dataTransfer.files ?? []));
       }}
       style={{
         marginTop: 'var(--space-2)',
@@ -952,7 +907,7 @@ function DropOverlay({ onDrop }: { onDrop: (file: File) => void }) {
         transition: 'border-color 0.15s',
       }}
     >
-      Drop another file to add it
+      Drop more files to add them
     </div>
   );
 }

@@ -94,8 +94,8 @@ export function ResearchActivityView({
     >
       <p className="text-sm text-[var(--chat-text-secondary)]" aria-live="polite">
         {live
-          ? `${count} ${count === 1 ? 'source' : 'sources'} and counting · ${formatResearchElapsed(elapsed)}`
-          : `${count} ${count === 1 ? 'source' : 'sources'} · ${formatResearchElapsed(elapsed)}`}
+          ? `${count} ${count === 1 ? 'source' : 'sources'} and counting, ${formatResearchElapsed(elapsed)}`
+          : `${count} ${count === 1 ? 'source' : 'sources'}, ${formatResearchElapsed(elapsed)}`}
       </p>
 
       {steps.length > 0 ? (
@@ -119,7 +119,7 @@ export function ResearchActivityView({
                 )}
               >
                 {step.description}
-                {step.note ? (
+                {step.note && step.status !== 'pending' && step.status !== 'running' ? (
                   <span className="block text-sm text-[var(--chat-text-secondary)]">
                     {step.note}
                   </span>

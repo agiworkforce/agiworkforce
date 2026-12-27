@@ -200,7 +200,7 @@ export function ThinkingBlock({ block, compact: compactProp }: ThinkingBlockProp
           <span className="truncate">{summary}</span>
           {block.durationMs !== undefined && (
             <span className="shrink-0 text-[var(--chat-text-muted)] opacity-60">
-              &middot; {formatDuration(block.durationMs)}
+              {formatDuration(block.durationMs)}
             </span>
           )}
           <ChevronRight size={13} className="shrink-0 text-[var(--chat-text-muted)]" />

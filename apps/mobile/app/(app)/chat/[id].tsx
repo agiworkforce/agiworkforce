@@ -21,6 +21,15 @@ import * as DocumentPicker from 'expo-document-picker';
 import type BottomSheet from '@gorhom/bottom-sheet';
 import { MessageList } from '@/src/features/chat/components/MessageList';
 import type { ResearchPlanDecision } from '@/src/features/chat/components/research/ResearchRunCard';
+import {
+  CouncilReportSheet,
+  councilReferenceOf,
+  isOpenCouncil,
+  startCouncilTurn,
+  useCouncilChat,
+  useCouncilComposerStore,
+  type ArmedCouncil,
+} from '@/src/features/council';
 import type { ResearchPlanChoices } from '@/src/features/chat/utils/researchPlanChoices';
 import type { ResearchStep } from '@agiworkforce/types';
 import { Composer } from '@/src/features/chat/components/Composer/Composer';
@@ -222,6 +231,10 @@ import {
 import { runVideoGenerationTurn } from '@/src/features/chat/actions/runVideoGenerationTurn';
 import { sharingWithProvidersAllowed } from '@/src/features/chat/actions/mediaGenerationConsent';
 import { resolveImageRetryFallback } from '@/src/features/chat/actions/imageRetryFallback';
+import {
+  MEDIA_JOB_UNREACHABLE_MESSAGE,
+  recoverGeneratedMedia,
+} from '@/src/features/chat/actions/resumeGeneratedMedia';
 import {
   MediaGenerationAdmissionError,
   mediaGenerationFailureMessage,
@@ -486,6 +499,11 @@ export default function ChatScreen() {
     () => visibleThreadFor(conversationRows, conversation),
     [conversationRows, conversation],
   );
+  const councilChat = useCouncilChat({
+    conversationId: id,
+    messages: conversationMessages,
+    screenFocused,
+  });
   const title = conversation?.title ?? 'Chat';
   const conversationExecutionMode = conversation
     ? executionModeForConversation(conversation)
@@ -648,6 +666,7 @@ export default function ChatScreen() {
         awaitCompletion?: boolean;
         onAccepted?: () => void;
         onConsentDeclined?: () => void;
+        council?: ArmedCouncil;
       },
     ): boolean | Promise<boolean> => {
       if (!id) return false;
@@ -690,6 +709,22 @@ export default function ChatScreen() {
 
       const trimmedInput = text.trim();
       if (refuseFilteredSend(trimmedInput)) return false;
+
+      if (dispatchOptions?.council && conversationExecutionMode === 'cloud') {
+        return startCouncilTurn({
+          conversationId: id,
+          objective: finalText,
+          council: dispatchOptions.council,
+          onConsentDeclined: dispatchOptions.onConsentDeclined,
+        }).then((result) => {
+          if (result.started) {
+            useCouncilComposerStore.getState().disarm(id);
+            clearError();
+            clearSentQuote();
+          } else if (result.message) setSendError(result.message, { kind: 'resend' });
+          return result.started;
+        });
+      }
 
       const videoRequest = resolveMobileVideoGenerationRequest({
         executionMode: conversationExecutionMode,
@@ -1098,10 +1133,15 @@ export default function ChatScreen() {
   // closed, a limit) says so in the thread, or returning shows only a composer.
   const [liveVoiceEndedNotice, setLiveVoiceEndedNotice] = useState<string | null>(null);
   const handleComposerSend = useCallback(
-    async (text: string, attachments?: Attachment[]): Promise<ComposerSendOutcome> => {
+    async (
+      text: string,
+      attachments?: Attachment[],
+      council?: ArmedCouncil,
+    ): Promise<ComposerSendOutcome> => {
       setLiveVoiceEndedNotice(null);
       let declined = false;
       const accepted = await handleSend(text, attachments, {
+        ...(council ? { council } : {}),
         onConsentDeclined: () => {
           declined = true;
         },
@@ -1121,13 +1161,13 @@ export default function ChatScreen() {
   const heldForPlan = planWait !== null && planWait.conversationId === id ? planWait : null;
 
   useEffect(() => {
-    if (!id || isStreaming || isLoadingMessages) return;
+    if (!id || isStreaming || councilChat.busy || isLoadingMessages) return;
     const handedOff = takeConversationSend(id);
     if (!handedOff) return;
     void dispatchHandedOffSend(handedOff, handleSend, (text) =>
       chatInputAttachRef.current?.restoreText?.(text),
     );
-  }, [handleSend, id, isLoadingMessages, isStreaming]);
+  }, [councilChat.busy, handleSend, id, isLoadingMessages, isStreaming]);
 
   const handleStop = useCallback(() => {
     trackProductEvent('generation_stopped');
@@ -1472,6 +1512,7 @@ export default function ChatScreen() {
     !lastMessage.isStreaming &&
     lastMessage.content.trim().length > 0 &&
     !lastMessage.metadata?.research &&
+    !isOpenCouncil(councilReferenceOf(lastMessage)) &&
     turnEndedCleanly(lastMessage)
       ? lastMessage.id
       : null;
@@ -2095,6 +2136,19 @@ export default function ChatScreen() {
     [continueCloudAnswer, id, stopSpeaking],
   );
 
+  const mediaRetriesChecking = useRef(new Set<string>());
+  const retryUnlessAlreadyMade = (message: ChatMessage, retry: () => void) => {
+    if (!id || mediaRetriesChecking.current.has(message.id)) return;
+    mediaRetriesChecking.current.add(message.id);
+    const action = captureConversationAction();
+    void recoverGeneratedMedia(id, message).then((recovery) => {
+      mediaRetriesChecking.current.delete(message.id);
+      if (action && !isConversationActionCurrent(action)) return;
+      if (recovery === 'none') retry();
+      if (recovery === 'unreachable') setSendError(MEDIA_JOB_UNREACHABLE_MESSAGE);
+    });
+  };
+
   const handleRetryMessage = useRowHandler((messageId: string) => {
     if (!id) return;
     stopSpeaking();
@@ -2122,9 +2176,11 @@ export default function ChatScreen() {
       const original = conversationMessages[messageIndex - 1];
       const prompt = target.videoGenPrompt?.trim() || original?.content.trim();
       if (prompt) {
-        void Promise.resolve(
-          handleSend(/^\/video(?:\s|$)/i.test(prompt) ? prompt : `/video ${prompt}`),
-        );
+        retryUnlessAlreadyMade(target, () => {
+          void Promise.resolve(
+            handleSend(/^\/video(?:\s|$)/i.test(prompt) ? prompt : `/video ${prompt}`),
+          );
+        });
         return;
       }
     }
@@ -2134,17 +2190,19 @@ export default function ChatScreen() {
     ) {
       const edit = clerkUserId ? peekImageEditRetry(messageId, clerkUserId) : null;
       if (edit) {
-        runImageEditTurn(edit, messageId);
+        retryUnlessAlreadyMade(target, () => runImageEditTurn(edit, messageId));
         return;
       }
       const original = conversationMessages[messageIndex - 1];
       if (original?.role === 'user') {
-        const fallback = resolveImageRetryFallback(original);
-        if (fallback.kind === 'reference_unavailable') {
-          setSendError(fallback.message);
-          return;
-        }
-        void Promise.resolve(handleSend(fallback.text));
+        retryUnlessAlreadyMade(target, () => {
+          const fallback = resolveImageRetryFallback(original);
+          if (fallback.kind === 'reference_unavailable') {
+            setSendError(fallback.message);
+            return;
+          }
+          void Promise.resolve(handleSend(fallback.text));
+        });
         return;
       }
     }
@@ -2938,8 +2996,8 @@ export default function ChatScreen() {
               ) : null
             }
             onSend={handleComposerSend}
-            isStreaming={isStreaming}
-            onStop={handleStop}
+            isStreaming={isStreaming || councilChat.busy}
+            onStop={councilChat.requestStop ?? handleStop}
             onOpenModelPicker={handleOpenModelPicker}
             onOpenVoiceMode={voiceModeAvailable ? handleOpenVoiceMode : undefined}
             onOpenCompare={compareAction}
@@ -2970,6 +3028,8 @@ export default function ChatScreen() {
         )}
 
         <StyleSelector openSignal={styleSelectorOpenSignal} />
+
+        {id ? <CouncilReportSheet conversationId={id} /> : null}
 
         <ProjectSelectorBar
           openSignal={projectPickerOpenSignal}

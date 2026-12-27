@@ -6,7 +6,7 @@
  * @vitest-environment jsdom
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('../src/features/cloud-bridge/clerkAuth');
 type ScanModule1 = typeof import('../src/features/cloud-bridge/freeTrialClient');
 type ScanModule2 = typeof import('../src/features/cloud-bridge/capabilityDocument');
@@ -165,6 +165,7 @@ vi.mock('../src/features/cloud-bridge/capabilityDocument', async (importOriginal
     },
   }),
 }));
+import { MANAGED_CLOUD_ORGANIZATION_HEADER } from '@agiworkforce/cloud-contracts';
 import { parseManagedUsageSummaryResponse } from '@agiworkforce/types';
 import {
   deleteConversation,
@@ -286,6 +287,9 @@ describe('top bar', () => {
   });
 });
 
+/** The window for the in-page launcher, and the id that says whose permissions end with the port. */
+const PANEL_ANNOUNCED = { windowId: 1, clientInstanceId: expect.stringMatching(/^[0-9a-f-]{36}$/) };
+
 describe('side panel presence', () => {
   it('announces its window to the background so the in-page launcher can hide', async () => {
     const connection = chromeMock.runtime.connect.mock.calls.find(
@@ -295,7 +299,132 @@ describe('side panel presence', () => {
     const port = chromeMock.runtime.connect.mock.results[
       chromeMock.runtime.connect.mock.calls.indexOf(connection!)
     ]!.value as { postMessage: ReturnType<typeof vi.fn> };
-    await vi.waitFor(() => expect(port.postMessage).toHaveBeenCalledWith({ windowId: 1 }));
+    await vi.waitFor(() => expect(port.postMessage).toHaveBeenCalledWith(PANEL_ANNOUNCED));
+  });
+});
+
+describe('ending a temporary chat', () => {
+  const temporary = {
+    id: '66666666-6666-4666-8666-666666666666',
+    organization_id: '88888888-8888-4888-8888-888888888888',
+    title: null,
+    model: null,
+    project_id: null,
+    pinned: false,
+    starred: false,
+    archived: false,
+    is_temporary: true,
+    created_at: '2026-08-12T00:00:00.000Z',
+    updated_at: '2026-08-12T00:00:00.000Z',
+  };
+
+  let deletes: RequestInit[];
+  let answerDelete: () => Response | Promise<Response>;
+  let restoreFetch: () => void;
+
+  const deleteAnswer = (status: number) =>
+    new Response(JSON.stringify({ success: true }), { status });
+  const transcript = () => byId('sp-messages')!.textContent ?? '';
+  const notice = () => byId('sp-temporary-notice-text')!.textContent;
+  const end = () => byId('sp-temporary-notice-end')!.click();
+  const composer = () => byId('sp-input') as HTMLTextAreaElement;
+  const send = (text: string) => {
+    composer().value = text;
+    composer().dispatchEvent(new Event('input', { bubbles: true }));
+    composer().dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+  };
+  const failed = () =>
+    vi.waitFor(() => expect(notice()).toBe(catalogMessage('spTemporaryChatEndFailed', [])));
+
+  beforeEach(async () => {
+    const fetchMock = vi.mocked(globalThis.fetch);
+    const previousFetch = fetchMock.getMockImplementation()!;
+    restoreFetch = () => fetchMock.mockImplementation(previousFetch);
+    deletes = [];
+    answerDelete = () => deleteAnswer(200);
+    fetchMock.mockImplementation(async (input, init) => {
+      if (!String(input).includes('/api/chat/conversations')) return previousFetch(input, init);
+      if (init?.method === 'DELETE') {
+        deletes.push(init);
+        return answerDelete();
+      }
+      return new Response(JSON.stringify({ conversation: temporary }), { status: 200 });
+    });
+    byId('sp-temporary-item')!.click();
+    send('A private question');
+    await vi.waitFor(() => expect(transcript()).toContain('A private question'));
+    await vi.waitFor(() =>
+      expect(chromeMock.sent).toContainEqual(
+        expect.objectContaining({ conversationId: temporary.id }),
+      ),
+    );
+  });
+
+  afterEach(async () => {
+    answerDelete = () => deleteAnswer(200);
+    if (transcript().includes('A private question')) end();
+    await vi.waitFor(() => expect(transcript()).not.toContain('A private question'));
+    restoreFetch();
+  });
+
+  it.each([
+    ['has deleted it', 200],
+    ['no longer has it', 404],
+  ])('keeps the chat until the server %s, and says when it could not', async (_case, gone) => {
+    answerDelete = () => deleteAnswer(503);
+    end();
+    end();
+    await failed();
+    expect(transcript()).toContain('A private question');
+    expect(new Headers(deletes[0]!.headers).get(MANAGED_CLOUD_ORGANIZATION_HEADER)).toBe(
+      temporary.organization_id,
+    );
+
+    answerDelete = () => deleteAnswer(gone);
+    end();
+    await vi.waitFor(() => expect(transcript()).not.toContain('A private question'));
+    expect(deletes).toHaveLength(2);
+  });
+
+  it('stops the reply at once, without waiting for the server or sending what is queued', async () => {
+    send('A queued question');
+    let answer!: (response: Response) => void;
+    answerDelete = () => new Promise((settle) => (answer = settle));
+    const cancels = () => chromeMock.sent.filter((message) => message.type === 'CANCEL_STREAM');
+    const turns = () =>
+      chromeMock.sent.filter((message) => message['conversationId'] === temporary.id).length;
+    const sentBefore = turns();
+    expect(cancels()).toHaveLength(0);
+
+    end();
+    end();
+
+    expect(cancels()).toHaveLength(1);
+    await vi.waitFor(() => expect(deletes).toHaveLength(1));
+    answer(deleteAnswer(503));
+    await failed();
+    expect(turns()).toBe(sentBefore);
+    expect(composer().value).toContain('A queued question');
+  });
+
+  it('takes no message, new chat or other chat while the server is deleting it', async () => {
+    let answer!: (response: Response) => void;
+    answerDelete = () => new Promise((settle) => (answer = settle));
+    end();
+    end();
+    await vi.waitFor(() => expect(deletes).toHaveLength(1));
+
+    send('Sent too late');
+    byId('sp-new-chat-btn')!.click();
+    expect(transcript()).toContain('A private question');
+    expect(transcript()).not.toContain('Sent too late');
+    expect(composer().value).toBe('Sent too late');
+
+    answer(deleteAnswer(503));
+    await failed();
+    expect((byId('sp-new-chat-btn') as HTMLButtonElement).disabled).toBe(false);
   });
 });
 
@@ -1115,7 +1244,7 @@ describe('side panel presence after the worker stops', () => {
       workerSpoke();
       expect(presencePorts()).toHaveLength(before + 1);
       const fresh = presencePorts().at(-1)!;
-      await vi.waitFor(() => expect(fresh.postMessage).toHaveBeenCalledWith({ windowId: 1 }));
+      await vi.waitFor(() => expect(fresh.postMessage).toHaveBeenCalledWith(PANEL_ANNOUNCED));
 
       for (const [listener] of fresh.onDisconnect.addListener.mock.calls)
         (listener as () => void)();
@@ -1131,5 +1260,27 @@ describe('side panel presence after the worker stops', () => {
     chromeMock.sent.length = 0;
     window.dispatchEvent(new PageTransitionEvent('pagehide'));
     expect(chromeMock.sent).not.toContainEqual({ type: 'SIDE_PANEL_CLOSED', windowId: 1 });
+  });
+
+  it('says that it is still open, for itself and for no other panel', async () => {
+    const connection = chromeMock.runtime.connect.mock.calls.findIndex(
+      ([options]) => (options as { name?: string }).name === 'agi-side-panel',
+    );
+    const port = chromeMock.runtime.connect.mock.results[connection]!.value as {
+      postMessage: ReturnType<typeof vi.fn>;
+    };
+    const { clientInstanceId } = port.postMessage.mock.calls[0]![0] as { clientInstanceId: string };
+    const answers = (id: string): unknown[] => {
+      const sendResponse = vi.fn();
+      for (const [listener] of chromeMock.runtime.onMessage.addListener.mock.calls)
+        (listener as (message: unknown, sender: unknown, respond: unknown) => unknown)(
+          { type: 'AGI_SIDE_PANEL_STILL_OPEN', clientInstanceId: id },
+          { id: 'test-extension' },
+          sendResponse,
+        );
+      return sendResponse.mock.calls.flat();
+    };
+    expect(answers(clientInstanceId)).toEqual([true]);
+    expect(answers('panel-of-another-window')).toEqual([]);
   });
 });

@@ -37,12 +37,12 @@ describe('OfflineIndicator errors', () => {
     expect(status.textContent).toMatch(/Something went wrong on our side/i);
     expect(status.textContent).not.toMatch(/SELECT secret|private-trace|HTTP 500/i);
     expect(status.firstElementChild?.firstElementChild).toHaveClass(
-      'bg-destructive/10',
-      'border-destructive/30',
+      'bg-muted',
+      'border-border',
       'text-danger-text',
     );
     expect(screen.getByRole('button', { name: 'Retry sync' })).toHaveClass(
-      'bg-destructive/15',
+      'bg-muted',
       'text-danger-text',
     );
   });

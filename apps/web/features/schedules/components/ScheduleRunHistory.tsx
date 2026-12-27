@@ -84,7 +84,7 @@ export function RunRow({
   const usage = scheduleRunUsage(run);
   const timing = scheduleRunTiming(run, timezone);
   return (
-    <li className="rounded-xl border border-border/70 bg-background/70 p-3">
+    <li className="rounded-xl border border-border bg-background p-3">
       {scheduleName ? (
         <p className="mb-1.5 break-words text-sm font-medium text-foreground">{scheduleName}</p>
       ) : null}
@@ -96,16 +96,13 @@ export function RunRow({
           {timing?.skipped ? 'Skipped' : runStatusLabel(run.status)}
         </Badge>
         <span>{formatDateTime(run.startedAt, timezone)}</span>
-        <span aria-hidden="true">·</span>
         <span className="inline-flex items-center gap-1 tabular-nums">
           <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
           {formatDuration(run.durationMs)}
         </span>
-        <span aria-hidden="true">·</span>
         <span className="capitalize">{run.triggerSource}</span>
         {usage?.credits !== null && usage?.credits !== undefined && (
           <>
-            <span aria-hidden="true">·</span>
             <span
               className="inline-flex items-center gap-1 tabular-nums"
               title={
@@ -121,13 +118,11 @@ export function RunRow({
         )}
         {usage?.totalTokens !== null && usage?.totalTokens !== undefined && (
           <>
-            <span aria-hidden="true">·</span>
             <span className="tabular-nums">{formatTokenCount(usage.totalTokens)} tokens</span>
           </>
         )}
         {usage?.model && (
           <>
-            <span aria-hidden="true">·</span>
             <span className="truncate">{scheduleModelLabel(usage.model)}</span>
           </>
         )}
@@ -152,7 +147,7 @@ export function RunRow({
             call.input ? (
               <pre
                 key={call.id}
-                className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-background/70 p-2 font-mono text-caption text-muted-foreground"
+                className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-background p-2 font-mono text-caption text-muted-foreground"
               >
                 {call.input}
               </pre>
@@ -161,17 +156,17 @@ export function RunRow({
         </ApprovalCard>
       ) : null}
       {timing ? (
-        <p className="mt-2 break-words rounded-lg bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+        <p className="mt-2 break-words rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
           {timing.note}
         </p>
       ) : null}
       {run.error && !timing?.skipped && (
-        <p className="mt-2 break-words rounded-lg bg-destructive/10 px-3 py-2 text-xs text-danger">
+        <p className="mt-2 break-words rounded-lg bg-muted px-3 py-2 text-xs text-danger">
           {scheduleErrorMessage(run.error)}
         </p>
       )}
       {resultText && (
-        <details className="mt-2 rounded-lg bg-muted/40 px-3 py-2">
+        <details className="mt-2 rounded-lg bg-muted px-3 py-2">
           <summary className="cursor-pointer text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             View output
           </summary>
@@ -204,10 +199,10 @@ export function ScheduleRunHistory({
 
   if (state.status === 'error') {
     return (
-      <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-4">
+      <div className="rounded-xl border border-border bg-card p-4">
         <p role="alert" className="text-sm text-danger">
           {scheduleErrorMessage(state.error, 'Run history could not be loaded.')} Retry to check
-          this schedule again.
+          this task again.
         </p>
         <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onRetry}>
           Retry Run History
@@ -234,7 +229,7 @@ export function ScheduleRunHistory({
         ))}
       </ol>
       {state.error && (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3">
+        <div className="rounded-xl border border-border bg-card p-3">
           <p role="alert" className="text-sm text-danger">
             {scheduleErrorMessage(state.error, 'More run history could not be loaded.')}
           </p>
@@ -252,7 +247,7 @@ export function ScheduleRunHistory({
           disabled={state.loadingMore}
           aria-busy={state.loadingMore}
         >
-          {state.loadingMore && <Spinner size="sm" className="me-2" aria-hidden="true" />}
+          {state.loadingMore && <Spinner size="sm" aria-hidden="true" />}
           {state.loadingMore ? 'Loading More…' : 'Load More Runs'}
         </Button>
       )}

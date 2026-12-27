@@ -2,7 +2,10 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-20
+Last updated: 2026-12-26
+
+The Vitest entry was checked against the package manifests on 2026-12-26; the other entries were last read on
+2026-12-20.
 
 Symptoms whose cause is not where the error points. Each entry names what to
 check first, so the usual half hour of chasing the wrong layer is skipped.
@@ -27,9 +30,10 @@ token in the subject, filenames included; put those in the body.
 `apps/*/__tests__` paths, and a tier matching nothing fails. Only
 `priority-level-1` and `security` resolve.
 
-**`apps/web` tests behave differently from the root runner.** `apps/web` runs its
-own Vitest major. Run its tests through the package script or `pnpm exec vitest`
-inside `apps/web`, never the root binary; mixed runs break `.rejects`.
+**Some packages' tests behave differently from the root runner.** `apps/web`, `apps/desktop` and
+`packages/ui/unified-chat` declare a newer Vitest major than the root and the other packages (`vitest` in each
+`package.json`). Run their tests through the package script or `pnpm exec vitest` inside the package, never the
+root binary; mixed runs break `.rejects`.
 
 **`apps/web`'s `tsc --noEmit` dies with SIGABRT.** It exhausts Node's default
 heap; run it with `NODE_OPTIONS=--max-old-space-size=10240`. The whole program, tests included,
@@ -71,6 +75,14 @@ branch whose push is still running; if it happened, the next push's hook covers 
 **The CI guardrail tests fail on `sysconfig.get_preferred_scheme`.** `scripts/run-semgrep.test.mjs`
 runs `python3` from `PATH` and needs Python 3.10 or later; macOS's `/usr/bin/python3` is older.
 Put a newer interpreter first on `PATH` for the push.
+
+**The Semgrep gate says a scan has scanner errors.** Semgrep could not parse a file and skipped
+from there on, so the gate refuses the report. `pnpm check:test-hygiene` names the forms known to do
+this (a pattern on the line of its `case ... in`, a variable called `using`, and others) with the
+form to write instead. For a new one, scan the file alone with the packs `ci.yml` names, `--json`
+and `--metrics=off`, read `errors[].spans`, and add the form to `scripts/check-test-hygiene.mjs`.
+To repeat the whole scan and its gate, keep `--jobs=1` as CI does: with more workers more files reach
+Semgrep's own time limit, and the gate then refuses the report for that.
 
 **Tests time out that pass alone.** Long suites time out under concurrent browser
 or build work and report as assertion failures. Check `uptime` and rerun in
@@ -205,6 +217,11 @@ dependency refuses: the real transaction handle throws on a nested
 nested-transaction bugs.
 
 ## Mobile
+
+**A mobile Node test or the privacy check fails with "invalid privacy manifest or unavailable plist
+parser".** The hash-pinned XML parser is not set up in this checkout. Run
+`pnpm --filter @agiworkforce/mobile setup:privacy-parser` once. It installs into the ignored
+`apps/mobile/.cache/privacy-parser`; validation never installs it for you.
 
 **Every `className` stops applying after a dependency change.** A stale Metro
 cache. Clear it and restart the bundler; nothing in the styling code needs

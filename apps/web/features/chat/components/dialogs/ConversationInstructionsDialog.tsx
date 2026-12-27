@@ -55,7 +55,7 @@ export function ConversationInstructionsDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => (saving ? undefined : onOpenChange(next))}>
       <DialogContent
-        className="w-[min(94vw,32rem)] border-border/70 bg-background sm:rounded-2xl"
+        className="w-[min(94vw,32rem)] border-border bg-background sm:rounded-2xl"
         closeLabel="Close chat instructions"
       >
         <DialogHeader>

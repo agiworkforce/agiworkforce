@@ -9,13 +9,23 @@ import { cn } from '@shared/lib/utils';
 
 export interface EditableMessageProps {
   message: { id: string; content: string };
+  /** Text an earlier mount of this editor left behind; it does not take the focus back. */
+  draft?: string;
+  onDraftChange?: (draft: string) => void;
   onSave: (newContent: string) => void;
   onCancel: () => void;
   className?: string;
 }
 
-export function EditableMessage({ message, onSave, onCancel, className }: EditableMessageProps) {
-  const [content, setContent] = useState(message.content);
+export function EditableMessage({
+  message,
+  draft,
+  onDraftChange,
+  onSave,
+  onCancel,
+  className,
+}: EditableMessageProps) {
+  const [content, setContent] = useState(draft ?? message.content);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [isSaving, setIsSaving] = useState(false);
   const tooLongId = useId();
@@ -37,7 +47,7 @@ export function EditableMessage({ message, onSave, onCancel, className }: Editab
 
   useEffect(() => {
     const textarea = textareaRef.current;
-    if (textarea) {
+    if (textarea && draft === undefined) {
       textarea.focus();
       textarea.setSelectionRange(content.length, content.length);
     }
@@ -73,7 +83,6 @@ export function EditableMessage({ message, onSave, onCancel, className }: Editab
     [handleSave, onCancel],
   );
 
-  const hasChanges = content.trim() !== message.content.trim();
   const isNearLimit = content.length > MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH * 0.9;
 
   return (
@@ -81,7 +90,10 @@ export function EditableMessage({ message, onSave, onCancel, className }: Editab
       <textarea
         ref={textareaRef}
         value={content}
-        onChange={(event) => setContent(event.target.value)}
+        onChange={(event) => {
+          setContent(event.target.value);
+          onDraftChange?.(event.target.value);
+        }}
         onKeyDown={handleKeyDown}
         placeholder="Edit your message..."
         disabled={isSaving}
@@ -90,7 +102,7 @@ export function EditableMessage({ message, onSave, onCancel, className }: Editab
         className={cn(
           'w-full resize-none rounded-lg border bg-background px-3 py-2 text-sm',
           'placeholder:text-muted-foreground',
-          'focus:outline-none focus:ring-2 focus:ring-focus-ring/50 focus:border-primary/50',
+          'focus:outline-none focus:ring-2 focus:ring-focus-ring/50 focus:border-border',
           'border-border transition-[border-color,box-shadow] duration-quick',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           'min-h-[60px] max-h-[400px]',
@@ -148,7 +160,7 @@ export function EditableMessage({ message, onSave, onCancel, className }: Editab
             size="sm"
             onClick={handleSave}
             disabled={isSaving || tooLong || !content.trim()}
-            className={cn('h-8 gap-1.5 text-xs', hasChanges && 'ring-2 ring-primary/30')}
+            className="h-8 gap-1.5 text-xs"
           >
             <Check className="h-3.5 w-3.5" />
             {isSaving ? 'Saving...' : 'Save & Retry'}

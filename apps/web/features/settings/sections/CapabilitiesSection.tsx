@@ -39,6 +39,7 @@ export function CapabilitiesSection() {
     settings,
     loaded,
     availableSwitches,
+    policyFailure,
     saving,
     saveError,
     savedAt,
@@ -48,6 +49,11 @@ export function CapabilitiesSection() {
     setBoolean,
     setToolAccess,
   } = useCapabilitiesPreferences();
+  // The memory policy can be the only part unread, and this pane shows none of it.
+  const switchesFailure = availableSwitches.length === 0 ? policyFailure : null;
+  const unreadSwitches = switchesFailure
+    ? `Some of these settings could not be loaded.${switchesFailure === 'reload' ? ' Reload this page to see them.' : ''}`
+    : null;
   const switchesLocked = !loaded || loadError !== null;
   const artifactsRequired = settings.cloudCodeExecution;
 
@@ -65,14 +71,14 @@ export function CapabilitiesSection() {
   return (
     <div className="space-y-8">
       <div>
-        <PaneTitle className="max-md:font-medium">Capabilities</PaneTitle>
+        <PaneTitle>Capabilities</PaneTitle>
         <p className="mt-1 text-xs text-muted-foreground">
           Control what AGI can do in your conversations.
         </p>
         {/* A failed load must not read 'Synced to your account' while the
           toggles show local defaults. */}
         <SaveStatusLine
-          failed={saveError !== null || loadError !== null}
+          failed={saveError !== null || loadError !== null || unreadSwitches !== null}
           className={`mt-2 text-xs ${loadError ? 'text-danger' : 'text-muted-foreground'}`}
         >
           {saving
@@ -81,15 +87,13 @@ export function CapabilitiesSection() {
               ? `Save failed: ${saveError}`
               : loadError
                 ? `Your saved settings could not be loaded: ${loadError}`
-                : savedAt
-                  ? 'Saved'
-                  : 'Synced to your account'}
+                : (unreadSwitches ?? (savedAt ? 'Saved' : 'Synced to your account'))}
         </SaveStatusLine>
-        {loadError && (
+        {(loadError || switchesFailure === 'unread') && (
           <button
             type="button"
             onClick={retry}
-            className="mt-2 rounded-md border border-border/60 px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/60"
+            className="mt-2 rounded-md border border-border px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted"
           >
             Try again
           </button>
@@ -98,7 +102,7 @@ export function CapabilitiesSection() {
           <button
             type="button"
             onClick={retrySave}
-            className="mt-2 rounded-md border border-border/60 px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/60"
+            className="mt-2 rounded-md border border-border px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted"
           >
             Try saving again
           </button>

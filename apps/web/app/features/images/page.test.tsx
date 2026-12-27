@@ -235,14 +235,14 @@ describe('ImageScene preview', () => {
 
   it('sits in a browser window inside the signed-in chat shell', () => {
     const root = drawScene();
-    const destinations = APP_NAV_DESTINATIONS.filter(
-      (item) => !item.adminOnly && !item.requiresHealthSpace && !item.feature,
-    ).map((item) => item.label);
+    const direct = APP_NAV_DESTINATIONS.filter((item) => !item.onSwitch && !item.more).map(
+      (item) => item.label,
+    );
 
     expect(root.querySelectorAll('.agi-app-chrome .agi-app-lights i')).toHaveLength(3);
     expect(sceneText(root, '.agi-app-url')).toBe('agiworkforce.com/chat');
-    expect(sceneTexts(root, '.agi-app-navrow')).toEqual(destinations);
-    expect(sceneTexts(root, '.agi-app-navrow[data-active]')).toEqual([destinations[0]]);
+    expect(sceneTexts(root, '.agi-app-navrow')).toEqual(['New chat', 'Search', ...direct, 'More']);
+    expect(sceneTexts(root, '.agi-app-navrow[data-active]')).toEqual([]);
     expect(sceneText(root, '.agi-app-session[data-active]')).toBe('Image generation');
     expect(CHAT_PAGE_SOURCE).toContain("const IMAGE_GENERATION_TITLE = 'Image generation';");
   });

@@ -15,6 +15,7 @@ const resume = vi.hoisted(() => ({
   results: [] as boolean[],
   sendMessage: vi.fn(async () => true),
   toastError: vi.fn(),
+  refreshOpenConversation: vi.fn(async () => true),
 }));
 
 vi.mock('sonner', () => ({
@@ -28,6 +29,7 @@ vi.mock('sonner', () => ({
     dismiss: vi.fn(),
   }),
 }));
+const EDITED_QUESTION = vi.hoisted(() => 'research the topic in much more detail');
 const mockRouter = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
@@ -87,7 +89,7 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => {
       isLoading: false,
       createConversation: vi.fn(),
       loadConversation: vi.fn(),
-      refreshOpenConversation: vi.fn(async () => undefined),
+      refreshOpenConversation: resume.refreshOpenConversation,
       deleteConversation: vi.fn(),
       updateConversation: vi.fn(async () => true),
       setActiveConversation: vi.fn(),
@@ -125,6 +127,7 @@ vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => (
 vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
   const { useResearchRunControls } =
     await import('../../components/research/research-run-controls');
+  const { useMessageInlineEdit } = await import('../../components/messages/MessageBubble');
   function ResumeProbe() {
     const controls = useResearchRunControls();
     return (
@@ -141,9 +144,43 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
       </button>
     );
   }
+  function EditProbe() {
+    const edit = useMessageInlineEdit();
+    return (
+      <button
+        type="button"
+        data-testid="probe-edit"
+        onClick={() => edit?.submitEdit('m1', EDITED_QUESTION)}
+      >
+        Save the edit
+      </button>
+    );
+  }
   return {
     ...(await importOriginal<Record<string, unknown>>()),
-    ChatMessageList: () => <ResumeProbe />,
+    ChatMessageList: (props: {
+      onSelectVariant?: (id: string) => void;
+      onRegenerate?: (id: string) => void;
+    }) => (
+      <>
+        <ResumeProbe />
+        <EditProbe />
+        <button
+          type="button"
+          data-testid="probe-version"
+          onClick={() => props.onSelectVariant?.('old-question')}
+        >
+          Previous version
+        </button>
+        <button
+          type="button"
+          data-testid="probe-regenerate"
+          onClick={() => props.onRegenerate?.('m2')}
+        >
+          Regenerate
+        </button>
+      </>
+    ),
   };
 });
 vi.mock('../../components/GreetingBanner/GreetingBanner', () => ({
@@ -325,6 +362,7 @@ describe('WebChatPage research Resume while another reply streams', () => {
     resume.results.length = 0;
     resume.sendMessage.mockClear();
     resume.toastError.mockClear();
+    resume.refreshOpenConversation.mockClear();
     useChatStore.getState().reset();
     vi.stubGlobal(
       'fetch',
@@ -338,6 +376,7 @@ describe('WebChatPage research Resume while another reply streams', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    window.localStorage.removeItem('agi.message-variants');
     window.history.replaceState(null, '', '/');
   });
 
@@ -386,5 +425,157 @@ describe('WebChatPage research Resume while another reply streams', () => {
       expect.objectContaining({ research: true, conversationId: CONVERSATION_ID }),
     );
     expect(resume.toastError).not.toHaveBeenCalled();
+  });
+
+  it('puts the paused run back and asks the server which turn it kept when no answer came', async () => {
+    resume.sendMessage.mockResolvedValueOnce(false);
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    const saved = () =>
+      useChatStore.getState().messagesByConversation[CONVERSATION_ID]?.map(({ id }) => id);
+
+    await userEvent.click(await screen.findByTestId('probe-resume'));
+
+    await waitFor(() =>
+      expect(resume.refreshOpenConversation).toHaveBeenCalledWith(CONVERSATION_ID, ['m1', 'm2']),
+    );
+    expect(saved()).toEqual(['m1', 'm2']);
+  });
+
+  const refuseReplacement = () =>
+    resume.sendMessage.mockImplementationOnce(async () => {
+      useChatStore.getState().setError('The server is busy.', CONVERSATION_ID);
+      return false;
+    });
+
+  it('says why the research did not start without offering to ask for an ordinary answer', async () => {
+    refuseReplacement();
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await userEvent.click(await screen.findByTestId('probe-resume'));
+
+    await waitFor(() => expect(resume.results).toEqual([false]));
+    expect(resume.toastError).toHaveBeenCalledWith('The server is busy.', {
+      id: 'message-action:m2',
+    });
+    expect(useChatStore.getState().error).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry this turn' })).toBeNull();
+  });
+
+  it('keeps the failure with its Retry when the turn that stands was cut short', async () => {
+    await act(async () => {
+      useChatStore.getState().updateMessage(
+        'm2',
+        {
+          metadata: {
+            ...pausedResearchTurn()[1]?.metadata,
+            truncated: true,
+          } as Message['metadata'],
+        },
+        CONVERSATION_ID,
+      );
+    });
+    refuseReplacement();
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await userEvent.click(await screen.findByTestId('probe-resume'));
+
+    await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('button', { name: 'Retry this turn' })).toBeVisible();
+    expect(useChatStore.getState().error).toBe('The server is busy.');
+  });
+
+  it('says why an answer whose question was deleted cannot be made again', async () => {
+    await act(async () => {
+      useChatStore.getState().deleteMessage('m1', CONVERSATION_ID, { askedFor: true });
+    });
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await userEvent.click(await screen.findByTestId('probe-regenerate'));
+
+    expect(resume.toastError).toHaveBeenCalledWith(
+      'The question for this answer was deleted, so it cannot be answered again.',
+    );
+    expect(resume.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('gives an edited question back to the composer when its replacement did not start', async () => {
+    window.localStorage.setItem('agi.message-variants', 'off');
+    resume.sendMessage.mockResolvedValueOnce(false);
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await userEvent.click(await screen.findByTestId('probe-edit'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Replace' }));
+
+    await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(useChatStore.getState().getDraftContent(CONVERSATION_ID)).toBe(EDITED_QUESTION),
+    );
+  });
+
+  describe('of an edited opening message', () => {
+    const VERSION_IDS = ['old-question', 'old-answer', 'm1', 'm2'];
+
+    function versionedResearchTurn(): Message[] {
+      const at = (minute: number) => new Date(`2026-09-01T09:0${minute}:00.000Z`).toISOString();
+      const [question, answer] = pausedResearchTurn();
+      return [
+        { id: 'old-question', role: 'user', content: 'old wording', parentId: null },
+        { id: 'old-answer', role: 'assistant', content: 'old', parentId: 'old-question' },
+        { ...question, parentId: null },
+        { ...answer, parentId: 'm1' },
+      ].map((row, index) => ({ ...row, createdAt: at(index) })) as unknown as Message[];
+    }
+
+    beforeEach(async () => {
+      await act(async () => {
+        useChatStore
+          .getState()
+          .setActiveConversationWithMessages(CONVERSATION_ID, versionedResearchTurn(), 'm2');
+      });
+    });
+
+    it('leaves the red line of a failed regenerate behind with the version it belongs to', async () => {
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      act(() => useChatStore.getState().setError('The server is busy.', CONVERSATION_ID));
+      expect(await screen.findByRole('button', { name: 'Retry this turn' })).toBeVisible();
+
+      await userEvent.click(await screen.findByTestId('probe-version'));
+
+      expect(useChatStore.getState().messages.map((row) => row.id)).toEqual([
+        'old-question',
+        'old-answer',
+      ]);
+      expect(screen.queryByRole('button', { name: 'Retry this turn' })).toBeNull();
+      expect(useChatStore.getState().error).toBeNull();
+    });
+
+    it('puts the new question where the replaced one stood, not behind the old version', async () => {
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      await userEvent.click(await screen.findByTestId('probe-resume'));
+
+      await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledTimes(1));
+      expect(resume.sendMessage).toHaveBeenCalledWith(
+        'research the topic',
+        expect.objectContaining({
+          replacesMessageIds: ['m1', 'm2'],
+          userMessageParentId: null,
+        }),
+      );
+    });
+
+    it('puts every version and the reader back when the resume is refused', async () => {
+      resume.sendMessage.mockResolvedValueOnce(false);
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      await userEvent.click(await screen.findByTestId('probe-resume'));
+
+      await waitFor(() => expect(resume.results).toEqual([false]));
+      const state = useChatStore.getState();
+      expect(state.messagesByConversation[CONVERSATION_ID]?.map((row) => row.id)).toEqual(
+        VERSION_IDS,
+      );
+      expect(state.messages.map((row) => row.id)).toEqual(['m1', 'm2']);
+    });
   });
 });

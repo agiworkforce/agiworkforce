@@ -1,8 +1,9 @@
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import type { ReactNode } from 'react';
 import type { ImageRevisionRequest } from '../../components/ImageGenerationCard';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+type SonnerModule = typeof import('sonner');
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
 type ScanModule2 = typeof import('@/lib/hooks/useMediaGeneration');
@@ -24,20 +25,45 @@ const mocks = vi.hoisted(() => ({
   userId: 'fixture-user',
   modelId: '',
   temporaryConversation: false,
+  newChat: false,
+  returnedFiles: undefined as undefined | File[] | null,
+  createConversation: vi.fn(),
+  uploadChatAttachments: vi.fn(),
   generateImage: vi.fn(),
+  followImage: vi.fn(),
   startVideoGeneration: vi.fn(),
   watchVideoGeneration: vi.fn(),
   regenerateImage: undefined as
     undefined | ((messageId: string, options: ImageRevisionRequest) => Promise<string>),
   deleteMessage: undefined as undefined | ((messageId: string) => void),
+  retryVideo: undefined as undefined | ((messageId: string) => void),
   paywallDismiss: undefined as undefined | ((messageId: string) => void),
+  deleteVariant: undefined as undefined | ((messageId: string) => void),
+  pinMessage: undefined as undefined | ((messageId: string) => void),
+  reactToMessage: undefined as
+    undefined | ((messageId: string, reaction: 'up' | 'down' | null) => void),
+  toastError: vi.fn(),
   routerReplace: vi.fn(),
   openSettings: vi.fn(),
   refreshUsage: vi.fn(),
 }));
 
+vi.mock('sonner', async (importOriginal) => {
+  const actual = await importOriginal<SonnerModule>();
+  return { ...actual, toast: Object.assign(vi.fn(), actual.toast, { error: mocks.toastError }) };
+});
+
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000401';
 const GENERATED_ASSET_URL = '/api/files/00000000-0000-4000-8000-000000000402';
+const SOURCE_PICTURE = new File(['fixture'], 'picture.png', { type: 'image/png' });
+const STORED_PICTURE = {
+  id: '00000000-0000-4000-8000-000000000403',
+  assetId: '00000000-0000-4000-8000-000000000403',
+  type: 'image' as const,
+  name: 'picture.png',
+  mimeType: 'image/png',
+  url: '/api/files/00000000-0000-4000-8000-000000000403',
+};
 const CONVERSATION = {
   id: CONVERSATION_ID,
   title: 'Image persistence fixture',
@@ -52,9 +78,9 @@ vi.mock('next/navigation', () => ({
     push: vi.fn(),
     back: vi.fn(),
   }),
-  useParams: () => ({ sessionId: CONVERSATION_ID }),
+  useParams: () => (mocks.newChat ? {} : { sessionId: CONVERSATION_ID }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => `/chat/${CONVERSATION_ID}`,
+  usePathname: () => (mocks.newChat ? '/chat' : `/chat/${CONVERSATION_ID}`),
 }));
 
 vi.mock('@clerk/nextjs', async () => {
@@ -104,7 +130,7 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => ({
   useConversations: () => ({
     conversations: [{ ...CONVERSATION, isTemporary: mocks.temporaryConversation }],
     isLoading: false,
-    createConversation: vi.fn(),
+    createConversation: mocks.createConversation,
     loadConversation: vi.fn(),
     refreshOpenConversation: vi.fn(async () => undefined),
     deleteConversation: vi.fn(),
@@ -137,6 +163,7 @@ vi.mock('@/lib/hooks/useMediaGeneration', async (importOriginal) => {
     ...actual,
     useMediaGeneration: () => ({
       generateImage: mocks.generateImage,
+      followImage: mocks.followImage,
       generateVideo: vi.fn(),
       startVideoGeneration: mocks.startVideoGeneration,
       watchVideoGeneration: mocks.watchVideoGeneration,
@@ -144,13 +171,29 @@ vi.mock('@/lib/hooks/useMediaGeneration', async (importOriginal) => {
   };
 });
 
+type UploadModule = typeof import('../../services/chat-attachment-upload');
+vi.mock('@features/chat/services/chat-attachment-upload', async (importOriginal) => ({
+  ...(await importOriginal<UploadModule>()),
+  uploadChatAttachments: mocks.uploadChatAttachments,
+}));
+
 vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ChatComposerNew: ({
     onGenerateImage,
     onGenerateVideo,
+    droppedFiles,
   }: {
-    onGenerateImage?: (prompt: string, options: { aspectRatio: 'auto'; modelId: string }) => void;
+    droppedFiles?: File[] | null;
+    onGenerateImage?: (
+      prompt: string,
+      options: {
+        aspectRatio: 'auto';
+        modelId: string;
+        edit?: { operation: 'edit'; sourceImage: File };
+        files?: File[];
+      },
+    ) => void;
     onGenerateVideo?: (
       prompt: string,
       options: {
@@ -159,50 +202,68 @@ vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => (
         resolution: string;
         durationSecs: number;
         inputImages?: { kind: 'first_frame'; image: { b64_json: string } };
+        files?: File[];
       },
     ) => void;
-  }) => (
-    <>
-      <button
-        type="button"
-        onClick={() =>
-          onGenerateImage?.('synthetic page image prompt', {
-            aspectRatio: 'auto',
-            modelId: mocks.modelId,
-          })
-        }
-      >
-        Trigger image generation
-      </button>
-      <button
-        type="button"
-        onClick={() =>
-          onGenerateVideo?.('synthetic page video prompt', {
-            modelId: mocks.modelId,
-            aspectRatio: '9:16',
-            resolution: '1080p',
-            durationSecs: 8,
-          })
-        }
-      >
-        Trigger video generation
-      </button>
-      <button
-        type="button"
-        onClick={() =>
-          onGenerateVideo?.('synthetic page image video prompt', {
-            modelId: mocks.modelId,
-            aspectRatio: '9:16',
-            resolution: '1080p',
-            durationSecs: 8,
-            inputImages: { kind: 'first_frame', image: { b64_json: 'Zml4dHVyZQ==' } },
-          })
-        }
-      >
-        Trigger video generation from an image
-      </button>
-    </>
-  ),
+  }) => {
+    mocks.returnedFiles = droppedFiles ?? mocks.returnedFiles;
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() =>
+            onGenerateImage?.('synthetic page picture edit', {
+              aspectRatio: 'auto',
+              modelId: mocks.modelId,
+              edit: { operation: 'edit', sourceImage: SOURCE_PICTURE },
+              files: [SOURCE_PICTURE],
+            })
+          }
+        >
+          Trigger picture edit
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            onGenerateImage?.('synthetic page image prompt', {
+              aspectRatio: 'auto',
+              modelId: mocks.modelId,
+            })
+          }
+        >
+          Trigger image generation
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            onGenerateVideo?.('synthetic page video prompt', {
+              modelId: mocks.modelId,
+              aspectRatio: '9:16',
+              resolution: '1080p',
+              durationSecs: 8,
+            })
+          }
+        >
+          Trigger video generation
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            onGenerateVideo?.('synthetic page image video prompt', {
+              modelId: mocks.modelId,
+              aspectRatio: '9:16',
+              resolution: '1080p',
+              durationSecs: 8,
+              inputImages: { kind: 'first_frame', image: { b64_json: 'Zml4dHVyZQ==' } },
+              files: [SOURCE_PICTURE],
+            })
+          }
+        >
+          Trigger video generation from an image
+        </button>
+      </>
+    );
+  },
   SEND_GUARD_BLOCKED: 'fixture-send-guard-blocked',
 }));
 
@@ -214,6 +275,10 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
       messages,
       onRegenerateImage,
       onDelete,
+      onDeleteVariant,
+      onPin,
+      onReact,
+      onRetryVideo,
       onPaywallDismiss,
     }: {
       messages?: Array<{
@@ -225,10 +290,18 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
       }>;
       onRegenerateImage?: typeof mocks.regenerateImage;
       onDelete?: typeof mocks.deleteMessage;
+      onDeleteVariant?: typeof mocks.deleteVariant;
+      onPin?: typeof mocks.pinMessage;
+      onReact?: typeof mocks.reactToMessage;
+      onRetryVideo?: typeof mocks.retryVideo;
       onPaywallDismiss?: typeof mocks.paywallDismiss;
     }) => {
       mocks.regenerateImage = onRegenerateImage;
       mocks.deleteMessage = onDelete;
+      mocks.deleteVariant = onDeleteVariant;
+      mocks.pinMessage = onPin;
+      mocks.reactToMessage = onReact;
+      mocks.retryVideo = onRetryVideo;
       mocks.paywallDismiss = onPaywallDismiss;
       return (
         <div data-testid="message-list">
@@ -419,6 +492,8 @@ vi.mock('../../hooks/useMailSendCapability', () => ({
   MessageMailSendScope: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
+import { ManagedCloudMessageMarkSchema } from '@agiworkforce/cloud-contracts';
+import { toast } from 'sonner';
 import WebChatPage from '../WebChatPage';
 
 const workspaceFixture = createWebChatWorkspaceFixture();
@@ -426,7 +501,11 @@ import { IMAGE_MODELS } from '../../lib/imageGenerationOptions';
 import { useImageTranscriptRecoveryStore } from '../../stores/image-transcript-recovery-store';
 import { trackMessageSave } from '../../lib/pending-message-saves';
 import { CHAT_MESSAGE_PERSISTENCE_TIMEOUT_MS } from '@shared/config/network';
-import { useChatStore } from '@shared/stores/web-chat-store';
+import {
+  selectDraftContent,
+  useChatStore,
+  type MessageMetadata,
+} from '@shared/stores/web-chat-store';
 import { MediaGenerationApiError } from '@/lib/hooks/useMediaGeneration';
 
 type StudySessionHookModule =
@@ -463,7 +542,13 @@ describe('WebChatPage paid image transcript recovery', () => {
     mocks.userId = 'fixture-user';
     mocks.modelId = executableModel.id;
     mocks.temporaryConversation = false;
+    mocks.newChat = false;
+    mocks.returnedFiles = undefined;
+    mocks.createConversation.mockReset();
+    mocks.uploadChatAttachments.mockReset();
+    mocks.uploadChatAttachments.mockResolvedValue([STORED_PICTURE]);
     mocks.generateImage.mockReset();
+    mocks.followImage.mockReset();
     mocks.startVideoGeneration.mockReset();
     mocks.watchVideoGeneration.mockReset();
     mocks.regenerateImage = undefined;
@@ -728,6 +813,499 @@ describe('WebChatPage paid image transcript recovery', () => {
         inputImages: { kind: 'first_frame', image: { b64_json: 'Zml4dHVyZQ==' } },
       }),
     );
+  });
+
+  it.each([
+    ['picture', 'Trigger picture edit', 'synthetic page picture edit'],
+    ['video', 'Trigger video generation from an image', 'synthetic page image video prompt'],
+  ])(
+    'gives the words and files of a %s request back when its chat could not be made',
+    async (_kind, trigger, prompt) => {
+      mocks.newChat = true;
+      mocks.createConversation.mockResolvedValue(null);
+      useChatStore.getState().reset();
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      fireEvent.click(screen.getByRole('button', { name: trigger }));
+
+      await waitFor(() => expect(selectDraftContent(null)(useChatStore.getState())).toBe(prompt));
+      expect(mocks.returnedFiles).toEqual([SOURCE_PICTURE]);
+      expect(mocks.createConversation).toHaveBeenCalledTimes(1);
+      expect(mocks.generateImage).not.toHaveBeenCalled();
+      expect(mocks.startVideoGeneration).not.toHaveBeenCalled();
+    },
+  );
+
+  const savedRows = (fetchMock: ReturnType<typeof vi.fn>) =>
+    fetchMock.mock.calls
+      .map(([, init]) => JSON.parse(String((init as RequestInit | undefined)?.body ?? '{}')))
+      .filter((body) => body['role']);
+  const savedUserRow = (fetchMock: ReturnType<typeof vi.fn>) =>
+    savedRows(fetchMock).findLast((body) => body['role'] === 'user');
+  const savesEveryRow = () =>
+    vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      return jsonResponse(200, { message: { id: body['id'] } });
+    });
+  const uploadStillRunning = () => {
+    let finish!: () => void;
+    mocks.uploadChatAttachments.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve([STORED_PICTURE]);
+        }),
+    );
+    return { finish: () => act(async () => finish()) };
+  };
+  const shownUserMessage = () =>
+    useChatStore
+      .getState()
+      .messagesByConversation[CONVERSATION_ID]?.find((message) => message.role === 'user');
+
+  it.each([
+    ['picture edit', 'Trigger picture edit'],
+    ['video', 'Trigger video generation from an image'],
+  ])(
+    'shows the picture a %s was made from on its message, and saves it there',
+    async (_k, name) => {
+      const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+        return jsonResponse(200, { message: { id: body['id'] } });
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      mocks.generateImage.mockResolvedValue(generatedImageResult());
+      mocks.startVideoGeneration.mockReturnValue(new Promise(() => undefined));
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      fireEvent.click(screen.getByRole('button', { name }));
+
+      await waitFor(() =>
+        expect(savedUserRow(fetchMock)?.['metadata']).toEqual({ attachments: [STORED_PICTURE] }),
+      );
+      expect(shownUserMessage()?.attachments).toEqual([STORED_PICTURE]);
+      expect(mocks.uploadChatAttachments).toHaveBeenCalledWith(
+        [SOURCE_PICTURE],
+        expect.objectContaining({ conversationId: CONVERSATION_ID, temporary: false }),
+        expect.anything(),
+      );
+    },
+  );
+
+  it.each([
+    ['picture edit', 'Trigger picture edit', mocks.generateImage],
+    ['video', 'Trigger video generation from an image', mocks.startVideoGeneration],
+  ])(
+    'saves and works on a %s while its picture still uploads, and adds the picture after',
+    async (_k, name, provider) => {
+      const fetchMock = savesEveryRow();
+      vi.stubGlobal('fetch', fetchMock);
+      provider.mockReturnValue(new Promise(() => undefined));
+      const upload = uploadStillRunning();
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      fireEvent.click(screen.getByRole('button', { name }));
+
+      await waitFor(() => expect(provider).toHaveBeenCalledTimes(1));
+      const working = useChatStore
+        .getState()
+        .messagesByConversation[CONVERSATION_ID]?.find((message) => message.role === 'assistant');
+      expect(working?.isStreaming).toBe(true);
+      expect(savedUserRow(fetchMock)?.['content']).toBe(shownUserMessage()?.content);
+      expect(shownUserMessage()?.attachments).toBeUndefined();
+
+      await upload.finish();
+
+      await waitFor(() =>
+        expect(savedUserRow(fetchMock)).toMatchObject({
+          id: shownUserMessage()?.id,
+          content: shownUserMessage()?.content,
+          metadata: { attachments: [STORED_PICTURE] },
+        }),
+      );
+      expect(shownUserMessage()?.attachments).toEqual([STORED_PICTURE]);
+      expect(provider).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  describe('in a branched chat, where the row saved last is where the reader is', () => {
+    const EARLIER_ID = '00000000-0000-4000-8000-000000000404';
+    beforeEach(() => {
+      useChatStore
+        .getState()
+        .setActiveConversationWithMessages(
+          CONVERSATION_ID,
+          [{ id: EARLIER_ID, role: 'assistant', content: 'earlier', createdAt: '2026-08-10' }],
+          EARLIER_ID,
+        );
+      mocks.generateImage.mockResolvedValue(generatedImageResult());
+    });
+    const savedRoles = (fetchMock: ReturnType<typeof vi.fn>) =>
+      savedRows(fetchMock).map((body) => body['role']);
+
+    const shownIds = () => useChatStore.getState().messages.map((message) => message.id);
+
+    it.each([
+      ['picture', 'Trigger image generation', mocks.generateImage],
+      ['video', 'Trigger video generation', mocks.startVideoGeneration],
+    ])(
+      'shows a %s request and its working card, and saves both where they show',
+      async (_kind, name, provider) => {
+        const fetchMock = savesEveryRow();
+        vi.stubGlobal('fetch', fetchMock);
+        provider.mockReturnValue(new Promise(() => undefined));
+        render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+        fireEvent.click(screen.getByRole('button', { name }));
+
+        await waitFor(() => expect(provider).toHaveBeenCalledTimes(1));
+        const request = shownUserMessage();
+        const working = useChatStore.getState().messages.at(-1);
+        expect(shownIds()).toEqual([EARLIER_ID, request?.id, working?.id]);
+        expect(working).toMatchObject({ role: 'assistant', isStreaming: true });
+        expect(savedUserRow(fetchMock)?.['parentId']).toBe(EARLIER_ID);
+      },
+    );
+
+    it('keeps the answer under its request when another version was opened meanwhile', async () => {
+      const fetchMock = savesEveryRow();
+      vi.stubGlobal('fetch', fetchMock);
+      let finish!: (result: ReturnType<typeof generatedImageResult>) => void;
+      mocks.generateImage.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      fireEvent.click(screen.getByRole('button', { name: 'Trigger image generation' }));
+      await waitFor(() => expect(mocks.generateImage).toHaveBeenCalledTimes(1));
+      act(() => useChatStore.getState().setActiveLeaf(CONVERSATION_ID, EARLIER_ID));
+
+      await act(async () => finish(generatedImageResult()));
+
+      await waitFor(() => expect(savedRoles(fetchMock)).toEqual(['user', 'assistant']));
+      expect(savedRows(fetchMock).at(-1)?.['parentId']).toBe(shownUserMessage()?.id);
+    });
+
+    it('retries an unsaved request while the reader is on another version, and shows it', async () => {
+      let serverFails = true;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+          if (serverFails) return jsonResponse(403, { error: { message: 'refused' } });
+          const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+          return jsonResponse(200, { message: { id: body['id'] } });
+        }),
+      );
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      fireEvent.click(screen.getByRole('button', { name: 'Trigger image generation' }));
+      const retry = await screen.findByRole('button', { name: 'Retry save and create image' });
+      act(() => useChatStore.getState().setActiveLeaf(CONVERSATION_ID, EARLIER_ID));
+
+      serverFails = false;
+      fireEvent.click(retry);
+
+      await waitFor(() => expect(mocks.generateImage).toHaveBeenCalledTimes(1));
+      expect(shownIds()).toEqual([
+        EARLIER_ID,
+        shownUserMessage()?.id,
+        useChatStore.getState().messagesByConversation[CONVERSATION_ID]?.at(-1)?.id,
+      ]);
+    });
+
+    it('sends the next request after one that was never saved', async () => {
+      const unsaved = '00000000-0000-4000-8000-000000000405';
+      useChatStore
+        .getState()
+        .addMessage(
+          { id: unsaved, role: 'user', content: 'never saved', createdAt: '2026-08-11' },
+          CONVERSATION_ID,
+        );
+      const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+        return body['parentId'] === unsaved
+          ? jsonResponse(404, { error: { message: 'Parent message not found' } })
+          : jsonResponse(200, { message: { id: body['id'] } });
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Trigger image generation' }));
+
+      await waitFor(() => expect(mocks.generateImage).toHaveBeenCalledTimes(1));
+    });
+
+    it('saves the answer after the picture', async () => {
+      const fetchMock = savesEveryRow();
+      vi.stubGlobal('fetch', fetchMock);
+      const upload = uploadStillRunning();
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      fireEvent.click(screen.getByRole('button', { name: 'Trigger picture edit' }));
+      await waitFor(() => expect(mocks.generateImage).toHaveBeenCalledTimes(1));
+
+      await upload.finish();
+
+      await waitFor(() => expect(savedRoles(fetchMock)).toEqual(['user', 'user', 'assistant']));
+    });
+
+    it('puts the reader back on the waiting card once the picture is saved', async () => {
+      const fetchMock = savesEveryRow();
+      vi.stubGlobal('fetch', fetchMock);
+      mocks.generateImage.mockImplementation(
+        async (_prompt: string, options: { beforeRequest?: (key: string) => Promise<void> }) => {
+          await options.beforeRequest?.('fixture-request-key');
+          return new Promise(() => undefined);
+        },
+      );
+      const upload = uploadStillRunning();
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      fireEvent.click(screen.getByRole('button', { name: 'Trigger picture edit' }));
+      await waitFor(() => expect(savedRoles(fetchMock)).toEqual(['user', 'assistant']));
+
+      await upload.finish();
+
+      await waitFor(() =>
+        expect(savedRoles(fetchMock)).toEqual(['user', 'assistant', 'user', 'assistant']),
+      );
+      expect(savedRows(fetchMock).at(-1)).toEqual(savedRows(fetchMock).at(1));
+    });
+
+    it('stops a stalled upload, and never saves the message again after the answer', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const fetchMock = savesEveryRow();
+      vi.stubGlobal('fetch', fetchMock);
+      uploadStillRunning();
+      const said = vi.spyOn(toast, 'error');
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      fireEvent.click(screen.getByRole('button', { name: 'Trigger picture edit' }));
+      await waitFor(() => expect(mocks.generateImage).toHaveBeenCalledTimes(1));
+      expect(savedRoles(fetchMock)).toEqual(['user']);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(CHAT_MESSAGE_PERSISTENCE_TIMEOUT_MS);
+      });
+
+      await waitFor(() => expect(savedRoles(fetchMock)).toEqual(['user', 'assistant']));
+      expect(said).toHaveBeenCalledTimes(1);
+      said.mockRestore();
+    });
+  });
+
+  it('says nothing of the picture when the request was not sent, and stores it on Retry', async () => {
+    let serverFails = true;
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (serverFails) return jsonResponse(403, { error: { message: 'refused' } });
+      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      return jsonResponse(200, { message: { id: body['id'] } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    mocks.uploadChatAttachments.mockImplementation(async () => {
+      if (serverFails) throw new Error('The upload failed.');
+      return [STORED_PICTURE];
+    });
+    mocks.generateImage.mockResolvedValue(generatedImageResult());
+    const said = vi.spyOn(toast, 'error');
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trigger picture edit' }));
+    const retry = await screen.findByRole('button', { name: 'Retry save and create image' });
+    expect(said).not.toHaveBeenCalled();
+    expect(mocks.generateImage).not.toHaveBeenCalled();
+
+    serverFails = false;
+    fireEvent.click(retry);
+
+    await waitFor(() =>
+      expect(savedUserRow(fetchMock)?.['metadata']).toEqual({ attachments: [STORED_PICTURE] }),
+    );
+    expect(shownUserMessage()?.attachments).toEqual([STORED_PICTURE]);
+    expect(mocks.generateImage).toHaveBeenCalledTimes(1);
+    said.mockRestore();
+  });
+
+  it('stores the picture of a failed video with the message its retry makes', async () => {
+    const fetchMock = savesEveryRow();
+    vi.stubGlobal('fetch', fetchMock);
+    mocks.uploadChatAttachments.mockRejectedValueOnce(new Error('The upload failed.'));
+    const started = { taskId: 'fixture-task', status: 'queued', provider: 'google' };
+    mocks.startVideoGeneration.mockResolvedValue({ ...started, model: mocks.modelId });
+    mocks.watchVideoGeneration.mockResolvedValue({ status: 'failed', error: 'It failed.' });
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    fireEvent.click(screen.getByRole('button', { name: 'Trigger video generation from an image' }));
+    const failedVideo = () =>
+      useChatStore
+        .getState()
+        .messagesByConversation[CONVERSATION_ID]?.find(
+          (message) => message.metadata?.videoRetryable === true,
+        );
+    await waitFor(() => expect(failedVideo()).toBeDefined());
+    expect(shownUserMessage()?.attachments).toBeUndefined();
+
+    await act(async () => mocks.retryVideo?.(failedVideo()!.id));
+
+    await waitFor(() =>
+      expect(savedUserRow(fetchMock)?.['metadata']).toEqual({ attachments: [STORED_PICTURE] }),
+    );
+    expect(mocks.startVideoGeneration).toHaveBeenCalledTimes(2);
+  });
+
+  it('still makes the picture when the one it is made from cannot be stored', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      return jsonResponse(200, { message: { id: body['id'] } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    mocks.uploadChatAttachments.mockRejectedValue(new Error('Your storage is full.'));
+    mocks.generateImage.mockResolvedValue(generatedImageResult());
+    const said = vi.spyOn(toast, 'error');
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trigger picture edit' }));
+
+    await waitFor(() => expect(mocks.generateImage).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(said).toHaveBeenCalled());
+    expect(said).toHaveBeenCalledWith(
+      'Your picture could not be saved with your message. Your request is not affected.',
+      { description: 'Your storage is full.' },
+    );
+    expect(shownUserMessage()?.attachments).toBeUndefined();
+    said.mockRestore();
+  });
+
+  describe('an image that is still being made when the page is reloaded', () => {
+    const KEY = 'fixture-request-key';
+    type GenerateOptions = { beforeRequest?: (key: string) => Promise<void> };
+    const savedCards = (fetchMock: ReturnType<typeof vi.fn>) =>
+      savedRows(fetchMock).filter((body) => body['role'] === 'assistant') as Array<{
+        id: string;
+        metadata: MessageMetadata;
+      }>;
+    const reopenWith = (card: { id: string; metadata: MessageMetadata }) => {
+      const loaded = JSON.parse(JSON.stringify(card)) as typeof card;
+      useChatStore.getState().setActiveConversationWithMessages(CONVERSATION_ID, [
+        {
+          id: '00000000-0000-4000-8000-000000000410',
+          role: 'user',
+          content: 'synthetic page image prompt',
+          createdAt: '2026-08-10T00:01:00.000Z',
+        },
+        {
+          id: loaded.id,
+          role: 'assistant',
+          content: '\u200b',
+          createdAt: '2026-08-10T00:01:01.000Z',
+          isStreaming: false,
+          metadata: loaded.metadata,
+        },
+      ]);
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    };
+
+    async function reloadedNewImage(fetchMock: ReturnType<typeof vi.fn>) {
+      mocks.generateImage.mockImplementation(async (_prompt: string, options: GenerateOptions) => {
+        await options.beforeRequest?.(KEY);
+        return new Promise(() => undefined);
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      const view = render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      fireEvent.click(screen.getByRole('button', { name: 'Trigger image generation' }));
+      await waitFor(() => expect(savedCards(fetchMock)).toHaveLength(1));
+      const [card] = savedCards(fetchMock);
+      view.unmount();
+      useImageTranscriptRecoveryStore.getState().reset();
+      return card!;
+    }
+
+    it('saves its card first, and shows the image there after the reload', async () => {
+      const fetchMock = savesEveryRow();
+      const card = await reloadedNewImage(fetchMock);
+      expect(card.metadata).toMatchObject({
+        toolType: 'image-generation',
+        imagePending: { requestKey: KEY, prompt: 'synthetic page image prompt', aspect: 'auto' },
+      });
+      let finish!: (result: ReturnType<typeof generatedImageResult>) => void;
+      mocks.followImage.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+
+      reopenWith(card);
+
+      await waitFor(() => expect(mocks.followImage).toHaveBeenCalledTimes(1));
+      expect(mocks.followImage).toHaveBeenCalledWith(
+        KEY,
+        expect.objectContaining({ cancelScope: CONVERSATION_ID }),
+      );
+      expect(useChatStore.getState().messages.at(-1)).toMatchObject({
+        id: card.id,
+        isStreaming: true,
+      });
+
+      await act(async () => finish(generatedImageResult()));
+
+      await waitFor(() => expect(savedCards(fetchMock)).toHaveLength(2));
+      const saved = savedCards(fetchMock).at(-1)!;
+      expect(saved.id).toBe(card.id);
+      expect(saved.metadata.imageUrl).toBe(GENERATED_ASSET_URL);
+      expect(saved.metadata.imagePending).toBeUndefined();
+      expect(useChatStore.getState().messages.at(-1)).toMatchObject({
+        isStreaming: false,
+        metadata: { imageUrl: GENERATED_ASSET_URL },
+      });
+      expect(mocks.generateImage).toHaveBeenCalledTimes(1);
+      expect(mocks.followImage).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers Try again when the image was never started, and leaves the saved card alone', async () => {
+      const fetchMock = savesEveryRow();
+      const card = await reloadedNewImage(fetchMock);
+      mocks.followImage.mockRejectedValue(
+        new MediaGenerationApiError('This image was not started. Try again.', {
+          code: 'image_not_started',
+        }),
+      );
+
+      reopenWith(card);
+
+      expect(await screen.findByText(/This image was not started/)).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
+      expect(savedCards(fetchMock)).toHaveLength(1);
+      expect(mocks.followImage).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the image a card shows as an earlier version of the one asked for before the reload', async () => {
+      const fetchMock = savesEveryRow();
+      vi.stubGlobal('fetch', fetchMock);
+      const shown = '/api/files/00000000-0000-4000-8000-000000000404';
+      mocks.generateImage.mockImplementation(async (_prompt: string, options: GenerateOptions) => {
+        await options.beforeRequest?.(KEY);
+        return new Promise(() => undefined);
+      });
+      reopenWith({
+        id: '00000000-0000-4000-8000-000000000411',
+        metadata: { toolType: 'image-generation', imageUrl: shown, imageGenPrompt: 'a boat' },
+      });
+      act(() => {
+        void mocks.regenerateImage!('00000000-0000-4000-8000-000000000411', {
+          prompt: 'a red boat',
+          aspectRatio: 'auto',
+          modelId: mocks.modelId,
+        });
+      });
+      await waitFor(() => expect(savedCards(fetchMock)).toHaveLength(1));
+      const [card] = savedCards(fetchMock);
+      expect(card?.metadata).toMatchObject({
+        imageUrl: shown,
+        imageGenPrompt: 'a boat',
+        imagePending: { requestKey: KEY, prompt: 'a red boat' },
+      });
+      cleanup();
+      useImageTranscriptRecoveryStore.getState().reset();
+      mocks.followImage.mockResolvedValue(generatedImageResult());
+
+      reopenWith(card!);
+
+      await waitFor(() => expect(savedCards(fetchMock)).toHaveLength(2));
+      expect(savedCards(fetchMock).at(-1)?.metadata).toMatchObject({
+        imageUrl: GENERATED_ASSET_URL,
+        imageGenPrompt: 'a red boat',
+        imageVersions: [{ imageUrl: shown, prompt: 'a boat' }],
+      });
+    });
   });
 
   it('keeps temporary image turns local-only and lets both rows be dismissed', async () => {
@@ -1698,11 +2276,84 @@ describe('WebChatPage saved free limit cards', () => {
 
     act(() => mocks.paywallDismiss?.(CARD_ID));
 
-    await waitFor(() => expect(useChatStore.getState().error).not.toBeNull());
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        'chat:messageActions.notDeleted',
+        expect.objectContaining({ id: `message-action:${CARD_ID}` }),
+      ),
+    );
+    expect(useChatStore.getState().error).toBeNull();
     expect(
       useChatStore
         .getState()
         .messagesByConversation[CONVERSATION_ID]?.some((message) => message.id === CARD_ID),
     ).toBe(true);
+  });
+});
+
+describe('an action on a message that does not go through', () => {
+  const QUESTION_ID = '00000000-0000-4000-8000-000000000411';
+  const ANSWER_ID = '00000000-0000-4000-8000-000000000412';
+
+  beforeEach(() => {
+    mocks.sessionId = 'fixture-session';
+    mocks.userId = 'fixture-user';
+    mocks.temporaryConversation = false;
+    mocks.pinMessage = undefined;
+    mocks.toastError.mockReset();
+    useChatStore.getState().reset();
+    useChatStore.getState().setConversations([CONVERSATION]);
+    useChatStore.getState().setActiveConversationWithMessages(CONVERSATION_ID, [
+      { id: QUESTION_ID, role: 'user', content: 'q', createdAt: '2026-08-10T00:00:00.000Z' },
+      { id: ANSWER_ID, role: 'assistant', content: 'a', createdAt: '2026-08-10T00:01:00.000Z' },
+    ]);
+  });
+
+  async function renderPage(fetchMock: typeof fetch) {
+    vi.stubGlobal('fetch', fetchMock);
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    await waitFor(() => expect(mocks.pinMessage).toBeTypeOf('function'));
+  }
+
+  it.each([
+    ['a delete', 'notDeleted', () => mocks.deleteMessage?.(ANSWER_ID)],
+    ['a version delete', 'notDeleted', () => mocks.deleteVariant?.(ANSWER_ID)],
+    ['a pin', 'notPinned', () => mocks.pinMessage?.(ANSWER_ID)],
+    ['a rating', 'notRated', () => mocks.reactToMessage?.(ANSWER_ID, 'up')],
+  ])('names %s and offers no resend of the turn', async (_action, key, run) => {
+    await renderPage(
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
+
+    await act(async () => run());
+
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith(`chat:messageActions.${key}`, {
+        id: `message-action:${ANSWER_ID}`,
+        description: expect.any(String),
+      }),
+    );
+    const state = useChatStore.getState();
+    expect(state.error).toBeNull();
+    expect(state.messages.map((row) => row.id)).toEqual([QUESTION_ID, ANSWER_ID]);
+    expect(state.messages[1]?.metadata?.reaction).toBeUndefined();
+  });
+
+  it('sends a pin the message route accepts', async () => {
+    const bodies: unknown[] = [];
+    await renderPage(
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'PATCH') bodies.push(JSON.parse(String(init.body)));
+        return jsonResponse(200, { ok: true });
+      }),
+    );
+
+    await act(async () => mocks.pinMessage?.(ANSWER_ID));
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(ManagedCloudMessageMarkSchema.parse(bodies[0])).toEqual({ isPinned: true });
+    expect(mocks.toastError).not.toHaveBeenCalled();
   });
 });

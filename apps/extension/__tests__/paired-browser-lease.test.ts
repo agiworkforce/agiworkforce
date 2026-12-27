@@ -237,6 +237,7 @@ const harness = vi.hoisted(() => {
         return Promise.resolve();
       }),
       update: vi.fn(() => Promise.resolve()),
+      onCreated: event(),
       onRemoved: event(),
       onActivated: event(),
       onUpdated: listening(listeners.updated),

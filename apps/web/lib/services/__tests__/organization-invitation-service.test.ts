@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as OrgEntitlementsModule from '@/lib/services/org-entitlements';
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/services/org-entitlements', async (importOriginal) => ({
+  ...(await importOriginal<typeof OrgEntitlementsModule>()),
+  resolveOrganizationEntitlementPlan: async () => 'team',
+}));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {

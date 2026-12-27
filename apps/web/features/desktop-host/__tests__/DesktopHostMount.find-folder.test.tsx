@@ -6,15 +6,13 @@ import {
   type HostBridge,
   type HostCommand,
 } from '@agiworkforce/local-runtime-contract';
-import { NEW_CHAT_PATH } from '@/features/chat/lib/new-chat-entry';
 import { onAppCommand } from '@shared/lib/app-commands';
 import { useUIStore } from '@shared/stores/layout-store';
 import { DesktopHostMount } from '../components/DesktopHostMount';
 
-const { pickWorkspaceRoot, push, historyGo, toast } = vi.hoisted(() => ({
+const { pickWorkspaceRoot, historyGo, toast } = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { error: vi.fn() }),
   pickWorkspaceRoot: vi.fn(),
-  push: vi.fn(),
   historyGo: vi.fn(async () => undefined),
 }));
 
@@ -23,12 +21,15 @@ const historyState = { canGoBack: false, canGoForward: false };
 vi.mock('sonner', () => ({ toast }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
   usePathname: () => '/chat',
 }));
 
 vi.mock('@/lib/identity/client', () => ({
   useCurrentUser: () => ({ isLoaded: true, isSignedIn: false, user: null }),
+  useSession: () => ({ isLoaded: true, isSignedIn: false, userId: null, sessionId: null }),
+  useProviderAuth: () => ({ isLoaded: true, isSignedIn: false, userId: null, sessionId: null }),
+  useProviderClerk: () => ({ loaded: true, session: null, user: null }),
 }));
 
 vi.mock('../components/DesktopChatRunner', () => ({
@@ -111,7 +112,6 @@ beforeEach(() => {
   pickWorkspaceRoot.mockReset();
   toast.mockReset();
   toast.error.mockReset();
-  push.mockReset();
   historyGo.mockClear();
   historyState.canGoBack = false;
   historyState.canGoForward = false;
@@ -122,13 +122,15 @@ beforeEach(() => {
 });
 
 describe('the public window mount', () => {
-  it('opens a new chat from the public window without sending a draft', () => {
-    render(<DesktopHostMount />);
+  it('leaves starting a chat to the list, whose first control it is', () => {
+    render(
+      <>
+        <DesktopHostMount />
+        <PublicSidebar />
+      </>,
+    );
 
-    fireEvent.click(screen.getByRole('button', { name: /New chat/ }));
-
-    expect(push).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith(NEW_CHAT_PATH);
+    expect(screen.getAllByRole('button', { name: /New chat/ })).toHaveLength(1);
   });
 
   it('opens Find on the page the public window loads', async () => {

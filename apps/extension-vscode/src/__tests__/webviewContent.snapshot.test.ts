@@ -73,6 +73,13 @@ function renderSnapshotAndNormalize(
 }
 
 describe('VS Code webview structural snapshots', () => {
+  it('carries no inline style, which its own content security policy blocks', () => {
+    const html = renderAndNormalize();
+
+    expect(html).toContain("style-src 'nonce-NONCE'");
+    expect(html).not.toMatch(/<[^>]*\sstyle=/);
+  });
+
   it('locks the default rendered webview shape (auto / medium / supportsEffort=true)', () => {
     expect(renderSnapshotAndNormalize()).toMatchSnapshot();
   });

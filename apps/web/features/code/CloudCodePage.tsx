@@ -19,6 +19,7 @@ import {
   X,
 } from '@agiworkforce/icons';
 import {
+  MOBILE_NAV_DRAWER_WIDTH,
   Dialog,
   DialogContent,
   DialogTitle,
@@ -65,6 +66,8 @@ import { AgiMark } from '@shared/components/agi/AgiMark';
 import { useShellLayout } from '@shared/components/layout/app-shell-layout';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { emitAppCommand, onAppCommand, openUpgrade } from '@shared/lib/app-commands';
+import { reportRunningTurns } from '@shared/lib/running-turns';
+import { attendServerTurn, leaveServerTurn } from '@shared/lib/server-turns';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { useModelStore } from '@shared/stores/model-store';
 import { getModelMetadata } from '@shared/config/llm';
@@ -162,6 +165,7 @@ import { WorkspaceTerminalDocks, useWorkspaceTerminalDocks } from './components/
 import { useShowPane } from './use-show-pane';
 import { useShowTerminal } from './use-show-terminal';
 import { LocalListNotice } from './components/LocalListNotice';
+import { useUIStore } from '@shared/stores/layout-store';
 import { CodeRail } from './components/CodeRail';
 import {
   CodeComposer,
@@ -201,7 +205,7 @@ const GREETING_MARK_SIZE = 28;
 const CODE_RAIL_DRAWER_ID = 'code-rail-drawer';
 const UPGRADE_PLAN_SLOT = '{plan}';
 const UPGRADE_PATH = '/upgrade';
-const DOCUMENT_TITLE_SEPARATOR = ' · ';
+const DOCUMENT_TITLE_SEPARATOR = ', ';
 const MISSING_SESSION_STATUSES = new Set([403, 404]);
 const ACTIVE_CLOUD_TURN_POLL_INTERVAL_MS = 4_000;
 const FOLLOWED_SESSION_STATES: ReadonlySet<CloudCodeSession['state']> = new Set([
@@ -397,6 +401,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const [renaming, setRenaming] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
   const [hintDismissed, setHintDismissed] = useState(false);
+  const sidebarWidth = useUIStore((state) => state.sidebarWidth);
   const [railDrawerOpen, setRailDrawerOpen] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
   const collapseRailRef = useRef<HTMLButtonElement>(null);
@@ -1515,6 +1520,26 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     [api, replaceSession],
   );
 
+  const shellStopFor = useCallback(
+    (
+      session: CloudCodeSession,
+      text: string,
+      identity: NonNullable<ReturnType<typeof sessionSnapshot>>,
+    ) => ({
+      stop: () => {
+        if (!identity.isCurrent()) return;
+        void backgroundApi.cancelAgentTurn(session.id).catch((cause: unknown) => {
+          if (identity.isCurrent())
+            toast.error(friendlyError(cause), { description: session.title });
+        });
+      },
+      giveBack: () => {
+        if (identity.isCurrent()) setDraftText(session.id, text);
+      },
+    }),
+    [backgroundApi, setDraftText],
+  );
+
   const startBackgroundTurn = useCallback(
     (
       session: CloudCodeSession,
@@ -1536,6 +1561,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         {
           goal: text,
           mode: runtimeRunsOwnAgent(session.runtimeId) ? CLOUD_CODE_DEFAULT_TURN_MODE : mode,
+          ...shellStopFor(session, text, identity),
         },
         () => requestTurn(backgroundApi, session, text, mode),
       );
@@ -1573,6 +1599,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       runtimeRunsOwnAgent,
       sessionSnapshot,
       setTask,
+      shellStopFor,
     ],
   );
 
@@ -1588,6 +1615,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       const task = {
         goal: text,
         mode: runtimeRunsOwnAgent(session.runtimeId) ? CLOUD_CODE_DEFAULT_TURN_MODE : mode,
+        ...shellStopFor(session, text, identity),
       };
       const running =
         session.state === 'provisioning'
@@ -1614,7 +1642,15 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         },
       );
     },
-    [backgroundApi, loadSessions, requestTurn, runtimeRunsOwnAgent, sessionSnapshot, setDraftText],
+    [
+      backgroundApi,
+      loadSessions,
+      requestTurn,
+      runtimeRunsOwnAgent,
+      sessionSnapshot,
+      setDraftText,
+      shellStopFor,
+    ],
   );
 
   const handleSubmit = useCallback(
@@ -1846,6 +1882,35 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     stopping,
     task,
   ]);
+
+  useEffect(() => {
+    reportRunningTurns('code', selectedId && selectedTurnRunning ? [selectedId] : []);
+    return () => reportRunningTurns('code', []);
+  }, [selectedId, selectedTurnRunning]);
+
+  const watchedSessionId = selectedTurnRunning && !selectedBackgroundTurn ? selectedId : null;
+  const watchedTurnId = activeStoredTurn?.turnId;
+  const shownTurnRef = useRef({ selectedId, running: selectedTurnRunning });
+  shownTurnRef.current = { selectedId, running: selectedTurnRunning };
+  useEffect(() => {
+    if (!watchedSessionId) return undefined;
+    const turn = { kind: 'code', id: watchedSessionId } as const;
+    const owner = {};
+    attendServerTurn({ ...turn, ...(watchedTurnId ? { runId: watchedTurnId } : {}) }, owner);
+    return () => {
+      const shown = shownTurnRef.current;
+      const sawEnd = shown.selectedId === watchedSessionId && !shown.running;
+      leaveServerTurn(turn, owner, { sawEnd });
+    };
+  }, [watchedSessionId, watchedTurnId]);
+
+  useEffect(
+    () =>
+      onAppCommand('stop-running-turns', () => {
+        if (!selectedBackgroundTurn) void handleStopTurn();
+      }),
+    [handleStopTurn, selectedBackgroundTurn],
+  );
 
   const handleRunCommand = useCallback(
     async (command: string) => {
@@ -2807,7 +2872,11 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         data-pane-count={panes.active ? panes.panes.length + 1 : undefined}
       >
         {!narrow && !railCollapsed && !pane && (
-          <div className={`${styles['rail']} ${styles['railDocked']}`} data-sidebar-region="header">
+          <div
+            className={`${styles['rail']} ${styles['railDocked']}`}
+            style={{ width: sidebarWidth }}
+            data-sidebar-region="header"
+          >
             <CodeRail
               {...railProps}
               collapseButtonRef={collapseRailRef}
@@ -2819,9 +2888,17 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         {narrow && !pane && (
           <Sheet open={railDrawerOpen} onOpenChange={setRailDrawerOpen}>
             <SheetContent
+              // The switch at the top of the list has tooltips, and one opened by the first
+              // focus would take the Escape meant for the drawer.
+              onOpenAutoFocus={(event) => {
+                event.preventDefault();
+                (event.currentTarget as HTMLElement).focus();
+              }}
               id={CODE_RAIL_DRAWER_ID}
               side="left"
-              className="w-[290px] max-w-[85vw] gap-0 overflow-y-auto p-0"
+              hideCloseButton
+              style={{ width: MOBILE_NAV_DRAWER_WIDTH }}
+              className="max-w-[85vw] gap-0 overflow-y-auto p-0"
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
                 railTriggerRef.current?.focus();
@@ -2832,7 +2909,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                 className={`${styles['rail']} ${styles['railDrawer']}`}
                 data-sidebar-region="header"
               >
-                <CodeRail {...railProps} />
+                <CodeRail {...railProps} onCollapse={() => setRailDrawerOpen(false)} />
               </div>
             </SheetContent>
           </Sheet>
@@ -3176,7 +3253,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                         <div className={styles['homeConnectLink']}>
                           <CodeGitHubAuthorizationLink
                             className={styles['homeConnect']}
-                            label={`${CODE_COPY.homeConnectGithub} · ${CODE_COPY.homeConnectGithubHint}`}
+                            label={`${CODE_COPY.homeConnectGithub}, ${CODE_COPY.homeConnectGithubHint}`}
                           />
                         </div>
                       ) : (

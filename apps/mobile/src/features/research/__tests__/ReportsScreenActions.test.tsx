@@ -76,7 +76,6 @@ import {
 } from '@/src/features/auth/services/cloudAccountSession';
 import { ReportsScreen } from '../ReportsScreen';
 import { useComposerPrefillStore } from '@/src/features/chat/store/composerPrefillStore';
-import { researchReportFollowUpPrompt } from '@agiworkforce/unified-chat/research-report';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 const REPORT = {
@@ -218,7 +217,7 @@ describe('asking a follow-up about a research report', () => {
     return screen;
   }
 
-  it("opens the report's chat with the question grounded in the report", async () => {
+  it("opens the report's chat with the question alone, as the person typed it", async () => {
     const report = { ...REPORT, conversationId: 'conv-report-1' };
     const screen = await openReport(report);
     expect(
@@ -235,10 +234,7 @@ describe('asking a follow-up about a research report', () => {
     );
     fireEvent.press(screen.getByTestId('research-report-follow-up-send'));
 
-    const prompt = useComposerPrefillStore.getState().pending['conv-report-1'];
-    expect(prompt).toBe(researchReportFollowUpPrompt(report, 'What about Europe?'));
-    expect(prompt).toContain(`<research_report>\n\n${REPORT_MARKDOWN}\n\n</research_report>`);
-    expect(prompt?.endsWith('What about Europe?')).toBe(true);
+    expect(useComposerPrefillStore.getState().pending['conv-report-1']).toBe('What about Europe?');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/(app)/chat/[id]',
       params: { id: 'conv-report-1' },

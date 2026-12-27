@@ -8,6 +8,7 @@ import { cn } from '@shared/lib/utils';
 import DOMPurify from 'dompurify';
 import katex from 'katex';
 import { toast } from 'sonner';
+import { toastCopied } from '../../lib/copied-toast';
 import { CardExtraSections } from './CardExtras';
 import { parseCalculation } from '@agiworkforce/unified-chat/message-format-cards';
 import 'katex/dist/katex.min.css';
@@ -57,7 +58,7 @@ function FormulaDisplay({
   }
 
   return (
-    <div className="overflow-x-auto rounded-md bg-muted/50 px-4 py-3 text-center">
+    <div className="overflow-x-auto rounded-md bg-muted px-4 py-3 text-center">
       <code className="text-sm font-mono whitespace-pre-wrap">{expression}</code>
     </div>
   );
@@ -85,7 +86,7 @@ export function CalculationCard({ content }: CalculationCardProps) {
       return;
     }
     setCopied(true);
-    toast.success('Result copied');
+    toastCopied('Result copied');
     setTimeout(() => setCopied(false), 2000);
   }, [calc.result]);
 
@@ -142,7 +143,7 @@ export function CalculationCard({ content }: CalculationCardProps) {
               </button>
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <div className="mt-2 space-y-1.5 rounded-lg bg-muted/30 p-3">
+              <div className="mt-2 space-y-1.5 rounded-lg bg-muted p-3">
                 {calc.steps.map((step, si) => (
                   <div
                     key={`step-${si}`}

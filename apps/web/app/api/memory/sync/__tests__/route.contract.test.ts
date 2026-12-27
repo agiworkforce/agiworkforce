@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
+  MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
   MemorySyncPullResponseSchema,
   MemorySyncPushResponseSchema,
   SYNC_PROTOCOL_MIN_VERSION,
@@ -45,6 +46,7 @@ vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
 }));
 
 import { GET, POST } from '../route';
+import { getUserScopedDb } from '@/lib/server/rls-db';
 
 const MEM_ID = '018f6f2a-0000-7000-8000-000000000010';
 
@@ -115,6 +117,21 @@ describe('GET /api/memory/sync?since=, shared cloud contract', () => {
     expect(sql).toContain('google_source.id::text = m.source_conversation_id::text');
     expect(sql).toContain('google_source.google_user_data_at is not null');
     expect(sql).toContain('google_any.user_id = m.user_id');
+  });
+
+  it.each([
+    [null, MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE],
+    ['11111111-1111-4111-8111-111111111111', '11111111-1111-4111-8111-111111111111'],
+  ])('names the workspace a pull read (%s)', async (organizationId, workspaceScope) => {
+    const scoped = await vi.mocked(getUserScopedDb)({} as never);
+    vi.mocked(getUserScopedDb).mockResolvedValueOnce({ ...scoped, organizationId });
+    mockQuery.mockResolvedValueOnce([]);
+    const res = await GET(
+      new Request('http://localhost:3000/api/memory/sync?since=99', { method: 'GET' }) as never,
+    );
+    expect(MemorySyncPullResponseSchema.parse(await res.json()).workspaceScope).toBe(
+      workspaceScope,
+    );
   });
 
   it('empty pull page parses', async () => {

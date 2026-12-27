@@ -14,9 +14,23 @@ export const REGION_UNAVAILABLE_BODY = {
 
 const DEPLOY_VERIFICATION_ROUTES: ReadonlySet<string> = new Set(['/api/health', '/api/version']);
 
+/**
+ * What a person we refuse to serve can still do: make a data request or withdraw consent on the
+ * data-rights page, and use the signed links in our emails to stop a charge or stop the emails.
+ */
+const EXIT_ROUTES: readonly string[] = [
+  '/api/privacy/requests',
+  '/api/consent',
+  '/api/csrf',
+  '/trial/cancel',
+  '/api/trial/cancel',
+  '/api/email/unsubscribe',
+];
+
 const PAGES_REACHABLE_FROM_ANYWHERE: ReadonlySet<string> = new Set([
   REGION_UNAVAILABLE_PATH,
   ...Object.values(CANONICAL_POLICY_ROUTES),
+  ...EXIT_ROUTES,
 ]);
 
 export function isReachableFromAnyRegion(pathname: string): boolean {

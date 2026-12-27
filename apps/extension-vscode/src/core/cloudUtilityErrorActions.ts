@@ -6,6 +6,7 @@ import {
   type ManagedUsageBucket,
   PRODUCT_NAMES,
 } from '@agiworkforce/types';
+import { noticeText } from '../platform/noticeText';
 import {
   AgiWorkforceApiError,
   AgiWorkforcePaywallError,
@@ -151,7 +152,9 @@ async function switchToModel(
     return;
   }
   void vscode.window.showInformationMessage(
-    `${PRODUCT_NAMES.code} model set to ${modelDisplayLabel(modelId)}. Run the command again to use it.`,
+    noticeText(
+      `${PRODUCT_NAMES.code} model set to ${modelDisplayLabel(modelId)}. Run the command again to use it.`,
+    ),
   );
 }
 
@@ -178,7 +181,7 @@ async function showUsageLimitActions(
     resetLabel === null
       ? `${options.title}, ${error.message}`
       : `${options.title}, ${error.message} ${resetLabel}.`;
-  const choice = await vscode.window.showWarningMessage(message, ...actions);
+  const choice = await vscode.window.showWarningMessage(noticeText(message), ...actions);
   if (choice === undefined) return;
   if (choice === switchLabel && alternative !== undefined) {
     await switchToModel(alternative, options);
@@ -207,7 +210,7 @@ async function showPaywallActions(
     ...(error.recoveryAction === 'manage_billing' ? [] : ['Compare plans', 'Upgrade']),
     'Manage billing',
   ];
-  const choice = await vscode.window.showWarningMessage(message, ...actions);
+  const choice = await vscode.window.showWarningMessage(noticeText(message), ...actions);
   if (choice === switchLabel && alternative !== undefined) {
     await switchToModel(alternative, options);
   } else if (choice === 'Compare plans') {
@@ -230,7 +233,7 @@ async function showPaywallActions(
 
 export async function showLocalModelRefusal(error: LocalModelSelectedError): Promise<void> {
   const choice = await vscode.window.showWarningMessage(
-    `${PRODUCT_NAMES.code}: ${error.message}`,
+    noticeText(`${PRODUCT_NAMES.code}: ${error.message}`),
     CHOOSE_MODEL_ACTION,
   );
   if (choice === CHOOSE_MODEL_ACTION) {
@@ -252,7 +255,7 @@ export async function showCloudUtilityErrorActions(
 
   const message = `${options.title}, ${failureMessage(error)}`;
   if (kind === 'account-auth') {
-    const choice = await vscode.window.showErrorMessage(message, 'Sign in');
+    const choice = await vscode.window.showErrorMessage(noticeText(message), 'Sign in');
     if (choice === 'Sign in') {
       await vscode.commands.executeCommand('agi-workforce.signIn');
     }
@@ -260,7 +263,7 @@ export async function showCloudUtilityErrorActions(
   }
 
   if (kind === 'api-key') {
-    const choice = await vscode.window.showErrorMessage(message, 'Set API Key');
+    const choice = await vscode.window.showErrorMessage(noticeText(message), 'Set API Key');
     if (choice === 'Set API Key') {
       await vscode.commands.executeCommand('agi-workforce.setApiKey');
     }
@@ -278,10 +281,10 @@ export async function showCloudUtilityErrorActions(
   }
 
   if (kind === 'retryable' && options.retry !== undefined) {
-    const choice = await vscode.window.showErrorMessage(message, 'Retry');
+    const choice = await vscode.window.showErrorMessage(noticeText(message), 'Retry');
     if (choice === 'Retry') await options.retry();
     return;
   }
 
-  await vscode.window.showErrorMessage(message);
+  await vscode.window.showErrorMessage(noticeText(message));
 }

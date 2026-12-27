@@ -20,6 +20,13 @@ export type UserInput =
        * and resume without mutating the literal text.
        */
       text_elements: Array<TextElement>;
+      /**
+       * True for words the person wrote themselves. A client leaves it out of
+       * text it adds, such as a file, a selection or a project's name. Only
+       * marked text can permit a step; from a client that marks none, the
+       * text can only set limits.
+       */
+      typed?: boolean;
     }
   | { type: 'image'; image_url: string }
   | { type: 'local_image'; path: string }

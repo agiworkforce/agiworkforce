@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import {
@@ -7,6 +8,7 @@ import {
   HelpCircle,
   Keyboard,
   CreditCard,
+  Download,
   ShieldCheck,
   FileText,
   Scale,
@@ -31,6 +33,8 @@ import {
   settingsSectionPath,
   type WebSettingsContentSection,
 } from '@/features/settings/lib/web-settings-sections';
+import { useDesktopHost } from '@/features/desktop-host/lib/host';
+import { isReleased, surfaceCta } from '@/lib/surface-status';
 import { confirmLogout } from '@shared/components/layout/LogoutConfirmation';
 import { WorkspaceMenuItems } from '@/features/workspaces/components/WorkspaceMenuItems';
 
@@ -38,6 +42,8 @@ export interface AccountMenuItemsProps {
   email?: string | null;
   onManageWorkspace: () => void;
   onOpenSettings: (section: WebSettingsContentSection) => void;
+  /** Called when the menu opens, so the Settings window is ready by the press that asks for it. */
+  onPrepareSettings: () => void;
   onOpenHelp: () => void;
   onOpenFeedback: () => void;
   onOpenKeyboardShortcuts: () => void;
@@ -60,6 +66,7 @@ export function AccountMenuItems({
   email,
   onManageWorkspace,
   onOpenSettings,
+  onPrepareSettings,
   onOpenHelp,
   onOpenFeedback,
   onOpenKeyboardShortcuts,
@@ -68,6 +75,9 @@ export function AccountMenuItems({
   onLogout,
 }: AccountMenuItemsProps) {
   const { t } = useTranslation(['common', 'settings']);
+  useEffect(() => onPrepareSettings(), [onPrepareSettings]);
+  // Offered once Desktop ships, and never inside the Desktop window itself.
+  const desktop = useDesktopHost() === null && isReleased('desktop') ? surfaceCta('desktop') : null;
 
   return (
     <>
@@ -139,6 +149,14 @@ export function AccountMenuItems({
           {t('common:navUpgrade')}
         </DropdownMenuItem>
       ) : null}
+      {desktop && (
+        <DropdownMenuItem asChild>
+          <a href={desktop.href}>
+            <Download className="me-2 h-4 w-4" aria-hidden="true" />
+            {desktop.label}
+          </a>
+        </DropdownMenuItem>
+      )}
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <BookOpen className="me-2 h-4 w-4" />
@@ -174,10 +192,7 @@ export function AccountMenuItems({
         </DropdownMenuSubContent>
       </DropdownMenuSub>
       <DropdownMenuSeparator />
-      <DropdownMenuItem
-        onClick={() => void confirmLogout(onLogout)}
-        className="text-danger focus:text-danger"
-      >
+      <DropdownMenuItem onClick={() => void confirmLogout(onLogout)}>
         <LogOut className="me-2 h-4 w-4" />
         {t('common:navLogOut')}
       </DropdownMenuItem>

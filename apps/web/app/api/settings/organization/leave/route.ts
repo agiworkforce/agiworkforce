@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { OWNERSHIP_BILLING_NOTICE } from '@/lib/billing/ownership-billing-notice';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getClerkAuthUser } from '@/lib/api-auth';
@@ -126,7 +127,9 @@ async function handleLeave(request: NextRequest) {
   }
 
   return NextResponse.json({
-    message: 'You left the workspace',
+    message: result.successorUserId
+      ? `You left the workspace. Billing did not move. ${OWNERSHIP_BILLING_NOTICE}`
+      : 'You left the workspace',
     organizationId: result.organizationId,
     userId,
     successorUserId: result.successorUserId,

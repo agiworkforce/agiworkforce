@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F054-03 Add a git repository as a marketplace
 
@@ -63,7 +63,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web and Desktop: Settings, Plugins, 'Add marketplace' action; dialog title 'Add marketplace' with 'Add from a repository', fields 'Repository url' and 'Branch or tag (optional)', button 'Sync marketplace' (packages/ui/ui/src/directory/constants.ts:226-236). Added sources become tabs next to Marketplace, removable and refreshable (apps/web/features/directory/services/plugins-directory.ts:1108-1124).
 - CLI: 'agi marketplace add <owner/repo or URL> [--ref <tag>] [--name <name>]', 'agi marketplace sources', 'agi marketplace remove <id>' (apps/cli/src/lib.rs:2340-2362).
-- VS Code: 'Code: Browse AGI Cloud Marketplace', then 'Manage marketplace sources', then 'Add GitHub source' (apps/extension-vscode/src/features/surfaces/accountMarketplaceSources.ts:115).
+- VS Code: 'AGI Code: Browse AGI Cloud Marketplace', then 'Manage marketplace sources', then 'Add GitHub source' (apps/extension-vscode/src/features/surfaces/accountMarketplaceSources.ts:115).
 - Mobile: Plugins screen title menu, then 'Sources' shows sources; the 'Add a marketplace' form exists but is hidden because FEATURES.pluginMarketplaceAdmin is false (apps/mobile/src/features/plugins/PluginSourcesScreen.tsx:267; apps/mobile/lib/v1FeatureFlags.ts:32).
 - Chrome: not available.
 

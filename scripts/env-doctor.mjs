@@ -456,6 +456,8 @@ const internalKeys = new Map([
   ['AGI_CMEK_DATA_KEY', 'name of a key-ring entry cmek.ts builds; never read from the environment'],
   ['AGI_DESKTOP_WDIO_DATABASE_KEY', 'set by the WebdriverIO desktop harness'],
   ['AGI_DESKTOP_WDIO_INSTALL_SECRET', 'set by the WebdriverIO desktop harness'],
+  ['AGI_TEST_ROOM_ROUTE_KEY', 'set by a test of the CLI for its own local server'],
+  ['AGI_TEST_SHELLS', 'names more shells to one test of the CLI; no shipped code reads it'],
   ['AGIWORKFORCE_BROWSER_PROFILE_ROOT', 'packages/tools/browser-tool, which no shipped app loads'],
 ]);
 
@@ -748,10 +750,11 @@ function validateScope(scope, mode, env) {
   }
 
   if (scope === 'web') {
-    const checkoutServer = env.STRIPE_CHECKOUT_ENABLED === 'true';
-    const checkoutClient = env.NEXT_PUBLIC_CHECKOUT_ENABLED === 'true';
-    if (checkoutServer !== checkoutClient) {
-      errors.push('STRIPE_CHECKOUT_ENABLED and NEXT_PUBLIC_CHECKOUT_ENABLED must match');
+    const heldClosed = (value) => /^(0|false|off|no)$/iu.test(value?.trim() ?? '');
+    if (heldClosed(env.NEXT_PUBLIC_CHECKOUT_ENABLED) && !heldClosed(env.STRIPE_CHECKOUT_ENABLED)) {
+      errors.push(
+        'NEXT_PUBLIC_CHECKOUT_ENABLED keeps the pages saying checkout is closed while STRIPE_CHECKOUT_ENABLED lets the server open it. Close both, or remove both',
+      );
     }
     const redisUrlSet = isSet(env, 'UPSTASH_REDIS_REST_URL') || isSet(env, 'KV_REST_API_URL');
     const redisTokenSet = isSet(env, 'UPSTASH_REDIS_REST_TOKEN') || isSet(env, 'KV_REST_API_TOKEN');

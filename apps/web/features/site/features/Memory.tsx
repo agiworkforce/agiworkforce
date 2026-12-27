@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react';
 import { ArrowDown, FileText } from 'lucide-react';
 import { MemoryScenePreview } from '@/features/marketing/components/app-preview/ScenePreviews';
-import { Reveal } from '@/features/site/components/Reveal';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { More, type PageAction } from './Kit';
@@ -104,12 +103,12 @@ export function Memory({
             </h2>
             <p className="s-lead">{pane.body}</p>
           </div>
-          <Reveal>
+          <div>
             <Window shared>
               <MemoryScenePreview view="facts" />
             </Window>
             <Slate>{slate}</Slate>
-          </Reveal>
+          </div>
           <Sentences lines={pane.lines} label={pane.label} />
         </div>
       </section>
@@ -122,8 +121,8 @@ export function Memory({
           <p className="s-copy">{origins.body}</p>
         </div>
         <ol className={styles['origins']} role="list">
-          {origins.items.map((origin, index) => (
-            <Reveal as="li" key={origin.title} order={index}>
+          {origins.items.map((origin) => (
+            <li key={origin.title}>
               <h3 className="s-h3">{origin.title}</h3>
               <p className="s-small">{origin.body}</p>
               <div className={styles['becomes']} aria-hidden="true">
@@ -134,7 +133,7 @@ export function Memory({
                 <ArrowDown />
                 <span className={styles['kept']}>{origin.after}</span>
               </div>
-            </Reveal>
+            </li>
           ))}
         </ol>
       </section>

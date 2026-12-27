@@ -47,6 +47,18 @@ describe('completionNotificationTitle', () => {
     ).toBeNull();
   });
 
+  it.each([
+    ['the finish reason', { finishReason: 'stopped' }],
+    ['the activity', { agentActivity: { status: 'cancelled', entries: [] } }],
+  ])('stays silent for a turn the person stopped, told by %s', (_told, metadata) => {
+    const reply = { ...ANSWER, metadata };
+    expect(completionNotificationTitle({ reply, untitled: UNTITLED })).toBeNull();
+    expect(completionNotificationTitle({ research: true, reply, untitled: UNTITLED })).toBeNull();
+    expect(
+      completionNotificationTitle({ reply: { ...reply, ranAsTask: true }, untitled: UNTITLED }),
+    ).toBeNull();
+  });
+
   it('names a finished task and a finished report', () => {
     expect(
       completionNotificationTitle({

@@ -23,6 +23,7 @@ import {
   refreshRefundRequestFromProvider,
   type FiledRefundRequest,
   type ProviderRefundReconciliation,
+  type RefundedPlan,
   type RefundSettlement,
 } from '@/lib/services/billing-refund-service';
 import { appendConversationEvent } from '@/lib/support/conversation';
@@ -206,10 +207,18 @@ function updateStateOf(
   return 'in_review';
 }
 
+/** A plan is said to have ended only when the provider ended it: a kept one goes on being charged. */
+const PLAN_AFTER_REFUND: Readonly<Record<RefundedPlan, string>> = {
+  ended: ' The plan this paid for has ended.',
+  kept: ' The refund did not end your plan. You can see in Settings, Billing whether it renews.',
+  unknown: ' You can see in Settings, Billing whether your plan has ended.',
+};
+
 function refundUpdateText(
   state: SupportRefundUpdateState,
   request: RefundRequestView,
   settlement: RefundSettlement,
+  plan: RefundedPlan,
 ): string {
   const paid = formatPaymentAmount(request.chargeAmountCents, request.chargeCurrency);
   const refunded =
@@ -219,7 +228,7 @@ function refundUpdateText(
   switch (state) {
     case 'refunded':
       return `Refunded ${refunded ?? paid} to the card you paid with. ${BANK_TIMING}${
-        request.chargeKind === 'plan' ? ' The plan this paid for has ended.' : ''
+        request.chargeKind === 'plan' ? PLAN_AFTER_REFUND[plan] : ''
       }`;
     case 'pending':
       return `The refund of your ${paid} payment was sent to the payment provider, which is still processing it. Its result will be posted here.`;
@@ -271,6 +280,7 @@ export interface RefundOutcomeInput {
   customerUserId: string | null;
   request: RefundRequestView;
   settlement: RefundSettlement;
+  plan: RefundedPlan;
   openReview: boolean;
   issue: string;
   /** Overrides the state worked out from the settlement (a provider report). */
@@ -309,7 +319,7 @@ export async function postRefundOutcomeIn(
     await appendConversationEvent(tx, {
       conversationId: input.conversationId,
       eventType: 'refund_update',
-      body: input.body ?? refundUpdateText(state, input.request, input.settlement),
+      body: input.body ?? refundUpdateText(state, input.request, input.settlement, input.plan),
       payload: {
         refundRequestId: input.request.id,
         state,
@@ -321,7 +331,7 @@ export async function postRefundOutcomeIn(
   let ticketId = await currentTicketId(tx, input.conversationId);
   if (input.openReview) {
     const handover: SupportCaseHandover = {
-      issue: input.issue.slice(0, 2_000),
+      issue: input.issue,
       findings: refundUpdateFacts(input.request),
       stepsTried: [],
       actionsTaken: ['Refund request filed by the customer through the support assistant'],
@@ -383,6 +393,7 @@ async function verifiedWithProvider(
             ? 'provider_pending'
             : filed.settlement,
       providerRefundStatus: status,
+      plan: reconciled.plan,
     };
   } catch (error) {
     logger.warn(
@@ -436,6 +447,7 @@ async function executeRefund(
       customerUserId: context.userId,
       request: filed.request,
       settlement: filed.settlement,
+      plan: filed.plan,
       openReview: needsPerson,
       issue: `Refund requested for a ${kindLabel(filed.request.chargeKind).toLowerCase()} (${REFUND_REQUEST_REASON_LABELS[params.reason]}).${params.details ? ` Customer's words: ${params.details}` : ''}`,
     });
@@ -472,7 +484,7 @@ async function executeRefund(
   });
   return {
     outcome: 'ok',
-    message: refundUpdateText(state, filed.request, filed.settlement),
+    message: refundUpdateText(state, filed.request, filed.settlement, filed.plan),
     facts: refundUpdateFacts(filed.request),
   };
 }
@@ -513,6 +525,7 @@ export async function postProviderRefundUpdateIn(
     customerUserId: link.userId,
     request,
     settlement: change === 'refunded' ? 'refunded' : 'provider_pending',
+    plan: reconciliation.plan,
     state,
     ...(failed
       ? {

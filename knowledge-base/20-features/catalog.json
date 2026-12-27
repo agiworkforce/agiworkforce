@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-25",
- "built_at_commit": "dfa86138e0",
+ "built_on": "2026-12-26",
+ "built_at_commit": "312ce81367",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -834,7 +834,7 @@
     "Continue in browser",
     "Device sign-in",
     "agi login",
-    "Code: Sign In to AGI Cloud",
+    "AGI Code: Sign In to AGI Cloud",
     "Sign in to Cloud",
     "S3.01",
     "S3.18",
@@ -16095,7 +16095,7 @@
     "Create project dialog",
     "Managed Cloud Projects",
     "agi projects create",
-    "Code: New Project",
+    "AGI Code: New Project",
     "project_created event"
    ],
    "description": "A person creates a project: a named workspace that groups chats, files and instructions. Web, mobile, CLI and VS Code can create one. Chrome only lists existing projects. In Cloud the project is saved to the account and checked against the plan project limit. Mobile Local mode keeps it on the phone.",
@@ -18190,7 +18190,7 @@
     "Download all",
     "Artifact launch card",
     "Outputs popover (Chrome)",
-    "Code: Show Artifacts (VS Code)"
+    "AGI Code: Show Artifacts (VS Code)"
    ],
    "description": "Each artifact a reply makes appears as a card under the reply with its title and kind. On web, desktop (the web app in Electron) and Chrome the card opens or hides the viewer beside the chat. On mobile it opens a full-screen sheet. CLI and VS Code have list commands, not cards. Closing never deletes the artifact.",
    "area": "26",
@@ -46398,7 +46398,7 @@
     "Duplicate as branch",
     "/fork",
     "/branch",
-    "Fork Conversation (VS Code: Code: Fork Conversation)",
+    "Fork Conversation (VS Code: AGI Code: Fork Conversation)",
     "Fork session",
     "agi session fork",
     "--fork-session",
@@ -46542,58 +46542,53 @@
     "S62.20",
     "S62.26"
    ],
-   "description": "Sends one prompt to two or three models at once and shows each answer in its own panel. Web: Models page, 'Compare answers', two or three models. Mobile: 'Compare Models' screen opened by /compare, exactly two models, Cloud only. Answers run in parallel up to the plan limit. Nothing is saved.",
+   "description": "Sends one prompt to two or three models at once and shows each answer in its own panel. Web: Models page, 'Compare answers', two or three models. Mobile: 'Compare Models' screen opened by /compare, exactly two models, Cloud only. Answers run in parallel up to the plan limit. Nothing is saved. Council (F062-12) also has several models answer one request alone and at the same time, with the set of models chosen on the web, but it ends in one answer and is not a side-by-side view.",
    "area": "62",
    "area_title": "Multi-agent and multi-model interfaces",
    "implementation": {
     "web": "built",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "built",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "built",
+    "desktop": "built",
     "mobile": "built",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web"
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
+    "desktop"
    ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
-    "desktop": "missing",
+    "desktop": "partial",
     "mobile": "built",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "not seen by a person",
-    "cli": "n/a",
-    "vscode": "n/a",
-    "chrome": "n/a"
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
-    "mobile"
+    "desktop",
+    "mobile",
+    "cli",
+    "vscode",
+    "chrome"
    ],
    "requirement_items": [
     "S62.19",
@@ -46610,50 +46605,56 @@
     "Synthesis answer",
     "Agreement and disagreement display",
     "Unique findings per model",
-    "Council (competitor name)",
     "S62.21",
     "S62.22",
     "S62.23"
    ],
-   "description": "Not built for model comparison. No app combines parallel model answers into one answer, marks where models agree or differ, or lists findings unique to each model. The only related code is the CLI /gather command, which merges background thread results, and a mobile Faster badge that compares time, not content.",
+   "description": "Built in part, by Council (F062-12): several models answer alone and one model writes a single final answer, on every app. The web panel lists where the answers differed, each position and how it was settled. Nothing lists where models agree or what only one model found. The separate two-model compare screens still have none of this; their only verdict is a mobile Faster badge that compares time.",
    "area": "62",
    "area_title": "Multi-agent and multi-model interfaces",
    "implementation": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
-    "cli": "n/a",
-    "vscode": "n/a",
-    "chrome": "n/a"
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
    },
-   "available_on": [],
+   "available_on": [
+    "web",
+    "desktop",
+    "mobile",
+    "cli",
+    "vscode",
+    "chrome"
+   ],
    "requirement_items": [
     "S62.21",
     "S62.22",
@@ -46676,45 +46677,52 @@
     "S62.27",
     "S62.28"
    ],
-   "description": "Sources, cost estimate, per-panel rerun and saved comparisons are not built on any app. Web compare keeps results only in page memory, says answers count as plan messages and are not saved, and offers 'Chat with <model>' to continue one model in a normal chat. Mobile has no cost, rerun or save control.",
+   "description": "Built in part, by Council (F062-12): an estimate before the start, one list of sources in the web report, and an answer and report that stay with the chat. Rerunning one participant is not built anywhere. The separate compare screens still have none of the four: web compare keeps results only in page memory and says each answer counts as a message on the plan.",
    "area": "62",
    "area_title": "Multi-agent and multi-model interfaces",
    "implementation": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
-    "cli": "n/a",
-    "vscode": "n/a",
-    "chrome": "n/a"
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
    },
-   "available_on": [],
+   "available_on": [
+    "web",
+    "desktop",
+    "mobile",
+    "cli",
+    "vscode",
+    "chrome"
+   ],
    "requirement_items": [
     "S62.24",
     "S62.25",
@@ -46722,6 +46730,76 @@
     "S62.28"
    ],
    "page": "20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md",
+   "written": true
+  },
+  {
+   "id": "F062-12",
+   "name": "Council",
+   "aliases": [
+    "Council",
+    "Default Council",
+    "Customize Council",
+    "Multi-model council",
+    "agi council",
+    "AGI Code: Ask a Council"
+   ],
+   "description": "Several models work on one request: one plans, others answer without seeing each other, critics judge the answers without knowing who wrote them, and one model decides and writes the answer in the same chat. It is a separate choice marked Very high cost, in every paid plan. The web and the desktop app, which shows it, have all of it. The phone, the CLI, VS Code and Chrome start, follow and control a council; roles, models and limits are changed on the web. On 2026-12-26 the web journey was seen working in a local app with stand-in model providers. That covered English and Spanish, a wide window and a phone's width in dark. No real model provider was called, the other four have automated tests only and were not run on a phone, in Chrome, in VS Code or in a terminal against a server, and nothing runs in production: migration 0507 is not applied there.",
+   "area": "62",
+   "area_title": "Multi-agent and multi-model interfaces",
+   "implementation": {
+    "web": "built",
+    "desktop": "built",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
+   },
+   "implementation_basis": "capability ledger, rolled up from items that belong to other features of the area; page read on 2026-12-26",
+   "implementation_ledger_audit": {
+    "web": "built",
+    "desktop": "built",
+    "mobile": "built",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
+   },
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
+    "mobile"
+   ],
+   "implementation_page_reading": {
+    "web": "built",
+    "desktop": "built",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
+   },
+   "verification": {
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
+   },
+   "available_on": [
+    "web",
+    "desktop",
+    "mobile",
+    "cli",
+    "vscode",
+    "chrome"
+   ],
+   "requirement_items": [
+    "S62.20",
+    "S62.21",
+    "S62.24",
+    "S62.25",
+    "S62.26",
+    "S62.28"
+   ],
+   "page": "20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md",
    "written": true
   },
   {
@@ -47129,8 +47207,8 @@
     "Latest result",
     "View Output",
     "Scheduled runs (mobile)",
-    "Code: Run Schedule Now",
-    "Code: Show Schedule Runs",
+    "AGI Code: Run Schedule Now",
+    "AGI Code: Show Schedule Runs",
     "agi schedules run",
     "agi schedules runs",
     "Next run",
@@ -48791,7 +48869,7 @@
     "Rewind",
     "Rewind to before this turn",
     "/rewind",
-    "Code: Checkpoints",
+    "AGI Code: Checkpoints",
     "Restore code and conversation",
     "S66.22",
     "S66.23"
@@ -48873,7 +48951,7 @@
     "Edit/agent mode (S66.25)",
     "permissionMode default/plan/auto/bypassPermissions/dontAsk (CLI)"
    ],
-   "description": "Sets how much the coding agent may do without asking. Cloud sessions on web and desktop use three account-wide policies (ask every time, auto-approve read-only, skip approvals) plus a per-turn Plan mode. Local sessions use Plan, Ask, Auto and Bypass. CLI and VS Code have their own mode pickers. Mobile only edits the account policy in chat.",
+   "description": "Sets how much the coding agent may do without asking. Cloud sessions on web and desktop use three account-wide policies (ask every time, auto-approve read-only, skip approvals) plus a per-turn Plan mode. Local sessions use Plan, Ask first, Edit and run and Bypass permissions. CLI and VS Code have their own mode pickers. Mobile only edits the account policy in chat.",
    "area": "66",
    "area_title": "Coding-workspace frontend",
    "implementation": {
@@ -49431,10 +49509,10 @@
     "Generate documentation (S67.26)",
     "Perform migrations (S67.27)",
     "Upgrade dependencies (S67.28)",
-    "Code: Fix Issue",
-    "Code: Refactor Code",
-    "Code: Generate Tests",
-    "Code: Generate Docs"
+    "AGI Code: Fix Issue",
+    "AGI Code: Refactor Code",
+    "AGI Code: Generate Tests",
+    "AGI Code: Generate Docs"
    ],
    "description": "The coding agent edits and creates files in the approved folder to do a job: build a feature, fix a defect, refactor, write tests or docs, migrate, upgrade dependencies. Each write or command is checked against folder access and the approval mode first. On a plain Web tab it runs in a cloud sandbox instead.",
    "area": "67",
@@ -49794,7 +49872,7 @@
     "Push and open a pull request",
     "Create branch and open pull request",
     "Commit and push",
-    "Code: Create Pull Request",
+    "AGI Code: Create Pull Request",
     "git_commit / git_branch_create / git_push agent tools"
    ],
    "description": "Lets the coding agent, or the person, commit a session's changes, create a branch and open a GitHub pull request. Four separate paths exist: the Desktop and local-folder panel, the Cloud sandbox panel on Web, the CLI agent's git tools and its app-server pull request call, and a VS Code command. Mobile has no control of its own.",
@@ -49941,7 +50019,7 @@
     "Cloud turn budget",
     "max budget"
    ],
-   "description": "The brief wants a goal plus a turn or time bound, with the agent looping until done or the bound hits. No goal command was found. What exists is a per-turn cap on tool steps (CLI default 25, settable), an optional dollar cap on the CLI, a step and 13 minute cap on Cloud turns, and a maxTurns option the Desktop and local panel pass to the CLI.",
+   "description": "The brief wants a goal plus a turn or time bound, with the agent looping until done or the bound hits. No goal command was found. What exists is a per-turn cap on tool steps (CLI default 200, settable), an optional dollar cap on the CLI, a step and 13 minute cap on Cloud turns, and a maxTurns option the Desktop and local panel pass to the CLI.",
    "area": "67",
    "area_title": "Coding capabilities and developer workflows",
    "implementation": {
@@ -50514,7 +50592,7 @@
     "Continue in VS Code (cloud task)",
     "Continue cloud execution from desktop"
    ],
-   "description": "A cloud session's work comes back as a git branch. The terminal does it with agi resume --teleport (checks out the branch and loads the history). VS Code does it with a cloud-task link or the Sessions sheet 'Bring the branch in'. Web and desktop offer 'Continue in VS Code'; desktop continues cloud sessions through the hosted Code page.",
+   "description": "A cloud session's work comes back as a git branch. The terminal does it with agi resume --teleport (checks out the branch and loads the history). VS Code does it with a cloud-task link or the Chats sheet 'Bring the branch in'. Web and desktop offer 'Continue in VS Code'; desktop continues cloud sessions through the hosted Code page.",
    "area": "68",
    "area_title": "Session continuity and remote-session product",
    "implementation": {
@@ -54098,8 +54176,8 @@
    "aliases": [
     "AGI Code sidebar chat",
     "AGI Code view (agi-workforce.sidebar)",
-    "Code: Open Chat",
-    "Code: Open Chat in Editor",
+    "AGI Code: Open Chat",
+    "AGI Code: Open Chat in Editor",
     "AGI Chat editor tab (ChatEditorPanel)",
     "S73.01",
     "S73.02",
@@ -54290,7 +54368,7 @@
     "S73.11",
     "S73.12"
    ],
-   "description": "In the VS Code extension, grey ghost-text code suggestions appear while typing (off by default, needs an AGI sign-in or key and an AGI Cloud model). Fix and Refactor on selected code ask AGI Cloud for a rewrite and apply it in place or open it in a tab. Local models are refused for suggestions.",
+   "description": "In the VS Code extension, grey ghost-text code suggestions appear while typing (off by default, needs an AGI sign-in or key and an AGI Cloud model). Fix and Refactor on selected code ask for a rewrite and show it in the file to accept or reject. Local models are refused for suggestions.",
    "area": "73",
    "area_title": "VS Code and IDE extension",
    "implementation": {
@@ -54351,7 +54429,7 @@
     "S73.14",
     "S73.15"
    ],
-   "description": "In the VS Code extension, changes the assistant proposes open in VS Code's own diff editor, where the person can edit the text and accept or reject. Suggested code blocks become reviewable in-file diffs with Accept and Reject controls, shortcuts and confirmed bulk actions. Hunk-by-hunk partial acceptance was not found.",
+   "description": "In the VS Code extension, a change the assistant proposes stands in the question above the message box, and opens in VS Code's own diff editor, where the person can edit the text and allow or deny it. Lines a reply wrote are marked in the open file with Keep and Undo. Suggested code blocks become reviewable in-file diffs with Accept and Reject controls, shortcuts and confirmed bulk actions. Hunk-by-hunk partial acceptance was not found.",
    "area": "73",
    "area_title": "VS Code and IDE extension",
    "implementation": {
@@ -54406,7 +54484,7 @@
    "aliases": [
     "Sessions list",
     "Session picker",
-    "Code: Show Sessions History",
+    "AGI Code: Show Sessions History",
     "Recent conversations",
     "Session search",
     "Continue in Terminal",
@@ -54469,7 +54547,7 @@
    "name": "Terminal help",
    "aliases": [
     "Explain Terminal Output",
-    "Code: Explain Terminal Output",
+    "AGI Code: Explain Terminal Output",
     "Terminal integration",
     "Add Terminal Output to Chat",
     "Continue This Session in the Terminal",
@@ -59198,7 +59276,7 @@
     "Team billing cadence toggle",
     "Upgrade chooser (/upgrade)",
     "What your plan includes (mobile)",
-    "Code: Compare Plans (VS Code command)"
+    "AGI Code: Compare Plans (VS Code command)"
    ],
    "description": "The public /pricing page on web (and in the Desktop window, which loads the hosted web app) shows every plan side by side with localized prices, a comparison table, and a Monthly/Annual switch for Team. Mobile shows a read-only plan screen. VS Code has a Compare Plans pick list. None of these sell on mobile, VS Code, CLI or Chrome.",
    "area": "83",
@@ -60857,7 +60935,7 @@
     "Characteristics",
     "/personalize",
     "Reset response style",
-    "Code: Personalization"
+    "AGI Code: Personalization"
    ],
    "description": "A person writes standing instructions and details about themselves, and picks style, length, technical level, formatting, language and tone traits. The server adds them to later Cloud chats on that account. A project can opt out. Reset exists for the style block on web and mobile; one-action reset of everything does not exist.",
    "area": "85",
@@ -60995,7 +61073,7 @@
     "Persistent memory",
     "Memory settings",
     "agi memory",
-    "Code: Memory",
+    "AGI Code: Memory",
     "Use memories from outside this project",
     "Never remember"
    ],
@@ -66436,7 +66514,7 @@
     "Tool approvals",
     "Connector permissions (allow, ask, deny)"
    ],
-   "description": "For each tool call the server decides run, ask or refuse using a nine-row table: saved Deny first, saved Allow unless untrusted content plus private data plus an outbound path meet, then the account default. A call that needs a person pauses the run in a stored checkpoint; a decision from any device resumes it, only for the exact calls asked.",
+   "description": "For each tool call the server decides run, ask or refuse using one ordered table: saved Deny first, saved Allow unless untrusted content plus private data plus an outbound path meet, then the account default. A call that needs a person pauses the run in a stored checkpoint; a decision from any device resumes it, only for the exact calls asked.",
    "area": "92",
    "area_title": "Tool-calling and agent-loop components",
    "implementation": {
@@ -66563,7 +66641,7 @@
     "S92.25 checkpoint store",
     "S92.30 runtime recovery manager"
    ],
-   "description": "On our servers, each Cloud agent turn is saved as a run with its ordered events, tool and model results, approval checkpoints and (for a multi-step task) a plan. The turn runs in a durable workflow, so it can outlive the connection. A sweep every 15 minutes ends runs whose worker has gone, marking them failed or cancelled with a reason.",
+   "description": "On our servers, each Cloud agent turn is saved as a run with its ordered events, tool and model results, approval checkpoints and (for a multi-step task) a plan. The turn runs in a durable workflow, so it can outlive the connection. A sweep (once an hour until launch day) ends runs whose worker has gone, marking them failed or cancelled with a reason.",
    "area": "92",
    "area_title": "Tool-calling and agent-loop components",
    "implementation": {
@@ -76721,7 +76799,7 @@
     "remote_control capability",
     "agiw: / agiw3: pairing QR"
    ],
-   "description": "Remote Control lets a paid account pair a phone with a computer running AGI Desktop (or the AGI VS Code extension). The phone then follows coding sessions, reads diffs and answers the agent's approval requests. The computer owner must allow each phone. The phone side is switched off in the current mobile build.",
+   "description": "Remote Control lets a paid account pair a phone with a computer running AGI Desktop (or the AGI VS Code extension). The phone then follows coding sessions, reads diffs and answers the agent's approval requests. The computer owner must allow each phone. The phone side is switched off in the current mobile build, and the VS Code command only says that Remote Control is coming soon.",
    "area": "109",
    "area_title": "Optional native and ambient extensions",
    "implementation": {
@@ -77722,7 +77800,7 @@
     "Repository to review deck (S110.13)",
     "/continue-with-cloud"
    ],
-   "description": "A coding session can run in a managed cloud sandbox on a GitHub repository. A local session can be handed to it from the CLI (agi code handoff) or from VS Code (Code: Continue in the Cloud), and a cloud branch can be brought back with agi resume --teleport or VS Code's Bring the branch in. It works only when managed Code is switched on. Design-to-code and review decks are not built.",
+   "description": "A coding session can run in a managed cloud sandbox on a GitHub repository. A local session can be handed to it from the CLI (agi code handoff) or from VS Code (AGI Code: Continue in the Cloud), and a cloud branch can be brought back with agi resume --teleport or VS Code's Bring the branch in. It works only when managed Code is switched on. Design-to-code and review decks are not built.",
    "area": "110",
    "area_title": "Cross-product experiences to include in the product map",
    "implementation": {
@@ -78023,9 +78101,9 @@
  ],
  "existence_review": {
   "reviewed_on": "2026-12-05",
-  "ledger_cases_before": 267,
+  "ledger_cases_before": 266,
   "closed": 60,
-  "open": 207,
+  "open": 206,
   "by_class": {
    "spot-check-page-right": 14,
    "spot-check-ledger-right": 5,
@@ -78038,7 +78116,7 @@
    "ledger-states-no-reason": 1,
    "unresolved-evidence-partly-found": 28,
    "ledger-strings-present-unread": 39,
-   "page-cites-existing-code": 135
+   "page-cites-existing-code": 134
   },
   "ledger_unverified_cells": {
    "total": 87,

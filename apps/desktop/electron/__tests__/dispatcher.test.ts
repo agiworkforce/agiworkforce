@@ -18,6 +18,7 @@ import {
   BROWSER_PANE_COMMANDS,
   DEVICE_HOST_COMMANDS,
   DEVICE_REGISTRY_PROFILE_COMMAND,
+  DEVICE_STEP_END_COMMAND,
   DEVICE_STEP_TOOLS,
   DISPATCH_TASK_REPORT,
   DISPATCH_TASK_RUNNER_READY,
@@ -36,6 +37,7 @@ import {
   deviceStepCommand,
   worktreeRootId,
 } from '@agiworkforce/local-runtime-contract';
+import { SettingRefused } from '../settingRefused';
 import type {
   DeveloperApprovalRequest,
   PermissionDecision,
@@ -92,6 +94,7 @@ vi.mock('electron', () => ({
 
 const REVIEW = { decisions: [], system: {} };
 const reviewPermissions = vi.fn(() => REVIEW);
+const permissionsSaved = vi.fn(() => true);
 vi.mock('../runtime/permissionManager', () => ({
   authorizeRemoteCommand: vi.fn(),
   permissionRevision: () => 1,
@@ -105,6 +108,7 @@ vi.mock('../runtime/permissionManager', () => ({
   requestPermission,
   consumeSingleUse,
   reviewPermissions,
+  permissionsSaved,
   revokePermission,
   revokeScope: vi.fn(),
   withdrawGrant: vi.fn(),
@@ -1146,6 +1150,74 @@ describe('the account the shell hands its app-servers', () => {
   });
 });
 
+describe('a step a chat asks this computer for', () => {
+  const command = {
+    rootId: root.id,
+    runId: 'command-1',
+    command: 'make',
+    stepId: 'run-1:call-1',
+  };
+
+  function commandThatRuns(): (value: unknown) => void {
+    let finish: (value: unknown) => void = () => undefined;
+    runShellCommand.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    return (value) => finish(value);
+  }
+
+  it('is run once for the page that asked and the page that took over', async () => {
+    getPermissionState.mockReturnValue('granted');
+    const finish = commandThatRuns();
+    const first = dispatch(window, 'shell_run', command);
+    await vi.waitFor(() => expect(runShellCommand).toHaveBeenCalledTimes(1));
+    const second = dispatch(window, 'shell_run', { ...command, runId: 'command-2' });
+    finish({ exitCode: 0 });
+    expect(await first).toEqual({ ok: true, value: { exitCode: 0 } });
+    expect(await second).toEqual({ ok: true, value: { exitCode: 0 } });
+    expect(runShellCommand).toHaveBeenCalledTimes(1);
+    await dispatch(window, DEVICE_STEP_END_COMMAND, { stepId: command.stepId });
+  });
+
+  it('stops its command when the chat is stopped, without asking anything', async () => {
+    getPermissionState.mockReturnValue('granted');
+    const finish = commandThatRuns();
+    const running = dispatch(window, 'shell_run', command);
+    await vi.waitFor(() => expect(runShellCommand).toHaveBeenCalledTimes(1));
+    const ended = await dispatch(window, DEVICE_STEP_END_COMMAND, { stepId: command.stepId });
+    expect(ended).toEqual({ ok: true, value: true });
+    expect(cancelShellRun).toHaveBeenCalledExactlyOnceWith('command-1');
+    expect(requestPermission).not.toHaveBeenCalled();
+    finish({ exitCode: null, signal: 'SIGTERM' });
+    await running;
+  });
+
+  it('says that the account has left when a command of a dialog is cut off by it', async () => {
+    const { AccountLeft } = await import('../runtime/deviceStepRuns');
+    getPermissionState.mockReturnValue('granted');
+    runShellCommand.mockRejectedValueOnce(new AccountLeft());
+    const { stepId: _stepId, ...typed } = command;
+    expect(await dispatch(window, 'shell_run', typed)).toMatchObject({
+      ok: false,
+      error: { code: 'cancelled', message: expect.stringContaining('changed accounts') },
+    });
+  });
+
+  it('runs nothing when the chat is stopped while the permission is asked for', async () => {
+    getPermissionState.mockReturnValue('prompt');
+    let allow: (state: string) => void = () => undefined;
+    requestPermission.mockImplementation(() => new Promise((resolve) => (allow = resolve)));
+    const asked = dispatch(window, 'file_write_text', {
+      rootId: root.id,
+      path: 'a.txt',
+      text: 'a',
+      stepId: 'run-1:call-2',
+    });
+    await vi.waitFor(() => expect(requestPermission).toHaveBeenCalledTimes(1));
+    await dispatch(window, DEVICE_STEP_END_COMMAND, { stepId: 'run-1:call-2' });
+    allow('granted');
+    expect(await asked).toMatchObject({ ok: false, error: { code: 'cancelled' } });
+  });
+});
+
 describe('stopping screen control', () => {
   it('stops without asking for permission first', async () => {
     // Needing a prompt to stop something already holding the mouse is the one
@@ -1694,6 +1766,18 @@ describe('recorded permissions', () => {
     expect(revokePermission).not.toHaveBeenCalled();
   });
 
+  it('tells the page why the computer use switch did not change', async () => {
+    const { setComputerUseEnabled } = await import('../runtime/computerUseSession');
+    vi.mocked(setComputerUseEnabled).mockImplementationOnce(() => {
+      throw new SettingRefused('The setting could not be saved on this computer.');
+    });
+
+    expect(await dispatch(window, 'computer_use_set_enabled', { enabled: false })).toEqual({
+      ok: false,
+      error: { code: 'io-error', message: 'The setting could not be saved on this computer.' },
+    });
+  });
+
   describe('refusing an app from Settings', () => {
     const mail: PermissionScope = { kind: 'application', target: 'com.apple.mail' };
 
@@ -1733,6 +1817,20 @@ describe('recorded permissions', () => {
       });
       expect(showMessageBox).not.toHaveBeenCalled();
       expect(requestPermission).not.toHaveBeenCalled();
+    });
+
+    it('answers as failed when the refusal could not be saved', async () => {
+      permissionsSaved.mockReturnValueOnce(false);
+
+      expect(
+        await dispatch(window, 'permission_deny', {
+          capability: 'application.control',
+          scope: mail,
+        }),
+      ).toMatchObject({
+        ok: false,
+        error: { code: 'io-error', message: expect.stringMatching(/refused for now/u) },
+      });
     });
 
     it('refuses anything but an installed app, and records nothing', async () => {
@@ -3923,6 +4021,7 @@ describe('the commands the contract lists', () => {
     BROWSER_SIGN_IN_STATE,
     BROWSER_STEP_COMMAND,
     DEVICE_REGISTRY_PROFILE_COMMAND,
+    DEVICE_STEP_END_COMMAND,
     DISPATCH_TASK_REPORT,
     DISPATCH_TASK_RUNNER_READY,
   };

@@ -15,18 +15,21 @@ import {
   type SelfServePaidPlanTier,
 } from '@agiworkforce/types';
 
-// The env var is an incident-response kill-switch: set
-// NEXT_PUBLIC_CHECKOUT_ENABLED=0 (or 'false'/'off') to re-gate.
-//
-// NEXT_PUBLIC_CHECKOUT_ENABLED MUST be kept equal to the server-side
-// STRIPE_CHECKOUT_ENABLED flag (app/api/checkout/route.ts) and to the same
-// server-side checkout flag, see apps/web/.env.example. If they diverge, the
-// CTA and the API will disagree about whether checkout is actually available.
-const CHECKOUT_ENABLED_RAW = process.env['NEXT_PUBLIC_CHECKOUT_ENABLED']?.trim().toLowerCase();
-export const CHECKOUT_ENABLED =
-  CHECKOUT_ENABLED_RAW !== '0' &&
-  CHECKOUT_ENABLED_RAW !== 'false' &&
-  CHECKOUT_ENABLED_RAW !== 'off';
+// The server decides whether checkout is open (lib/billing/checkout-switch.ts).
+// The build can only hold it closed; it can never open what the server refuses.
+const HELD_CLOSED_WORDS: readonly string[] = ['0', 'false', 'off', 'no'];
+const HELD_CLOSED_BY_BUILD = HELD_CLOSED_WORDS.includes(
+  process.env['NEXT_PUBLIC_CHECKOUT_ENABLED']?.trim().toLowerCase() ?? '',
+);
+
+export type CheckoutState = 'open' | 'closed' | 'unknown';
+
+/** Unknown until the prices are read, or when they could not be. */
+export function checkoutState(pricing: LocalizedPricingCatalog | null): CheckoutState {
+  if (HELD_CLOSED_BY_BUILD) return 'closed';
+  if (!pricing) return 'unknown';
+  return pricing.checkoutOpen === true ? 'open' : 'closed';
+}
 
 export const CHECKOUT_DISABLED_NOTICE =
   'Checkout is temporarily unavailable. Please try again later. Existing plans and Enterprise contact are unaffected.';

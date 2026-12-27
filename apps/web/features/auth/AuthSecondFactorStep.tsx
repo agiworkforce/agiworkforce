@@ -3,6 +3,7 @@
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
 import { useState } from 'react';
 
+import { toAsciiDigits } from '@agiworkforce/types';
 import { ACCOUNT_RECOVERY_PATH } from './authRoutes';
 import { useAuthCopy } from './authCopy';
 import { AuthField } from './AuthField';
@@ -78,7 +79,7 @@ export function AuthSecondFactorStep({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          onSubmit(code.trim());
+          onSubmit(toAsciiDigits(code.trim()));
         }}
       >
         <AuthField
@@ -87,7 +88,6 @@ export function AuthSecondFactorStep({
           name="code"
           inputMode={factor.kind === 'backup_code' ? 'text' : 'numeric'}
           autoComplete="one-time-code"
-          sensitive="readable"
           autoCorrect="off"
           autoCapitalize="off"
           spellCheck={false}

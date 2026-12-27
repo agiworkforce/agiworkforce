@@ -16,7 +16,7 @@ import { resolveTierSync } from '../../integrations/tierResolver';
 import { type WorkspaceFileReference } from '../chat-participant/promptReferences';
 import { type ChatTurn } from '../chat/retry';
 import { AttentionState } from './attentionBadge';
-import { setChatFocus } from './chatFocus';
+import { focusedChat, setChatFocus } from './chatFocus';
 import { alertSessionActivity } from './sessionActivityAlert';
 import { markInUse } from '../../core/startupWork';
 
@@ -68,7 +68,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     this._view = webviewView;
 
     const nonce = getNonce();
-    const initialMode = this._stateManager.mode ?? Config.agentMode();
+    const initialMode = this._stateManager.sessionAgentMode();
     const initialEffort = this._stateManager.effort ?? Config.agentEffort();
     const initialModel = normalizeConfiguredModelId(Config.model());
     const supportsEffort = this._stateManager.modelSupportsEffort(initialModel);
@@ -172,7 +172,8 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     }
     this._refreshBadge();
     alertSessionActivity(message, {
-      reveal: () => this.reveal(),
+      reveal: () => void vscode.commands.executeCommand('agi-workforce.sidebar.focus'),
+      hasKeyboard: () => focusedChat() === this,
       respond: (requestId, decision) =>
         void this._stateManager.handleMessage({
           type: 'respondToApproval',
@@ -198,15 +199,32 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     this._view?.show?.(true);
   }
 
-  public prefillComposer(text: string, references: WorkspaceFileReference[] = []): void {
-    this._pendingComposerDraft = { type: 'composerDraft', payload: { text, references } };
+  /** `added` is what of `text` the person did not write. */
+  public prefillComposer(
+    text: string,
+    references: WorkspaceFileReference[] = [],
+    added: string[] = [],
+  ): void {
+    this._pendingComposerDraft = {
+      type: 'composerDraft',
+      payload: { text, ...(added.length === 0 ? {} : { added }), references },
+    };
     void this._deliverComposerDraft();
   }
 
-  public askInChat(text: string, references: WorkspaceFileReference[] = []): void {
+  public askInChat(
+    text: string,
+    references: WorkspaceFileReference[] = [],
+    added: string[] = [],
+  ): void {
     this._pendingComposerDraft = {
       type: 'composerDraft',
-      payload: { text, references, submit: true },
+      payload: {
+        text,
+        ...(added.length === 0 ? {} : { added }),
+        references,
+        submit: true,
+      },
     };
     void this._deliverComposerDraft();
   }
@@ -248,12 +266,16 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   }
 
   /**
-   * Resending through the composer is what makes the retried turn carry the
-   * model, mode and browse setting the composer holds now.
+   * Resending through the chat is what makes the retried turn carry the model
+   * and mode it shows now.
    */
-  public resendInChat(text: string, references: readonly WorkspaceFileReference[]): void {
+  public resendInChat(
+    text: string,
+    references: readonly WorkspaceFileReference[],
+    added: readonly string[],
+  ): void {
     this.reveal();
-    this.askInChat(text, [...references]);
+    this.askInChat(text, [...references], [...added]);
   }
 
   private async _deliverComposerDraft(): Promise<void> {
@@ -277,6 +299,12 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
 
   public get onDidChangeActiveModel(): vscode.Event<string> {
     return this._stateManager.onDidChangeActiveModel;
+  }
+
+  public get onDidChangeAgentMode(): vscode.Event<
+    ReturnType<ChatStateManager['sessionAgentMode']>
+  > {
+    return this._stateManager.onDidChangeAgentMode;
   }
 
   public selectModel(modelId: string): Promise<'conversation' | 'default'> {
@@ -368,6 +396,10 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     editAutomatically: boolean,
   ): Promise<void> {
     return this._stateManager.chooseAgentMode(mode, editAutomatically);
+  }
+
+  public startNewConversation(): Promise<boolean> {
+    return this._stateManager.startNewConversation();
   }
 
   public resetConversation(): void {

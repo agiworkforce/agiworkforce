@@ -9,6 +9,7 @@ const turnAdmission = vi.hoisted(() => ({
 vi.mock('@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission', () => ({
   admitConversationTurn: vi.fn(),
   admitResumedTurn: vi.fn(),
+  admitResumedTurnWithin: vi.fn(),
   conversationTurnLockKey: vi.fn(),
   resumedTurnLimitResponse: turnAdmission.resumedTurnLimitResponse,
   userTurnsLockKey: vi.fn(),

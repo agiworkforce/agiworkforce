@@ -53,7 +53,11 @@ export function SourceFaviconStack({
     <span
       data-testid="source-favicon-stack"
       aria-hidden="true"
-      className={cn('flex shrink-0 items-center -space-x-1', className)}
+      className={cn(
+        // Two sites without an icon would be two equal globes.
+        'flex shrink-0 items-center -space-x-1 [&>[data-favicon-fallback]~[data-favicon-fallback]]:hidden',
+        className,
+      )}
     >
       {hosts.map((host) => (
         <SiteFavicon key={host} host={host} />

@@ -1,3 +1,4 @@
+// Derived from OpenAI Codex (Apache-2.0) and changed from the original. See NOTICE in this crate.
 //! Defines the protocol for a Agiworkforce session between a client and an agent.
 //!
 //! Uses a SQ (Submission Queue) / EQ (Event Queue) pattern to asynchronously communicate
@@ -4552,6 +4553,7 @@ mod tests {
         let input = UserInput::Text {
             text: "hello".to_string(),
             text_elements: Vec::new(),
+            typed: None,
         };
 
         let json_input = serde_json::to_value(input)?;

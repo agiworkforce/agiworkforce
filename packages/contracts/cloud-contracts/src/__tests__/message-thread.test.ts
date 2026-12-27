@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_VARIANT_INFO,
+  appendToThread,
   compareThreadOrder,
   deepestDescendant,
-  linearTail,
+  lineAfterRemoval,
+  questionLeftUnanswered,
+  readsInLine,
   resolveLeafForSibling,
   resolveSurvivingLeaf,
   resolveVisibleThread,
@@ -11,6 +14,7 @@ import {
   siblingGroup,
   stampLinearParents,
   subtreeIds,
+  threadEnd,
   variantInfoByMessage,
   type ThreadedMessage,
 } from '../message-thread';
@@ -152,7 +156,7 @@ describe('sibling ordering', () => {
 
     expect(compareThreadOrder(undated[0]!, undated[1]!)).toBeGreaterThan(0);
     expect(compareThreadOrder(undated[0]!, message('z', { minute: 0 }))).toBeLessThan(0);
-    expect(linearTail(undated)).toBe('b');
+    expect(threadEnd(undated, null)).toBe('b');
   });
 });
 
@@ -190,7 +194,7 @@ describe('stampLinearParents', () => {
       message('second', { minute: 1 }),
     ];
 
-    const stamped = stampLinearParents(rows);
+    const stamped = stampLinearParents(rows, null);
 
     expect(stamped.map((m) => [m.id, m.parentId ?? null])).toEqual([
       ['third', 'second'],
@@ -199,27 +203,38 @@ describe('stampLinearParents', () => {
     ]);
   });
 
-  it('leaves a row that already names a parent alone', () => {
+  it('leaves the versions of an opening message side by side once there is a tree', () => {
     const rows = [
-      message('a', { minute: 0 }),
-      message('b', { parentId: 'a', minute: 1 }),
-      message('c', { minute: 2 }),
+      message('q1', { minute: 0 }),
+      message('a1', { parentId: 'q1', minute: 1 }),
+      message('q1b', { parentId: null, minute: 2 }),
+      message('a1b', { parentId: 'q1b', minute: 3 }),
     ];
 
-    expect(stampLinearParents(rows)[1]?.parentId).toBe('a');
-    expect(stampLinearParents(rows)[2]?.parentId).toBe('b');
+    expect(stampLinearParents(rows, 'a1b')).toBe(rows);
+    expect(stampLinearParents(rows, null)).toBe(rows);
+  });
+
+  it('counts a recorded leaf as a tree while no row names a parent', () => {
+    const rows = [message('q1', { minute: 0 }), message('q1b', { parentId: null, minute: 1 })];
+
+    expect(stampLinearParents(rows, 'q1b')).toBe(rows);
+    expect(resolveVisibleThread(rows, 'q1b').map((row) => row.id)).toEqual(['q1b']);
   });
 
   it('returns the same array when there is nothing to stamp', () => {
     const alreadyThreaded = threadedRows();
     const empty: SurfaceMessage[] = [];
 
-    expect(stampLinearParents(alreadyThreaded)).toBe(alreadyThreaded);
-    expect(stampLinearParents(empty)).toBe(empty);
+    expect(stampLinearParents(alreadyThreaded, null)).toBe(alreadyThreaded);
+    expect(stampLinearParents(empty, null)).toBe(empty);
   });
 
   it('carries the surface fields it does not know about onto a stamped row', () => {
-    const stamped = stampLinearParents([message('a', { minute: 0 }), message('b', { minute: 1 })]);
+    const stamped = stampLinearParents(
+      [message('a', { minute: 0 }), message('b', { minute: 1 })],
+      null,
+    );
 
     expect(stamped[1]).toEqual({
       id: 'b',
@@ -231,19 +246,84 @@ describe('stampLinearParents', () => {
   });
 
   it('leaves the first row parentless, so the conversation keeps one root', () => {
-    const stamped = stampLinearParents([message('a', { minute: 0 }), message('b', { minute: 1 })]);
+    const stamped = stampLinearParents(
+      [message('a', { minute: 0 }), message('b', { minute: 1 })],
+      null,
+    );
 
     expect(stamped[0]?.parentId ?? null).toBeNull();
   });
 });
 
-describe('linearTail', () => {
+describe('threadEnd', () => {
   it('names the last row in thread order, not in array order', () => {
-    expect(linearTail([message('b', { minute: 5 }), message('a', { minute: 0 })])).toBe('b');
+    expect(threadEnd([message('b', { minute: 5 }), message('a', { minute: 0 })], null)).toBe('b');
   });
 
-  it('has no tail for an empty conversation', () => {
-    expect(linearTail([])).toBeNull();
+  it('has no end for an empty conversation', () => {
+    expect(threadEnd([], null)).toBeNull();
+  });
+
+  it('is where the reader stands, or the newest version when nobody recorded it', () => {
+    const versions = [
+      message('q1', { minute: 0 }),
+      message('a1', { parentId: 'q1', minute: 1, role: 'assistant' }),
+      message('q1b', { minute: 2 }),
+      message('a1b', { parentId: 'q1b', minute: 3, role: 'assistant' }),
+      message('q2', { parentId: 'a1', minute: 4 }),
+    ];
+
+    expect(threadEnd(versions, 'q2')).toBe('q2');
+    expect(threadEnd(versions, null)).toBe('a1b');
+  });
+});
+
+describe('a chat started through Siri and continued without parents', () => {
+  const siri = { metadata: { source: 'siri' } };
+  /** Siri writes the question and its answer in one transaction, so both have one time. */
+  const start = (): SurfaceMessage[] => [
+    { ...message('z-q1', { minute: 0 }), ...siri },
+    { ...message('a1', { parentId: 'z-q1', minute: 0, role: 'assistant' }), ...siri },
+  ];
+  const continued = () => [
+    ...start(),
+    message('q2', { minute: 2 }),
+    message('a2', { minute: 3, role: 'assistant' }),
+  ];
+  const parents = (rows: SurfaceMessage[]) => rows.map((row) => [row.id, row.parentId ?? null]);
+  const chained = [
+    ['z-q1', null],
+    ['a1', 'z-q1'],
+    ['q2', 'a1'],
+    ['a2', 'q2'],
+  ];
+
+  it('reads as turns, not as versions of the first message', () => {
+    expect(readsInLine(continued(), null)).toBe(true);
+    expect(readsInLine(start(), null)).toBe(false);
+    expect(parents(stampLinearParents(continued(), null))).toEqual(chained);
+  });
+
+  it('keeps every turn on the path when a message is added', () => {
+    const next = appendToThread(continued(), null, [message('q3', { minute: 4 })]);
+
+    expect(parents(next.rows)).toEqual([...chained, ['q3', 'a2']]);
+    expect(resolveVisibleThread(next.rows, next.activeLeafId)).toHaveLength(5);
+  });
+
+  it('knows a follow-up that has no answer yet, but not an edited first message', () => {
+    const waiting = [...start(), message('q2', { minute: 2 })];
+    const edited = [
+      ...waiting,
+      message('a2', { parentId: 'q2', minute: 3, role: 'assistant' as const }),
+    ];
+
+    expect(readsInLine(waiting, null)).toBe(true);
+    expect(readsInLine(edited, null)).toBe(false);
+  });
+
+  it('names the question of a deleted answer that has no parent', () => {
+    expect(questionLeftUnanswered(continued(), 'a2', null)).toBe('q2');
   });
 });
 
@@ -362,6 +442,100 @@ describe('subtreeIds', () => {
     ];
 
     expect(subtreeIds(rows, 'a').sort()).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('appendToThread', () => {
+  const pair = () => [
+    message('u3', { minute: 5 }),
+    message('a3', { minute: 6, role: 'assistant' }),
+  ];
+
+  it('continues the version the reader is on, not the newest one', () => {
+    const next = appendToThread(threadedRows(), 'a2', pair());
+
+    expect(next.activeLeafId).toBe('a3');
+    expect(resolveVisibleThread(next.rows, next.activeLeafId).map((row) => row.id)).toEqual([
+      'u1',
+      'a1',
+      'u2',
+      'a2',
+      'u3',
+      'a3',
+    ]);
+  });
+
+  it('continues a tree that never recorded an end from its last row', () => {
+    const next = appendToThread(threadedRows().slice(0, 2), null, pair());
+
+    expect(next.rows.slice(2).map((row) => row.parentId)).toEqual(['a1', 'u3']);
+    expect(next.activeLeafId).toBe('a3');
+  });
+
+  it('leaves a chat that has never branched without parents', () => {
+    const next = appendToThread([message('u1'), message('a1', { minute: 1 })], undefined, pair());
+
+    expect(next.rows.every((row) => row.parentId === undefined)).toBe(true);
+    expect(next.activeLeafId).toBeNull();
+  });
+});
+
+describe('lineAfterRemoval', () => {
+  const rows = [
+    message('u1', { parentId: null, minute: 0 }),
+    message('a1', { parentId: 'u1', minute: 1, role: 'assistant' }),
+    message('u2', { parentId: null, minute: 2 }),
+    message('a2', { parentId: null, minute: 3, role: 'assistant' }),
+  ];
+  const without = (id: string) => rows.filter((row) => row.id !== id);
+
+  it('keeps every turn on the path once the answer that showed the line is gone', () => {
+    const line = lineAfterRemoval(rows, null, without('a2'));
+    expect(line?.activeLeafId).toBe('u2');
+    expect(resolveVisibleThread(line?.rows ?? [], line?.activeLeafId).map((row) => row.id)).toEqual(
+      ['u1', 'a1', 'u2'],
+    );
+  });
+
+  it('leaves versions, a recorded end and a chat that never branched alone', () => {
+    const versions = [rows[0]!, rows[1]!, rows[2]!];
+    expect(lineAfterRemoval(versions, null, versions.slice(0, 2))).toBeNull();
+    expect(lineAfterRemoval(rows, 'a2', without('a2'))).toBeNull();
+    const plain = rows.map(({ parentId: _parentId, ...row }) => row);
+    expect(lineAfterRemoval(plain, null, plain.slice(0, 3))).toBeNull();
+  });
+});
+
+describe('questionLeftUnanswered', () => {
+  const linear = () => [
+    message('u1'),
+    message('a1', { minute: 1, role: 'assistant' }),
+    message('u2', { minute: 2 }),
+    message('a2', { minute: 3, role: 'assistant' }),
+  ];
+
+  it('names the question right before the answer in a chat that never branched', () => {
+    expect(questionLeftUnanswered(linear(), 'a1', null)).toBe('u1');
+    expect(questionLeftUnanswered(linear(), 'a2', null)).toBe('u2');
+  });
+
+  it('names nothing while the question has another answer', () => {
+    expect(questionLeftUnanswered(threadedRows(), 'a2', 'a2')).toBeNull();
+    expect(
+      questionLeftUnanswered(
+        [...linear(), message('a2 again', { minute: 4, role: 'assistant' })],
+        'a2',
+        null,
+      ),
+    ).toBeNull();
+  });
+
+  it('names the question once its last answer goes, whatever hung under that answer', () => {
+    expect(questionLeftUnanswered(threadedRows(), 'a1', 'a2')).toBe('u1');
+  });
+
+  it('names nothing when a question is deleted', () => {
+    expect(questionLeftUnanswered(linear(), 'u2', null)).toBeNull();
   });
 });
 

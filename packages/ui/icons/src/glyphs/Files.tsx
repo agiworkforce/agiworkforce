@@ -18,6 +18,15 @@ export const FileText = createIcon(
   </>,
 );
 
+export const Printer = createIcon(
+  'Printer',
+  <>
+    <path d="M7 8V3h10v5" />
+    <path d="M7 17H4.5L3 15.5v-6L4.5 8h15L21 9.5v6L19.5 17H17" />
+    <path d="M7 14h10v7H7z" />
+  </>,
+);
+
 export const FileCode = createIcon(
   'FileCode',
   <>

@@ -53,6 +53,41 @@ describe('a custom style can be edited, not only made and deleted', () => {
     expect(useStyleStore.getState().customStyles[0]?.id).toBe(id);
   });
 
+  it('is filled in with the keyboard alone, and keeps its words when Tab is pressed', async () => {
+    const user = userEvent.setup();
+    render(<OpenStyleMenu />);
+    act(() => screen.getByRole('button', { name: 'Create Custom Style' }).focus());
+
+    await user.keyboard('{Enter}');
+    expect(screen.getByLabelText('Name')).toHaveFocus();
+    await user.keyboard('Kai{Home}{Tab}');
+    expect(screen.getByLabelText('Name')).toHaveValue('Kai');
+    expect(screen.getByLabelText('Writing sample')).toHaveFocus();
+    await user.keyboard('Short words.{ArrowUp}{Tab}Be terse.{Tab}');
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+    await user.tab();
+    await user.tab();
+    expect(screen.getByLabelText('Name')).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await user.tab({ shift: true });
+    await user.keyboard('{Enter}');
+
+    expect(useStyleStore.getState().customStyles).toMatchObject([
+      { name: 'Kai', instruction: 'Be terse.', sampleText: 'Short words.' },
+    ]);
+  });
+
+  it('puts the cursor back on Create Custom Style when the form is cancelled', async () => {
+    const user = userEvent.setup();
+    render(<OpenStyleMenu />);
+    await user.click(screen.getByRole('button', { name: 'Create Custom Style' }));
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.getByRole('button', { name: 'Create Custom Style' })).toHaveFocus();
+  });
+
   it('writes the edit back through updateCustomStyle without making a second style', async () => {
     act(() => {
       useStyleStore.getState().addCustomStyle('Shipping forecast', 'Be terse.', 'Rain later.');
@@ -108,6 +143,26 @@ describe('a custom style can be edited, not only made and deleted', () => {
       expect(styles).toHaveLength(1);
       expect(styles[0]?.name).toBe('Plain');
     });
+  });
+
+  it('steps aside while its delete question is open, and comes back after it', async () => {
+    act(() => {
+      useStyleStore.getState().addCustomStyle('Sailor', 'Talk like a sailor.', '');
+    });
+    const user = userEvent.setup();
+    render(<OpenStyleMenu />);
+
+    await user.click(screen.getByRole('button', { name: 'Delete Sailor' }));
+    expect(await screen.findByRole('alertdialog', { name: 'Delete "Sailor"?' })).toBeVisible();
+    expect(document.querySelector('[aria-label="Response style"]')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByRole('button', { name: 'Delete Sailor' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Delete Sailor' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete style' }));
+    await waitFor(() => expect(useStyleStore.getState().customStyles).toHaveLength(0));
+    expect(await screen.findByRole('dialog', { name: 'Response style' })).toBeVisible();
   });
 
   it('labels every field in both the create and the edit form', async () => {

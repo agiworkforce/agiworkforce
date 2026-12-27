@@ -26,6 +26,7 @@ vi.mock('@/lib/logger', () => ({
 const mockIsGitHubAppConfigured = vi.fn();
 const mockIsGitHubInstallationLinkingAvailable = vi.fn();
 vi.mock('@/lib/github-app', () => ({
+  assertLinkedAccountHolds: vi.fn(async () => undefined),
   GitHubWriteOutcomeUnknownError: class GitHubWriteOutcomeUnknownError extends Error {},
   describeGitHubTokenFailure: vi.fn(() => null),
   issueCommentPostedSince: vi.fn(() => false),

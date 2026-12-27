@@ -1,8 +1,11 @@
 # Support ecosystem: messenger, assistant, resolution, human desk
 
-Status: In development (branch `feat/support-ecosystem`)
+Status: Implemented on main and in the deployed web build (pull request 698, merged 2026-12-20); two release actions unverified (see "Release actions")
 Owner: Web support lead
-Last updated: 2026-12-19
+Last updated: 2026-12-26
+
+The status, "Environment" and "Release actions" were read again on 2026-12-26; the design sections
+date from 2026-12-19.
 
 Decisions: `docs/decisions/2026-12-13-support-conversation-spine.md`. Schema:
 `apps/web/db/neon/0477_support_conversation_spine.sql`. Task board:
@@ -38,7 +41,9 @@ when signed in, else the `__Host-anon-session-id` value, never client-supplied).
 - `status`: `active` or `closed` for new conversations (legacy wait statuses stay for history).
 - `handler`: `ai` | `human_requested` | `human`.
   - `ai -> human_requested`: the customer asks for a person, or accepts the assistant's
-    recommendation, or a refund needs review. Opens or reopens the case.
+    recommendation, or a refund needs review, or the customer replies on the ticket itself
+    (`PATCH /api/support/tickets/:id`), which starts no assistant turn, or the customer writes
+    anywhere on a resolved or closed case. Opens or reopens the case.
   - `human_requested -> human`, `ai -> human`: a specialist takes the case (claim, assign to self,
     takeover from a live assistant conversation, or first public reply).
   - `human | human_requested -> ai`: staff only ("Return to assistant"), with a system event.
@@ -76,7 +81,9 @@ label derived from it:
 
 `waiting_on` (`support` | `customer` | `none`) and `response_due_at` drive the inbox and overdue
 detection; `first_response_due_at` and `first_response_at` measure first response. `version`
-increments on every staff change; a change names the version it read and fails with 409 if stale.
+increments on every staff change and every customer message; a change names the version it read and
+fails with 409 if stale. A reply names the last thread row the specialist had: over a newer customer
+message, a resolving reply is refused and any other one leaves the case waiting on support.
 `handover` is the staff-only structured summary written when the case opens.
 
 ### Staff-only tables
@@ -103,16 +110,30 @@ Customer (owner predicate on every query; CSRF on writes; rate-limited):
 
 Staff (capability from `staff-capabilities.ts`, server-filtered fields, step-up where consequential):
 
-| Route                                                                     | Purpose                                                                        |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `GET /api/support/staff/tickets`                                          | inbox with views, filters, search, cursor                                      |
-| `GET /api/support/staff/tickets/:id`                                      | case, full thread, notes, events, tool runs, refund requests, customer context |
-| `POST /api/support/staff/tickets/:id/replies`                             | public reply into the conversation (`clientMessageId`)                         |
-| `POST /api/support/staff/tickets/:id/notes`                               | internal note                                                                  |
-| `PATCH /api/support/staff/tickets/:id`                                    | `{ expectedVersion, status?, priority?, category?, assignee?, tags? }`         |
-| `POST /api/support/staff/tickets/:id/takeover` and `/return-to-assistant` | handler changes                                                                |
-| `GET /api/support/staff/conversations`                                    | live assistant conversations a specialist may take over                        |
-| `GET /api/support/staff/metrics`                                          | operational metrics from the tables above, never constants                     |
+| Route                                                                     | Purpose                                                                                                                       |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/support/staff/tickets`                                          | inbox with views, filters, search, cursor                                                                                     |
+| `GET /api/support/staff/tickets/:id`                                      | case, full thread, notes, events, tool runs, refund requests, customer context                                                |
+| `POST /api/support/staff/tickets/:id/replies`                             | public reply into the conversation (`clientMessageId`)                                                                        |
+| `POST /api/support/staff/tickets/:id/notes`                               | internal note                                                                                                                 |
+| `PATCH /api/support/staff/tickets/:id`                                    | `{ expectedVersion, status?, priority?, category?, assignee?, tags? }`                                                        |
+| `POST /api/support/staff/tickets/:id/takeover` and `/return-to-assistant` | handler changes                                                                                                               |
+| `GET /api/support/staff/conversations`                                    | conversations by `state` (`active`, `finished`, `all`) and handler, with a cursor; the live list is `state=active&handler=ai` |
+| `GET /api/support/staff/conversations/:id?after=<seq>`                    | one conversation read only, no takeover; each read is audited                                                                 |
+| `GET /api/support/staff/metrics`                                          | operational metrics from the tables above, never constants                                                                    |
+
+### A report and its case
+
+A report or feedback item stays in `feedback`. Staff turn it into a case once
+(`feedback.support_ticket_id`, `apps/web/features/admin/services/founder-feedback.ts`); the case
+gets the report's text, app, diagnostics and the category `feedback`. The case reads the report's
+screenshot and context through that link (`apps/web/lib/support/tickets/case-report.ts`), so
+nothing is copied twice. A linked report has no status of its own: it reads as resolved while its
+case is resolved or closed and as read otherwise, and a direct change is refused with 409.
+
+`GET /api/operator?view=feedback` filters by list (reports or ratings), status, kind and source,
+returns counts over every row and pages with a cursor. The founder console and the desk show the
+same panel.
 
 ## Seams between owners
 
@@ -132,17 +153,15 @@ Staff (capability from `staff-capabilities.ts`, server-filtered fields, step-up 
 
 ## Environment
 
-- Worktree `.claude/worktrees/support-ecosystem`, branch `feat/support-ecosystem`.
-- Database `agiworkforce_support` (a local clone; `apps/web/.env.local` in the worktree points at
-  it). Apply migrations with
-  `DATABASE_URL=<the clone URL from apps/web/.env.local> node scripts/neon-migrate.mjs apply --target local`.
-- Dev server on port 3200, owned by the lead. Stripe test mode with `stripe listen` forwarding to
-  port 3200. Clerk development instance; test accounts from `apps/web/scripts/dev-accounts`.
+The feature was built in its own worktree. To work on it again, start from `main`.
+
+- Database: a local Postgres named in your own `apps/web/.env.local`. Apply migrations with
+  `DATABASE_URL=<your local URL> node scripts/neon-migrate.mjs apply --target local`.
+- Stripe test mode with `stripe listen` forwarding to the port of your dev server. Clerk development instance; test accounts from `apps/web/scripts/dev-accounts`.
 - Email: no provider key locally, so delivery is recorded as `blocked` in `support_notifications`
   and reported as not verified.
-- Release order (founder action): migrations 0474 to 0484 must be applied in production before this
-  code deploys: every support route reads columns they add. Until then each code reference to them
-  is an entry in `scripts/config/migration-dependency-allowlist.json`.
+- Every support route reads columns that migrations 0477 to 0484 add, so a deployment needs them
+  first. Production has them: `scripts/config/production-migrations-applied.json`.
 
 ## Journeys (acceptance)
 
@@ -152,20 +171,24 @@ real messenger and the real desk in two browser contexts (customer, specialist),
 
 ## Release actions (founder)
 
-Nothing in this branch deploys or changes a production system. Before or at release:
+Read on 2026-12-26.
 
-- Apply migrations 0474 to 0484 to production before the code that reads them deploys: 0474 is
-  the premium and ultra plan keys (pull request 695; follow `docs/runbooks/billing-catalog-migration.md`),
-  0476 the Stripe event idempotency change (pull request 696) and 0477 to 0484 the support
-  conversation. Production reported migration 473 as its latest on 2026-12-19. Each code reference
-  to an unapplied migration is recorded in `scripts/config/migration-dependency-allowlist.json`;
-  remove those entries once the migrations are applied.
-- Add `refund.created`, `refund.updated`, `refund.failed` and `charge.refund.updated` to the
-  production Stripe webhook endpoint's events, beside the events it already receives.
-- Configure the email provider key on the deployment so support notifications send; without it
-  they are recorded as `blocked` and the messenger tells customers to return to the conversation.
-- Re-date the privacy, SLA and refund policy versions to the ship day if the release is later
-  than 2026-12-13, and add the `publications` records the policy-version check asks for.
-- Review the governed support settings (business calendar, response targets, refund policy,
-  anonymous model share) in the settings registry; defaults keep today's behaviour and the
-  founder's 24–48 business-hour target.
+| Action                                                                                                                                    | State                                                                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apply migrations 0474 to 0484 to production before the code                                                                               | Done 2026-12-21, with the rest of the chain through 0486 (pull request 723)                                                                       |
+| Remove the entries for those migrations from `scripts/config/migration-dependency-allowlist.json`                                         | Done; the file no longer names them                                                                                                               |
+| Re-date the privacy, SLA and refund policies to the ship day and record the publication                                                   | Done; all three carry a version of 2026-12-21, and `publications` in `docs/compliance/policy-versions.json` records production read on 2026-12-24 |
+| Subscribe the production Stripe webhook endpoint to `refund.created`, `refund.updated`, `refund.failed` and `charge.refund.updated`       | Unverified. The Stripe dashboard was not read. Without them a refund's final state does not reach the case                                        |
+| Configure the email provider key on the deployment                                                                                        | Unverified. Without it notifications are recorded as `blocked` and the messenger tells customers to return to the conversation                    |
+| Review the governed support settings (business calendar, response targets, refund policy, anonymous model share) in the settings registry | Unverified. The defaults keep the earlier behaviour and the founder's target of 24 to 48 business hours                                           |
+
+"In the deployed build" is not "seen working in production": the journeys were run locally, and no
+production run is recorded.
+
+## What happens to this folder
+
+A spec goes away once its feature ships (`docs/specs/README.md`). How support is run is already in
+`docs/runbooks/support-operations.md`, and the decisions in the record above. Before this folder is
+deleted, move the conversation states, the route tables and the seams between owners to
+`docs/architecture/` or `knowledge-base/40-systems/`, and the open items named in
+[tasks.md](tasks.md) to `audit/`.

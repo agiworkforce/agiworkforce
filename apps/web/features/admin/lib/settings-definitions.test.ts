@@ -1,7 +1,8 @@
+import { BILLING_PLAN_CAPABILITY_TIERS } from '@agiworkforce/types';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import {
   PRODUCT_ANALYTICS_RETENTION_KEY,
@@ -18,7 +19,10 @@ import {
   settingDefinition,
   validateSettingValue,
   type SettingDefinition,
+  type SettingValueOf,
+  type StoredSettingKey,
 } from './settings-definitions';
+import { COUNCIL_FAMILY_LIST_OPTIONS, COUNCIL_FAMILY_SLOTS } from './council-families';
 import {
   CAPABILITY_DEFINITIONS,
   STAFF_ROLES,
@@ -149,6 +153,28 @@ describe('the settings definitions', () => {
     }
   });
 
+  it('leaves every improvement limit to the CEO, shows it to engineering, and starts with agents doing least', () => {
+    const improvement = SETTING_DEFINITIONS.filter((entry) => entry.area === 'improvement');
+    expect(Object.fromEntries(improvement.map((entry) => [entry.key, entry.default]))).toEqual({
+      improvement_autonomy: 'triage',
+      improvement_auto_merge_risk: 'none',
+      improvement_auto_deploy_risk: 'none',
+      improvement_link_confidence: 0.8,
+      improvement_task_microusd: 5_000_000,
+      improvement_task_attempts: 2,
+      improvement_open_tasks: 2,
+      improvement_monitor_hours: 72,
+      improvement_notify_reporters: false,
+    });
+    for (const entry of improvement) {
+      for (const role of STAFF_ROLES) {
+        expect(actorMayChangeSetting(staff(role), entry), `${role} ${entry.key}`).toBe(false);
+      }
+      expect(actorMayReadSetting(staff('engineering'), entry)).toBe(true);
+      expect(actorMayReadSetting(staff('operations'), entry)).toBe(false);
+    }
+  });
+
   it('has a role that owns each setting that is not the CEO’s, so the path is exercised', () => {
     const owned = SETTING_DEFINITIONS.filter((entry) =>
       STAFF_ROLES.some((role) => roleHasCapability(role, entry.manageCapability)),
@@ -164,6 +190,15 @@ describe('the settings definitions', () => {
       'engineering',
     ]);
     expect(CAPABILITY_DEFINITIONS['settings.manage_platform'].roles).toEqual([]);
+  });
+
+  it('types a key as one of the registered names, and its value by the type of the setting', () => {
+    expectTypeOf<string>().not.toExtend<StoredSettingKey>();
+    expectTypeOf<SettingValueOf<'council_plans'>>().toEqualTypeOf<readonly string[]>();
+    expectTypeOf<SettingValueOf<'council_replace_adjudicator'>>().toEqualTypeOf<boolean>();
+    expectTypeOf<SettingValueOf<'council_max_agents'>>().toEqualTypeOf<number>();
+    expectTypeOf<SettingValueOf<'support_time_zone'>>().toEqualTypeOf<string>();
+    expectTypeOf<SettingValueOf<'improvement_auto_deploy_risk'>>().toEqualTypeOf<'none' | 'low'>();
   });
 
   it('recognises a key only when it is registered', () => {
@@ -261,6 +296,21 @@ describe('validating a value against its definition', () => {
     expect(validateSettingValue(wide, long)).toMatchObject({ ok: false });
   });
 
+  it('accepts only the entries a list names, when it names them', () => {
+    const entry: SettingDefinition = {
+      ...base,
+      type: 'string_list',
+      maxItems: 2,
+      maxItemLength: 12,
+      itemOptions: ['one', 'two'],
+      default: [],
+    };
+    expect(validateSettingValue(entry, ['two', 'one'])).toMatchObject({ ok: true });
+    expect(validateSettingValue(entry, [])).toMatchObject({ ok: true });
+    const refusal = validateSettingValue(entry, ['three']);
+    expect(refusal.ok ? '' : refusal.message).toBe('Example does not know three. Use one, two.');
+  });
+
   it('describes a value the way a person reads it', () => {
     expect(describeSettingValue(definition('finance_refund_max_microusd'), 100_000_000)).toBe(
       '$100',
@@ -268,6 +318,101 @@ describe('validating a value against its definition', () => {
     expect(describeSettingValue(definition('finance_plan_changes_per_day'), 20)).toBe('20 a day');
     expect(describeSettingValue(definition('test_account_override_days'), 30)).toBe('30 days');
     expect(describeSettingValue(definition('route_health_max_ttft_p95_ratio'), 1.25)).toBe('1.25');
+  });
+});
+
+describe('the Council settings', () => {
+  const council = SETTING_DEFINITIONS.filter((entry) => entry.area === 'council');
+  const defaults = Object.fromEntries(council.map((entry) => [entry.key, entry.default]));
+
+  it('are these, with these defaults, and none names a model', () => {
+    expect(defaults).toEqual({
+      council_plans: BILLING_PLAN_CAPABILITY_TIERS.council,
+      council_architect_family: 'auto',
+      council_adjudicator_family: 'auto',
+      council_responder_families: [],
+      council_reviewer_families: [],
+      council_default_responders: 3,
+      council_default_reviewers: 2,
+      council_default_review_rounds: 1,
+      council_max_agents: 16,
+      council_max_review_rounds: 3,
+      council_max_parallel: 4,
+      council_max_minutes: 120,
+      council_call_timeout_seconds: 420,
+      council_call_attempts: 3,
+      council_run_ceiling_microusd: 20_000_000,
+      council_reuse_minutes: 60,
+      council_replace_adjudicator: true,
+    });
+  });
+
+  it('are changed by the CEO and read by the roles that read health', () => {
+    for (const entry of council) {
+      expect(actorMayChangeSetting(ceo, entry), entry.key).toBe(true);
+      for (const role of STAFF_ROLES) {
+        expect(actorMayChangeSetting(staff(role), entry), entry.key).toBe(false);
+        expect(actorMayReadSetting(staff(role), entry), `${entry.key} ${role}`).toBe(
+          roleHasCapability(role, 'health.read'),
+        );
+      }
+    }
+  });
+
+  it('keep the bounds a council is built for', () => {
+    const bounds = Object.fromEntries(
+      council.flatMap((entry) =>
+        entry.type === 'integer' ? [[entry.key, [entry.min, entry.max]]] : [],
+      ),
+    );
+    expect(bounds).toEqual({
+      council_default_responders: [2, 8],
+      council_default_reviewers: [1, 5],
+      council_default_review_rounds: [0, 3],
+      council_max_agents: [4, 32],
+      council_max_review_rounds: [0, 3],
+      council_max_parallel: [1, 8],
+      council_max_minutes: [5, 240],
+      council_call_timeout_seconds: [60, 600],
+      council_call_attempts: [1, 4],
+      council_run_ceiling_microusd: [100_000, 200_000_000],
+      council_reuse_minutes: [0, 1440],
+    });
+  });
+
+  it('accept a plan that includes Council and refuse every other word', () => {
+    const plans = definition('council_plans');
+    expect(validateSettingValue(plans, ['max', 'ultra'])).toMatchObject({ ok: true });
+    expect(validateSettingValue(plans, [])).toMatchObject({ ok: true });
+    expect(validateSettingValue(plans, ['free'])).toMatchObject({ ok: false });
+    expect(validateSettingValue(plans, ['premum'])).toMatchObject({ ok: false });
+  });
+
+  it('take a text family for a role, and as many as fit for a list', () => {
+    for (const key of ['council_architect_family', 'council_adjudicator_family']) {
+      const role = definition(key);
+      for (const slot of COUNCIL_FAMILY_SLOTS) {
+        expect(validateSettingValue(role, slot), slot).toMatchObject({ ok: true });
+      }
+      expect(validateSettingValue(role, 'nobody/nothing')).toMatchObject({ ok: false });
+    }
+    const longest = [...COUNCIL_FAMILY_LIST_OPTIONS].sort((a, b) => b.length - a.length);
+    const responders = definition('council_responder_families');
+    expect(validateSettingValue(responders, longest.slice(0, 8))).toMatchObject({ ok: true });
+    expect(validateSettingValue(responders, longest.slice(0, 9))).toMatchObject({ ok: false });
+    expect(validateSettingValue(responders, [COUNCIL_FAMILY_SLOTS[0]])).toMatchObject({
+      ok: false,
+    });
+    const reviewers = definition('council_reviewer_families');
+    expect(validateSettingValue(reviewers, longest.slice(0, 5))).toMatchObject({ ok: true });
+  });
+
+  it('are described with their unit', () => {
+    expect(describeSettingValue(definition('council_max_minutes'), 120)).toBe('120 minutes');
+    expect(describeSettingValue(definition('council_run_ceiling_microusd'), 20_000_000)).toBe(
+      '$20',
+    );
+    expect(describeSettingValue(definition('council_responder_families'), [])).toBe('none');
   });
 });
 

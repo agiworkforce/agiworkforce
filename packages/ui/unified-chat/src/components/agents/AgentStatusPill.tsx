@@ -36,12 +36,11 @@ export function AgentStatusPill({ status, text, className }: AgentStatusPillProp
     <span
       data-status={status}
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm font-medium',
+        'inline-flex shrink-0 items-center rounded-compact border px-2.5 py-0.5 text-sm font-medium',
         TASK_TONE_BADGE_CLASS[TONE[status]],
         className,
       )}
     >
-      <span aria-hidden className="h-2 w-2 rounded-full bg-current" />
       <span className="sr-only">Status: </span>
       {word}
     </span>

@@ -2,7 +2,6 @@
 
 import { useId, useState } from 'react';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
-import { Arrow } from '@/features/site/components/Action';
 import styles from './careers.module.css';
 
 /** A letter begun on the page and finished in the visitor's own mail app. Nothing is sent from here. */
@@ -34,7 +33,6 @@ export function TellUs({ subject, name, words }: { subject: string; name: string
           href={contactMailto(subject, message.trim() || undefined)}
         >
           Open in your mail app
-          <Arrow />
         </a>
       </div>
       <div className="s-box-words">

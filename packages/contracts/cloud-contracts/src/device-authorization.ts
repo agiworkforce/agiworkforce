@@ -7,6 +7,12 @@ export const DEVICE_AUTHORIZATION_TOKEN_PATH = '/api/auth/device/token';
 export const DEVICE_AUTHORIZATION_REFRESH_PATH = '/api/auth/device/refresh';
 export const DEVICE_AUTHORIZATION_APPROVE_PATH = '/api/auth/device/approve';
 
+/** Ends every device sign-in on the account once a forgotten password has been reset. */
+export const PASSWORD_RESET_PATH = '/api/auth/password-reset';
+export interface PasswordResetResponse {
+  deviceCredentialsRevoked: number;
+}
+
 /** RFC 8628 3.2: what a device shows the person and how often it may poll. */
 export const DeviceAuthorizationStartResponseSchema = z.object({
   device_code: z.string().min(1),

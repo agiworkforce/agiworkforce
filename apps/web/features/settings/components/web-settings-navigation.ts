@@ -90,7 +90,7 @@ export const WEB_SETTINGS_NAV_FIELDS: Partial<Record<SettingsNavKey, SettingsNav
   ],
   appearance: [
     { label: 'Theme', keywords: ['dark mode', 'light mode'] },
-    { label: 'Accent colour', keywords: ['accent color'] },
+    { label: 'Accent color', keywords: ['accent color'] },
     { label: 'Contrast', keywords: ['high contrast'] },
     { label: 'Motion', keywords: ['reduce motion', 'animation'] },
     { label: 'Chat font', keywords: ['typeface', 'sans serif', 'dyslexic', 'dyslexia'] },

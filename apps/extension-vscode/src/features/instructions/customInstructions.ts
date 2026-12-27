@@ -5,6 +5,7 @@ import {
   loadProjectInstructionSources,
   type ProjectInstructionSource,
 } from '../../data/projectInstructions';
+import { messageTextInputs } from '@agiworkforce/local-runtime-contract';
 import { formatActiveProjectPrelude, type ActiveCloudProject } from '../projects/activeProject';
 
 export const HOST_CUSTOM_INSTRUCTIONS_KEY = 'agiWorkforce.customInstructions.host';
@@ -83,6 +84,12 @@ export function formatCustomInstructionPrelude(instructions: StoredCustomInstruc
   );
 }
 
+/**
+ * `runtime`: the CLI adds the instructions wherever the server does not. `server`: only the server
+ * adds the project, and an older CLI does not say when it left it out.
+ */
+export type ProjectAddedBy = 'runtime' | 'server';
+
 export interface TurnPreludeOptions {
   /**
    * The project this turn carries, or null for none. It comes from
@@ -90,7 +97,14 @@ export interface TurnPreludeOptions {
    * project held back from turns cannot reach one through this prelude.
    */
   project: ActiveCloudProject | null;
-  projectAppliedByServer?: boolean;
+  /** Who else adds the project to the turn (see `projectAddedBy`); absent when nobody does. */
+  projectAddedBy?: ProjectAddedBy | undefined;
+}
+
+function projectPrelude(options: TurnPreludeOptions): string {
+  return options.projectAddedBy === 'runtime' || options.project === null
+    ? ''
+    : formatActiveProjectPrelude(options.project, options.projectAddedBy === 'server');
 }
 
 export function buildTurnPrelude(
@@ -98,21 +112,27 @@ export function buildTurnPrelude(
   options: TurnPreludeOptions,
 ): string {
   return [
-    options.projectAppliedByServer === true || options.project === null
-      ? ''
-      : formatActiveProjectPrelude(options.project),
+    projectPrelude(options),
     formatCustomInstructionPrelude(getStoredCustomInstructions(context)),
   ]
     .filter((section) => section !== '')
     .join('\n\n');
 }
 
-export function buildCustomInstructionInput(
+/**
+ * The prelude as turn input. Only the saved instructions are the person's own words: whoever
+ * shares a project chooses its name and instructions.
+ */
+export function buildCustomInstructionInputs(
   context: Pick<vscode.ExtensionContext, 'globalState' | 'workspaceState'>,
   options: TurnPreludeOptions,
-): UserInput | undefined {
-  const text = buildTurnPrelude(context, options);
-  return text === '' ? undefined : { type: 'text', text, text_elements: [] };
+): UserInput[] {
+  const project = projectPrelude(options);
+  const saved = formatCustomInstructionPrelude(getStoredCustomInstructions(context));
+  return [
+    ...(project === '' ? [] : [{ type: 'text' as const, text: project, text_elements: [] }]),
+    ...messageTextInputs(saved),
+  ];
 }
 
 function projectSourceSnapshot(source: ProjectInstructionSource): InstructionSourceSnapshot {

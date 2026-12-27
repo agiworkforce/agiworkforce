@@ -7,7 +7,10 @@ export const AgentModeSchema = z.enum(['ask', 'auto', 'plan', 'bypass']);
 export const EffortSchema = z.enum(DEVELOPER_REASONING_EFFORTS);
 export const MAX_SEND_MESSAGE_CHARS = 100_000;
 export const MAX_SIDE_QUESTION_CHARS = 20_000;
+/** Words typed after a command that takes them, such as what /compact should keep. */
+export const MAX_COMMAND_WORDS_CHARS = 4_000;
 export const MAX_SEND_MESSAGE_REFERENCES = 50;
+const MAX_ADDED_PARTS = 100;
 
 const sendMessage = z.object({
   type: z.literal('sendMessage'),
@@ -16,6 +19,8 @@ const sendMessage = z.object({
     model: z.string().min(1).max(200).optional(),
     browseWeb: z.boolean().optional(),
     standalone: z.boolean().optional(),
+    added: z.array(z.string().max(MAX_SEND_MESSAGE_CHARS)).max(MAX_ADDED_PARTS).optional(),
+    retryOf: z.string().min(1).max(200).optional(),
     followUpBehavior: z.enum(['queue', 'steer']).optional(),
     clientMessageId: z
       .string()
@@ -80,6 +85,10 @@ const toggleFocusView = z.object({ type: z.literal('toggleFocusView') });
 const stopChildTask = z.object({
   type: z.literal('stopChildTask'),
   payload: z.object({ taskId: z.string().min(1).max(200) }),
+});
+const moveToBackground = z.object({
+  type: z.literal('moveToBackground'),
+  payload: z.object({ toolUseId: z.string().min(1).max(512) }),
 });
 const openChildTaskTranscript = z.object({
   type: z.literal('openChildTaskTranscript'),
@@ -206,7 +215,7 @@ const attachFiles = z.object({
 const fileSearch = z.object({
   type: z.literal('fileSearch'),
   payload: z.object({
-    query: z.string().min(1).max(500),
+    query: z.string().max(500),
   }),
 });
 
@@ -289,12 +298,18 @@ const openSuggestedProject = z.object({
 
 const runSlashCommand = z.object({
   type: z.literal('runSlashCommand'),
-  payload: z.object({ name: z.string().min(1).max(120) }),
+  payload: z.object({
+    name: z.string().min(1).max(120),
+    words: z.string().max(MAX_COMMAND_WORDS_CHARS).optional(),
+  }),
 });
 
 const reviewApprovalChange = z.object({
   type: z.literal('reviewApprovalChange'),
-  payload: z.object({ requestId: z.string().min(1).max(200) }),
+  payload: z.object({
+    requestId: z.string().min(1).max(200),
+    index: z.number().int().nonnegative().max(1_000).optional(),
+  }),
 });
 
 const rateAnswer = z.object({
@@ -359,6 +374,11 @@ const turnChangeTarget = z.object({ turnId: z.string().min(1).max(200) });
 
 const reviewTurnChanges = z.object({
   type: z.literal('reviewTurnChanges'),
+  payload: turnChangeTarget.extend({ path: z.string().min(1).max(4096).optional() }),
+});
+
+const undoTurnChanges = z.object({
+  type: z.literal('undoTurnChanges'),
   payload: turnChangeTarget,
 });
 
@@ -409,6 +429,7 @@ export const WebviewToExtSchema = z.discriminatedUnion('type', [
   clearNextEffort,
   toggleFocusView,
   stopChildTask,
+  moveToBackground,
   openChildTaskTranscript,
   openBackgroundCommands,
   startDictation,
@@ -429,6 +450,7 @@ export const WebviewToExtSchema = z.discriminatedUnion('type', [
   dismissEditorContext,
   openToolDiff,
   reviewTurnChanges,
+  undoTurnChanges,
   resolveTurnFailure,
   resolveAccountNotice,
   respondToApproval,

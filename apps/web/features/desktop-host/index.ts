@@ -1,4 +1,10 @@
-export { isDesktopHost, isLocalModeHost, useDesktopHost, useLocalModeHost } from './lib/host';
+export {
+  isDesktopHost,
+  isLocalModeHost,
+  readHostApp,
+  useDesktopHost,
+  useLocalModeHost,
+} from './lib/host';
 export {
   PRODUCT_HOME_PATH,
   codeDeepLink,
@@ -9,7 +15,9 @@ export {
   actOnAgiCode,
   hideAgiCode,
   noteAgiCodeSetting,
+  onAgiCodeAsk,
   onAgiCodeState,
+  openAgiCodeSettings,
   openAgiCodeThread,
   showAgiCode,
   useAgiCodePresence,
@@ -134,6 +142,21 @@ export {
   readDeviceHostDeclaration,
   type DeviceStepOutcome,
 } from './lib/device-steps';
+export { waitForDesktopRegistration } from './lib/device-heartbeat';
+export {
+  conversationsWithStepsHere,
+  deviceStepProgress,
+  endStepsLeftBehind,
+  onDeviceStepProgress,
+  postDeviceStepResults,
+  readDeviceStepRequested,
+  readPendingDeviceSteps,
+  useDeviceStepProgressVersion,
+  waitForDeviceSteps,
+  type DeviceStepProgress,
+  type DeviceWaitEnd,
+  type PendingDeviceStep,
+} from './lib/device-step-run';
 export { readSelectedLocalModel, useLocalModelSelection } from './lib/local-model-selection';
 export { useDeveloperCapabilities } from './hooks/use-developer-capabilities';
 export { useLocalModels, type LocalModelsState } from './hooks/use-local-models';
@@ -172,6 +195,7 @@ export { useHostCommands } from './hooks/use-host-commands';
 export { useHostShortcuts, type HostShortcutRow } from './hooks/use-host-shortcuts';
 export { CODE_AGENT_MODE_CYCLE_ROW, CODE_AGENT_MODE_CYCLE_SHORTCUT } from './lib/code-shortcuts';
 export { useHostNavigation, type HostNavigationControls } from './hooks/use-host-navigation';
+export { useWindowFullScreen } from './hooks/use-window-full-screen';
 export { useWindowZoom } from './hooks/use-window-zoom';
 export { useDesktopVoiceHotkey, useDesktopWindowHidden } from './hooks/use-desktop-voice-hotkey';
 export { usePairedDesktop, type PairedDesktop } from './hooks/use-paired-desktop';

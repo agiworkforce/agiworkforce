@@ -243,3 +243,57 @@ describe('conversation optimistic concurrency', () => {
     expect(updateCall()?.[0]).not.toContain('updated_at = now()');
   });
 });
+
+describe('re-reading a conversation nothing changed in', () => {
+  let versions = { rows: '2', versions: '900' };
+  const messageReads = () =>
+    mocks.query.mock.calls.filter(
+      ([sql]) => /from web_messages/.test(String(sql)) && /content/.test(String(sql)),
+    ).length;
+
+  const read = (held?: string) =>
+    GET(
+      new NextRequest(
+        `https://example.test/api/chat/conversations/${CONVERSATION_ID}`,
+        held === undefined ? {} : { headers: { 'x-agi-transcript-version': held } },
+      ),
+      context,
+    );
+
+  beforeEach(() => {
+    versions = { rows: '2', versions: '900' };
+    mocks.query.mockReset();
+    mocks.query.mockImplementation(async (sql: string) => {
+      if (/sum\(server_version\)/.test(sql)) return [versions];
+      if (/count\(\*\)/.test(sql)) return [{ total: '0' }];
+      if (/from web_messages/.test(sql)) return [];
+      return [{ ...conversationRow, server_version: '42' }];
+    });
+  });
+
+  it('answers without reading a message', async () => {
+    const first = await read('');
+    const held = first.headers.get('x-agi-transcript-version');
+    expect(first.status).toBe(200);
+    expect(held).toBeTruthy();
+    expect(messageReads()).toBe(1);
+
+    const again = await read(held!);
+    expect(again.status).toBe(304);
+    expect(messageReads()).toBe(1);
+  });
+
+  it('sends the chat when a message changed and the conversation row did not', async () => {
+    const held = (await read('')).headers.get('x-agi-transcript-version')!;
+    versions = { rows: '2', versions: '905' };
+    expect((await read(held)).status).toBe(200);
+  });
+
+  it('asks nothing extra of a reader that holds no version', async () => {
+    const response = await read();
+    expect(response.headers.get('x-agi-transcript-version')).toBeNull();
+    expect(mocks.query.mock.calls.some(([sql]) => /sum\(server_version\)/.test(String(sql)))).toBe(
+      false,
+    );
+  });
+});

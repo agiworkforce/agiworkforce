@@ -34,21 +34,22 @@ export const SURFACE_MENU_ITEMS: readonly SurfaceMenuItem[] = [
   },
   { id: 'work', label: 'Tasks', icon: 'cloud', command: 'agi-workforce.showWork' },
   { id: 'connectors', label: 'Connectors', icon: 'plug', command: 'agi-workforce.showConnectors' },
-  { id: 'memory', label: 'Memory', icon: 'book', command: 'agi-workforce.memory' },
+  { id: 'memory', label: 'Memory', icon: 'database', command: 'agi-workforce.memory' },
   {
     id: 'personalization',
     label: 'Personalization',
     icon: 'person',
     command: 'agi-workforce.personalize',
   },
-  { id: 'skills', label: 'Skills', icon: 'lightbulb', command: 'agi-workforce.showSkills' },
+  { id: 'skills', label: 'Skills', icon: 'library', command: 'agi-workforce.showSkills' },
   { id: 'plugins', label: 'Plugins', icon: 'extensions', command: 'agi-workforce.showPlugins' },
-  { id: 'mcp', label: 'MCP servers', icon: 'server', command: 'agi-workforce.showMcpServers' },
+  { id: 'mcp', label: 'MCP servers', icon: 'mcp', command: 'agi-workforce.showMcpServers' },
+  { id: 'agents', label: 'Agents', icon: 'robot', command: 'agi-workforce.showAgents' },
   { id: 'hooks', label: 'Hooks', icon: 'symbol-event', command: 'agi-workforce.showHooks' },
   {
     id: 'instructions',
     label: 'Instructions',
-    icon: 'law',
+    icon: 'note',
     command: 'agi-workforce.showInstructions',
   },
   {
@@ -91,6 +92,8 @@ export interface SlashCommandItem {
   description: string;
   command: string;
   aliases?: readonly string[];
+  /** What is typed after the name goes with the command. */
+  takesWords?: true;
 }
 
 export const BUILT_IN_SLASH_COMMANDS: readonly SlashCommandItem[] = [
@@ -114,6 +117,7 @@ export const BUILT_IN_SLASH_COMMANDS: readonly SlashCommandItem[] = [
     name: '/compact',
     description: 'Summarize this session to free context',
     command: 'agi-workforce.compactConversation',
+    takesWords: true,
   },
   {
     name: '/status',
@@ -184,6 +188,11 @@ export const BUILT_IN_SLASH_COMMANDS: readonly SlashCommandItem[] = [
     aliases: ['plugin', 'marketplace', 'market'],
   },
   { name: '/mcp', description: 'MCP servers', command: 'agi-workforce.showMcpServers' },
+  {
+    name: '/agents',
+    description: 'Agents that chats can hand work to',
+    command: 'agi-workforce.showAgents',
+  },
   { name: '/hooks', description: 'Hooks the CLI runs', command: 'agi-workforce.showHooks' },
   {
     name: '/permissions',
@@ -250,6 +259,9 @@ export type SlashMenuAction =
 export interface SlashMenuEntry {
   name: string;
   description: string;
+  aliases?: readonly string[];
+  /** Where words typed after the name go: into the chat with it, to the command, or nowhere. */
+  words: 'message' | 'command' | 'none';
   action: SlashMenuAction;
 }
 
@@ -268,6 +280,38 @@ function extensionCommandFor<T extends Omit<SlashCommandItem, 'command'>>(
   );
 }
 
+/** What people reach for in a chat comes first; the rest follows by name. */
+const USED_MOST: readonly string[] = [
+  '/model',
+  '/plan',
+  '/compact',
+  '/rewind',
+  '/clear',
+  '/resume',
+];
+
+function commandEntry(item: SlashCommandItem): SlashMenuEntry {
+  return {
+    name: `/${bareName(item.name)}`,
+    description: item.description,
+    ...(item.aliases === undefined
+      ? {}
+      : { aliases: item.aliases.map((alias) => `/${bareName(alias)}`) }),
+    words: item.takesWords === true ? 'command' : 'none',
+    action: { kind: 'command', command: item.command },
+  };
+}
+
+/** What the panel needs to know of a command: how it is listed, and where typed words go. */
+export function slashCommandForPanel({
+  name,
+  description,
+  aliases,
+  words,
+}: SlashMenuEntry): Pick<SlashMenuEntry, 'name' | 'description' | 'aliases' | 'words'> {
+  return { name, description, ...(aliases === undefined ? {} : { aliases }), words };
+}
+
 export function slashMenuEntries(
   listed: readonly SlashCommandSummary[],
   extensionCommands: readonly SlashCommandItem[] = BUILT_IN_SLASH_COMMANDS,
@@ -277,37 +321,43 @@ export function slashMenuEntries(
     const name = `/${bareName(command.name)}`;
     if (extensionCommandFor([command.name, ...command.aliases], DRAFT_SLASH_COMMANDS)) continue;
     const served = extensionCommandFor([command.name, ...command.aliases], extensionCommands);
-    if (served !== undefined) {
-      const servedName = `/${bareName(served.name)}`;
+    const servedName = served === undefined ? undefined : `/${bareName(served.name)}`;
+    // A skill or a command file goes with the message, so it keeps a name of its own. What an
+    // editor command is also called is no reason to take it away.
+    const ownsName = command.prompt === true && servedName !== name;
+    if (served !== undefined && servedName !== undefined && !ownsName) {
       if (!entries.has(servedName)) {
-        entries.set(servedName, {
-          name: servedName,
-          description: served.description,
-          action: { kind: 'command', command: served.command },
-        });
+        entries.set(servedName, commandEntry(served));
       }
       continue;
     }
     const action: SlashMenuAction | undefined =
       command.prompt === true ? { kind: 'prompt' } : command.runnable ? { kind: 'cli' } : undefined;
     if (action === undefined || entries.has(name)) continue;
-    entries.set(name, { name, description: command.description, action });
+    entries.set(name, {
+      name,
+      description: command.description,
+      words: action.kind === 'prompt' ? 'message' : 'none',
+      action,
+    });
   }
   for (const item of DRAFT_SLASH_COMMANDS) {
     entries.set(item.name, {
       name: item.name,
       description: item.description,
+      words: 'message',
       action: { kind: 'prompt' },
     });
   }
   for (const item of extensionCommands) {
     const name = `/${bareName(item.name)}`;
-    if (entries.has(name)) continue;
-    entries.set(name, {
-      name,
-      description: item.description,
-      action: { kind: 'command', command: item.command },
-    });
+    if (!entries.has(name)) entries.set(name, commandEntry(item));
   }
-  return [...entries.values()].sort((left, right) => left.name.localeCompare(right.name));
+  const rank = ({ name }: SlashMenuEntry): number => {
+    const place = USED_MOST.indexOf(name);
+    return place === -1 ? USED_MOST.length : place;
+  };
+  return [...entries.values()].sort(
+    (left, right) => rank(left) - rank(right) || left.name.localeCompare(right.name),
+  );
 }

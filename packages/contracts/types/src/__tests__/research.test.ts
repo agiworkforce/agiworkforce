@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  RESEARCH_NOT_SEARCHED_PREFIX,
   RESEARCH_REPORT_STATUSES,
   RESEARCH_STEP_STATUSES,
   RESEARCH_STEP_TYPES,
+  RESEARCH_STOPPED_STEP_NOTE,
+  approvedResearchSteps,
   isResearchReportStatus,
   isResearchStep,
   type ResearchReport,
@@ -42,6 +45,41 @@ describe('research report status', () => {
     expect(isResearchReportStatus(null)).toBe(false);
     expect(isResearchReportStatus(3)).toBe(false);
     expect(isResearchReportStatus({ status: 'completed' })).toBe(false);
+  });
+});
+
+describe('approvedResearchSteps', () => {
+  const planned = (id: string, status: ResearchStep['status'], note?: string): ResearchStep => ({
+    ...step,
+    id,
+    status,
+    ...(note ? { note } : {}),
+  });
+
+  it('owes every approved search the run did not answer, ready to run again', () => {
+    const owed = approvedResearchSteps([
+      planned('plan-1', 'completed'),
+      planned('plan-2', 'failed', 'The search failed'),
+      planned('plan-3', 'pending'),
+      planned('plan-4', 'dropped', `${RESEARCH_NOT_SEARCHED_PREFIX}the time budget was reached`),
+      planned('plan-5', 'dropped', RESEARCH_STOPPED_STEP_NOTE),
+      planned('plan-6', 'running'),
+    ]);
+
+    expect(owed.map(({ id }) => id)).toEqual(['plan-2', 'plan-3', 'plan-4', 'plan-5', 'plan-6']);
+    expect(owed.every(({ status }) => status === 'pending')).toBe(true);
+  });
+
+  it('leaves out what the run dropped on purpose and steps no one approved', () => {
+    expect(
+      approvedResearchSteps([
+        planned('plan-1', 'dropped', 'outside the question'),
+        planned('round-2', 'failed'),
+        planned('round-3', 'dropped', RESEARCH_STOPPED_STEP_NOTE),
+        { ...planned('saved-files', 'failed'), type: 'read' },
+      ]),
+    ).toEqual([]);
+    expect(approvedResearchSteps(undefined)).toEqual([]);
   });
 });
 

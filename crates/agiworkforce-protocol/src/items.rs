@@ -1,3 +1,4 @@
+// Derived from OpenAI Codex (Apache-2.0) and changed from the original. See NOTICE in this crate.
 use crate::memory_citation::MemoryCitation;
 use crate::models::ContentItem;
 use crate::models::MessagePhase;
@@ -187,6 +188,7 @@ impl UserMessageItem {
             if let UserInput::Text {
                 text,
                 text_elements,
+                ..
             } = input
             {
                 // Text element ranges are relative to each text chunk; offset them so they align

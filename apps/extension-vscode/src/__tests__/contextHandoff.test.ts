@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { agentTaskStateLabel, type AgentTaskState } from '@agiworkforce/types';
@@ -33,8 +37,11 @@ function repository(dirtyPaths: string[]): LocalCheckoutRepository {
   return {
     repository: 'acme/widgets',
     rootPath: '/workspace',
+    currentBranch: 'main',
     dirtyPaths,
     fetch: vi.fn().mockResolvedValue(undefined),
+    compareWithCloud: vi.fn().mockResolvedValue({ status: 'absent' }),
+    fastForward: vi.fn().mockResolvedValue(undefined),
     checkout: vi.fn().mockResolvedValue(undefined),
   };
 }
@@ -72,6 +79,7 @@ describe('cloud to local handoff', () => {
 
     expect(parseCloudTaskHandoffQuery(uri.query)).toEqual(HANDOFF);
     const draft = target.prefillComposer.mock.calls[0]?.[0] as string;
+    expect(target.prefillComposer.mock.calls[0]?.[1]).toEqual([draft]);
     expect(draft).toContain('run_12345678');
     expect(draft).toContain('fix the flaky clock test');
     expect(draft).toContain('agi/fix-the-flaky-test');
@@ -263,6 +271,249 @@ describe('cloud task state reads the same here as on the web', () => {
   });
 });
 
+const clones: string[] = [];
+
+afterEach(() => {
+  for (const root of clones.splice(0)) fs.rmSync(root, { recursive: true, force: true });
+});
+
+function temporaryFolder(): string {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'agi-cloud-branch-')));
+  clones.push(root);
+  return root;
+}
+
+function git(cwd: string, ...args: string[]): string {
+  return execFileSync(
+    'git',
+    [
+      '-c',
+      'user.name=Test',
+      '-c',
+      'user.email=test@example.com',
+      '-c',
+      'init.templateDir=',
+      ...args,
+    ],
+    { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+  ).trim();
+}
+
+function emptyClone(): string {
+  const root = temporaryFolder();
+  git(root, 'init', '-q');
+  git(root, 'commit', '-q', '--allow-empty', '-m', 'start');
+  return root;
+}
+
+describe('a cloud branch that is already in this workspace', () => {
+  const BRANCH = 'agi/fix-the-flaky-test';
+  let here: string;
+  let cloud: string;
+
+  function commit(cwd: string, name: string): string {
+    fs.writeFileSync(path.join(cwd, name), name);
+    git(cwd, 'add', name);
+    git(cwd, 'commit', '-q', '-m', name);
+    return git(cwd, 'rev-parse', 'HEAD');
+  }
+
+  beforeEach(() => {
+    const root = temporaryFolder();
+    const remote = path.join(root, 'remote.git');
+    cloud = path.join(root, 'cloud');
+    here = path.join(root, 'here');
+    git(root, 'init', '-q', '--bare', '-b', 'main', remote);
+    git(root, 'clone', '-q', remote, cloud);
+    git(cloud, 'checkout', '-q', '-B', 'main');
+    commit(cloud, 'start.txt');
+    git(cloud, 'push', '-q', 'origin', 'main');
+    git(cloud, 'checkout', '-q', '-b', BRANCH);
+    commit(cloud, 'first.txt');
+    git(cloud, 'push', '-q', 'origin', BRANCH);
+    git(root, 'clone', '-q', remote, here);
+  });
+
+  afterEach(() => {
+    (vscode.workspace as { workspaceFolders: unknown }).workspaceFolders = undefined;
+  });
+
+  async function bringIn() {
+    const reported: string[] = [];
+    vi.mocked(vscode.window.showInformationMessage).mockImplementation((async (text: string) => {
+      reported.push(text);
+      return undefined;
+    }) as never);
+    const changed = git(here, 'status', '--porcelain', '-uno')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => ({ uri: vscode.Uri.file(path.join(here, line.slice(2).trim())) }));
+    const repository = {
+      rootUri: vscode.Uri.file(here),
+      state: {
+        workingTreeChanges: changed,
+        indexChanges: [],
+        remotes: [{ name: 'origin', fetchUrl: 'https://github.com/acme/widgets.git' }],
+        HEAD: { name: git(here, 'rev-parse', '--abbrev-ref', 'HEAD') },
+      },
+      fetch: async (remote?: string, ref?: string) => {
+        try {
+          git(here, 'fetch', '-q', ...[remote, ref].filter((part) => part !== undefined));
+        } catch (error) {
+          throw Object.assign(new Error('Failed to execute git'), {
+            stderr: String((error as { stderr?: unknown }).stderr),
+          });
+        }
+      },
+      checkout: async (branch: string) => void git(here, 'checkout', '-q', branch),
+    };
+    (vscode.workspace as { workspaceFolders: unknown }).workspaceFolders = [
+      { uri: repository.rootUri },
+    ];
+    vi.mocked(vscode.extensions.getExtension).mockReturnValueOnce({
+      isActive: true,
+      exports: { getAPI: () => ({ repositories: [repository] }) },
+    } as never);
+    const outcome = await pullCloudResultIntoCheckout(HANDOFF, await resolveGitCheckoutHost());
+    return { outcome, said: reported.join('\n') };
+  }
+
+  const at = (ref: string) => git(here, 'rev-parse', ref);
+
+  it('brings in the newer commits the second time, and says how many', async () => {
+    await expect(bringIn()).resolves.toMatchObject({ outcome: { status: 'pulled' } });
+    commit(cloud, 'second.txt');
+    const newest = commit(cloud, 'third.txt');
+    git(cloud, 'push', '-q', 'origin', BRANCH);
+
+    const { outcome, said } = await bringIn();
+
+    expect(outcome).toMatchObject({ status: 'pulled', newCommits: 2 });
+    expect(at('HEAD')).toBe(newest);
+    expect(fs.existsSync(path.join(here, 'third.txt'))).toBe(true);
+    expect(said).toContain(`${here} is now on ${BRANCH}, with 2 new commits from the cloud.`);
+  });
+
+  it('brings a branch up to date that is here but not checked out', async () => {
+    await bringIn();
+    git(here, 'checkout', '-q', 'main');
+    const newest = commit(cloud, 'second.txt');
+    git(cloud, 'push', '-q', 'origin', BRANCH);
+
+    await bringIn();
+
+    expect(git(here, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe(BRANCH);
+    expect(at('HEAD')).toBe(newest);
+  });
+
+  it('says when there is nothing newer', async () => {
+    await bringIn();
+    const { outcome, said } = await bringIn();
+    expect(outcome).toMatchObject({ status: 'pulled', newCommits: 0 });
+    expect(said).toContain('already has the newest commit from the cloud');
+  });
+
+  it('changes nothing when the branch has commits of its own, and says so', async () => {
+    await bringIn();
+    const own = commit(here, 'mine.txt');
+    git(here, 'checkout', '-q', 'main');
+    commit(cloud, 'second.txt');
+    git(cloud, 'push', '-q', 'origin', BRANCH);
+
+    const { outcome, said } = await bringIn();
+
+    expect(outcome).toEqual({ status: 'own-commits', branch: BRANCH });
+    expect(at(BRANCH)).toBe(own);
+    expect(git(here, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe('main');
+    expect(said).toBe(
+      `AGI Code: Nothing was changed, because ${BRANCH} has 1 commit here that the cloud does not have.`,
+    );
+  });
+
+  it('keeps uncommitted work on the same branch and does not ask to switch to it', async () => {
+    await bringIn();
+    fs.writeFileSync(path.join(here, 'start.txt'), 'my edit');
+    const newest = commit(cloud, 'second.txt');
+    git(cloud, 'push', '-q', 'origin', BRANCH);
+
+    await bringIn();
+
+    expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
+    expect(at('HEAD')).toBe(newest);
+    expect(fs.readFileSync(path.join(here, 'start.txt'), 'utf8')).toBe('my edit');
+  });
+
+  it('says so when the branch is no longer in the cloud', async () => {
+    await bringIn();
+    git(cloud, 'push', '-q', 'origin', '--delete', BRANCH);
+    const { outcome, said } = await bringIn();
+    expect(outcome).toEqual({ status: 'not-in-cloud', branch: BRANCH });
+    expect(said).toContain('was not found in the cloud');
+  });
+
+  function cloneOnlyMain(): void {
+    fs.rmSync(here, { recursive: true, force: true });
+    const remote = path.join(path.dirname(here), 'remote.git');
+    git(path.dirname(here), 'clone', '-q', '--single-branch', '-b', 'main', remote, here);
+  }
+
+  it('finds the branch in a clone that follows only one branch', async () => {
+    cloneOnlyMain();
+
+    await expect(bringIn()).resolves.toMatchObject({ outcome: { status: 'pulled' } });
+    expect(git(here, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe(BRANCH);
+    expect(git(here, 'config', `branch.${BRANCH}.merge`)).toBe(`refs/heads/${BRANCH}`);
+    git(here, 'checkout', '-q', 'main');
+    const newest = commit(cloud, 'second.txt');
+    git(cloud, 'push', '-q', 'origin', BRANCH);
+
+    const { outcome } = await bringIn();
+    expect(outcome).toMatchObject({ status: 'pulled', newCommits: 1 });
+    expect(at('HEAD')).toBe(newest);
+  });
+
+  it('starts the branch from the cloud it asked, though a second remote has one too', async () => {
+    const root = path.dirname(here);
+    const fork = path.join(root, 'fork.git');
+    git(root, 'clone', '-q', '--bare', path.join(root, 'remote.git'), fork);
+    git(here, 'remote', 'add', 'fork', fork);
+    git(here, 'fetch', '-q', 'fork');
+
+    await expect(bringIn()).resolves.toMatchObject({ outcome: { status: 'pulled' } });
+    expect(git(here, 'config', `branch.${BRANCH}.remote`)).toBe('origin');
+  });
+
+  it('says that a branch is not in the cloud when it is not here either', async () => {
+    git(cloud, 'push', '-q', 'origin', '--delete', BRANCH);
+    const { outcome, said } = await bringIn();
+    expect(outcome).toEqual({ status: 'not-in-cloud', branch: BRANCH });
+    expect(said).not.toContain('pathspec');
+  });
+
+  it('leaves no new branch behind when a changed file stops the switch', async () => {
+    fs.writeFileSync(path.join(cloud, 'start.txt'), 'cloud edit');
+    git(cloud, 'commit', '-q', '-am', 'edit');
+    git(cloud, 'push', '-q', 'origin', BRANCH);
+    fs.writeFileSync(path.join(here, 'start.txt'), 'my edit');
+    vi.mocked(vscode.window.showWarningMessage).mockImplementationOnce(
+      (async (_title: string, _options: unknown, answer: string) => answer) as never,
+    );
+
+    await expect(bringIn()).resolves.toMatchObject({ outcome: { status: 'failed' } });
+
+    expect(git(here, 'branch', '--list', BRANCH)).toBe('');
+    expect(git(here, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe('main');
+    expect(fs.readFileSync(path.join(here, 'start.txt'), 'utf8')).toBe('my edit');
+  });
+
+  it('gives the reason Git gave when the cloud cannot be reached', async () => {
+    git(here, 'remote', 'set-url', 'origin', path.join(path.dirname(here), 'nowhere.git'));
+    const { outcome, said } = await bringIn();
+    expect(outcome).toMatchObject({ status: 'failed' });
+    expect(said).toContain('nowhere.git');
+  });
+});
+
 describe('the git host picks the repository the cloud task ran on', () => {
   afterEach(() => {
     (vscode.workspace as { workspaceFolders: unknown }).workspaceFolders = undefined;
@@ -293,13 +544,20 @@ describe('the git host picks the repository the cloud task ran on', () => {
 
   it('selects the second root when the first holds an unrelated repository with the same branch', async () => {
     const unrelated = gitRepository('/work/other', 'https://github.com/acme/other.git');
-    const match = gitRepository('/work/widgets', 'git@github.com:Acme/Widgets.git');
+    const clone = emptyClone();
+    const match = gitRepository(clone, 'git@github.com:Acme/Widgets.git');
+    match.fetch.mockImplementation(async () => {
+      git(clone, 'update-ref', 'refs/remotes/origin/agi/fix-the-flaky-test', 'HEAD');
+    });
     openRepositories([unrelated, match]);
     const pullHost = await resolveGitCheckoutHost();
 
     await pullCloudResultIntoCheckout(HANDOFF, pullHost);
 
-    expect(match.fetch).toHaveBeenCalledOnce();
+    expect(match.fetch).toHaveBeenCalledExactlyOnceWith(
+      'origin',
+      '+refs/heads/agi/fix-the-flaky-test:refs/remotes/origin/agi/fix-the-flaky-test',
+    );
     expect(match.checkout).toHaveBeenCalledWith('agi/fix-the-flaky-test');
     expect(unrelated.fetch).not.toHaveBeenCalled();
     expect(unrelated.checkout).not.toHaveBeenCalled();

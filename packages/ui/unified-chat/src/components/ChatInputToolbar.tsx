@@ -99,7 +99,7 @@ export function ChatInputToolbar({
   return (
     <div
       className={cn(
-        'flex items-center justify-between gap-3 px-4 py-2 border-t border-border/50 bg-background',
+        'flex items-center justify-between gap-3 px-4 py-2 border-t border-border bg-background',
         className,
       )}
     >

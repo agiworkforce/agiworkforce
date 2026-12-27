@@ -1,26 +1,79 @@
 import { threadCpuUsage } from 'node:process';
 import { describe, expect, it } from 'vitest';
 
+import { redactSecrets } from '../logger';
 import {
   REDACTION_POLICIES,
+  SECRET_DETECTION_RULES,
   SECRET_PATTERN_RULES,
   redactWithPolicy,
   type RedactionPolicy,
+  type SecretPatternRule,
 } from '../secretRedaction';
 
-const LENGTH = 50_000;
-const BUDGET_MS = 50;
-const repeated = (unit: string) => unit.repeat(Math.ceil(LENGTH / unit.length)).slice(0, LENGTH);
+/**
+ * Four times the text costs about 4 times as much when a rule is linear and 16 times when it is
+ * quadratic, whatever the speed of the machine, so growth is what decides and 8 stands between.
+ */
+const LENGTH = 25_000;
+const SCALE = 4;
+const MAX_GROWTH = 8;
+/** Under this a cost is too small to divide by, and too small to matter. */
+const NEGLIGIBLE_MS = 8;
+const CEILING_MS = 1_000;
+const RUNS = 5;
 
-function assertWithinCpuBudget(work: () => unknown): void {
+type Work = (text: string) => unknown;
+type Hostile = (length: number) => string;
+
+function cpuMs(work: () => unknown): number {
   const started = threadCpuUsage();
   work();
   const { user, system } = threadCpuUsage(started);
-  const elapsedMs = (user + system) / 1_000;
-  expect(elapsedMs, `${elapsedMs}ms synchronous CPU budget`).toBeLessThan(BUDGET_MS);
+  return (user + system) / 1_000;
 }
 
-/** Inputs that made a policy rule backtrack quadratically before its quantifiers were bounded. */
+/**
+ * Other work on the machine only ever adds to a measurement, so the least of several is taken, until
+ * it is under `enoughMs` or the runs have cost so much that noise no longer decides.
+ */
+function leastCpuMs(work: () => unknown, enoughMs: number, spendMs: number): number {
+  let least = Infinity;
+  let spent = 0;
+  for (let run = 0; run < RUNS && spent < spendMs && least >= enoughMs; run += 1) {
+    const elapsedMs = cpuMs(work);
+    spent += elapsedMs;
+    least = Math.min(least, elapsedMs);
+  }
+  return least;
+}
+
+function expectLinearCpu(work: Work, hostile: Hostile): void {
+  const small = hostile(LENGTH);
+  const large = hostile(LENGTH * SCALE);
+  work(hostile(1_000));
+  const smallMs = leastCpuMs(() => work(small), 0, CEILING_MS / 10);
+  const allowedMs = Math.min(CEILING_MS, Math.max(NEGLIGIBLE_MS, smallMs * MAX_GROWTH));
+  const largeMs = leastCpuMs(() => work(large), allowedMs, CEILING_MS);
+  expect(
+    largeMs,
+    `linear CPU growth: ${smallMs}ms for ${small.length} characters, ${largeMs}ms for ${large.length}`,
+  ).toBeLessThan(allowedMs);
+}
+
+const repeated =
+  (unit: string): Hostile =>
+  (length) =>
+    unit.repeat(Math.ceil(length / unit.length)).slice(0, length);
+const after =
+  (head: string, rest: Hostile, tail = ''): Hostile =>
+  (length) =>
+    `${head}${rest(length)}${tail}`;
+
+const BEGIN = `-----BEGIN ${'RSA'} PRIVATE KEY-----`;
+const END = `-----END ${'RSA'} PRIVATE KEY-----`;
+
+/** Inputs that made a rule backtrack quadratically before it was bounded, and their neighbours. */
 const ADVERSARIAL = {
   'scheme-like word runs': repeated('a-'),
   'dotted word runs': repeated('a.'),
@@ -28,42 +81,113 @@ const ADVERSARIAL = {
   'repeated url userinfo without an @': repeated('h://a:'),
   'credential names without an assignment': repeated('token-'),
   'credential names run together': repeated('token'),
-  'an unclosed quoted credential': `token:'${repeated('xtoken:')}`,
-  'a credential name before endless whitespace': `token${' '.repeat(LENGTH)}`,
+  'an unclosed quoted credential': after(`token:'`, repeated('xtoken:')),
+  'a credential name before endless whitespace': after('token', repeated(' ')),
   'password words': repeated('password '),
-} satisfies Record<string, string>;
+  'key markers without a key': repeated(`${BEGIN}\n`),
+  'key markers on one line': repeated(BEGIN),
+  'key markers of a PGP block': repeated(`-----BEGIN ${'PGP'} PRIVATE KEY BLOCK-----`),
+  'key markers behind a whole key': after(`${BEGIN}\nkey\n${END}`, repeated(BEGIN)),
+  'key markers before an END of something else': after(
+    '',
+    repeated(BEGIN),
+    '-----END PUBLIC KEY-----',
+  ),
+  'END markers without a BEGIN': repeated(END),
+  'BEGIN and END sharing their dashes': repeated(`-----BEGIN ${'RSA'} PRIVATE KEY-----END `),
+  'an endless type in a key marker': after('-----BEGIN ', repeated('PRIVATE KEY ')),
+  'a key marker before endless empty lines': after(BEGIN, repeated('\n')),
+  'a cut key with endless lines': after(`${BEGIN}\n`, repeated(`${'k'.repeat(64)}\n`)),
+  'a key marker before endless headers': after(`${BEGIN}\n`, repeated('Version: a:\n')),
+  'a cut key with endless ambiguous lines': after(
+    `${BEGIN}\n`,
+    repeated(`+ "${'k'.repeat(64)}" +\n`),
+    '!',
+  ),
+  'a cut key without line breaks': after(BEGIN, repeated('\\n ')),
+  'key prefixes without a key': repeated('sk-'),
+  'token heads without a dot': repeated('eyJ'),
+  'token heads between dashes': repeated('eyJ-'),
+  'token heads before a payload without an end': after(`eyJ${'a'.repeat(20)}.`, repeated('eyJ')),
+  // One letter outside Latin-1 keeps V8 from skipping to a token head, as other engines never do.
+  'half token heads in a text of wide letters': after('日 ', repeated('ey')),
+  'half token heads between dashes, wide': after('日 ', repeated('y-e')),
+  'a long run of token letters, wide': after('日 ', repeated('QUJDRGVm')),
+  'programs that take a password': repeated('mysql '),
+  'compound names without a value': repeated('api_key password= '),
+} satisfies Record<string, Hostile>;
+
+const REDACTORS: Record<string, Work> = {
+  ...Object.fromEntries(
+    (Object.keys(REDACTION_POLICIES) as RedactionPolicy[]).map((policy) => [
+      policy,
+      (text: string) => redactWithPolicy(text, policy),
+    ]),
+  ),
+  'the logger': redactSecrets,
+};
 
 describe('every redaction policy stays linear on hostile input', () => {
-  const cases = (Object.keys(REDACTION_POLICIES) as RedactionPolicy[]).flatMap((policy) =>
-    Object.entries(ADVERSARIAL).map(([name, text]) => [policy, name, text] as const),
+  const cases = Object.entries(REDACTORS).flatMap(([name, redact]) =>
+    Object.entries(ADVERSARIAL).map(([input, hostile]) => [name, input, redact, hostile] as const),
   );
 
-  it.each(cases)('%s on %s', (policy, _name, text) => {
-    redactWithPolicy(text.slice(0, 1_000), policy);
-    assertWithinCpuBudget(() => redactWithPolicy(text, policy));
+  it.each(cases)('%s on %s', (_name, _input, redact, hostile) => {
+    expectLinearCpu(redact, hostile);
+  });
+
+  it('gives no detection rule an end, which the web scanner would not know to look for', () => {
+    const ends = SECRET_DETECTION_RULES.filter((rule) => {
+      const { end }: SecretPatternRule = SECRET_PATTERN_RULES[rule];
+      return end !== undefined;
+    });
+    expect(ends).toEqual([]);
   });
 });
 
-describe('the synchronous CPU budget instrument', () => {
-  it('excludes an off-CPU wait longer than the budget', () => {
+describe('the CPU growth instrument', () => {
+  it('excludes time spent off the CPU', () => {
+    const waited = 100;
     const started = performance.now();
-    assertWithinCpuBudget(() => {
-      expect(Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, BUDGET_MS * 2)).toBe(
+    const elapsedMs = cpuMs(() => {
+      expect(Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waited)).toBe(
         'timed-out',
       );
     });
-    expect(performance.now() - started).toBeGreaterThanOrEqual(BUDGET_MS);
+    expect(performance.now() - started).toBeGreaterThanOrEqual(waited - 1);
+    expect(elapsedMs).toBeLessThan(waited / 2);
   });
 
-  it('rejects the historical unbounded database rule on the same finite input', () => {
-    const bounded = SECRET_PATTERN_RULES['database-url-credentials'].pattern;
-    const unbounded = new RegExp(bounded.source.replace(/\{\d+,\d+\}/g, '+'), bounded.flags);
-    const text = ADVERSARIAL['repeated database schemes without an @'];
-    expect(unbounded.source).not.toBe(bounded.source);
-    unbounded.test(text.slice(0, 1_000));
+  const unbounded = (rule: 'database-url-credentials' | 'jwt', from: RegExp, to: string) => {
+    const { source, flags } = SECRET_PATTERN_RULES[rule].pattern;
+    const historical = new RegExp(source.replace(from, to), flags);
+    expect(historical.source).not.toBe(source);
+    return historical;
+  };
 
-    expect(() => assertWithinCpuBudget(() => unbounded.test(text))).toThrow(
-      'synchronous CPU budget',
-    );
-  });
+  it.each([
+    [
+      'database rule without its bounds',
+      unbounded('database-url-credentials', /\{\d+,\d+\}/g, '+'),
+      ADVERSARIAL['repeated database schemes without an @'],
+    ],
+    [
+      'token rule tried at every eyJ',
+      unbounded('jwt', /\(\?<!.*?\)/, ''),
+      ADVERSARIAL['token heads without a dot'],
+    ],
+    [
+      'private key rule searched to the end of the text',
+      SECRET_PATTERN_RULES['private-key'].pattern,
+      ADVERSARIAL['key markers on one line'],
+    ],
+  ])(
+    'rejects the historical %s',
+    (_name, pattern, hostile) => {
+      expect(() => expectLinearCpu((text) => text.replace(pattern, ''), hostile)).toThrow(
+        'linear CPU growth',
+      );
+    },
+    60_000,
+  );
 });

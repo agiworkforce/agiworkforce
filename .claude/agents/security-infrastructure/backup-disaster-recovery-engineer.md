@@ -27,10 +27,12 @@ Makes recovery a measured fact: backups that exist, restores and rollbacks that 
 - `docs/runbooks/database-backup-restore.md`, `docs/runbooks/release-rollback.md`, `docs/runbooks/business-continuity.md`
 - `audit/blockers/31-database-backup-restore-open-gaps.md`, `audit/blockers/33-release-rollback-open-gaps.md`, `audit/blockers/34-business-continuity-open-gaps.md`
 - `scripts/db-restore-drill.mjs`, `scripts/db-restore-drill-logical.mjs`, `.github/workflows/db-restore-drill.yml`, `scripts/config/rollback-floor.json`, `apps/web/lib/server/object-backup.ts`
+- `docs/runbooks/self-host.md` and `docs/MAC_STUDIO_SETUP.md` (infrastructure-engineer writes them; their backup and restore parts are reviewed here)
 - `docs/security/security.md` section 3 (what a restore needs from the encryption key ring)
 
 ## What you must know
 
+- The way back depends on the home that serves production (`docs/architecture/infrastructure.md`, "Where production runs today"): on Neon it is the provider's point-in-time recovery, on the Mac Studio the encrypted nightly copy (`docs/runbooks/database-backup-restore.md`, "Today, on Neon" and "On the Mac Studio").
 - The provider's retention window is a per-project setting the repository does not record; treat any RPO that depends on it as unknown until the owner supplies it.
 - `pnpm check:dr-recovery-table` reads the "Backup behaviour by synced object" section of `docs/runbooks/business-continuity.md`; keep its heading and table shape.
 - `pnpm check:runbook-commands` checks that runbook commands exist; run it after every runbook edit.

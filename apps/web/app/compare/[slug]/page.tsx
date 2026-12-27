@@ -61,9 +61,7 @@ export default async function ComparisonPage({ params }: PageProps) {
               <time dateTime={comparison.reviewed}>{reviewedLabel(comparison.reviewed)}</time>.
             </p>
             <div className="s-actions">
-              <Action href={WEB_ENTRY_HREF} arrow>
-                Try it free
-              </Action>
+              <Action href={WEB_ENTRY_HREF}>Try it free</Action>
               <Action href="/pricing" kind="line">
                 See plans
               </Action>

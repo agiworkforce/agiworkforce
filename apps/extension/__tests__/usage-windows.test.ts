@@ -184,6 +184,22 @@ describe('purchased credits', () => {
     ).toMatchObject({ balance: '0 credits', spendable: false });
   });
 
+  it('counts given credits as spendable without the switch', () => {
+    const given = (remaining: number) =>
+      purchasedCreditsView(
+        parseManagedUsageSummaryResponse({
+          ...summary({ credits: false }),
+          prepaid_credits: {
+            purchased: { remaining: 0, overage_enabled: false },
+            bonus: { remaining, next_expiry_at: null },
+            purchase_expiry: null,
+          },
+        }),
+      );
+    expect(given(500)).toMatchObject({ balance: '0 credits', spendable: true });
+    expect(given(0)).toMatchObject({ spendable: false });
+  });
+
   it('says nothing is known rather than zero when the balance could not be read', () => {
     expect(
       purchasedCreditsView(summary({ purchased: { remaining: null, overage_enabled: true } })),

@@ -25,6 +25,7 @@ import {
   buildServerProviderAdapter,
   toGenericUpstreamError,
 } from '@/lib/services/provider-adapter-service';
+import { withShortCallRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import {
   EXACT_RESPONSE_CACHE_MECHANISM,
   lookupExactResponseCache,
@@ -149,9 +150,8 @@ export async function generateTitle(input: TitleGenerationInput): Promise<string
   try {
     assertNoLeaks('conversation-title-generation', { content: source });
   } catch {
-    // The same content already reached the provider as the real chat turn;
-    // a leak-detector hit here just means skipping this nicety, not the
-    // message itself.
+    // The message itself was already sent; a leak-detector hit here only skips
+    // the title, whose call may go to another provider than the chat's.
     return null;
   }
 
@@ -247,7 +247,7 @@ export async function generateTitle(input: TitleGenerationInput): Promise<string
     let providerCompleted = false;
     try {
       await lease.providerStarted();
-      const adapter = buildServerProviderAdapter(dispatchProvider);
+      const adapter = withShortCallRetry(buildServerProviderAdapter(dispatchProvider));
       const response = await drainToLlmResponse(
         adapter.stream(chatRequest, new AbortController().signal),
         route.modelKey,

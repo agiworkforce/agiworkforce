@@ -44,21 +44,21 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Execution stdout is shown in a dedicated output panel under the code.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8954; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8947
-- **Where to find it:** Chat > activity row for a command the agent ran > click the row (labels found in the code)
+- **Where to find it:** Chat > the row "Run" of a command the agent ran > click the row (labels found in the code)
 - **Needs:** a workspace the agent can run commands in, and approval to run the command
 
 ## S21.17 Execution-duration display.
 
 - **Expected:** Each execution shows how long it took.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7968; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8984
-- **Where to find it:** Chat > activity row for a command the agent ran > after it finishes, the time shows on the row's summary line (labels found in the code)
+- **Where to find it:** Chat > the row "Run" of a command the agent ran > after it finishes, the time stands at the end of the row (labels found in the code)
 - **Needs:** a workspace the agent can run commands in, and approval to run the command
 
 ## S21.18 Exit-status display.
 
 - **Expected:** Each execution shows its outcome/exit status (success, failure with code).
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8962; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8953
-- **Where to find it:** Chat > activity row for a command the agent ran > click the row > Exit status line (labels found in the code)
+- **Where to find it:** Chat > the row "Run" of a command the agent ran > click the row > the line about the exit status (labels found in the code)
 - **Needs:** a workspace the agent can run commands in, and approval to run the command
 
 ## S21.19 Generated-file output.
@@ -84,7 +84,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can reset the execution runtime/state.
 - **Code:** done. Evidence none: the ledger gives no code location
-- **Where to find it:** Command Palette (Cmd+Shift+P) > Code: Restart Local Runtime (labels found in the code)
+- **Where to find it:** Command Palette (Cmd+Shift+P) > AGI Code: Restart Local Runtime (labels found in the code)
 
 ## S21.24 Explain code.
 
@@ -110,7 +110,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Before or when code runs, the user is told what permission it needs/what it can touch and why.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7052; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7057
-- **Where to find it:** Chat > approval card shown when the agent wants to run a command (labels found in the code)
+- **Where to find it:** Chat > the question above the message box when the agent wants to run a command (labels found in the code)
 - **Needs:** a workspace where approval is asked for, and a prompt that makes the agent run a command
 
 ## S21.30 Unsupported-runtime state.

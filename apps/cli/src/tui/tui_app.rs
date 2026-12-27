@@ -66,7 +66,7 @@ enum InteractionMode {
     Chat,
     /// Plan mode, read-only tools, no file edits.
     Plan,
-    /// Auto (`PermissionMode::AcceptEdits`): edits run, commands go through the safety classifier.
+    /// Auto (`PermissionMode::AcceptEdits`): edits and known-safe commands run, a second model checks other ordinary commands.
     AcceptEdits,
     /// Bypass all tool permission prompts.
     BypassPermissions,
@@ -576,7 +576,7 @@ struct TuiApp {
     chat_scroll: ChatScroll,
     is_loading: bool,
     spinner_tick: u8,
-    should_quit: bool,
+    quit: Option<QuitReason>,
     /// When the last exit-intent keypress landed on an already-empty composer.
     /// A second press inside `EXIT_CONFIRM_WINDOW` exits; otherwise the intent
     /// lapses, so a stray keystroke minutes later cannot end the session.
@@ -715,21 +715,7 @@ impl TuiApp {
         let mut chat_messages: Vec<ChatMessage> = session
             .messages
             .iter()
-            .filter_map(|m| {
-                let role = match m.role.as_str() {
-                    "user" => ChatRole::User,
-                    "assistant" => ChatRole::Assistant,
-                    // System/tool-result messages aren't rendered as
-                    // transcript bubbles elsewhere in the TUI either; skip
-                    // them here rather than showing raw tool-call JSON.
-                    _ => return None,
-                };
-                let text = m.text_content();
-                if text.trim().is_empty() {
-                    return None;
-                }
-                Some(ChatMessage { role, text })
-            })
+            .filter_map(chat_message_from_session)
             .collect();
         if let Some(origin) = imported_from.filter(|_| !chat_messages.is_empty()) {
             chat_messages.insert(
@@ -807,7 +793,7 @@ impl TuiApp {
             chat_scroll: ChatScroll::default(),
             is_loading: false,
             spinner_tick: 0,
-            should_quit: false,
+            quit: None,
             exit_armed_at: None,
             rewind_armed_at: None,
             status_notice: None,
@@ -2510,7 +2496,7 @@ impl<'a> FrameCtx<'a> {
             statusline: &app.statusline_config,
             provider_name: &app.provider_name,
             git_branch: app.git_branch.as_deref(),
-            context_window: model_context_window(&app.model_name),
+            context_window: app.session.known_context_window(),
             working_path: crate::onboarding::current_working_path(),
             total_input_tokens: app.session.total_input_tokens,
             total_output_tokens: app.session.total_output_tokens,
@@ -2623,12 +2609,6 @@ impl TuiApp {
             .map(|(text, _)| text.as_str())
             .or(self.remote_label.as_deref())
     }
-}
-
-fn model_context_window(model: &str) -> Option<usize> {
-    crate::model_catalog::find(model)
-        .map(|entry| entry.context_window)
-        .filter(|window| *window > 0)
 }
 
 fn context_window_label(tokens: usize) -> String {
@@ -4137,7 +4117,7 @@ fn render_overlay(
 // Event handling
 // ---------------------------------------------------------------------------
 
-/// What ended the session, as the Stop hook reports it.
+/// What ended the session, as the SessionEnd hook reports it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum QuitReason {
     QuitKey,
@@ -4662,7 +4642,7 @@ fn resume_session(reference: &str, app: &mut TuiApp) {
                             .session
                             .messages
                             .iter()
-                            .filter(|message| message.role == "user")
+                            .filter(|message| crate::agent::is_prompt(message))
                             .count() as u32;
                         show_session_mode(app);
                         app.sync_stats();
@@ -4695,6 +4675,7 @@ fn resume_session(reference: &str, app: &mut TuiApp) {
 fn open_checkpoint_picker(app: &mut TuiApp) {
     use crate::tui::widgets::checkpoint_picker::{CheckpointEntry, CheckpointPickerView};
 
+    reload_changed_session(app, "so it now shows the saved version.");
     let summaries = app.session.checkpoint_summaries();
     let entries: Vec<CheckpointEntry> = summaries
         .iter()
@@ -4718,10 +4699,19 @@ fn open_checkpoint_picker(app: &mut TuiApp) {
             conversation_available: summary.conversation_available(),
         })
         .collect();
-    app.open_overlay(Box::new(CheckpointPickerView::new(entries)));
+    app.open_overlay(Box::new(CheckpointPickerView::new(
+        entries,
+        app.session.is_kept_in_account(),
+    )));
 }
 
 fn apply_rewind(app: &mut TuiApp, arg: &str) {
+    if reload_changed_session(
+        app,
+        "so nothing was rewound. It now shows the saved version: choose the point again.",
+    ) {
+        return;
+    }
     let (message, rewound) = crate::repl::rewind_session(arg, &mut app.session);
     let conversation_restored = rewound
         .as_ref()
@@ -4781,7 +4771,7 @@ fn chat_message_from_session(message: &crate::models::Message) -> Option<ChatMes
         "assistant" => ChatRole::Assistant,
         _ => return None,
     };
-    let text = message.text_content();
+    let text = crate::agent::shown_text(message);
     (!text.trim().is_empty()).then_some(ChatMessage { role, text })
 }
 
@@ -4851,11 +4841,6 @@ const TUI_ONLY_COMMANDS: &[ShellCommand] = &[
         name: "find",
         aliases: &[],
         description: "Search this conversation's messages",
-    },
-    ShellCommand {
-        name: "workflow",
-        aliases: &["workflows"],
-        description: "Plan a goal into steps and run them as subagents",
     },
     ShellCommand {
         name: "artifacts",
@@ -5902,7 +5887,7 @@ fn mode_description(mode: InteractionMode) -> &'static str {
             "read-only tools only, no file edits. The model plans before acting."
         }
         InteractionMode::AcceptEdits => {
-            "file edits, read-only tools and commands the safety classifier clears run; everything else asks. /auto-mode-setup reviews this repository."
+            "file edits, read-only tools and commands known to be safe run. A second model checks other ordinary commands and lets them run, stops them or asks you. With a local model you are asked instead. It can be wrong. It sees the command, not the files a build or test runs, and the agent may have written those. /auto-mode-setup reviews this repository."
         }
         InteractionMode::BypassPermissions => "all tool prompts skipped. Use with caution!",
         InteractionMode::FullAuto => "no prompts, no confirmations. Extreme caution required!",
@@ -6145,10 +6130,9 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
         ),
 
         "/plan" if arg == "todos" => {
-            let workspace = app.workspace_root();
             SlashResult::SystemMessage(
                 sanitize_terminal_text(
-                    &crate::plan_mode::TodoList::load_for_workspace(&workspace).render(),
+                    &crate::plan_mode::TodoList::load(&app.session.runtime_session_id).render(),
                 )
                 .into_owned(),
             )
@@ -6517,7 +6501,7 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
         }
 
         "/rename" => {
-            match crate::repl::rename_session_for_display(arg) {
+            match crate::repl::rename_session_for_display(arg, &mut app.session) {
                 Ok(message) => SlashResult::SystemMessage(message),
                 Err(message) => SlashResult::SystemMessage(message),
             }
@@ -7405,6 +7389,7 @@ pub async fn run(
 ) -> Result<()> {
     crate::tier_cache::ensure_plan_models_cached().await;
     crate::tools::enable_interactive_questions();
+    crate::cloud::resume_removals(config.account_privacy_mode());
     let effective_provider_override = crate::models::plan_first_provider_override(
         config,
         &crate::models::AccountRoute::load(),
@@ -7475,7 +7460,7 @@ pub async fn run(
             session.turn_count = session
                 .messages
                 .iter()
-                .filter(|message| message.role == "user")
+                .filter(|message| crate::agent::is_prompt(message))
                 .count() as u32;
         }
         (Some(messages), None) => {
@@ -7485,7 +7470,7 @@ pub async fn run(
             session.turn_count = session
                 .messages
                 .iter()
-                .filter(|message| message.role == "user")
+                .filter(|message| crate::agent::is_prompt(message))
                 .count() as u32;
             session.enable_managed_session()?;
         }
@@ -7495,7 +7480,7 @@ pub async fn run(
             session.turn_count = session
                 .messages
                 .iter()
-                .filter(|message| message.role == "user")
+                .filter(|message| crate::agent::is_prompt(message))
                 .count() as u32;
         }
         (None, None) => {
@@ -7517,6 +7502,7 @@ pub async fn run(
     // bleeding raw stderr into the alternate screen. `setup_terminal` sets it
     // again (idempotent).
     super::set_tui_active(true);
+    crate::feedback_queue::send_saved(session.privacy_mode);
 
     // MCP connect, browser OAuth included, runs in the background so a repo
     // `.mcp.json` naming an OAuth server cannot hold startup for
@@ -7654,7 +7640,7 @@ pub async fn run(
         let _ = tokio::time::timeout(std::time::Duration::from_secs(3), link.task).await;
     }
 
-    if let Err(error) = app.session.persist_managed_session() {
+    if let Err(error) = app.session.persist_on_exit() {
         tracing::warn!("failed to persist the session on exit: {error:#}");
     }
 
@@ -7678,7 +7664,7 @@ pub async fn run(
             tool_name: None,
             tool_args: None,
             tool_output: None,
-            message: None,
+            message: app.quit.map(|reason| reason.label().to_string()),
             tool_execution: None,
         },
     )
@@ -7766,6 +7752,11 @@ async fn run_event_loop(
                 .iter()
                 .map(|prompt| prompt.turn_id.clone())
                 .collect();
+            // One unmarked message leaves only the marked words of the others.
+            let typed: Vec<String> = prompts
+                .iter()
+                .flat_map(|prompt| prompt.typed.iter().flatten().cloned())
+                .collect();
             let text = prompts
                 .into_iter()
                 .map(|prompt| prompt.text)
@@ -7778,7 +7769,9 @@ async fn run_event_loop(
             let staged = std::mem::take(&mut app.session.pending_image_blocks);
             let labels = std::mem::take(&mut app.staged_images);
             let context = std::mem::take(&mut app.turn_context);
+            app.session.typed_prompt = (!typed.is_empty()).then_some(typed);
             let sent = send_message(terminal, app, &text).await;
+            app.session.typed_prompt = None;
             app.session.pending_image_blocks = staged;
             app.staged_images = labels;
             app.turn_context = context;
@@ -7828,10 +7821,7 @@ async fn run_event_loop(
                         }
                     }
                 }
-                InputAction::Quit(reason) => {
-                    run_stop_hook(app, reason).await;
-                    app.should_quit = true;
-                }
+                InputAction::Quit(reason) => app.quit = Some(reason),
 
                 InputAction::CycleMode => {
                     let new_mode = app.mode.next_available(&app.session);
@@ -7975,8 +7965,7 @@ async fn run_event_loop(
                         let mode_before_slash = app.mode;
                         match handle_slash(&text, app) {
                             SlashResult::Quit => {
-                                run_stop_hook(app, QuitReason::ExitCommand).await;
-                                app.should_quit = true;
+                                app.quit = Some(QuitReason::ExitCommand);
                             }
                             SlashResult::SystemMessage(msg) => {
                                 if !msg.is_empty() {
@@ -8322,7 +8311,11 @@ async fn run_event_loop(
                                         text: notice,
                                     });
                                 }
-                                send_message_with_prompt(terminal, app, &text, &prompt).await?;
+                                app.session.typed_prompt = Some(vec![text.clone()]);
+                                let sent =
+                                    send_message_with_prompt(terminal, app, &text, &prompt).await;
+                                app.session.typed_prompt = None;
+                                sent?;
                             }
                             SlashResult::SendPrompt(prompt) => {
                                 send_message(terminal, app, &prompt).await?;
@@ -8410,7 +8403,7 @@ async fn run_event_loop(
             app.spinner_tick = app.spinner_tick.wrapping_add(1);
         }
 
-        if app.should_quit {
+        if app.quit.is_some() {
             break;
         }
 
@@ -8418,24 +8411,6 @@ async fn run_event_loop(
     }
 
     Ok(())
-}
-
-async fn run_stop_hook(app: &TuiApp, reason: QuitReason) {
-    crate::hooks::run_hooks(
-        app.session.hooks_config(),
-        crate::hooks::HookEvent::Stop,
-        &crate::hooks::HookInput {
-            event: "Stop".to_string(),
-            session_id: Some(app.session.runtime_session_id.clone()),
-            model: Some(app.session.model.clone()),
-            tool_name: None,
-            tool_args: None,
-            tool_output: None,
-            message: Some(reason.label().to_string()),
-            tool_execution: None,
-        },
-    )
-    .await;
 }
 
 /// Settle every cell the turn left mid-flight. A cancelled turn, or a tool
@@ -8595,14 +8570,16 @@ fn kept_mode_notice(
     })
 }
 
-fn reload_changed_session(app: &mut TuiApp) {
+/// Whether another app went on with the chat, which then shows what that app
+/// saved, with a line that ends in `so`.
+fn reload_changed_session(app: &mut TuiApp, so: &str) -> bool {
     match app.session.reload_if_changed_on_disk() {
         Ok(Some(saved_mode)) => {
             show_session_mode(app);
             rebuild_transcript_from_session(app);
             app.chat_messages.push(ChatMessage {
                 role: ChatRole::System,
-                text: "This conversation continued in another app, so it now shows the saved version and your message continues from there.".to_string(),
+                text: format!("This conversation continued in another app, {so}"),
             });
             if let Some(text) = kept_mode_notice(app, saved_mode) {
                 app.chat_messages.push(ChatMessage {
@@ -8610,15 +8587,19 @@ fn reload_changed_session(app: &mut TuiApp) {
                     text,
                 });
             }
+            true
         }
-        Ok(None) => {}
-        Err(error) => app.chat_messages.push(ChatMessage {
-            role: ChatRole::System,
-            text: format!(
-                "This conversation changed in another app and could not be reloaded: {}",
-                sanitize_terminal_text(&format!("{error:#}"))
-            ),
-        }),
+        Ok(None) => false,
+        Err(error) => {
+            app.chat_messages.push(ChatMessage {
+                role: ChatRole::System,
+                text: format!(
+                    "This conversation changed in another app and could not be reloaded: {}",
+                    sanitize_terminal_text(&format!("{error:#}"))
+                ),
+            });
+            false
+        }
     }
 }
 
@@ -8654,7 +8635,10 @@ async fn send_message_with_prompt(
         return Ok(());
     }
 
-    reload_changed_session(app);
+    reload_changed_session(
+        app,
+        "so it now shows the saved version and your message continues from there.",
+    );
     let context: Vec<String> = std::mem::take(&mut app.turn_context)
         .into_iter()
         .chain(app.staged_images.iter().cloned())
@@ -8714,6 +8698,9 @@ async fn send_message_with_prompt(
             Box::pin(async move { broker.request(req).await })
         });
         app.session.on_tool_approval = Some(crate::agent::ToolApprovalSink(callback));
+        app.session
+            .auto_review
+            .set_standing_answer(Some(broker.standing_answer()));
     }
     release_unbound_remote_control(app);
     let remote_host = app.remote.as_ref().map(|link| Arc::clone(&link.host));
@@ -8765,6 +8752,7 @@ async fn send_message_with_prompt(
     let turn_input_tokens = app.session.total_input_tokens;
     let turn_output_tokens = app.session.total_output_tokens;
     let turn_context = app.context_snapshot();
+    let turn_window = app.session.known_context_window();
     let turn_context_percent = turn_context.percent;
     let turn_started = Instant::now();
     let turn_cost_str = app.session_credits_label();
@@ -8804,7 +8792,7 @@ async fn send_message_with_prompt(
                             statusline: &app.statusline_config,
                             provider_name: &app.provider_name,
                             git_branch: app.git_branch.as_deref(),
-                            context_window: model_context_window(&app.model_name),
+                            context_window: turn_window,
                             working_path: crate::onboarding::current_working_path(),
                             total_input_tokens: turn_input_tokens,
                             total_output_tokens: turn_output_tokens,
@@ -9051,7 +9039,7 @@ async fn send_message_with_prompt(
                         statusline: &app.statusline_config,
                         provider_name: &app.provider_name,
                         git_branch: app.git_branch.as_deref(),
-                        context_window: model_context_window(&app.model_name),
+                        context_window: turn_window,
                         working_path: crate::onboarding::current_working_path(),
                         total_input_tokens: turn_input_tokens,
                         total_output_tokens: turn_output_tokens,
@@ -9103,6 +9091,7 @@ async fn send_message_with_prompt(
     // a broker whose drain loop has ended. Any straggling request (none expected
     // once the turn future resolved) is cancelled defensively.
     app.session.on_tool_approval = None;
+    app.session.auto_review.set_standing_answer(None);
     broker.cancel_all().await;
 
     // Drain any tool events still buffered in the channel, then surface the
@@ -9371,6 +9360,45 @@ mod tests {
     use crate::tui::widgets::interactive::{InteractiveView, KeyAction, ViewAction};
 
     #[test]
+    fn a_resumed_chat_shows_only_what_the_person_wrote() {
+        let shown = |message: crate::models::Message| {
+            chat_message_from_session(&message).map(|shown| shown.text)
+        };
+        let sent = crate::agent::with_turn_context("Today is Friday", "fix the bug");
+        assert_eq!(
+            shown(crate::models::Message::text("user", sent)).as_deref(),
+            Some("fix the bug")
+        );
+        assert_eq!(shown(crate::agent::host_note("run the tests")), None);
+        assert_eq!(
+            shown(crate::models::Message::text("assistant", "Fixed.")).as_deref(),
+            Some("Fixed.")
+        );
+    }
+
+    #[test]
+    fn a_chat_opened_from_the_command_line_shows_only_what_the_person_wrote() {
+        let mut session = minimal_app().session;
+        session.messages.extend([
+            crate::models::Message::text(
+                "user",
+                crate::agent::with_turn_context("Today is Friday", "fix the bug"),
+            ),
+            crate::models::Message::text("assistant", "Fixed."),
+            crate::agent::host_note("run the tests"),
+            crate::models::Message::text("assistant", "Green."),
+        ]);
+        let app = TuiApp::new(session, crate::config::CliConfig::default());
+        assert_eq!(
+            app.chat_messages
+                .iter()
+                .map(|shown| shown.text.as_str())
+                .collect::<Vec<_>>(),
+            ["fix the bug", "Fixed.", "Green."]
+        );
+    }
+
+    #[test]
     fn resuming_an_empty_managed_path_clears_transcript_but_keeps_tui_tokens() {
         let temp = tempfile::tempdir().expect("session fixture");
         let path = temp.path().join("empty.json");
@@ -9445,7 +9473,7 @@ mod tests {
             .push(crate::models::Message::text("user", "continued elsewhere"));
         managed.save_to_path(&path).expect("save from another app");
 
-        reload_changed_session(&mut app);
+        assert!(reload_changed_session(&mut app, "so it now shows this."));
 
         assert_eq!(app.session.messages.len(), 1);
         assert_eq!(app.session.permission_mode, PermissionMode::Plan);
@@ -9462,6 +9490,21 @@ mod tests {
         assert_eq!(notices.len(), 1, "{notices:?}");
         assert!(notices[0].contains(InteractionMode::AcceptEdits.label()));
         assert!(notices[0].contains(InteractionMode::Plan.label()));
+
+        app.session.save_checkpoint();
+        managed
+            .messages
+            .push(crate::models::Message::text("user", "and again"));
+        managed.save_to_path(&path).expect("save from another app");
+        apply_rewind(&mut app, "1");
+        let shown: Vec<&str> = app
+            .chat_messages
+            .iter()
+            .map(|message| message.text.as_str())
+            .collect();
+        assert_eq!(shown[..2], ["continued elsewhere", "and again"]);
+        assert!(shown[2].contains("nothing was rewound"), "{shown:?}");
+        assert_eq!(app.session.messages.len(), 2);
     }
 
     #[test]
@@ -10036,7 +10079,7 @@ mod tests {
     }
 
     #[test]
-    fn auto_description_matches_the_classifier_gated_approval_behavior() {
+    fn auto_description_says_what_runs_and_who_checks_the_rest() {
         assert_eq!(InteractionMode::AcceptEdits.label(), "Auto");
         assert_eq!(
             InteractionMode::AcceptEdits.permission_mode().name(),
@@ -10048,7 +10091,7 @@ mod tests {
                 InteractionMode::AcceptEdits.label(),
                 mode_description(InteractionMode::AcceptEdits)
             ),
-            "Auto, file edits, read-only tools and commands the safety classifier clears run; everything else asks. /auto-mode-setup reviews this repository."
+            "Auto, file edits, read-only tools and commands known to be safe run. A second model checks other ordinary commands and lets them run, stops them or asks you. With a local model you are asked instead. It can be wrong. It sees the command, not the files a build or test runs, and the agent may have written those. /auto-mode-setup reviews this repository."
         );
     }
 
@@ -12261,7 +12304,17 @@ mod tests {
         let mut app = app_in(crate::agent::PrivacyMode::Local);
         assert!(matches!(
             handle_slash("/bug it hangs", &mut app),
-            SlashResult::RunFeedback(FeedbackKind::Bug, ref text) if text == "it hangs"
+            SlashResult::RunFeedback(FeedbackKind::Bug { diagnostics: true }, ref text)
+                if text == "it hangs"
+        ));
+        assert!(matches!(
+            handle_slash("/bug --no-diagnostics it hangs", &mut app),
+            SlashResult::RunFeedback(FeedbackKind::Bug { diagnostics: false }, ref text)
+                if text == "it hangs"
+        ));
+        assert!(matches!(
+            handle_slash("/feedback feature a dark theme", &mut app),
+            SlashResult::RunFeedback(FeedbackKind::Feature, ref text) if text == "a dark theme"
         ));
         assert!(matches!(
             handle_slash("/feedback nice", &mut app),
@@ -12842,16 +12895,6 @@ mod tests {
         assert_eq!(context_window_label(1_048_576), "1M context");
         assert_eq!(context_window_label(2_500_000), "2.5M context");
         assert_eq!(context_window_label(512), "512 context");
-    }
-
-    #[test]
-    fn header_context_label_comes_from_the_catalog_only() {
-        let model = crate::model_catalog::default_model();
-        assert_eq!(
-            model_context_window(model),
-            crate::model_catalog::find(model).map(|entry| entry.context_window)
-        );
-        assert_eq!(model_context_window("fixture-unknown-model"), None);
     }
 
     #[test]

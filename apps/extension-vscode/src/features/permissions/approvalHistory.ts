@@ -1,6 +1,7 @@
 import { PRODUCT_BRAND, PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
 import { z } from 'zod';
+import { noticeText } from '../../platform/noticeText';
 import { getAccountToken, getCloudWebOrigin } from '../../utils/api';
 import { platformRequestHeaders } from '../../platform/platformHeaders';
 import { connectionFailureMessage, readAccountRefusal } from '../../utils/accountRefusal';
@@ -54,7 +55,7 @@ function cliItem(entry: CliApprovalEntry): HistoryItem {
   const [icon, word] = CLI_DECISION_LABEL[entry.decision];
   return {
     label: `$(${icon}) ${entry.toolName}`,
-    description: `${word} · ${when(entry.timestamp)}`,
+    description: `${word}, ${when(entry.timestamp)}`,
     detail:
       entry.reason === undefined
         ? readableApprovalTarget(entry.target)
@@ -82,7 +83,9 @@ export async function showApprovalHistory(
 
   if (local === undefined && account.kind === 'failed') {
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: approval history could not be loaded, ${account.message}.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: approval history could not be loaded, ${account.message}.`,
+      ),
     );
     return;
   }
@@ -98,7 +101,7 @@ export async function showApprovalHistory(
     ...(account.kind === 'ok'
       ? account.approvals.map<HistoryItem>((entry) => ({
           label: `$(${entry.decision === 'approved' ? 'check' : 'x'}) ${entry.toolName}`,
-          description: `${entry.decision === 'approved' ? 'Approved' : 'Denied'} · ${when(entry.createdAt)} · your account`,
+          description: `${entry.decision === 'approved' ? 'Approved' : 'Denied'}, ${when(entry.createdAt)}, your account`,
           at: instant(entry.createdAt),
           ...(entry.conversationId === null
             ? {}

@@ -37,7 +37,6 @@ function setup() {
     queryActiveTab: async () => ({ id: 7 }),
     getTab: async () => ({ url: `${origin}/page` }),
     loadPolicy: async () => ({ admin: null, userAllowlist: [origin] }),
-    liveGrantedOrigins: () => [],
     forward,
   };
   return { dependencies, forward, state, shortcut };
@@ -92,10 +91,9 @@ describe('scheduled-only recorded replay', () => {
     });
   }
 
-  it('defers unreadable policy even with live grants, without sending', async () => {
+  it('defers unreadable policy without sending', async () => {
     const { dependencies, forward } = setup();
     dependencies.loadPolicy = async () => null;
-    dependencies.liveGrantedOrigins = () => [origin];
     await expect(replayScheduledShortcut(task, dependencies)).rejects.toBeInstanceOf(
       ScheduledShortcutReplayDeferredError,
     );
@@ -131,16 +129,11 @@ describe('scheduled-only recorded replay', () => {
     expect(forward).not.toHaveBeenCalled();
   });
 
-  it('allows live grants only inside organization policy', async () => {
+  it('refuses an approved site the organization blocks', async () => {
     const { dependencies, forward } = setup();
-    dependencies.loadPolicy = async () => ({ admin: null, userAllowlist: [] });
-    dependencies.liveGrantedOrigins = () => [origin];
-    expect(await replayScheduledShortcut(task, dependencies)).toMatchObject({ success: true });
-    expect(forward).toHaveBeenCalledTimes(1);
-    forward.mockClear();
     dependencies.loadPolicy = async () => ({
       admin: { version: 1, blocklist: [{ pattern: origin }], allowlist: [] },
-      userAllowlist: [],
+      userAllowlist: [origin],
     });
     expect(await replayScheduledShortcut(task, dependencies)).toMatchObject({ success: false });
     expect(forward).not.toHaveBeenCalled();
@@ -176,10 +169,14 @@ describe('scheduled-only recorded replay', () => {
 
   it('checks the original lease again at the actual forwarding boundary', async () => {
     const { dependencies, state, forward } = setup();
-    dependencies.liveGrantedOrigins = () => {
-      state.current = false;
-      return [];
-    };
+    // The rules are weighed after the last read and before the send.
+    dependencies.loadPolicy = async () => ({
+      admin: null,
+      get userAllowlist() {
+        state.current = false;
+        return [origin];
+      },
+    });
     await expect(replayScheduledShortcut(task, dependencies)).rejects.toBeInstanceOf(
       ScheduledShortcutReplayCancelledError,
     );
@@ -200,7 +197,7 @@ describe('scheduled-only recorded replay', () => {
     expect(scheduled).not.toContain('await handleReplayShortcut(');
     const forwarding = source.slice(
       source.indexOf('async function forwardToContentScript('),
-      source.indexOf('/**\n * `connectedToDesktop`'),
+      source.indexOf('async function notifyConnectionStatusChange('),
     );
     expect(forwarding).toContain(
       'const response = await withTimeout(\n      chrome.tabs.sendMessage(tabId, message),',

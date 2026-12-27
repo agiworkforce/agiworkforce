@@ -54,6 +54,12 @@ beforeEach(() => {
 // Every comparable product puts a rating on each assistant answer. This app had
 // none: the only routes out were a composer-level dialog and a refusal appeal,
 // neither of which says an ordinary answer was good or bad.
+/** The page reports its own request of the same press under this id, so only one notice shows. */
+const notRatedNotice = (description: string) => [
+  'Your rating was not saved',
+  { id: 'message-action:msg-1', description },
+];
+
 describe('rating an assistant response', () => {
   it('offers both verdicts on an assistant message', () => {
     render(<MessageBubble message={assistantMessage()} />);
@@ -108,6 +114,36 @@ describe('rating an assistant response', () => {
     expect(init.headers).toMatchObject({ 'x-csrf-token': 'test-token' });
   });
 
+  it('says a rating given in the desktop app came from it', async () => {
+    Object.defineProperty(window, 'agiHost', {
+      configurable: true,
+      value: {
+        shell: 'electron',
+        platform: 'darwin',
+        appVersion: '0.9.1',
+        invokeRuntime: async () => ({ ok: false, error: { code: 'unavailable', message: 'no' } }),
+      },
+    });
+    try {
+      render(<MessageBubble message={assistantMessage()} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Good response' }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    } finally {
+      Reflect.deleteProperty(window, 'agiHost');
+    }
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      message: 'An answer in the Desktop app. The answer text is not attached.',
+      metadata: {
+        source: 'desktop',
+        platform: 'macos',
+        version: '0.9.1',
+        client: { appVersion: '0.9.1', os: 'macos', shell: 'electron' },
+      },
+    });
+  });
+
   it('shows the recorded verdict to assistive technology, not just by colour', async () => {
     render(<MessageBubble message={assistantMessage()} />);
 
@@ -136,7 +172,9 @@ describe('rating an assistant response', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Good response' }));
 
-    await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith(RESPONSE_RATING_RATE_LIMITED));
+    await waitFor(() =>
+      expect(toastMock.error).toHaveBeenCalledWith(...notRatedNotice(RESPONSE_RATING_RATE_LIMITED)),
+    );
   });
 
   it('toggles the rating off when the same verdict is clicked again', async () => {
@@ -237,7 +275,9 @@ describe('rating an assistant response', () => {
     await userEvent.click(up);
 
     await waitFor(() =>
-      expect(toastMock.error).toHaveBeenCalledWith(RESPONSE_RATING_REMOVE_FAILED),
+      expect(toastMock.error).toHaveBeenCalledWith(
+        ...notRatedNotice(RESPONSE_RATING_REMOVE_FAILED),
+      ),
     );
     expect(up).toHaveAttribute('aria-pressed', 'true');
     expect(onReact.mock.calls).toEqual([
@@ -482,7 +522,9 @@ describe('telling us why an answer was bad', () => {
     details.settle(true);
 
     await waitFor(() =>
-      expect(toastMock.error).toHaveBeenCalledWith(RESPONSE_RATING_REMOVE_FAILED),
+      expect(toastMock.error).toHaveBeenCalledWith(
+        ...notRatedNotice(RESPONSE_RATING_REMOVE_FAILED),
+      ),
     );
     expect((fetchMock.mock.calls[2] as [string, RequestInit])[1].method).toBe('DELETE');
     expect(down).toHaveAttribute('aria-pressed', 'true');
@@ -674,7 +716,7 @@ describe('telling us why an answer was bad', () => {
     const down = screen.getByRole('button', { name: 'Bad response' });
     expect(down).toHaveFocus();
     expect(down).toHaveAttribute('aria-pressed', 'false');
-    expect(toastMock.error).toHaveBeenCalledWith(RESPONSE_RATING_SEND_FAILED);
+    expect(toastMock.error).toHaveBeenCalledWith(...notRatedNotice(RESPONSE_RATING_SEND_FAILED));
   });
 
   it('keeps a started reason and comment, and says why, when the vote they complete is refused', async () => {

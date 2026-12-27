@@ -2,7 +2,6 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { Action } from '@/features/site/components/Action';
 import { Box } from '@/features/site/components/Box';
-import { Reveal } from '@/features/site/components/Reveal';
 import {
   AgentFilePiece,
   AppsPiece,
@@ -59,7 +58,7 @@ function Group({
 }) {
   return (
     <div className={`s-boxes ${className ?? ''}`} data-joined={joined || undefined}>
-      {entries.map((entry, index) => {
+      {entries.map((entry) => {
         const box = (
           <Box name={entry.name} href={entry.href} words={entry.body}>
             {entry.id === 'skills' && skills ? <SkillsPiece skills={skills} /> : PIECES[entry.id]}
@@ -70,9 +69,9 @@ function Group({
             {box}
           </div>
         ) : (
-          <Reveal key={entry.id} id={entry.id} order={index % 2} className={styles['cell']}>
+          <div key={entry.id} id={entry.id} className={styles['cell']}>
             {box}
-          </Reveal>
+          </div>
         );
       })}
     </div>
@@ -125,9 +124,7 @@ export function Hub({
             <div className="s-arrive" style={order(1)}>
               <p className="s-lead">{lead}</p>
               <div className="s-actions">
-                <Action href={actions[0].href} arrow>
-                  {actions[0].label}
-                </Action>
+                <Action href={actions[0].href}>{actions[0].label}</Action>
                 <Action href={actions[1].href} kind="line">
                   {actions[1].label}
                 </Action>

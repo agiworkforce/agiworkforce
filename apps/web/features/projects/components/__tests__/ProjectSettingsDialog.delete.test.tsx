@@ -25,6 +25,11 @@ vi.mock('../ProjectMemoryPanel', () => ({
   ProjectMemoryPanel: () => null,
 }));
 
+// The real list asks the server for skills, which on a slow run counts as a second request here.
+vi.mock('@features/chat/hooks/use-skills-list', () => ({
+  useSkillsList: () => ({ skills: [], loading: false, error: null }),
+}));
+
 import { ProjectSettingsDialog } from '../ProjectSettingsDialog';
 import type { Project } from '@features/projects/stores/project-store';
 
@@ -116,8 +121,10 @@ describe('ProjectSettingsDialog, delete fires a real server request', () => {
     const { onDelete, onOpenChange } = renderDialog();
     await openConfirmAndDelete(user);
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    const [url, init] = fetchMock.mock.calls[0]!;
+    const writes = () =>
+      fetchMock.mock.calls.filter(([, init]) => (init as RequestInit).method !== undefined);
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    const [url, init] = writes()[0]!;
     expect(url).toBe('/api/projects/proj_abc123');
     expect((init as RequestInit).method).toBe('DELETE');
 

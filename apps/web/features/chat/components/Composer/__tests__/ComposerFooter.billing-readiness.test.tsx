@@ -269,6 +269,19 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
     }
   });
 
+  it('keeps the retry in place and shows it as busy while the account is asked again', () => {
+    billingState.error = 'Network request failed';
+    billingState.isLoading = true;
+
+    render(<ComposerFooter />);
+
+    const picker = within(screen.getByTestId('popover-content'));
+    const retry = picker.getByRole('button', { name: /Could not load your plan's models/ });
+    expect(retry).toHaveAttribute('aria-busy', 'true');
+    fireEvent.click(retry);
+    expect(refreshUser).not.toHaveBeenCalled();
+  });
+
   it('offers a paid plan its models with no claim and no loading line once the plan is known', () => {
     billingState.subscription = { tier: 'premium' };
 
@@ -280,7 +293,7 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
     expect(shortListUpgradeClaims()).toEqual([]);
   });
 
-  it('expands the Free section and marks paid models Upgrade to use for a signed-out visitor', () => {
+  it('expands the Free section and marks paid models with the plan they need for a signed-out visitor', () => {
     billingState.unauthenticated = true;
 
     render(<ComposerFooter />);
@@ -292,10 +305,10 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
     expect(
       within(screen.getByTestId('popover-content')).getByRole('button', { name: /Free Router/i }),
     ).toBeVisible();
-    expect(premiumRowLabel()).toBe('Premium Model - Upgrade to use, Premium');
+    expect(premiumRowLabel()).toBe('Premium Model - Needs Premium');
   });
 
-  it('expands the Free section and marks paid models Upgrade to use on the free plan', () => {
+  it('expands the Free section and marks paid models with the plan they need on the free plan', () => {
     billingState.subscription = { tier: 'free' };
 
     render(<ComposerFooter />);
@@ -307,6 +320,6 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
     expect(
       within(screen.getByTestId('popover-content')).getByRole('button', { name: /Free Router/i }),
     ).toBeVisible();
-    expect(premiumRowLabel()).toBe('Premium Model - Upgrade to use, Premium');
+    expect(premiumRowLabel()).toBe('Premium Model - Needs Premium');
   });
 });

@@ -22,6 +22,7 @@ import {
   type TextInputInstance,
   type ScrollViewInstance,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import {
   cacheDirectory,
@@ -49,6 +50,7 @@ import { MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH } from '@agiworkforce/cloud-contr
 import {
   canUseBillingPlanCapability,
   getModelMetadataById,
+  interactionMode,
   isAutoModeModelId,
   resolveWorkUsageRecovery,
   summarizeSendPreview,
@@ -78,6 +80,15 @@ import { FileMentionPalette } from './FileMentionPalette';
 import { SkillMentionPalette } from '@/src/features/skills/SkillMentionPalette';
 import { enableSkillCodeExecution } from '@/src/features/skills/skillRequirements';
 import { useMobileSkillSelectionStore } from '@/src/features/skills/selectionStore';
+import { CouncilChip } from '@/src/features/council/components/CouncilChip';
+import {
+  noteCouncilDraft,
+  useCouncilComposerStore,
+  type ArmedCouncil,
+} from '@/src/features/council/composerStore';
+import { useCouncilArrival } from '@/src/features/council/useCouncilArrival';
+import { useCouncilOffer } from '@/src/features/council/useCouncilOffer';
+import { useOutputFormatStore } from '@/src/features/chat/store/outputFormatStore';
 import { trailingMention, withoutTrailingMention } from '@/src/features/chat/utils/fileMention';
 import { MediaModeChip } from './MediaModeChip';
 import { NEW_CHAT_STYLE_KEY, useChatViewStore } from '@/stores/chat/chatViewStore';
@@ -288,6 +299,7 @@ function textAfterSentText(current: string, sent: string): string | null {
  * Each such echo restarts the window.
  */
 const SENT_TEXT_ECHO_WINDOW_MS = 5_000;
+const PRESS_BURST_MS = 500;
 
 interface SentTextEcho {
   text: string;
@@ -412,6 +424,8 @@ interface ChatInputProps {
   onSend: (
     text: string,
     attachments?: Attachment[],
+    /** Set when a council answers this message. */
+    council?: ArmedCouncil,
   ) => ComposerSendOutcome | Promise<ComposerSendOutcome>;
   isStreaming?: boolean;
   onStop?: () => void;
@@ -467,6 +481,7 @@ export function ChatInput({
   onRefusedSendChange,
   onHasTextChange,
 }: ChatInputProps) {
+  const { t } = useTranslation('chat');
   const voiceAllowed = useCapability('canUseVoice');
   const [text, setText] = useState(() =>
     draftKey && !draftProvenance ? '' : getDraft(draftKey, draftProvenance) || (initialText ?? ''),
@@ -595,6 +610,31 @@ export function ChatInput({
     selectedModelMetadata?.capabilities.codeExecution === true &&
     codeExecutionAvailable &&
     grantedCapabilities.includes('canUseCloudExecution');
+  const councilKey = draftKey ?? conversationId ?? NEW_CHAT_STYLE_KEY;
+  const councilOffer = useCouncilOffer(councilKey);
+  const councilUsable = councilOffer.offered && councilOffer.blockedReason === null;
+  const armedCouncil = useCouncilComposerStore((s) => s.armed[councilKey]);
+  const council = councilUsable ? armedCouncil : undefined;
+  const outputFormat = useOutputFormatStore((s) => s.format);
+  // A council answers with its own team, so a later choice for one model's turn takes its place.
+  const chosenForOneModel =
+    researchActive ||
+    mediaMode === 'image' ||
+    mediaMode === 'video' ||
+    outputFormat !== null ||
+    selectedSkillName !== undefined;
+  useEffect(() => {
+    if (armedCouncil && (!councilUsable || chosenForOneModel)) {
+      useCouncilComposerStore.getState().disarm(councilKey);
+    }
+  }, [armedCouncil, chosenForOneModel, councilKey, councilUsable]);
+  // Pasted blocks are part of a council's question.
+  const councilWords = [...attachments.map((a) => a.pastedText), text.trim()]
+    .filter(Boolean)
+    .join(PASTED_BLOCK_SEPARATOR);
+  useEffect(() => {
+    noteCouncilDraft(councilKey, councilWords);
+  }, [councilKey, councilWords]);
   const activeToolStatuses = [
     ...(researchActive
       ? [
@@ -837,6 +877,21 @@ export function ChatInput({
     inputRef.current?.focus();
   }, [pendingPrefill, prefillKey, updateText]);
 
+  const clearArrivedWords = useCallback(
+    (objective: string) => {
+      const pasted = attachmentsRef.current.flatMap((a) => a.pastedText ?? []);
+      const words = [...pasted, textRef.current.trim()].filter(Boolean);
+      const written = words.join(PASTED_BLOCK_SEPARATOR);
+      // A quoted reply stands before the words in what was sent.
+      const same = objective === written || objective.endsWith(`\n\n${written}`);
+      if (!written || !same) return;
+      updateText('');
+      setAttachments((current) => current.filter((a) => a.pastedText === undefined));
+    },
+    [updateText],
+  );
+  useCouncilArrival(councilKey, pendingPrefill === undefined, clearArrivedWords);
+
   const handOver = useComposerHandOverStore((state) =>
     conversationId ? state.pending[conversationId] : undefined,
   );
@@ -884,6 +939,20 @@ export function ChatInput({
         );
         return;
       }
+      if (council && (isStreaming || attachments.some((a) => a.pastedText === undefined))) {
+        const label = interactionMode('council').label;
+        if (isStreaming) Alert.alert(label, t('council.composer.busy'));
+        else {
+          Alert.alert(label, t('council.composer.files'), [
+            { text: t('council.cancel'), style: 'cancel' },
+            {
+              text: t('council.setup.turnOff'),
+              onPress: () => useCouncilComposerStore.getState().disarm(councilKey),
+            },
+          ]);
+        }
+        return;
+      }
       if (attachmentUploadPhase === 'uploading') {
         heldSendRef.current = sourceText;
         setSendHeld(true);
@@ -891,7 +960,7 @@ export function ChatInput({
       }
       const pastedChips = attachments.filter((a) => a.pastedText);
       const attachedChipIndexes =
-        appMode === 'cloud'
+        appMode === 'cloud' && !council
           ? pastedBlocksToAttach(
               pastedChips.map((chip) => chip.pastedText ?? ''),
               trimmed,
@@ -1002,16 +1071,21 @@ export function ChatInput({
           updateText('');
         }
       };
+      const dropSentAttachments = () =>
+        setAttachments((current) => current.filter((a) => !sentAttachmentIds.has(a.id)));
+      // A council takes no files, and pasted text is part of its question, so all of it goes back.
+      const wordsToGiveBack = council ? outgoing : sentText;
       // Once this send has opened a chat, the person is in that chat: words it did
       // not send go back there, not to this composer behind it. The prefill waits
       // for that chat's composer, so this holds even if it has not mounted yet.
       const giveBackToOpenedChat = (): boolean => {
         const opened = handOverTargetRef.current;
-        if (!opened || sentAttachmentIds.size > 0) return false;
+        if (!opened || (sentAttachmentIds.size > 0 && !council)) return false;
         const echo = clearedSendRef.current;
         if (echo?.handedOver === 'mirrored' && echo.handedTo === opened) {
           releaseHandOver();
-          prefillComposer(opened, sentText);
+          dropSentAttachments();
+          prefillComposer(opened, wordsToGiveBack);
           return true;
         }
         if (!mountedRef.current || previousDraftIdentityRef.current !== sentDraftIdentity) {
@@ -1021,7 +1095,8 @@ export function ChatInput({
         withdrawHandOverTake(opened);
         clearedSendRef.current = null;
         updateText('');
-        prefillComposer(opened, mergePrefill(typedAfterSend, sentText));
+        dropSentAttachments();
+        prefillComposer(opened, mergePrefill(typedAfterSend, wordsToGiveBack));
         return true;
       };
       const outgoingAttachments =
@@ -1048,7 +1123,11 @@ export function ChatInput({
       }
       let pendingSend: Promise<ComposerSendOutcome>;
       try {
-        pendingSend = Promise.resolve(onSend(outgoing, outgoingAttachments));
+        pendingSend = Promise.resolve(
+          council
+            ? onSend(outgoing, outgoingAttachments, council)
+            : onSend(outgoing, outgoingAttachments),
+        );
       } catch (error) {
         pendingSend = Promise.reject(error);
       }
@@ -1096,7 +1175,7 @@ export function ChatInput({
             }
             updateText('');
           }
-          setAttachments((current) => current.filter((a) => !sentAttachmentIds.has(a.id)));
+          dropSentAttachments();
         })
         .catch(() => {
           if (giveBackToOpenedChat()) return;
@@ -1123,6 +1202,9 @@ export function ChatInput({
       attachments,
       attachmentUploadPhase,
       cloudLatestMessageMaxChars,
+      council,
+      councilKey,
+      t,
       subscriptionTier,
       onSend,
       hapticsEnabled,
@@ -1703,6 +1785,7 @@ ${current}`
   useEffect(() => {
     if (!slotStreaming) setStopRequested(false);
   }, [slotStreaming]);
+  const pressBurstRef = useRef<{ face: typeof slotAction; at: number } | null>(null);
   const handleSendSlotButtonPress = useCallback(() => {
     const began =
       slotFaceAtPressInRef.current === undefined
@@ -1710,6 +1793,14 @@ ${current}`
         : slotFaceAtPressInRef.current;
     slotFaceAtPressInRef.current = undefined;
     if (began === null || began !== slotAction) return;
+    // Quick taps that began on Send or Stop never reach the face that took its place.
+    const now = Date.now();
+    const burst = pressBurstRef.current;
+    if (burst && burst.face !== began && now - burst.at < PRESS_BURST_MS) {
+      burst.at = now;
+      return;
+    }
+    pressBurstRef.current = began === 'voice' ? null : { face: began, at: now };
     if (began === 'stop') setStopRequested(true);
     handleSendSlotPress();
   }, [actionableSlotFace, handleSendSlotPress, slotAction]);
@@ -2000,7 +2091,7 @@ ${current}`
       {/* Connectors live in the "+" sheet (AddToChatSheet) and the model on the
           composer's controls row, not in a secondary chip row above the
           composer -- founder decisions 2026-07-29 and 2026-11-12. */}
-      {activeToolStatuses.length > 0 && !isRecording && !isTranscribing ? (
+      {(activeToolStatuses.length > 0 || council) && !isRecording && !isTranscribing ? (
         <View
           style={{
             flexDirection: 'row',
@@ -2011,6 +2102,7 @@ ${current}`
           }}
           accessibilityLabel="Active chat tools"
         >
+          {council ? <CouncilChip draftKey={councilKey} council={council} /> : null}
           {activeToolStatuses.map(({ key, label, accessibilityLabel, Icon }) => (
             <View
               key={key}

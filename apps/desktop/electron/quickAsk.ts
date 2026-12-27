@@ -1,7 +1,7 @@
-import { BrowserWindow, screen, type WebPreferences } from 'electron';
+import { BrowserWindow, screen, type DownloadItem, type WebPreferences } from 'electron';
 import { CLOUD_APP_ORIGIN, REMOTE_SESSION_PARTITION } from './config';
 import { centeredUpperPosition } from './garnishCore';
-import { applyRemoteWindowPolicy } from './windowPolicy';
+import { applyRemoteWindowPolicy, attachAppContextMenu } from './windowPolicy';
 
 const PANEL_WIDTH = 480;
 const PANEL_HEIGHT = 620;
@@ -78,7 +78,24 @@ function createPanel(): BrowserWindow {
 
   applyRemoteWindowPolicy(win, { onSignInRequired: (url) => handOff(url) });
 
+  // The save panel takes the focus, and hiding this window would take the panel with it.
+  let choosingPlace: DownloadItem | null = null;
+  attachAppContextMenu(win, () => {
+    win.webContents.session.once('will-download', (_event, item, source) => {
+      if (source !== win.webContents) return;
+      choosingPlace = item;
+      const chosen = () => {
+        if (choosingPlace === item) choosingPlace = null;
+      };
+      item.on('updated', () => {
+        if (item.getSavePath() !== '') chosen();
+      });
+      item.once('done', chosen);
+    });
+  });
+
   win.on('blur', () => {
+    if (choosingPlace !== null) return;
     if (!win.isDestroyed() && win.isVisible()) win.hide();
   });
 

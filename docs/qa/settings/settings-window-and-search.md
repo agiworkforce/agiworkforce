@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The settings window of the web app: how it opens and closes, its list at the left, its search, and the addresses that open one part of it. What each part does is in the other files of `settings/` and in the billing and usage files.
 
@@ -51,14 +51,14 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click the account button at the bottom of the sidebar | A menu with "Settings" | 2 s |
 | 2 | Click "Settings" | A window "Settings" over the page, the part "General" at the right, and the address ends in `#settings/general` | 5 s |
-| 3 | Look at the list on the left | "Account", "Billing", "Usage", a gap, "General", "Personalization", "Capabilities", "Notifications", "Privacy", "Wellbeing", a gap, "Workspace", "Plugins", "Slack", and "Help" under the list | 3 s |
+| 3 | Look at the list on the left | "Account", "Billing", "Usage", a gap, "General", "Personalization", "Capabilities", "Notifications", "Privacy", "Wellbeing", a gap, "Workspace", "Plugins", "Slack app", and "Help" under the list | 3 s |
 | 4 | Look at the right side | Three parts under one another with the headings "General", "Appearance" and "Keyboard" | 3 s |
 | 5 | Click "Account" | The parts "Account" and "Security", and the address ends in `#settings/account` | 5 s |
 | 6 | Click "Billing" | The part "Billing" and under it "Referrals" with a button "Show Referrals" | 5 s |
 | 7 | Click "Privacy" | The parts "Privacy" and "Safety" | 5 s |
 | 8 | Click "Capabilities" | The parts "Capabilities" and "Voice" | 5 s |
 | 9 | Click "Wellbeing" | The parts "Time and focus" and "Reflect", the second with a button "Show Reflect" | 5 s |
-| 10 | Click "Help" | "Documentation, support, and service status." with links "Documentation", "Help center", "Contact support", "Report a bug", "Release notes", "System status" and "Legal" | 5 s |
+| 10 | Click "Help" | "Documentation, support, and service status." with links "Documentation", "Help center", "Contact support", "Release notes", "System status" and "Legal", and a button "Report a bug" that opens the feedback form with "Something is broken" chosen | 5 s |
 | 11 | Click beside the window, on the dimmed page | Nothing happens; the window stays | 2 s |
 | 12 | Click the x at the top right ("Close settings") | The window closes, the chat page is as before and the address no longer ends in `#settings/` | 3 s |
 
@@ -75,7 +75,7 @@ First run: to confirm
 | 19 | Input limits | Press Escape | The same question | 2 s |
 | 20 | Input limits | Click "Discard" | The window closes | 3 s |
 | 21 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 22 | Loading | Open `http://localhost:3000/chat#settings/usage` | The window opens on "Usage" with "Loading this month’s usage" before the numbers, never a blank part or an error | 40 s |
+| 22 | Loading | Open `http://localhost:3000/chat#settings/usage` | The window opens on "Usage" with "Loading your usage" until the plan's usage is there (for `free`, "Upgrade for more models and features" with "Upgrade"), never a blank part or an error | 40 s |
 | 23 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 24 | Error | Click "General" | The part "General" | 5 s |
 | 25 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
@@ -130,8 +130,8 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click the box "Search" | The cursor is in it | 1 s |
-| 2 | Type `security` | Only "Account" stays in the list, with "Security" under its name | 2 s |
-| 3 | Click "Account" | The window scrolls to the heading "Security" | 5 s |
+| 2 | Type `security` | "Account" stays, with "Security" under its name, and "Notifications", with "Security alerts" | 2 s |
+| 3 | Click "Account" | The right side scrolls to the heading "Security"; the title "Settings" and the x stay in place at the top | 5 s |
 | 4 | Clear the box "Search" | The whole list is back | 2 s |
 | 5 | Type `dark` | "General" stays, with "Theme" under it | 2 s |
 | 6 | Click "General" | The window scrolls to "Theme" and it is marked as the current control | 5 s |
@@ -214,7 +214,7 @@ First run: to confirm
 | 15 | Open `http://localhost:3000/settings/shared-links` | The part with shared links | 10 s |
 | 16 | Open `http://localhost:3000/settings/memory` | The window on "Personalization" | 10 s |
 | 17 | Open `http://localhost:3000/settings/developer` | The window on "General", because that part is only in AGI Desktop | 10 s |
-| 18 | Open `http://localhost:3000/settings/nonsense` | The "not found" page, no window | 10 s |
+| 18 | Open `http://localhost:3000/settings/nonsense` | A page headed "That page is not here.", no window | 10 s |
 
 ### Edge cases
 
@@ -259,7 +259,7 @@ Take a screenshot of the whole window, and write the step number, the address, t
 
 | What | Why it cannot run here |
 | --- | --- |
-| The window's own forms for connectors: "Add custom connector", "Connect remote MCP server", "Name" with grey words "My connector", "Token is encrypted before storage", "https://example.com/mcp", "MCP server JSON config" with `{ "url": "https://example.com/mcp" }`, "Parse & fill in fields below", "Advanced settings", "Cancel", "Add", "Adding…", "Back", "Learn more", "documentation" links | Connectors are not released, so no button opens the form. BLOCKED |
+| The window's own forms for connectors: "Connect your first tool", "Add custom connector", "Connect remote MCP server", "Name" with grey words "My connector", "Token is encrypted before storage", "https://example.com/mcp", "MCP server JSON config" with `{ "url": "https://example.com/mcp" }`, "Parse & fill in fields below", "Advanced settings", "Cancel", "Add", "Adding…", "Back", "Learn more", "documentation" links | Connectors are not released, so no button opens the form. BLOCKED |
 | Lists of connectors the shared window can draw: "Search connectors", "Search connectors…", "All", "Connected", "Not connected", "Connect", "Connecting…", "Reconnect", "Disconnect", "Disconnecting…", "Browse connectors", the badge "9+", "Try again" | In the browser "Plugins" draws its own list; `plugins/` and `connectors/` files test it. A connected account is needed for the rest. BLOCKED |
 | Lists of skills and plugins the shared window can draw: "Search skills", "Search skills…", "New skill", "Edit", "Delete", "Search plugins", "Search plugins…", "Retry", "Enable", "Disable", "Remove", "Add marketplace", "Upload plugin" | The browser draws the "Plugins" part itself. BLOCKED here |
 | "Memory", "Security", "Connectors", "Skills" as separate entries of the list | The browser folds them into "Personalization", "Account" and "Plugins"; a list with them shows in no surface of this file |

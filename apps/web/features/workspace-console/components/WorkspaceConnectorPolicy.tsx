@@ -52,7 +52,7 @@ function EffectiveChip({ state }: { state: Effective }) {
       className="shrink-0 rounded-sm border px-1.5 py-0.5 text-caption"
       style={{
         color: alarming ? 'var(--settings-destructive-text)' : 'var(--text-3)',
-        borderColor: alarming ? 'currentColor' : 'var(--settings-border)',
+        borderColor: 'var(--settings-border)',
       }}
     >
       {text}
@@ -106,7 +106,7 @@ function EntryList({
               key={entry}
               className="flex items-center gap-1 rounded-sm border py-0.5 ps-2 pe-0.5 text-xs"
               style={{
-                borderColor: destructive ? 'currentColor' : 'var(--settings-border)',
+                borderColor: 'var(--settings-border)',
                 color: destructive ? 'var(--settings-destructive-text)' : 'var(--text-1)',
               }}
             >
@@ -602,7 +602,7 @@ export function WorkspaceConnectorPolicy() {
           Connector governance is not available for this workspace
         </p>
         <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          It needs a Team or Enterprise workspace, and an owner or admin role to change.
+          It needs a Team or Enterprise workspace, and a role that includes the workspace policy.
         </p>
       </div>
     );
@@ -635,9 +635,9 @@ export function WorkspaceConnectorPolicy() {
         </div>
         <div className="flex items-start justify-between gap-4 px-5 py-4">
           <p className="max-w-2xl text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-            A custom connector is an arbitrary MCP endpoint a member supplies, which is a different
-            risk from a catalog integration this product ships. Switching this off blocks all of
-            them, naming one on the approved list below will not override it.
+            A custom connector is an arbitrary MCP endpoint a member supplies, not a catalog
+            integration this product ships. Switching this off blocks all of them, naming one on the
+            approved list below will not override it.
           </p>
           <input
             type="checkbox"
@@ -722,9 +722,10 @@ export function WorkspaceConnectorPolicy() {
                         }
                         className="rounded-md border px-2.5 py-1 text-caption transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                         style={{
-                          borderColor: explicitlyAllowed
-                            ? 'currentColor'
-                            : 'var(--settings-border)',
+                          borderColor: 'var(--settings-border)',
+                          background: explicitlyAllowed
+                            ? 'var(--chat-surface-selected)'
+                            : undefined,
                           color: explicitlyAllowed ? 'var(--text-1)' : 'var(--text-3)',
                         }}
                       >
@@ -746,9 +747,10 @@ export function WorkspaceConnectorPolicy() {
                         }
                         className="rounded-md border px-2.5 py-1 text-caption transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                         style={{
-                          borderColor: explicitlyBlocked
-                            ? 'currentColor'
-                            : 'var(--settings-border)',
+                          borderColor: 'var(--settings-border)',
+                          background: explicitlyBlocked
+                            ? 'var(--chat-surface-selected)'
+                            : undefined,
                           color: explicitlyBlocked
                             ? 'var(--settings-destructive-text)'
                             : 'var(--text-3)',

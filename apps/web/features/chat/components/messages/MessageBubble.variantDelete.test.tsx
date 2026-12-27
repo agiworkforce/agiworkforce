@@ -78,11 +78,37 @@ describe('MessageBubble, deleting one response among its siblings', () => {
     expect(screen.queryByRole('menuitem', { name: DELETE_VARIANT })).not.toBeInTheDocument();
   });
 
-  it('does not offer it on the reader own message', async () => {
-    renderBubble({ message: { ...assistantMessage('u2'), role: 'user' } });
+  it('takes a version of the reader own message with the answer it produced', async () => {
+    const onDelete = vi.fn();
+    const { onDeleteVariant } = renderBubble({
+      message: { ...assistantMessage('u2'), role: 'user' },
+      variantInfo: variantInfo({ index: 1, total: 2, nextId: null }),
+      countVariantFollowers: () => 1,
+      onDelete,
+    });
+    const user = await openMenu();
+    expect(screen.queryByRole('menuitem', { name: 'Delete' })).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('menuitem', { name: 'Delete this version and what follows' }),
+    );
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('This version and the message that follows it are deleted');
+    await user.click(screen.getByRole('button', { name: 'Delete version' }));
+
+    expect(onDeleteVariant).toHaveBeenCalledWith('u2');
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+
+  it('keeps the plain delete on a message that has one version', async () => {
+    renderBubble({
+      message: { ...assistantMessage('u2'), role: 'user' },
+      variantInfo: undefined,
+      onDelete: vi.fn(),
+    });
     await openMenu();
 
-    expect(screen.queryByRole('menuitem', { name: DELETE_VARIANT })).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
   });
 
   /**
@@ -138,12 +164,11 @@ describe('MessageBubble, deleting one response among its siblings', () => {
     expect(onDeleteVariant).not.toHaveBeenCalled();
   });
 
-  it('leaves the plain single-message delete where it was', async () => {
-    const onDelete = vi.fn();
-    renderBubble({ onDelete });
+  it('offers one delete on a response among several, the one that takes what follows', async () => {
+    renderBubble({ onDelete: vi.fn() });
     await openMenu();
 
-    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Delete' })).not.toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: DELETE_VARIANT })).toBeInTheDocument();
   });
 });

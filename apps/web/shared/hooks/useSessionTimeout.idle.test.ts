@@ -1,15 +1,21 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 import React from 'react';
 import { render, cleanup, act } from '@testing-library/react';
 
 const authState = vi.hoisted(() => ({
-  value: { user: { id: 'u1' }, logout: vi.fn(async () => undefined), isAuthenticated: true },
+  value: { user: { id: 'u1' }, logout: vi.fn(async () => undefined), isAuthenticated: true } as {
+    user: { id: string };
+    logout: Mock<(scope?: LogoutScope) => Promise<void>>;
+    isAuthenticated: boolean;
+  },
 }));
 const settingsState = vi.hoisted(() => ({
-  value: { data: { session_timeout: 15 } as UserSettings },
+  value: { data: { session_timeout: 15 } } as { data: UserSettings | undefined },
 }));
 
+const notice = vi.hoisted(() => ({ error: vi.fn(), dismiss: vi.fn() }));
+vi.mock('sonner', () => ({ toast: notice }));
 vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule1>()),
   useAuthStore: () => authState.value,
@@ -19,8 +25,14 @@ vi.mock('@features/settings/hooks/use-settings-queries', async (importOriginal) 
   useUserSettings: () => settingsState.value,
 }));
 
+import type { LogoutScope } from '@shared/stores/authentication-store';
 import type { UserSettings } from '@features/settings/services/user-preferences';
-import { useSessionTimeout } from './useSessionTimeout';
+import {
+  noteSessionLifetime,
+  noteSignedInAccount,
+  SPOKEN_TURN_EVENT,
+} from '@shared/stores/session-note';
+import { useSessionTimeout, type UseSessionTimeoutReturn } from './useSessionTimeout';
 
 const ACTIVITY_STORAGE_KEY = 'agi_last_activity';
 const MINUTE_MS = 60 * 1000;
@@ -29,8 +41,9 @@ function mountGuard() {
   const onWarning = vi.fn();
   const onSessionExtended = vi.fn();
   const onTimeout = vi.fn();
+  let shown: UseSessionTimeoutReturn | undefined;
   function Guard() {
-    useSessionTimeout({
+    shown = useSessionTimeout({
       onWarning: (seconds) => onWarning(seconds),
       onSessionExtended: () => onSessionExtended(),
       onTimeout: () => onTimeout(),
@@ -38,7 +51,7 @@ function mountGuard() {
     return null;
   }
   const view = render(React.createElement(Guard));
-  return { view, Guard, onWarning, onSessionExtended, onTimeout };
+  return { view, Guard, onWarning, onSessionExtended, onTimeout, latest: () => shown };
 }
 
 async function advance(ms: number) {
@@ -52,9 +65,10 @@ describe('useSessionTimeout idle enforcement', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-09T10:00:00Z'));
     localStorage.clear();
+    notice.error.mockClear();
     authState.value = {
       user: { id: 'u1' },
-      logout: vi.fn(async () => undefined),
+      logout: vi.fn(async (scope?: LogoutScope) => scope?.onEnded?.()),
       isAuthenticated: true,
     };
     settingsState.value = { data: { session_timeout: 15 } };
@@ -65,6 +79,18 @@ describe('useSessionTimeout idle enforcement', () => {
     vi.restoreAllMocks();
     vi.useRealTimers();
     localStorage.clear();
+  });
+
+  it('keeps a person signed in who talks to a voice call and touches nothing', async () => {
+    mountGuard();
+    for (let minute = 0; minute < 20; minute += 5) {
+      await advance(5 * MINUTE_MS);
+      window.dispatchEvent(new Event(SPOKEN_TURN_EVENT));
+    }
+    expect(authState.value.logout).not.toHaveBeenCalled();
+
+    await advance(16 * MINUTE_MS);
+    expect(authState.value.logout).toHaveBeenCalledOnce();
   });
 
   it('does not treat the idle warning as activity and signs out at the configured window', async () => {
@@ -172,6 +198,97 @@ describe('useSessionTimeout idle enforcement', () => {
 
     expect(onTimeout).toHaveBeenCalledTimes(1);
     expect(authState.value.logout).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays timed out, says that it failed and tries again when the session could not be ended', async () => {
+    authState.value.logout.mockRejectedValueOnce(new Error('unreachable'));
+    const { onTimeout, latest } = mountGuard();
+    await advance(15 * MINUTE_MS + 1000);
+
+    expect(latest()).toMatchObject({ isTimedOut: true, logOutFailed: true });
+    expect(notice.error).not.toHaveBeenCalled();
+    expect(onTimeout).not.toHaveBeenCalled();
+
+    await advance(31_000);
+    expect(authState.value.logout).toHaveBeenCalledTimes(2);
+    expect(onTimeout).toHaveBeenCalledOnce();
+  });
+
+  it('counts no input after the limit, whoever it comes from', async () => {
+    authState.value.logout.mockRejectedValue(new Error('unreachable'));
+    const { onSessionExtended, latest } = mountGuard();
+    await advance(15 * MINUTE_MS + 1000);
+    const lastActivity = localStorage.getItem(ACTIVITY_STORAGE_KEY);
+
+    window.dispatchEvent(new Event('mousemove'));
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: ACTIVITY_STORAGE_KEY, newValue: String(Date.now()) }),
+    );
+    await advance(5 * MINUTE_MS);
+
+    expect(latest()?.isTimedOut).toBe(true);
+    expect(authState.value.logout.mock.calls.length).toBeGreaterThan(5);
+    expect(localStorage.getItem(ACTIVITY_STORAGE_KEY)).toBe(lastActivity);
+    expect(onSessionExtended).not.toHaveBeenCalled();
+  });
+
+  it('logs out on the first input after a sleep that outlasted the limit', async () => {
+    const { onTimeout } = mountGuard();
+    await advance(1000);
+    vi.setSystemTime(Date.now() + 2 * 60 * MINUTE_MS);
+    await act(async () => {
+      window.dispatchEvent(new Event('mousemove'));
+    });
+    expect(onTimeout).toHaveBeenCalledOnce();
+  });
+
+  it('opens again for another session that took over', async () => {
+    authState.value.logout.mockResolvedValue(undefined);
+    const { onTimeout, latest } = mountGuard();
+    await advance(15 * MINUTE_MS + 1000);
+    expect(latest()?.isTimedOut).toBe(false);
+    expect(onTimeout).not.toHaveBeenCalled();
+    await advance(5 * MINUTE_MS);
+    expect(authState.value.logout).toHaveBeenCalledOnce();
+  });
+
+  describe('on a page that is loaded again', () => {
+    const token = (sid: string) => `h.${btoa(JSON.stringify({ sub: 'u1', sid }))}.s`;
+    const noteSession = (sid: string) => {
+      document.cookie = `__session=${token(sid)}; path=/`;
+      noteSignedInAccount('u1');
+      noteSessionLifetime('u1', { id: sid, endsAt: Date.now() + 30 * 24 * 60 * MINUTE_MS });
+    };
+    afterEach(() => {
+      document.cookie = '__session=; path=/; max-age=0';
+    });
+
+    it('stays timed out for the same session, before the limit is read', async () => {
+      noteSession('session-1');
+      authState.value.logout.mockRejectedValue(new Error('unreachable'));
+      const first = mountGuard();
+      await advance(15 * MINUTE_MS + 1000);
+      first.view.unmount();
+      noteSessionLifetime('u1', { id: 'session-1', endsAt: Date.now() + 60 * MINUTE_MS });
+
+      settingsState.value = { data: undefined };
+      const second = mountGuard();
+      await advance(100);
+      expect(second.latest()?.isTimedOut).toBe(true);
+    });
+
+    it('is open for a session that was signed in since', async () => {
+      noteSession('session-1');
+      authState.value.logout.mockRejectedValue(new Error('unreachable'));
+      const first = mountGuard();
+      await advance(15 * MINUTE_MS + 1000);
+      first.view.unmount();
+
+      noteSession('session-2');
+      const second = mountGuard();
+      await advance(MINUTE_MS);
+      expect(second.latest()?.isTimedOut).toBe(false);
+    });
   });
 
   it('does not let a future stored timestamp keep an idle session alive', async () => {

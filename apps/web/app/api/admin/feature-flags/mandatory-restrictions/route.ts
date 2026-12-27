@@ -4,7 +4,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   OperatorMandatoryRestrictionChangeSchema as ChangeSchema,
   OperatorMandatoryRestrictionLiftSchema as LiftSchema,
+  type OperatorMandatoryRestrictionChange,
 } from '@agiworkforce/cloud-contracts';
+import { normalizeModelId, type PlatformCapability } from '@agiworkforce/types';
 
 import { restrictionLiftConfirmation } from '@/features/admin/lib/operator-actions';
 import { mandatoryRestrictionResource } from '@/features/admin/lib/step-up-resources';
@@ -17,6 +19,7 @@ import {
   imposeMandatoryRestriction,
   liftMandatoryRestriction,
   readMandatoryRestrictions,
+  restrictableSubjects,
 } from '@/lib/feature-flags/mandatory-restrictions';
 import { withRateLimit } from '@/lib/rate-limit';
 import { CEO_VIEWER, readLastAuditedChanges } from '@/lib/server/audit-last-change';
@@ -24,6 +27,7 @@ import { CEO_VIEWER, readLastAuditedChanges } from '@/lib/server/audit-last-chan
 export const runtime = 'nodejs';
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
+const WEB_SEARCH_CAPABILITY: PlatformCapability = 'canUseWebSearch';
 const RESTRICTION_EVENT = 'admin_policy_changed';
 
 async function parseChange(request: NextRequest) {
@@ -32,6 +36,21 @@ async function parseChange(request: NextRequest) {
     throw createError.badRequest('Invalid mandatory restriction request', parsed.error.flatten());
   }
   return parsed.data;
+}
+
+function assertSubjectInCatalog({ kind, id }: OperatorMandatoryRestrictionChange): void {
+  const subjects = restrictableSubjects();
+  if (subjects[kind].includes(id)) return;
+  const canonical = kind === 'model' ? normalizeModelId(id) : null;
+  throw createError
+    .badRequest(
+      canonical && subjects.model.includes(canonical)
+        ? `Nothing was restricted. The catalog id of that model is ${canonical}.`
+        : kind === 'operator'
+          ? `Nothing was restricted. No model route runs through that operator. If web search uses it, switch off ${WEB_SEARCH_CAPABILITY} under Kill switches.`
+          : `Nothing was restricted. The catalog has no ${kind} by that id.`,
+    )
+    .asUserSafe();
 }
 
 /**
@@ -56,6 +75,7 @@ async function handleList(request: NextRequest): Promise<NextResponse> {
   return NextResponse.json(
     {
       ...read.set,
+      choices: restrictableSubjects(),
       subjects: read.set.subjects.map((subject) => ({
         ...subject,
         lastChange: lastChanges.get(`${subject.kind}:${subject.id}`) ?? null,
@@ -73,6 +93,7 @@ async function handleImpose(request: NextRequest): Promise<NextResponse> {
   const { userId } = await requirePlatformAdmin(request);
 
   const change = await parseChange(request);
+  assertSubjectInCatalog(change);
   // A hold stops every request to the subject for every account, like a kill switch, so it asks
   // for the same fresh confirmation, bound to the subject it holds.
   await requireStepUp({

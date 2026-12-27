@@ -1,6 +1,6 @@
 # CLI Command Surface
 
-Last reviewed: 2026-12-25.
+Last reviewed: 2026-12-26.
 
 This document records the AGI Workforce CLI command/help surface from existing source files. It is a drift artifact, not a product spec. If behavior changes, update the source first, then update this document and the focused drift tests.
 
@@ -15,6 +15,8 @@ This document records the AGI Workforce CLI command/help surface from existing s
 ## Process CLI
 
 The process CLI is Clap-driven. Top-level flags include model/provider selection, output mode, session resume/fork, permission mode, MCP config loading, extra working directories, agent selection, JSON event streaming, budget cap, and system-prompt inspection.
+
+`--permission-mode auto` runs ordinary edits and commands known to be safe. A second model on the session's own provider checks other ordinary steps, a closed list, and lets them run, stops them with a reason, or leaves them to the person. Every other step asks as it does in Ask. A one-shot run (`--print`, `exec`) has nobody to ask, so a step nobody allows does not run; when the second model was the one that did not allow it, the run says why on stderr and as a `step_not_run` event with `--json-events`. A Local session has no second model and asks as before. The rules are in `docs/security/security.md`, section 1.6c.
 
 Top-level subcommands currently declared in `apps/cli/src/lib.rs`:
 
@@ -53,6 +55,7 @@ Top-level subcommands currently declared in `apps/cli/src/lib.rs`:
 | `library`        | -             | Browse generated images and videos, uploaded and generated files.                       |
 | `shares`         | -             | List shared conversation links, or revoke one.                                          |
 | `connectors`     | -             | List the account's connectors, or disconnect one.                                       |
+| `council`        | -             | Ask a council of models one question; `follow`, `approve`, `resume`, `finish`, `stop`.  |
 | `export-data`    | -             | Request an account data export, or download the ready one.                              |
 | `doctor`         | -             | Run local preflight diagnostics.                                                        |
 | `marketplace`    | -             | Browse and install marketplace plugins.                                                 |
@@ -72,17 +75,31 @@ Top-level subcommands currently declared in `apps/cli/src/lib.rs`:
 
 Nested subcommand groups are owned by their modules. This artifact only tracks the top-level process shape.
 
+### `agi council`
+
+The server plans, runs, prices and limits a council; the command asks, shows and follows
+(`apps/cli/src/cloud/council/`).
+
+- `agi council "question"` shows who takes part, the usual and the most usage in the unit the server gives, and that a council is very high cost, then asks. `--yes` answers the question; a run that cannot ask refuses to start without it. `--saved <name>` and `--starter <id>` choose another council than the default one. The question is read from standard input when it is left out or `-`. With a question given, standard input is left alone; `--stdin` sends what it holds along with the question, as text to work on and never as the person's words.
+- Who takes part, the usage and the progress go to standard error. The answer and its report go to standard output, and with `--json` one object: `ok`, `url` and `run`, the council as the server sent it.
+- Ctrl-C stops the following, never the council, and prints how to follow or stop it.
+- A council that waits for the person prints what it waits for and the commands that let it go on: `approve` for a plan, `resume` after a pause or a usage window, `resume --limit <amount>` or `finish` at its own limit. `resume` also goes on from a council that ended early, as a new one.
+- Exit codes: 0 with an answer, 1 without one, 75 when it waits for the person, 130 after Ctrl-C.
+- There is no `/council` in the REPL or the TUI. A shared slash command has to work in both, and the TUI has no surface yet for a run that lasts minutes, asks first and can wait for an approval.
+
 ## Shared Slash Registry
 
-The shared builtin slash registry is the advertised builtin slash surface for command palette/help composition. It currently contains 103 builtin commands:
+The shared builtin slash registry is the advertised builtin slash surface for command palette/help composition. It currently contains 104 builtin commands:
 
-`/model`, `/plan`, `/fast`, `/compact`, `/clear`, `/review`, `/diff`, `/copy`, `/continue-elsewhere`, `/thread`, `/threads`, `/gather`, `/background`, `/table`, `/links`, `/init`, `/new`, `/resume`, `/fork`, `/rename`, `/save`, `/history`, `/export`, `/rewind`, `/mcp`, `/skills`, `/agents`, `/route`, `/control`, `/team`, `/permissions`, `/hooks`, `/chrome`, `/ide`, `/plugin`, `/status`, `/cost`, `/usage`, `/sandbox`, `/doctor`, `/recap`, `/release-notes`, `/keybindings`, `/output-style`, `/fallback`, `/replay`, `/insights`, `/context`, `/continue`, `/budget`, `/tools`, `/personalize`, `/tasks`, `/config`, `/models`, `/memory`, `/btw`, `/voice`, `/image`, `/search`, `/create-skill`, `/save-skill`, `/save-routine`, `/schedule`, `/theme`, `/login`, `/logout`, `/feedback`, `/help`, `/exit`, `/advisor`, `/team-onboarding`, `/terminal-setup`, `/reload-plugins`, `/extra-usage`, `/remote-env`, `/remote-control`, `/add-dir`, `/remove-dir`, `/desktop`, `/effort`, `/files`, `/install-github-app`, `/mobile`, `/passes`, `/pr-comments`, `/autofix-pr`, `/auto-mode-setup`, `/privacy-settings`, `/privacy-mode`, `/continue-with-your-key`, `/continue-with-cloud`, `/rate-limit-options`, `/security-review`, `/stats`, `/statusline`, `/tag`, `/think-back`, `/ultrareview`, `/upgrade`, `/debug`, `/tui`, `/powerup`.
+`/model`, `/plan`, `/fast`, `/compact`, `/clear`, `/review`, `/diff`, `/copy`, `/continue-elsewhere`, `/thread`, `/threads`, `/gather`, `/background`, `/table`, `/links`, `/init`, `/new`, `/resume`, `/fork`, `/rename`, `/save`, `/history`, `/export`, `/rewind`, `/mcp`, `/skills`, `/agents`, `/route`, `/control`, `/team`, `/permissions`, `/hooks`, `/chrome`, `/ide`, `/plugin`, `/status`, `/cost`, `/usage`, `/sandbox`, `/doctor`, `/recap`, `/release-notes`, `/keybindings`, `/output-style`, `/fallback`, `/replay`, `/insights`, `/context`, `/continue`, `/budget`, `/tools`, `/personalize`, `/tasks`, `/config`, `/models`, `/memory`, `/btw`, `/voice`, `/image`, `/search`, `/create-skill`, `/save-skill`, `/save-routine`, `/workflow`, `/schedule`, `/theme`, `/login`, `/logout`, `/feedback`, `/help`, `/exit`, `/advisor`, `/team-onboarding`, `/terminal-setup`, `/reload-plugins`, `/extra-usage`, `/remote-env`, `/remote-control`, `/add-dir`, `/remove-dir`, `/desktop`, `/effort`, `/files`, `/install-github-app`, `/mobile`, `/passes`, `/pr-comments`, `/autofix-pr`, `/auto-mode-setup`, `/privacy-settings`, `/privacy-mode`, `/continue-with-your-key`, `/continue-with-cloud`, `/rate-limit-options`, `/security-review`, `/stats`, `/statusline`, `/tag`, `/think-back`, `/ultrareview`, `/upgrade`, `/debug`, `/tui`, `/powerup`.
 
-Aliases are `/m`, `/bg`, `/sessions` (of `/history`), `/e`, `/branch`, `/teams`, `/perms`, `/approvals`, `/plugins`, `/marketplace`, `/market`, `/diagnose`, `/health`, `/changelog`, `/keys`, `/ctx`, `/task`, `/providers`, `/mem`, `/v`, `/imagine`, `/routines`, `/bug`, `/h`, `/?`, `/quit`, `/q`, `/onboarding`, `/shell-setup`, `/pricing`, `/rc`, `/app`, `/ios`, `/android`, `/trust-boundary`, `/continue-with-byok`, `/fork-byok`, `/byok`, `/fork-cloud`, `/managed-cloud`.
+`/bug` sends the `agi doctor` bundle with the report; `/bug --no-diagnostics <text>` leaves it out.
+
+Aliases are `/m`, `/bg`, `/sessions` (of `/history`), `/e`, `/branch`, `/teams`, `/perms`, `/approvals`, `/plugins`, `/marketplace`, `/market`, `/diagnose`, `/health`, `/changelog`, `/keys`, `/ctx`, `/task`, `/providers`, `/mem`, `/v`, `/imagine`, `/workflows`, `/routines`, `/bug`, `/h`, `/?`, `/quit`, `/q`, `/onboarding`, `/shell-setup`, `/pricing`, `/rc`, `/app`, `/ios`, `/android`, `/trust-boundary`, `/continue-with-byok`, `/fork-byok`, `/byok`, `/fork-cloud`, `/managed-cloud`.
 
 ## Classic REPL Slash Commands
 
-The classic line REPL (`--no-tui`) has a direct match-based handler. Beyond the shared registry it handles REPL-only commands: `/a2a`, `/approve`, `/artifacts`, `/auth`, `/batch`, `/delete`, `/eco`, `/ecosystem`, `/import`, `/load`, `/migrate`, `/raw`, `/setup`, `/subagents`, `/sync`, `/trust`, `/untrust`, `/workflow`, `/workflows`, `/worktree` and `/wt`.
+The classic line REPL (`--no-tui`) has a direct match-based handler. Beyond the shared registry it handles REPL-only commands: `/a2a`, `/approve`, `/artifacts`, `/auth`, `/batch`, `/delete`, `/eco`, `/ecosystem`, `/import`, `/load`, `/migrate`, `/raw`, `/setup`, `/subagents`, `/sync`, `/trust`, `/untrust`, `/worktree` and `/wt`.
 
 `/permissions` accepts tab names for display and command-prefix management operations: `/permissions allow <command-prefix>`, `/permissions deny <command-prefix>`, `/permissions session <command-prefix>`, `/permissions remove <allow|deny|session> <command-prefix>`, and `/permissions reset`.
 
@@ -97,7 +114,7 @@ The TUI (`TuiApp`) advertises the shared registry and its own `TUI_ONLY_COMMANDS
 
 Coverage is enforced by `registered_builtin_commands_have_tui_runtime_coverage`: a new shared builtin must be handled by a direct TUI arm, an exact alias arm, or the shared parity fallback.
 
-The commands only the full screen has are the table `TUI_ONLY_COMMANDS` in `apps/cli/src/tui/tui_app.rs`: `/attach`, `/memories`, `/skills-toggle`, `/title`, `/diff-review`, `/dictate`, `/find`, `/workflow` (`/workflows`), `/artifacts`, `/connectors`, `/worktree` (`/wt`), `/trust` and `/untrust`. `every_command_the_handler_knows_can_be_typed_in_the_list` fails when the handler gains a name the list cannot offer.
+The commands only the full screen has are the table `TUI_ONLY_COMMANDS` in `apps/cli/src/tui/tui_app.rs`: `/attach`, `/memories`, `/skills-toggle`, `/title`, `/diff-review`, `/dictate`, `/find`, `/artifacts`, `/connectors`, `/worktree` (`/wt`), `/trust` and `/untrust`. `every_command_the_handler_knows_can_be_typed_in_the_list` fails when the handler gains a name the list cannot offer.
 
 What Return does in the `/` list:
 

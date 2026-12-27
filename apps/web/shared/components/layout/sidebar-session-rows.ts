@@ -21,6 +21,10 @@ export interface SidebarSessionRowOptions<T extends SidebarSessionSource> {
   decorate?: (conversation: T) => Partial<SidebarSession>;
 }
 
+/** The titles a chat is stored under before it has one of its own. */
+const UNNAMED_TITLES: ReadonlySet<string> = new Set(['New Chat', 'New conversation']);
+const UNNAMED_CHAT = 'New chat';
+
 export function toSidebarSessions<T extends SidebarSessionSource>(
   conversations: readonly T[],
   { isUnread, decorate }: SidebarSessionRowOptions<T>,
@@ -29,7 +33,7 @@ export function toSidebarSessions<T extends SidebarSessionSource>(
     .filter((conversation) => !conversation.isTemporary)
     .map((conversation) => ({
       id: conversation.id,
-      title: conversation.title,
+      title: UNNAMED_TITLES.has(conversation.title) ? UNNAMED_CHAT : conversation.title,
       titleMaxLength: CONVERSATION_TITLE_MAX_LENGTH,
       updatedAt: conversation.updatedAt,
       pinned: conversation.isPinned ?? false,

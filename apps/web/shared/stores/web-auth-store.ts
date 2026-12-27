@@ -10,6 +10,7 @@ import {
   type EffectiveCapabilityDocumentWire,
   type MeBillingOwner,
   type MeDisabledFeature,
+  type MeOwnSubscription,
   type MeSubscriptionSource,
 } from '@agiworkforce/cloud-contracts';
 import { normalizeBillingPlanTier, type BillingPlanTier } from '@agiworkforce/types';
@@ -46,6 +47,8 @@ export interface SubscriptionPlan {
   plan_name: string;
   subscription_source?: MeSubscriptionSource;
   billing_owner?: MeBillingOwner;
+  /** The plan the person pays for themselves while `tier` comes from a seat. */
+  own_subscription?: MeOwnSubscription;
 }
 
 export interface FeatureFlags {
@@ -73,14 +76,10 @@ export interface AuthState {
 
   refreshUser: () => Promise<void>;
   reportAccountUnavailable: (refusal: AccountUnavailableRefusal) => void;
-  signOut: () => Promise<void>;
   _reset: () => void;
 }
 
-const INITIAL_STATE: Omit<
-  AuthState,
-  'refreshUser' | 'reportAccountUnavailable' | 'signOut' | '_reset'
-> = {
+const INITIAL_STATE: Omit<AuthState, 'refreshUser' | 'reportAccountUnavailable' | '_reset'> = {
   user: null,
   subscription: null,
   featureFlags: null,
@@ -119,7 +118,8 @@ function adoptSessionSubject(): boolean {
 async function runRefresh(epoch: number): Promise<void> {
   const isCurrent = () => epoch === accountEpoch;
   const set = useBillingStore.setState;
-  set({ isLoading: true, error: null });
+  // A failure stands until the server answers: whatever offers Retry stays where it is meanwhile.
+  set({ isLoading: true });
   try {
     const response = await requestMe();
     if (!isCurrent()) return;
@@ -138,6 +138,7 @@ async function runRefresh(epoch: number): Promise<void> {
           capabilityDocument: null,
           attachmentLimits: null,
           isLoading: false,
+          error: null,
           initialized: true,
           unauthenticated: true,
         });
@@ -174,6 +175,7 @@ async function runRefresh(epoch: number): Promise<void> {
         ? { subscription_source: data.plan.subscription_source }
         : {}),
       ...(data.plan.billing_owner ? { billing_owner: data.plan.billing_owner } : {}),
+      ...(data.own_subscription ? { own_subscription: data.own_subscription } : {}),
     };
 
     const user: User = {
@@ -227,29 +229,6 @@ export const useBillingStore = create<AuthState>()((set) => ({
 
   reportAccountUnavailable: (refusal) => {
     set({ accountUnavailable: refusal });
-  },
-
-  signOut: async () => {
-    accountEpoch += 1;
-    try {
-      const windowWithClerk = window as unknown as Record<string, unknown>;
-      if (typeof window !== 'undefined' && windowWithClerk['Clerk']) {
-        const clerkInstance = windowWithClerk['Clerk'] as { signOut?: () => Promise<void> };
-        await clerkInstance.signOut?.();
-      }
-    } catch {
-      // Clerk not available or already signed out - proceed with local cleanup
-    }
-    try {
-      const { cleanupAllStores } = await import('@shared/stores/authentication-store');
-      await cleanupAllStores();
-    } catch (error) {
-      console.error('[Auth] store cleanup during signOut failed:', error);
-    }
-    set({ ...INITIAL_STATE, isLoading: false, initialized: true });
-    if (typeof window !== 'undefined') {
-      window.location.assign(new URL('/login', window.location.origin));
-    }
   },
 
   _reset: () => {

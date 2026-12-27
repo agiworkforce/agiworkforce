@@ -52,6 +52,7 @@ import { chineseHqProviderDisplayName, isChineseHqProvider } from '@agiworkforce
 import { StreamConnectionLostError, isIdempotencyReplayRefusal } from './streamConnectionLost';
 import { StreamTimedOutError } from './streamTimedOut';
 import { surfaceTermsNotice } from './termsNotice';
+import { workspaceHeaders, workspaceScopeOf } from './workspaceScope';
 import { assertRemoteChatAllowed } from './remoteChatGate';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import { useModelStore } from '@/src/features/model-picker/store';
@@ -592,7 +593,12 @@ export async function cancelMobileCloudAgentRun(runId: string) {
   return createMobileCloudAgentRunClient().cancelRun(runId);
 }
 
-interface InitialStreamRequest {
+interface WorkspaceBoundRequest {
+  /** The chat's workspace, sent as a header; absent when the server has not said which it is. */
+  organizationId?: string | null;
+}
+
+interface InitialStreamRequest extends WorkspaceBoundRequest {
   model: string;
   messages: ChatWireMessage[];
   stream: true;
@@ -663,7 +669,7 @@ interface DeviceStepResumeRequest {
   device_results: DeviceStepResultWire[];
 }
 
-export interface FreeQuotaStreamRequest {
+export interface FreeQuotaStreamRequest extends WorkspaceBoundRequest {
   model: string;
   conversation_id: string;
   assistant_message_id: string;
@@ -682,12 +688,14 @@ export interface FreeQuotaStreamRequest {
 type CompletionPurpose = Extract<ManagedChatPurpose, 'send' | 'continue'>;
 
 async function attemptStream(
-  body:
-    | InitialStreamRequest
-    | ApprovalResumeRequest
-    | ToolInputResumeRequest
-    | DeviceStepResumeRequest
-    | FreeQuotaStreamRequest,
+  body: WorkspaceBoundRequest &
+    (
+      | InitialStreamRequest
+      | ApprovalResumeRequest
+      | ToolInputResumeRequest
+      | DeviceStepResumeRequest
+      | FreeQuotaStreamRequest
+    ),
   callbacks: StreamCallbacks,
   signal: AbortSignal,
   account: CloudAccountEpoch,
@@ -701,7 +709,7 @@ async function attemptStream(
   if (signal.aborted) throw new AbortError('Stream cancelled before network egress');
   if (!token) throw httpErrorFrom(401, '');
 
-  const { operationId, ...requestBody } = body;
+  const { operationId, organizationId, ...requestBody } = body;
   const payload =
     'thinking' in requestBody
       ? (() => {
@@ -730,6 +738,7 @@ async function attemptStream(
         Accept: 'text/event-stream',
         ...platformRequestHeaders(),
         ...deviceHostHeaders,
+        ...workspaceHeaders(workspaceScopeOf(organizationId)),
         'Idempotency-Key': createManagedChatIdempotencyKey({
           surface: 'mobile',
           purpose:

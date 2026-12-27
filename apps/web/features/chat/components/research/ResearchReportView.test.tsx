@@ -52,7 +52,7 @@ describe('ResearchReportView', () => {
     expect(screen.getByRole('heading', { name: 'Overview' })).toBeInTheDocument();
     expect(screen.getByTestId('research-report-content')).not.toHaveTextContent('## Overview');
     expect(screen.getByText('nodejs.org releases')).toBeInTheDocument();
-    expect(screen.getByText('2 sources · 45s')).toBeInTheDocument();
+    expect(screen.getByText('2 sources, 45s')).toBeInTheDocument();
   });
 
   it('renders a favicon per citation, matching the Sources tab', () => {
@@ -184,7 +184,7 @@ describe('ResearchReportView follow-up', () => {
     expect(screen.queryByTestId('research-report-follow-up')).toBeNull();
   });
 
-  it('sends the question with the report carried along as grounding', async () => {
+  it('sends the question alone, and the report it is about beside it', async () => {
     const onAskFollowUp = vi.fn();
     render(<ResearchReportView report={makeReport()} onAskFollowUp={onAskFollowUp} />);
 
@@ -195,10 +195,7 @@ describe('ResearchReportView follow-up', () => {
     await userEvent.click(screen.getByTestId('research-report-follow-up-send'));
 
     expect(onAskFollowUp).toHaveBeenCalledTimes(1);
-    const prompt = onAskFollowUp.mock.calls[0]![0] as string;
-    expect(prompt).toContain('Which line should we pin?');
-    expect(prompt).toContain('Node 24 is LTS [1]');
-    expect(prompt).toContain('https://nodejs.org/en/about/previous-releases');
+    expect(onAskFollowUp).toHaveBeenCalledWith('Which line should we pin?', makeReport());
   });
 
   it('refuses to send an empty question', async () => {

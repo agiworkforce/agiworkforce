@@ -48,6 +48,7 @@ import {
   attachCloudAgentWorkflow,
   supersedeCloudAgentWorkflow,
 } from '@/lib/services/cloud-agent-execution-service';
+import { withClearedDevice } from '@/lib/device-steps/device-clearance';
 import { cloudAgentWorkflow } from './cloud-agent-workflow';
 import {
   buildCloudAgentWorkflowInput,
@@ -70,7 +71,7 @@ const CLOUD_AGENT_QUEUE_NAME = 'cloud-agent-turn';
  * rather than at each entry point. Refusing before the span means a switched
  * off capability starts no run and leaves nothing to unwind.
  */
-function workFlagSubject(input: StartCloudAgentWorkflowExecutionInput): FlagSubject {
+function workFlagSubject(input: WorkAdmissionInput): FlagSubject {
   return {
     userId: input.userId,
     workspaceId: input.processed.organizationId ?? null,
@@ -84,7 +85,8 @@ function workFlagSubject(input: StartCloudAgentWorkflowExecutionInput): FlagSubj
   };
 }
 
-async function assertWorkAdmitted(input: StartCloudAgentWorkflowExecutionInput): Promise<void> {
+/** Exported for a caller that must know the answer before it does what it cannot undo. */
+export async function assertWorkAdmitted(input: WorkAdmissionInput): Promise<void> {
   if (input.processed.chatRequest.work_mode !== 'agiwork') return;
   try {
     await assertCapabilityAvailable(workFlagSubject(input), WORK_CAPABILITY, 'Multi-step tasks');
@@ -93,6 +95,8 @@ async function assertWorkAdmitted(input: StartCloudAgentWorkflowExecutionInput):
     throw error;
   }
 }
+
+type WorkAdmissionInput = Pick<StartCloudAgentWorkflowExecutionInput, 'userId' | 'processed'>;
 
 export interface StartCloudAgentWorkflowExecutionInput {
   db: DatabaseAdapter;
@@ -330,7 +334,11 @@ export async function runCloudAgentTurn(
     return {
       transport: 'inline',
       workflowRunId: null,
-      readable: buildInlineCloudAgentTurn(input),
+      readable: buildInlineCloudAgentTurn({
+        ...input,
+        processed: await withClearedDevice(input.db, input.userId, input.processed),
+        approvalMode: input.approvalMode,
+      }),
       degradedReason: reason,
     };
   };
@@ -505,6 +513,7 @@ function buildInlineCloudAgentTurn(input: RunCloudAgentTurnInput): ReadableStrea
           processed.largeFileTurn,
           checkpoint.turnTrust ?? processed.untrustedContextPresent,
           processed.llmRequest.turnContext,
+          processed.assistantContinuationSeed,
         ),
         messages: checkpoint.messages,
         events: checkpoint.events,
@@ -531,6 +540,7 @@ function buildInlineCloudAgentTurn(input: RunCloudAgentTurnInput): ReadableStrea
           processed.largeFileTurn,
           checkpoint.turnTrust ?? processed.untrustedContextPresent,
           processed.llmRequest.turnContext,
+          processed.assistantContinuationSeed,
         ),
         messages: checkpoint.messages,
         pendingToolCalls: checkpoint.pendingToolCalls,
@@ -558,6 +568,7 @@ function buildInlineCloudAgentTurn(input: RunCloudAgentTurnInput): ReadableStrea
           processed.largeFileTurn,
           checkpoint.turnTrust ?? processed.untrustedContextPresent,
           processed.llmRequest.turnContext,
+          processed.assistantContinuationSeed,
         ),
         messages: checkpoint.messages,
         pendingToolCalls: checkpoint.pendingToolCalls,
@@ -584,6 +595,7 @@ function buildInlineCloudAgentTurn(input: RunCloudAgentTurnInput): ReadableStrea
           processed.largeFileTurn,
           checkpoint.turnTrust ?? processed.untrustedContextPresent,
           processed.llmRequest.turnContext,
+          processed.assistantContinuationSeed,
         ),
         messages: checkpoint.messages,
         pendingToolCalls: checkpoint.pendingToolCalls,
@@ -612,6 +624,7 @@ function buildInlineCloudAgentTurn(input: RunCloudAgentTurnInput): ReadableStrea
           processed.largeFileTurn,
           checkpoint.turnTrust ?? processed.untrustedContextPresent,
           processed.llmRequest.turnContext,
+          processed.assistantContinuationSeed,
         ),
         messages: checkpoint.messages,
         pendingToolCalls: checkpoint.pendingToolCalls,

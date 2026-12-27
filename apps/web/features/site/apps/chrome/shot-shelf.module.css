@@ -25,15 +25,15 @@
   gap: 1.5rem;
   min-inline-size: 0;
   scroll-snap-align: start;
-  transition: opacity var(--s-move) linear;
 }
 
-.shelf li:not([data-on]) {
-  opacity: 0.45;
+.shelf li:not([data-on]) figure {
+  opacity: 0.5;
 }
 
 .shelf figure {
   overflow: clip;
+  transition: opacity var(--s-move) linear;
   border-radius: var(--s-r-window);
   box-shadow:
     0 0 0 1px var(--s-line-strong),
@@ -59,7 +59,7 @@
 
 /* A phone shows the side of the screen the panel is on, at a size that can be read. */
 @media (max-width: 699px) {
-  .shelf li:not([data-on]) {
+  .shelf li:not([data-on]) figure {
     opacity: 1;
   }
 

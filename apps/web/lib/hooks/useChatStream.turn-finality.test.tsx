@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore, selectIsConversationStreaming } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { useFreeTrialStore } from '@/features/chat/stores/freeTrialStore';
+import { splitToolStepNotes } from '@/features/chat/utils/tool-step-notes';
 import { useChatStream } from './useChatStream';
 
 const authMocks = vi.hoisted(() => ({
@@ -227,5 +228,103 @@ describe('turn finality across a multi-step tool turn', () => {
     });
 
     expect(assistantMessage()?.metadata?.providerToolTextOffsets).toEqual([note.length]);
+  });
+
+  async function serveTurn(frames: string[]) {
+    const server = serveHeldOpenStream();
+    const { result } = renderHook(() => useChatStream());
+    let turn!: Promise<unknown>;
+    act(() => {
+      turn = result.current.sendMessage('What do the pages say?', {
+        conversationId: CONVERSATION.id,
+      });
+    });
+    await vi.waitFor(() => expect(assistantMessage()?.isStreaming).toBe(true));
+    for (const next of frames) server.push(next);
+    server.push('data: [DONE]\n\n');
+    server.close();
+    await act(async () => {
+      await turn;
+    });
+    const message = assistantMessage();
+    return {
+      message,
+      split: splitToolStepNotes(
+        message?.content ?? '',
+        message?.metadata?.toolTextOffsets,
+        message?.metadata?.providerToolTextOffsets,
+      ),
+    };
+  }
+
+  const searchResults = (spans: Array<{ endIndex: number; positions: number[] }>) => ({
+    x_search_results: {
+      content: [
+        { type: 'web_search_result', url: 'https://a.example', title: 'A', position: 1 },
+        { type: 'web_search_result', url: 'https://b.example', title: 'B', position: 2 },
+      ],
+      citation_spans: spans,
+    },
+  });
+
+  it('keeps the whole answer when the search results arrive after the text', async () => {
+    const { message, split } = await serveTurn([
+      frame({ delta: { content: 'The first page says yes. The second page says no.' } }),
+      frame({
+        delta: searchResults([
+          { endIndex: 24, positions: [1] },
+          { endIndex: 49, positions: [2] },
+        ]),
+        finish_reason: 'stop',
+      }),
+    ]);
+
+    const answer = 'The first page says yes.[1] The second page says no.[2]';
+    expect(message?.content).toBe(answer);
+    expect(message?.metadata?.agentActivity?.entries.some((entry) => entry.kind === 'tool')).toBe(
+      true,
+    );
+    expect(split).toEqual({ notes: [], answer });
+  });
+
+  it('keeps the whole answer when a search reports only its failure after the text', async () => {
+    const answer = 'I could not check the web, so this is from memory.';
+    const { split } = await serveTurn([
+      frame({ delta: { content: answer } }),
+      frame({
+        delta: {
+          x_search_results: {
+            content: { type: 'web_search_tool_result_error', error_code: 'unavailable' },
+          },
+        },
+        finish_reason: 'stop',
+      }),
+    ]);
+
+    expect(split).toEqual({ notes: [], answer });
+  });
+
+  it('moves a step offset by the citation marks written into the text before it', async () => {
+    const note = 'The first page says yes. I will read the second one.';
+    const { split } = await serveTurn([
+      frame({ delta: { content: note } }),
+      frame({
+        delta: {
+          x_tool_status: {
+            type: 'server_tool_use',
+            name: 'web_fetch',
+            status: 'fetching',
+            tool_use_id: 'srvtoolu_1',
+          },
+        },
+      }),
+      frame({ delta: { content: '\n\nThe second page says no.' } }),
+      frame({ delta: searchResults([{ endIndex: 24, positions: [1] }]), finish_reason: 'stop' }),
+    ]);
+
+    expect(split).toEqual({
+      notes: ['The first page says yes.[1] I will read the second one.'],
+      answer: 'The second page says no.',
+    });
   });
 });

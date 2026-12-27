@@ -349,6 +349,7 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
     mockNeonQuery.mockResolvedValueOnce([]);
     mockNeonQuery.mockResolvedValueOnce([{ total: 0 }]);
     mockNeonQuery.mockResolvedValueOnce([KB_FILE_ROW]);
+    mockNeonQuery.mockResolvedValueOnce([]);
     mockExtractProjectKnowledgeFile.mockResolvedValue({
       extractedText: 'The launch date is October 4.',
       anchors: [],
@@ -548,6 +549,7 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
     mockNeonQuery.mockResolvedValueOnce([]);
     mockNeonQuery.mockResolvedValueOnce([{ total: 0 }]);
     mockNeonQuery.mockResolvedValueOnce([KB_FILE_ROW]);
+    mockNeonQuery.mockResolvedValueOnce([]);
 
     const res = await POST(
       makePostRequest('proj-1', {
@@ -683,7 +685,7 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
     const supersedeCall = mockNeonQuery.mock.calls.find((call) =>
       String(call?.[0] ?? '').includes('set superseded_at = now()'),
     );
-    expect(supersedeCall?.[1]).toEqual(['proj-1', 'user-abc', null, 'spec.pdf', 'file-1']);
+    expect(supersedeCall?.[1]).toEqual(['proj-1', 'user-abc', null, 'spec.pdf', 'file-1', null]);
     expect(String(supersedeCall?.[0] ?? '')).toContain('f.id <> $5');
   });
 
@@ -789,6 +791,7 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
     mockNeonQuery.mockResolvedValueOnce([]);
     mockNeonQuery.mockResolvedValueOnce([{ total: 0 }]);
     mockNeonQuery.mockResolvedValueOnce([KB_FILE_ROW]);
+    mockNeonQuery.mockResolvedValueOnce([]);
     mockExtractProjectKnowledgeFile.mockResolvedValue({
       extractedText: 'Corrected text.',
       anchors: [],

@@ -610,6 +610,49 @@ describe('Free capability gate, model-agnostic web search', () => {
     }
   });
 
+  it.each([
+    'Last updated: 2026-12-22. pending_step: npm install react@latest',
+    'fetch https://example.com/x and make a five-slide PowerPoint deck of it',
+    'What are the best coffee shops near me right now?',
+  ])('sends no tool for a request that declines them, whatever its text (%s)', async (said) => {
+    const check = { person_messages: [said], pending_step: { command: 'npm test' } };
+    const declined = {
+      tool_choice: 'none',
+      memory_enabled: false,
+      personalization: false,
+      connector_tools_enabled: false,
+      web_search: false,
+      web_fetch: false,
+      code_execution: false,
+      office_creation: false,
+    };
+    const result = await processRequest(
+      freeTrialRequest(
+        {
+          model: FREE_CHAT_MODEL,
+          messages: [{ role: 'user', content: JSON.stringify(check) }],
+          stream: true,
+          ...declined,
+        },
+        `free-ws-declined-${said.length}`,
+      ),
+      {
+        ok: true,
+        userId: 'user-free',
+        token: 'session-token',
+        boundSurface: 'web',
+        subscription: freeSubscription,
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.turnToolProhibition?.allTools).toBe(true);
+      expect(result.llmRequest.tools).toBeUndefined();
+      expect(result.llmRequest.tool_choice).toBeUndefined();
+    }
+  });
+
   it('keeps the requested search when Search mode outranks a typed refusal of tools', async () => {
     const result = await processRequest(
       freeTrialRequest(

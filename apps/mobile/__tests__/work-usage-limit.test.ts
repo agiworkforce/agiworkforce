@@ -172,6 +172,27 @@ describe('useWorkUsageLimit', () => {
     expect(result.current.exhaustedRecovery).toBeNull();
   });
 
+  it('blames neither the person nor the plan while Free is paused for everyone', async () => {
+    mockFetchUsageSnapshot.mockResolvedValue(
+      snapshot({
+        planTier: 'free',
+        sessionUsagePercentage: 33,
+        programStop: {
+          reason: 'public_budget_exhausted',
+          message: "Free cloud usage has reached today's shared limit. Upgrade to keep going.",
+          resets_at: new Date(Date.now() + 4 * 60 * 60_000).toISOString(),
+        },
+      }),
+    );
+    const { result } = renderHook(() => useWorkUsageLimit({ metered: true }));
+    await waitFor(() => expect(result.current.warning?.headline).toMatch(/used up for everyone/));
+    expect(result.current.exhaustedRecovery).toBeNull();
+
+    act(() => result.current.dismissWarning());
+    expect(result.current.warning).toBeNull();
+    expect(mockStoredStrings.size).toBe(0);
+  });
+
   it('reads nothing and listens to nothing when not metered', async () => {
     renderHook(() => useWorkUsageLimit({ metered: false }));
     await act(async () => {

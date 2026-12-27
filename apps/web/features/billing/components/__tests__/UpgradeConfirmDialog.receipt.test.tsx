@@ -54,6 +54,7 @@ describe('UpgradeConfirmDialog order details', () => {
     );
 
     const receipt = await screen.findByRole('region', { name: 'Order details' });
+    expect(screen.getByRole('dialog')).toHaveAttribute('lang', 'en');
 
     // The credit for unused time is the line a user most needs to see: without
     // it the charge looks like the full sticker price of the new plan.

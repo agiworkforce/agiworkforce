@@ -46,7 +46,11 @@ import { spacing, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { codeFontFamily } from '@/src/ui/theme/codeFont';
 import { copyControlLabel, useCopyAction } from '@/src/shared/hooks/useCopyAction';
-import { useArtifactStore } from '@/src/features/artifacts/store';
+import {
+  isLocalArtifactWithoutChat,
+  isSessionOnlyArtifact,
+  useArtifactStore,
+} from '@/src/features/artifacts/store';
 import {
   discardArtifactDraft,
   keepArtifactDraft,
@@ -359,6 +363,17 @@ function confirmDiscardEdits(title: string, discard: () => void): void {
     { text: 'Keep editing', style: 'cancel' },
     { text: 'Discard', style: 'destructive', onPress: discard },
   ]);
+}
+
+function confirmDeleteArtifact(title: string, remove: () => void): void {
+  Alert.alert(
+    'Delete this artifact?',
+    `“${title}” is deleted from this device and cannot be restored.`,
+    [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: remove },
+    ],
+  );
 }
 
 function confirmSaveOverNewerVersion(title: string, save: () => void): void {
@@ -957,10 +972,12 @@ export function ArtifactFullScreen({
     (text: string) => {
       setEditDraft(text);
       if (storedArtifact && editBase !== null) {
-        keepArtifactDraft(storedArtifact.id, storedArtifact.provenance, {
-          base: editBase,
-          content: text,
-        });
+        keepArtifactDraft(
+          storedArtifact.id,
+          storedArtifact.provenance,
+          { base: editBase, content: text },
+          { sessionOnly: isSessionOnlyArtifact(useArtifactStore.getState(), storedArtifact) },
+        );
       }
     },
     [editBase, storedArtifact],
@@ -1313,6 +1330,20 @@ export function ArtifactFullScreen({
         label: REPORT_THIS_ARTIFACT,
         run: () => setReportingId(currentArtifact.id),
       },
+      ...(storedArtifact && isLocalArtifactWithoutChat(storedArtifact)
+        ? [
+            {
+              key: 'delete',
+              label: 'Delete',
+              destructive: true,
+              run: () =>
+                confirmDeleteArtifact(storedArtifact.title, () => {
+                  onClose();
+                  useArtifactStore.getState().removeArtifact(storedArtifact.id);
+                }),
+            },
+          ]
+        : []),
     ]);
   };
 

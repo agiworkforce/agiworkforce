@@ -391,6 +391,7 @@ requireIncludes('.github/workflows/ci.yml', 'image: pgvector/pgvector:pg16');
 requireIncludes('.github/workflows/ci.yml', 'pnpm db:migrate -- apply --target ci');
 requireIncludes('.github/workflows/ci.yml', 'pnpm db:migrate -- verify');
 requireIncludes('.github/workflows/ci.yml', 'pnpm db:rls-probe -- --target ci');
+requireIncludes('.github/workflows/ci.yml', 'pnpm db:hold-probe -- --target ci');
 requireIncludes('.github/workflows/ci.yml', 'node scripts/production-deploy-scope.mjs');
 requireCiLanesWired();
 requireMergeQueueCoveredByCi();
@@ -524,6 +525,8 @@ if (repositoryFiles.status !== 0) {
       // Audit evidence quotes the commands it reports on; nothing under audit/ runs.
       relativePath.startsWith('audit/') ||
       relativePath.includes('.test.') ||
+      // Lists commands the automatic check of the CLI must leave to the person; it runs none.
+      relativePath === 'apps/cli/src/safety/checkable_tests.rs' ||
       relativePath === 'scripts/check-ci-guardrails.mjs'
     ) {
       continue;

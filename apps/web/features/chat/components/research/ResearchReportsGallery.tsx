@@ -22,9 +22,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, Telescope, TriangleAlert } from 'lucide-react';
 import { isPausedResearchReport, type ResearchReport } from '@agiworkforce/types';
-import { translateUiPlural } from '@agiworkforce/ui';
+import { Button, translateUiPlural } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
-import { ResearchReportView } from './ResearchReportView';
+import { saveTextFileToLibrary } from '../../services/library-save';
+import { ResearchReportView, type ResearchFollowUpHandler } from './ResearchReportView';
 import { toUserMessage } from '@/lib/user-error-message';
 import { translateDaysAgoLabel } from '@agiworkforce/ui';
 
@@ -56,8 +57,8 @@ function ReportRow({ report, onOpen }: { report: GalleryReport; onOpen: () => vo
         type="button"
         onClick={onOpen}
         className={cn(
-          'flex w-full items-start gap-2.5 rounded-lg border border-border/20 bg-muted/20 p-2.5 text-start',
-          'transition-colors hover:border-border/50 hover:bg-muted/40',
+          'flex w-full items-start gap-2.5 rounded-lg border border-border bg-card p-2.5 text-start',
+          'transition-colors hover:border-border hover:bg-muted',
         )}
       >
         <Telescope className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -65,16 +66,16 @@ function ReportRow({ report, onOpen }: { report: GalleryReport; onOpen: () => vo
           <span className="block truncate text-[13px] font-medium text-foreground">{label}</span>
           <span className="mt-0.5 block truncate text-caption text-muted-foreground">
             {translateDaysAgoLabel(report.createdAt)}
-            {` · ${translateUiPlural('chat', 'counts.sources', report.sourcesConsulted, {
+            {`, ${translateUiPlural('chat', 'counts.sources', report.sourcesConsulted, {
               one: '{{count}} source',
               other: '{{count}} sources',
             })}`}
-            {report.model ? ` · ${report.model}` : ''}
+            {report.model ? `, ${report.model}` : ''}
           </span>
         </span>
         {incomplete && (
           <span
-            className="mt-0.5 flex shrink-0 items-center gap-1 rounded-compact bg-muted/60 px-1.5 py-0.5 text-caption font-medium text-muted-foreground"
+            className="mt-0.5 flex shrink-0 items-center gap-1 rounded-compact bg-muted px-1.5 py-0.5 text-caption font-medium text-muted-foreground"
             title={report.error ?? undefined}
           >
             <TriangleAlert className="h-2.5 w-2.5" aria-hidden="true" />
@@ -86,9 +87,30 @@ function ReportRow({ report, onOpen }: { report: GalleryReport; onOpen: () => vo
   );
 }
 
+export function saveReportToLibrary(file: File, reportId: string): Promise<void> {
+  return saveTextFileToLibrary(file, 'That report could not be saved to your library', reportId);
+}
+
+export function ReportsLoadFailed({
+  message,
+  onRetry,
+}: {
+  message: string | null;
+  onRetry: () => void;
+}) {
+  return (
+    <div role="alert" className="flex flex-col items-center gap-3 px-4 py-6 text-center">
+      <p className="text-xs text-danger">{message}</p>
+      <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+        Retry
+      </Button>
+    </div>
+  );
+}
+
 interface ResearchReportsGalleryProps {
   /** Host-injected follow-up send, forwarded to whichever report is open. */
-  onAskFollowUp?: (prompt: string) => void;
+  onAskFollowUp?: ResearchFollowUpHandler;
 }
 
 export function ResearchReportsGallery({ onAskFollowUp }: ResearchReportsGalleryProps) {
@@ -99,6 +121,7 @@ export function ResearchReportsGallery({ onAskFollowUp }: ResearchReportsGallery
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const loadMore = useCallback(async () => {
     if (!nextCursor) return;
@@ -144,11 +167,18 @@ export function ResearchReportsGallery({ onAskFollowUp }: ResearchReportsGallery
     }
   }, []);
 
+  const saveOpenReport = useCallback(async (file: File, reportId: string) => {
+    await saveReportToLibrary(file, reportId);
+    setReports((current) =>
+      current.map((report) => (report.id === reportId ? { ...report, inLibrary: true } : report)),
+    );
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     void load(controller.signal);
     return () => controller.abort();
-  }, [load]);
+  }, [attempt, load]);
 
   if (openReport) {
     return (
@@ -156,13 +186,17 @@ export function ResearchReportsGallery({ onAskFollowUp }: ResearchReportsGallery
         <button
           type="button"
           onClick={() => setOpenReport(null)}
-          className="flex shrink-0 items-center gap-1 border-b border-border/20 px-4 py-1.5 text-caption text-muted-foreground transition-colors hover:text-foreground"
+          className="flex shrink-0 items-center gap-1 border-b border-border px-4 py-1.5 text-caption text-muted-foreground transition-colors hover:text-foreground"
         >
           <ChevronLeft className="h-3 w-3" aria-hidden="true" />
           All reports
         </button>
         <div className="min-h-0 flex-1">
-          <ResearchReportView report={openReport} {...(onAskFollowUp ? { onAskFollowUp } : {})} />
+          <ResearchReportView
+            report={openReport}
+            onSaveToLibrary={saveOpenReport}
+            {...(onAskFollowUp ? { onAskFollowUp } : {})}
+          />
         </div>
       </div>
     );
@@ -172,16 +206,12 @@ export function ResearchReportsGallery({ onAskFollowUp }: ResearchReportsGallery
     return <p className="px-4 py-6 text-center text-xs text-muted-foreground">Loading reports…</p>;
   }
   if (state === 'error') {
-    return (
-      <p role="alert" className="px-4 py-6 text-center text-xs text-danger">
-        {error}
-      </p>
-    );
+    return <ReportsLoadFailed message={error} onRetry={() => setAttempt((count) => count + 1)} />;
   }
   if (reports.length === 0) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-12 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted/50">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted">
           <Telescope className="h-6 w-6 text-muted-foreground" />
         </div>
         <div>
@@ -213,7 +243,7 @@ export function ResearchReportsGallery({ onAskFollowUp }: ResearchReportsGallery
             type="button"
             onClick={() => void loadMore()}
             disabled={loadingMore}
-            className="rounded-lg border border-border/30 px-3 py-1.5 text-caption text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
+            className="rounded-lg border border-border px-3 py-1.5 text-caption text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
           >
             {loadingMore ? 'Loading…' : 'Load older reports'}
           </button>

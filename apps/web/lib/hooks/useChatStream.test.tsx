@@ -5,6 +5,7 @@ import {
   managedCloudAgentRunPath,
   MANAGED_CLOUD_AGENT_RUNS_BASE_PATH,
 } from '@agiworkforce/cloud-contracts';
+import { emitAppCommand } from '@shared/lib/app-commands';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { useStreamPhaseStore } from '@/features/chat/stores/stream-phase-store';
@@ -14,7 +15,9 @@ import {
   getProviderOfferings,
   getDefaultModelFor,
   AGENT_EVENT_SCHEMA_VERSION,
+  RESEARCH_STATUS_PROGRESS_ID,
   SAFETY_DECLINED_ANSWER,
+  researchStepProgressId,
   type AgentEventEnvelope,
 } from '@agiworkforce/types';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
@@ -25,7 +28,9 @@ import { PAST_CHAT_LINKS_REQUEST_KEY } from '@/lib/chat-project-sources';
 import { timelineReasoning } from '@/features/chat/lib/timelineReasoning';
 import { useChatStream, saveMessageToDb, reattachRunningTurn } from './useChatStream';
 import { createRequestAuthority } from '@/lib/identity/request-authority';
-import { IN_FLIGHT_TURN_RECHECK_MS } from './inFlightTurnRecovery';
+import { IN_FLIGHT_TURN_RECHECK_MS, IN_FLIGHT_TURN_SETTLED_EVENT } from './inFlightTurnRecovery';
+import { useServerTurns } from '@/features/desktop-host/hooks/use-server-turns';
+import { closeServerTurns, openServerTurns, unattendedServerTurns } from '@shared/lib/server-turns';
 
 const NON_REASONING_CHAT_MODEL = (() => {
   const model = listCanonicalModels().find(
@@ -386,6 +391,90 @@ describe('useChatStream', () => {
         .getState()
         .messagesByConversation[TEMP_CONVERSATION.id]?.some((entry) => entry.role === 'assistant'),
     ).toBe(false);
+  });
+
+  describe('a question the account limit refused', () => {
+    const resetsAt = '2099-01-01T00:00:00.000Z';
+    const conversation = { ...TEMP_CONVERSATION, id: 'conv-usage-limit', isTemporary: false };
+    const refusal = {
+      feature: 'rolling_capacity',
+      reason: 'Your rolling weekly usage limit is reached.',
+      resetAt: resetsAt,
+    };
+    let saves: Array<Record<string, unknown>>;
+
+    beforeEach(() => {
+      saves = [];
+      useChatStore.setState({
+        activeConversationId: conversation.id,
+        conversations: [conversation],
+      });
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        if (String(input).includes('/messages')) {
+          const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+          saves.push(body);
+          return new Response(JSON.stringify({ message: { id: body['id'] } }), { status: 200 });
+        }
+        return new Response(
+          JSON.stringify({
+            error: {
+              code: 'rolling_weekly_limit_reached',
+              message: refusal.reason,
+              resets_at: resetsAt,
+            },
+          }),
+          { status: 429 },
+        );
+      });
+    });
+
+    it('is saved with the limit, and no reply is saved', async () => {
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('Hello', { conversationId: conversation.id });
+      });
+
+      const question = saves.filter((body) => body['role'] === 'user').at(-1);
+      expect(question).toMatchObject({
+        content: 'Hello',
+        metadata: { usageRefusal: refusal },
+      });
+      expect(saves.some((body) => body['role'] === 'assistant')).toBe(false);
+      expect(
+        useChatStore.getState().messagesByConversation[conversation.id]?.at(-1)?.metadata,
+      ).toMatchObject({ usageRefusal: refusal });
+    });
+
+    it('is saved with the newest limit when Retry is refused as well', async () => {
+      const questionId = '0190a000-0000-7000-8000-0000000000a1';
+      const question = {
+        id: questionId,
+        role: 'user' as const,
+        content: 'Hello',
+        createdAt: '2026-10-02T00:00:00.000Z',
+        metadata: { isPinned: true },
+      };
+      useChatStore.setState({
+        messages: [question],
+        messagesByConversation: { [conversation.id]: [question] },
+      });
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('Hello', {
+          conversationId: conversation.id,
+          regenerateParentMessageId: questionId,
+        });
+      });
+
+      expect(saves).toMatchObject([
+        {
+          id: questionId,
+          role: 'user',
+          content: 'Hello',
+          metadata: { isPinned: true, usageRefusal: refusal },
+        },
+      ]);
+    });
   });
 
   it('saves a reached free limit with its card, so a reload keeps the reply and the resend guard', async () => {
@@ -837,6 +926,46 @@ describe('useChatStream', () => {
       expect(assistant?.content).toBe('Half an answer');
     });
   });
+
+  it.each([
+    ['account_cap', true],
+    ['public_budget_exhausted', false],
+  ])(
+    'blames the account for a refused Free message only when its own limit is spent (%s)',
+    async (reason, own) => {
+      const message = own
+        ? 'You have reached the current free usage limit.'
+        : "Free cloud usage has reached today's shared limit and is paused. Upgrade to keep going.";
+      const resetsAt = '2099-01-01T00:00:00.000Z';
+      vi.mocked(fetch).mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'free_trial_token_budget_reached',
+              reason,
+              message,
+              resets_at: resetsAt,
+            },
+          }),
+          { status: 429 },
+        ),
+      );
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('Hello', {
+          conversationId: TEMP_CONVERSATION.id,
+          model: getDefaultModelFor('free', 'chat'),
+        });
+      });
+
+      expect(useFreeTrialStore.getState().limitReached).toBe(own);
+      expect(useChatStore.getState().accountUsageBlock).toMatchObject({
+        reason: message,
+        resetAt: resetsAt,
+      });
+    },
+  );
 
   it('shows the free limit card, without reading the free catalogue, when Free Auto is refused', async () => {
     const freeRouter = getDefaultModelFor('free', 'chat');
@@ -2322,6 +2451,89 @@ describe('useChatStream', () => {
       ).not.toHaveLength(0);
     });
 
+    it('saves what the page already knew of a research run it had to follow in the journal', async () => {
+      restoreRecoveredConversation();
+      const step = { id: 'plan-1', type: 'search' } as const;
+      const event = (sequence: number, agentEvent: Record<string, unknown>) => ({
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: RECOVERED_CONVERSATION_ID,
+        turnId: 'turn-research-detach',
+        sequence,
+        emittedAtMs: Date.now() + sequence,
+        event: agentEvent,
+      });
+      const frame = (delta: Record<string, unknown>) =>
+        `data: ${JSON.stringify({ choices: [{ delta, index: 0 }] })}\n\n`;
+      const saves: Array<{ role?: string; metadata?: Record<string, unknown> }> = [];
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url === '/api/llm/v1/chat/completions') {
+          return new Response(
+            frame({
+              x_research_plan: {
+                run_id: 'counted-run-1',
+                title: 'Solar and wind',
+                steps: [{ ...step, description: 'Compare both pages', status: 'running' }],
+              },
+            }) + frame({ x_run_detached: { reason: 'function_budget' } }),
+            { status: 200, headers: managedRunHeaders() },
+          );
+        }
+        if (url.startsWith(MANAGED_RUN_PATH)) {
+          return new Response(
+            JSON.stringify(
+              managedRunSnapshot(
+                'ready_for_review',
+                [
+                  event(1, {
+                    type: 'progress-update',
+                    progressId: researchStepProgressId(step),
+                    summary: 'Compare both pages',
+                    status: 'completed',
+                  }),
+                  event(2, { type: 'text-delta', delta: 'The report.' }),
+                  event(3, {
+                    type: 'progress-update',
+                    progressId: RESEARCH_STATUS_PROGRESS_ID,
+                    summary: 'Research complete',
+                    status: 'completed',
+                  }),
+                  event(4, { type: 'stop', reason: 'end-turn' }),
+                ],
+                4,
+              ),
+            ),
+          );
+        }
+        if (url.startsWith('/api/chat/conversations')) {
+          if (init?.method === 'POST') saves.push(JSON.parse(String(init.body)));
+          return new Response('{}');
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      });
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('Compare solar and wind', {
+          conversationId: RECOVERED_CONVERSATION_ID,
+          research: true,
+        });
+      });
+
+      const reply = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+      expect(reply?.metadata?.research).toMatchObject({
+        phase: 'complete',
+        runId: 'counted-run-1',
+        planTitle: 'Solar and wind',
+        steps: [{ id: 'plan-1', status: 'completed' }],
+      });
+      await vi.waitFor(() =>
+        expect(
+          saves.find((save) => save.role === 'assistant')?.metadata?.['research'],
+        ).toMatchObject({ phase: 'complete', runId: 'counted-run-1' }),
+      );
+    });
+
     it('keeps following the journal page after page until a long run finishes', async () => {
       const base = {
         schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
@@ -2557,19 +2769,18 @@ describe('useChatStream', () => {
       }, 20_000);
     });
 
-    it('sends Stop to the active server run instead of cancelling only the browser stream', async () => {
-      const encoder = new TextEncoder();
-      let streamController: ReadableStreamDefaultController<Uint8Array> | undefined;
-      const cancellationCalls: Array<{ url: string; init?: RequestInit }> = [];
-
+    it.each([
+      ['the desktop shell', () => emitAppCommand('stop-running-turns')],
+      ['the Stop button of the chat', (stop: () => void) => stop()],
+    ])('stops the run from %s after the page that sent it is gone', async (_from, press) => {
+      const cancels: string[] = [];
       vi.mocked(fetch).mockImplementation(async (input, init) => {
         const url = String(input);
         if (url === '/api/llm/v1/chat/completions') {
           const stream = new ReadableStream<Uint8Array>({
             start(controller) {
-              streamController = controller;
               controller.enqueue(
-                encoder.encode(
+                new TextEncoder().encode(
                   `data: ${JSON.stringify({ choices: [{ delta: { content: 'Working' } }] })}\n\n`,
                 ),
               );
@@ -2582,39 +2793,256 @@ describe('useChatStream', () => {
           });
           return new Response(stream, { status: 200, headers: managedRunHeaders() });
         }
-        if (url === MANAGED_RUN_PATH && init?.method === 'POST') {
-          cancellationCalls.push({ url, init });
-          return new Response(
-            JSON.stringify({ run: managedRunSnapshot('cancelled', [], -1).run }),
-            { status: 202, headers: { 'Content-Type': 'application/json' } },
-          );
-        }
-        throw new Error(`Unexpected request: ${url}`);
+        if (url === MANAGED_RUN_PATH && init?.method === 'POST') cancels.push(url);
+        const state = cancels.length > 0 ? 'cancelled' : 'running';
+        const page = managedRunSnapshot(state, [], -1);
+        return new Response(JSON.stringify(init?.method === 'POST' ? { run: page.run } : page), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
       });
-
-      const { result } = renderHook(() => useChatStream());
+      const shell = renderHook(() => {
+        useServerTurns();
+        return useChatStream({ followActiveConversation: false });
+      });
+      const page = renderHook(() => useChatStream());
       let send: Promise<boolean> | undefined;
       act(() => {
-        send = result.current.sendMessage('do a long task', {
+        send = page.result.current.sendMessage('do a long task', {
           conversationId: TEMP_CONVERSATION.id,
           workMode: 'agiwork',
         });
       });
       await vi.waitFor(() => {
-        const assistant = useChatStore.getState().messages.find((m) => m.role === 'assistant');
-        expect(assistant?.metadata?.cloudAgentRun?.runId).toBe(MANAGED_RUN_ID);
+        const answer = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+        expect(answer?.metadata?.cloudAgentRun?.runId).toBe(MANAGED_RUN_ID);
       });
 
-      act(() => result.current.stopGeneration());
-      await send;
-      await vi.waitFor(() => expect(cancellationCalls).toHaveLength(1));
-      const headers = new Headers(cancellationCalls[0]?.init?.headers);
-      expect(Object.fromEntries(headers)).toEqual({
-        authorization: 'Bearer session-token',
-        'x-csrf-token': 'csrf-token',
+      page.unmount();
+      await act(async () => void (await send?.catch(() => undefined)));
+      expect(cancels).toEqual([]);
+      expect(useChatStore.getState().loadingConversationIds).toEqual([TEMP_CONVERSATION.id]);
+
+      act(() => press(() => shell.result.current.stopGeneration(TEMP_CONVERSATION.id)));
+      await vi.waitFor(() => {
+        const { loadingConversationIds, streamingConversationIds } = useChatStore.getState();
+        expect([...loadingConversationIds, ...streamingConversationIds]).toEqual([]);
       });
-      expect(streamController).toBeDefined();
+      await vi.waitFor(() => expect(cancels).toEqual([MANAGED_RUN_PATH]));
+      shell.unmount();
     });
+
+    describe('a chat whose page goes, or shows another', () => {
+      afterEach(() => {
+        closeServerTurns();
+        window.localStorage.removeItem('agi.server-turns');
+      });
+      const atWork = (): string[] => {
+        const { loadingConversationIds, streamingConversationIds } = useChatStore.getState();
+        return [...new Set([...loadingConversationIds, ...streamingConversationIds])];
+      };
+
+      it.each([
+        ['stops showing work in the shell when no run goes on for it', true, []],
+        ['is left as it was in a browser, which follows no run', false, [TEMP_CONVERSATION.id]],
+      ])('%s', async (_name, inShell, shown) => {
+        if (inShell) await openServerTurns('user-1');
+        vi.mocked(fetch).mockImplementation(
+          (_input, init) =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener('abort', () =>
+                reject(new DOMException('Stopped', 'AbortError')),
+              );
+            }),
+        );
+        const page = renderHook(() => useChatStream());
+        let send: Promise<boolean> | undefined;
+        act(() => {
+          send = page.result.current.sendMessage('hello', { conversationId: TEMP_CONVERSATION.id });
+        });
+        await vi.waitFor(() => expect(atWork()).toEqual([TEMP_CONVERSATION.id]));
+        page.unmount();
+        await act(async () => void (await send?.catch(() => undefined)));
+        expect(atWork()).toEqual(shown);
+      });
+
+      it('asks the server nothing more about a reply it answered without a run', async () => {
+        restoreRecoveredConversation();
+        await openServerTurns('user-1');
+        mockSseStream([{ choices: [{ delta: { content: 'Hello' } }] }]);
+        const page = renderHook(() => useChatStream({ followActiveConversation: false }));
+        await act(
+          async () =>
+            void (await page.result.current.sendMessage('hi', {
+              conversationId: RECOVERED_CONVERSATION_ID,
+            })),
+        );
+        expect(unattendedServerTurns()).toEqual([]);
+        expect(window.localStorage.getItem('agi.server-turns')).toBeNull();
+        page.unmount();
+      });
+
+      it('leaves nothing to follow when its page goes in the middle of a reply without a run', async () => {
+        restoreRecoveredConversation();
+        await openServerTurns('user-1');
+        vi.mocked(fetch).mockResolvedValue(
+          new Response(new ReadableStream({ start() {} }), { status: 200 }),
+        );
+        const page = renderHook(() => useChatStream({ followActiveConversation: false }));
+        act(() => {
+          void page.result.current.sendMessage('hi', { conversationId: RECOVERED_CONVERSATION_ID });
+        });
+        await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+        await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 20))));
+        page.unmount();
+        expect(unattendedServerTurns()).toEqual([]);
+        expect(atWork()).toEqual([]);
+      });
+
+      it.each([
+        [409, 1],
+        [402, 0],
+      ])(
+        'asks after a send answered with %i only when a run may go on for it',
+        async (status, left) => {
+          restoreRecoveredConversation();
+          await openServerTurns('user-1');
+          mockLlmErrorResponse({ error: { message: 'No', code: 'refused' } }, status);
+          const page = renderHook(() => useChatStream({ followActiveConversation: false }));
+          await act(
+            async () =>
+              void (await page.result.current.sendMessage('hi', {
+                conversationId: RECOVERED_CONVERSATION_ID,
+              })),
+          );
+          expect(unattendedServerTurns()).toHaveLength(left);
+          page.unmount();
+        },
+      );
+
+      it('knows a send the server never answered by the request it sent', async () => {
+        restoreRecoveredConversation();
+        await openServerTurns('user-1');
+        let requestId: string | null = null;
+        vi.mocked(fetch).mockImplementation(async (input, init) => {
+          if (String(input) === '/api/llm/v1/chat/completions') {
+            requestId = new Headers(init?.headers).get('Idempotency-Key');
+          }
+          throw new TypeError('offline');
+        });
+        const page = renderHook(() => useChatStream({ followActiveConversation: false }));
+        await act(
+          async () =>
+            void (await page.result.current.sendMessage('hi', {
+              conversationId: RECOVERED_CONVERSATION_ID,
+            })),
+        );
+        expect(requestId).toMatch(/^agi\.chat\./);
+        expect(unattendedServerTurns()).toEqual([expect.objectContaining({ requestId })]);
+        page.unmount();
+      });
+
+      it('hands a run it cannot stream on while another chat is open, and takes it back after', async () => {
+        restoreRecoveredConversation();
+        const state = { current: 'running' as 'running' | 'completed' };
+        vi.mocked(fetch).mockImplementation(async (input) => {
+          const snapshot = recoveredRunSnapshot(state.current);
+          const body = String(input).startsWith(MANAGED_RUN_PATH)
+            ? snapshot
+            : { runs: state.current === 'running' ? [snapshot.run] : [], nextCursor: null };
+          return new Response(JSON.stringify(body));
+        });
+        const [run] = [expect.objectContaining({ runId: MANAGED_RUN_ID, running: true })];
+        const page = renderHook(() => {
+          useServerTurns();
+          return useChatStream();
+        });
+        const showOther = () =>
+          act(() => useChatStore.getState().setActiveConversationWithMessages('conv-other', []));
+        await vi.waitFor(() => expect(atWork()).toEqual([RECOVERED_CONVERSATION_ID]));
+        expect(unattendedServerTurns()).toEqual([]);
+
+        showOther();
+        expect(unattendedServerTurns()).toEqual([run]);
+        expect(atWork()).toEqual([RECOVERED_CONVERSATION_ID]);
+
+        act(() => useChatStore.getState().setActiveConversation(RECOVERED_CONVERSATION_ID));
+        await vi.waitFor(() => expect(unattendedServerTurns()).toEqual([]));
+
+        state.current = 'completed';
+        showOther();
+        await vi.waitFor(() => expect(atWork()).toEqual([]));
+        page.unmount();
+      });
+    });
+
+    it.each([
+      ['the Stop button', (stop: () => void) => stop()],
+      ['the desktop shell', () => emitAppCommand('stop-running-turns')],
+    ])(
+      'sends Stop from %s to the active server run, not only to the stream',
+      async (_from, press) => {
+        const encoder = new TextEncoder();
+        let streamController: ReadableStreamDefaultController<Uint8Array> | undefined;
+        const cancellationCalls: Array<{ url: string; init?: RequestInit }> = [];
+
+        vi.mocked(fetch).mockImplementation(async (input, init) => {
+          const url = String(input);
+          if (url === '/api/llm/v1/chat/completions') {
+            const stream = new ReadableStream<Uint8Array>({
+              start(controller) {
+                streamController = controller;
+                controller.enqueue(
+                  encoder.encode(
+                    `data: ${JSON.stringify({ choices: [{ delta: { content: 'Working' } }] })}\n\n`,
+                  ),
+                );
+                init?.signal?.addEventListener(
+                  'abort',
+                  () => controller.error(new DOMException('Stopped', 'AbortError')),
+                  { once: true },
+                );
+              },
+            });
+            return new Response(stream, { status: 200, headers: managedRunHeaders() });
+          }
+          if (url === MANAGED_RUN_PATH && init?.method === 'POST') {
+            cancellationCalls.push({ url, init });
+            return new Response(
+              JSON.stringify({ run: managedRunSnapshot('cancelled', [], -1).run }),
+              { status: 202, headers: { 'Content-Type': 'application/json' } },
+            );
+          }
+          throw new Error(`Unexpected request: ${url}`);
+        });
+
+        const { result } = renderHook(() => useChatStream());
+        let send: Promise<boolean> | undefined;
+        act(() => {
+          send = result.current.sendMessage('do a long task', {
+            conversationId: TEMP_CONVERSATION.id,
+            workMode: 'agiwork',
+          });
+        });
+        await vi.waitFor(() => {
+          const assistant = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+          expect(assistant?.metadata?.cloudAgentRun?.runId).toBe(MANAGED_RUN_ID);
+        });
+
+        renderHook(() => useChatStream());
+        act(() => {
+          press(result.current.stopGeneration);
+        });
+        await send;
+        await vi.waitFor(() => expect(cancellationCalls).toHaveLength(1));
+        const headers = new Headers(cancellationCalls[0]?.init?.headers);
+        expect(Object.fromEntries(headers)).toEqual({
+          authorization: 'Bearer session-token',
+          'x-csrf-token': 'csrf-token',
+        });
+        expect(streamController).toBeDefined();
+      },
+    );
   });
 
   describe('Stop after recovering a cloud turn', () => {
@@ -2684,6 +3112,167 @@ describe('useChatStream', () => {
         Date.parse('2026-07-17T19:00:00.000Z'),
       );
       expect(assistant?.metadata?.reasoningRequested).toBe(false);
+    });
+
+    const OTHER_CHAT = '99999999-9999-4999-8999-999999999999';
+    it.each<[string, string[], boolean]>([
+      ['', [], true],
+      [
+        ' although the person looked at another chat meanwhile',
+        [OTHER_CHAT, RECOVERED_CONVERSATION_ID],
+        true,
+      ],
+      [', which waits while the person is in another chat', [OTHER_CHAT], false],
+    ])(
+      'shows a research run again after a reload, and asks for the saved reply when it ends%s',
+      async (_when, visits, asks) => {
+        const assistantId = '66666666-6666-4666-8666-666666666666';
+        const startedAtMs = Date.parse('2026-07-17T19:00:00.000Z');
+        const event = (sequence: number, agentEvent: Record<string, unknown>) => ({
+          schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+          sessionId: RECOVERED_CONVERSATION_ID,
+          turnId: assistantId,
+          sequence,
+          emittedAtMs: startedAtMs + sequence * 1_000,
+          event: agentEvent,
+        });
+        const step = { id: 'plan-1', type: 'search' } as const;
+        const events = [
+          event(0, { type: 'lifecycle', phase: 'started' }),
+          event(1, {
+            type: 'progress-update',
+            progressId: researchStepProgressId(step),
+            summary: 'Compare both pages',
+            status: 'completed',
+          }),
+          event(2, {
+            type: 'progress-update',
+            progressId: RESEARCH_STATUS_PROGRESS_ID,
+            summary: 'Searching the web',
+            status: 'running',
+          }),
+          event(3, { type: 'text-delta', delta: 'The report.' }),
+          event(4, {
+            type: 'progress-update',
+            progressId: RESEARCH_STATUS_PROGRESS_ID,
+            summary: 'Research complete',
+            status: 'completed',
+          }),
+          event(5, { type: 'stop', reason: 'end-turn' }),
+        ];
+        const running = recoveredRunSnapshot();
+        const run = { ...running.run, requestId: `agi.chat.web.send.${assistantId}` };
+        const finish = deferredResponse();
+        const owned = (snapshot: ReturnType<typeof managedRunSnapshot>) =>
+          new Response(
+            JSON.stringify({
+              ...snapshot,
+              run: {
+                ...snapshot.run,
+                requestId: run.requestId,
+                conversationId: run.conversationId,
+              },
+            }),
+          );
+        const saves: Array<{ metadata?: Record<string, unknown> }> = [];
+        let pages = 0;
+        vi.mocked(fetch).mockImplementation(async (input, init) => {
+          const url = String(input);
+          if (url === RECOVERY_PATH) return new Response(JSON.stringify({ runs: [run] }));
+          if (url.startsWith(MANAGED_RUN_PATH)) {
+            if (url.includes('limit=1&') || url.endsWith('limit=1')) return owned(running);
+            pages += 1;
+            return pages === 1
+              ? owned(managedRunSnapshot('running', events.slice(0, 3), 2))
+              : finish.promise;
+          }
+          if (url.startsWith('/api/chat/conversations')) {
+            if (init?.method === 'POST') saves.push(JSON.parse(String(init.body)));
+            return new Response('{}');
+          }
+          throw new Error(`Unexpected request: ${url}`);
+        });
+        const settled = vi.fn();
+        window.addEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, settled);
+
+        renderHook(() => useChatStream());
+        const reply = () =>
+          useChatStore
+            .getState()
+            .messagesByConversation[RECOVERED_CONVERSATION_ID]?.find((m) => m.id === assistantId);
+        await vi.waitFor(() =>
+          expect(reply()?.metadata?.research).toMatchObject({
+            phase: 'searching',
+            label: 'Searching the web',
+            steps: [{ id: 'plan-1', description: 'Compare both pages', status: 'completed' }],
+          }),
+        );
+        expect(reply()?.isStreaming).toBe(true);
+        for (const id of visits) {
+          await act(async () => useChatStore.getState().setActiveConversation(id));
+        }
+
+        await act(async () => {
+          finish.resolve(owned(managedRunSnapshot('ready_for_review', events.slice(3), 5)));
+        });
+        await vi.waitFor(() => expect(reply()?.metadata?.research?.phase).toBe('complete'), {
+          timeout: 4_000,
+        });
+        if (asks) await vi.waitFor(() => expect(settled).toHaveBeenCalled());
+        expect(reply()?.followedAfterReload).toBe(true);
+        await vi.waitFor(() => expect(saves.length).toBeGreaterThan(0));
+        expect(saves.every((save) => !save.metadata || !('research' in save.metadata))).toBe(true);
+        expect(settled.mock.calls.length > 0).toBe(asks);
+        window.removeEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, settled);
+      },
+    );
+
+    it('shows research as stopped when the reload ended its run while the plan was being written', async () => {
+      const assistantId = '77777777-7777-4777-8777-777777777777';
+      const planning = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: RECOVERED_CONVERSATION_ID,
+        turnId: assistantId,
+        sequence: 0,
+        emittedAtMs: Date.parse('2026-07-17T19:00:00.000Z'),
+        event: {
+          type: 'progress-update',
+          progressId: RESEARCH_STATUS_PROGRESS_ID,
+          summary: 'Planning research',
+          status: 'running',
+        },
+      };
+      const running = recoveredRunSnapshot();
+      const run = { ...running.run, requestId: `agi.chat.web.send.${assistantId}` };
+      vi.mocked(fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        if (url === RECOVERY_PATH) return new Response(JSON.stringify({ runs: [run] }));
+        if (url.startsWith(MANAGED_RUN_PATH)) {
+          const probe = url.includes('limit=1&') || url.endsWith('limit=1');
+          const snapshot = probe ? running : managedRunSnapshot('cancelled', [planning], 0);
+          return new Response(
+            JSON.stringify({
+              ...snapshot,
+              run: {
+                ...snapshot.run,
+                requestId: run.requestId,
+                conversationId: run.conversationId,
+              },
+            }),
+          );
+        }
+        if (url.startsWith('/api/chat/conversations')) return new Response('{}');
+        throw new Error(`Unexpected request: ${url}`);
+      });
+
+      renderHook(() => useChatStream());
+      const reply = () => useChatStore.getState().messages.find((m) => m.id === assistantId);
+      await vi.waitFor(() => {
+        expect(reply()?.metadata?.research).toBeDefined();
+        expect(reply()?.isStreaming).toBe(false);
+      });
+      expect(reply()?.metadata?.research).toMatchObject({ phase: 'interrupted' });
+      expect(reply()?.metadata?.research?.label).toBeUndefined();
     });
 
     it('keeps following a re-attached turn when the session refreshes mid-run', async () => {
@@ -3387,6 +3976,75 @@ describe('useChatStream', () => {
             ([input, init]) => String(input) === MANAGED_RUN_PATH && init?.method === 'POST',
           ),
       ).toHaveLength(0);
+    });
+
+    it('ends the stopping line of a stopped answer when a waiting message starts the next turn first', async () => {
+      const cancellation = deferredResponse();
+      const stoppedMessageId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+      const nextMessageId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+      const encoder = new TextEncoder();
+      let turns = 0;
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url === RECOVERY_PATH) return new Response(JSON.stringify({ runs: [] }));
+        if (url === MANAGED_RUN_PATH && init?.method === 'POST') return cancellation.promise;
+        if (url === '/api/llm/v1/chat/completions') {
+          const runId = turns++ === 0 ? MANAGED_RUN_ID : NEXT_RUN_ID;
+          return new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller) {
+                controller.enqueue(
+                  encoder.encode(
+                    `data: ${JSON.stringify({ choices: [{ delta: { content: 'Line 1' } }] })}\n\n`,
+                  ),
+                );
+                init?.signal?.addEventListener(
+                  'abort',
+                  () => controller.error(new DOMException('Stopped', 'AbortError')),
+                  { once: true },
+                );
+              },
+            }),
+            {
+              headers: {
+                'X-AGI-Agent-Run-Id': runId,
+                'X-AGI-Agent-Run-URL': managedCloudAgentRunPath(runId),
+              },
+            },
+          );
+        }
+        if (url.endsWith('/messages') && init?.method === 'POST') return new Response('{}');
+        throw new Error(`Unexpected request: ${url}`);
+      });
+      const { result } = renderHook(() => useChatStream());
+      const runOf = (messageId: string) =>
+        useChatStore.getState().messages.find((message) => message.id === messageId)?.metadata
+          ?.cloudAgentRun?.runId;
+      const send = (content: string, assistantMessageId: string) => {
+        act(() => {
+          void result.current.sendMessage(content, {
+            conversationId: RECOVERED_CONVERSATION_ID,
+            assistantMessageId,
+            workMode: 'agiwork',
+          });
+        });
+      };
+      send('QA long', stoppedMessageId);
+      await vi.waitFor(() => expect(runOf(stoppedMessageId)).toBe(MANAGED_RUN_ID));
+      act(() => result.current.stopGeneration());
+      expect(useStreamPhaseStore.getState().phases[stoppedMessageId]).toBe('stopping');
+      send('QA short', nextMessageId);
+      await vi.waitFor(() => expect(runOf(nextMessageId)).toBe(NEXT_RUN_ID));
+
+      await act(async () =>
+        cancellation.resolve(
+          new Response(JSON.stringify({ run: recoveredRunSnapshot('cancelled').run })),
+        ),
+      );
+
+      await vi.waitFor(() =>
+        expect(useStreamPhaseStore.getState().phases[stoppedMessageId]).toBeUndefined(),
+      );
     });
 
     it('does not let a retired cancellation clear a new browser run', async () => {

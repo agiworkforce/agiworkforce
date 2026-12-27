@@ -23,8 +23,8 @@ Keeps the record of what has been seen working honest, current and findable.
 
 - `audit/ledger/verification-records.jsonl`, `scripts/evidence-record.mjs` (usage), `scripts/lib/verification-records.mjs`
 - `knowledge-base/70-qa/README.md` (verification record columns and statuses), `knowledge-base/70-qa/results/`, `knowledge-base/70-qa/defects/README.md`
-- `audit/registers/known-flaws.md` (search by ID or path), `docs/work/QA_LEDGER.md`
-- `docs/standards/qa-governance.md` sections 6 and 7, `.github/workflows/ci-failure-attribution.yml`
+- `audit/registers/known-flaws.md` (search by ID or path), `docs/work/QA_LEDGER.md` (a historical log; new results go to the records)
+- `docs/standards/qa-governance.md` sections 6, 7, 12 and 15, `.github/workflows/ci-failure-attribution.yml`
 
 ## What you must know
 

@@ -112,13 +112,13 @@ export function conversationDeleteConfirm(title: string | null | undefined) {
 /**
  * DELETE /api/projects/[id] stamps `deleted_at` on the project, moves
  * its conversations out, and soft-deletes its knowledge files while erasing the
- * stored source bytes, so the sources genuinely go, but the project row itself
- * is retained rather than erased, which is why nothing here promises a purge.
+ * stored source bytes, so the sources genuinely go. The project's own text goes
+ * 30 days later and its emptied row stays, so nothing here promises a purge.
  */
 export function projectDeleteConfirm(name: string | null | undefined) {
   return {
     title: 'Delete project?',
-    description: `${quoted(name, 'This project')} and its instructions will be removed from your workspace, and the files you added as project sources will be deleted. Chats in this project will move to “All Chats”. This can’t be undone.`,
+    description: `${quoted(name, 'This project')}, its instructions and its memories will be removed from your workspace, and the files you added as project sources will be deleted. Chats in this project will move to “All Chats”. This can’t be undone.`,
     confirmLabel: 'Delete project',
   } satisfies DestructiveConfirmCopy;
 }

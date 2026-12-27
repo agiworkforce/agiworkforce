@@ -45,6 +45,7 @@ import {
   resolveWireMode,
 } from '@/app/api/llm/v1/chat/completions/lib/adapter-providers';
 import { applySecretHandlingToTexts } from '@/app/api/llm/v1/chat/completions/lib/secret-handling-gate';
+import { withSameRouteRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import { drainToLlmResponse } from '@/app/api/llm/v1/chat/completions/lib/adapter-response';
 import { createPublicTextDeltaProjector } from '@/app/api/llm/v1/chat/completions/lib/agent-event-stream';
 import { extractAssistantTextDelta } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
@@ -54,6 +55,7 @@ import {
 } from '@/app/api/llm/v1/chat/completions/lib/capability-preamble';
 import {
   EMPTY_CONNECTOR_TOOL_PERMISSIONS,
+  isLockedDown,
   loadConnectorToolPermissions,
   type ConnectorToolPermissions,
 } from '@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions';
@@ -220,6 +222,15 @@ export function monitorDirective(task: Pick<ScheduleTask, 'condition'>): string 
   );
 }
 
+/** The prompt already gives the present time; a late run also needs the time it was meant for. */
+export function lateRunDirective(lateFor: string | undefined): string | null {
+  if (!lateFor) return null;
+  return (
+    `This run is late: it was planned for ${lateFor}. Take the delay into account, ` +
+    'and if the task no longer makes sense now, say so instead of doing it.'
+  );
+}
+
 const SECRET_REFUSAL_CODE = 'secret_handling_blocked';
 const SECRET_REFUSAL =
   'The prompt appears to contain a secret, such as an API key or access token, and the workspace blocks secrets. Remove it and run the task again.';
@@ -316,6 +327,9 @@ export async function buildScheduledToolPlan(input: {
   const capabilities = getModelMetadataById(input.model)?.capabilities;
   const policy = getTierPolicy(input.planTier);
   if (capabilities?.tools !== true || policy.allowToolUse === false) return NO_SCHEDULED_TOOLS;
+  // Lockdown takes web search, code and connectors away from every run of the account, also one
+  // that nobody watches.
+  if (await isLockedDown(input.db, input.userId)) return NO_SCHEDULED_TOOLS;
   const switches = input.killSwitchSubject
     ? await readKillSwitchGate(input.killSwitchSubject).catch((error: unknown) => {
         logger.error(
@@ -933,7 +947,7 @@ export async function runScheduledCompletion(input: {
   reasoning?: ScheduledReasoning;
 }): Promise<ScheduledCompletion> {
   const dispatchProvider = dispatchProviderForSelectedRoute(input.route);
-  const adapter = buildServerProviderAdapter(dispatchProvider);
+  const adapter = withSameRouteRetry(buildServerProviderAdapter(dispatchProvider));
   const reasoning = input.reasoning ?? NO_SCHEDULED_REASONING;
   const chatRequest = openAIWireRequestToChatRequest({
     model: input.route.providerModelId,
@@ -1450,6 +1464,7 @@ async function runScheduledAgent(
       }),
       withheldToolsDirective(plan),
       monitorDirective(task),
+      lateRunDirective(scope.lateFor),
       SCHEDULED_TASK_DIRECTIVE,
     ]
       .filter((block): block is string => Boolean(block))

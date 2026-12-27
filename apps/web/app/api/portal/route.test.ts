@@ -358,6 +358,20 @@ describe('POST /api/portal, upgrade access', () => {
     expect(waitlistAccessMocks.hasAccess).not.toHaveBeenCalled();
   });
 
+  it('opens nothing for a workspace owner whose workspace another person pays for', async () => {
+    waitlistAccessMocks.hasAccess.mockResolvedValue(true);
+    mocks.listCustomers.mockResolvedValueOnce({ data: [] });
+    mocks.query.mockImplementation(async (sql: string, params: unknown[]) =>
+      params[0] === 'user-1' && !/organi[sz]ation/i.test(sql) ? [] : activeSubscription(),
+    );
+
+    const response = await POST(request({ flow: 'cancel' }));
+    mocks.query.mockReset();
+
+    expect(response.status).toBe(404);
+    expect(mocks.createPortalSession).not.toHaveBeenCalled();
+  });
+
   it('refuses an account that never paid and holds no upgrade access', async () => {
     mocks.query.mockResolvedValueOnce([
       {

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRequestAuthority } from '@/lib/identity/request-authority';
@@ -106,7 +106,9 @@ function stubStorage(answer: { presign: Presign }) {
         },
       });
     }
-    if (path === '/api/media' && init?.method === 'DELETE') return json({ success: true });
+    if (path === '/api/uploads/chat-attachment/staged' && init?.method === 'DELETE') {
+      return json({ removed: true });
+    }
     return json({});
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -161,6 +163,56 @@ afterEach(() => {
   resetSendPendingFlagForTests();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+describe('taking a file card off with the keyboard', () => {
+  it('moves the cursor to the next card, and to the message box after the last one', async () => {
+    stubStorage({ presign: presigned });
+    const user = userEvent.setup();
+    const { container } = render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        conversationId="conv-1"
+        resolveAttachmentStaging={staging}
+      />,
+    );
+    pickFile(container, notes());
+    pickFile(container, new File(['plan'], 'plan.txt', { type: 'text/plain' }));
+    const first = await screen.findByRole('button', { name: 'Remove notes.txt' });
+    const second = await screen.findByRole('button', { name: 'Remove plan.txt' });
+
+    act(() => first.focus());
+    await user.keyboard('{Enter}');
+    expect(second).toHaveFocus();
+    await user.keyboard(' ');
+    expect(input()).toHaveFocus();
+    await user.keyboard('hello');
+
+    expect(input()).toHaveValue('hello');
+    expect(screen.queryByRole('button', { name: 'Remove plan.txt' })).toBeNull();
+  });
+
+  it('keeps the cursor on the card whose upload is tried again', async () => {
+    const answer = { presign: storageUnset };
+    stubStorage(answer);
+    const user = userEvent.setup();
+    const { container } = render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        conversationId="conv-1"
+        resolveAttachmentStaging={staging}
+      />,
+    );
+    pickFile(container, notes());
+    const retry = await screen.findByRole('button', { name: 'Retry upload for notes.txt' });
+    answer.presign = presigned;
+
+    act(() => retry.focus());
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => expect(retry).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: /notes\.txt$/ })).toHaveFocus();
+  });
 });
 
 describe('a file uploads as soon as it is attached', () => {
@@ -443,7 +495,11 @@ describe('the saved draft and its files', () => {
     unmount();
 
     await waitFor(() =>
-      expect(fetchMock.mock.calls.some(([request]) => pathOf(request) === '/api/media')).toBe(true),
+      expect(
+        fetchMock.mock.calls.some(
+          ([request]) => pathOf(request) === '/api/uploads/chat-attachment/staged',
+        ),
+      ).toBe(true),
     );
   });
 });

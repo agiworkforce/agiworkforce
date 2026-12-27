@@ -142,8 +142,9 @@ const artifactRow = {
   server_version: '44',
 };
 
-function makeGet(since = '0') {
-  return new Request(`http://localhost:3000/api/chat/sync?since=${since}`, {
+function makeGet(since = '0', scope?: string) {
+  const suffix = scope ? `&scope=${scope}` : '';
+  return new Request(`http://localhost:3000/api/chat/sync?since=${since}${suffix}`, {
     method: 'GET',
   }) as never;
 }
@@ -215,6 +216,25 @@ describe('GET /api/chat/sync, shared cloud contract', () => {
     expect(body.conversations[0]).not.toHaveProperty('continued_from');
   });
 
+  it('answers the artifacts scope from the artifact table alone', async () => {
+    mockContinuationReady.mockResolvedValue(true);
+    mockQuery.mockImplementation(async (sql: string) =>
+      sql.includes('from web_artifacts') ? [artifactRow] : [conversationRow],
+    );
+
+    const res = await GET(makeGet('0', 'artifacts'));
+    const body = ChatSyncPullResponseSchema.parse(await res.json());
+
+    expect(mockQuery).toHaveBeenCalledTimes(1);
+    expect(mockContinuationReady).not.toHaveBeenCalled();
+    expect(body.conversations).toEqual([]);
+    expect(body.messages).toEqual([]);
+    expect(body.artifacts.map((row) => row.id)).toEqual([ART_ID]);
+    expect(body.cursor).toBe('44');
+    expect(body.hasMore).toBe(false);
+    mockQuery.mockReset();
+  });
+
   it('pull page with rows parses against ChatSyncPullResponseSchema', async () => {
     mockQuery
       .mockResolvedValueOnce([conversationRow])
@@ -232,6 +252,7 @@ describe('GET /api/chat/sync, shared cloud contract', () => {
     if (parsed.success) {
       expect(parsed.data.cursor).toBe('44');
       expect(parsed.data.hasMore).toBe(false);
+      expect(parsed.data.workspaceScope).toBe(ORGANIZATION_ID);
     }
   });
 
@@ -368,7 +389,7 @@ describe('GET /api/chat/sync, shared cloud contract', () => {
     mockQuery
       .mockResolvedValueOnce([{ ...conversationRow, active_leaf_message_id: null }])
       .mockResolvedValueOnce([{ ...messageRow, parent_id: null }])
-      .mockResolvedValueOnce([]);
+      .mockResolvedValue([]);
 
     const body = await (await GET(makeGet())).json();
 
@@ -901,11 +922,17 @@ describe('POST /api/chat/sync, shared cloud contract', () => {
   });
 
   it('builds the message thread argument from the server leaf, never from the pushed item', async () => {
-    mockQuery.mockImplementation(async (sql: string) =>
-      String(sql).includes('insert into web_messages')
-        ? [{ kind: 'applied', id: MSG_ID, server_version: '46', current: null }]
-        : [],
-    );
+    const LEAF_ID = '018f6f2a-0000-7000-8000-00000000000b';
+    mockQuery.mockImplementation(async (sql: string) => {
+      if (String(sql).includes('insert into web_messages')) {
+        return [{ kind: 'applied', id: MSG_ID, server_version: '46', current: null }];
+      }
+      if (String(sql).includes('for update')) return [{ active_leaf_message_id: LEAF_ID }];
+      if (String(sql).includes('organization_id::text')) {
+        return [{ id: CONV_ID, organization_id: null }];
+      }
+      return [];
+    });
 
     const res = await POST(
       makePost({
@@ -924,13 +951,11 @@ describe('POST /api/chat/sync, shared cloud contract', () => {
     );
 
     expect(res.status).toBe(200);
-    const [leafSql] = mockQuery.mock.calls[0] as [string];
-    expect(leafSql).toContain('active_leaf_message_id');
     const mutation = mockQuery.mock.calls.find((call) =>
       String(call[0]).includes('insert into web_messages'),
     ) as [string, unknown[]];
     expect(mutation[1][1]).not.toContain('parentId');
-    expect(mutation[1][2]).toBe('[]');
+    expect(JSON.parse(String(mutation[1][2]))).toEqual([{ id: MSG_ID, parentId: LEAF_ID }]);
   });
 
   it('carries both branch pointers on the conflict rows a client resolves against', async () => {

@@ -2,7 +2,6 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Action } from '@/features/site/components/Action';
 import { Box } from '@/features/site/components/Box';
 import { CopyLine } from '@/features/site/components/CopyLine';
-import { Reveal } from '@/features/site/components/Reveal';
 import { Window } from '@/features/site/components/Window';
 import { Ask, More } from '@/features/site/features/Kit';
 import { EVIDENCE } from './Evidence';
@@ -45,7 +44,6 @@ export function UseCaseBrief({
   slug,
   ids,
   opening,
-  audience,
   title,
   lede,
   ctas,
@@ -58,7 +56,6 @@ export function UseCaseBrief({
   slug: string;
   ids: Record<'hero' | 'facts' | 'ledger' | 'close', string>;
   opening: BriefOpening;
-  audience: string;
   title: string;
   lede: string;
   ctas: readonly BriefCta[];
@@ -76,7 +73,6 @@ export function UseCaseBrief({
     );
   const heading = (
     <div className={styles['heading']}>
-      <p className={`s-arrive ${styles['audience']}`}>{audience}</p>
       <h1 id={ids.hero} className="s-hero s-arrive" style={order(1)}>
         {title}
       </h1>
@@ -118,11 +114,11 @@ export function UseCaseBrief({
           </h2>
           <div className={`s-boxes ${styles['facts']}`}>
             {facts.items.map((fact, index) => (
-              <Reveal key={fact.title} order={index} className={styles['fact']}>
+              <div key={fact.title} className={styles['fact']}>
                 <Box name={fact.title} words={fact.body}>
                   {EVIDENCE[slug]?.[index]}
                 </Box>
-              </Reveal>
+              </div>
             ))}
           </div>
         </div>

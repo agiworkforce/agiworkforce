@@ -3,7 +3,13 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink } from '@agiworkforce/icons';
-import { Spinner, useConfirmAction } from '@agiworkforce/ui';
+import {
+  Spinner,
+  useConfirmAction,
+  PAGE_BACK_CLASS,
+  PAGE_FRAME_CLASS,
+  PageHeader,
+} from '@agiworkforce/ui';
 import { EFFORT_LABEL, type Effort } from '@agiworkforce/types';
 import { CODE_COPY, codeSessionPath } from '@/features/code/code-surface';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -200,7 +206,7 @@ function ReportSummary({ report }: { report: SecurityScanCompletedReport }) {
   return (
     <div className={styles['summary']}>
       <p className={styles['summaryTitle']}>{findingsSummary(report.findings.length)}</p>
-      <p className={styles['help']}>{details.join(' · ')}</p>
+      <p className={styles['help']}>{details.join(', ')}</p>
       {setAside && <p className={styles['help']}>{setAside}</p>}
     </div>
   );
@@ -311,21 +317,21 @@ export function SecurityScanPage({ sessionId, api = securityScanApi }: SecurityS
   };
 
   const header = (
-    <header className={styles['header']}>
-      <Link className={styles['back']} href={codeSessionPath(sessionId)}>
+    <>
+      <Link className={PAGE_BACK_CLASS} href={codeSessionPath(sessionId)}>
         <ChevronLeft size={GLYPH_SIZE} aria-hidden="true" />
         <span>{SECURITY_SCAN_COPY.back}</span>
       </Link>
-      <h1 className={styles['title']}>{SECURITY_SCAN_COPY.title}</h1>
-      <p className={styles['help']}>
-        {state ? state.session.title : SECURITY_SCAN_COPY.description}
-      </p>
-    </header>
+      <PageHeader
+        title={SECURITY_SCAN_COPY.title}
+        description={state ? state.session.title : SECURITY_SCAN_COPY.description}
+      />
+    </>
   );
 
   if (!state) {
     return (
-      <main id="main-content" className={styles['page']}>
+      <main id="main-content" className={PAGE_FRAME_CLASS}>
         {header}
         {loadError ? (
           <div className={styles['notice']} role="alert">
@@ -345,7 +351,7 @@ export function SecurityScanPage({ sessionId, api = securityScanApi }: SecurityS
 
   if (!state.session.repositoryUrl) {
     return (
-      <main id="main-content" className={styles['page']}>
+      <main id="main-content" className={PAGE_FRAME_CLASS}>
         {header}
         <p className={styles['notice']}>{SECURITY_SCAN_COPY.noRepository}</p>
       </main>
@@ -358,7 +364,7 @@ export function SecurityScanPage({ sessionId, api = securityScanApi }: SecurityS
     scanError ?? (report?.status === SECURITY_SCAN_STATUS.failed ? report.error : null);
 
   return (
-    <main id="main-content" className={styles['page']}>
+    <main id="main-content" className={PAGE_FRAME_CLASS}>
       {header}
       <section className={styles['launcher']} aria-label={SECURITY_SCAN_COPY.title}>
         <p className={styles['prose']}>{SECURITY_SCAN_COPY.description}</p>

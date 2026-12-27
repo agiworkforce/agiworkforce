@@ -2,15 +2,29 @@
 
 Status: Current
 Owner: Platform lead, with Legal/compliance co-owning section 1
-Last updated: 2026-12-20
+Last updated: 2026-12-26
 Rotation cadence: every 12 months per key, plus immediately on suspected exposure
 
-The single security document for this repository. Four live policies live here as
-sections 1 to 5, and section 6 records reviews that are closed. Root `SECURITY.md`
-holds the vulnerability reporting policy and points here. Three documents stay
-outside this file on purpose: `apps/extension/docs/threat-model.md` is owned by
-the extension surface, `docs/runbooks/incident-response.md` is an operational
-procedure, and `audit/prior-audits/dpdp-audit-log-2026-08-22.md` is regulation-specific.
+The security policy of this repository: what an agent may do, how wide a
+connector's token may be, how encryption keys are rotated and held, and how data is
+erased. Sections 1 to 5 are live policies and section 6 records reviews that are
+closed. The sentences here are checked against `docs/security/security-claims.json`
+by `scripts/check-security-claims.mjs`.
+
+Other subjects have their own document:
+
+| Subject                                           | Document                                                                             |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Threats per component, controls and residual risk | [threat-model.md](threat-model.md); extension: `apps/extension/docs/threat-model.md` |
+| Secret classes, encryption, a leaked secret       | [secrets-and-encryption.md](secrets-and-encryption.md)                               |
+| Reports, triage, CI gates, exceptions, patching   | [vulnerability-management.md](vulnerability-management.md)                           |
+| Checks on uploaded files                          | [upload-scanning.md](upload-scanning.md)                                             |
+| Overrides and patches on dependencies             | [dependency-patches.md](dependency-patches.md)                                       |
+| How to report a vulnerability                     | `SECURITY.md` at the repository root                                                 |
+| Incidents                                         | `docs/runbooks/incident-response.md`                                                 |
+
+Read on 2026-12-26: this introduction, section 1.4, the network line of 1.6, 1.8 item 7, and in section 3
+the accepted risk and the rotation steps. The rest was read on 2026-12-20.
 
 | Section | Subject                              | Owner                              |
 | ------- | ------------------------------------ | ---------------------------------- |
@@ -299,7 +313,9 @@ conversation or always. The three GitHub built-ins are declared, so
 while `post_issue_comment` and `post_pull_request_review` ask under every
 policy.
 
-Six tools of released connectors are declared reads, each classified from the
+Six connector tools are declared reads. Notion's two belong to a released
+connector. Jira and Confluence left the release list on 2026-12-20
+(pull request 722, `packages/contracts/types/src/connector-release.ts`). Each is classified from the
 vendor's documented tool list (`NOTION_TOOL_METADATA`, `JIRA_TOOL_METADATA` and
 `CONFLUENCE_TOOL_METADATA` in `tool-metadata.ts`). Notion `notion-search`, Jira
 `getJiraIssue` and `searchJiraIssuesUsingJql`, and Confluence `getConfluenceContent`
@@ -403,10 +419,10 @@ site calls `connectorPermissions.isDenied`, on the tool loop in `tool-loop.ts`
 and again on the approve/resume path in `approve/route.ts`, so an approving
 client, or a hand-rolled POST, cannot execute a blocked tool.
 
-**Do NOT claim** blocked tools are withheld from the model's offered catalog. No
-code filters the catalog by verdict; enforcement is at execution. Verified
-2026-08-05: no caller of `isDenied` / `levelForConnectorTool` exists in the
-catalog-assembly path.
+A blocked connector or MCP tool is also left out of the tools the model is
+offered (`schemaTools` in `tool-loop.ts`, `isToolDenied` in
+`user-connector-tools.ts`). The control is the execution check above; the filter
+saves a refused call. Read 2026-12-26.
 
 #### 1.1c Person-initiated email send
 
@@ -454,9 +470,11 @@ claimed checkpoint. A decision whose hash does not match is refused with 409
 for another call or an earlier pause approves nothing. On an agent-bound run an
 approving decision without a hash is refused with 400
 `tool_approval_action_required`; a Deny needs none.
-Other runs still accept a decision without a hash, because the mobile, Chrome,
-VS Code, CLI and native desktop clients do not send one yet; the web app sends it
+Other runs still accept a decision without a hash, because the mobile chat, Chrome
+and native desktop clients do not send one yet; the web app sends it
 with every decision and keeps it in the persisted approval projection.
+VS Code, the CLI and the Tasks screen on mobile send it too
+(`WEB-AGENT-APPROVAL-LEVEL-WIRING-01`).
 A Slack approval carries a generation built from the action hash of every
 waiting call (`slackApprovalGeneration` in `slack-runs.ts`), on the Slack button
 and in Settings, and an approval without a matching one is refused.
@@ -663,14 +681,14 @@ the account rows and tokens they had stored.
 
 ### 1.4 Chrome extension, computer use
 
-| Fact                                                                                                                                                      | Citation                                                                                                    |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Auto is the default: it acts on the sites a task was given and asks before crucial actions; a stored `true` is Ask first, a stored `false` is Full access | `apps/extension/src/features/computer-use/askBeforeActing.ts`, `readBrowserPermissionMode`; `background.ts` |
-| Unanswered approval denies after 30 s (fail-closed)                                                                                                       | `background.ts`, the approval timeout                                                                       |
-| Navigation destinations gated by the user's `agi_site_allowlist`                                                                                          | `cdpDriver.ts`; `background.ts`                                                                             |
-| Text egress (DOM summaries, field readbacks) is redacted by `cdpDriver`                                                                                   | `agentLoop.ts`                                                                                              |
-| **Screenshots are NOT and cannot be redacted** and reach the cloud gateway                                                                                | `agentLoop.ts` attaches the captured PNG to the turn as an `image_url` unchanged                            |
-| Computer use requires Managed Cloud auth and posts from the extension to the cloud gateway                                                                | `background.ts`; `cloudAgentClient.ts`                                                                      |
+| Fact                                                                                                                                                                                                                       | Citation                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Auto is the default: it acts on the sites a task was given and asks before crucial actions; a stored `true` is Ask first, a stored `always-approve` is YOLO, and every other value, an old `false` included, reads as Auto | `apps/extension/src/features/computer-use/askBeforeActing.ts`, `readBrowserPermissionMode`; `background.ts` |
+| Unanswered approval denies after 5 minutes (fail-closed)                                                                                                                                                                   | `APPROVAL_TIMEOUT_MS` in `agentLoop.ts`, used by `background.ts`                                            |
+| Navigation destinations gated by the user's `agi_site_allowlist`                                                                                                                                                           | `cdpDriver.ts`; `background.ts`                                                                             |
+| Text egress (DOM summaries, field readbacks) is redacted by `cdpDriver`                                                                                                                                                    | `agentLoop.ts`                                                                                              |
+| **Screenshots are NOT and cannot be redacted** and reach the cloud gateway                                                                                                                                                 | `agentLoop.ts` attaches the captured PNG to the turn as an `image_url` unchanged                            |
+| Computer use requires Managed Cloud auth and posts from the extension to the cloud gateway                                                                                                                                 | `background.ts`; `cloudAgentClient.ts`                                                                      |
 
 ---
 
@@ -702,7 +720,9 @@ the account rows and tokens they had stored.
 - network: none, or an allowlist of `TRUSTED_CODE_HOSTS`.
   `github.com`, `api.github.com`, `raw.githubusercontent.com`,
   `objects.githubusercontent.com`, `registry.npmjs.org`, `npmjs.com`,
-  `pypi.org`, `files.pythonhosted.org`.
+  `pypi.org`, `files.pythonhosted.org`. A Cloud Code session can also have the open
+  internet (`full`), once its owner has accepted the warning
+  (`fullNetworkAcknowledged` in `cloud-code-session-service.ts`).
 - Cloud Code sessions may add up to 10 extra egress hosts
   (`apps/web/lib/e2b/egress-hosts.ts`). At session creation each host (and the
   base domain of a leading wildcard) is resolved with `node:dns/promises` and
@@ -841,6 +861,116 @@ person approves it unsandboxed.
   `.git` in each nested checkout folder, because a case-insensitive volume opens `.GIT` as
   `.git` (`seatbelt_git_denials`).
 
+#### 1.6c The automatic check in Edit and run
+
+In Edit and run (`PermissionMode::AcceptEdits`) a second model looks at the steps the person
+would be asked about, in the terminal, one-shot runs, VS Code and Desktop. The owner is
+`apps/cli/src/safety/auto_review.rs`, called from `request_approval`. It can be wrong. It
+lowers the number of prompts; the sandbox and the rules still apply.
+
+- **It comes last.** Hooks, workspace policy, saved rules and the command classifier settle a
+  request first. The check only answers a question that would have been asked, and its answer
+  covers that one step.
+- **It is asked only about a step that is understood.** What it may allow is a closed list, and
+  nothing here looks for danger. A step the list does not name goes to the person with no model
+  call, as it did before there was a check. So does every step asked about for another reason than
+  the mode: a high-risk command, a push, a saved Ask rule, a credential file, an outside path, an
+  untrusted folder, a repeated action, a command whose real text is not what is written (an alias,
+  a shell function, PowerShell, a git hook bypass), git below the project's root, computer use,
+  questions and trust grants.
+- **The grammar of a line.** `apps/cli/src/safety/checkable.rs` owns it. A line is one or more
+  simple commands joined by `&&`, `||`, `;` or `|`. A command is plain words, `'...'` and `"..."`
+  that hold nothing the shell expands, with `>` to a new file or `>>` to a file in the folder,
+  `2>&1`, `/dev/null`, and in front only `CI`, `FORCE_COLOR`, `NODE_ENV`, `NO_COLOR`,
+  `RUST_BACKTRACE` or `RUST_LOG`. Reserved words, `[[`, `((`, functions, globs, braces, variables,
+  substitutions, heredocs, input redirections, `&`, comments, unquoted newlines and backslashes
+  are not in it. Neither is a control character, one the person would not see, or a letter outside
+  ASCII except in text such as a search. One reader takes the whole line, and it takes only what
+  bash, zsh and dash read alike. A test compares it with each of them, and with bash 5 where that
+  is installed. On Windows no line is understood.
+- **The commands.** The same file lists each program with its subcommands, its whole options and
+  what its operands may be. Reading: `ls`, `cat`, `rg`, `grep`, `head`, `tail`, `wc`, `sort`,
+  `uniq`, `diff`, `echo`, `which`, and `git` with `status`, `diff`, `log`, `show`, `branch`,
+  `remote`, `rev-parse` or `stash list`. Files: `mkdir`, `touch`, and `cp` or `mv` of one file to a
+  name that is not there. Building and testing: `cargo`, `go`, `make`, `pytest`, the package
+  managers with `test` and scripts whose name is made of words such as `build`, `test` and `lint`,
+  and `eslint`, `jest`, `prettier`, `tsc` and `vitest` when the project has them installed. An
+  option or a subcommand that is not listed is not understood, nor a shortened option, a program
+  given by its path, or `npx` of anything else.
+- **Only the sandbox makes a build or a test checkable.** Either does whatever the project's files
+  say. In the sandbox it has no network and cannot change `.git`, what a hook manager runs or
+  AGI's settings in the project. Without the sandbox the check is never asked about a command that
+  runs the project's code. What cannot work in the sandbox is not in the list: an install, a fetch
+  or a pull, and a commit, a merge or another change to the repository written as a command. The
+  agent has git tools for those. The check may answer for one that adds, commits, stashes, merges
+  or rebases, and never for one that would run a hook.
+- **The network is never the check's to give.** Whether a command may use the network is always
+  the person's question.
+- **Paths.** A path must be spelled plainly and end, through its links, inside the project and not
+  in a credential file. A path that is written must not be protected either.
+- **Nothing written on a line runs on it.** After a command that writes a file, one that runs the
+  project's code is not understood. After one that runs code no file is written.
+- **Connected tools.** The check is never asked about one, because a server names its tools and
+  reads their arguments as it likes. The person is asked unless they saved a rule for the tool.
+- **Pages.** The check may answer for a page only when the person typed that very address in this
+  chat, and it is a public one without a sign-in or a key in it. Opening an address can act, and it
+  sends whatever is written in it. A site the person saved an Ask rule for always asks.
+- **A no ends the check for the chat.** What the person refused could be done in another way, such
+  as a file the agent writes and a build that runs it. So once they refuse a step, every step the
+  mode asks about is theirs until the chat ends, also when they said no before the mode was Edit
+  and run. Closing a question the agent asked them is not a refusal. The saved chat always keeps
+  this, and so does a copy of it. When it is not known, as after a turn that was cut off, in a chat from
+  another computer or one saved before this was kept, the chat opens with every step the person's.
+  A reply that an editor goes on with by itself after a reload is marked `unattended` on
+  `turn/start`, and from then on every step in that chat is the person's too, whatever ended the
+  turn before it.
+- **What it cannot see.** This judges text. A build or a test does whatever the project's files
+  say, and in this mode the agent can write those files without a question. The check is given the
+  command and not the files. So a command it allows can delete or change files in the project,
+  editor settings such as `.vscode/tasks.json` included, which an edit by the agent asks about. It
+  can print a file that holds a secret to the agent, with the values AGI recognises removed. It
+  cannot send one anywhere, because it has no network. A saved rule is settled before the check:
+  one that lets a command run, such as those `agi init` writes for `npm test` and `cargo test`,
+  still lets it run after a no and without the sandbox.
+- **It fails closed.** An error, no answer within 20 seconds, or an answer that is not exactly the
+  expected object leaves the step to the person. With nobody to ask, a step it leaves does not run,
+  and the run says it was left to a person. An answer the person already gave for the rest of the
+  turn, such as Deny All, comes before the check.
+- **A mode holds for a whole turn.** A stricter mode chosen while the agent works starts with the
+  next message, and VS Code says so when it is chosen. A teammate stops being checked as soon as
+  its lead's mode is stricter.
+- **What it reads.** The person's own messages in this chat, the project's instruction file, the
+  steps checked so far in the turn and the pending step, each bounded. When a message or the
+  file is too long it gets both ends and is told a part is missing. It never reads a tool
+  result, any other file or a web page, because that text is written by others and could claim an
+  approval. A client marks the text the person typed (`typed` on a text input); the rest of that
+  message, such as a selection or a project's name, is not given to the check. An editor command
+  sends its fixed sentence as theirs and the code, problems or output as not; so do the browser and
+  cloud hand-overs, a suggested follow-up, a diff line under a review comment and the errors of a
+  preview. A message the panel sends by itself, to go on after a reload, carry out an approved plan
+  or go on once a server is connected, is unmarked. So is what a side question asks and what a
+  summary is told to keep, which the check never gets. A message put back from a saved chat is unmarked when nothing recorded who wrote what.
+  `typedMarkerCallers.test.ts` in the VS Code extension lists every place that marks text or starts
+  a turn, and fails on a new one. When a client marks
+  nothing, and in text rebuilt from a saved chat, attached files are removed and what is left can
+  only add limits. It is given what the person wrote with an answer to a step. An option of a
+  question is the agent's own text, so a chosen one can only add limits. It opens no address and
+  permits nothing. What the person adds to it or writes instead is theirs. A step longer than the
+  bound goes to the person whole.
+- **Where it runs.** The session's own provider and trust boundary, with the configured fast
+  model when that provider serves it. A Local session has no check and asks as before. On
+  Managed Cloud the request names no conversation and turns off memory, past chats and custom
+  instructions. It chooses no tools, which the server takes as none at all
+  (`toolsDeclinedByCaller`), so no search or page reading runs for it. It is counted in the session's cost.
+- **It stops itself.** After 3 stops in a row or 20 in a session it pauses and the person is
+  asked, until they allow a step. Subagents and teammates share the person's words and the
+  counts of the session that started them, and what the agent writes to them is never taken as
+  the person's words.
+- **It is recorded.** The approval log (`agi approvals history`) says whether a person, a rule or
+  the automatic check settled each request, and names nobody for one that was cancelled or not
+  answered. A stop is shown to the person and explained to the
+  agent, which is told not to reach the same result another way.
+
 ---
 
 ### 1.7 Revocation paths, the complete set
@@ -909,9 +1039,12 @@ person approves it unsandboxed.
    proxy reads its body. The routes run a posted payload with no check of their own,
    so they are safe only while the host keeps queue consumers off the public
    network, as Vercel does. A deployment that serves them to the public internet
-   (a container deployment, for example) would let anyone post a step, so it must
-   refuse these paths at its edge before it serves a request; the application does
-   not do that today (WEB-WORKFLOW-CALLBACK-PLATFORM-TRUST-01).
+   would let anyone post a step, so it must refuse these paths at its edge before
+   it serves a request; the application itself does not check them
+   (WEB-WORKFLOW-CALLBACK-PLATFORM-TRUST-01). The gateway shipped for our own
+   machine answers 404 on `/.well-known/workflow*` and `/api/cron*`
+   (`infrastructure/self-host/Caddyfile`); any other container host has to add the
+   same rule.
 
 ---
 
@@ -1207,11 +1340,11 @@ below runs the `Rotating a key` procedure end to end, with `scripts/reencrypt.mj
 sweep. Nothing here rotates itself; the date is a calendar obligation on the
 Owner named in the header.
 
-| Key env                                 | Interval  | Next due   | Sweep target                                                                                      | Downtime                |
-| --------------------------------------- | --------- | ---------- | ------------------------------------------------------------------------------------------------- | ----------------------- |
-| `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 12 months | 2027-08-17 | `connector-grants`, `custom-connectors`; six columns not swept, retired version stays on the ring | none, ring-aware reader |
-| `GITHUB_TOKEN_ENCRYPTION_KEY`           | 12 months | 2027-08-17 | `github-installations`                                                                            | none, ring-aware reader |
-| `TOTP_ENCRYPTION_KEY`                   | 12 months | 2027-08-17 | `two-factor`                                                                                      | none, ring-aware reader |
+| Key env                                 | Interval  | Next due                        | Sweep target                                                                                      | Downtime                |
+| --------------------------------------- | --------- | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------- |
+| `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 12 months | 12 months after it is first set | `connector-grants`, `custom-connectors`; six columns not swept, retired version stays on the ring | none, ring-aware reader |
+| `GITHUB_TOKEN_ENCRYPTION_KEY`           | 12 months | 2027-08-17                      | `github-installations`                                                                            | none, ring-aware reader |
+| `TOTP_ENCRYPTION_KEY`                   | 12 months | 2027-08-17                      | `two-factor`                                                                                      | none, ring-aware reader |
 
 Rotate ahead of the date, not on it, whenever a key could have been read by
 someone who should not have it: a leaked deployment env, a departing operator
@@ -1224,8 +1357,14 @@ Accepted by: Platform lead
 Reviewed: 2026-08-17
 Next review: with the 2027-08-17 rotation
 
-All four keys live only as deployment environment variables. There is no KMS,
+All three keys live only as deployment environment variables. One of them,
+`CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY`, is recorded as absent from production so far
+(`docs/runbooks/connector-oauth-apps.md`). There is no KMS,
 no hardware-backed custody, and no escrow copy outside the deployment provider.
+This describes production today, on Vercel. The planned move to our own machine
+puts the same variables in `/etc/agi-host` inside that machine
+(`docs/runbooks/self-host.md`), so this acceptance needs a new review before the
+move.
 
 What this costs, precisely: a database restore taken before a rotation is
 readable only if the key bytes active at backup time still exist. The ring
@@ -1321,13 +1460,16 @@ the baseline and the guard refuses their return.
    node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
    ```
 
-2. **Apply the migration** if the target database predates it:
+2. **Check that the target database has the key version columns.** Migration
+   `0104_key_version.sql` added them, and production has it
+   (`scripts/config/production-migrations-applied.json`). Use the
+   checksummed migration runner, not `psql`:
 
    ```bash
-   psql "$NEON_DATABASE_URL" -f apps/web/db/neon/0104_key_version.sql
+   pnpm db:migrate -- status --target <local|staging|production>
    ```
 
-3. **No maintenance window is required for any of the four keys.** Every
+3. **No maintenance window is required for any of the three keys.** Every
    reader, `TOTP_ENCRYPTION_KEY` included, is ring-aware: deploy the ring
    (step 4) and traffic keeps working while the sweep runs. Skip to step 4.
 
@@ -1565,14 +1707,14 @@ there, and `agi update --install` verifies it against the same pins, which
 A `v-cli-*` tag stops in `validate-version`, before the build matrix runs,
 unless every key pinned there is a readable P-256 public key.
 
-| Location                                                       | Role               | Holder     |
-| -------------------------------------------------------------- | ------------------ | ---------- |
-| `cli-release` environment secret `AGI_CLI_RELEASE_SIGNING_KEY` | deployment copy    | CI         |
-| _unfilled_, offline escrow                                     | recovery authority | _unfilled_ |
+| Location                                                                                      | Role               | Holder     |
+| --------------------------------------------------------------------------------------------- | ------------------ | ---------- |
+| `cli-release` environment secret `AGI_CLI_RELEASE_SIGNING_KEY`                                | deployment copy    | CI         |
+| Founder's password manager, as `docs/runbooks/cli-release.md` step 4 asks; not confirmed here | working copy       | founder    |
+| _unfilled_, offline escrow                                                                    | recovery authority | _unfilled_ |
 
-`BLOCKED_BY_HUMAN`: the key pair does not exist yet, so every install and every
-`agi update --install` refuses until the owner generates it offline, stores the
-private half as the secret, and pins the public half.
+The pair exists: its public half has been pinned since 2026-11-21 (pull request 616), and it
+signed the manifest of `v-cli-0.0.1`. The escrow row is still open.
 
 Rotation pins the new public key beside the old one and ships an `agi` build
 carrying both before any release is signed with the new key. An `agi` older
@@ -1641,14 +1783,19 @@ erased. A refusal is audited as `deletion_blocked_by_legal_hold` with
 
 ### 5.4 Gaps this section records rather than papers over
 
-- **The soft-delete purge ships off.** `SOFT_DELETED_RESOURCE_PURGE_ENABLED` is
-  unset by default, so on a deployment that has not set it the recovery window
-  for conversations, messages, artifacts and projects does not end on schedule.
+- **The soft-delete purge ships off.** It runs only once an operator turns its
+  lever on in the staff console, or the deployment sets
+  `SOFT_DELETED_RESOURCE_PURGE_ENABLED=true`; an explicit off in that variable
+  wins over the console. Neither is set by default, and until one is the recovery
+  window for conversations, messages, artifacts and projects does not end on
+  schedule.
   `media_assets` and `project_knowledge_files` are purged by
-  `cron/purge-deleted-media`, which is always on. Until the switch is turned
+  `cron/purge-deleted-media`, which is always on and removes them 30 days after the owner deleted
+  them. Until the switch is turned
   on, the published recovery window is honoured for two stores out of six. A
   project row is never purged while mobile and the CLI learn deletions only
-  from its sync tombstone.
+  from its sync tombstone. Its row always loses the customer's text
+  past the same window, through `cron/purge-deleted-media`.
 - **A hold does not preserve what this product never stored.** A knowledge file
   or media asset row whose storage pointer is null is a reference to content
   held elsewhere. The preservation endpoint and the export manifest count those

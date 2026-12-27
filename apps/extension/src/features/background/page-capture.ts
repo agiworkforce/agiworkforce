@@ -17,6 +17,10 @@ export const PAGE_CAPTURE_UNAVAILABLE_MESSAGE =
   'Page capture needs AGI Desktop. Install and pair it from the extension options, ' +
   'then try the shortcut again. Nothing was captured.';
 
+/** For a paired browser: Desktop is closed or still starting, and nothing has to be installed. */
+export const PAGE_CAPTURE_DESKTOP_SILENT_MESSAGE =
+  'AGI Desktop did not answer. Open it, then try the shortcut again. Nothing was captured.';
+
 export const PAGE_CAPTURE_SITE_NOT_APPROVED_MESSAGE =
   'Page capture works only on sites you approved with browser control in the extension options.';
 

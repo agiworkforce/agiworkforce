@@ -12,10 +12,10 @@ The project's capability ledger (`audit/ledger/ecosystem-capability-ledger.jsonl
 
 | Kind of disagreement | Cases | What it means |
 |---|---:|---|
-| The page describes it on an app where the ledger says not built | 137 | The ledger may be behind the code |
+| The page describes it on an app where the ledger says not built | 136 | The ledger may be behind the code |
 | The ledger says built or partly built where the page found nothing | 74 | The feature may be gone, or the page's writer did not find it |
-| Both say it exists; the page lists unfinished parts where the ledger says built (or the reverse) | 833 | Usually a matter of degree. Not counted as a ledger error. Includes things switched off by decision, such as sales |
-| Notes from the area pages that the brief or ledger is out of date | 534 | Free-text notes |
+| Both say it exists; the page lists unfinished parts where the ledger says built (or the reverse) | 835 | Usually a matter of degree. Not counted as a ledger error. Includes things switched off by decision, such as sales |
+| Notes from the area pages that the brief or ledger is out of date | 533 | Free-text notes |
 
 These are kept out of the gap register. Corrections to the ledger go through the project's own process. Machine-readable: [ledger-corrections.json](ledger-corrections.json).
 
@@ -152,7 +152,6 @@ These are kept out of the gap register. Corrections to the ledger go through the
 | [F062-02](../20-features/062-multi-agent-and-multi-model-interfaces/F062-02-per-agent-status-model-and-result.md) Per-agent status, model and result | Desktop | partly built | Web and desktop Cloud run cards show model label and cost |
 | [F062-03](../20-features/062-multi-agent-and-multi-model-interfaces/F062-03-per-agent-transcript-and-drill-down.md) Per-agent transcript and drill-down | VS Code | built | VS Code opens the stored transcript (ChatStateManager.ts:6333-6350). |
 | [F062-07](../20-features/062-multi-agent-and-multi-model-interfaces/F062-07-background-fork-and-conversation-branch.md) Background fork and conversation branch | Mobile | partly built | The brief says mobile is missing; the code shows it exists. |
-| [F062-09](../20-features/062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md) Side-by-side model comparison | Web | built | The brief marks web as missing; the code shows web compare exists. |
 | [F063-01](../20-features/063-routines-schedules-and-triggers/F063-01-routine-gallery-templates.md) Routine gallery (templates) | Chrome | built | Chrome renders a button per template and fills name, prompt, repeat, days, time, and keeps the template's sources |
 | [F063-03](../20-features/063-routines-schedules-and-triggers/F063-03-what-a-run-may-use-sources-connectors-agent-model.md) What a run may use: sources, connectors, agent, model | Mobile | partly built | Mobile picks an agent and, when released, connectors, and reads them back from a saved routine |
 | [F063-03](../20-features/063-routines-schedules-and-triggers/F063-03-what-a-run-may-use-sources-connectors-agent-model.md) What a run may use: sources, connectors, agent, model | CLI | partly built | CLI sets a model only; no sources, connectors or agent |
@@ -540,7 +539,6 @@ These are kept out of the gap register. Corrections to the ledger go through the
 - **Agentic work product:** The CLI spend cap is per turn (message: Each turn stops once it has spent N credits), but the brief says a task's run stops at the cap. A per-run spend cap was not found on the server path read. (apps/cli/src/claude_parity.rs:1433-1448)
 - **Multi-agent and multi-model interfaces:** Brief line references for the command-line task list are wrong. tui_app.rs:5143 is the model-cycling function, not a task view. registry.rs:419 is the conversation delete branch. (apps/cli/src/tui/tui_app.rs:5111-5143; apps/cli/src/repl/registry.rs:419)
 - **Multi-agent and multi-model interfaces:** Brief line reference for the subagent model label is wrong. subagent.rs:80 is a doc comment on the Completed status. (apps/cli/src/subagent.rs:74-84)
-- **Multi-agent and multi-model interfaces:** The brief marks web comparison (items 19, 20, 26) as missing, but a web comparison page exists and implements parallel answers and model selection. (apps/web/app/models/compare/page.tsx:1-24; apps/web/features/models/components/CompareAnswersPage.tsx:111-365)
 - **Multi-agent and multi-model interfaces:** The brief marks command-line background fork as done and points to tui_app.rs:5113, which is the next-model cycle function. The only fork found is /fork, which copies the session and does not run a background task. (apps/cli/src/tui/tui_app.rs:5111-5126; apps/cli/src/repl/registry.rs:1353-1399)
 - **Multi-agent and multi-model interfaces:** The brief marks command-line per-agent transcript as missing, but /tasks transcript with an id exists and prints the transcript. (apps/cli/src/repl/registry.rs:528-540)
 - **Browser-assistant experience:** Brief says Chrome and CLI are missing back and forward (S64.11), but the Chrome tool definitions include go_back, go_forward and reload, and the CLI has browser_history. (apps/extension/src/features/computer-use/browserToolDefinitions.ts:165-172; apps/cli/src/platform/runtime/tool_catalog.rs:58, 1117-1118)

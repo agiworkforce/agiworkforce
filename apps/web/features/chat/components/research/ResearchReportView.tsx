@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { toast } from 'sonner';
 import { sourceFaviconPathFor } from '@agiworkforce/unified-chat/message-sources';
 import {
   Download,
@@ -54,12 +55,14 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { extractMarkdownHeadings } from '@agiworkforce/unified-chat/markdown-headings';
 import {
   researchReportFilename,
-  researchReportFollowUpPrompt,
   researchReportToArtifact,
   researchReportBodyMarkdown,
   researchReportToMarkdown,
   type ReportArtifactInput,
+  type ResearchReportDocument,
 } from '@agiworkforce/unified-chat/research-report';
+
+export type ResearchFollowUpHandler = (question: string, report: ResearchReportDocument) => void;
 
 function citationDateLabel(citation: Citation): string | null {
   const published = formatSourceDate(citation.publishedDate);
@@ -67,7 +70,7 @@ function citationDateLabel(citation: Citation): string | null {
   return (
     [published ? `Published ${published}` : null, retrieved ? `Retrieved ${retrieved}` : null]
       .filter(Boolean)
-      .join(' · ') || null
+      .join(', ') || null
   );
 }
 
@@ -89,7 +92,7 @@ function CitationRow({ citation, index }: { citation: Citation; index: number })
 
   const content = (
     <>
-      <span className="mt-0.5 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-compact bg-primary/10 px-1 text-sm font-semibold text-primary">
+      <span className="mt-0.5 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-compact bg-muted px-1 text-sm font-semibold text-primary">
         {citation.id || index + 1}
       </span>
       <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
@@ -112,7 +115,7 @@ function CitationRow({ citation, index }: { citation: Citation; index: number })
           {citation.title || host}
         </span>
         <span className="block truncate text-sm text-muted-foreground">
-          {[host, citationDateLabel(citation)].filter(Boolean).join(' · ')}
+          {[host, citationDateLabel(citation)].filter(Boolean).join(', ')}
         </span>
       </span>
       {href && (
@@ -132,14 +135,14 @@ function CitationRow({ citation, index }: { citation: Citation; index: number })
           target="_blank"
           rel="noopener noreferrer"
           className={cn(
-            'group flex items-start gap-2 rounded-lg border border-border/20 bg-muted/20 p-2.5',
-            'no-underline transition-colors hover:border-border/50 hover:bg-muted/40',
+            'group flex items-start gap-2 rounded-lg border border-border bg-card p-2.5',
+            'no-underline transition-colors hover:border-border hover:bg-muted',
           )}
         >
           {content}
         </a>
       ) : (
-        <div className="flex items-start gap-2 rounded-lg border border-border/20 bg-muted/20 p-2.5">
+        <div className="flex items-start gap-2 rounded-lg border border-border bg-card p-2.5">
           {content}
         </div>
       )}
@@ -154,7 +157,7 @@ const EXPORT_FORMATS: Array<{ id: DocumentFormat; label: string }> = [
 ];
 
 async function defaultSaveReportToProject(projectId: string, file: File): Promise<void> {
-  await uploadProjectKnowledgeFile({ projectId, file });
+  await uploadProjectKnowledgeFile({ projectId, file, onNotice: (notice) => toast.info(notice) });
 }
 
 interface ResearchReportViewProps {
@@ -171,11 +174,12 @@ interface ResearchReportViewProps {
    */
   onCreateArtifact?: (artifact: ReportArtifactInput) => void;
   /**
-   * Host-injected send for a grounded follow-up question. Supplied by hosts
-   * that can start a chat turn; absent elsewhere, where a composer would
-   * collect a question nothing could answer.
+   * Host-injected send for a follow-up question, with the report it is about:
+   * the question is the person's message and nothing else is put in it.
+   * Supplied by hosts that can start a chat turn; absent elsewhere, where a
+   * composer would collect a question nothing could answer.
    */
-  onAskFollowUp?: (prompt: string) => void;
+  onAskFollowUp?: ResearchFollowUpHandler;
   /**
    * Host-injected start of a new Deep Research run on the same question, so a
    * finished report can be refreshed. Supplied only by hosts that can start a
@@ -186,9 +190,9 @@ interface ResearchReportViewProps {
    * Host-injected save into the account's library, which is a different place
    * from the artifacts panel and from a project's sources: the report becomes
    * a file of its own that outlives this conversation. Supplied only by hosts
-   * that can write to the library.
+   * that can write to the library, which keeps one file for each report id.
    */
-  onSaveToLibrary?: (file: File) => Promise<void>;
+  onSaveToLibrary?: (file: File, reportId: string) => Promise<void>;
   /**
    * Injected in tests; defaults to the project-sources upload the Library and
    * the artifact panel already use, so a report saved into a project becomes
@@ -332,6 +336,7 @@ export function ResearchReportView({
     try {
       await onSaveToLibrary(
         new File([markdown], `${researchReportFilename(report)}.md`, { type: 'text/markdown' }),
+        report.id,
       );
       setSavedToLibrary(true);
     } catch (error) {
@@ -344,16 +349,17 @@ export function ResearchReportView({
   const askFollowUp = useCallback(() => {
     const question = followUp.trim();
     if (!question || !onAskFollowUp) return;
-    onAskFollowUp(researchReportFollowUpPrompt(report, question));
+    onAskFollowUp(question, report);
     setFollowUp('');
   }, [followUp, onAskFollowUp, report]);
 
   const incomplete = report.status !== 'completed';
+  const inLibrary = savedToLibrary || report.inLibrary === true;
   const readingColumn = reading ? 'mx-auto w-full max-w-3xl' : undefined;
 
   const view = (
     <div className="flex h-full min-h-0 flex-col" data-testid="research-report-view">
-      <div className="flex flex-col gap-2 border-b border-border/30 px-4 py-3">
+      <div className="flex flex-col gap-2 border-b border-border px-4 py-3">
         <div className="flex min-w-0 items-start gap-2">
           <Telescope className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <div className="min-w-0">
@@ -366,13 +372,13 @@ export function ResearchReportView({
                 other: '{{count}} sources',
               })}
               {typeof report.totalDurationMs === 'number' &&
-                ` · ${formatResearchElapsed(report.totalDurationMs)}`}
+                `, ${formatResearchElapsed(report.totalDurationMs)}`}
               {typeof report.settledCostMicrousd === 'number'
-                ? ` · ${formatCredits(creditsFromMicrousd(report.settledCostMicrousd), {
+                ? `, ${formatCredits(creditsFromMicrousd(report.settledCostMicrousd), {
                     maximumFractionDigits: 2,
                   })}`
                 : typeof report.planSharePercent === 'number' &&
-                  ` · ${formatPlanShare(report.planSharePercent)}`}
+                  `, ${formatPlanShare(report.planSharePercent)}`}
             </p>
           </div>
         </div>
@@ -411,9 +417,9 @@ export function ResearchReportView({
               disabled={savingToLibrary}
               onClick={() => void handleSaveToLibrary()}
               data-testid="research-report-save-to-library"
-              aria-label="Save this report to your library"
+              aria-label={inLibrary ? 'In your library' : 'Save this report to your library'}
               title={
-                savingToLibrary ? 'Saving…' : savedToLibrary ? 'In your library' : 'Save to library'
+                savingToLibrary ? 'Saving…' : inLibrary ? 'In your library' : 'Save to library'
               }
             >
               <Library className="h-3.5 w-3.5" aria-hidden="true" />
@@ -505,19 +511,13 @@ export function ResearchReportView({
       </div>
 
       {exportError && (
-        <p
-          role="alert"
-          className="border-b border-destructive/30 bg-destructive/5 px-4 py-2 text-sm text-danger"
-        >
+        <p role="alert" className="border-b border-border bg-muted px-4 py-2 text-sm text-danger">
           {exportError}
         </p>
       )}
 
       {saveError && (
-        <p
-          role="alert"
-          className="border-b border-destructive/30 bg-destructive/5 px-4 py-2 text-sm text-danger"
-        >
+        <p role="alert" className="border-b border-border bg-muted px-4 py-2 text-sm text-danger">
           {saveError}
         </p>
       )}
@@ -526,7 +526,7 @@ export function ResearchReportView({
         <p
           role="status"
           data-testid="research-report-saved-to-project"
-          className="border-b border-border/30 bg-muted/30 px-4 py-2 text-sm text-muted-foreground"
+          className="border-b border-border bg-card px-4 py-2 text-sm text-muted-foreground"
         >
           Saved to {savedProjectName}. It is one of that project&rsquo;s sources now.
         </p>
@@ -536,14 +536,14 @@ export function ResearchReportView({
         <p
           role="status"
           data-testid="research-report-saved-to-library"
-          className="border-b border-border/30 bg-muted/30 px-4 py-2 text-sm text-muted-foreground"
+          className="border-b border-border bg-card px-4 py-2 text-sm text-muted-foreground"
         >
           Saved to your library. It is a file of its own now, and it outlives this conversation.
         </p>
       )}
 
       {incomplete && (
-        <p className="flex items-center gap-2 border-b border-border/30 bg-muted/30 px-4 py-2 text-sm text-muted-foreground">
+        <p className="flex items-center gap-2 border-b border-border bg-card px-4 py-2 text-sm text-muted-foreground">
           <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {isPausedResearchReport(report)
             ? `This research is paused. Resume it from its card in the chat to continue from where it stopped.`
@@ -584,7 +584,7 @@ export function ResearchReportView({
 
           {headings.length >= 3 && (
             <nav
-              className="mb-4 rounded-lg border border-border/30 bg-muted/20 p-3"
+              className="mb-4 rounded-lg border border-border bg-card p-3"
               aria-label="Report contents"
             >
               <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
@@ -668,7 +668,7 @@ export function ResearchReportView({
 
       {onAskFollowUp && (
         <form
-          className="shrink-0 border-t border-border/30 p-3"
+          className="shrink-0 border-t border-border p-3"
           data-testid="research-report-follow-up"
           onSubmit={(event) => {
             event.preventDefault();
@@ -677,7 +677,7 @@ export function ResearchReportView({
         >
           <div
             className={cn(
-              'flex items-end gap-2 rounded-lg border border-border/30 bg-muted/20 p-2',
+              'flex items-end gap-2 rounded-lg border border-border bg-card p-2',
               'focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]',
               readingColumn,
             )}

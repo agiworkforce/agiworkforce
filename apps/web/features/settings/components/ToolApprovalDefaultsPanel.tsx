@@ -54,7 +54,7 @@ export function ToolApprovalDefaultsPanel() {
   }, [reload]);
 
   // The workspace decides this, never the client. An unreadable answer leaves
-  // the option off, which matches what the tool gate would do with it anyway.
+  // the option off, as the tool gate would, and is never told as a workspace rule.
   useEffect(() => {
     let cancelled = false;
     readAutonomousToolApprovalsAllowed()
@@ -62,7 +62,7 @@ export function ToolApprovalDefaultsPanel() {
         if (!cancelled) setAutonomyAvailable(allowed);
       })
       .catch(() => {
-        if (!cancelled) setAutonomyAvailable(false);
+        if (!cancelled) setAutonomyAvailable(null);
       });
     return () => {
       cancelled = true;
@@ -100,7 +100,7 @@ export function ToolApprovalDefaultsPanel() {
   return (
     <section className="space-y-4" aria-labelledby="tool-approvals-heading">
       <div>
-        <h3 id="tool-approvals-heading" className="text-sm font-medium text-muted-foreground">
+        <h3 id="tool-approvals-heading" className="text-h3 text-foreground">
           Tool approvals
         </h3>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -130,7 +130,7 @@ export function ToolApprovalDefaultsPanel() {
               setAutonomyAvailable(null);
               setReload((value) => value + 1);
             }}
-            className="mt-2 rounded-md border border-border/60 px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/60"
+            className="mt-2 rounded-md border border-border px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted"
           >
             Try again
           </button>
@@ -143,7 +143,7 @@ export function ToolApprovalDefaultsPanel() {
           return (
             <label
               key={option.policy}
-              className={`flex items-start gap-3 rounded-lg border border-border/40 p-4 ${
+              className={`flex items-start gap-3 rounded-lg border border-border p-4 ${
                 unavailable ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
               }`}
             >

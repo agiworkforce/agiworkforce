@@ -13,7 +13,7 @@ import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Shield } from 'lucide-react-native';
-import { ACCOUNT_AGE_REQUIREMENT_NOTICE } from '@agiworkforce/types';
+import { ACCOUNT_AGE_REQUIREMENT_NOTICE, toAsciiDigits } from '@agiworkforce/types';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
@@ -27,6 +27,7 @@ import {
   isAgeGateConfirmed,
   isMinorMode,
 } from '@/src/features/auth/services/ageGate';
+import { logOutOrReport } from '@/src/features/accounts/confirmSignOut';
 import { hasCloudAccountOwner } from '@/src/features/auth/services/cloudAccountSession';
 import { assureAgeWithOs } from '@/src/features/age-assurance';
 import { AgeRefused } from '@/src/features/auth/components/AgeRefused';
@@ -138,7 +139,7 @@ export default function AgeGateScreen() {
   }, [ageText, handleComplete]);
 
   const handleSignOut = useCallback(async () => {
-    await signOutAllAccounts().catch(() => {});
+    await logOutOrReport(signOutAllAccounts());
     clearPostAuthIntent();
     router.replace(AGE_GATE_PATH);
   }, [router, signOutAllAccounts]);
@@ -213,7 +214,7 @@ export default function AgeGateScreen() {
             testID="age-gate-input"
             value={ageText}
             onChangeText={(t) => {
-              setAgeText(t.replace(/[^0-9]/g, ''));
+              setAgeText(toAsciiDigits(t).replace(/[^0-9]/g, ''));
               setError(null);
             }}
             keyboardType="number-pad"

@@ -26,6 +26,7 @@ vi.mock('../IdentityAuthAdapter', () => ({
 
 import { AuthFlow } from '../AuthFlow';
 import type { AuthProvider, AuthResult } from '../authContract';
+import { openAddressStep } from './openAddressStep';
 
 const PROVIDERS: readonly AuthProvider[] = [{ id: 'google', label: 'Google' }];
 const EMAIL = 'person@example.com';
@@ -40,6 +41,7 @@ function renderFlow(passkeySignIn = false) {
 }
 
 async function submitEmail() {
+  await openAddressStep();
   await userEvent.type(screen.getByLabelText('Email address'), EMAIL);
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
 }
@@ -110,10 +112,24 @@ describe('auth accessibility', () => {
     );
   });
 
-  it('falls back to email when the browser has no passkey support at all', () => {
+  it('puts the person into the address field, and back on the heading when they return', async () => {
+    renderFlow();
+    expect(screen.queryByLabelText('Email address')).toBeNull();
+
+    await openAddressStep('Sign Up');
+    expect(screen.getByRole('heading', { name: 'Sign Up' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Email address')).toHaveFocus();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('heading', { name: 'Log in or sign up' })).toHaveFocus();
+    expect(screen.queryByLabelText('Email address')).toBeNull();
+  });
+
+  it('falls back to email when the browser has no passkey support at all', async () => {
     renderFlow(true);
 
     expect(screen.queryByRole('button', { name: /passkey/i })).toBeNull();
+    await openAddressStep();
     expect(screen.getByLabelText('Email address')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
   });

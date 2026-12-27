@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, onTestFinished } from 'vitest';
 import {
   AGENT_EVENT_SCHEMA_VERSION,
   evaluateSitePolicy,
@@ -29,7 +29,7 @@ import {
   isLoopbackOrigin,
 } from '../src/features/computer-use/accountOrigins';
 import { packagedManifest } from './fixtures/packaged-manifest';
-import { BrowserTaskSiteGrants } from '../src/features/computer-use/taskSiteGrants';
+import { TaskSiteGrants } from '../src/features/computer-use/taskSiteGrants';
 import { isolatedQuote, sanitizeCardLabel } from '../src/features/computer-use/approvalWording';
 import {
   identifierMemoryKey,
@@ -88,6 +88,9 @@ if (start < 0 || end < start) throw new Error('Chat browser tool executor was no
 const liveStart = source.indexOf('function chatStreamIsLive(');
 if (liveStart < 0) throw new Error('chatStreamIsLive was not found');
 const liveSource = source.slice(liveStart, source.indexOf('\n}\n', liveStart) + 3);
+const requestStart = source.indexOf('function requestOfReply(');
+if (requestStart < 0) throw new Error('requestOfReply was not found');
+const requestSource = source.slice(requestStart, source.indexOf('\n}\n', requestStart) + 3);
 const rulesStart = source.indexOf('async function siteReadPolicyRefusal(');
 const rulesSource = source.slice(rulesStart, source.indexOf('\n}\n', rulesStart) + 3);
 
@@ -113,13 +116,21 @@ const OWNER = { accountId: 'user-a', authIncarnation: 'session-a' };
 const ORIGIN = 'https://example.com';
 const DENIED = 'Chrome would not let the extension read this page.';
 const EMPTY = 'The page has no readable text.';
-const taskGrantPools: BrowserTaskSiteGrants[] = [];
+const ALLOWED = {
+  grantId: 'site_once_already-allowed',
+  panelId: 'panel-a',
+  origin: ORIGIN,
+  tabId: 7,
+  use: 'act',
+} as const;
+const workerGrants: TaskSiteGrants[] = [];
 
 interface Harness {
   handle(message: Record<string, unknown>): Promise<void>;
   dismissPendingSiteGrants(): void;
   activeBrowserToolTier(streamId: string): Promise<string | undefined>;
-  taskSiteGrants: BrowserTaskSiteGrants;
+  endTaskSites(streamId: string): void;
+  endSitesOfEndedReplies(): void;
   requestBrowserSiteAccess(streamId: string, scope: 'read' | 'act'): Promise<{ status: string }>;
 }
 
@@ -145,6 +156,12 @@ function harness(
     plan?: string;
     /** Where the worker says the page was loaded from; by default local for loopback, else public. */
     servedAddress?: 'local' | 'public' | 'unverifiable';
+    /** The browser task this turn has running, when it has one. */
+    nestedRun?: () => {
+      nested: true;
+      reportedAt: number | null;
+      queuePosition: number | null;
+    } | null;
   } = {},
 ) {
   const assistant: SidePanelChatMessage = {
@@ -169,6 +186,11 @@ function harness(
     ],
     needsMessageRebuild: false,
   };
+  /** Replies that go on while the panel shows another chat. */
+  const detachedChatStreams = new Map<
+    string,
+    { owner: typeof OWNER; turn: SidePanelChatMessage; userRequest?: string }
+  >();
   const events: AgentEvent[] = [];
   const controls = buildBrowserTurnControls({
     onTakeOver: async () => true,
@@ -210,6 +232,15 @@ function harness(
   const removeHost = vi.fn(async () => {
     hostPermission = false;
   });
+  // The worker's side: the real owner of what was allowed for a task, and Chrome's access with it.
+  const grants = new TaskSiteGrants();
+  workerGrants.push(grants);
+  grants.connect({
+    goesOn: () => false,
+    ended: async (grant, heir) => {
+      if (grant.hostPermissionAdded && !heir) await removeHost();
+    },
+  });
   // Once the user approves a site for control, the record says so for the rest of the test.
   let consentRecorded = false;
   const grantConsent = vi.fn(async () => {
@@ -239,7 +270,6 @@ function harness(
       assertCurrent();
       return context;
     }),
-    BrowserTaskSiteGrants,
     _ctx: context,
     managedModelAccess: { subscriptionTier: options.plan ?? 'premium' },
     planAllowsChatBrowserTools,
@@ -266,6 +296,25 @@ function harness(
                 (isLoopbackOrigin(new URL(pageUrl).origin) ? 'local' : 'public'),
               url: pageUrl,
             };
+          if (message['type'] === 'GRANT_SITE_ONCE')
+            return {
+              success:
+                grants.give({
+                  ...(message as unknown as Parameters<TaskSiteGrants['give']>[0]),
+                  task: message['taskId'],
+                  panelId: message['clientInstanceId'],
+                }) !== null,
+            };
+          if (message['type'] === 'CHECK_SITE_ONCE')
+            return {
+              success: grants.covers(
+                message['taskId'] as string,
+                message['origin'] as string,
+                message['use'] as 'read' | 'act',
+              ),
+            };
+          if (message['type'] === 'REVOKE_SITE_ONCE')
+            await grants.endTask(message['taskId'] as string);
           return { success: true };
         }),
       },
@@ -330,8 +379,9 @@ function harness(
     PAGE_CONTEXT_DENIED_REASON: DENIED,
     PAGE_CONTEXT_CHANGED_REASON: 'The active page changed.',
     t: getMessage,
-    browserTurnMessage: (id: string) => context.messages.find((message) => message.id === id),
-    detachedChatStreams: new Map(),
+    browserTurnMessage: (id: string) =>
+      context.messages.find((message) => message.id === id) ?? detachedChatStreams.get(id)?.turn,
+    detachedChatStreams,
     recordBrowserActivity: (_id: string, next: readonly AgentEvent[]) => events.push(...next),
     browserTurnControlsFor: () => controls,
     releaseBrowserTurnControls: vi.fn(),
@@ -352,7 +402,7 @@ function harness(
     CHAT_SEARCH_HISTORY_TOOL,
     recordTransientHostPermission,
     forgetTransientHostPermissions,
-    composerBrowserRunForMessage: () => null,
+    composerBrowserRunForMessage: options.nestedRun ?? (() => null),
     openComposerBrowserRun: () => null,
     cancelComposerBrowserTask: vi.fn(),
     CHAT_TOOL_FENCE_RESERVE_CHARS,
@@ -395,14 +445,13 @@ function harness(
     handleStreamError: vi.fn(),
   };
   const compiled = ts.transpileModule(
-    `${liveSource}\n${rulesSource}\n${source.slice(start, end)}\nreturn { handle: handleChatToolHandoff, dismissPendingSiteGrants, activeBrowserToolTier, taskSiteGrants, requestBrowserSiteAccess };`,
+    `${liveSource}\n${requestSource}\n${rulesSource}\n${source.slice(start, end)}\nreturn { handle: handleChatToolHandoff, dismissPendingSiteGrants, activeBrowserToolTier, endTaskSites, endSitesOfEndedReplies, requestBrowserSiteAccess };`,
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
   );
   // llm-guardrail-allow: executes repository-owned browser code inside this isolated test fixture.
   const api = new Function(...Object.keys(dependencies), compiled.outputText)(
     ...Object.values(dependencies),
   ) as Harness;
-  taskGrantPools.push(api.taskSiteGrants);
   const resolved = () =>
     runtimeMessages.find((message) => message['type'] === 'RESOLVE_CHAT_TOOLS') as
       | {
@@ -413,6 +462,8 @@ function harness(
       | undefined;
   return {
     api,
+    grants,
+    detachedChatStreams,
     chrome: dependencies.chrome,
     assistant,
     context,
@@ -434,6 +485,7 @@ function harness(
     writeSensitiveReadApproval,
     storageSet,
     startComposerBrowserTask,
+    cancelComposerBrowserTask: dependencies.cancelComposerBrowserTask,
     showAccessCard,
     allowlist,
     hasHistoryPermission,
@@ -481,7 +533,7 @@ describe('chat turns run browser tools the model chose', () => {
     });
   });
   afterEach(async () => {
-    await Promise.all(taskGrantPools.splice(0).map((pool) => pool.releaseTask()));
+    await Promise.all(workerGrants.splice(0).map((grants) => grants.endAll()));
     vi.unstubAllGlobals();
   });
 
@@ -587,6 +639,159 @@ describe('chat turns run browser tools the model chose', () => {
       { streamId: 'stream-1' },
       null,
     );
+  });
+
+  it('leaves a task that works past the wait for an answer alone, with its site approvals', async () => {
+    let nestedRun: { nested: true; reportedAt: null; queuePosition: null } | null = {
+      nested: true,
+      reportedAt: null,
+      queuePosition: null,
+    };
+    const h = harness({ approved: true, mode: 'full', nestedRun: () => nestedRun });
+    let finish: (value: never) => void = () => undefined;
+    h.startComposerBrowserTask.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    h.grants.give({ ...ALLOWED, task: 'stream-1' });
+    vi.useFakeTimers();
+    onTestFinished(() => vi.useRealTimers());
+    const handled = h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Create 40 contacts' }));
+    await vi.advanceTimersByTimeAsync(CHAT_TOOL_HANDOFF_TIMEOUT_MS * 2 + 1);
+    expect(h.startComposerBrowserTask).toHaveBeenCalled();
+    expect(h.cancelComposerBrowserTask).not.toHaveBeenCalled();
+    expect(h.runtimeMessages.some((m) => m['type'] === 'REVOKE_SITE_ONCE')).toBe(false);
+    nestedRun = null;
+    finish({ status: 'completed', message: 'All 40 are saved.' } as never);
+    await handled;
+    expect(h.resolved()?.results[0]?.content).toContain('All 40 are saved.');
+  });
+
+  it('stops a task that has reported nothing since the last check, and gives its site approvals back', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => vi.useRealTimers());
+    const nestedRun = { nested: true as const, reportedAt: Date.now(), queuePosition: null };
+    const h = harness({ approved: true, mode: 'full', nestedRun: () => nestedRun });
+    h.startComposerBrowserTask.mockReturnValueOnce(new Promise(() => undefined));
+    h.grants.give({ ...ALLOWED, task: 'stream-1' });
+    void h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Create 40 contacts' }));
+    await vi.advanceTimersByTimeAsync(CHAT_TOOL_HANDOFF_TIMEOUT_MS - 1_000);
+    nestedRun.reportedAt = Date.now();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(h.cancelComposerBrowserTask).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(CHAT_TOOL_HANDOFF_TIMEOUT_MS);
+    expect(h.cancelComposerBrowserTask).toHaveBeenCalledWith(nestedRun, 'task_silent');
+  });
+
+  it('does not count the time a task waits in line for a free slot as silence', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => vi.useRealTimers());
+    const nestedRun = {
+      nested: true as const,
+      reportedAt: Date.now(),
+      queuePosition: 2 as number | null,
+    };
+    const h = harness({ approved: true, mode: 'full', nestedRun: () => nestedRun });
+    h.startComposerBrowserTask.mockReturnValueOnce(new Promise(() => undefined));
+    void h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Create 40 contacts' }));
+    await vi.advanceTimersByTimeAsync(CHAT_TOOL_HANDOFF_TIMEOUT_MS * 3);
+    expect(h.cancelComposerBrowserTask).not.toHaveBeenCalled();
+    nestedRun.queuePosition = null;
+    nestedRun.reportedAt = Date.now();
+    await vi.advanceTimersByTimeAsync(CHAT_TOOL_HANDOFF_TIMEOUT_MS * 2 + 1);
+    expect(h.cancelComposerBrowserTask).toHaveBeenCalledWith(nestedRun, 'task_silent');
+  });
+
+  describe('a site allowed for the reply of one chat, while other chats come and go', () => {
+    const turnOf = (id: string): SidePanelChatMessage => ({
+      id,
+      role: 'assistant',
+      content: '',
+      streaming: true,
+      timestamp: 2,
+    });
+
+    /** Three chats with a reply each; the one on screen changes, the others go on off screen. */
+    function chats() {
+      const h = harness({ ordinaryNeedsApproval: false, mode: 'auto' });
+      const turns = new Map([['stream-1', h.assistant]]);
+      const show = (id: string | null): void => {
+        const before = h.context.currentStreamId;
+        if (before) h.detachedChatStreams.set(before, { owner: OWNER, turn: turns.get(before)! });
+        if (id && !turns.has(id)) turns.set(id, turnOf(id));
+        if (id) h.detachedChatStreams.delete(id);
+        h.context.currentStreamId = id;
+        h.context.conversationGeneration += 1;
+        h.context.messages.splice(0, h.context.messages.length, ...(id ? [turns.get(id)!] : []));
+        h.api.endSitesOfEndedReplies();
+      };
+      /** Asks as a reply's next browser step does; true when a card had to be answered. */
+      const step = async (id: string): Promise<boolean> => {
+        const asked = h.api.requestBrowserSiteAccess(id, 'act');
+        await flush();
+        const card = h.controls.cards.querySelector('button') !== null;
+        if (card) await approve(h.controls, 'Allow for this task');
+        await expect(asked).resolves.toMatchObject({ status: 'granted' });
+        return card;
+      };
+      const allowed = (): string =>
+        ['stream-1', 'stream-2', 'stream-3']
+          .filter((id) => h.grants.covers(id, ORIGIN))
+          .map((id) => id.at(-1))
+          .join('');
+      return { h, show, step, allowed };
+    }
+
+    it('asks once in each chat, and asks nothing again after going away and coming back', async () => {
+      const { show, step, allowed } = chats();
+      expect(await step('stream-1')).toBe(true);
+      show('stream-2');
+      expect(await step('stream-2')).toBe(true);
+      show('stream-1');
+      // The other chat's next step, now off screen, and then this chat's own.
+      expect(await step('stream-2')).toBe(false);
+      expect(allowed()).toBe('12');
+      expect(await step('stream-1')).toBe(false);
+      show('stream-3');
+      expect(await step('stream-3')).toBe(true);
+      expect(await step('stream-1')).toBe(false);
+      expect(await step('stream-2')).toBe(false);
+      expect(allowed()).toBe('123');
+    });
+
+    it.each([
+      ['its reply ends off screen', ['stream-1', 'stream-2'], 'stream-1', '2'],
+      ['the reply on screen ends', ['stream-1', 'stream-2'], 'stream-2', '1'],
+      ['one of three ends', ['stream-1', 'stream-2', 'stream-3'], 'stream-2', '13'],
+    ] as const)(
+      'gives back only what the ended reply was allowed: %s',
+      async (_n, ids, gone, left) => {
+        const { h, show, step, allowed } = chats();
+        for (const id of ids) {
+          if (id !== 'stream-1') show(id);
+          await step(id);
+        }
+        h.detachedChatStreams.delete(gone);
+        if (h.context.currentStreamId === gone) h.context.currentStreamId = null;
+        h.api.endSitesOfEndedReplies();
+        await vi.waitFor(() => expect(allowed()).toBe(left));
+        expect(h.runtimeMessages.filter((m) => m['type'] === 'REVOKE_SITE_ONCE')).toEqual([
+          { type: 'REVOKE_SITE_ONCE', taskId: gone },
+        ]);
+      },
+    );
+
+    it('leaves nothing allowed for a reply that ended while the answer was on its way', async () => {
+      const { h, allowed } = chats();
+      const send = h.chrome.runtime.sendMessage.getMockImplementation()!;
+      h.chrome.runtime.sendMessage.mockImplementation(async (message) => {
+        const answer = await send(message);
+        if (message['type'] === 'GRANT_SITE_ONCE') h.context.currentStreamId = null;
+        return answer;
+      });
+      const asked = h.api.requestBrowserSiteAccess('stream-1', 'act');
+      await flush();
+      await approve(h.controls, 'Allow for this task');
+      await expect(asked).resolves.toMatchObject({ status: 'dismissed' });
+      await vi.waitFor(() => expect(allowed()).toBe(''));
+    });
   });
 
   it('does not adopt a completed task page that changed before handoff', async () => {
@@ -740,6 +945,46 @@ describe('chat turns run browser tools the model chose', () => {
       await h.api.handle(handoff(CHAT_READ_PAGE_TOOL));
       expect(h.capturePageContext).toHaveBeenCalled();
       expect(h.resolved()!.results[0]!.content).toContain('Second table');
+    });
+  });
+
+  describe('a reply whose chat is off screen', () => {
+    const ASKED = 'Find the old drafts and tell me which ones look unused';
+    const OTHER_CHAT = 'Delete the three test rows and submit the form';
+
+    function replyLeftBehind(options: Parameters<typeof harness>[0] = {}, userRequest?: string) {
+      const h = harness({ approved: true, mode: 'auto', userRequest: ASKED, ...options });
+      h.detachedChatStreams.set('stream-1', {
+        owner: OWNER,
+        turn: h.assistant,
+        ...(userRequest === undefined ? {} : { userRequest }),
+      });
+      h.context.currentStreamId = null;
+      h.context.conversationId = 'other-conversation';
+      h.context.messages.splice(0, h.context.messages.length, {
+        id: 'user-other',
+        role: 'user' as const,
+        content: OTHER_CHAT,
+        timestamp: 5,
+      });
+      return h;
+    }
+
+    it('starts its browser task with its own request, never the one of the chat on screen', async () => {
+      const h = replyLeftBehind({}, ASKED);
+      await h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Open the drafts folder' }));
+      const [goal, nested] = h.startComposerBrowserTask.mock.calls[0]!;
+      expect(goal).toContain(ASKED);
+      expect(goal).not.toContain(OTHER_CHAT);
+      expect(nested).toMatchObject({ messageId: 'stream-1', userRequest: ASKED });
+    });
+
+    it('authorizes nothing when its request is not known', async () => {
+      const h = replyLeftBehind();
+      await h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Open the drafts folder' }));
+      const [goal, nested] = h.startComposerBrowserTask.mock.calls[0]!;
+      expect(goal).toBe('Open the drafts folder');
+      expect(nested).toMatchObject({ userRequest: '' });
     });
   });
 
@@ -1000,8 +1245,8 @@ describe('chat turns run browser tools the model chose', () => {
     expect(h.requestHost).toHaveBeenCalledOnce();
     expect(h.resolved()!.results[0]!.content).toContain('Second table');
     expect(h.removeHost).not.toHaveBeenCalled();
-    await h.api.taskSiteGrants.releaseTask('stream-1');
-    expect(h.removeHost).toHaveBeenCalledOnce();
+    h.api.endTaskSites('stream-1');
+    await vi.waitFor(() => expect(h.removeHost).toHaveBeenCalledOnce());
     expect(h.storageSet).not.toHaveBeenCalled();
     expect(h.allowlist).toEqual([]);
     expect(h.resolved()!.browserToolTier).toBe('act');
@@ -1071,7 +1316,7 @@ describe('chat turns run browser tools the model chose', () => {
     expect(h.forgetTransientHostPermissions).toHaveBeenCalled();
   });
 
-  it('records a one-time read grant and forgets it when the task ends', async () => {
+  it('gives a reading permission to its own task and ends it with the task', async () => {
     const h = harness();
     const done = h.api.handle(handoff(CHAT_READ_PAGE_TOOL));
     await flush();
@@ -1081,11 +1326,14 @@ describe('chat turns run browser tools the model chose', () => {
       expect.stringMatching(/^site_once_/),
       ORIGIN,
     );
-    expect(h.forgetTransientHostPermissions).not.toHaveBeenCalled();
-    await h.api.taskSiteGrants.releaseTask('stream-1');
-    expect(h.forgetTransientHostPermissions).toHaveBeenCalledWith([
-      h.recordTransientHostPermission.mock.calls[0]![0],
-    ]);
+    expect(h.runtimeMessages.find((m) => m['type'] === 'GRANT_SITE_ONCE')).toMatchObject({
+      grantId: h.recordTransientHostPermission.mock.calls[0]![0],
+      taskId: 'stream-1',
+      use: 'read',
+      hostPermissionAdded: true,
+    });
+    h.api.endTaskSites('stream-1');
+    await vi.waitFor(() => expect(h.removeHost).toHaveBeenCalledWith());
   });
 
   it('keeps the ledger id and the one-time action grant id the same', async () => {
@@ -1164,7 +1412,14 @@ describe('chat turns run browser tools the model chose', () => {
     await approve(h.controls, 'Allow for this task');
     await done;
     const grant = h.runtimeMessages.find((message) => message['type'] === 'GRANT_SITE_ONCE');
-    expect(grant).toMatchObject({ origin: ORIGIN, hostPermissionAdded: true });
+    expect(grant).toMatchObject({
+      origin: ORIGIN,
+      taskId: 'stream-1',
+      clientInstanceId: 'panel-a',
+      tabId: 7,
+      use: 'act',
+      hostPermissionAdded: true,
+    });
     // Every chat-started task is linked to its tool call, so the worker can answer with its outcome.
     expect(h.startComposerBrowserTask).toHaveBeenCalledWith('Change the quantity to 3', {
       messageId: 'stream-1',
@@ -1178,9 +1433,9 @@ describe('chat turns run browser tools the model chose', () => {
       },
     });
     expect(h.runtimeMessages.some((message) => message['type'] === 'REVOKE_SITE_ONCE')).toBe(false);
-    await h.api.taskSiteGrants.releaseTask('stream-1');
+    h.api.endTaskSites('stream-1');
     const revoke = h.runtimeMessages.find((message) => message['type'] === 'REVOKE_SITE_ONCE');
-    expect(revoke).toEqual({ type: 'REVOKE_SITE_ONCE', grantId: grant!['grantId'] });
+    expect(revoke).toEqual({ type: 'REVOKE_SITE_ONCE', taskId: 'stream-1' });
     expect(h.runtimeMessages.indexOf(revoke!)).toBeGreaterThan(
       h.runtimeMessages.findIndex((message) => message['type'] === 'RESOLVE_CHAT_TOOLS'),
     );
@@ -1218,11 +1473,11 @@ describe('chat turns run browser tools the model chose', () => {
     ).toHaveLength(1);
     expect(
       h.runtimeMessages.filter((message) => message['type'] === 'CHECK_SITE_ONCE'),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
     expect(
       h.runtimeMessages.filter((message) => message['type'] === 'REVOKE_SITE_ONCE'),
     ).toHaveLength(0);
-    await h.api.taskSiteGrants.releaseTask('stream-1');
+    h.api.endTaskSites('stream-1');
     expect(
       h.runtimeMessages.filter((message) => message['type'] === 'REVOKE_SITE_ONCE'),
     ).toHaveLength(1);
@@ -1238,7 +1493,6 @@ describe('chat turns run browser tools the model chose', () => {
     await flush();
     expect(h.startComposerBrowserTask).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(h.controls.cards.textContent).toContain("Chrome's debugger"));
-    expect(h.removeHost).toHaveBeenCalledOnce();
     grantButton(h.controls, 'Decline').click();
     await act;
     expect(h.startComposerBrowserTask).not.toHaveBeenCalled();
@@ -1531,6 +1785,7 @@ describe('a browser task the model starts in Auto', () => {
       tabId: 7,
       pageUrl: `${ORIGIN}/report`,
       profile,
+      taskId: 'stream-1',
       owner: OWNER,
     });
     expect(h.startComposerBrowserTask).not.toHaveBeenCalled();
@@ -1550,6 +1805,7 @@ describe('a browser task the model starts in Auto', () => {
         pageUrl: `${ORIGIN}/report`,
         profile,
         replaceExisting,
+        taskId: 'stream-1',
         owner: OWNER,
       });
       expect(h.startComposerBrowserTask).not.toHaveBeenCalled();

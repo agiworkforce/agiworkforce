@@ -36,7 +36,11 @@ import { resolveAuthenticatedSurface } from './lib/request-surface';
 import { connectorUnavailableOnSurface } from '@/lib/connectors/plaid-config';
 import { runAuthGate, type AuthGateSuccess } from './lib/auth-gate';
 import { managedTurnSlotExhaustedResponse, withManagedTurnSlot } from './lib/turn-slot';
-import { processRequest, type ProcessedRequest } from './lib/request-processor';
+import {
+  processRequest,
+  type ProcessedRequest,
+  type ReplacedTurnRefusal,
+} from './lib/request-processor';
 import {
   applySecretHandlingToRequest,
   applySecretHandlingToTexts,
@@ -48,7 +52,12 @@ import {
   loadUserConnectorToolCatalog,
   makeUserConnectorExecutor,
 } from '@/lib/user-connector-tools';
-import { extractUserQuery, researchToolsOffered, runResearchLoop } from './lib/research-loop';
+import {
+  extractUserQuery,
+  researchToolsOffered,
+  runResearchLoop,
+  type ProposedResearchPlan,
+} from './lib/research-loop';
 import { searchResearchFileSources } from '@/lib/services/research-file-source-service';
 import { buildResearchRunOptions, scopeResearchConnectors } from './lib/research-run-options';
 import type { PersistedResearchReport } from '@/lib/services/research-report-service';
@@ -60,9 +69,7 @@ import {
   firstTokenDeadlineMs,
   firstTokenDeadlinesFor,
   hasFirstTokenBudgetLeft,
-  markFirstProviderChunk,
   startProviderStreamWithinTurnDeadlines,
-  withProviderDeadlines,
 } from './lib/provider-deadlines';
 import { recordFailedTurn } from './lib/failed-turn-record';
 import { isStructuredSafetyStop } from './lib/turn-completeness';
@@ -80,6 +87,7 @@ import {
 } from '@/lib/deadline-policy';
 import { getRun } from 'workflow/api';
 import {
+  assertWorkAdmitted,
   CloudAgentWorkflowUncertainStartError,
   handOverStalledCloudAgentWorkflow,
   startCloudAgentWorkflowExecution,
@@ -484,18 +492,20 @@ async function closeRefusedAgentRun(
   processed: ProcessedRequest,
   runId: string,
   db: DatabaseAdapter,
+  errorClass: ReplacedTurnRefusal['errorClass'] | 'capability_unavailable',
 ): Promise<void> {
-  await transitionCloudAgentRun(db, { userId, runId, state: 'failed' }).catch((error: unknown) => {
+  await transitionCloudAgentRun(db, {
+    userId,
+    runId,
+    state: errorClass === 'request_cancelled' ? 'cancelled' : 'failed',
+  }).catch((error: unknown) => {
     logger.error({ error, userId, runId }, 'Refused agent run could not be closed');
   });
-  await refundFailedReservation(
-    userId,
-    processed,
-    'request_failure',
-    'capability_unavailable',
-  ).catch((error: unknown) => {
-    logger.error({ error, userId, runId }, 'Refused agent run reservation could not be released');
-  });
+  await refundFailedReservation(userId, processed, 'request_failure', errorClass).catch(
+    (error: unknown) => {
+      logger.error({ error, userId, runId }, 'Refused agent run reservation could not be released');
+    },
+  );
 }
 
 function addAgentRunHeaders(headers: Record<string, string>, run: CloudAgentRun): void {
@@ -581,7 +591,28 @@ async function dispatchChatCompletions(
   if (!processResult.ok) return processResult.response;
   markTurnTiming(TURN_TIMING_SEGMENT.prepare);
 
-  const processed = processResult;
+  const { commitReplacedTurn, ...processed } = processResult;
+  let replacementPending = commitReplacedTurn !== undefined;
+  /**
+   * Deletes the turn this one replaces, once, and answers in the turn's place
+   * when that cannot be done. Every refusal belongs before it: a reply the
+   * browser reads as refused must leave the earlier turn saved.
+   */
+  const replaceEarlierTurn = async (started?: {
+    run: CloudAgentRun;
+    db: DatabaseAdapter;
+  }): Promise<NextResponse | null> => {
+    if (!commitReplacedTurn || !replacementPending) return null;
+    replacementPending = false;
+    const refusal = await commitReplacedTurn();
+    if (!refusal) return null;
+    if (started) {
+      await closeRefusedAgentRun(userId, processed, started.run.id, started.db, refusal.errorClass);
+    } else {
+      await refundFailedReservation(userId, processed, 'request_failure', refusal.errorClass);
+    }
+    return refusal.response;
+  };
   const requestDb = (await scopedDbPromise).db;
   annotateActiveSpan({
     [OBSERVABILITY_ATTRIBUTE.sessionId]: processed.conversationId,
@@ -779,15 +810,19 @@ async function dispatchChatCompletions(
         }))
           ? requestedResearchConnectorIds
           : [];
-      const researchFileSources = processed.researchSources?.files
+      const researchFiles = processed.researchSources?.files
         ? await searchResearchFileSources(runDb, {
             userId,
             organizationId: processed.organizationId ?? null,
             query: extractUserQuery(processed.llmRequest.messages),
             conversationId: processed.conversationId ?? null,
+            temporaryChat: processed.conversationIsTemporary === true,
             googleUserDataRouted: processed.googleUserData === true,
           })
-        : [];
+        : null;
+
+      const unreplaced = await replaceEarlierTurn(startedRun);
+      if (unreplaced) return unreplaced;
 
       const approvedResearchRun = (processed.researchResume?.approvedSteps.length ?? 0) > 0;
       if (
@@ -809,7 +844,8 @@ async function dispatchChatCompletions(
               connectorPermissions: researchConnectorPermissions,
               research: {
                 connectorIds: researchConnectorIds,
-                fileSources: researchFileSources,
+                fileSources: researchFiles?.sources ?? [],
+                ...(researchFiles ? { fileOutcome: researchFiles.outcome } : {}),
               },
             }),
           );
@@ -883,6 +919,7 @@ async function dispatchChatCompletions(
       // stored lets the assistant message carry the same activity rather than
       // depending on a client save that a research turn's metadata can fail.
       let storedResearchReport: PersistedResearchReport | null = null;
+      let proposedResearchPlan: ProposedResearchPlan | null = null;
       const researchGen = runResearchLoop(
         processed,
         { userId, token },
@@ -894,7 +931,8 @@ async function dispatchChatCompletions(
             runId: run.id,
             db: runDb,
             connectorIds: researchConnectorIds,
-            fileSources: researchFileSources,
+            fileSources: researchFiles?.sources ?? [],
+            fileOutcome: researchFiles?.outcome,
             connectorPermissions: researchConnectorPermissions,
             toolApprovalPolicy: researchToolApprovalPolicy,
             // A client cancel aborts the in-flight upstream request instead of
@@ -909,6 +947,9 @@ async function dispatchChatCompletions(
             },
             onReportStored: (report) => {
               storedResearchReport = report;
+            },
+            onPlanProposed: (plan) => {
+              proposedResearchPlan = plan;
             },
           }),
         },
@@ -927,6 +968,7 @@ async function dispatchChatCompletions(
         completionReason: 'research_loop_completed',
         cancellationReason: 'client_cancelled_research_loop',
         getResearchReport: () => storedResearchReport,
+        getProposedResearchPlan: () => proposedResearchPlan,
         runJournal: {
           db: runDb,
           userId,
@@ -1195,6 +1237,9 @@ async function dispatchChatCompletions(
       if (durableTurnsEnabled && !durableBreakerOpen) {
         let agentTurnKeptBy: { workflowRunId: string } | null = null;
         try {
+          if (replacementPending) await assertWorkAdmitted({ userId, processed });
+          const unreplaced = await replaceEarlierTurn(startedRun);
+          if (unreplaced) return unreplaced;
           const workflow = await timePhase(CHAT_TURN_PHASE.durableStart, () =>
             startCloudAgentWorkflowExecution({
               db: runDb,
@@ -1259,7 +1304,7 @@ async function dispatchChatCompletions(
           });
         } catch (error) {
           if (error instanceof CloudAgentCapabilityRefusedError) {
-            await closeRefusedAgentRun(userId, processed, run.id, runDb);
+            await closeRefusedAgentRun(userId, processed, run.id, runDb, 'capability_unavailable');
             throw error.refusal;
           }
           const keptBy = durableRunKeepingTurn(error, agentTurnKeptBy);
@@ -1296,6 +1341,9 @@ async function dispatchChatCompletions(
           }
         }
       }
+
+      const unreplaced = await replaceEarlierTurn(startedRun);
+      if (unreplaced) return unreplaced;
 
       // Approval mode:
       //   - Built-in platform tools only: 'auto', E2B tools run in an isolated sandbox,
@@ -1403,6 +1451,7 @@ async function dispatchChatCompletions(
               processed.largeFileTurn,
               checkpoint.turnTrust ?? processed.untrustedContextPresent,
               processed.llmRequest.turnContext,
+              processed.assistantContinuationSeed,
             ),
             messages: checkpoint.messages,
             pendingToolCalls: checkpoint.pendingToolCalls,
@@ -1430,6 +1479,7 @@ async function dispatchChatCompletions(
               processed.largeFileTurn,
               checkpoint.turnTrust ?? processed.untrustedContextPresent,
               processed.llmRequest.turnContext,
+              processed.assistantContinuationSeed,
             ),
             messages: checkpoint.messages,
             pendingToolCalls: checkpoint.pendingToolCalls,
@@ -1461,6 +1511,7 @@ async function dispatchChatCompletions(
               processed.largeFileTurn,
               checkpoint.turnTrust ?? processed.untrustedContextPresent,
               processed.llmRequest.turnContext,
+              processed.assistantContinuationSeed,
             ),
             messages: checkpoint.messages,
             pendingToolCalls: checkpoint.pendingToolCalls,
@@ -1489,6 +1540,7 @@ async function dispatchChatCompletions(
               processed.largeFileTurn,
               checkpoint.turnTrust ?? processed.untrustedContextPresent,
               processed.llmRequest.turnContext,
+              processed.assistantContinuationSeed,
             ),
             messages: checkpoint.messages,
             pendingToolCalls: checkpoint.pendingToolCalls,
@@ -1616,8 +1668,9 @@ async function dispatchChatCompletions(
               'First-token budget for this turn is spent; refusing to try another route',
             );
           }
+          // The start above has already asked this route as often as it may be asked.
           const nextAttempt = budgetLeft
-            ? failover.next(error, { step: FIRST_PROVIDER_STEP, sameRouteRetrySafe: true })
+            ? failover.next(error, { step: FIRST_PROVIDER_STEP })
             : null;
           const nextAdapterProvider = nextAttempt ? ADAPTER_PROVIDERS[nextAttempt.provider] : null;
           if (nextAttempt && nextAdapterProvider) {
@@ -1635,7 +1688,9 @@ async function dispatchChatCompletions(
               'streaming_failure',
               classified.category,
             );
-            await recordFailedTurn(attemptProcessed, userId, request.signal);
+            if (!replacementPending) {
+              await recordFailedTurn(attemptProcessed, userId, request.signal);
+            }
             return buildUpstreamErrorResponse(
               error,
               attemptProcessed.provider,
@@ -1650,6 +1705,13 @@ async function dispatchChatCompletions(
               },
             );
           }
+        }
+
+        const unreplaced = await replaceEarlierTurn();
+        if (unreplaced) {
+          // The first chunk is already read; leaving the loop closes the provider's stream.
+          for await (const _chunk of chunks) break;
+          return unreplaced;
         }
 
         return buildAdapterStreamResponse(
@@ -1715,24 +1777,26 @@ async function dispatchChatCompletions(
         const adapter = attemptAdapterProvider.buildAdapter(attemptProcessed);
         const chatRequest = attemptAdapterProvider.buildChatRequest(attemptProcessed);
         const elapsedMs = Date.now() - nonStreamStartedAt;
-        llmResponse = await withProviderDeadlines(
-          (derived, markFirstToken) =>
-            drainToLlmResponse(
-              markFirstProviderChunk(adapter.stream(chatRequest, derived), markFirstToken),
-              attemptProcessed.llmRequest.model,
-              attemptAdapterProvider.mapError,
-              attemptAdapterProvider.wireMode,
-            ),
-          {
-            firstTokenMs: firstTokenDeadlineMs(elapsedMs, nonStreamFirstTokenDeadlines),
-            streamMs: nestedDeadlineMs(
-              PROVIDER_STREAM_DEADLINE_MS,
-              CHAT_TOOL_LOOP_BUDGET_MS,
-              elapsedMs,
-            ),
-            model: chatRequest.model,
-          },
-          request.signal,
+        llmResponse = await drainToLlmResponse(
+          await startProviderStreamWithinTurnDeadlines(
+            adapter,
+            chatRequest,
+            request.signal,
+            attemptAdapterProvider.mapError,
+            {
+              firstTokenMs: firstTokenDeadlineMs(elapsedMs, nonStreamFirstTokenDeadlines),
+              firstTokenDeadlines: nonStreamFirstTokenDeadlines,
+              streamMs: nestedDeadlineMs(
+                PROVIDER_STREAM_DEADLINE_MS,
+                CHAT_TOOL_LOOP_BUDGET_MS,
+                elapsedMs,
+              ),
+              model: chatRequest.model,
+            },
+          ),
+          attemptProcessed.llmRequest.model,
+          attemptAdapterProvider.mapError,
+          attemptAdapterProvider.wireMode,
         );
       } catch (error) {
         const nextAttempt = failover.next(error, { step: FIRST_PROVIDER_STEP });
@@ -1748,7 +1812,9 @@ async function dispatchChatCompletions(
           'request_failure',
           classifyError(error).category,
         );
-        await recordFailedTurn(attemptProcessed, userId, request.signal);
+        if (!replacementPending) {
+          await recordFailedTurn(attemptProcessed, userId, request.signal);
+        }
         return buildUpstreamErrorResponse(
           error,
           attemptProcessed.provider,
@@ -1763,6 +1829,9 @@ async function dispatchChatCompletions(
           },
         );
       }
+
+      const unreplaced = await replaceEarlierTurn();
+      if (unreplaced) return unreplaced;
 
       return buildNonStreamResponse(request, llmResponse, attemptProcessed, userId, () =>
         recordManagedAutoMemoryTurn({

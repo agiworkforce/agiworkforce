@@ -14,7 +14,7 @@ const HOSTS = {
   runtimeMounts: path.join(APP_DIR, 'AppRuntimeMounts.tsx'),
   appShell: path.join(LAYOUT_DIR, 'WebAppShell.tsx'),
   accountMenu: path.join(LAYOUT_DIR, 'AccountMenuItems.tsx'),
-  brandRow: path.join(LAYOUT_DIR, 'SidebarBrandRow.tsx'),
+  accountFooter: path.join(LAYOUT_DIR, 'AccountFooter.tsx'),
 } as const;
 
 type HostName = keyof typeof HOSTS;
@@ -36,7 +36,7 @@ const RESPONSIBILITIES: readonly ShellResponsibility[] = [
   { concern: 'user entitlements', host: 'appShell', symbol: 'useBillingStore' },
   { concern: 'effective policies', host: 'appShell', symbol: 'useDisabledWorkspaceFeatures' },
   { concern: 'network status', host: 'runtimeMounts', symbol: 'OfflineIndicator' },
-  { concern: 'global notifications', host: 'brandRow', symbol: 'NotificationBell' },
+  { concern: 'global notifications', host: 'accountFooter', symbol: 'NotificationBell' },
   { concern: 'push notifications', host: 'runtimeMounts', symbol: 'WebPushOptIn' },
   { concern: 'modal stack', host: 'productProviders', symbol: 'SettingsModalProvider' },
   { concern: 'toast stack', host: 'providers', symbol: 'SonnerToaster' },
@@ -51,6 +51,11 @@ const RESPONSIBILITIES: readonly ShellResponsibility[] = [
   { concern: 'accessibility preferences', host: 'runtimeMounts', symbol: 'AppearancePreferences' },
   { concern: 'skip links', host: 'rootLayout', symbol: 'SkipLinks' },
   { concern: 'session expiry', host: 'runtimeMounts', symbol: 'SessionTimeoutGuard' },
+  {
+    concern: 'session expiry before first paint',
+    host: 'productProviders',
+    symbol: 'AccountCoverScript',
+  },
 ] as const;
 
 const sourceCache = new Map<string, string>();

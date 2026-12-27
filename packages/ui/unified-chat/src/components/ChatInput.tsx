@@ -10,6 +10,7 @@ import {
   type ClipboardEvent,
   type DragEvent,
   type KeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from 'react';
 import {
@@ -288,6 +289,10 @@ export function ChatInput({
     }
     textareaRef.current?.focus();
   }, []);
+  /** For a chip that goes away when its button is pressed: pressed by a key, it had the focus. */
+  const focusComposerAfterKey = (event: ReactMouseEvent) => {
+    if (event.detail === 0) focusComposer();
+  };
   const attachmentDestinationKey = `${attachmentContextKey ?? 'default'}:${
     conversationId ?? 'no-conversation'
   }`;
@@ -1159,22 +1164,25 @@ export function ChatInput({
           {visibleSkillSuggestions.map((suggestion) => (
             <span
               key={suggestion.name}
-              className="inline-flex items-center gap-1 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] ps-2.5 pe-1 py-0.5 text-xs text-[var(--chat-text-secondary)]"
+              className="inline-flex items-center gap-1 rounded-compact border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] ps-2.5 pe-1 py-0.5 text-xs text-[var(--chat-text-secondary)]"
             >
               <button
                 type="button"
                 title={suggestion.reason}
                 onClick={() => handleSuggestedSkillApply(suggestion)}
                 aria-label={`Use ${suggestion.name} skill`}
-                className="rounded-full hover:text-[var(--chat-text-primary)]"
+                className="rounded-md hover:text-[var(--chat-text-primary)]"
               >
                 {suggestion.name}
               </button>
               <button
                 type="button"
-                onClick={() => handleSuggestedSkillDismiss(suggestion.name)}
+                onClick={(event) => {
+                  focusComposerAfterKey(event);
+                  handleSuggestedSkillDismiss(suggestion.name);
+                }}
                 aria-label={`Dismiss ${suggestion.name} suggestion`}
-                className="rounded-full p-1.5 hover:bg-[var(--chat-surface-hover)]"
+                className="rounded-compact p-1.5 hover:bg-[var(--chat-surface-hover)]"
               >
                 <X size={12} aria-hidden="true" />
               </button>
@@ -1186,9 +1194,7 @@ export function ChatInput({
         className={cn(
           'chat-composer-focus overflow-hidden border transition-colors',
           'bg-[var(--chat-surface-elevated)]',
-          isDragOver
-            ? 'border-[var(--chat-accent-primary)] shadow-[0_0_0_2px_color-mix(in_srgb,var(--chat-accent-primary)_25%,transparent)]'
-            : 'border-[var(--chat-border)]',
+          isDragOver ? 'border-[var(--chat-border-strong)]' : 'border-[var(--chat-border)]',
         )}
         style={{ borderRadius: 'var(--corner-panel)' }}
         {...composerFocusEvents}
@@ -1221,13 +1227,16 @@ export function ChatInput({
 
         {selectedSkill ? (
           <div className="px-3 pt-2">
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-[var(--chat-accent-primary)]/10 px-2 py-1 text-xs text-[var(--chat-accent-primary-text)]">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-[var(--chat-surface-hover)] px-2 py-1 text-xs text-[var(--chat-accent-primary-text)]">
               Skill: {selectedSkill.name}
               <button
                 type="button"
-                onClick={() => setSelectedSkill(null)}
+                onClick={(event) => {
+                  focusComposerAfterKey(event);
+                  setSelectedSkill(null);
+                }}
                 aria-label={`Remove ${selectedSkill.name} skill`}
-                className="rounded-compact p-1.5 hover:bg-[var(--chat-accent-primary)]/10"
+                className="rounded-compact p-1.5 hover:bg-[var(--chat-surface-selected)]"
               >
                 <X size={12} aria-hidden="true" />
               </button>
@@ -1257,7 +1266,10 @@ export function ChatInput({
                   {file.name}
                   <button
                     type="button"
-                    onClick={() => setAttachedFiles((prev) => prev.filter((_, idx) => idx !== i))}
+                    onClick={(event) => {
+                      focusComposerAfterKey(event);
+                      setAttachedFiles((prev) => prev.filter((_, idx) => idx !== i));
+                    }}
                     className="ms-0.5 text-[var(--chat-text-muted)] hover:text-[var(--chat-text-primary)]"
                     aria-label={`Remove ${file.name}`}
                   >
@@ -1377,7 +1389,7 @@ export function ChatInput({
                       'transition-colors duration-quick',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
                       attachedFiles.length > 0 || attachmentMenuOpen
-                        ? 'bg-[var(--chat-accent-primary)]/10 text-[var(--chat-accent-primary-text)]'
+                        ? 'bg-[var(--chat-surface-hover)] text-[var(--chat-accent-primary-text)]'
                         : 'text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)]',
                     )}
                   >
@@ -1430,7 +1442,7 @@ export function ChatInput({
                   onClick={exitMediaMode}
                   aria-pressed
                   aria-label={`Leave ${mediaMode} generation mode`}
-                  className="flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-[var(--chat-accent-primary)] px-3 text-xs font-medium text-[var(--chat-accent-on-primary)]"
+                  className="flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-[var(--chat-text-primary)] px-3 text-xs font-medium text-[var(--chat-bg)]"
                 >
                   {mediaMode === 'image' ? <ImageIcon size={13} /> : <Clapperboard size={13} />}
                   {mediaMode === 'image' ? 'Image' : 'Video'}
@@ -1474,7 +1486,7 @@ export function ChatInput({
                       'transition-colors duration-quick',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
                       voiceState === 'listening'
-                        ? 'text-[var(--chat-accent-primary-text)] hover:bg-[var(--chat-accent-primary)]/10'
+                        ? 'text-[var(--chat-accent-primary-text)] hover:bg-[var(--chat-surface-selected)]'
                         : voiceIsBusy
                           ? 'cursor-wait text-[var(--chat-text-muted)]'
                           : 'text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)]',
@@ -1516,7 +1528,7 @@ export function ChatInput({
       {taskRerun && (
         <div
           data-testid="composer-task-rerun"
-          className="mt-2 flex w-fit max-w-full items-center gap-2 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-hover)]/40 px-3 py-1 text-xs text-[var(--chat-text-secondary)]"
+          className="mt-2 flex w-fit max-w-full items-center gap-2 rounded-md border border-[var(--chat-border)] bg-[var(--chat-surface-hover)] px-3 py-1 text-xs text-[var(--chat-text-secondary)]"
         >
           <span className="truncate">
             {t('composer.taskRerunTitle', 'Running a past task again')}
@@ -1540,8 +1552,8 @@ export function ChatInput({
             className={cn(
               'flex h-8 min-w-0 items-center rounded-full border transition-colors',
               scopeHasSelection
-                ? 'border-[var(--chat-accent-primary)]/40 bg-[var(--chat-accent-primary)]/10 text-[var(--chat-accent-primary-text)]'
-                : 'border-[var(--chat-border)] bg-[var(--chat-surface-hover)]/40 text-[var(--chat-text-secondary)] hover:text-[var(--chat-text-primary)]',
+                ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
+                : 'border-[var(--chat-border)] bg-[var(--chat-surface-hover)] text-[var(--chat-text-secondary)] hover:text-[var(--chat-text-primary)]',
             )}
           >
             <button
@@ -1578,7 +1590,7 @@ export function ChatInput({
               <button
                 type="button"
                 onClick={handleClearScopeSelection}
-                className="me-1.5 shrink-0 rounded-full p-1.5 hover:bg-[var(--chat-accent-primary)]/20"
+                className="me-1.5 shrink-0 rounded-compact p-1.5 hover:bg-[var(--chat-surface-selected)]"
                 aria-label={
                   canUseAgiWork
                     ? t('composer.clearProjectOrFolder', 'Clear project or folder selection')
@@ -1600,7 +1612,7 @@ export function ChatInput({
               {!canUseAgiWork && agiWorkUnavailableReason && (
                 <p
                   role="status"
-                  className="mb-1.5 rounded-lg bg-[var(--chat-surface-hover)]/50 px-3 py-2 text-xs leading-5 text-[var(--chat-text-secondary)]"
+                  className="mb-1.5 rounded-lg bg-[var(--chat-surface-hover)] px-3 py-2 text-xs leading-5 text-[var(--chat-text-secondary)]"
                 >
                   {agiWorkUnavailableReason}
                 </p>
@@ -1611,7 +1623,7 @@ export function ChatInput({
                 onChange={(e) => setProjectQuery(e.target.value)}
                 placeholder={t('projects.searchPlaceholder', 'Search projects...')}
                 aria-label={t('composer.searchProjects', 'Search projects')}
-                className="mb-1.5 w-full rounded-lg border border-[var(--chat-border)] bg-[var(--chat-surface-hover)]/30 px-3 py-2 text-sm text-[var(--chat-text-primary)] outline-none placeholder:text-[var(--chat-text-placeholder)]"
+                className="mb-1.5 w-full rounded-lg border border-[var(--chat-border)] bg-[var(--chat-surface-hover)] px-3 py-2 text-sm text-[var(--chat-text-primary)] outline-none placeholder:text-[var(--chat-text-placeholder)]"
               />
               <div className="max-h-56 overflow-y-auto">
                 {filteredPickerProjects.length === 0 && (

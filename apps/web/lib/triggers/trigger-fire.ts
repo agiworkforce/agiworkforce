@@ -2,8 +2,7 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
-import type { JobHandlerContext } from '@/lib/jobs/job-drain';
-import { JOB_QUEUE_POLICIES } from '@/lib/jobs/job-queues';
+import type { TimedJobHandlerContext } from '@/lib/jobs/job-drain';
 import { PermanentJobError } from '@/lib/jobs/job-service';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import {
@@ -12,9 +11,12 @@ import {
   createEventTriggeredScheduleRun,
   processClaimedScheduleRun,
   scheduleRunPolicyRefusal,
+  type ClaimedScheduleRun,
+  type ScheduleRun,
 } from '@/lib/services/schedule-service';
 import { GOOGLE_USER_DATA_TRIGGER_SOURCES } from '@/lib/connectors/google-user-data';
 import { scheduledAgentExecutor } from '@/lib/services/scheduled-agent-executor';
+import { linkedOwnerReadRefusal } from '@/lib/github-write-access';
 import { isFullSlackWorkspaceMember, isSlackTokenRevoked } from '@/lib/slack/slack-api';
 import { readSlackWorkspaceHolding } from '@/lib/slack/slack-installations';
 
@@ -22,7 +24,8 @@ import { settleTriggerDelivery } from './trigger-ingest';
 import { mapTrigger, type TriggerRow } from './trigger-service';
 import { isTriggerSource, type TriggerEvent } from './trigger-types';
 
-const RUN_TIMEOUT_MS = JOB_QUEUE_POLICIES['event-triggers'].leaseSeconds * 1_000 - 15_000;
+const SETTLE_RESERVE_MS = 10_000;
+const RUN_LEASE_MARGIN_SECONDS = 5;
 const MAX_EVENT_BLOCK_CHARS = 4_000;
 const MAX_SLACK_LINKS_CHECKED = 3;
 const SLACK_NOT_A_FULL_MEMBER =
@@ -118,10 +121,32 @@ async function loadTrigger(db: DatabaseAdapter, triggerId: string, userId: strin
   return row ? mapTrigger(row) : null;
 }
 
+function runStartedTask(
+  db: DatabaseAdapter,
+  claim: ClaimedScheduleRun,
+  event: FirePayload['event'],
+  deadline: number,
+  signal: AbortSignal,
+): Promise<ScheduleRun> {
+  return processClaimedScheduleRun(
+    db,
+    {
+      ...claim,
+      task: { ...claim.task, prompt: promptWithEventContext(claim.task.prompt ?? '', event) },
+    },
+    scheduledAgentExecutor({
+      googleUserDataEvent: GOOGLE_USER_DATA_TRIGGER_SOURCES.has(event.source),
+      untrustedEventContent: true,
+    }),
+    { timeoutMs: deadline - Date.now(), signal },
+  );
+}
+
 export async function fireEventTriggerJob(
-  context: JobHandlerContext,
+  context: TimedJobHandlerContext,
 ): Promise<Record<string, unknown>> {
   const { job, db, signal, isFinalAttempt } = context;
+  const deadline = Date.now() + context.timeoutMs - SETTLE_RESERVE_MS;
   const payload = readPayload(job.payload);
   const userId = job.userId;
   if (!userId) throw new PermanentJobError('Event trigger job carries no account');
@@ -150,6 +175,25 @@ export async function fireEventTriggerJob(
     }
   }
 
+  if (trigger.source === 'github') {
+    let refusal: string | null;
+    try {
+      refusal = trigger.sourceAccount
+        ? await linkedOwnerReadRefusal(db, userId, trigger.sourceAccount)
+        : 'This trigger names no GitHub repository.';
+    } catch (error) {
+      const detail = `GitHub could not confirm your access to the repository: ${
+        error instanceof Error ? error.message : String(error)
+      }`;
+      await settleTriggerDelivery(db, payload.eventId, isFinalAttempt ? 'dead' : 'failed', detail);
+      throw error;
+    }
+    if (refusal) {
+      await settleTriggerDelivery(db, payload.eventId, 'filtered', `Not run. ${refusal}`);
+      return { skipped: 'github_repository_refused' };
+    }
+  }
+
   const scopedDb = createClaimedUserScopedDb(db, {
     userId,
     organizationId: job.organizationId,
@@ -161,7 +205,7 @@ export async function fireEventTriggerJob(
       userId,
       taskId: trigger.taskId,
       eventId: payload.eventId,
-      attempt: job.attempts,
+      leaseSeconds: Math.ceil((deadline - Date.now()) / 1_000) + RUN_LEASE_MARGIN_SECONDS,
     });
   } catch (error) {
     if (error instanceof ScheduleConflictError || error instanceof ScheduleNotFoundError) {
@@ -172,42 +216,9 @@ export async function fireEventTriggerJob(
     throw error;
   }
 
-  if (started.replay && started.run.status !== 'running') {
-    const refusal = scheduleRunPolicyRefusal(started.run);
-    if (refusal) {
-      await settleTriggerDelivery(db, payload.eventId, 'filtered', refusal.message, {
-        runId: started.run.id,
-      });
-      return {
-        replay: true,
-        runId: started.run.id,
-        status: started.run.status,
-        skipped: refusal.reason,
-        code: refusal.code,
-      };
-    }
-    await settleTriggerDelivery(db, payload.eventId, 'fired', 'Replayed an earlier run', {
-      runId: started.run.id,
-    });
-    return { replay: true, runId: started.run.id, status: started.run.status };
-  }
-
-  const claim = {
-    ...started.claim,
-    task: {
-      ...started.claim.task,
-      prompt: promptWithEventContext(started.claim.task.prompt ?? '', payload.event),
-    },
-  };
-
-  const execute = scheduledAgentExecutor({
-    googleUserDataEvent: GOOGLE_USER_DATA_TRIGGER_SOURCES.has(payload.event.source),
-    untrustedEventContent: true,
-  });
-  const run = await processClaimedScheduleRun(scopedDb, claim, execute, {
-    timeoutMs: RUN_TIMEOUT_MS,
-    signal,
-  });
+  const run = started.replay
+    ? started.run
+    : await runStartedTask(scopedDb, started.claim, payload.event, deadline, signal);
 
   const refusal = scheduleRunPolicyRefusal(run);
   if (refusal) {
@@ -228,9 +239,12 @@ export async function fireEventTriggerJob(
     return { runId: run.id, status: run.status };
   }
 
-  const detail = `The triggered run ${run.status}: ${run.error ?? 'no error recorded'}`;
-  await settleTriggerDelivery(db, payload.eventId, isFinalAttempt ? 'dead' : 'failed', detail, {
-    runId: run.id,
-  });
-  throw new Error(detail);
+  // A run that started may have acted and has been charged, so the queue's
+  // attempts are for reaching this point and never for running the task again.
+  const detail =
+    run.status === 'running'
+      ? 'The triggered run was interrupted and is not started again'
+      : `The triggered run ${run.status}: ${run.error ?? 'no error recorded'}`;
+  await settleTriggerDelivery(db, payload.eventId, 'dead', detail, { runId: run.id });
+  throw new PermanentJobError(detail);
 }

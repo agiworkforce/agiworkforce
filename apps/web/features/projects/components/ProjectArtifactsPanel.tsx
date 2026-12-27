@@ -1,9 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { FileCode2 } from 'lucide-react';
 import { useArtifactIndex } from '@/features/chat/hooks/use-artifact-index';
 import { translateDaysAgoLabel } from '@agiworkforce/ui';
+import { ProjectLoadError } from './ProjectLoadError';
 
 export interface ProjectArtifactsPanelProps {
   projectId: string;
@@ -18,7 +20,22 @@ export interface ProjectArtifactsPanelProps {
  * device has ever opened the chat that produced it. Opening one goes to that
  * chat, where the content is re-derived; the index stores none.
  */
-export function ProjectArtifactsPanel({ projectId, projectName }: ProjectArtifactsPanelProps) {
+export function ProjectArtifactsPanel(props: ProjectArtifactsPanelProps) {
+  const [attempt, setAttempt] = useState(0);
+  return (
+    <ProjectArtifactsList
+      key={attempt}
+      {...props}
+      onRetry={() => setAttempt((current) => current + 1)}
+    />
+  );
+}
+
+function ProjectArtifactsList({
+  projectId,
+  projectName,
+  onRetry,
+}: ProjectArtifactsPanelProps & { onRetry: () => void }) {
   const router = useRouter();
   const { artifacts, loaded, error } = useArtifactIndex({ projectId });
 
@@ -32,9 +49,7 @@ export function ProjectArtifactsPanel({ projectId, projectName }: ProjectArtifac
 
   if (error && artifacts.length === 0) {
     return (
-      <p role="alert" style={{ color: 'var(--agi-ink-2)', fontSize: 13, textAlign: 'center' }}>
-        This project&rsquo;s artifacts could not be loaded.
-      </p>
+      <ProjectLoadError message="This project’s artifacts could not be loaded." onRetry={onRetry} />
     );
   }
 
@@ -128,7 +143,7 @@ export function ProjectArtifactsPanel({ projectId, projectName }: ProjectArtifac
               </span>
               <span style={{ color: 'var(--agi-ink-2)', fontSize: 12, flexShrink: 0 }}>
                 {artifact.type}
-                {dateLabel ? ` · ${dateLabel}` : ''}
+                {dateLabel ? `, ${dateLabel}` : ''}
               </span>
             </button>
           </li>

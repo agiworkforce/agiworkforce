@@ -32,6 +32,10 @@
       "serves": "platform_only",
       "reason": "What the platform paid providers. Aggregates, no tenant content."
     },
+    "apps/web/app/api/admin/council/route.ts": {
+      "serves": "platform_only",
+      "reason": "How Council does across customer accounts: outcomes, timing, tokens, failures and cost as counts, rates and percentiles. No question, answer, message, note or account id is read into the reply."
+    },
     "apps/web/app/api/admin/data-region/route.ts": {
       "serves": "platform_only",
       "reason": "Pending data region moves and their completion: which workspace asked to move and to which region. It reads and writes the workspace region record, never workspace content."
@@ -67,6 +71,58 @@
     "apps/web/app/api/admin/free-program/route.ts": {
       "serves": "platform_only",
       "reason": "The platform's own Free program controls in free_usage_controls and a count of early access cohort members, with the audit row naming the operator who last changed them; it reads no workspace content."
+    },
+    "apps/web/app/api/admin/improvement/agents/[key]/route.ts": {
+      "serves": "platform_only",
+      "reason": "The platform's own product problems, engineering tasks, approvals, AI employees and stopped areas, written without personal data. No workspace content and nobody's own words are read."
+    },
+    "apps/web/app/api/admin/improvement/agents/route.ts": {
+      "serves": "platform_only",
+      "reason": "The platform's own product problems, engineering tasks, approvals, AI employees and stopped areas, written without personal data. No workspace content and nobody's own words are read."
+    },
+    "apps/web/app/api/admin/improvement/approvals/[approvalId]/route.ts": {
+      "serves": "platform_only",
+      "reason": "The platform's own product problems, engineering tasks, approvals, AI employees and stopped areas, written without personal data. No workspace content and nobody's own words are read."
+    },
+    "apps/web/app/api/admin/improvement/approvals/route.ts": {
+      "serves": "platform_only",
+      "reason": "The platform's own product problems, engineering tasks, approvals, AI employees and stopped areas, written without personal data. No workspace content and nobody's own words are read."
+    },
+    "apps/web/app/api/admin/improvement/areas/[area]/route.ts": {
+      "serves": "platform_only",
+      "reason": "The platform's own product problems, engineering tasks, approvals, AI employees and stopped areas, written without personal data. No workspace content and nobody's own words are read."
+    },
+    "apps/web/app/api/admin/improvement/areas/route.ts": {
+      "serves": "platform_only",
+      "reason": "The platform's own product problems, engineering tasks, approvals, AI employees and stopped areas, written without personal data. No workspace content and nobody's own words are read."
+    },
+    "apps/web/app/api/admin/improvement/issues/[issueId]/route.ts": {
+      "serves": "platform_only",
+      "reason": "The platform's own product problems, engineering tasks, approvals, AI employees and stopped areas, written without personal data. No workspace content and nobody's own words are read."
+    },
+    "apps/web/app/api/admin/improvement/issues/route.ts": {
+      "serves": "platform_only",
+      "reason": "The platform's own product problems, engineering tasks, approvals, AI employees and stopped areas, written without personal data. No workspace content and nobody's own words are read."
+    },
+    "apps/web/app/api/admin/improvement/reports/[reportId]/route.ts": {
+      "serves": "submitted_to_platform",
+      "reason": "A staff correction of how one report a person sent us was sorted."
+    },
+    "apps/web/app/api/admin/improvement/reports/route.ts": {
+      "serves": "submitted_to_platform",
+      "reason": "Reports people sent us through feedback and technical support cases, in their own words, with what the analyst made of them. No workspace content is read; every page that quotes a person is audited as data_accessed, once in five minutes for the same page."
+    },
+    "apps/web/app/api/admin/improvement/route.ts": {
+      "serves": "platform_only",
+      "reason": "The platform's own product problems, engineering tasks, approvals, AI employees and stopped areas, written without personal data. No workspace content and nobody's own words are read."
+    },
+    "apps/web/app/api/admin/improvement/tasks/[taskId]/route.ts": {
+      "serves": "platform_only",
+      "reason": "The platform's own product problems, engineering tasks, approvals, AI employees and stopped areas, written without personal data. No workspace content and nobody's own words are read."
+    },
+    "apps/web/app/api/admin/improvement/tasks/route.ts": {
+      "serves": "platform_only",
+      "reason": "The platform's own product problems, engineering tasks, approvals, AI employees and stopped areas, written without personal data. No workspace content and nobody's own words are read."
     },
     "apps/web/app/api/admin/model-rollout/route.ts": {
       "serves": "platform_only",

@@ -40,6 +40,7 @@ import {
 } from '../lib/billing-format';
 import { unusedTimeNote } from '../lib/upgrade-line-labels';
 import { toUserMessage } from '@/lib/user-error-message';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 
 export interface UpgradeConfirmRequest {
   plan: SelectablePaidPlan;
@@ -232,7 +233,7 @@ export function UpgradeConfirmDialog({
   const reductionDescription = previewing
     ? 'Calculating your seat change…'
     : reduction
-      ? `Your workspace goes from ${totalSeatsOf(reduction.currentSeats)} to ${totalSeatsOf(reduction.seats)} seats. Unused time on the removed seats is credited toward your next invoice, and nothing is refunded to your card. Seats in use, including pending invitations, are kept.`
+      ? `Your workspace goes from ${totalSeatsOf(reduction.currentSeats)} to ${totalSeatsOf(reduction.seats)} seats. Unused time on the removed seats is credited toward the next invoice, and nothing is refunded to a card. Seats in use, including pending invitations, are kept.`
       : 'Review the seat change before it is applied.';
 
   async function applyPromotion(code: string) {
@@ -338,7 +339,7 @@ export function UpgradeConfirmDialog({
         if (!open && !confirming) onCancel();
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent {...ENGLISH_ONLY} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{isSeatChange ? 'Change seats' : `Upgrade to ${planLabel}`}</DialogTitle>
           <DialogDescription>
@@ -367,7 +368,7 @@ export function UpgradeConfirmDialog({
         {previewing || request.seatReduction ? null : (
           <section
             aria-label="Plan summary"
-            className="flex items-start justify-between gap-4 rounded-lg bg-muted/40 p-4 text-sm"
+            className="flex items-start justify-between gap-4 rounded-lg bg-muted p-4 text-sm"
           >
             <div>
               <p className="font-semibold">{planLabel}</p>
@@ -559,14 +560,14 @@ export function UpgradeConfirmDialog({
               </>
             ) : request.seatReduction ? (
               reduction ? (
-                `Confirm · ${totalSeatsOf(reduction.seats)} seats`
+                `Confirm, ${totalSeatsOf(reduction.seats)} seats`
               ) : (
                 'Confirm'
               )
             ) : checkoutRequired?.trial ? (
               'Start free trial'
             ) : checkoutRequired ? (
-              `Start ${planLabel} · pay ${formatMoney(checkoutRequired.cents, checkoutRequired.currency)}`
+              `Start ${planLabel}, pay ${formatMoney(checkoutRequired.cents, checkoutRequired.currency)}`
             ) : amountDue ? (
               `Confirm and pay ${formatMoney(amountDue.cents, amountDue.currency)}`
             ) : (

@@ -53,6 +53,38 @@ describe('support conversation thread', () => {
     expect(response.headers.get('set-cookie')).toBeNull();
   });
 
+  it('starts the answer a poll finds due, once, and shows it as being written', async () => {
+    const lease = { token: 'b0b1b2b3-0000-4000-8000-000000000001', throughSeq: 1 };
+    mocks.requireOwnedConversation.mockResolvedValue(conversationRow({ assistant_due: true }));
+    mocks.claimAssistantTurn.mockResolvedValue(lease);
+    const response = await threadRoute(request(`/api/support/conversations/${ID}`), context);
+    expect(await json(response)).toMatchObject({ conversation: { assistantPending: true } });
+    expect(mocks.claimAssistantTurn).toHaveBeenCalledWith(expect.anything(), ID, {
+      unattended: true,
+    });
+    await (mocks.after.mock.calls[0]![0] as () => Promise<void>)();
+    expect(mocks.runAssistantTurns).toHaveBeenCalledWith(expect.objectContaining({ lease }));
+
+    // Another poll won the turn: this one starts nothing.
+    vi.clearAllMocks();
+    mocks.claimAssistantTurn.mockResolvedValue(null);
+    await threadRoute(request(`/api/support/conversations/${ID}`), context);
+    expect(mocks.after).not.toHaveBeenCalled();
+  });
+
+  it('never starts the assistant for a link holder reading an account conversation', async () => {
+    const owner = 'user_owner';
+    mocks.ownerKeyFromAccessToken.mockResolvedValue(owner);
+    mocks.requireOwnedConversation.mockResolvedValue(
+      conversationRow({ owner_session_key: owner, owner_user_id: owner, assistant_due: true }),
+    );
+    await threadRoute(
+      request(`/api/support/conversations/${ID}`, { headers: { 'x-support-access': 'token' } }),
+      context,
+    );
+    expect(mocks.claimAssistantTurn).not.toHaveBeenCalled();
+  });
+
   it('expires a stale turn before reading, and pages the thread after the cursor', async () => {
     mocks.listMessageRows.mockResolvedValue([
       {

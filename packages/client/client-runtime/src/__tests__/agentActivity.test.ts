@@ -7,7 +7,11 @@ import {
   isLocalPlaceholderActivityEntry,
   startAgentActivityLocally,
 } from '../agentActivity';
-import type { AgentActivityEntry, AgentActivityToolEntry } from '../agentActivity';
+import type {
+  AgentActivityEntry,
+  AgentActivityState,
+  AgentActivityToolEntry,
+} from '../agentActivity';
 import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
 
 const UNAVAILABLE_PREFIX = 'Code execution is unavailable for this request';
@@ -1240,5 +1244,76 @@ describe('a turn read live and the same turn read back from storage', () => {
   it('names the tool in a failed step instead of a bare failure', () => {
     const step = turn(false).entries.find(isToolEntry);
     expect(step?.summary).toBe('Run code failed');
+  });
+});
+
+describe('a tool the model drafted that never ran', () => {
+  const draft: AgentEvent = {
+    type: 'progress-update',
+    progressId: 'tool-draft:1',
+    status: 'running',
+    summary: 'Running Save Memory',
+  };
+
+  function entriesAfter(...events: AgentEvent[]) {
+    return [draft, ...events]
+      .reduce<AgentActivityState | undefined>(
+        (state, event, index) => applyAgentActivityEvent(state, envelope(index + 1, event)),
+        undefined,
+      )!
+      .entries.map((entry) => entry.id);
+  }
+
+  it('leaves no running step behind when the person refuses it', () => {
+    expect(
+      entriesAfter(
+        {
+          type: 'approval-requested',
+          approvalId: 'approval-1',
+          toolCallId: 'call-1',
+          name: 'save_memory',
+          category: 'other',
+          summary: 'Save a memory',
+          input: {},
+        },
+        { type: 'approval-resolved', approvalId: 'approval-1', decision: 'denied' },
+        {
+          type: 'tool-execution-end',
+          toolCallId: 'call-1',
+          name: 'save_memory',
+          output: 'The user denied permission to run this tool.',
+          isError: false,
+          elapsedMs: 1,
+        },
+      ),
+    ).toEqual(['tool:call-1']);
+  });
+
+  it('leaves no running step behind when a rule refuses it before it starts', () => {
+    expect(
+      entriesAfter({
+        type: 'tool-execution-end',
+        toolCallId: 'call-1',
+        name: 'save_memory',
+        output: 'Tool "save_memory" is blocked.',
+        isError: true,
+        elapsedMs: 1,
+      }),
+    ).toEqual(['tool:call-1']);
+  });
+
+  it('gives way to the step waiting on another device', () => {
+    expect(
+      entriesAfter({
+        type: 'device-step-requested',
+        toolCallId: 'call-1',
+        toolName: 'write_file',
+        deviceId: 'device-1',
+        deviceName: 'Studio',
+        summary: 'Write a file',
+        input: {},
+        expiresAtMs: 10_000,
+      } as AgentEvent),
+    ).toEqual(['tool:call-1']);
   });
 });

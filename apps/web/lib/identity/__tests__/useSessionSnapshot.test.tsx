@@ -88,10 +88,20 @@ describe('live SDK session snapshot', () => {
     expect(snapshot.isCurrent()).toBe(false);
   });
 
-  it('conservatively rejects replacement of a session resource with the same IDs', () => {
+  it('stays current when the SDK rebuilds its object for the same session', async () => {
+    fixtures.sdk.session!.getToken = async () => 'token-a';
     const { result } = renderHook(() => useSessionSnapshot());
     const snapshot = result.current()!;
-    fixtures.sdk.session = { id: 'session-a', user: { id: 'account-a' } };
+    fixtures.sdk.user = { id: 'account-a' };
+    fixtures.sdk.session = { id: 'session-a', user: fixtures.sdk.user };
+    expect(snapshot.isCurrent()).toBe(true);
+    await expect(snapshot.getToken()).resolves.toBe('token-a');
+  });
+
+  it('rejects another account on the same session id', () => {
+    const { result } = renderHook(() => useSessionSnapshot());
+    const snapshot = result.current()!;
+    fixtures.sdk.session = { id: 'session-a', user: { id: 'account-b' } };
     expect(snapshot.isCurrent()).toBe(false);
   });
 
@@ -174,10 +184,12 @@ describe('readonly identity lifetime', () => {
     expect(lifetime.isCurrent()).toBe(false);
   });
 
-  it('retires on same-account session replacement', () => {
+  it('retires on a new sign-in of the same account, not on a rebuilt session object', () => {
     const { result } = renderHook(() => useReadonlyIdentityLifetime());
     const lifetime = result.current();
     fixtures.sdk.session = { id: 'session-a', user: { id: 'account-a' } };
+    expect(lifetime.isCurrent()).toBe(true);
+    fixtures.sdk.session = { id: 'session-new', user: { id: 'account-a' } };
     expect(lifetime.isCurrent()).toBe(false);
   });
 

@@ -59,10 +59,10 @@ First run: to confirm
 | 14 | Click the switch "Start new chats as temporary" | It is on | 5 s |
 | 15 | Click the switch "Start new chats as temporary" | It is off | 5 s |
 | 16 | Look at "Privacy requests" | "Review your consent record, or ask us to access, correct, or erase your data." and "Open" | 3 s |
-| 17 | Click "Open" | The page "Exercise your rights." with "01 · Consent recorded against your account." | 15 s |
+| 17 | Click "Open" | The page "Exercise your rights." with "Consent recorded against your account." | 15 s |
 | 18 | Go back | The chat page or the settings window on "Privacy". Write which | 15 s |
 | 19 | Open `http://localhost:3000/chat#settings/privacy` | "Uploaded files" with "Files and generated media. Review or delete them in your Library." and "Manage" | 10 s |
-| 20 | Look under the data rows | "Artifacts you create here are synced to your account; conversations are stored in your account directly, not synced from this browser.", "Memory preferences" with "Manage", and "Danger zone" with "Permanently deleting your account, including all your conversations, is handled from Account settings." | 3 s |
+| 20 | Look under the data rows | "Artifacts you create here are synced to your account; conversations are stored in your account directly, not synced from this browser.", "Memory preferences" with "Manage", and "Delete your account" with "Permanently deleting your account, including all your conversations, is handled from Account settings." | 3 s |
 | 21 | Click "Manage" beside "Memory preferences" | "Personalization" | 10 s |
 | 22 | Open `http://localhost:3000/chat#settings/safety` | "Safety" with "Reduce sensitive content", "Refuse explicit or harmful how-to prompts. Does not monitor chats, alert anyone or replace emergency services." and "Learn more" | 10 s |
 | 23 | Click the switch "Reduce sensitive content" | "Saving…" and then it is on | 10 s |
@@ -275,7 +275,7 @@ First run: to confirm
 | 6 | Click "Cancel" | The row stays | 3 s |
 | 7 | Click "Revoke" | The question again | 5 s |
 | 8 | Click "Revoke link" | "Revoking…", then "Revoked the link for" with the name, and "No shared links" with "Links you create from a conversation will appear here." | 20 s |
-| 9 | Scroll to "Published artifacts" | "Public pages open for anyone with the link, workspace pages for members. They stay up until unpublished.", "One page at a time, newest publications first.", "Refresh", "Back to newest", "Older" and a row with the page's name, who may open it, its kind, size and "Published" with a date | 20 s |
+| 9 | Scroll to "Published artifacts" | "Public pages open for anyone with the link, workspace pages for members. They stay up until unpublished.", "Refresh", with "Back to newest" and "Older" beside it only when there is more than one page, and a row with the page's name, who may open it, its kind, size and "Published" with a date | 20 s |
 | 10 | Click "Refresh" | The row stays | 15 s |
 | 11 | Look at "Back to newest" and "Older" | Both greyed out while there is only one page | 3 s |
 | 12 | Click "Open" in the row | A new tab with the published page | 15 s |
@@ -309,7 +309,7 @@ First run: to confirm
 | 35 | Repeated press | Open `http://localhost:3000/chat#settings/shared-links` | The published page is listed | 20 s |
 | 36 | Repeated press | Click "Unpublish" | The question | 5 s |
 | 37 | Repeated press | Rapid-click "Unpublish artifact" | "Unpublishing…", the row is gone once and no red line | 20 s |
-| 38 | Empty | Look | "No shared links" and "No published artifacts" with "Use Older or Back to newest to browse pages, or publish an artifact from chat." | 10 s |
+| 38 | Empty | Look | "No shared links" and "No published artifacts" with "Publish an artifact from a chat and it appears here." | 10 s |
 
 ### Pass
 

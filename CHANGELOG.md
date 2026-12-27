@@ -2,14 +2,486 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased, attaching tabs in Chrome], 2026-12-25
+## [Unreleased, Council], 2026-12-26
+
+### Added
+
+- Council, on every paid plan: several AI models plan, answer on their own, criticize each other's work and then agree on one answer in your chat. You choose it yourself from the + menu, where it is marked Very high cost.
+- Start with the Default Council, or build your own: who takes part, which model each one uses, how often answers are revised, and the most it may use. Save the councils you like.
+- Follow every agent while it works. Pause or stop the council or one agent, send any of them a message, approve the plan first, or ask for the answer now.
+- See what a council usually uses before you start it, what each agent and model used, where the answers disagreed, and which figures and sources were checked.
+- Start, follow and control the same councils on your phone, in Chrome, in VS Code and with `agi council` in the terminal. Roles, models and limits are changed on the web.
+
+## [Unreleased, AGI Desktop], 2026-12-26
+
+### Added
+
+- Right-click works in the main window, Quick Ask and the browser pane, with editing, spelling, link and image actions.
+- Screenshot to Chat lets you drag an area, click a window or take the whole display on a Mac. The picture goes to Quick Ask when that is where you started, and your clipboard is left alone.
+- Workspace administrators can turn off Local files and commands, so chats in the desktop app no longer read or change files or run commands in folders a member chose.
 
 ### Changed
 
+- Stop Agents, in the menu bar and with its keys, also stops chats, Work tasks and cloud coding turns, in every window and also when you left, reloaded or closed their page. It says what it stopped, and never ends a run that another window or your phone started.
+- Quitting, updating or clearing the cache asks first while computer use or a local command is running. The question comes to the front, and computer use waits for your answer.
+- A page in the browser pane can no longer save a file without asking you where to put it. The question says who asks and where the file comes from.
+- Taking a screenshot while an agent uses your computer pauses the agent and gives your clipboard back first.
+- Stopping remote work on a device says that work started on the device itself carries on, and how to stop it.
+
+### Fixed
+
+- When a safety choice cannot be saved on your computer, the app says so and no longer shows it as done. This covers sites you block or allow in the browser pane, pairing and unpairing Chrome, apps you never allow, removing a folder and turning off computer use.
+- Settings now says correctly what Chrome and the app ask before a chat works in your paired Chrome.
+- When you pair another browser, or the same one again, the browser that was paired before gets no more work from the app, not even the next request.
+- When 200 sites are allowed in the browser pane, Allow for one more says that the list is full instead of doing nothing.
+- Pressing Stop just as a reply asks to run a command or write a file on your computer reliably prevents it, and Stop also ends a step that was under way before the window was reloaded.
+- Signing out or switching accounts ends the steps chats are carrying out on your computer, closes their open questions and drops their results. A question nobody answers closes by itself after 15 minutes.
+- Quitting the app, stopping a command or removing its folder also ends a server or other program which that command left running. Until then the command stays in the list of what is running.
+- Signing out or switching accounts also ends commands a chat kept running on your computer, such as a development server. The next account no longer sees them or anything they print.
+- Staying on an unsaved page while the app closes for an update, a restart or a quit keeps the app open, and a later quit no longer installs the update and opens the app again.
+- A command that is stopped no longer adds a technical line about it to its own output.
+- When a chat reads a file or runs a command on your computer, it stays at work until the answer is there. It says what it waits for, has a working Stop that also closes the open question and ends the command, and no longer claims that the model gave no response. A message you send meanwhile waits for its turn.
+- Reloading the window during such a step, or opening the chat in another one, goes on with the same question or command and does not ask or run it twice. Opening an old chat never runs a step whose time was over.
+- A chat that waits for another of your computers names it and goes on when that computer has answered. After 15 minutes without an answer it says so.
+- A reply that waits for your approval or your answer no longer offers a rating or follow-up questions.
+- A chat can read files and run commands in a folder you opened on this computer again, also in the first chat after signing in, and answers that did not need your computer no longer say that they continue without it.
+- The browser pane no longer stays on top of Settings or a chat after you leave Code from the menu or with its keys.
+- Find in page keeps every letter you type.
+- An answer you stopped is no longer announced as finished, and a finished chat is no longer counted as working after a reload.
+- The row of chat tabs stays when you start a new chat or reload the window.
+- Cancelling a screenshot leaves the app you were in at the front and takes no picture from your clipboard.
+- Pictures and text sent from Chrome go only into the app's own chat page.
+
+### Security
+
+- Another session of your account can no longer take over your computer's registration while the computer is signed in. If the app lost its sign-in without signing out, unlink the computer under Devices in Settings and it registers again.
+
+## [Unreleased, local models and long tasks in the CLI and VS Code], 2026-12-26
+
+### Changed
+
+- Chats with LM Studio and Ollama use the context length the model was really loaded with. When it is too small for coding, you are told the figure and what to do, in VS Code in your language.
+- LM Studio's draft helpers and decision models no longer appear in the model list (LM Studio 0.4.0 and later).
+
+### Fixed
+
+- A long task no longer stops because the chat outgrew the model. Earlier steps are summarized while the task runs, you are told when that happens, and you can still rewind to that question.
+- When a model server reports an error in the middle of an answer, you see what it said instead of an empty answer.
+- A server timeout is no longer mistaken for a chat that is too long.
+- A request that is too long and cannot be shortened moves to the next fallback model without being sent twice.
+- A single run in the terminal keeps its waiting notice and its time limit after a warning about a small context.
+
+## [Unreleased, editor tools and questions in VS Code], 2026-12-26
+
+### Added
+
+- The agent can read the problems, open tabs and, after you allow it, the terminals of your editor. Passwords, tokens and private keys are taken out first, and a very long list of problems says how many were left out.
+- Run in background on a command the agent is waiting for. The command keeps running, the agent goes on, and it is told when the command ends.
+- Agents, in the plus menu under Customize and as /agents, lists, creates and removes your own agents.
+- A reply that a window reload cut off goes on by itself, with Stop, when the window is back within two minutes and the same account is signed in. Otherwise the chat is shown with Retry.
+- With screen reader support turned on in the editor, a notice says at once that a question waits.
+
+### Changed
+
+- A question never takes the keyboard while you type. Typed words go to the message box, and only a press you choose on Allow, Deny or a choice answers it. In the empty message box Escape denies and Command or Control with Return allows once; a serious step has no key for yes.
+- /btw and other commands run while a reply is working or a question waits, and leave the question open.
+- New chat asks before it ends a reply that is still working, and can open in a tab instead. It keeps what you type and brings a draft back after a reload.
+- /compact followed by words tells the summary what to keep. A command that takes no words says so instead of sending the line to the model.
+- After you approve a plan its reply has a Stop button, and "Approve and auto-accept edits" writes the edits of that chat without asking. Commands still ask.
+- Git changes sends the changed lines, staged ones included, without private files, secrets or the inside of a submodule.
+
+### Fixed
+
+- After you sign the CLI in as another account, the panel shows that account, its plan and its usage, and nothing of the earlier account goes with the next message.
+- Your messages stay as you typed them after a branch, a fork, a reload or a summary.
+- A reply you stop, or one that fails, lists the files it changed, with Undo and Review. That includes the files of a command, a subagent or a connected tool that was still running.
+- A message you steer into a reply that ends before the agent reads it comes back to the message box, with its attachments.
+- Skills and command files that share the name of a built-in command can be typed with a request.
+- Text from outside, such as the name of a file or the answer of a server, can no longer be a link in a notification.
+- Stop ends a command that was moved to the background, keeps its output, and says when a process it started may still be running.
+- Restore code after an earlier Restore conversation returns the file to how it stood just before the prompt you picked.
+- Something you denied is shown as denied, not as failed.
+- When two @agi chats ask at the same time, neither question is refused by itself.
+- Lines changed by AGI are marked in high contrast themes.
+
+## [Unreleased, browser tasks in Chrome], 2026-12-26
+
+### Added
+
+- A browser task in Chrome can carry long work through: after 100 steps it pauses, keeps what it did and goes on when you choose Continue. Before, it stopped with an error after 20 steps.
+- It reads and finds things anywhere on a long page, follows a link that opens in a new tab, and waits for a slow result or a slow save.
+
+### Changed
+
+- A site you allow for one task belongs to that chat's task only, until the answer is finished, you stop it or you close its panel, also when another window has a panel open and when the task takes longer than 30 minutes. Other chats, the in-page assistant, shortcuts and the paired desktop app cannot use it, and switching between chats no longer ends it. The card says so.
+- Going to a bank or a private site for the first time shows one card that names that site and says that AGI will not ask again for it. If you say no, AGI stays where it is and does not ask again in that task. On such a site you already allowed it no longer asks at every reload, step back or new page.
+- A task can ask you for a file on any site it may work on, including one allowed only for that task. You still choose every file yourself.
+- If one step fails, a browser task stops there and looks at the page again before it goes on. When AGI Cloud is busy or your connection drops, it waits and tries again without repeating anything it did on the page.
+- Browser tasks tick through checkboxes and other choices more than twice as fast on a page that keeps still.
+- The question before you log out of the Chrome extension says what is removed (your autofill profile, unsent reports, Desktop pairing and approval for all websites) and what stays on this computer (your chats, shortcuts, schedules and choices for single sites). Your running tasks stop.
+- Logging out of the Chrome extension ends your session first and removes things only after that is confirmed. If it cannot be confirmed, nothing changes, the extension says so and you can try again.
+
+### Fixed
+
+- A browser task ends with a clear sentence when a page stops responding, and one that did nothing for 15 minutes says so instead of saying that you stopped it. A task that waits for a free slot keeps waiting.
+- Fields that format what is typed, such as phone numbers, no longer interrupt a browser task.
+- A browser task that reads a page's console or requests says when nothing was recorded, and records errors that happen while a page reloads.
+- Pressing Stop twice quickly no longer sends the draft you were writing.
+- A browser paired with AGI Desktop connects again by itself, usually within a minute, after Desktop was closed for an update, a restart or overnight. Before, it stopped trying after about 90 seconds. Sending a selection or a page screenshot to Desktop now tries at once.
+- The page screenshot shortcut says when a paired AGI Desktop did not answer. Before, it asked you to install and pair it.
+- A task that stops because you switched accounts says so.
+- What belonged to one account in the Chrome extension is gone before the next account can use it, however the first one left: here, on the website, from another device or while the browser was closed. That covers the approval for websites, tasks, Desktop pairing, unfinished recordings, the autofill profile and project names.
+- A lost connection or a fault in the sign-in service is no longer taken for a log out, so nothing is removed because of it.
+- A scheduled recording of an account that is logged out shows no notification and is not listed for the next account. It works again when its own account is back.
+- When you unpair in Chrome and AGI Desktop has not removed the pairing, the notice says just that. It no longer says that Desktop could not be reached, because Desktop may have answered that it could not save the change.
+
+## [Unreleased, logging out, limits and busy providers], 2026-12-26
+
+### Changed
+
+- Logging out, on the web and on the phone, either ends your session or changes nothing. When the sign-in service cannot be reached you stay where you are with your words, and you can try again. It works when only our own server is down, and leaves no notifications switched on for the account you left. After a log out that failed they come back by themselves once it is clear that you are still signed in.
+- Once your inactivity limit is up, your account is hidden until you are logged out: on every page that shows it, after a reload, without a connection, and on the phone after you reopen the app. Menus, find, printing and notifications no longer reach it, and a voice call or dictation stops. What you had not sent is kept. Talking in a voice call counts as using the page.
+- "Log out everywhere" says when your other devices could not be confirmed as logged out, and the message stays until you close it.
+- When Free is paused for everyone for the day, the web app, the phone app and agi usage say so and say when it returns, instead of pointing at your own limit.
+- When a model provider is busy, the chat waits for it once and otherwise tells you at once how long to wait. Coding turns, scheduled runs, code reviews and research do the same instead of stopping at the first refusal. A request that a provider took and never answered is stopped and not sent a second time.
+- Workspace usage counts one request for one message. Naming a chat, suggesting follow-ups, saving memories and shortening a long chat are no longer counted; what they cost is still included.
+- Approval history, tool steps, shared chats, Slack approvals and notifications name tools in plain words, such as "Save a memory".
+- The Keyboard list says when two shortcuts have the same keys and which one they run.
+
+### Fixed
+
+- Logging out of one account on the phone no longer signs out the others, and removing Sign in with Apple logs out only the account that used it.
+- Resetting App Lock on the phone signs you out before the lock opens, also right after opening the app. When that is not possible the lock stays on, and your unsent messages and drafts stay.
+- App Lock stays above the inactivity screen, and "Continue in Local" opens a fresh Local chat.
+- Connecting Google or GitHub, and adding or removing a passkey, asks you to confirm it is you when you signed in a while ago, and then goes on.
+- A chat whose last message hit a usage limit no longer keeps the message box closed after you add credits, or while some usage is left. The limit and its reset time still show after a reload.
+- You can clear the seat counts on the pricing and teams pages and type a new number.
+- The memory summary is not written while memory is off for you or your workspace, and can be tried again right after a failure. Settings says so when the workspace's memory policy could not be read.
+- Archived projects no longer appear in the sidebar or in any project picker, and a project change that could not be saved no longer moves the project up the list.
+- Hidden sidebar items and custom commands changed in two open pages are both kept, and a removed command is fully removed from your account.
+- Closing a window that was opened from a menu puts the keyboard back on the menu's button. Escape and Command F act only on the window that is open.
+- Uploading a document while the search index provider is briefly busy no longer leaves it with keyword search only.
+- "Change password" works on the first click, and the code field of "Confirm it is you" is ready for typing.
+
+## [Unreleased, chat history, research and artifacts], 2026-12-26
+
+### Changed
+
+- Deleting one version of a question or an answer also deletes what followed it, after a question that names how much goes and what you see next.
+- Asking about a research report sends only your question, on the web and on the phone. A report from another chat goes along as a file, also to a model on your own device.
+- Research reports can be saved to your library, once each, and the plan's "Save the finished report to my library" does so.
+- When a part of a page cannot be fetched, only that part says so and offers another try. Editing an artifact works without a connection.
+
+### Fixed
+
+- Continuing a long shared chat keeps its messages in order, and a question sent right after stays last.
+- A chat that lost a message in its middle shows all its earlier turns, on the web and on the phone, also while something else is being saved to it.
+- Live voice and a new chat started with a summary know every turn the chat shows, also after a question was sent again and got no answer.
+- In a chat with versions, a spoken answer stays under the question it answers when you type a message meanwhile.
+- Asking for a new answer no longer hides the old one and everything after it when the connection drops before the new answer arrives. Chats already cut short this way show all of their messages again.
+- In a chat with more than one version, a question you send from one device while another is still being answered stays in the conversation, after that answer.
+- After part of a voice conversation could not be saved, the messages you type next are sent and saved.
+- Editing and deleting messages in the same chat from two devices at once no longer fails, and one damaged chat no longer stops your other chats from syncing.
+- On the phone, an answer being written again stays on screen while the chat syncs.
+- A chat open in two tabs or on two devices takes edits and deletes made in the other one, and keeps messages you have not sent yet. A message sent while you edit the same chat on another device stays in the conversation.
+- No earlier message disappears any more when you delete the last answer of an older chat, save an earlier answer again, retry a question after deleting its answer, or continue a chat that was started through Siri.
+- Chats cut short by a message deleted on another device show all of their remaining messages again, and older chats that showed every version of an edited first message in one line open at the newest version.
+- A message typed without a connection is no longer lost after you retry it, and after a limit on one model your next messages are sent and saved.
+- Picture, video and voice requests appear at once in a chat with more than one version of an answer, with a working Stop.
+- Deleting an answer no longer shows that the model returned no response.
+- A Deep Research run you reload or leave for another chat keeps its card with Steer and Pause, its steps and its sources, and shows its report when it finishes.
+- A chat that cannot be loaded keeps its address and offers another try, and the home page recovers by itself after a server error.
+- A tool you refuse no longer stays listed as running, and the list of skills in Settings loads again.
+- Renaming an artifact always selects the whole name, and a made page whose buttons cannot run here says so.
+- Long chats with several versions open faster.
+- In a narrow list of all models, the labels of a model stand under its name instead of over its star and its question mark.
+- A picture in Recently deleted no longer says that it is unavailable, and a restored picture shows at once.
+
+- What you type or attach right after asking for a picture or a video in a new chat stays in the message box, and the request shows at once.
+- A picture that is still being made when you reload or close the page keeps its card, with a working Stop, and shows in the chat when it is ready. A new version of a picture does the same.
+- On a phone the project button no longer lies on the picture controls below the message box; the tool approvals move to the next line.
+- The form for a custom style can be filled in with the keyboard: Tab goes to the next field, the arrow keys stay in the text, and the menu no longer closes and loses what you typed.
+- A rating that could not be saved shows one notice instead of two.
+- When research, an edit or a new answer could not start, a short notice says why and the turn that was there stays. It no longer offers a Retry that gave an ordinary answer in place of the research.
+- Regenerate is no longer offered under an answer whose question was deleted, and its keyboard shortcut says why.
+- The red line of a failed answer goes away when you step to another version.
+- A file you take off the message box while it is still being checked goes to Recently deleted and no longer uses storage. The same holds when its upload lost its answer, also after a Retry, or when you leave the chat or the page.
+- Taking a file card off with the keyboard moves the cursor to the next card or to the message box, also in Code and in the Chrome side panel.
+- When a new Temporary chat could not be made and your words come back, the chat is still temporary when you send them again.
+
+## [Unreleased, account, limits, projects and settings], 2026-12-26
+
+### Changed
+
+- Keyboard shortcuts you record or turn off are kept on your account, each by itself, so they come back after you log out and on your other devices.
+- When Free is paused for everyone for the day, opening the chat says so and says when it lifts.
+- The usage page counts one request for one message. Calls that name a chat or suggest follow-ups are no longer counted, and the CSV names them.
+- Create from your sources in a project answers from the project's own sources instead of starting a web search. A message that limits one step to your notes and then asks for a web search still searches the web.
+- Knowledge files, Artifacts, Tasks and memories in a project, and the memory settings, offer another try when they could not be loaded, and load by themselves when the connection comes back.
+
+### Fixed
+
+- Logging out from Settings takes you to the sign-in page, as Settings says.
+- "Log out everywhere" and other account changes that ask you to confirm it is you no longer close that question on their own.
+- Signing in without a connection says that the server could not be reached, and no longer says that a code was sent. A wrong authenticator, text message or backup code is described as such.
+- "Sign in again" on the session-expired page goes straight to sign-in, and opening AGI Desktop from the browser after signing out no longer shows a technical error.
+- With a slow or failing connection, the pricing and upgrade pages no longer treat a signed-in person as a visitor, offer a plan they already have, or offer a waitlist.
+- Limit notices in chat, invoices, credit purchases and refunds fit on a phone.
+- A message that was refused no longer says after a reload that the model returned no response.
+- A saved or removed monthly spend limit shows right away.
+- The menu on a project card always shows all its actions, projects sort by the time they were really changed, and archived projects no longer show in the sidebar on the projects, library and tasks pages.
+- Settings opens at once on a slow connection, keeps its title and close button in view, and no longer passes the arrow keys and Return on to the chats behind it.
+- When the server cannot be reached, the memory settings say so instead of saying that your workspace has memory off.
+- On a normal connection Settings opens once from the account menu, in a chat too, without an empty window flashing before it.
+- A question about a project's own sources, files, notes or documents that asks to cite the source is answered from them, and one that needs outside sources still searches the web.
+- On a phone, the invoices and the credit history in Settings show every line in full, without scrolling sideways.
+- When the server cannot be reached, Capabilities no longer says that your workspace does not allow skipping approvals.
+- Keyboard shortcuts no longer show in a strip above the pinned search box while you scroll.
+
+## [Unreleased, the look of the web and desktop app], 2026-12-26
+
+### Changed
+
+- Chat, projects, the library, settings and every other screen you sign in to have the look of the coding chats: pure black or white, one thin grey line, Mona Sans, and blue only for Send, links and what you have chosen.
+- Boxes are solid. Notices, badges and errors say what they mean in words instead of coloured frames and tinted backgrounds.
+- When a tool needs your permission, the card asks one short question, shows what will be sent or changed, and has two answers: Deny and Allow. Allowing it for the task, for the chat or always is one press further.
+- A chat in the list that waits for you says "Needs you" at the end of its row.
+- Home and Code are two marks at the top right of the list, a house and two brackets.
+- In AGI Desktop on a Mac, the controls at the top move to the left edge while the window fills the screen, and the row there holds back, forward, notifications and the switch between Home and Code.
+- Short messages at the top of the screen are plain cards in the same font, with only the sign in front in colour.
+- While AGI works, one line in the chat shows a turning ring, what runs and for how long.
+- The chosen entry of a menu has a check mark at its end instead of a dot, and unread notifications are marked by a bold title alone.
+- A chat is called a chat everywhere: in the list, on the project cards and in the keyboard shortcuts.
+- Every page has its name in one size at the same place, every list of choices has the same arrow, and an underlined word that leads somewhere is always blue.
+- The workspace and staff pages have a way back to the chats at every window size. The list of workspace pages shows one line for each page.
+- The language list shows the languages by name, without flags.
+- Projects, Library, Agents, Study, Scheduled, Sites, Tasks and the list of all chats start at the same place, with the same search field and the same tabs. An empty page says one thing and has one button.
+- The list beside Code is as wide as the one beside your chats and has the same rows and the same foot. Artifacts, Plugins and More are rows with words. Searching in the sessions is in the menu of the list.
+- A scheduled task is one line: its name, when it runs next, a switch and three dots. Press the name for the rest. It is called a task everywhere.
+- Settings, Voice has one list of voices in place of arrows and dots.
+- The audit list of a workspace says what happened in plain words, and the rights of a role are a list you open.
+- Something to look at is written in the colour of the words, not in yellow.
+- Billing, workspace, staff, schedule, agent and shared pages have the same corners, lines and buttons as the rest. A field you type in gets a stronger grey line, and no button or notice has a red or yellow frame.
+- The sign-in page of the desktop app starts like the website: other accounts first, then Log in and Sign up. The email field comes after Log in, and Back leads to the first page.
+
+### Fixed
+
+- Settings, Plugins, Skills shows its list. It could turn forever when your account finished loading a moment after the page.
+- A permission question stays until you answer it: a message that waits in line, or one you send while it is open, goes out after the answer. The message box stays below the question while it holds words or files, and the arrow keys scroll a long change.
+- A permission question whose time is over gives the message box back, and the chat no longer says that it needs you.
+- "Write a message instead" puts the caret into the message box.
+- An archived chat of a project is in the list of archived chats.
+- With the keyboard, folding the list of chats and "Show more" keep your place.
+- Keep editing at the question about unsaved changes keeps every window of AGI Desktop open and AGI Code running when you quit or restart into an update.
+- A kind of file you have none of says so in the library, instead of calling the whole library empty.
+- An agent, an agent's computer, a project or a site that cannot be opened says so with a heading and a way back.
+- On a phone, the workspace policy page and the staff pages no longer run past the edge of the screen.
+- Opening settings from a link says that settings are opening, where the page was blank for a moment.
+- Opening Security or Voice from a link no longer pushes the title and the close button of the settings window out of view.
+- An error in shared links, archived chats, recently deleted chats and published pages is shown in red, not in the blue of a link.
+- The workspace menu names single sign-on only once it is available.
+
+## [Unreleased, faults in VS Code], 2026-12-26
+
+### Fixed
+
+- Each chat keeps the mode it shows, and every message runs in it: one you type, one from the phone, a message you resend, a branch, a queued message and a follow-up to a running reply. Changing the mode in another chat, in another window or in the settings no longer lets an open chat edit without asking.
+- When you change the mode while a reply runs, the chat says in one line from when it counts.
+- In VS Code's own Chat view, Plan mode starts the work only when your whole answer is a go-ahead, such as "yes, go ahead" or "run the plan", and only right after a plan in that chat. "Run the tests and tell me what fails" and "Great start!" stay a plan.
+- After a chat set to "Edit automatically", the next chat has its own mode again. Choosing "Edit automatically" in one chat no longer lets new chats run commands.
+- Switching memory on or off no longer stops running replies. It takes effect when they have ended. A new CLI path, a new API endpoint and Restart Local Runtime ask first when a reply would stop, and the question says that commands running in the background stop too. A restart that waits no longer waits forever when the end of a reply gets lost.
+- Explain, Review and the other actions that send a message for you leave the message you are writing alone, with its files, mentions and pictures, also when you press Retry on them.
+- Stop gives a message back that had not started yet, with its files. Choosing a second starter on the start screen replaces the first.
+- "Bring the branch in" brings in the newer commits when the branch is already here, and says how many. A branch with commits of its own is left as it is. It also works in a clone that follows only one branch, and it says so when the cloud no longer has the branch.
+
+## [Unreleased, API keys and privacy], 2026-12-26
+
+### Changed
+
+- A request made with an API key no longer sees the apps connected to your account. Send `connector_tools_enabled: true` with a request that should use them. Keys that relied on the old behavior need that field.
+
+### Fixed
+
+- Ending a temporary chat on the website now deletes it from AGI Cloud too. Its reply log and files go with the next daily cleanup instead of after 30 days. In the browser extension, a chat that could not be deleted now stays open and says so.
+- The working record of an answer that belongs to no saved chat, such as an API request or an extension chat kept in the browser, is deleted after three days.
+- The coding agent refuses to open or change a credential file such as `.env` with its file tools, as it already did with commands.
+- The transcription endpoint accepts a recording sent as a file stream from OpenAI's Node library.
+- Signing in from the command line or a code editor is recorded as a sign-in in the audit log. Before, only the approval was.
+- Turning product analytics off for a whole workspace now also stops Google Analytics in members' browsers, and turning it off anywhere deletes its cookies.
+- Chat titles, follow-up suggestions and saved memories are made by the provider of the model you chose, where that provider has a small model for it.
+
+## [Unreleased, connected accounts], 2026-12-26
+
+### Changed
+
+- If you connected GitHub for an organization before this version, connect it again. If you connected it for your own account before December 8, 2026, connect it again too. Until you do, AGI cannot read the private repositories of that connection or write to any of its repositories, automatic pull request reviews stop, and schedules that start on a GitHub event in a private repository do not run.
+
+### Fixed
+
+- AGI asks GitHub what your account may do before it reads a private repository or pushes for you. If you left the organization or lost the repository, it stops, also for Code sessions a colleague shared with you.
+- Signing in to a connected app with another account disconnects the first account and clears the approvals you saved for it. Some apps, such as Linear and Notion, do not tell AGI which account signed in. For those, every new sign-in clears your saved approvals, and AGI does not remove the first account's access at the app. Tools you blocked stay blocked.
+- When an email was sent but no answer came back, AGI no longer sends it again. It asks you to check your sent mail.
+- Browser notifications stay on when their server cannot be found for a moment.
+
+## [Unreleased, messages and the message box], 2026-12-26
+
+### Changed
+
+- A message that edits a picture, or makes a video from one, shows that picture. The work starts at once, with its progress and Stop, while the picture is still being stored.
+- The model list on the new chat page shows several models instead of one line.
+- After you click Send with the mouse, you can go on typing at once.
+
+### Fixed
+
+- Pressing Send several times quickly sends one message and no longer stops the answer or starts live voice or dictation. On the phone, quick taps on Stop no longer send what you were typing or open live voice.
+- If a new chat cannot be started for a picture or video, or the request is refused, your words and all your files come back to the message box.
+- A text file attached before Create image is no longer dropped: the message box says that it is not used and lets you remove it.
+- Create image and Create video work when you press them while the page is still loading.
+- Words you sent or deleted no longer come back after you are signed out for inactivity.
+- "Stopping…" goes away when a waiting message is sent next, and opening another saved chat tells you when a message is still waiting in the one you left.
+- The editor for a page or document says whether your draft is kept, also in a narrow panel.
+- When your session is ended on another device, the sign-in page says so.
+- An answer from a Google model with web search no longer shrinks to its last few letters.
+- Regenerating after you edit the first message of a chat no longer brings the old version back into the chat or sends it to the model, and deleting an edited first message shows the remaining version with its arrows.
+- A chat open in a second tab keeps its earlier messages after an answer is regenerated or a message is edited in another tab or on another device. Deleting an answer or a version no longer jumps to the version open in another tab.
+- You can pin and unpin a message again. When a message cannot be deleted, pinned or rated, the chat says so and no longer offers to resend your question.
+- The question before you delete a custom style is no longer hidden behind the style menu, and pressing Copy several times shows one notice.
+
+## [Unreleased, files in the message box], 2026-12-26
+
+### Changed
+
+- A chat file you add from your Library is attached as it is instead of being uploaded again.
+
+### Fixed
+
+- Taking a file off the message box, opening another chat or closing the page no longer moves your own file to Recently deleted, and a message already sent with that file keeps its picture.
+- A file you pick from your Library on your phone stays there when you take the same file off a message you were writing on the web.
+- If an upload had to be retried and you then remove the file without sending it, it no longer stays in your Library or counts toward your storage.
+
+## [Unreleased, answers after a tool step], 2026-12-26
+
+### Changed
+
+- After a step on your computer, the app's own notes to the model no longer look like a new message from you. This is meant to stop answers such as "Your message came through empty" in the CLI, VS Code and Chrome.
+
+## [Unreleased, support desk], 2026-12-26
+
+### Added
+
+- The support desk holds everything customers send in one place: every bug report and piece of feedback, however old, with its picture, diagnostics and the app it came from; every conversation, also those the assistant handled; and every case.
+- A report can be turned into a case with one press. The case keeps the picture, the diagnostics, the app and the category.
+
+### Changed
+
+- A resolved or closed request opens again for a person whenever the customer writes, in the messenger as well as on the ticket.
+- The team is alerted at once when a ticket is raised or reopened from the phone, instead of at the next daily check.
+- Raising a ticket or a usage report says that support can see it, and no longer claims that an email was sent.
+- The figure on the console's first page counts reports only, without answer ratings.
+
+### Fixed
+
+- A new message from a customer can no longer be closed over: if they write while a specialist finishes the case, the case stays open and the specialist sees the message first.
+- Tickets and reports record the app they were sent from, including iOS, Android and AGI Desktop.
+- A closed ticket can be answered on the phone, a ticket there shows what you wrote instead of its title twice, and the same reply sent again after an answer is delivered.
+- A reply you write on a ticket always reaches a person.
+- Keys, tokens and database addresses with a password that are pasted into a report are removed before it is stored, listed or used as a title.
+- Customer text is shown to staff only when the read has been recorded.
+- The reply button can be reached on small screens.
+
+## [Unreleased, new look in VS Code], 2026-12-26
+
+### Added
+
+- When AGI Code asks before it changes a file, the question shows the change itself, with old lines in red and new lines in green, and says why it asks when there is a special reason.
+- After a reply changed a file that is open, its new lines are marked green in the editor with Keep and Undo above each change. The setting "Marks on agent edits" turns this off.
+- Allow and Deny are also in the title bar of the comparison, and Alt+F5 goes to the next change.
+- Every reply lists the files it changed, with added and removed lines, and opens the comparison of the one you press. This now also works for patches and for files a command changed.
+- Undo on the list of changed files takes back what the last reply did, and only that. It names every file first, moves files the reply created to the Trash, waits for unsaved changes, and leaves a file alone that changed since.
+- Under the message box you see where the chat runs and how full it is. Press the ring to shorten the chat.
+- Typing @ shows your open files at once, and the plus menu has Picture.
+
+### Changed
+
+- A question offers two answers, Allow and Deny. Allowing for the whole chat or always is behind the small arrow. What you type in the message box while a question waits tells AGI what to do instead.
+- The message box has room for two lines, a clear Send button and one row of tools. Commands moved into the plus menu and open the same list as typing /, with the ones used most first.
+- The grey words in the message box say what happens to a message you send while AGI works, and to an answer you type while a question waits.
+- The mode menu opens over its own button. Reasoning effort is chosen beside the model it belongs to.
+- Fix, Refactor and Write docs show their result in the editor to accept or reject, instead of a yes or no question in the corner.
+- Reading, searching, edits and commands are single lines with the file name and its counts. A finished group says what was done, such as "Edited 2 files, ran 1 command".
+- The commands for the editor's right-click menu are in one submenu, and the More menu keeps connectors, skills, plugins and the like under Customize.
+
+### Fixed
+
+- The command Git Commit takes only changes to files Git already knows, as its question says. Before, it also committed new files.
+- A permission question that waits is shown again when the panel is loaded again.
+- Changed lines are counted exactly. One added line no longer makes every line below it count as changed.
+- Links above a function with several lines of parameters take the whole function, so Refactor no longer leaves the old body behind.
+- A press that was already on its way when a question appears no longer answers it, and a message you were writing at that moment stays a message.
+- In a low panel a waiting question no longer pushes the message box and Stop out of view.
+- A file named probe.txt no longer opens for a moment before you can accept a fix. It still does once when fixes are set to apply by themselves.
+
+## [Unreleased, VS Code and coding chats], 2026-12-25
+
+### Added
+
+- `/workflow <goal>` in VS Code plans a goal into steps and runs them as subagents, as in a terminal.
+
+### Changed
+
+- In Edit and run, a second model checks only ordinary steps on a fixed list: the project's own builds, tests and lint inside the sandbox, new files and folders, local commits made with the agent's git tools, and a web page whose address you typed. You are asked about every other step. When you say no to a step, you are asked about every later step in that chat. With the sandbox off it does not answer for commands that run your project's code.
+- A Stop hook runs each time the agent finishes, not when you quit. It can send the agent back to work with a reason, up to 8 times in a row, and reads the answer and whether it already did so. A hook for quitting uses SessionEnd.
+- A `SubagentStop` hook runs when a subagent or teammate has finished, reads its answer, and can send it back to work with a reason. Before, it ran as the subagent started and its answer was ignored. The subagent's id is now in `agent_id`, no longer in `tool_output`.
+- Each coding chat keeps its own to-do list, and a branched chat starts with a copy. Lists from before this update belonged to a folder and are not carried over.
+
+### Fixed
+
+- A permission rule set to Asks first in VS Code is saved, and one about a site is followed when the agent reads a page.
+- VS Code ticks off the agent's to-do list while it works, also while it carries out a plan you approved. The list and the plan each have their own card, and one no longer hides the other.
+- A long coding task no longer stops without a word after 25 steps. It can take 200, and if it reaches that limit it says so. VS Code offers Continue, in the sidebar and in its own Chat view, and the sidebar still does after a reload, until you send something. In a terminal you can say "continue". A run from a script that is cut off this way exits with status 1.
+- What a hook, a teammate or a plan note tells the agent no longer shows as something you wrote: not when a chat is opened with `agi --resume`, not in an export, in search, in memory or in the copy in your account.
+- When a hook sends an agent back to work and that extra round fails or runs out of time, the answer it had already given is kept and passed on with the reason. An answer shown before a Stop hook is also saved when the turn then ends in an error.
+- `/workflow` is no longer refused with "The task tool is turned off" after you change a chat's tools or after a message was refused. `/workflows` works in VS Code too.
+- A subagent that runs out of steps no longer looks like the end of your own turn, a teammate that runs out of steps says so to the lead, and a subagent that could not start says why.
+- A very long reason from a hook can no longer fail a turn or stop a chat from being saved.
+- An approval from a subagent names its task instead of a long id, and the transcript of a subagent that failed says why.
+- A coding chat you rename keeps its new name after you press Stop, start a subagent or reopen it.
+- Summarizing, reverting or rewinding a coding chat first reads what you added to it in a terminal. VS Code shows those messages before it asks, and a copy of the chat is kept when messages it had not read are cut.
+- A coding chat renamed in an earlier version gets that name back.
+- Rewinding, reverting or editing an earlier message of a cloud coding chat no longer brings the removed messages back.
+- Those messages now also leave your account, so the website and your other devices no longer show them. VS Code, the desktop app and the terminal's checkpoint list say so before you rewind. A message you changed on the website since stays.
+- A long cloud coding chat keeps its earlier messages in your account after it is summarized. Later messages used to replace some of them there.
+- A message you delete on the website stays deleted when you go on with the chat in VS Code or a terminal, and going on in both at once keeps the messages of both.
+- Messages you take back leave your account even if you close the app right after, or are offline: the next time it starts, it goes on.
+- A terminal no longer rewinds, or sends to your account, an older copy of a chat that went on in VS Code. It shows the saved version and asks you to choose the point again.
+- A coding chat that your account does not show, could not save, or keeps in another project, now says so, and so does a project that is archived or deleted. VS Code marks the project as "Instructions only", keeps following its instructions and offers a copy where that helps; the terminal points to `/fork`. Before, the project's instructions and files were left out without a word, or the chat stopped answering.
+- A coding chat you move to another project, or take out of one, on the website stays where you put it.
+- A coding chat you began in one account is not saved to another account you sign in to later, unless you continue in a copy.
+- Opening a terminal in a folder with a project and closing it again no longer adds an empty chat to your account.
+- In VS Code you can choose any reasoning effort for the first message of a new chat, not only from the second one.
+- VS Code no longer says that a chat continued in another app after you summarize it, and the line that says what was summarized stays.
+- VS Code says in plain words when a plan limit is reached, and no longer asks for an OpenAI key above models of other providers.
+- A coding chat stays with its project when you switch to another workspace on the website and back, and one you took out of a project stays out.
+- A coding chat follows the project of its folder also after you rename it or reply to it on the website.
+- When a project is deleted, its coding chats say so instead of saying that they were moved.
+- After you restore an archived project, coding chats use its files again when you open the chat again, or within a minute.
+- VS Code follows an account project's instructions as they are now on the website, up to the full length the website allows. If your account cannot be reached, it goes on with the copy it has.
+- With an older AGI CLI, a cloud coding chat in VS Code still gets the instructions of the project you applied.
+- The offer to continue in a copy comes back after the next reply if the copy could not be made.
+
+## [Unreleased, attaching tabs in Chrome], 2026-12-25
+
+### Added
+
+- A new chat beside a web page offers four things to do with it: summarize it, list its names, dates and numbers, explain it in simple words, or translate it.
+
+### Changed
+
+- AGI Extension has a new look in light and black: one bar at the top, larger and calmer text, lists instead of boxes, and settings that are easier to scan.
 - When a message to AGI Extension means several open tabs, you can pick more than one before it is sent.
 
 ### Fixed
@@ -30,6 +502,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Changed
 
+- Logging in and signing up start with Google, GitHub and the two buttons Log In and Sign Up. Your email address is asked for only after you choose one of them.
 - The whole public website has a new black and white design, with larger type, simpler navigation, and layouts that fit phones, tablets and wide screens.
 - Business, Solutions, AI skills, Changelog and Community moved into Teams, Use cases, Skills, Release notes and Contact. The old addresses still work.
 

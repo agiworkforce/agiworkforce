@@ -23,12 +23,13 @@ const FLAGSHIP_LIMIT_CODE: &str = "flagship_weekly_limit_reached";
 const ENTITLED_SUBSCRIPTION_STATUSES: [&str; 2] = ["active", "trialing"];
 const PAYMENT_FAILED_SUBSCRIPTION_STATUSES: [&str; 3] = ["past_due", "unpaid", "incomplete"];
 const HISTORY_MODEL_LIMIT: usize = 8;
-const USAGE_WORKLOAD_LABELS: [(&str, &str); 6] = [
+const USAGE_WORKLOAD_LABELS: [(&str, &str); 7] = [
     ("chat", "Chat"),
     ("work", "Tasks"),
     ("research", "Deep Research"),
     ("code", "AGI Code"),
     ("browser", "Browser"),
+    ("council", "Council"),
     ("unknown", "Other"),
 ];
 const HISTORY_PERIOD_LIMIT: usize = 7;
@@ -82,6 +83,27 @@ where
     Ok(window.is_some())
 }
 
+/// Free is paused for everyone, such as the daily limit all Free accounts
+/// share. The account's own windows still have room.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct ProgramStop {
+    /// The sentence a turn refused now would show, the time it lifts included.
+    pub message: String,
+    #[serde(default)]
+    pub resets_at: Option<String>,
+}
+
+/// A stop this build cannot read is dropped, so it never hides the plan.
+fn readable_program_stop<'de, D>(deserializer: D) -> Result<Option<ProgramStop>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let raw: Option<serde_json::Value> = serde::Deserialize::deserialize(deserializer)?;
+    Ok(raw
+        .and_then(|raw| serde_json::from_value::<ProgramStop>(raw).ok())
+        .filter(|stop| !stop.message.trim().is_empty()))
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct AccountUsage {
     pub plan_tier: String,
@@ -113,6 +135,8 @@ pub struct AccountUsage {
     pub prepaid_credits: Option<PrepaidCredits>,
     #[serde(default)]
     pub usage_windows: Option<Vec<String>>,
+    #[serde(default, deserialize_with = "readable_program_stop")]
+    pub program_stop: Option<ProgramStop>,
 }
 
 impl AccountUsage {
@@ -294,8 +318,11 @@ fn limit_window_reset<'a>(usage: &'a AccountUsage, code: &str) -> Option<&'a str
         "insufficient_credits"
         | "monthly_limit_exceeded"
         | "monthly_credit_limit_reached"
-        | "model_exceeds_remaining_usage"
-        | "free_trial_token_budget_reached" => usage.usage_reset_at.as_deref(),
+        | "model_exceeds_remaining_usage" => usage.usage_reset_at.as_deref(),
+        "free_trial_token_budget_reached" => match &usage.program_stop {
+            Some(stop) => stop.resets_at.as_deref(),
+            None => usage.usage_reset_at.as_deref(),
+        },
         _ => None,
     }
 }
@@ -788,6 +815,9 @@ pub fn render_account_usage(usage: &AccountUsage, now: DateTime<Utc>) -> Vec<Str
     // the person bought without a plan are theirs to see (D-2026-12-24-06).
     // A limit notice still names when usage resets (D-2026-12-01-06).
     if usage.is_free() {
+        if let Some(stop) = &usage.program_stop {
+            lines.push(format!("  {}", stop.message.trim()));
+        }
         let pricing = web_link(PRICING_PATH);
         if !lines.iter().any(|line| line.contains(&pricing)) {
             lines.push(format!("  Upgrade: {pricing}"));
@@ -1651,6 +1681,55 @@ mod tests {
         assert_eq!(context.resets_in.as_deref(), Some("1d 12h"));
     }
 
+    fn free_paused_for_everyone() -> AccountUsage {
+        free_usage(|body| {
+            body["has_usage_remaining"] = serde_json::json!(false);
+            body["program_stop"] = serde_json::json!({
+                "reason": "public_budget_exhausted",
+                "message": "Free cloud usage has reached today's shared limit and is paused until Sep 14, 2026, 00:00 UTC. Upgrade to keep going.",
+                "resets_at": "2026-09-14T00:00:00.000Z",
+            });
+        })
+    }
+
+    #[test]
+    fn a_free_account_reads_that_free_is_paused_for_everyone() {
+        let lines = render_account_usage(&free_paused_for_everyone(), fixture_now());
+        assert_eq!(
+            lines,
+            vec![
+                "Account usage".to_string(),
+                "  Plan: Free".to_string(),
+                "  Free cloud usage has reached today's shared limit and is paused until Sep 14, 2026, 00:00 UTC. Upgrade to keep going.".to_string(),
+                format!("  Upgrade: {}", web_link(PRICING_PATH)),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_refusal_for_a_shared_stop_names_when_the_stop_lifts() {
+        let code = "free_trial_token_budget_reached";
+        let context = usage_limit_context_from(&free_paused_for_everyone(), code, fixture_now());
+        assert_eq!(context.resets_in.as_deref(), Some("12h 0m"));
+
+        let mut without_end = free_paused_for_everyone();
+        without_end.program_stop.as_mut().expect("stop").resets_at = None;
+        let context = usage_limit_context_from(&without_end, code, fixture_now());
+        assert_eq!(context.resets_in, None);
+    }
+
+    #[test]
+    fn a_program_stop_that_cannot_be_read_never_hides_the_plan() {
+        for stop in [
+            serde_json::json!(null),
+            serde_json::json!("paused"),
+            serde_json::json!({ "message": " " }),
+        ] {
+            let usage = free_usage(|body| body["program_stop"] = stop);
+            assert_eq!(usage.program_stop, None);
+        }
+    }
+
     #[test]
     fn an_exhausted_plan_says_so() {
         let usage = AccountUsage {
@@ -1670,6 +1749,7 @@ mod tests {
             credits: None,
             prepaid_credits: None,
             usage_windows: None,
+            program_stop: None,
         };
         let rendered = render_account_usage(&usage, fixture_now()).join("\n");
         assert!(rendered.contains("No allowance remaining"), "{rendered}");

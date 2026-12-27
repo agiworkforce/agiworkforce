@@ -13,9 +13,11 @@ export {
   BROWSER_ACTIVITY_IDLE_MS,
   createBrowserActivityTracker,
   isBrowserUserActive,
+  isBrowserUserWatching,
+  pollWhileWatched,
   subscribeBrowserActivity,
 } from './browserActivity';
-export type { BrowserActivityTracker } from './browserActivity';
+export type { BrowserActivityTracker, WatchedPollOptions } from './browserActivity';
 
 export { resolveClientChatExecutionMode } from './mode';
 
@@ -191,5 +193,22 @@ export type {
   WorkspacePolicySnapshot,
   WorkspacePolicySource,
 } from './workspacePolicy';
+export {
+  councilStageCount,
+  councilTextSize,
+  createCouncilApi,
+  followCouncil,
+  isCouncilLimitOutdated,
+  isCouncilStartRefusal,
+  outgrowsCouncilEstimate,
+} from './council';
+export type {
+  CouncilApi,
+  CouncilRequestInit,
+  CouncilStageCount,
+  CouncilTextSize,
+  CouncilTransport,
+  FollowCouncilOptions,
+} from './council';
 export * from './connectors';
 export * from './sse';

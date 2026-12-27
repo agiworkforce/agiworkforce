@@ -75,7 +75,7 @@ import { DELETE_ACCOUNT_CONFIRMATION } from './deleteAccountConfirmation';
 import { useCloudProfilePhoto } from './useCloudProfilePhoto';
 import { useCloudProfileStore } from './cloudProfileStore';
 import { getDeviceAccountsClerk, readDeviceAccounts } from '@/src/features/accounts/deviceAccounts';
-import { confirmSignOut } from '@/src/features/accounts/confirmSignOut';
+import { confirmSignOut, reportLogOutFailure } from '@/src/features/accounts/confirmSignOut';
 
 const ORGANIZATION_PATH = '/api/settings/organization';
 
@@ -504,18 +504,27 @@ function SignedInCloudAccount() {
                 clearUnsentCloudWork(account?.ownerId);
                 if (!deletionIntentIsCurrent(intent)) return;
                 await forgetRememberedAccount();
-                await signOut().catch(() => {});
+                const stillSignedIn = await signOut().then(
+                  () => null,
+                  (error: unknown) => ({ error }),
+                );
+                const sayWhenStillSignedIn = () => {
+                  if (stillSignedIn) reportLogOutFailure(stillSignedIn.error);
+                };
                 const storeBilling = receipt.storeBilling;
-                if (!storeBilling) {
-                  Alert.alert('Account deletion scheduled', receipt.message);
-                  return;
-                }
                 Alert.alert('Account deletion scheduled', receipt.message, [
-                  { text: 'OK', style: 'cancel' },
-                  {
-                    text: 'Open subscriptions',
-                    onPress: () => void openExternalUrl(storeBilling.manageUrl),
-                  },
+                  { text: 'OK', style: 'cancel', onPress: sayWhenStillSignedIn },
+                  ...(storeBilling
+                    ? [
+                        {
+                          text: 'Open subscriptions',
+                          onPress: () => {
+                            void openExternalUrl(storeBilling.manageUrl);
+                            sayWhenStillSignedIn();
+                          },
+                        },
+                      ]
+                    : []),
                 ]);
               })
               .catch(async (err: unknown) => {

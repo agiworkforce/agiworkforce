@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { IDEMPOTENCY_KEY_HEADER } from '@agiworkforce/cloud-contracts';
+import { IDEMPOTENCY_KEY_HEADER, SURFACE_REQUEST_HEADER } from '@agiworkforce/cloud-contracts';
 import {
   Progress,
   SegmentedControl,
@@ -53,7 +53,9 @@ import { formatUsageResetMoment } from '@/lib/usage-reset-moment';
 import { SettingsPageLink, SettingsSectionLink } from '../components/SettingsSectionLink';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
+import { readHostApp } from '@/features/desktop-host/lib/host';
 import { openUpgrade } from '@shared/lib/app-commands';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 type Granularity = AccountUsageHistoryResponse['granularity'];
 type HistoryRow = Pick<
@@ -228,6 +230,7 @@ interface Loadable<T> {
   loading: boolean;
   error: string | null;
   reload: () => void;
+  replace: (data: T) => void;
 }
 
 function useUsageResource<T>(
@@ -235,7 +238,7 @@ function useUsageResource<T>(
   parse: (value: unknown) => T | null,
   failure: string,
 ): Loadable<T> {
-  const [state, setState] = useState<Omit<Loadable<T>, 'reload'>>({
+  const [state, setState] = useState<Omit<Loadable<T>, 'reload' | 'replace'>>({
     data: null,
     loading: false,
     error: null,
@@ -261,7 +264,11 @@ function useUsageResource<T>(
     return () => controller.abort();
   }, [url, parse, failure, reloadToken]);
 
-  return { ...state, reload: () => setReloadToken((token) => token + 1) };
+  return {
+    ...state,
+    reload: () => setReloadToken((token) => token + 1),
+    replace: (data) => setState({ data, loading: false, error: null }),
+  };
 }
 
 function RetryNotice({ message, onRetry }: { message: string; onRetry: () => void }) {
@@ -320,11 +327,7 @@ function UsageBar({
         aria-valuetext={unknown ? 'Unavailable' : detail}
         className="h-2"
         indicatorClassName={
-          urgency === 'critical'
-            ? 'bg-[var(--chat-destructive)]'
-            : urgency === 'warning'
-              ? 'bg-[var(--chat-warning)]'
-              : 'bg-[var(--chat-text-primary)]'
+          urgency === 'critical' ? 'bg-[var(--chat-destructive)]' : 'bg-[var(--chat-text-primary)]'
         }
         style={{ background: 'var(--chat-border-strong)' }}
       />
@@ -341,7 +344,7 @@ function usageDetail(percentRemaining: number, resetAt: string | null, nowMs: nu
   const remaining = formatUsageRemaining(percentRemaining);
   const resets = formatUsageResetIn(resetAt, nowMs);
   if (!resets || !resetAt) return remaining;
-  return `${remaining} · ${resets} (${formatAbsolute(resetAt)})`;
+  return `${remaining}. ${resets} (${formatAbsolute(resetAt)})`;
 }
 
 function BalanceRow({ label, value, detail }: { label: string; value: string; detail: string }) {
@@ -431,7 +434,7 @@ function CreditBalancesCard({ credits, onFree }: { credits: AccountCredits; onFr
           </h2>
           <SettingsSectionLink
             section="billing"
-            className={`${QUIET_BUTTON_CLASS} rounded-full`}
+            className={`${QUIET_BUTTON_CLASS} rounded-md`}
             style={{ border: '1px solid var(--settings-border)', padding: '0 var(--space-3)' }}
           >
             {canBuy ? 'Buy credits' : 'Open Billing'}
@@ -513,7 +516,7 @@ function LimitResetsCard({
               type="button"
               onClick={confirmApply}
               disabled={pending || !resets.can_apply}
-              className={`${QUIET_BUTTON_CLASS} rounded-full`}
+              className={`${QUIET_BUTTON_CLASS} rounded-md`}
               style={{ padding: '0 var(--space-3)' }}
             >
               {pending ? 'Using reset…' : 'Use reset'}
@@ -592,7 +595,7 @@ function SpendLimitEditor({
   onCancel,
 }: {
   state: PersonalSpendState;
-  onSaved: () => void;
+  onSaved: (saved: PersonalSpendState | null) => void;
   onCancel: () => void;
 }) {
   const [value, setValue] = useState(
@@ -620,7 +623,7 @@ function SpendLimitEditor({
           isRecord(payload) && isRecord(payload['error']) ? payload['error']['message'] : null;
         throw new Error(typeof reason === 'string' ? reason : 'Your limit was not saved.');
       }
-      onSaved();
+      onSaved(parsePersonalSpendState(payload));
     } catch (sendError) {
       setError(toUserMessage(sendError, 'Your limit was not saved.'));
       setPending(null);
@@ -727,11 +730,11 @@ function MonthlySpendLimitCard() {
           <h2 id="usage-spend-limit-heading" style={CARD_TITLE}>
             Monthly spend limit
           </h2>
-          {state && !editing && (
+          {state && !editing && !limit.loading && (
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className={`${QUIET_BUTTON_CLASS} rounded-full`}
+              className={`${QUIET_BUTTON_CLASS} rounded-md`}
               style={{ padding: '0 var(--space-3)' }}
             >
               Manage
@@ -743,24 +746,25 @@ function MonthlySpendLimitCard() {
       <div style={CARD_BODY}>
         {limit.error ? (
           <RetryNotice message={limit.error} onRetry={limit.reload} />
-        ) : !state ? (
+        ) : !state || limit.loading ? (
           <LoadingNotice label="Loading spend limit…" />
         ) : editing ? (
           <SpendLimitEditor
             state={state}
-            onSaved={() => {
+            onSaved={(saved) => {
               setEditing(false);
-              limit.reload();
+              if (saved) limit.replace(saved);
+              else limit.reload();
             }}
             onCancel={() => setEditing(false)}
           />
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
             <p data-testid="usage-spend-limit-status" style={{ ...DETAIL, margin: 0 }}>
-              {`${spendLimitSummary(state)} · `}
+              {`${spendLimitSummary(state)}, `}
               <SettingsSectionLink
                 section="billing"
-                className="text-[var(--text-2)] underline underline-offset-4"
+                className="text-[var(--chat-accent-primary-text)] underline underline-offset-4"
               >
                 {autoReloadLabel}
               </SettingsSectionLink>
@@ -847,7 +851,7 @@ function MonthlyAllowancesCard({ resource }: { resource: Loadable<AccountUsageLi
                 <span style={DETAIL}>
                   {`${formatCount(data.images.images, 'counts.usageImages', 'image', 'images')}${
                     data.images.credits > 0
-                      ? ` · ${formatCreditAmount(data.images.credits)} from your credits`
+                      ? `, ${formatCreditAmount(data.images.credits)} from your credits`
                       : ''
                   }`}
                 </span>
@@ -866,8 +870,10 @@ function MonthlyAllowancesCard({ resource }: { resource: Loadable<AccountUsageLi
  * says nothing of cost for requests the plan covered.
  */
 function requestsAndCredits(requests: number, credits: number): string {
+  const paid = credits > 0 ? `${formatCreditAmount(credits)} from your credits` : '';
+  if (paid && requests === 0) return paid;
   const count = formatCount(requests, 'counts.usageRequests', 'request', 'requests');
-  return credits > 0 ? `${count} · ${formatCreditAmount(credits)} from your credits` : count;
+  return paid ? `${count}, ${paid}` : count;
 }
 
 function HistoryRows({
@@ -913,7 +919,7 @@ function DiscrepancyReportForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refusedField, setRefusedField] = useState<UsageDiscrepancyField | null>(null);
-  const [filed, setFiled] = useState<{ subject: string; staffNotified: boolean } | null>(null);
+  const [filed, setFiled] = useState<{ subject: string } | null>(null);
 
   const periods = [...history.periods].reverse();
   const errorId = 'usage-discrepancy-error';
@@ -945,7 +951,10 @@ function DiscrepancyReportForm({
       const response = await fetch('/api/usage/discrepancy', {
         method: 'POST',
         credentials: 'include',
-        headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
+        headers: await addCsrfHeaders({
+          'Content-Type': 'application/json',
+          [SURFACE_REQUEST_HEADER]: readHostApp().surface,
+        }),
         body: JSON.stringify({ ...window, ...note.data }),
       });
       const payload: unknown = await response.json().catch(() => null);
@@ -958,7 +967,6 @@ function DiscrepancyReportForm({
         isRecord(payload) && isRecord(payload['ticket']) ? payload['ticket']['subject'] : null;
       setFiled({
         subject: typeof subject === 'string' ? subject : 'Billing report',
-        staffNotified: isRecord(payload) && payload['staffNotified'] === true,
       });
     } catch (submitError) {
       setError(toUserMessage(submitError, 'That report was not filed.'));
@@ -977,14 +985,12 @@ function DiscrepancyReportForm({
           {`Report filed as “${filed.subject}”, with the usage record for that period attached.`}
         </span>
         <span style={DETAIL}>
-          {filed.staffNotified
-            ? 'Support has been notified. Replies and status updates appear under Help.'
-            : 'It is saved, but the notification to support did not send. Follow it under Help.'}
+          Support can see it now. Replies and status updates appear under Help.
         </span>
         <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
           <SettingsSectionLink
             section="help"
-            className="text-sm text-primary underline underline-offset-4"
+            className="text-sm text-[var(--chat-accent-primary-text)] underline underline-offset-4"
           >
             Open Help
           </SettingsSectionLink>
@@ -1012,7 +1018,7 @@ function DiscrepancyReportForm({
           <option value={REPORT_WINDOW}>{`Everything shown (${formatWindow(history)})`}</option>
           {periods.map((period) => (
             <option key={period.start} value={period.start}>
-              {`${formatPeriod(period.start, history.granularity)} · ${requestsAndCredits(period.requests, period.credits)}`}
+              {`${formatPeriod(period.start, history.granularity)}, ${requestsAndCredits(period.requests, period.credits)}`}
             </option>
           ))}
         </select>
@@ -1314,19 +1320,7 @@ export function UsageSection() {
     return stale ? `${time} (refresh failed)` : time;
   }, [lastUpdatedAt, loading, stale]);
 
-  const heading = (
-    <h1
-      style={{
-        fontFamily: 'var(--sans)',
-        fontSize: 24,
-        fontWeight: 500,
-        color: 'var(--text-1)',
-        margin: '0 0 var(--space-1)',
-      }}
-    >
-      Usage
-    </h1>
-  );
+  const heading = <PaneTitle className="mb-1">Usage</PaneTitle>;
 
   // The plan arrives with the usage, so nothing that belongs to one plan shows before it does.
   if (!usage) {
@@ -1365,7 +1359,7 @@ export function UsageSection() {
           <div style={{ marginTop: 'var(--space-2)' }}>
             <SettingsSectionLink
               section="billing"
-              className="text-primary underline underline-offset-4"
+              className="text-[var(--chat-accent-primary-text)] underline underline-offset-4"
             >
               Billing history
             </SettingsSectionLink>
@@ -1407,7 +1401,7 @@ export function UsageSection() {
               {windowBars}
               <SettingsPageLink
                 href="/workspace/usage"
-                className="text-primary underline underline-offset-4"
+                className="text-[var(--chat-accent-primary-text)] underline underline-offset-4"
               >
                 View workspace usage
               </SettingsPageLink>

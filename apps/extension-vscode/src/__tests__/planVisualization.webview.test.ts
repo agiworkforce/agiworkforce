@@ -39,6 +39,32 @@ function sendPlan(plan: unknown): void {
   );
 }
 
+function deliver(data: unknown): void {
+  window.dispatchEvent(new MessageEvent('message', { data }));
+}
+
+function sendTodos(...items: Array<[step: string, status: string]>): void {
+  deliver({
+    type: 'todosUpdate',
+    payload: { items: items.map(([step, status]) => ({ step, status })) },
+  });
+}
+
+const cardCounts = () =>
+  Array.from(document.querySelectorAll('.plan-card')).map((card) => [
+    card.querySelector('.plan-card__title')?.textContent,
+    card.querySelector('.plan-card__count')?.textContent,
+  ]);
+
+const conversation = (stored: object) => ({
+  threadId: 'thread-1',
+  title: 'Developer session',
+  trustMode: 'byok',
+  transcriptTruncated: false,
+  messages: [{ role: 'user', text: 'Go' }],
+  ...stored,
+});
+
 describe('VS Code sidebar plan visualization', () => {
   beforeEach(() => {
     document.head.innerHTML = '';
@@ -63,7 +89,7 @@ describe('VS Code sidebar plan visualization', () => {
 
     expect(document.querySelectorAll('.plan-card')).toHaveLength(1);
     expect(document.querySelector('.plan-card')?.getAttribute('aria-label')).toBe('Current plan');
-    expect(document.querySelector('.plan-card__count')?.textContent).toBe('1/3 complete');
+    expect(document.querySelector('.plan-card__count')?.textContent).toBe('1 of 3');
     expect(document.querySelector('.plan-card__explanation')?.textContent).toBe(
       'Implement and verify.',
     );
@@ -80,11 +106,91 @@ describe('VS Code sidebar plan visualization', () => {
     });
 
     expect(document.querySelectorAll('.plan-card')).toHaveLength(1);
-    expect(document.querySelector('.plan-card__count')?.textContent).toBe('2/3 complete');
+    expect(document.querySelector('.plan-card__count')?.textContent).toBe('2 of 3');
     expect(document.querySelectorAll('.plan-card__step--completed')).toHaveLength(2);
     expect(document.querySelector('.plan-card__step--in-progress')?.textContent).toContain(
       'Run tests',
     );
+  });
+
+  it('ticks off the to-dos beside the plan, offering no plan action on them', () => {
+    boot();
+    deliver({ type: 'modeChanged', payload: { mode: 'plan' } });
+    sendPlan({ plan: [{ step: 'Fix the bound', status: 'pending' }] });
+    sendTodos(['Run tests', 'pending']);
+    sendTodos(['Run tests', 'completed']);
+
+    expect(cardCounts()).toEqual([
+      ['Plan', '0 of 1'],
+      ['To-dos', '1 of 1'],
+    ]);
+    const [plan, todos] = Array.from(document.querySelectorAll('.plan-card'));
+    expect(todos?.getAttribute('aria-label')).toBe('To-dos');
+    expect(todos?.querySelector('button')).toBeNull();
+    expect(plan?.querySelector('.plan-card__open')).not.toBeNull();
+    expect(plan?.querySelector<HTMLElement>('.plan-card__decision')?.hidden).toBe(false);
+
+    sendTodos();
+    expect(cardCounts()).toEqual([['Plan', '0 of 1']]);
+  });
+
+  it('draws the stored plan and the stored to-dos of a chat', () => {
+    boot();
+    deliver({
+      type: 'conversationLoaded',
+      payload: conversation({
+        plan: { plan: [{ step: 'Fix the bound', status: 'pending' }] },
+        todos: [{ step: 'Run tests', status: 'completed' }],
+      }),
+    });
+    expect(cardCounts()).toEqual([
+      ['Plan', '0 of 1'],
+      ['To-dos', '1 of 1'],
+    ]);
+  });
+
+  it('keeps one card for the plan and one for the to-dos when a running turn is picked up', () => {
+    boot();
+    deliver({
+      type: 'conversationLoaded',
+      payload: conversation({
+        plan: { plan: [{ step: 'Fix the bound', status: 'pending' }] },
+        todos: [{ step: 'Run tests', status: 'pending' }],
+      }),
+    });
+    deliver({ type: 'turnResumed' });
+    deliver({ type: 'token', payload: { text: 'Working' } });
+    sendTodos(['Run tests', 'completed']);
+    sendPlan({ plan: [{ step: 'Fix the bound', status: 'completed' }] });
+
+    expect(cardCounts()).toEqual([
+      ['Plan', '1 of 1'],
+      ['To-dos', '1 of 1'],
+    ]);
+    const todos = document.querySelectorAll('.plan-card')[1]!;
+    const answer = document.querySelector('.message.assistant')!;
+    expect(answer.compareDocumentPosition(todos)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('follows the to-dos into the next message, and removes them when that one empties the list', () => {
+    boot();
+    const send = (text: string) => {
+      const input = document.getElementById('userInput') as HTMLTextAreaElement;
+      input.value = text;
+      document.getElementById('sendBtn')!.click();
+    };
+    const finish = () => deliver({ type: 'done', payload: {} });
+    send('First');
+    sendTodos(['Write', 'completed'], ['Run tests', 'pending']);
+    finish();
+    send('Second');
+    expect(cardCounts()).toEqual([['To-dos', '1 of 2']]);
+    sendTodos(['Write', 'completed'], ['Run tests', 'completed']);
+    expect(cardCounts()).toEqual([['To-dos', '2 of 2']]);
+    finish();
+    send('Third');
+    sendTodos();
+    expect(cardCounts()).toEqual([]);
   });
 
   it('opens the plan as a document from the plan card', () => {
@@ -102,7 +208,6 @@ describe('VS Code sidebar plan visualization', () => {
   it('offers the plan decision again, with the typed changes, when it was not sent', () => {
     const postMessage = vi.fn();
     boot(postMessage);
-    const deliver = (data: unknown) => window.dispatchEvent(new MessageEvent('message', { data }));
     deliver({ type: 'modeChanged', payload: { mode: 'plan' } });
     sendPlan({ plan: [{ step: 'Run tests', status: 'pending' }] });
     const button = (label: string) =>

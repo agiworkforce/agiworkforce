@@ -2,7 +2,10 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-12
+Last updated: 2026-12-26
+
+The defect gate in 8.10 was added on 2026-12-26. The rest was last read on
+2026-12-12.
 
 This is the whole submission of AGI Mobile version 0.0.1 to the Apple App Store
 and to Google Play, written for the owner, who follows it himself. Work through
@@ -706,8 +709,8 @@ subscriptions, so the third check is that none is live:
    Variables, Production:
    - `STRIPE_CHECKOUT_ENABLED` must be `false` (`0` and `off` also close it).
      It closes plan checkout (`/api/checkout`) and credit top-ups
-     (`/api/billing/top-up`). An unset value leaves both open whenever
-     `STRIPE_SECRET_KEY` is set.
+     (`/api/billing/top-up`). An unset value leaves them to the console switch
+     "Checkout and top-ups", which is off until someone turns it on.
    - `NEXT_PUBLIC_CHECKOUT_ENABLED` must also be `false`, so the pricing page
      shows checkout as unavailable instead of offering a button the server
      refuses (`apps/web/features/billing/lib/localized-pricing.ts`).
@@ -1478,6 +1481,9 @@ https://developer.apple.com/app-store/submitting/. Recheck that page before
 each upload.
 
 ### 8.10 Submit and release
+
+Before you submit, `node scripts/check-audit-progress.mjs` must show no release-blocking row for this app
+(`docs/standards/qa-governance.md`, section 16).
 
 1. On the `0.0.1` version page, Build, choose the TestFlight build.
 2. Confirm that nothing can be bought (section 4.5).

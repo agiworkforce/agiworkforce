@@ -16,16 +16,21 @@ import {
 import { mergeRowsByLabel, usageSubjectLabel } from '@/lib/billing/usage-labels';
 import {
   BREAKDOWN_LIMIT,
+  IS_REQUEST,
   OUT_TOKENS,
+  OWN_WORK_LIST,
+  REQUESTS,
   SETTLED,
   TOKENS,
   UNSETTLED,
+  holdsUsage,
   num,
   toFreshness,
   toIsoOrNull,
   type FreshnessRow,
 } from '@/lib/services/usage-aggregation';
 import type { UsageWorkload } from '@/lib/billing/usage-attribution';
+import { readManagedUsageAttempts } from '@/lib/services/managed-usage-attempts';
 import {
   creditFundedCostSql,
   planSharePercent,
@@ -121,7 +126,7 @@ const OWN_SETTLED_ROWS = `
  * Credits are summed only where credits paid (see `creditFundedCostSql`): a
  * plan's spending in credits would state the plan's allowance.
  */
-const SUMS = `count(*)::int as requests,
+const SUMS = `${REQUESTS},
             sum(${TOKENS})::bigint as input_tokens,
             sum(${OUT_TOKENS})::bigint as output_tokens,
             sum(${creditFundedCostSql()})::bigint as cost_microusd`;
@@ -171,7 +176,7 @@ async function aggregateBy(
     limit ${BREAKDOWN_LIMIT}`,
     [userId, window.from, window.to, ...workloadParams(scope)],
   );
-  return rows.map(toBreakdownRow);
+  return rows.map(toBreakdownRow).filter(holdsUsage);
 }
 
 function labelAndMergeModelRows(rows: AccountUsageBreakdownRow[]): AccountUsageBreakdownRow[] {
@@ -196,13 +201,14 @@ async function aggregateByProject(
   const rows = await db.query<CreditAggregateRow>(
     `select own.project_id as key,
             max(project.name) as label,
-            count(*)::int as requests,
+            count(*) filter (where own.is_request)::int as requests,
             sum(own.input_tokens)::bigint as input_tokens,
             sum(own.output_tokens)::bigint as output_tokens,
             sum(own.cost_microusd)::bigint as cost_microusd
        from (
          select usage->>'projectId' as project_id,
                 organization_id,
+                ${IS_REQUEST} as is_request,
                 ${TOKENS} as input_tokens,
                 ${OUT_TOKENS} as output_tokens,
                 ${creditFundedCostSql()} as cost_microusd
@@ -217,7 +223,7 @@ async function aggregateByProject(
       limit ${BREAKDOWN_LIMIT}`,
     [userId, window.from, window.to, ...workloadParams(scope)],
   );
-  return rows.map(toBreakdownRow);
+  return rows.map(toBreakdownRow).filter(holdsUsage);
 }
 
 export async function readAccountUsageHistory(
@@ -235,7 +241,7 @@ export async function readAccountUsageHistory(
       db.query<CreditAggregateRow>(`select null as key, ${SUMS} ${ownRows}`, params),
       db.query<PeriodRow>(
         `select date_trunc($4::text, created_at, 'UTC') as period,
-                count(*)::int as requests,
+                ${REQUESTS},
                 sum(${creditFundedCostSql()})::bigint as cost_microusd
          ${OWN_SETTLED_ROWS}${workloadClause(scope, 5)}
         group by 1
@@ -263,11 +269,13 @@ export async function readAccountUsageHistory(
     to: window.to,
     granularity,
     totals: toTotals(totalsRows[0]),
-    periods: periodRows.map((row) => ({
-      start: toIsoOrNull(row.period) ?? String(row.period),
-      requests: num(row.requests),
-      credits: creditsFromMicrousd(num(row.cost_microusd)),
-    })),
+    periods: periodRows
+      .map((row) => ({
+        start: toIsoOrNull(row.period) ?? String(row.period),
+        requests: num(row.requests),
+        credits: creditsFromMicrousd(num(row.cost_microusd)),
+      }))
+      .filter(holdsUsage),
     byWorkload,
     byModel,
     byProject,
@@ -290,7 +298,7 @@ export async function readAccountUsageRecords(
                 created_at,
                 finalized_at,
                 usage->>'workload' as workload,
-                usage->>'operation' as operation,
+                coalesce(usage->>'operation', case when usage->>'type' = any (${OWN_WORK_LIST}) then usage->>'type' end) as operation,
                 model,
                 usage->>'projectId' as project_id,
                 ${TOKENS} as input_tokens,
@@ -361,18 +369,7 @@ export async function readManagedUsageTurnCost(
   userId: string,
   requestId: string,
 ): Promise<ManagedUsageTurnCost | null> {
-  const [row] = await db.query<{
-    status: string;
-    cost_microusd: string | number | null;
-    is_overage: boolean | null;
-  }>(
-    `select status, actual_cost_microusd as cost_microusd, is_overage
-       from public.managed_usage_requests
-      where user_id = $1
-        and idempotency_key = $2
-      limit 1`,
-    [userId, requestId],
-  );
+  const row = (await readManagedUsageAttempts(userId, requestId)).at(-1);
   if (!row) return null;
   if (!SETTLED_TURN_STATUSES.has(row.status)) {
     return { requestId, status: 'pending', credits: null };

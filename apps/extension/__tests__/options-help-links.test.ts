@@ -19,9 +19,9 @@ const accountRefresh = vi.hoisted(() =>
   vi.fn(
     async (
       _getToken: () => Promise<string | null>,
-      render: (state: { signedIn: boolean; unavailable: boolean; loading: boolean }) => void,
+      render: (state: { owner: unknown; unavailable: boolean; loading: boolean }) => void,
     ) => {
-      render({ signedIn: false, unavailable: false, loading: false });
+      render({ owner: null, unavailable: false, loading: false });
     },
   ),
 );
@@ -91,7 +91,7 @@ vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) =
   ...(await importOriginal<FreeTrialClientModule>()),
   FREE_TRIAL_GATEWAY: 'https://agiworkforce.com',
   getAuthToken: vi.fn().mockResolvedValue(null),
-  signOutOfAccount: vi.fn().mockResolvedValue({ webSessionEnded: true }),
+  signOutOfAccount: vi.fn().mockResolvedValue({ profileCleared: true }),
 }));
 
 vi.mock('../src/features/cloud-bridge/clerkAuth', () => ({
@@ -236,6 +236,13 @@ describe('options page, Help', () => {
       (anchor) => new URL(anchor.href).pathname,
     );
     expect(paths).toEqual(expect.arrayContaining(['/help', '/docs', '/support']));
+  });
+
+  it('offers a report form inside Help, where the side panel menu leads', () => {
+    const help = document.getElementById('opt-help')!;
+    const open = help.querySelector<HTMLButtonElement>('[aria-controls=opt-report-form]');
+    expect(open?.textContent).toBe('Write a report');
+    expect(help.querySelector('#opt-report-form')).not.toBeNull();
   });
 
   it('opens help destinations in a new tab without leaking the opener', () => {

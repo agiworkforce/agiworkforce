@@ -4,12 +4,12 @@ import {
   EMPTY_VARIANT_INFO,
   compareThreadOrder,
   deepestDescendant,
-  linearTail,
   resolveLeafForSibling,
   resolveVisibleThread,
   sameVariantInfoMap,
   siblingGroup,
   stampLinearParents,
+  threadEnd,
   variantInfoByMessage,
 } from './messageThread';
 
@@ -167,7 +167,7 @@ describe('stampLinearParents', () => {
       message('second', { minute: 1 }),
     ];
 
-    const stamped = stampLinearParents(rows);
+    const stamped = stampLinearParents(rows, null);
 
     expect(stamped.map((m) => [m.id, m.parentId ?? null])).toEqual([
       ['third', 'second'],
@@ -176,39 +176,50 @@ describe('stampLinearParents', () => {
     ]);
   });
 
-  it('leaves a row that already names a parent alone', () => {
+  it('leaves the versions of an opening message side by side once there is a tree', () => {
     const rows = [
-      message('a', { minute: 0 }),
-      message('b', { parentId: 'a', minute: 1 }),
-      message('c', { minute: 2 }),
+      message('q1', { minute: 0 }),
+      message('a1', { parentId: 'q1', minute: 1 }),
+      message('q1b', { parentId: null, minute: 2 }),
+      message('a1b', { parentId: 'q1b', minute: 3 }),
     ];
 
-    expect(stampLinearParents(rows)[1]?.parentId).toBe('a');
-    expect(stampLinearParents(rows)[2]?.parentId).toBe('b');
+    expect(stampLinearParents(rows, 'a1b')).toBe(rows);
+    expect(stampLinearParents(rows, null)).toBe(rows);
+  });
+
+  it('counts a recorded leaf as a tree while no row names a parent', () => {
+    const rows = [message('q1', { minute: 0 }), message('q1b', { parentId: null, minute: 1 })];
+
+    expect(stampLinearParents(rows, 'q1b')).toBe(rows);
+    expect(resolveVisibleThread(rows, 'q1b').map((row) => row.id)).toEqual(['q1b']);
   });
 
   it('returns the same array when there is nothing to stamp', () => {
     const alreadyThreaded = threadedRows();
     const empty: Message[] = [];
 
-    expect(stampLinearParents(alreadyThreaded)).toBe(alreadyThreaded);
-    expect(stampLinearParents(empty)).toBe(empty);
+    expect(stampLinearParents(alreadyThreaded, null)).toBe(alreadyThreaded);
+    expect(stampLinearParents(empty, null)).toBe(empty);
   });
 
   it('leaves the first row parentless, so the conversation keeps one root', () => {
-    const stamped = stampLinearParents([message('a', { minute: 0 }), message('b', { minute: 1 })]);
+    const stamped = stampLinearParents(
+      [message('a', { minute: 0 }), message('b', { minute: 1 })],
+      null,
+    );
 
     expect(stamped[0]?.parentId ?? null).toBeNull();
   });
 });
 
-describe('linearTail', () => {
+describe('threadEnd', () => {
   it('names the last row in thread order, not in array order', () => {
-    expect(linearTail([message('b', { minute: 5 }), message('a', { minute: 0 })])).toBe('b');
+    expect(threadEnd([message('b', { minute: 5 }), message('a', { minute: 0 })], null)).toBe('b');
   });
 
-  it('has no tail for an empty conversation', () => {
-    expect(linearTail([])).toBeNull();
+  it('has no end for an empty conversation', () => {
+    expect(threadEnd([], null)).toBeNull();
   });
 });
 

@@ -339,6 +339,32 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'own chat by id and owner and returns a count, so a workspace predicate would only leave ' +
       'some deleted chats still shared',
   },
+  {
+    match: /lib\/council\/sweep\.ts$/,
+    functions: ['closeEndedCouncils'],
+    reason:
+      'the hourly sweep, reached only from api/cron/reap-agent-runs, finds councils whose run has ' +
+      'ended and that nobody closed, in every workspace at once; it reads only the run, account and ' +
+      'workspace ids, and each council is then closed on a connection claimed for exactly that ' +
+      'account and workspace',
+  },
+  {
+    match: /lib\/server\/retention\/deleted-projects\.ts$/,
+    functions: ['clearDeletedProjects'],
+    reason:
+      'the retention sweep, reached only from api/cron/purge-deleted-media, picks the projects ' +
+      'deleted longer ago than the recovery window in every workspace at once and reads only their ' +
+      'id and workspace; each one is then cleared in clearBatch by the workspace it was read with',
+  },
+  {
+    match: /lib\/server\/shared-content-handover\.ts$/,
+    functions: ['handOverSharedProjects'],
+    reason:
+      'before an account is erased, its shared projects in every workspace go to somebody who ' +
+      'stays there; a workspace predicate would leave the projects of the other workspaces to be ' +
+      'erased with the account. The read is bound to the account by user_id, its only caller is ' +
+      'account-erasure.ts, and the successor comes from the workspace each project is shared in',
+  },
 ];
 
 // An entry with `functions` covers only statements inside those functions; the same file's
@@ -662,7 +688,8 @@ const ALLOWLIST = [
     tables: ['content_reports'],
     reason:
       'moderation triage queue, reached only from api/admin/content-reports (which the ' +
-      "api/admin entry already retires). Reading every reporter's rows is the queue's " +
+      'api/admin entry already retires) and from the reviewer alerts, which read counts ' +
+      "only. Reading every reporter's rows is the queue's " +
       'purpose: constraining by owner would show a moderator only their own reports',
   },
   {
@@ -686,6 +713,81 @@ const ALLOWLIST = [
     reason:
       'invalidateTokens() clears the exact push tokens Expo reported as unregistered; a token ' +
       'is a device credential, not a user, and the whole point is that it may belong to anyone',
+  },
+  {
+    match: /lib\/improvement\/((agents|tasks|delivery)\/|(settings|advance)\.ts$)/,
+    tables: [
+      'improvement_issues',
+      'improvement_reports',
+      'improvement_issue_events',
+      'improvement_tasks',
+      'improvement_task_steps',
+      'improvement_fixes',
+      'improvement_fix_releases',
+      'improvement_deployments',
+      'improvement_approvals',
+      'improvement_area_pauses',
+      'improvement_history',
+      'improvement_agents',
+      'improvement_runners',
+      'platform_settings',
+      'feedback',
+      'support_tickets',
+      'provider_cost_events',
+      'background_jobs',
+    ],
+    reason:
+      'the product improvement engine (docs/specs/product-improvement-engine). Its thirteen tables ' +
+      'belong to the company, hold no customer account id and are closed to app_rls. It runs from ' +
+      'the job drain, the runner API behind IMPROVEMENT_RUNNER_TOKEN and the staff console behind the ' +
+      'improvement.* capabilities, never for a customer. From feedback and support_tickets it reads ' +
+      'user_id only, to count distinct reporters and to know that a notice has somebody to go to; no ' +
+      'id or text of theirs reaches a runner. provider_cost_events is summed for the support ' +
+      'assistant and background_jobs is probed for a notice already queued.',
+  },
+  {
+    match: /lib\/improvement\/((issue-service|high-risk-kind)\.ts$|intake\/[\w-]+\.ts$)/,
+    tables: [
+      'improvement_issues',
+      'improvement_reports',
+      'improvement_issue_events',
+      'improvement_fixes',
+      'improvement_fix_releases',
+      'improvement_history',
+      'feedback',
+      'support_tickets',
+    ],
+    reason:
+      'the feedback analyst, the one writer of an issue and what raises its kind. They run in the background job drain ' +
+      'and behind the staff improvement.* capabilities, never for a customer, and sort reports of ' +
+      'every account by design. A report is read by its own id; what the analyst stores about it is ' +
+      'cleared of personal data before it reaches a table an engineer reads',
+  },
+  {
+    match: /lib\/improvement\/console\/[\w-]+\.ts$/,
+    tables: [
+      'improvement_issues',
+      'improvement_reports',
+      'improvement_issue_events',
+      'improvement_tasks',
+      'improvement_task_steps',
+      'improvement_fixes',
+      'improvement_fix_releases',
+      'improvement_approvals',
+      'improvement_deployments',
+      'improvement_area_pauses',
+      'improvement_history',
+      'improvement_runners',
+      'feedback',
+      'support_tickets',
+      'support_notifications',
+      'support_review_items',
+    ],
+    reason:
+      'the product improvement console: staff-only tables app_rls holds no grant on, reached only ' +
+      'from api/admin/improvement routes behind requireStaffCapability (a 404 to anyone else) and ' +
+      "spanning every account by design; people's own words are returned only to feedback.read or " +
+      'tickets.manage and that read is audited',
   },
   {
     match: /lib\/support\/conversation\/store\.ts$/,
@@ -917,6 +1019,34 @@ const ALLOWLIST = [
       'other statement over cloud_agent_runs stays policed.',
   },
   {
+    match: /lib\/council\/sweep\.ts$/,
+    tables: ['cloud_agent_runs', 'councils'],
+    functions: ['closeEndedCouncils'],
+    reason:
+      'a fleet-wide cron sweep with no caller to constrain by, like reapOrphanedCloudAgentRuns: it ' +
+      'reads the ids of ended councils nobody closed, and closes each on a connection claimed for ' +
+      'its own account and workspace. Stated here because the statement would otherwise pass on ' +
+      'the `user_id` of its join, which is no scope.',
+  },
+  {
+    match: /lib\/services\/cloud-agent-run-reaper\.ts$/,
+    tables: ['cloud_agent_runs', 'cloud_agent_events'],
+    functions: ['compactFinishedRunEvents'],
+    reason:
+      'the second fleet-wide step of the same cron, with no caller to constrain by: it joins the ' +
+      'streamed text pieces of runs that ended days ago, selected by state and age, and returns ' +
+      'counts only. No row leaves its run and no text is removed.',
+  },
+  {
+    match: /lib\/services\/cloud-agent-run-reaper\.ts$/,
+    tables: ['cloud_agent_runs'],
+    functions: ['deleteUnsavedChatRuns'],
+    reason:
+      'the third fleet-wide step of the same cron, with no caller to constrain by: it deletes ' +
+      'runs that belong to no chat, agent or task three days after they last changed, selected ' +
+      'by age and with the legal-hold predicate in the statement, and returns counts only.',
+  },
+  {
     match: /lib\/services\/cloud-code-agent-service\.ts$/,
     tables: ['cloud_code_agent_turns'],
     functions: ['executePersistedAgentTurn'],
@@ -997,6 +1127,17 @@ const ALLOWLIST = [
       'getImageGenerationJobByIdempotencyKey, claimImageGenerationJobAttempt, ' +
       'requeueImageGenerationJob, requestImageGenerationCancellation and ' +
       'closeCancelledImageGenerationJob carry user_id and stay policed.',
+  },
+  {
+    match: /lib\/server\/image-generation-jobs\.ts$/,
+    tables: ['image_generation_jobs', 'managed_usage_requests'],
+    functions: ['listUnresumedImageFailures'],
+    reason:
+      'the recovery sweep for failed images nobody tried again, reached only from ' +
+      'releaseUnresumedImageFailures: it finds jobs of every account by status and the lease of ' +
+      'their own reservation, joined on (user_id, idempotency_key), and has no request subject. ' +
+      'Each job it lists is settled and closed through createClaimedUserScopedDb bound to that ' +
+      "job's owner and workspace.",
   },
   {
     match: /lib\/server\/support-access-service\.ts$/,
@@ -1201,6 +1342,17 @@ const ALLOWLIST = [
       'module constants issued only by reconcileStripeSettlement.',
   },
   {
+    match: /lib\/services\/paid-subscription-recovery-service\.ts$/,
+    tables: ['subscriptions', 'profiles'],
+    functions: ['readHeldIds', 'accountOf'],
+    reason:
+      'the search for paid Stripe subscriptions no account holds, reached only from ' +
+      'api/cron/reconcile-credits: readHeldIds asks which of the ids Stripe just listed are stored ' +
+      'and returns only those ids, and accountOf maps the customer of one listed subscription to its ' +
+      'account, as the webhook does. There is no request subject; every write goes through ' +
+      'resyncSubscriptionFromStripe, which is bound to one account.',
+  },
+  {
     match: /lib\/server\/copyright-notices\.ts$/,
     tables: ['copyright_notices'],
     functions: ['recordCopyrightNotice'],
@@ -1274,13 +1426,42 @@ const ALLOWLIST = [
       'kind and idempotency key, never a job a user owns.',
   },
   {
+    match: /lib\/services\/workspace-deletion-notice-service\.ts$/,
+    tables: ['organizations'],
+    functions: ['startWorkspaceDeletionReminders', 'readWorkspace'],
+    reason:
+      'server-initiated notices: the reminder sweep runs only from ' +
+      'api/cron/purge-deleted-organizations behind verifyCronRequest and reads id and deletion ' +
+      'date of workspaces close to erasure; readWorkspace reads one name by the organization id ' +
+      'its own background job carries, enqueued by the owner-only deletion routes or that cron, ' +
+      'never from client input.',
+  },
+  {
     match: /features\/admin\/services\/founder-feedback\.ts$/,
     tables: ['feedback'],
     reason:
-      'only imported by app/api/operator/route.ts, which calls requirePlatformAdmin() before ' +
-      "every write. Setting a feedback item's triage status and linking the ticket opened from " +
-      'it is the founder console acting on a report a member sent to the platform, by its id, ' +
+      'only imported by app/api/operator/route.ts, which admits the CEO, or a role holding ' +
+      'feedback.triage (setting a status) or tickets.manage (opening a case), before the write. ' +
+      "Setting a feedback item's triage status and linking the ticket opened from " +
+      'it is staff acting on a report a member sent to the platform, by its id, ' +
       'with an audit event carrying the old and new value.',
+  },
+  {
+    match: /features\/admin\/services\/feedback-inbox\.ts$/,
+    tables: ['feedback'],
+    reason:
+      'only imported by app/api/operator/route.ts, which admits the CEO or a role holding ' +
+      'feedback.read before the read and writes a data_accessed audit event carrying the row ' +
+      'count. Listing what every member sent to the platform, with its triage status and the ' +
+      'case it became, is the purpose of the inbox; no caller-supplied account id is read.',
+  },
+  {
+    match: /lib\/support\/tickets\/case-report\.ts$/,
+    tables: ['feedback'],
+    reason:
+      'only imported by lib/support/tickets/desk-service.ts, whose routes require tickets.manage ' +
+      'and audit every case read. It reads the one report linked to the case being opened, by ' +
+      "the case id, so the specialist sees the reporter's app, page and screenshot.",
   },
   {
     match: /features\/admin\/services\/operator-waitlist\.ts$/,
@@ -1338,6 +1519,18 @@ const ALLOWLIST = [
       'owner would report the viewer their own usage instead of the product. The subscriptions ' +
       'and profiles reads only assign each account to a plan or a cohort for counting; the ' +
       'response carries counts and rates, never a user id',
+  },
+  {
+    match: /features\/admin\/services\/council-metrics\.ts$/,
+    tables: ['cloud_agent_runs', 'councils', 'council_agents', 'council_tasks'],
+    reason:
+      'only imported by app/api/admin/council/route.ts, which calls ' +
+      'requireStaffCapability(health.read) before the read and drops the money fields a role may ' +
+      'not see. Every statement is a deliberately platform-wide aggregate over customer accounts: ' +
+      'outcomes, percentiles, averages, failure counts and the councils that stopped moving. ' +
+      'Scoping any of them to one owner would report the viewer their own councils instead of the ' +
+      'product. The run id only joins the tables; the response carries counts, rates and amounts, ' +
+      'never a user id, a run id, a question, an answer, a message or a note',
   },
   {
     match: /features\/admin\/services\/broken-rollup\.ts$/,
@@ -1411,10 +1604,11 @@ const ALLOWLIST = [
   },
   {
     match: /lib\/server\/organization-erasure\.ts$/,
-    tables: ['organizations'],
+    tables: ['organizations', 'subscriptions'],
     functions: ['eraseOrganizationData', 'endSeatBilling'],
     reason:
-      "endSeatBilling reads only this organizationId's stripe_subscription_id to cancel its seat " +
+      "endSeatBilling reads only this organizationId's stripe_subscription_id, and the status of " +
+      'the one subscription it names, to keep a workspace whose plan is live or cancel its seat ' +
       'plan before erasure, and is called only from eraseOrganizationData; ' +
       'the final row delete runs only after every scoped child table above it (including the ' +
       'legal-hold gate) has been cleared for this exact organizationId; the sole caller today is ' +
@@ -1991,6 +2185,15 @@ const ALLOWLIST = [
       'publications invited to the viewer',
   },
   {
+    match: /lib\/server\/object-backup\.ts$/,
+    tables: ['media_assets', 'project_knowledge_files'],
+    functions: ['keysStillListed'],
+    reason:
+      'platform sweep reached only from api/cron/replicate-object-backups: it asks whether anybody at all ' +
+      'still lists a stored object before its backup copy is deleted, so a filter on one owner would lose ' +
+      "everybody else's; it returns the object keys it was given and nothing of the rows",
+  },
+  {
     match: /lib\/services\/retrieval-index-service\.ts$/,
     tables: ['retrieval_documents'],
     functions: ['claimRetrievalDocument', 'reserveDueRetrievalDocuments'],
@@ -2020,6 +2223,16 @@ const ALLOWLIST = [
       'seat counts, not member rows; readSeatsHeld is called only by requireReducibleSeats after ' +
       'requireMemberPermission proved the actor holds billing permission on that organization, and ' +
       'returns counts only',
+  },
+  {
+    match: /lib\/services\/team-seat-type-service\.ts$/,
+    tables: ['organizations', 'subscriptions'],
+    functions: ['readPayerUserId'],
+    reason:
+      'names whose subscription pays for one organization id, which after a transfer is not always its ' +
+      'owner, so an owner constraint would answer wrongly; it is reached only from the seat change after ' +
+      'resolveAuthority and from readSeatTypeSummary after the membership check, and the payer id ' +
+      'never leaves this module',
   },
   {
     match: /lib\/services\/trial-reminder-service\.ts$/,

@@ -109,25 +109,25 @@
     "chats": "チャット",
     "closeSearch": "検索を閉じる",
     "cloud": "クラウド",
-    "collapseProject": "プロジェクト {{name}} を折りたたむ",
     "collapseProjects": "プロジェクトを折りたたむ",
     "collapseSidebar": "サイドバーを折りたたむ",
     "conversationActions": "会話の操作",
     "delete": "削除",
     "deleteProject": "プロジェクトを削除",
-    "expandProject": "プロジェクト {{name}} を展開",
     "expandProjects": "プロジェクトを展開",
     "expandSidebar": "サイドバーを展開",
     "inProject": "{{name}} 内",
-    "loadFailed": "会話を読み込めませんでした",
-    "loadingConversations": "会話を読み込み中",
+    "loadFailed": "チャットを読み込めませんでした",
+    "loadingConversations": "チャットを読み込み中",
     "local": "ローカル",
     "moreActions": "その他の操作",
     "moreOptions": "その他のオプション",
     "moreOptionsFor": "{{name}} のその他のオプション",
     "moveToProject": "プロジェクトに移動",
     "removeFromProject": "プロジェクトから削除",
-    "codeAction": "AGI コード",
+    "codeAction": "Code",
+    "home": "ホーム",
+    "surfaceSwitch": "ホームと Code を切り替える",
     "newChatAction": "新しいチャット",
     "newChatInProject": "プロジェクト内に新しいチャット",
     "newChatInProjectNamed": "{{name}} に新しいチャット",
@@ -136,8 +136,8 @@
     "navMoreUpdates": "更新あり",
     "pinNavItem": "{{label}}を固定",
     "unpinNavItem": "{{label}}の固定を解除",
-    "noArchivedConversations": "アーカイブされた会話はありません",
-    "noConversations": "まだ会話がありません",
+    "noArchivedConversations": "アーカイブされたチャットはありません",
+    "noConversations": "まだチャットがありません",
     "noConversationsFound": "会話が見つかりません",
     "organizeByProject": "プロジェクト別",
     "organizeChats": "チャットを整理",
@@ -151,6 +151,7 @@
     "rename": "名前を変更",
     "renameProject": "プロジェクト名を変更",
     "restore": "復元",
+    "resize": "リストの幅",
     "running": "実行中",
     "unread": "未読",
     "noPinnedChats": "ピン留めされたチャットはまだありません",
@@ -188,7 +189,7 @@
     "noProjectsYet": "まだプロジェクトがありません",
     "project": "プロジェクト",
     "projectOrFolder": "プロジェクトまたはフォルダ",
-    "queueHint": "メッセージをキューに追加 · 現在の応答が完了次第送信されます",
+    "queueHint": "メッセージをキューに追加、現在の応答が完了次第送信されます",
     "queueMessage": "メッセージをキューに追加",
     "searchProjects": "プロジェクトを検索",
     "selectModelToStart": "開始するモデルを選択",
@@ -362,8 +363,8 @@
     "sharedFiles_other": "ファイルを {{count}} 件共有しました",
     "moreSteps_one": "さらに {{count}} 件のステップ",
     "moreSteps_other": "さらに {{count}} 件のステップ",
-    "conversations_one": "{{count}} 件の会話",
-    "conversations_other": "{{count}} 件の会話",
+    "conversations_one": "{{count}} 件のチャット",
+    "conversations_other": "{{count}} 件のチャット",
     "tools_one": "{{count}} 個のツール",
     "tools_other": "{{count}} 個のツール",
     "citations_one": "{{count}} 件の引用",
@@ -659,7 +660,7 @@
     "public": "リンクを知っている全員",
     "workspace": "このワークスペースの全員 ({{count}})",
     "workspaceNotice": "リンクを開けるのはワークスペースのメンバーのみで、サインインしている場合に限ります。リンクの有無にかかわらず、ほかの人は開けません。",
-    "createWorkspace": "ワークスペースと共有 · {{expiry}}",
+    "createWorkspace": "ワークスペースと共有、{{expiry}}",
     "publicLinksOff": "ワークスペースで公開リンクがオフになっています。このチャットはワークスペースと共有できます。",
     "createWorkspaceFailed": "このチャットをワークスペースと共有できませんでした。"
   },
@@ -670,7 +671,12 @@
     "leftWaiting": "離れたチャットに、送信待ちのメッセージが残っています。そのチャットをもう一度開くまで送信されません。"
   },
   "question": {
-    "sendFailed": "回答は送信されませんでした。もう一度お試しください。"
+    "sendFailed": "回答は送信されませんでした。もう一度お試しください。",
+    "position": "質問 {{position}} / {{count}}",
+    "writeInstead": "代わりにメッセージを書く",
+    "writeInsteadHint": "送信するとこの質問は閉じます。",
+    "answer": "回答する",
+    "waiting": "回答を待っています"
   },
   "editMessageTooLong": "{{over}} 文字超えています。1 件のメッセージは {{limit}} 文字までです。保存するには短くしてください。",
   "reportResponse": {
@@ -700,6 +706,13 @@
     "shareText": "回答のテキストを共有",
     "failed": "この回答を共有できませんでした"
   },
+  "messageActions": {
+    "notDeleted": "メッセージは削除されませんでした",
+    "notRated": "評価は保存されませんでした",
+    "notPinned": "メッセージはピン留めされませんでした",
+    "notUnpinned": "メッセージのピン留めは解除されませんでした",
+    "tryAgain": "もう一度お試しください。"
+  },
   "composerPaste": {
     "tooLong": "貼り付けたテキストは {{count}} 文字あり、1 件のメッセージに入る {{limit}} 文字を超えているため、メッセージには入れていません。",
     "attachInstead": "すべて送信するには、ファイルとして添付してください。",
@@ -715,5 +728,438 @@
     "askFailed": "そのファイルを添付できませんでした。ダウンロードしてから添付してください。",
     "previewFailed": "プレビューを読み込めませんでした。",
     "unsafeFileAddress": "このファイルは、ライブラリで開けないアドレスに保存されています。"
+  },
+  "council": {
+    "actions": {
+      "approve": "承認して開始",
+      "continue": "ここから続ける",
+      "continuing": "続行中…",
+      "failed": "Council に届きませんでした。もう一度お試しください。",
+      "finish": "今すぐまとめる",
+      "finishing": "まとめています…",
+      "keepWorking": "続ける",
+      "message": "メッセージ",
+      "pause": "一時停止",
+      "pausing": "一時停止中…",
+      "resume": "再開",
+      "resuming": "再開中…",
+      "seeAgents": "エージェントを見る",
+      "starting": "開始中…",
+      "stop": "停止",
+      "stopFailed": "停止の指示が Council に届かなかったため、実行中です。もう一度停止してください。",
+      "stopping": "停止中…"
+    },
+    "activity": {
+      "challenge": "計画を検証中",
+      "decide": "最終回答を作成中",
+      "done": "仕上げ中",
+      "plan": "計画中",
+      "respond": "それぞれ独立に回答中",
+      "review": "回答をレビュー中",
+      "revise": "回答を改善中",
+      "verify": "回答を確認中",
+      "work": "調査と準備中"
+    },
+    "agent": {
+      "artifacts": "共有ドキュメント",
+      "assignment": "依頼された内容",
+      "back": "すべてのエージェント",
+      "failed": "このエージェントの会話を読み込めませんでした。",
+      "lead": "チームリーダー",
+      "messageTitle": "{{agent}} にメッセージ",
+      "messages": "メッセージ",
+      "nothingYet": "このエージェントはまだ開始していません。",
+      "replaced": "回答できなかった {{model}} の代わりです。",
+      "share": "この Council の {{share}}",
+      "stopConfirm": "エージェントを停止",
+      "stopDetail": "作成中の内容は失われ、Council はこのエージェントなしで続きます。再開はできません。",
+      "stopTitle": "{{agent}} を停止しますか？",
+      "tokens": "入力 {{input}} トークン、出力 {{output}}",
+      "version": "バージョン {{version}}"
+    },
+    "agentStatus": {
+      "cancelled": "停止",
+      "done": "完了",
+      "failed": "失敗",
+      "paused": "一時停止",
+      "waiting": "待機中",
+      "working": "作業中"
+    },
+    "amount": {
+      "credits_one": "{{amount}} クレジット",
+      "credits_other": "{{amount}} クレジット",
+      "shareUnderOne": "1% 未満",
+      "week": "今週分の {{percent}}",
+      "weekUnderOne": "今週分の 1% 未満"
+    },
+    "asked": {
+      "finish": "実行中の作業が終わると終了します。",
+      "pause": "実行中の作業が終わると一時停止します。"
+    },
+    "cancel": "キャンセル",
+    "check": {
+      "calculation": "再計算済み",
+      "failed": "成り立たない",
+      "model": "別のモデルが確認",
+      "notChecked": "未確認",
+      "passed": "成り立つ",
+      "source": "出典と照合済み",
+      "tool": "ツールで検証済み"
+    },
+    "composer": {
+      "busy": "この回答が終わるまで待ってから Council を開始してください。",
+      "customized": "あなたの Council",
+      "expected": "通常 {{typical}}、最大 {{ceiling}}",
+      "files": "Council が読むのはこのチャットのテキストで、添付ファイルは読みません。",
+      "refused": "Council を開始できませんでした。もう一度お試しください。",
+      "setUp": "Council を設定",
+      "unanswered": "Council が開始されたかどうかは分かりません。もう一度メッセージを送信すると、同じ Council を確認します。"
+    },
+    "continue": {
+      "cancel": "この回答を残す",
+      "confirm": "Council を続ける",
+      "description": "Council はさらに使用量を消費します。新しい回答が出ると、このチャットの回答は置き換えられ、今の回答は元に戻せません。",
+      "title": "この Council を続けますか？"
+    },
+    "count": {
+      "agents_one": "エージェント {{count}} 件",
+      "agents_other": "エージェント {{count}} 件",
+      "calls_one": "モデル呼び出し約 {{count}} 回",
+      "calls_other": "モデル呼び出し約 {{count}} 回"
+    },
+    "disagreement": {
+      "evidence": "根拠により決着",
+      "minority": "少数意見でしたが、採用されました",
+      "reasoning": "論拠により決着",
+      "unresolved": "未解決"
+    },
+    "diversity": {
+      "any": "指定なし",
+      "different": "各社から 1 つ",
+      "label": "Council が選ぶモデル"
+    },
+    "done": {
+      "failed": "Council を完了できませんでした。",
+      "open": "レポートを開く",
+      "partial": "一部を欠いて完了。",
+      "ready": "Council の回答ができました",
+      "sizeAndTime": "{{size}}、{{time}}",
+      "size_one": "エージェント {{count}} 件の Council",
+      "size_other": "エージェント {{count}} 件の Council",
+      "stopped": "Council を停止しました。"
+    },
+    "duty": {
+      "adjudicator": "論拠を比較し、最終回答を書きます。",
+      "architect": "依頼を読み、Council の計画を立てます。",
+      "challenger": "作業の前に計画を検証します。",
+      "responder": "他の回答を見ずに、それぞれ単独で回答します。",
+      "reviewer": "誰が書いたかを知らずに誤りを探します。",
+      "specialist": "回答に必要なものを準備します。",
+      "verifier": "最終回答の主張を検証します。"
+    },
+    "estimate": {
+      "failed": "見積もりを取得できませんでした。",
+      "most": "最大（ここで停止）",
+      "tokens": "{{typical}} トークン、最大 {{ceiling}}",
+      "typical": "通常",
+      "unpriced": "価格のないモデルがあるため、見積もりを表示できません。"
+    },
+    "findings": {
+      "checks": "確認",
+      "disagreements": "回答が分かれた点",
+      "limitations": "この回答の限界",
+      "none": "この Council は何も見つける前に終了しました。",
+      "plan": "計画",
+      "sources": "出典",
+      "waiting": "計画、意見の相違、確認結果がここに表示されます。"
+    },
+    "finish": {
+      "description": "新しいタスクは始まらず、今ある内容で最終回答を作成します。残りのレビューと確認は省略されます。",
+      "title": "今すぐまとめますか？"
+    },
+    "group": {
+      "adjudicator": "裁定者",
+      "architect": "アーキテクト",
+      "challenger": "第 2 アーキテクト",
+      "responder": "独立回答者",
+      "reviewer": "批評者",
+      "specialist": "スペシャリスト",
+      "verifier": "事実確認者"
+    },
+    "held": {
+      "open": "詳細",
+      "plan": "計画を確認してください",
+      "title": "Council は一時停止中です"
+    },
+    "hold": {
+      "agentPaused": "Council は、一時停止したエージェントを待っています。",
+      "agentShare": "エージェントの 1 つが上限の割り当て分を使い切りました。上限を引き上げて続けるか、今ある内容でまとめてください。",
+      "notStarted": "Council は今は続行できませんでした。再開してもう一度お試しください。",
+      "person": "Council を一時停止しました。",
+      "planApproval": "計画ができました。承認すると作業が始まります。",
+      "spendLimit": "Council が上限に達しました。上限を引き上げて続けるか、今ある内容でまとめてください。"
+    },
+    "limit": {
+      "newCredits": "新しい上限（クレジット）",
+      "newPlan": "新しい上限（今週分の %）",
+      "raise": "上限を引き上げる",
+      "raising": "引き上げ中…"
+    },
+    "limits": {
+      "agents": "エージェントの上限",
+      "agentsHint": "Council が追加するスペシャリストも数に入ります。",
+      "input": "入力トークンの上限",
+      "inputHint": "全エージェントが読む量の合計です。",
+      "minutes": "時間の上限（分）",
+      "minutesHint": "一時停止中の時間は含みません。",
+      "none": "なし",
+      "output": "出力トークンの上限",
+      "outputHint": "全エージェントが書く量の合計です。",
+      "parallel": "同時に動くエージェント",
+      "parallelHint": "多いほど早く終わります。",
+      "rounds": "改善の回数",
+      "roundsHint": "レビュー後に回答を改善できる回数です。",
+      "share": "1 エージェントの上限割合",
+      "shareHint": "Council の上限に対する割合です。",
+      "spend": "使用量の上限",
+      "spendCreditsHint": "クレジットで指定します。空欄なら見積もりの上限値を使います。",
+      "spendPlanHint": "今週分に対する割合です。空欄なら見積もりの上限値を使います。",
+      "title": "上限"
+    },
+    "live": {
+      "agents": "作業中のエージェント",
+      "gone": "この Council はもう開けません。",
+      "more": "ほか {{number}} 件",
+      "open": "進み具合を見る",
+      "opening": "Council を開いています…",
+      "reconnecting": "接続が切れました。Council は続いています。",
+      "unknown": "Council の進行状況を取得できませんでした。",
+      "used": "{{amount}}を使用"
+    },
+    "menu": {
+      "cost": "非常に高コスト",
+      "local": "Council はクラウドで動作します。新しいチャットでクラウドモデルを選んでください。",
+      "temporary": "Council には保存されるチャットが必要です。一時チャットをオフにしてください。"
+    },
+    "message": {
+      "council": "Council",
+      "everyone": "全員",
+      "fromTo": "{{from}} から {{to}} へ",
+      "label": "Council へのメッセージ",
+      "placeholder": "事実、制約、訂正を追加",
+      "send": "送信",
+      "sending": "送信中…",
+      "to": "宛先",
+      "you": "あなた"
+    },
+    "messageKind": {
+      "announcement": "お知らせ",
+      "assignment": "割り当て",
+      "completion": "完了",
+      "direct": "メッセージ",
+      "escalation": "エスカレーション",
+      "instruction": "指示",
+      "reviewRequest": "レビュー依頼",
+      "team": "チームメッセージ"
+    },
+    "model": {
+      "auto": "おまかせ",
+      "autoDetail": "Council が役割に合うモデルを選びます。",
+      "change": "{{seat}} のモデル: {{model}}",
+      "none": "利用できるモデルがありません"
+    },
+    "outgrown": {
+      "confirm": "Council を開始",
+      "description": "前回の見積もりより多くの内容を送信するため、Council の使用量が増えます。",
+      "title": "上限を上げて開始しますか？"
+    },
+    "panel": {
+      "activity": "アクティビティ",
+      "agents": "エージェント",
+      "allActivity": "{{total}} 件すべて表示",
+      "close": "Council パネルを閉じる",
+      "completed": "完了",
+      "description": "Council の作業内容、参加者、分かったこと、使用量です。",
+      "failed": "完了できませんでした",
+      "findings": "結果",
+      "label": "Council パネル",
+      "noTasks": "最初のタスクはまだ始まっていません。",
+      "partial": "一部を欠いて完了",
+      "paused": "一時停止",
+      "progress": "進行状況",
+      "resize": "Council パネルのサイズを変更",
+      "stages": "段階",
+      "stopped": "停止",
+      "tasks": "タスク",
+      "usage": "使用量"
+    },
+    "plan": {
+      "criteria": "完了の条件",
+      "standard": "この依頼には標準の計画を使います。"
+    },
+    "preset": {
+      "copyName": "{{name}} のコピー",
+      "delete": "削除",
+      "deleteDetail": "この保存済みの Council は削除され、元に戻せません。実行済みの Council の回答は残ります。",
+      "deleteTitle": "「{{name}}」を削除しますか？",
+      "duplicate": "新しい Council として保存",
+      "edited": "選択後に変更されています。",
+      "failed": "Council を変更できませんでした。",
+      "more": "この Council のその他の操作",
+      "name": "この Council の名前",
+      "rename": "名前を変更",
+      "replace": "置き換える",
+      "replaceDetail": "ここでの変更は保存されておらず、元に戻せません。",
+      "replaceTitle": "変更を置き換えますか？",
+      "reset": "既定に戻す",
+      "save": "保存",
+      "saveAs": "名前を付けて保存…",
+      "saved": "保存済み",
+      "saving": "保存中…",
+      "start": "もとにする構成",
+      "starters": "用意された構成"
+    },
+    "priority": {
+      "balanced": "バランス",
+      "balancedDetail": "中位のモデルと強力な裁定者を選びます。",
+      "economy": "節約",
+      "economyDetail": "対応できる中で最も安価なモデルを選びます。",
+      "label": "優先度",
+      "quality": "品質",
+      "qualityDetail": "最も強力なモデルを選び、使用量は大きく増えます。"
+    },
+    "retry": "再試行",
+    "role": {
+      "adjudicator": "裁定者",
+      "architect": "アーキテクト",
+      "codeReviewer": "コードレビュアー",
+      "critic": "批評者",
+      "custom": "カスタムの役割",
+      "dataAnalyst": "データアナリスト",
+      "domainExpert": "分野の専門家",
+      "factChecker": "事実確認者",
+      "financialAnalyst": "財務アナリスト",
+      "productManager": "プロダクトマネージャー",
+      "qualityAnalyst": "品質アナリスト",
+      "researcher": "リサーチャー",
+      "responder": "独立回答者",
+      "secondArchitect": "第 2 アーキテクト",
+      "securityReviewer": "セキュリティレビュアー",
+      "softwareArchitect": "ソフトウェアアーキテクト",
+      "softwareDeveloper": "ソフトウェア開発者",
+      "strategist": "ストラテジスト",
+      "technicalWriter": "テクニカルライター"
+    },
+    "seat": {
+      "add": "追加",
+      "addTo": "{{group}} に追加",
+      "instructions": "この役割への指示",
+      "instructionsPlaceholder": "この役割が見るべきことと、ほかに任せること",
+      "name": "役割名",
+      "nameMissing": "この役割に名前を付けてください。",
+      "namePlaceholder": "役割名（例: 契約担当弁護士）",
+      "remove": "{{seat}} を外す",
+      "role": "役割",
+      "useSuggested": "{{model}} を使う"
+    },
+    "setup": {
+      "close": "閉じる",
+      "customize": "Council をカスタマイズ",
+      "default": "既定の Council",
+      "description": "複数のモデルがチームで計画、回答、レビュー、決定を行います。1 回の返信よりずっと多く使用します。",
+      "done": "この Council を使う",
+      "editOnWeb": "役割、モデル、上限はウェブで変更できます。",
+      "failed": "Council の設定を読み込めませんでした。",
+      "how": "進め方",
+      "members": "参加者",
+      "turnOff": "Council をオフにする",
+      "unavailable": "お使いのアカウントでは Council を利用できません。",
+      "unnamed": "続ける前に、カスタムの役割に名前を付けてください。"
+    },
+    "showLess": "表示を減らす",
+    "showMore": "さらに表示",
+    "stage": {
+      "challenge": "計画のレビュー",
+      "count": "{{total}} 件中 {{finished}} 件",
+      "decide": "決定",
+      "done": "完了",
+      "plan": "計画",
+      "respond": "独立した回答",
+      "review": "レビュー",
+      "revise": "改善",
+      "verify": "確認",
+      "work": "調査と準備"
+    },
+    "stageState": {
+      "current": "進行中",
+      "done": "完了",
+      "skipped": "省略",
+      "upcoming": "このあと"
+    },
+    "starter": {
+      "businessAnalysis": "ビジネス分析",
+      "deepReasoning": "深い推論",
+      "lowCost": "低コスト",
+      "productStrategy": "プロダクト戦略",
+      "research": "一般調査",
+      "softwareEngineering": "ソフトウェア開発"
+    },
+    "starting": {
+      "stopUnknown": "応答がありませんでした。Council が開始されていた場合は、まだ実行中です。このチャットを再読み込みして、確認のうえ停止してください。",
+      "stopping": "Council が開始されていた場合は、応答があり次第停止します。",
+      "unknown": "応答がなかったため、Council が開始されたかどうかはまだ分かりません。もう一度確認しています…"
+    },
+    "stop": {
+      "cancel": "続ける",
+      "confirm": "Council を停止",
+      "description": "作成中の回答は失われ、最終回答は作成されません。使用済みの分は戻りません。",
+      "title": "この Council を停止しますか？"
+    },
+    "switch": {
+      "approve": "開始前に確認する",
+      "approveDetail": "先に計画を見て承認できます。",
+      "code": "コードを実行",
+      "codeDetail": "エージェントがサンドボックスで計算や検証を行えます。",
+      "delegation": "Council にスペシャリストの追加を許可",
+      "delegationDetail": "アーキテクトが上限の範囲でエージェントを追加できます。",
+      "unavailable": "お使いのアカウントでは利用できません。",
+      "web": "ウェブ調査",
+      "webDetail": "出典が必要なエージェントがウェブを検索できます。"
+    },
+    "task": {
+      "reused": "以前の結果を使用しました（費用なし）。",
+      "waitsFor": "待機対象: {{tasks}}"
+    },
+    "taskStatus": {
+      "assigned": "次",
+      "blocked": "保留",
+      "cancelled": "停止",
+      "completed": "完了",
+      "failed": "失敗",
+      "inProgress": "進行中",
+      "pending": "待機中",
+      "skipped": "省略",
+      "underReview": "レビュー中"
+    },
+    "time": {
+      "hours": "{{hours}} 時間",
+      "hoursMinutes": "{{hours}} 時間 {{minutes}} 分",
+      "minutes": "{{minutes}} 分",
+      "seconds": "{{seconds}} 秒"
+    },
+    "usage": {
+      "byAgent": "エージェント別",
+      "byModel": "モデル別",
+      "cached": "キャッシュからの入力",
+      "calls_one": "{{count}} 回の呼び出し",
+      "calls_other": "{{count}} 回の呼び出し",
+      "input": "入力",
+      "limit": "停止する上限",
+      "ofLimit": "上限の {{percent}} を使用",
+      "output": "出力",
+      "tokenCount": "{{tokens}} トークン",
+      "tokens": "トークン",
+      "used": "使用済み"
+    }
   }
 }

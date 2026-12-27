@@ -4,7 +4,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { creditsFromMicrousd } from '@agiworkforce/types';
 
 import type { DeveloperUsage, DeveloperUsageFigures } from '@/features/developers/types';
-import { SETTLED, UNSETTLED, num } from '@/lib/services/usage-aggregation';
+import { IS_REQUEST, SETTLED, UNSETTLED, num } from '@/lib/services/usage-aggregation';
 import { creditFundedCostSql } from '@/lib/services/usage-funding';
 
 export interface DeveloperUsageWindow {
@@ -29,12 +29,25 @@ export function developerUsageMonth(now: Date = new Date()): DeveloperUsageWindo
   };
 }
 
+/**
+ * A request whose server died ends as outcome_unknown, and lease recovery books
+ * what it had spent as its final cost: it no longer holds its estimate.
+ */
+const FINAL_COST = `status = any (array['completed', 'outcome_unknown'])`;
+const RUNNING = `status = any (array['reserving', 'reserved', 'provider_started'])`;
+
 function addUsage(target: DeveloperUsageFigures, row: DeveloperUsageFigures): void {
   target.requests += row.requests;
   target.credits += row.credits;
   target.unsettledRequests += row.unsettledRequests;
 }
 
+/**
+ * A key keeps its project whichever workspace is open when it is used, so both
+ * readers here take the service connection: under a workspace's row security a
+ * project's spend elsewhere is invisible, and its limit would not hold. Every
+ * row they read is named by the account.
+ */
 export async function readDeveloperUsage(
   db: DatabaseAdapter,
   userId: string,
@@ -43,9 +56,9 @@ export async function readDeveloperUsage(
   const rows = await db.query<KeyUsageRow>(
     `select r.api_key_id,
             k.project_id,
-            count(*) filter (where ${SETTLED})::int as requests,
-            coalesce(sum(${creditFundedCostSql('r')}) filter (where ${SETTLED}), 0)::bigint as cost_microusd,
-            count(*) filter (where ${UNSETTLED})::int as unsettled
+            count(*) filter (where ${SETTLED} and ${IS_REQUEST})::int as requests,
+            coalesce(sum(${creditFundedCostSql('r')}) filter (where ${FINAL_COST}), 0)::bigint as cost_microusd,
+            count(*) filter (where ${UNSETTLED} and ${IS_REQUEST})::int as unsettled
        from public.managed_usage_requests r
        join public.api_keys k
          on k.id = r.api_key_id
@@ -80,20 +93,17 @@ export async function readDeveloperUsage(
   return { ...window, keys, projects: [...projects.values()] };
 }
 
-export async function developerProjectSpendMicrousd(
+/** What the project's keys spent, and what their running requests still hold. */
+export async function readDeveloperProjectSpend(
   db: DatabaseAdapter,
   userId: string,
   projectId: string,
   window: DeveloperUsageWindow,
-): Promise<number> {
-  const [row] = await db.query<{ spent: string | number | null }>(
-    `select coalesce(sum(
-              case
-                when ${SETTLED} then coalesce(r.actual_cost_microusd, 0)
-                when ${UNSETTLED} then coalesce(r.estimated_cost_microusd, 0)
-                else 0
-              end
-            ), 0)::bigint as spent
+): Promise<{ spentMicrousd: number; heldMicrousd: number }> {
+  const [row] = await db.query<{ spent: string | number | null; held: string | number | null }>(
+    `select coalesce(sum(${creditFundedCostSql('r')}) filter (where ${FINAL_COST}), 0)::bigint as spent,
+            coalesce(sum(r.estimated_cost_microusd)
+              filter (where ${RUNNING} and r.is_overage), 0)::bigint as held
        from public.managed_usage_requests r
        join public.api_keys k
          on k.id = r.api_key_id
@@ -104,5 +114,5 @@ export async function developerProjectSpendMicrousd(
         and r.created_at < $4`,
     [userId, projectId, window.from, window.to],
   );
-  return num(row?.spent);
+  return { spentMicrousd: num(row?.spent), heldMicrousd: num(row?.held) };
 }

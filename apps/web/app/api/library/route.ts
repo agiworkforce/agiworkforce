@@ -10,6 +10,7 @@ import {
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { createError } from '@/lib/errors';
+import { downloadFilename } from '@/lib/server/download-filename';
 import { fileTextPreviewKind } from '@/lib/server/file-text-preview';
 import { hasLibraryThumbnail, libraryThumbnailPath } from '@/lib/server/library-thumbnail';
 import { RESOURCE_RECOVERY_WINDOW_DAYS } from '@/lib/resources/deletion-policies';
@@ -30,6 +31,7 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { handleCorsPreflightRequest, getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
 import { requireCsrfToken } from '@/lib/csrf';
 import { persistGeneratedFileBytes } from '@/lib/server/generated-file-persist';
+import { fileResearchReport } from '@/lib/services/research-report-library';
 import { pagePreviewBytesSql } from '@/lib/server/page-preview-limits';
 
 export const runtime = 'nodejs';
@@ -38,22 +40,10 @@ function headers(request: NextRequest) {
   return { ...getCorsHeaders(request), ...getSecurityHeaders() };
 }
 
-const EXTENSION_BY_MIME: Record<string, string> = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/webp': 'webp',
-  'image/gif': 'gif',
-  'image/svg+xml': 'svg',
-  'video/mp4': 'mp4',
-  'video/webm': 'webm',
-  'application/pdf': 'pdf',
-};
-
 function fileNameForRow(row: LibraryAssetRow): string {
   const fromMetadata = row.metadata['filename'];
   if (typeof fromMetadata === 'string' && fromMetadata.trim()) return fromMetadata.trim();
-  const ext = EXTENSION_BY_MIME[row.mimeType.toLowerCase()];
-  return ext ? `${row.kind}.${ext}` : row.kind;
+  return downloadFilename(row);
 }
 
 function previewableBytes(fileName: string, mimeType: string): boolean {
@@ -287,6 +277,8 @@ const SaveArtifactSchema = z
     fileName: z.string().trim().min(1).max(200),
     content: z.string().min(1).max(MAX_SAVED_ARTIFACT_CHARS),
     conversationId: z.string().uuid().optional(),
+    /** The research report the file is; the library keeps one file for each. */
+    researchReportId: z.string().uuid().optional(),
   })
   .strict();
 
@@ -318,19 +310,19 @@ async function handleSaveArtifact(request: NextRequest): Promise<NextResponse> {
 
   const { db, userId, organizationId } = await getUserScopedDb(request);
   const extension = parsed.data.fileName.toLowerCase().split('.').pop() ?? '';
-  const outcome = await persistGeneratedFileBytes(
-    {
-      userId,
-      organizationId,
-      data: Buffer.from(parsed.data.content, 'utf8'),
-      mimeType: SAVED_ARTIFACT_MIME_BY_EXTENSION[extension] ?? 'text/plain',
-      filename: parsed.data.fileName,
-      provider: 'artifact',
-      origin: 'saved_artifact',
-      ...(parsed.data.conversationId ? { conversationId: parsed.data.conversationId } : {}),
-    },
-    db,
-  );
+  const file = {
+    userId,
+    organizationId,
+    data: Buffer.from(parsed.data.content, 'utf8'),
+    mimeType: SAVED_ARTIFACT_MIME_BY_EXTENSION[extension] ?? 'text/plain',
+    filename: parsed.data.fileName,
+    provider: 'artifact',
+    origin: 'saved_artifact',
+    ...(parsed.data.conversationId ? { conversationId: parsed.data.conversationId } : {}),
+  };
+  const outcome = parsed.data.researchReportId
+    ? await fileResearchReport(db, parsed.data.researchReportId, file)
+    : await persistGeneratedFileBytes(file, db);
   if (!outcome.ok) {
     if (outcome.reason === 'too_large') {
       throw createError.validation('This artifact is too large to save to your Library.');
@@ -339,7 +331,8 @@ async function handleSaveArtifact(request: NextRequest): Promise<NextResponse> {
       .serviceUnavailable('Your Library could not store this artifact. Nothing was saved.')
       .asUserSafe();
   }
-  return NextResponse.json({ id: outcome.file.id }, { status: 201, headers: headers(request) });
+  const id = 'fileId' in outcome ? outcome.fileId : outcome.file.id;
+  return NextResponse.json({ id }, { status: 201, headers: headers(request) });
 }
 
 export const GET = withErrorHandler(handleListLibrary);

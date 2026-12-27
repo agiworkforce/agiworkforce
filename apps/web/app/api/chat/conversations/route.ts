@@ -19,6 +19,7 @@ import { assertSessionInvariants } from '@agiworkforce/types';
 import {
   MANAGED_CLOUD_CHAT_DEFAULT_PAGE_SIZE,
   MANAGED_CLOUD_CHAT_MAX_PAGE_SIZE,
+  MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
 } from '@agiworkforce/cloud-contracts';
 import { buildCloudChatSessionLabel } from '@/lib/services/chat-session-label-service';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
@@ -229,6 +230,24 @@ async function handleCreateConversation(request: NextRequest) {
   const body = validationResult.data;
   if (body.selectedRouteId && !isConfiguredManagedModelRoute(body.model, body.selectedRouteId)) {
     throw createError.validation('The selected provider route cannot serve this model');
+  }
+
+  // The selection is one per account, so another tab or device can have moved it since this
+  // page was loaded. The chat would then be kept, and read, in a workspace the page never named.
+  if (
+    body.shownWorkspace !== undefined &&
+    body.shownWorkspace !== (organizationId ?? MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE)
+  ) {
+    return NextResponse.json(
+      {
+        error: {
+          code: 'workspace_changed',
+          message:
+            'Your workspace changed after this page was opened, so this chat was not started. Reload this page, then send it again.',
+        },
+      },
+      { status: 409 },
+    );
   }
 
   if (body.projectId && body.isTemporary) {

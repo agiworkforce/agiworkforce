@@ -97,6 +97,8 @@
   "logOutLosesWorkTitle": "ログアウトして未保存の変更を失いますか？",
   "logOutLosesArtifactChanges": "まだアカウントに保存されていません: {{titles}}。ログアウトすると、これらの変更はこのブラウザから消去され、元に戻せません。",
   "logOutAnyway": "それでもログアウト",
+  "logOutFailed": "ログアウトできませんでした。接続を確認して、もう一度お試しください。",
+  "loggingOut": "ログアウトしています…",
   "untitledArtifact": "無題",
   "navProjects": "プロジェクト",
   "navLibrary": "ライブラリ",
@@ -242,8 +244,8 @@
     "notifications": "通知",
     "helpAndAbout": "ヘルプと情報",
     "usageRemaining": "残りの使用量",
-    "usageRemainingValue": "残りの使用量 · {{value}}",
-    "usageRemainingChecking": "残りの使用量 · 確認中…",
-    "usageRemainingUnavailable": "残りの使用量 · 利用できません"
+    "usageRemainingValue": "残りの使用量、{{value}}",
+    "usageRemainingChecking": "残りの使用量、確認中…",
+    "usageRemainingUnavailable": "残りの使用量、利用できません"
   }
 }

@@ -36,6 +36,7 @@ export interface MutableConfigValues {
   'composer.enterBehavior': ComposerEnterBehavior;
   'composer.escapeStops': boolean;
   'chat.focusView': boolean;
+  continueAfterReload: boolean;
   contextLines: number;
   'editorContext.autoAttach': boolean;
   'editorContext.attachOpenFile': boolean;
@@ -45,6 +46,7 @@ export interface MutableConfigValues {
   telemetryEnabled: boolean;
   hoverEnabled: boolean;
   codeLensEnabled: boolean;
+  markAgentEdits: boolean;
   autoApplyFixes: boolean;
   'memory.enabled': boolean;
   'inlineCompletions.enabled': boolean;
@@ -81,6 +83,7 @@ export const SETTINGS_PANEL_SETTING_KEYS = [
   'telemetryEnabled',
   'hoverEnabled',
   'codeLensEnabled',
+  'markAgentEdits',
   'autoApplyFixes',
   'memory.enabled',
   'inlineCompletions.enabled',
@@ -94,6 +97,7 @@ export const SETTINGS_PANEL_SETTING_KEYS = [
   'composer.enterBehavior',
   'composer.escapeStops',
   'chat.focusView',
+  'continueAfterReload',
   'editorContext.autoAttach',
   'editorContext.attachOpenFile',
   'editorContext.saveOpenFileBeforeSend',
@@ -121,6 +125,7 @@ const DEFAULTS = {
   agentEffort: 'medium',
   agentThinking: false,
   codeLensEnabled: false,
+  markAgentEdits: true,
   hoverEnabled: false,
   autoApplyFixes: false,
   memoryEnabled: true,
@@ -255,6 +260,9 @@ export const Config = {
   codeLensEnabled(): boolean {
     return get<boolean>('codeLensEnabled', DEFAULTS.codeLensEnabled);
   },
+  markAgentEdits(): boolean {
+    return get<boolean>('markAgentEdits', DEFAULTS.markAgentEdits);
+  },
   autoApplyFixes(): boolean {
     return userChoiceUnlessOptedOut('autoApplyFixes', DEFAULTS.autoApplyFixes);
   },
@@ -293,6 +301,9 @@ export const Config = {
   },
   focusView(): boolean {
     return getUserScoped<boolean>('chat.focusView', false) === true;
+  },
+  continueAfterReload(): boolean {
+    return getUserScoped<boolean>('continueAfterReload', true) === true;
   },
   contextLines(): number {
     return get<number>('contextLines', DEFAULTS.contextLines);
@@ -359,6 +370,7 @@ export const Config = {
       'composer.enterBehavior': this.composerEnterBehavior(),
       'composer.escapeStops': this.composerEscapeStops(),
       'chat.focusView': this.focusView(),
+      continueAfterReload: this.continueAfterReload(),
       contextLines: this.contextLines(),
       'editorContext.autoAttach': this.editorContextAutoAttach(),
       'editorContext.attachOpenFile': this.editorContextAttachOpenFile(),
@@ -368,6 +380,7 @@ export const Config = {
       telemetryEnabled: this.telemetryEnabled(),
       hoverEnabled: this.hoverEnabled(),
       codeLensEnabled: this.codeLensEnabled(),
+      markAgentEdits: this.markAgentEdits(),
       autoApplyFixes: this.autoApplyFixes(),
       'memory.enabled': this.memoryEnabled(),
       'inlineCompletions.enabled': this.inlineCompletionsEnabled(),

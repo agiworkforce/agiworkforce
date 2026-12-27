@@ -73,7 +73,7 @@ for (const [label, width, height] of [
  * from /chat, so it gets its own guard.
  */
 for (const [route, control] of [
-  ['/chat/schedules', /Create your first schedule/i],
+  ['/chat/schedules', /^New task$/i],
   ['/chat/library', /^\s*Preview/i],
 ] as const) {
   test(`${route} stays put under the banner and is usable once it is answered`, async ({

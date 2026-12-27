@@ -16,7 +16,6 @@ import {
   ProviderStreamDeadlineError,
   firstTokenDeadlineMs,
   hasFirstTokenBudgetLeft,
-  markFirstProviderChunk,
   startProviderStreamWithinTurnDeadlines,
 } from './provider-deadlines';
 import { isFailoverEligibleError } from './managed-failover';
@@ -284,21 +283,5 @@ describe('the bounds outlive the first chunk, not just the peek', () => {
 
     expect(error).not.toBeInstanceOf(ProviderFirstTokenDeadlineError);
     expect(error).toBeInstanceOf(ProviderStreamDeadlineError);
-  });
-});
-
-describe('a caller that drains the stream itself still disarms the first-token timer', () => {
-  it('marks the first chunk and leaves the rest of the drain to the stream deadline', async () => {
-    const marked = vi.fn();
-    async function* source(): AsyncIterable<StreamChunk> {
-      yield { type: 'text-delta', delta: 'a' } as StreamChunk;
-      yield { type: 'text-delta', delta: 'b' } as StreamChunk;
-    }
-
-    const seen: StreamChunk[] = [];
-    for await (const chunk of markFirstProviderChunk(source(), marked)) seen.push(chunk);
-
-    expect(seen).toHaveLength(2);
-    expect(marked).toHaveBeenCalledTimes(1);
   });
 });

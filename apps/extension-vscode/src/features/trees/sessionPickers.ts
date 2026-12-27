@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { ThreadSummary } from '@agiworkforce/types';
+import { noticeText } from '../../platform/noticeText';
 import { t } from '../../l10n';
 import {
   type ConversationTreeProvider,
@@ -28,7 +29,9 @@ interface ArchivedPickItem extends vscode.QuickPickItem {
 function reportFailures(failures: readonly SessionListingFailure[]): void {
   for (const failure of failures) {
     void vscode.window.showWarningMessage(
-      t('sessionSearch.folderFailed', { folder: failure.folderName, reason: failure.reason }),
+      noticeText(
+        t('sessionSearch.folderFailed', { folder: failure.folderName, reason: failure.reason }),
+      ),
     );
   }
 }
@@ -39,16 +42,16 @@ export function sessionItem(thread: ThreadSummary): SessionPickItem {
   return {
     label: `$(${cloud ? 'cloud' : thread.pinned ? 'pinned' : 'comment'}) ${thread.title}`,
     description: cloud
-      ? `${t('conversationTree.cloudLabel')} · ${updated}`
+      ? `${t('conversationTree.cloudLabel')}, ${updated}`
       : thread.pinned
-        ? `${t('webview.sessionPinned')} · ${updated}`
+        ? `${t('webview.sessionPinned')}, ${updated}`
         : updated,
     detail: [
       thread.model === undefined ? undefined : modelDisplayLabel(thread.model),
       thread.cwd === undefined ? undefined : path.basename(thread.cwd),
     ]
       .filter((part) => part !== undefined && part !== '')
-      .join(' · '),
+      .join(', '),
     threadId: thread.id,
   };
 }
@@ -192,9 +195,11 @@ export async function showArchivedSessions(provider: ConversationTreeProvider): 
       await action();
     } catch (error) {
       await vscode.window.showErrorMessage(
-        t('archived.actionFailed', {
-          reason: error instanceof Error ? error.message : String(error),
-        }),
+        noticeText(
+          t('archived.actionFailed', {
+            reason: error instanceof Error ? error.message : String(error),
+          }),
+        ),
       );
     } finally {
       if (visible) {
@@ -212,9 +217,11 @@ export async function showArchivedSessions(provider: ConversationTreeProvider): 
       }
     } catch (error) {
       await vscode.window.showErrorMessage(
-        t('archived.actionFailed', {
-          reason: error instanceof Error ? error.message : String(error),
-        }),
+        noticeText(
+          t('archived.actionFailed', {
+            reason: error instanceof Error ? error.message : String(error),
+          }),
+        ),
       );
       return;
     }
@@ -229,7 +236,7 @@ export async function showArchivedSessions(provider: ConversationTreeProvider): 
     }
     const openLabel = t('archived.open');
     const choice = await vscode.window.showInformationMessage(
-      t('archived.restored', { title: thread.title }),
+      noticeText(t('archived.restored', { title: thread.title })),
       openLabel,
     );
     if (choice === openLabel) {
@@ -252,9 +259,11 @@ export async function showArchivedSessions(provider: ConversationTreeProvider): 
     drop(restored);
     const summary = t('archived.bulkResult', { restored: restored.size, total: ids.size });
     if (restored.size !== ids.size) {
-      await vscode.window.showWarningMessage(firstFailure ? `${summary} ${firstFailure}` : summary);
+      await vscode.window.showWarningMessage(
+        noticeText(firstFailure ? `${summary} ${firstFailure}` : summary),
+      );
     } else {
-      await vscode.window.showInformationMessage(summary);
+      await vscode.window.showInformationMessage(noticeText(summary));
     }
   };
 
@@ -267,14 +276,18 @@ export async function showArchivedSessions(provider: ConversationTreeProvider): 
       }
     } catch (error) {
       await vscode.window.showErrorMessage(
-        t('archived.actionFailed', {
-          reason: error instanceof Error ? error.message : String(error),
-        }),
+        noticeText(
+          t('archived.actionFailed', {
+            reason: error instanceof Error ? error.message : String(error),
+          }),
+        ),
       );
       return;
     }
     drop(new Set([thread.id]));
-    await vscode.window.showInformationMessage(t('archived.deleted', { title: thread.title }));
+    await vscode.window.showInformationMessage(
+      noticeText(t('archived.deleted', { title: thread.title })),
+    );
   };
 
   pick.onDidTriggerItemButton(({ item, button }) => {

@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The entries "Capabilities" (with "Voice"), "Notifications", "Wellbeing", "Slack" and "Help" of the settings window, the reminder that quiet hours show, and the page that connects a Slack account.
 
@@ -18,6 +18,7 @@ The entries "Capabilities" (with "Voice"), "Notifications", "Wellbeing", "Slack"
 - `settings:web/reflect`
 - `settings:web/slack`
 - `settings:web/help`
+- `panel:web/help-section`
 - `web:/slack/link`
 - `dialog:web/time-focus-reminder`
 - `panel:web/capabilities-section`
@@ -118,13 +119,13 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | A voice name with its kind of English and two round arrows ("Previous voice", "Next voice"). No button to hear a sample | 10 s |
-| 2 | Click the right arrow ("Next voice") | The next voice's name | 3 s |
+| 1 | Look | The rows "Voice" and "Language", each with one list, then "Dictation". No button to hear a sample | 10 s |
+| 2 | Choose the next name in the list "Voice" | The new name stands in the list | 3 s |
 | 3 | Click the left arrow ("Previous voice") | The first name again | 3 s |
 | 4 | Look at "Language" | A list whose first value is "Auto-detect" | 3 s |
-| 5 | Click the list beside "Language" | A menu that starts with "Auto-detect" and then lists languages | 3 s |
+| 5 | Click the list beside "Language" | A list that starts with "Auto-detect", then each language in its own words | 3 s |
 | 6 | Press Escape | The menu closes; "Auto-detect" stays | 3 s |
-| 7 | Click the switch "Dictation" | It is off; "Microphone" and "Dictation language" are greyed out. Under "Dictation": "Speak into the composer with the microphone button." | 3 s |
+| 7 | Click the switch "Dictation" | It is off; "Microphone" and "Dictation language" are greyed out. Under "Dictation": "Speak into the message box with the microphone button." | 3 s |
 | 8 | Click the switch "Dictation" | It is on | 3 s |
 | 9 | Look at "Microphone" | "Used for dictation" with "System default" and the Mac's microphones. The row may be missing when the browser lists none | 5 s |
 | 10 | Click the list "Dictation language" | A list of languages, each in its own words, such as "English" and "Español" | 3 s |
@@ -136,19 +137,19 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 13 | Refresh | Reload | The voice, "English" and "Dictation" on, as left | 20 s |
-| 14 | Repeated press | Rapid-click "Next voice" | The name moves five places and stops; no sound starts by itself | 3 s |
+| 14 | Repeated press | Choose five names one after the other | The last name stands in the list; no sound starts by itself | 3 s |
 | 15 | Input limits | Not applicable: this part holds arrows, a switch and lists, so nothing can be typed. | - | - |
 | 16 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 17 | Loading | Reload | The part comes complete, with no jumping afterwards | 40 s |
 | 18 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 19 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 20 | Error | Click the right arrow ("Next voice") | The next voice's name: this part needs nothing from the server | 15 s |
+| 20 | Error | Choose the next name in the list "Voice" | The new name: this part needs nothing from the server | 15 s |
 | 21 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 22 | Offline | Set up BROWSER-OFFLINE | The window stays | 2 s |
-| 23 | Offline | Click the right arrow ("Next voice") | The name changes at once | 3 s |
+| 23 | Offline | Choose another name in the list "Voice" | The name changes at once | 3 s |
 | 24 | Offline | Set up BROWSER-ONLINE | The window stays | 2 s |
 | 25 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the window | 5 s |
-| 26 | Session ends mid-action | Click the right arrow ("Next voice") | The name changes; it is kept on this browser | 3 s |
+| 26 | Session ends mid-action | Choose another name in the list "Voice" | The name changes; it is kept on this browser | 3 s |
 | 27 | Session ends mid-action | Set up SIGN-IN premium | A signed-in page | 30 s |
 | 28 | Empty | Open `http://localhost:3000/settings/voice` | A voice is always shown, never an empty name | 15 s |
 
@@ -318,7 +319,7 @@ Take a screenshot of the whole window, and write the step number, the words you 
 
 ## Flow SET-CAP-05: Slack and Help
 
-Covers: `settings:web/slack`, `settings:web/help`, `panel:web/slack-section`, `panel:web/slack-channel-policies`, `web:/slack/link`, `outside:slack/app-install`
+Covers: `settings:web/slack`, `settings:web/help`, `panel:web/help-section`, `panel:web/slack-section`, `panel:web/slack-channel-policies`, `web:/slack/link`, `outside:slack/app-install`
 
 First run: to confirm
 
@@ -341,39 +342,41 @@ First run: to confirm
 | 7 | Click "Open Slack settings" | The settings window on "Slack" | 15 s |
 | 8 | Open `http://localhost:3000/slack/link?result=linked` | "Slack account connected", "Your Slack account is connected", "Go back to Slack and send AGI a message. It answers in the thread, as the app." and "Manage in Settings". Nothing was really connected: the words come from the address | 15 s |
 | 9 | Click "Manage in Settings" | "Slack" with "No Slack accounts are linked yet.", or the message of step 1 | 15 s |
-| 10 | Click "Help" under the list | "Documentation, support, and service status.", your support conversations, seven links from "Documentation" to "Legal", and "Keyboard shortcuts" with "anywhere in chat to see the full list." | 10 s |
-| 11 | Click "Documentation" | A new tab titled "Documentation" | 15 s |
-| 12 | Close the new tab | The "Help" part is shown | 3 s |
-| 13 | Click "System status" | A new tab titled "Service status" | 15 s |
+| 10 | Click "Help" under the list | "Documentation, support, and service status.", your support conversations, a button "Report a bug" ("Tell us what broke and how to reproduce it."), links "Documentation", "Help center", "Contact support", "Release notes", "System status" and "Legal", and "Keyboard shortcuts" with "anywhere in chat to see the full list." | 10 s |
+| 11 | Click "Report a bug" | "Share feedback" in front of Settings, with "Something is broken" marked and the "Attach diagnostics:" box ticked. On a screen with no feedback form the button opens "/support" in a new tab | 5 s |
+| 12 | Press Escape | The feedback dialog closes and "Help" is still shown | 3 s |
+| 13 | Click "Documentation" | A new tab titled "Documentation" | 15 s |
 | 14 | Close the new tab | The "Help" part is shown | 3 s |
+| 15 | Click "System status" | A new tab titled "Service status" | 15 s |
+| 16 | Close the new tab | The "Help" part is shown | 3 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 15 | Repeated press | Rapid-click "Release notes" | New tabs with the release notes, one for each press the browser counted. Write how many | 15 s |
-| 16 | Repeated press | Close every new tab | The "Help" part is shown | 5 s |
-| 17 | Input limits | Open `http://localhost:3000/slack/link?result=%3Cb%3Ehi` | "Connect Slack to AGI" with the missing code line; the typed words appear nowhere | 15 s |
-| 18 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 19 | Loading | Open `http://localhost:3000/chat#settings/slack` | A turning ring ("Loading Slack settings") before the cards | 40 s |
-| 20 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 21 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 22 | Error | Reload | A red line with "Retry" | 40 s |
-| 23 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 24 | Error | Click "Retry" | The same as step 1 | 15 s |
-| 25 | Offline | Click "Help" | The links | 10 s |
-| 26 | Offline | Set up BROWSER-OFFLINE | The window stays | 2 s |
-| 27 | Offline | Click "Contact support" | A new tab with the support page "/support": Chrome's offline setting holds only for the first tab | 15 s |
-| 28 | Offline | Set up BROWSER-ONLINE | The page or window is in front | 2 s |
-| 29 | Offline | Close the new tab | The "Help" part is shown | 3 s |
-| 30 | Refresh | Reload | "Help" again, or "Slack" if the address still names it. Write which | 20 s |
-| 31 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the window | 5 s |
-| 32 | Session ends mid-action | Open `http://localhost:3000/slack/link?token=nothing` | "Sign in to the AGI account Slack should answer as." with "Sign in" or "create an account" | 20 s |
-| 33 | Session ends mid-action | Click "Sign in" | The sign-in page | 15 s |
-| 34 | Session ends mid-action | Set up SIGN-IN premium | The new chat page | 30 s |
-| 35 | Session ends while idle | Open `http://localhost:3000/chat#settings/slack` | The part as in step 1 | 20 s |
-| 36 | Empty | Set up SIGN-IN free | The chat page of `free` | 30 s |
-| 37 | Empty | Open `http://localhost:3000/chat#settings/slack` | "AGI in Slack is not set up on this service yet." | 20 s |
+| 17 | Repeated press | Rapid-click "Release notes" | New tabs with the release notes, one for each press the browser counted. Write how many | 15 s |
+| 18 | Repeated press | Close every new tab | The "Help" part is shown | 5 s |
+| 19 | Input limits | Open `http://localhost:3000/slack/link?result=%3Cb%3Ehi` | "Connect Slack to AGI" with the missing code line; the typed words appear nowhere | 15 s |
+| 20 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 21 | Loading | Open `http://localhost:3000/chat#settings/slack` | A turning ring ("Loading Slack settings") before the cards | 40 s |
+| 22 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 23 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 24 | Error | Reload | A red line with "Retry" | 40 s |
+| 25 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 26 | Error | Click "Retry" | The same as step 1 | 15 s |
+| 27 | Offline | Click "Help" | The links | 10 s |
+| 28 | Offline | Set up BROWSER-OFFLINE | The window stays | 2 s |
+| 29 | Offline | Click "Contact support" | A new tab with the support page "/support": Chrome's offline setting holds only for the first tab | 15 s |
+| 30 | Offline | Set up BROWSER-ONLINE | The page or window is in front | 2 s |
+| 31 | Offline | Close the new tab | The "Help" part is shown | 3 s |
+| 32 | Refresh | Reload | "Help" again, or "Slack" if the address still names it. Write which | 20 s |
+| 33 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the window | 5 s |
+| 34 | Session ends mid-action | Open `http://localhost:3000/slack/link?token=nothing` | "Sign in to the AGI account Slack should answer as." with "Sign in" or "create an account" | 20 s |
+| 35 | Session ends mid-action | Click "Sign in" | The sign-in page | 15 s |
+| 36 | Session ends mid-action | Set up SIGN-IN premium | The new chat page | 30 s |
+| 37 | Session ends while idle | Open `http://localhost:3000/chat#settings/slack` | The part as in step 1 | 20 s |
+| 38 | Empty | Set up SIGN-IN free | The chat page of `free` | 30 s |
+| 39 | Empty | Open `http://localhost:3000/chat#settings/slack` | "AGI in Slack is not set up on this service yet." | 20 s |
 
 ### Pass
 

@@ -61,6 +61,7 @@ const cloudModules = [
   'tool-events',
   'agent-events',
   'cloud-agent-runs',
+  'council',
   'managed-cloud-agent-runs-client',
   'tool-approval-resume',
   'tool-approval-presentation',
@@ -108,6 +109,7 @@ const cloudModules = [
   'bank-accounts',
   'billing-dispute',
   'billing-refunds',
+  'billing-resync',
   'waitlist',
   'operator-console',
   'localized-pricing',
@@ -141,6 +143,7 @@ const cloudModules = [
   'work-mode-headers',
   'staff-console',
   'ads',
+  'feedback-report',
 ];
 
 const cloudMovedFiles = [

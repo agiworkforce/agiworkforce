@@ -126,7 +126,7 @@ function attainmentValue(measured: SloAttainment): string {
   }
   const attained = (measured.attainment * ATTAINMENT_PERCENT).toFixed(ATTAINMENT_DECIMALS);
   const latency =
-    measured.latencyP95Ms === null ? '' : ` · 95th percentile ${measured.latencyP95Ms}ms`;
+    measured.latencyP95Ms === null ? '' : `, 95th percentile ${measured.latencyP95Ms}ms`;
   return `${attained}% of ${measured.samples.toLocaleString('en-GB')} events over ${measured.windowDays} days${latency}`;
 }
 
@@ -204,8 +204,8 @@ const COVERED: CoveredCheck[] = [
   },
   {
     key: 'email',
-    label: 'Account email',
-    what: 'A sender for account email is configured: scheduled task results, spend alerts and upgrade waitlist notices. Without one those still arrive in the app. It sends no message and does not check that one reaches an inbox.',
+    label: 'Email',
+    what: 'A sender for account email is configured: scheduled task results, spend alerts and upgrade waitlist notices. Without one those still arrive in the app. The sender and the mailbox for support email are configured too. It sends no message and does not check that one reaches an inbox.',
   },
 ];
 
@@ -389,7 +389,7 @@ export default async function StatusPage() {
                 },
                 {
                   label: 'Not covered',
-                  value: `${NOT_COVERED.join(' · ')}. A passing result says nothing about any of these. If one of them is failing for you, the report channel below is the fastest path.`,
+                  value: `${NOT_COVERED.join(', ')}. A passing result says nothing about any of these. If one of them is failing for you, the report channel below is the fastest path.`,
                 },
               ]}
             />

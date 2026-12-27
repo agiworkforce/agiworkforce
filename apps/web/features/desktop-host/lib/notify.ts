@@ -1,6 +1,7 @@
 'use client';
 
 import { getHostBridge } from '@agiworkforce/local-runtime-contract';
+import { accountIsCovered } from '@shared/lib/account-cover';
 import { conversationDeepLink } from './deep-links';
 
 export interface DesktopJobNotification {
@@ -22,6 +23,9 @@ export async function notifyJobComplete(job: DesktopJobNotification): Promise<vo
   const host = getHostBridge();
   if (!host) return;
   if (host.shell !== 'electron' && typeof document !== 'undefined' && !document.hidden) return;
+
+  // Outside the page, where the cover does not reach.
+  if (accountIsCovered()) return;
 
   const deepLink = job.conversationId ? conversationDeepLink(job.conversationId) : undefined;
   await host.notify({

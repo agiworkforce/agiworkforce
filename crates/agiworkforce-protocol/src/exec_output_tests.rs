@@ -1,3 +1,4 @@
+// Derived from OpenAI Codex (Apache-2.0) and changed from the original. See NOTICE in this crate.
 //! Integration tests for shell-output text-encoding detection.
 //!
 //! These tests cover the legacy-code-page decoding path: they simulate VS Code's

@@ -44,6 +44,7 @@ test.describe('Quick Ask entry routes', () => {
       ).toHaveCount(0);
 
       if (route === '/quick-ask') {
+        await page.getByRole('button', { name: 'Log In', exact: true }).click();
         await page.getByRole('textbox', { name: 'Email address' }).fill('qa@example.invalid');
         await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeEnabled();
       }
@@ -57,7 +58,7 @@ test.describe('Quick Ask entry routes', () => {
     await page.goto('/quick-ask');
 
     await expect(page.getByRole('heading', { name: 'Log in or sign up' })).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Email address' })).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Sign Up', exact: true })).toBeInViewport();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);

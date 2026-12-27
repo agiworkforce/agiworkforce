@@ -94,7 +94,6 @@ export const AGIWORK_PLAN_REVIEW_CSS = `
   .sp-plan-review__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .sp-plan-review button:disabled,
   .sp-plan-review__input:disabled { cursor: default; opacity: 0.5; }
-  .sp-plan-review__input:focus-visible,
   .sp-plan-review button:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
   @media (pointer: coarse) {
     .sp-plan-review button { min-height: 44px; min-width: 44px; }

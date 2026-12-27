@@ -209,7 +209,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/settings/security`, signed in as `free`, window 1280 by 800, gate on Normal.
 - State: the account has no passkey.
-- Anchors: the cards "Passkeys" and "Advanced Account Security", and at the bottom "Current account boundary" and "Trusted contact · Not configured".
+- Anchors: the cards "Passkeys" and "Advanced Account Security", and at the bottom "Current account boundary" and "Trusted contact, Not configured".
 
 ### Steps
 
@@ -218,13 +218,13 @@ First run: to confirm
 | 1 | Look at "Passkeys" | "Sign in with your fingerprint, face or device PIN instead of a password." and "Add a passkey" | 20 s |
 | 2 | Click "Add a passkey" | The Mac or Chrome asks how to save a passkey | 15 s |
 | 3 | Press Escape | The question closes; no passkey is added | 10 s |
-| 4 | Look at "Advanced Account Security" | "For accounts at higher risk. Sign-in needs a passkey or security key; recovery is stricter.", a list of what changes, a warning that you can lose the account for good, and "Set up". The card may be missing when the server has it off: then mark steps 5 to 8 BLOCKED | 15 s |
+| 4 | Look at "Advanced Account Security" | "For accounts that others may try to break into. Sign-in needs a passkey or security key; recovery is stricter.", a list of what changes, a warning that you can lose the account for good, and "Set up". The card may be missing when the server has it off: then mark steps 5 to 8 BLOCKED | 15 s |
 | 5 | Click "Set up" | "Step 1 of 3: Add your sign-in methods", a field "Name for the new passkey or security key" (grey words "Name, for example YubiKey or iPhone"), "Add passkey or security key", "Needed: at least 2 passkeys or security keys", "Needed: one that works across devices", a greyed out "Continue" and "Not now" | 5 s |
 | 6 | Type `QA key` in "Name for the new passkey or security key" | The words stand in the field | 3 s |
 | 7 | Click "Not now" | The first view with "Set up" | 3 s |
 | 8 | Look for "Confirm with passkey or security key" | Not shown; it shows only when this device must confirm an account that has it on | 2 s |
 | 9 | Scroll to "Current account boundary" | A paragraph starting "SMS MFA is not available, and no device skips the sign-in checks." and ending "To review or revoke a single session, use Account settings." | 5 s |
-| 10 | Scroll to "Trusted contact · Not configured" | "AGI does not monitor conversations to notify another person. No contact receives conversation content or automatic safety alerts." | 3 s |
+| 10 | Scroll to "Trusted contact, Not configured" | "AGI does not monitor conversations to notify another person. No contact receives conversation content or automatic safety alerts." | 3 s |
 | 11 | Open `http://localhost:3000/login/not-me` | "This link is incomplete. Open it again from the email." | 10 s |
 | 12 | Open `http://localhost:3000/login/verify` | The new chat page: an account without Advanced Account Security has nothing to verify and is sent on | 15 s |
 | 13 | Look | BLOCKED: the recovery keys list ("Copy keys", "Download keys") and the page's "Continue with passkey or security key" and "Open the AGI app" need two passkeys and an account that has Advanced Account Security on | 2 s |

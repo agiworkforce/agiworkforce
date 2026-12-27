@@ -1,16 +1,20 @@
 'use client';
 
 import { useEffect } from 'react';
-import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
+import { onDemand } from '@shared/components/OnDemand';
 import { useEmbeddedPage } from '@shared/components/layout/EmbeddedPage';
-import { setMessengerAvailable, useMessengerState } from '../lib/messenger-store';
+import {
+  closeSupportMessenger,
+  setMessengerAvailable,
+  useMessengerState,
+} from '../lib/messenger-store';
 import { isSupportWidgetVisible } from '../lib/route-visibility';
 import { isSupportWidgetEnabled } from '../lib/widget-flag';
 
-const SupportWidgetMount = dynamic(
+const SupportWidgetMount = onDemand(
   () => import('./SupportWidgetMount').then((module) => module.SupportWidgetMount),
-  { ssr: false },
+  { Failed: () => null },
 );
 
 /**
@@ -29,5 +33,10 @@ export function SupportWidgetEntry() {
   if (!available) return null;
   const launcher = isSupportWidgetVisible(pathname);
   if (!launcher && !open) return null;
-  return <SupportWidgetMount launcher={launcher} />;
+  return (
+    <SupportWidgetMount
+      launcher={launcher}
+      {...(open ? { onPartFailed: closeSupportMessenger } : {})}
+    />
+  );
 }

@@ -147,6 +147,8 @@ import { messageSentAtLabel } from '@/src/features/chat/utils/messageTime';
 import { messageMemoryCitations } from '@/src/features/memory/services/memoryCitations';
 import { messageFallbackNotice } from '@/src/features/chat/utils/fallbackNotice';
 import { ResearchRunCard, type ResearchPlanDecision } from './research/ResearchRunCard';
+import { CouncilDoneLine } from '@/src/features/council/components/CouncilDoneLine';
+import { councilReferenceOf } from '@/src/features/council/presentation';
 import { AgiWorkPlanReview } from './AgiWorkPlanReview';
 import {
   readAgiWorkPlanReview,
@@ -969,6 +971,7 @@ export const MessageBubble = memo(function MessageBubble({
   const isUser = message.role === 'user';
   const isAssistant = message.role === 'assistant';
   const research = isAssistant ? readResearchRunState(message.metadata?.research) : undefined;
+  const council = councilReferenceOf(message);
   const reportAsset =
     reportAssetFor('video', message.videoUrl) ?? reportAssetFor('image', message.imageUrl);
   const reportConversationId = message.conversationId || message.id;
@@ -2418,6 +2421,10 @@ export const MessageBubble = memo(function MessageBubble({
               >
                 {`${SHARED_ATTACHMENTS_NOT_COPIED} ${sharedAttachmentNames}`}
               </Text>
+            ) : null}
+
+            {council ? (
+              <CouncilDoneLine reference={council} conversationId={message.conversationId} />
             ) : null}
 
             {research ? (

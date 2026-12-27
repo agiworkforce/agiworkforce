@@ -3,6 +3,7 @@
 import { AuthenticateWithRedirectCallback, useClerk, useSignIn, useSignUp } from '@clerk/nextjs';
 import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 
+import { PASSWORD_RESET_PATH } from '@agiworkforce/cloud-contracts';
 import { getHostBridge, hostSupportsBrowserSignIn } from '@agiworkforce/local-runtime-contract';
 import {
   beginBrowserSignIn,
@@ -15,6 +16,8 @@ import {
   readVendorAuthError,
   type AuthErrorKind,
 } from '@/lib/auth/error-taxonomy';
+import { endSession } from '@/lib/identity/end-session';
+import { addCsrfHeaders, clearCsrfToken } from '@/lib/client/csrf';
 import { useAuthCopy } from './authCopy';
 import type {
   AuthClient,
@@ -78,8 +81,6 @@ const EMAIL_CODE_STRATEGY = 'email_code';
 // while one is active, whichever address was typed.
 const SESSION_EXISTS_CODE = 'session_exists';
 
-const STAY_ON_PAGE = (): void => undefined;
-
 const NO_ACCOUNT_CODE = 'form_identifier_not_found';
 const ACCOUNT_EXISTS_CODE = 'form_identifier_exists';
 const TRANSFERABLE_STATUS = 'transferable';
@@ -115,6 +116,21 @@ function unresolvedError(verification: VendorVerification | null | undefined): u
   return verification.error;
 }
 
+async function endDeviceSignInsAfterReset(): Promise<boolean> {
+  // A token minted before the sign-in belongs to the signed-out visitor.
+  clearCsrfToken();
+  try {
+    const response = await fetch(PASSWORD_RESET_PATH, {
+      method: 'POST',
+      headers: await addCsrfHeaders(),
+      keepalive: true,
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 export function useIdentityAuthClient(
   redirects: AuthRedirects,
   options: IdentityAuthOptions = {},
@@ -138,6 +154,11 @@ export function useIdentityAuthClient(
   const onSignUpStartedRef = useRef(options.onSignUpStarted);
   onSignUpStartedRef.current = options.onSignUpStarted;
   const attemptRef = useRef<IdentityAttempt>('sign_in');
+  // The address whose password was just reset. It outlives the step that set it, because the
+  // sign-in can finish behind a second factor, or after the person starts over.
+  const passwordResetForRef = useRef<string | null>(null);
+  // Set while a finished sign-in waits for its device sign-ins to end; every control retries it.
+  const heldSignInRef = useRef<(() => Promise<AuthResult>) | null>(null);
 
   const completeUrl = useCallback(
     (): string =>
@@ -305,13 +326,45 @@ export function useIdentityAuthClient(
     [fail, unexpected],
   );
 
-  const finalizeSignIn = useCallback(async (): Promise<AuthResult> => {
-    const { error } = await signInRef.current.finalize({
-      navigate: ({ decorateUrl }) => {
-        window.location.assign(decorateUrl(completeUrl()));
-      },
+  const finalizeSignIn = useCallback((): Promise<AuthResult> => {
+    const resetFor = passwordResetForRef.current;
+    const endsDevices = resetFor !== null && resetFor === (signInRef.current.identifier ?? '');
+    return new Promise<AuthResult>((settle, reject) => {
+      signInRef.current
+        .finalize({
+          navigate: ({ decorateUrl }) => {
+            const leave = () => window.location.assign(decorateUrl(completeUrl()));
+            if (!endsDevices) {
+              leave();
+              return;
+            }
+            // Not resolved until the devices are out: the provider refreshes the page as soon as
+            // this returns, and the page would then send the signed-in person on.
+            return new Promise<void>((release) => {
+              const finish = async (): Promise<AuthResult> => {
+                if (!(await endDeviceSignInsAfterReset())) {
+                  return {
+                    status: 'failed',
+                    kind: 'unexpected',
+                    message: copyRef.current.text(
+                      'flow.newPassword.devicesNotEnded',
+                      'Your password was changed, but signing out your other devices did not finish. Try again.',
+                    ),
+                  };
+                }
+                passwordResetForRef.current = null;
+                heldSignInRef.current = null;
+                leave();
+                release();
+                return { status: 'complete' };
+              };
+              heldSignInRef.current = finish;
+              void finish().then(settle, reject);
+            });
+          },
+        })
+        .then(({ error }) => settle(error ? fail(error) : { status: 'complete' }), reject);
     });
-    return error ? fail(error) : { status: 'complete' };
   }, [completeUrl, fail]);
 
   const finalizeSignUp = useCallback(async (): Promise<AuthResult> => {
@@ -421,9 +474,9 @@ export function useIdentityAuthClient(
       // leaving it would sign in an address nobody has proven.
       try {
         if (unproven) await unproven.remove();
-        else if (unprovenSessionId !== null) await clerk.signOut(STAY_ON_PAGE);
+        else if (unprovenSessionId !== null) await endSession(clerk, { stayOnPage: true });
       } catch (error) {
-        if (unproven) await clerk.signOut(STAY_ON_PAGE);
+        if (unproven) await endSession(clerk, { stayOnPage: true }).catch(() => undefined);
         return unconfirmedAddress(error, email);
       }
       const { error } = await signInRef.current.create({ identifier: email });
@@ -571,7 +624,11 @@ export function useIdentityAuthClient(
               ? mfa.verifyEmailCode({ code })
               : mfa.verifyBackupCode({ code });
       const { error } = await attempt;
-      if (error) return fail(error);
+      if (error) {
+        return classifyAuthError(error).kind === 'code_incorrect'
+          ? fail(error, { message: copyRef.current.secondFactorRefused(factor.kind) })
+          : fail(error);
+      }
       return resolveSignInState(signInRef.current.identifier ?? '');
     },
     [fail, resolveSignInState],
@@ -602,6 +659,7 @@ export function useIdentityAuthClient(
       }
       const { error } = await signInRef.current.resetPasswordEmailCode.submitPassword({ password });
       if (error) return fail(error);
+      passwordResetForRef.current = signInRef.current.identifier ?? '';
       return resolveSignInState(signInRef.current.identifier ?? '');
     },
     [fail, resolveSignInState, resolveSignUpState],
@@ -667,45 +725,49 @@ export function useIdentityAuthClient(
   }, [fail]);
 
   const restart = useCallback(async (): Promise<void> => {
+    if (heldSignInRef.current) return;
     if (hostSupportsBrowserSignIn(getHostBridge()) && !(await cancelBrowserSignIn())) return;
     attemptRef.current = 'sign_in';
     await Promise.all([signInRef.current.reset(), signUpRef.current.reset()]);
   }, []);
 
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const unlessHeld =
+      <Args extends unknown[]>(step: (...args: Args) => Promise<AuthResult>) =>
+      (...args: Args): Promise<AuthResult> =>
+        heldSignInRef.current?.() ?? step(...args);
+    return {
       isReady,
-      startWithEmail,
-      submitPassword,
-      submitCode,
-      resendCode,
-      submitSecondFactor,
-      switchSecondFactor,
-      submitNewPassword,
-      startPasswordReset,
-      startMethod,
-      startProvider,
-      signInWithPasskey,
+      startWithEmail: unlessHeld(startWithEmail),
+      submitPassword: unlessHeld(submitPassword),
+      submitCode: unlessHeld(submitCode),
+      resendCode: unlessHeld(resendCode),
+      submitSecondFactor: unlessHeld(submitSecondFactor),
+      switchSecondFactor: unlessHeld(switchSecondFactor),
+      submitNewPassword: unlessHeld(submitNewPassword),
+      startPasswordReset: unlessHeld(startPasswordReset),
+      startMethod: unlessHeld(startMethod),
+      startProvider: unlessHeld(startProvider),
+      signInWithPasskey: unlessHeld(signInWithPasskey),
       readProviderReturn,
       restart,
-    }),
-    [
-      isReady,
-      readProviderReturn,
-      resendCode,
-      restart,
-      signInWithPasskey,
-      startMethod,
-      startPasswordReset,
-      startProvider,
-      startWithEmail,
-      submitCode,
-      submitNewPassword,
-      submitPassword,
-      submitSecondFactor,
-      switchSecondFactor,
-    ],
-  );
+    };
+  }, [
+    isReady,
+    readProviderReturn,
+    resendCode,
+    restart,
+    signInWithPasskey,
+    startMethod,
+    startPasswordReset,
+    startProvider,
+    startWithEmail,
+    submitCode,
+    submitNewPassword,
+    submitPassword,
+    submitSecondFactor,
+    switchSecondFactor,
+  ]);
 }
 
 export interface IdentityTicketSignIn {

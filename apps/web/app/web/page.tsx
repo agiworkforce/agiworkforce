@@ -49,7 +49,7 @@ const FINAL_CTA_BODY = [
 
 const PROOF_NOTES = [
   'What a reply makes opens as an artifact, in a panel beside the chat with its version history.',
-  'Each reply names the model that answered it in its actions menu.',
+  'Each reply names the model that answered it in its actions menu, except in Research.',
   'Leave the model on Auto, or pick one. On Auto a chat keeps the model it started on, and when Auto moves it to another, that reply shows a receipt line.',
 ] as const;
 
@@ -150,7 +150,7 @@ export default function WebSurfacePage() {
     <SitePage>
       <WebHero
         id={IDS.hero}
-        status={`${PRODUCT_NAMES.chat} · ${SURFACE_STATUS.web}`}
+        status={`${PRODUCT_NAMES.chat} is ${SURFACE_STATUS.web.toLowerCase()}`}
         title="Multi-model AI chat in your browser"
         lead="Chat with models from OpenAI, Anthropic, Google and more in one tab. Your projects, saved facts, files and artifacts stay with you when you change model."
         start={{ href: WEB_ENTRY_HREF, label: 'Try it free' }}

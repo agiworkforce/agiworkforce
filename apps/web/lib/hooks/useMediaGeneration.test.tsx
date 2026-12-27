@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mediaStoreMocks = vi.hoisted(() => ({
   addJob: vi.fn(),
@@ -46,10 +46,14 @@ import { IMAGE_MODELS } from '@features/chat/lib/imageGenerationOptions';
 import { IMAGE_GENERATION_FUNCTION_LIMIT_MS } from '@/lib/deadline-policy';
 import { payloadCeilingBytes } from '@/lib/payload-ceiling';
 import { getAuthToken } from '@shared/lib/get-auth-token';
+import { emitAppCommand } from '@shared/lib/app-commands';
+import { reportedRunningTurns } from '@shared/lib/running-turns';
 import {
   cancelImageGenerations,
   IMAGE_GENERATION_CANCELLED_CODE,
   IMAGE_JOB_IN_PROGRESS_CODE,
+  IMAGE_NOT_STARTED_CODE,
+  isImageRequestActive,
   useMediaGeneration,
   MediaGenerationApiError,
 } from './useMediaGeneration';
@@ -827,6 +831,27 @@ describe('useMediaGeneration', () => {
       },
     );
 
+    it('tells the desktop shell of a running image and ends it when the shell says Stop', async () => {
+      const auth = deferred<string | null>();
+      const enteredAuth = deferred<void>();
+      vi.mocked(getAuthToken).mockImplementationOnce(() => {
+        enteredAuth.resolve();
+        return auth.promise;
+      });
+      const { result } = renderHook(() => useMediaGeneration());
+      const settled = result.current
+        .generateImage('stopped from the shell', { cancelScope: 'shell-stop-scope' })
+        .catch((error: unknown) => error);
+      await enteredAuth.promise;
+      expect(reportedRunningTurns()).toEqual(['shell-stop-scope']);
+
+      emitAppCommand('stop-running-turns');
+      auth.resolve('late-auth-token');
+
+      expect(await settled).toMatchObject({ code: IMAGE_GENERATION_CANCELLED_CODE });
+      expect(reportedRunningTurns()).toEqual([]);
+    });
+
     it('keeps a successful paid image body delivered after Stop in the same session', async () => {
       const body = deferred<unknown>();
       const reading = deferred<void>();
@@ -1005,42 +1030,358 @@ describe('useMediaGeneration', () => {
   });
 
   describe('generateImage deadline', () => {
-    it('aborts and reports an image-specific notice once the shared deadline elapses', async () => {
+    const JOB_ID = '33333333-3333-4333-8333-333333333333';
+    const IMAGE_URL = 'https://cdn.example/late.png';
+
+    function neverAnswers(init: RequestInit | undefined): Promise<Response> {
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          reject(new DOMException('The operation was aborted.', 'AbortError'));
+        });
+      });
+    }
+
+    function answer(status: number, body: Record<string, unknown>): Response {
+      return new Response(JSON.stringify(body), { status });
+    }
+
+    function jobAnswer(overrides: Record<string, unknown>): Response {
+      return answer(200, {
+        job_id: JOB_ID,
+        provider: GOOGLE_IMAGE_MODEL.provider,
+        model: GOOGLE_IMAGE_MODEL.id,
+        images: [],
+        ...overrides,
+      });
+    }
+
+    /** A generate request that ends as `ending` says, over a job in the given states. */
+    function serveJob(
+      states: Array<() => Response>,
+      ending: (init: RequestInit | undefined) => Promise<Response> = neverAnswers,
+      cancelled: () => Response = () => answer(404, {}),
+    ) {
+      const requests: Array<{ path: string; key: string | null }> = [];
+      const pending = [...states];
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const url = new URL(String(input), 'http://app.test');
+        requests.push({
+          path: url.pathname,
+          key:
+            url.searchParams.get('idempotency_key') ??
+            new Headers(init?.headers).get('Idempotency-Key'),
+        });
+        if (url.pathname.endsWith('/generate')) return ending(init);
+        if (url.pathname.endsWith('/cancel')) return cancelled();
+        const next = pending.length > 1 ? pending.shift()! : pending[0]!;
+        return next();
+      });
+      return requests;
+    }
+
+    beforeEach(() => {
       vi.useFakeTimers();
-      try {
-        vi.spyOn(globalThis, 'fetch').mockImplementation(
-          (_input, init) =>
-            new Promise((_resolve, reject) => {
-              const signal = init?.signal;
-              signal?.addEventListener('abort', () => {
-                reject(new DOMException('The operation was aborted.', 'AbortError'));
-              });
-            }),
-        );
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('reports an image-specific notice once the deadline elapses on a request that made no job', async () => {
+      const requests = serveJob([() => answer(404, {})]);
+      const { result } = renderHook(() => useMediaGeneration());
+      const settled = result.current
+        .generateImage('a slow lighthouse')
+        .catch((error: unknown) => error);
+
+      await vi.advanceTimersByTimeAsync(IMAGE_GENERATION_FUNCTION_LIMIT_MS);
+
+      expect(await settled).toMatchObject({
+        message: 'The image did not finish in time. Try again or pick another image model.',
+        code: 'image_generation_timeout',
+        jobId: undefined,
+      });
+      // A job recorded after that look must not be made for nobody.
+      expect(requests.at(-1)?.path).toBe('/api/media/image/cancel');
+      expect(mediaStoreMocks.updateJob).toHaveBeenLastCalledWith(
+        expect.any(String),
+        expect.objectContaining({ status: 'failed' }),
+      );
+    });
+
+    it.each([
+      ['takes longer than the page waits', neverAnswers],
+      [
+        'is cut off by the platform',
+        async () => new Response('An error occurred with your deployment', { status: 504 }),
+      ],
+      [
+        'loses its connection',
+        async () => {
+          throw new TypeError('Failed to fetch');
+        },
+      ],
+    ])('shows the image the server goes on to make when the request %s', async (_name, ending) => {
+      const requests = serveJob(
+        [
+          () => jobAnswer({ status: 'processing' }),
+          () => answer(500, {}),
+          () => jobAnswer({ status: 'completed', images: [{ url: IMAGE_URL }] }),
+        ],
+        ending,
+      );
+      const { result } = renderHook(() => useMediaGeneration());
+      const settled = result.current
+        .generateImage('a slow lighthouse')
+        .catch((error: unknown) => error);
+
+      await vi.advanceTimersByTimeAsync(IMAGE_GENERATION_FUNCTION_LIMIT_MS + 10_000);
+
+      expect(await settled).toMatchObject({ imageUrl: IMAGE_URL });
+      expect(requests.map((request) => request.path)).toEqual([
+        '/api/media/image/generate',
+        '/api/media/image/status',
+        '/api/media/image/status',
+        '/api/media/image/status',
+      ]);
+      expect(requests[0]!.key).not.toBeNull();
+      expect(new Set(requests.map((request) => request.key)).size).toBe(1);
+      expect(mediaStoreMocks.updateJob).toHaveBeenLastCalledWith(
+        expect.any(String),
+        expect.objectContaining({ status: 'completed', resultUrl: IMAGE_URL }),
+      );
+    });
+
+    async function losesConnection(): Promise<Response> {
+      throw new TypeError('Failed to fetch');
+    }
+
+    it('waits for a job the server had not recorded yet when the connection dropped', async () => {
+      const requests = serveJob(
+        [
+          () => answer(404, {}),
+          () => answer(404, {}),
+          () => jobAnswer({ status: 'processing' }),
+          () => jobAnswer({ status: 'completed', images: [{ url: IMAGE_URL }] }),
+        ],
+        losesConnection,
+      );
+      const { result } = renderHook(() => useMediaGeneration());
+      const settled = result.current
+        .generateImage('a slow lighthouse')
+        .catch((error: unknown) => error);
+
+      await vi.advanceTimersByTimeAsync(10_000);
+
+      expect(await settled).toMatchObject({ imageUrl: IMAGE_URL });
+      expect(requests.map((request) => request.path)).not.toContain('/api/media/image/cancel');
+    });
+
+    it('follows a job that only its cancel finds, since that image is still made and charged', async () => {
+      let recorded = false;
+      serveJob(
+        [
+          () =>
+            recorded
+              ? jobAnswer({ status: 'completed', images: [{ url: IMAGE_URL }] })
+              : answer(404, {}),
+        ],
+        losesConnection,
+        () => {
+          recorded = true;
+          return answer(202, { job_id: JOB_ID, status: 'processing' });
+        },
+      );
+      const { result } = renderHook(() => useMediaGeneration());
+      const settled = result.current
+        .generateImage('a slow lighthouse')
+        .catch((error: unknown) => error);
+
+      await vi.advanceTimersByTimeAsync(40_000);
+
+      expect(await settled).toMatchObject({ imageUrl: IMAGE_URL });
+    });
+
+    it.each([
+      ['a new image', {}, undefined],
+      ['Try again', { resumeJobId: JOB_ID }, JOB_ID],
+    ])(
+      'gives up on %s within a minute when the site cannot be reached',
+      async (_name, options, jobId) => {
+        vi.spyOn(globalThis, 'fetch').mockImplementation(losesConnection);
         const { result } = renderHook(() => useMediaGeneration());
-        const pending = result.current.generateImage('a slow lighthouse');
-        const settled = pending.catch((error: unknown) => error);
+        const settled = vi.fn();
+        void result.current.generateImage('a slow lighthouse', options).catch(settled);
 
-        await vi.advanceTimersByTimeAsync(IMAGE_GENERATION_FUNCTION_LIMIT_MS);
+        await vi.advanceTimersByTimeAsync(40_000);
 
-        const error = await settled;
-        expect(error).toBeInstanceOf(MediaGenerationApiError);
-        const timeoutError = error as MediaGenerationApiError;
-        expect(timeoutError.message).toBe(
-          'The image did not finish in time. Try again or pick another image model.',
-        );
-        expect(timeoutError.code).toBe('image_generation_timeout');
-        expect(mediaStoreMocks.updateJob).toHaveBeenLastCalledWith(
-          expect.any(String),
+        expect(settled).toHaveBeenCalledWith(
           expect.objectContaining({
-            status: 'failed',
-            errorMessage:
-              'The image did not finish in time. Try again or pick another image model.',
+            message: expect.stringContaining('may not have started'),
+            jobId,
           }),
         );
-      } finally {
-        vi.useRealTimers();
-      }
+      },
+    );
+
+    it('keeps the job of a late failure, so Try again never submits a second image', async () => {
+      serveJob([
+        () => jobAnswer({ status: 'failed', retryable: true, error: 'The provider was busy.' }),
+      ]);
+      const { result } = renderHook(() => useMediaGeneration());
+      const settled = result.current
+        .generateImage('a slow lighthouse')
+        .catch((error: unknown) => error);
+
+      await vi.advanceTimersByTimeAsync(IMAGE_GENERATION_FUNCTION_LIMIT_MS);
+
+      expect(await settled).toMatchObject({ message: 'The provider was busy.', jobId: JOB_ID });
+    });
+
+    it('says a job still running after the wait will reach the Library, and keeps it', async () => {
+      serveJob([() => jobAnswer({ status: 'processing' })]);
+      const { result } = renderHook(() => useMediaGeneration());
+      const settled = result.current
+        .generateImage('a slow lighthouse')
+        .catch((error: unknown) => error);
+
+      await vi.advanceTimersByTimeAsync(IMAGE_GENERATION_FUNCTION_LIMIT_MS + 6 * 60_000);
+
+      expect(await settled).toMatchObject({
+        code: IMAGE_JOB_IN_PROGRESS_CODE,
+        jobId: JOB_ID,
+        message: expect.stringContaining('Library'),
+      });
+    });
+
+    it('stops following when the person presses Stop, and cancels the job', async () => {
+      const requests = serveJob([() => jobAnswer({ status: 'processing' })]);
+      const { result } = renderHook(() => useMediaGeneration());
+      const settled = result.current
+        .generateImage('a slow lighthouse', { cancelScope: 'fixture-follow' })
+        .catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(IMAGE_GENERATION_FUNCTION_LIMIT_MS + 1_000);
+
+      expect(cancelImageGenerations('fixture-follow')).toBe(true);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(await settled).toMatchObject({ code: IMAGE_GENERATION_CANCELLED_CODE });
+      expect(requests.map((request) => request.path)).toContain('/api/media/image/cancel');
+    });
+
+    it('tells the page the key of an image before asking for it, and not when it was stopped', async () => {
+      const order: string[] = [];
+      const requests = serveJob([], async () => {
+        order.push('asked');
+        return jobAnswer({ images: [{ url: IMAGE_URL }], catalog_model: GOOGLE_IMAGE_MODEL.id });
+      });
+      const { result } = renderHook(() => useMediaGeneration());
+      let key = '';
+      await result.current.generateImage('a boat', {
+        beforeRequest: async (requestKey) => {
+          key = requestKey;
+          await Promise.resolve();
+          order.push('kept');
+        },
+      });
+      expect(order).toEqual(['kept', 'asked']);
+      expect(requests[0]).toEqual({ path: '/api/media/image/generate', key });
+
+      const stopped = result.current
+        .generateImage('a boat', {
+          cancelScope: 'fixture-before',
+          beforeRequest: async () => void cancelImageGenerations('fixture-before'),
+        })
+        .catch((error: unknown) => error);
+      expect(await stopped).toMatchObject({ code: IMAGE_GENERATION_CANCELLED_CODE });
+      expect(requests).toHaveLength(1);
+    });
+
+    it('ends at once when the image is stopped while its card is being saved', async () => {
+      const requests = serveJob([]);
+      const { result } = renderHook(() => useMediaGeneration());
+      let stopped: AbortSignal | undefined;
+      const settled = vi.fn();
+      void result.current
+        .generateImage('a boat', {
+          cancelScope: 'fixture-saving',
+          beforeRequest: (_requestKey, signal) => {
+            stopped = signal;
+            return new Promise(() => undefined);
+          },
+        })
+        .catch(settled);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(settled).not.toHaveBeenCalled();
+
+      expect(cancelImageGenerations('fixture-saving')).toBe(true);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(settled).toHaveBeenCalledWith(
+        expect.objectContaining({ code: IMAGE_GENERATION_CANCELLED_CODE }),
+      );
+      expect(stopped?.aborted).toBe(true);
+      expect(requests).toEqual([]);
+    });
+
+    it('waits for an image asked for before a reload by its key, without asking again', async () => {
+      const requests = serveJob([
+        () => jobAnswer({ status: 'processing' }),
+        () => jobAnswer({ status: 'completed', images: [{ url: IMAGE_URL }] }),
+      ]);
+      const { result } = renderHook(() => useMediaGeneration());
+      const settled = result.current.followImage('kept-key', {
+        cancelScope: 'fixture-reloaded',
+        requestedAt: Date.now(),
+      });
+      expect(isImageRequestActive('kept-key')).toBe(true);
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      expect(await settled).toMatchObject({ imageUrl: IMAGE_URL });
+      expect(isImageRequestActive('kept-key')).toBe(false);
+      expect(requests).toEqual([
+        { path: '/api/media/image/status', key: 'kept-key' },
+        { path: '/api/media/image/status', key: 'kept-key' },
+      ]);
+    });
+
+    it('says that an image the server never recorded was not started', async () => {
+      serveJob([() => answer(404, {})]);
+      const { result } = renderHook(() => useMediaGeneration());
+      const settled = result.current
+        .followImage('kept-key', {
+          cancelScope: 'fixture-reloaded',
+          requestedAt: Date.now() - 60_000,
+        })
+        .catch((error: unknown) => error);
+      expect(await settled).toMatchObject({ code: IMAGE_NOT_STARTED_CODE });
+    });
+
+    it('stops an image it only waits for', async () => {
+      const requests = serveJob([() => jobAnswer({ status: 'processing' })], neverAnswers, () =>
+        jobAnswer({ status: 'canceled' }),
+      );
+      const { result } = renderHook(() => useMediaGeneration());
+      const settled = result.current
+        .followImage('kept-key', { cancelScope: 'fixture-reloaded', requestedAt: Date.now() })
+        .catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(cancelImageGenerations('fixture-reloaded')).toBe(true);
+      expect(await settled).toMatchObject({
+        code: IMAGE_GENERATION_CANCELLED_CODE,
+        message: 'You stopped this image. Nothing was charged.',
+      });
+      expect(requests.at(-1)?.path).toBe('/api/media/image/cancel');
+    });
+
+    it('keeps the job when Try again is refused before it reaches the job', async () => {
+      serveJob([() => answer(429, { error: { message: 'Too many requests.' } })]);
+      const { result } = renderHook(() => useMediaGeneration());
+
+      await expect(
+        result.current.generateImage('a slow lighthouse', { resumeJobId: JOB_ID }),
+      ).rejects.toMatchObject({ jobId: JOB_ID });
     });
 
     it('does not abort a response that finishes before the deadline', async () => {

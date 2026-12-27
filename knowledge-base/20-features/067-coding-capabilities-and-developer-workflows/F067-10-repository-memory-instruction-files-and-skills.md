@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F067-10 Repository memory, instruction files and skills
 
@@ -62,7 +63,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Where to find it**
 
 - Desktop local panel (Electron shell with Local mode): header buttons 'Memory' (brain icon) and 'Skills and plugins' (sparkles icon) (apps/web/features/code/components/LocalSessionPanel.tsx:1067-1068; apps/web/features/code/local-code.ts:234, 246). The Memory button shows only when the runtime reports the memory feature and the session is not on a remote SSH host (LocalSessionPanel.tsx:459).
-- VS Code: command 'Code: Remember for This Repository' (apps/extension-vscode/package.json:768-769) and 'Code: Show Skills' (package.json:753-754).
+- VS Code: command 'AGI Code: Remember for This Repository' (apps/extension-vscode/package.json:768-769) and 'AGI Code: Show Skills' (package.json:753-754).
 - CLI: instruction files load automatically; skills are listed with the skills command (apps/cli/src/skills.rs:1592).
 - Web (browser, Cloud): no memory, skills or instruction file control found for repositories; the brief says missing (doc: brief S67.37-39). The Local components live in apps/web but only render in the desktop shell (apps/web/features/desktop-host/lib/host.ts:45-47).
 - Mobile: no repository memory or skills control found; brief says done as remote view (doc: brief).
@@ -278,7 +279,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Paste 4,001 characters and save.
   - Expected: Refused.
 - **VS Code remember**
-  1. Run 'Code: Remember for This Repository' and enter a note.
+  1. Run 'AGI Code: Remember for This Repository' and enter a note.
   - Expected: Message 'saved to <path>' with 'Open memory file'.
 
 **Where to look when it fails**

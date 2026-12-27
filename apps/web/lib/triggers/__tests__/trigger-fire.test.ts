@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   scheduledAgentExecutor: vi.fn(),
   readSlackWorkspaceHolding: vi.fn(),
   isFullSlackWorkspaceMember: vi.fn(),
+  linkedOwnerReadRefusal: vi.fn(async (): Promise<string | null> => null),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -32,6 +33,10 @@ vi.mock('@/lib/services/schedule-service', async (importOriginal) => {
     processClaimedScheduleRun: mocks.processClaimedScheduleRun,
   };
 });
+vi.mock('@/lib/github-write-access', async (importOriginal) => ({
+  ...(await importOriginal<GitHubWriteAccessModule>()),
+  linkedOwnerReadRefusal: mocks.linkedOwnerReadRefusal,
+}));
 vi.mock('@/lib/slack/slack-installations', async (importOriginal) => ({
   ...(await importOriginal<SlackInstallationsModule>()),
   readSlackWorkspaceHolding: mocks.readSlackWorkspaceHolding,
@@ -53,6 +58,7 @@ import { ScheduleConflictError } from '@/lib/services/schedule-service';
 import { SlackApiError } from '@/lib/slack/slack-api';
 import { PermanentJobError } from '@/lib/jobs/job-service';
 import { fireEventTriggerJob, promptWithEventContext } from '../trigger-fire';
+type GitHubWriteAccessModule = typeof import('@/lib/github-write-access');
 type SlackInstallationsModule = typeof import('@/lib/slack/slack-installations');
 type SlackApiModule = typeof import('@/lib/slack/slack-api');
 
@@ -88,11 +94,14 @@ function database(rows: Array<Record<string, unknown>> = [triggerRow]): Database
   } as unknown as DatabaseAdapter;
 }
 
+const JOB_TIMEOUT_MS = 235_000;
+
 function context(db: DatabaseAdapter = database(), attempts = 1, isFinalAttempt = false) {
   return {
     db,
     signal: new AbortController().signal,
     isFinalAttempt,
+    timeoutMs: JOB_TIMEOUT_MS,
     job: {
       id: 'job-1',
       queue: 'event-triggers' as const,
@@ -147,6 +156,7 @@ function claim() {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.scheduledAgentExecutor.mockReturnValue(mocks.executor);
+  mocks.linkedOwnerReadRefusal.mockResolvedValue(null);
   mocks.createEventTriggeredScheduleRun.mockResolvedValue({
     claim: claim(),
     replay: false,
@@ -181,7 +191,7 @@ describe('fireEventTriggerJob', () => {
 
     expect(mocks.createEventTriggeredScheduleRun).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ eventId: 'event-1', attempt: 1, taskId: triggerRow.task_id }),
+      expect.objectContaining({ eventId: 'event-1', taskId: triggerRow.task_id }),
     );
     const startedClaim = mocks.processClaimedScheduleRun.mock.calls[0]?.[1] as ReturnType<
       typeof claim
@@ -246,23 +256,83 @@ describe('fireEventTriggerJob', () => {
     expect(result).toMatchObject({ skipped: 'task_unavailable' });
   });
 
-  it('throws so the queue retries when the run failed, and marks the last attempt dead', async () => {
-    mocks.processClaimedScheduleRun.mockResolvedValue({
-      id: 'run-1',
-      status: 'failed',
-      error: 'provider refused',
+  it('gives the run the time its job was given, and a lease that outlives it', async () => {
+    await fireEventTriggerJob(context());
+
+    const started = mocks.createEventTriggeredScheduleRun.mock.calls[0]?.[1] as {
+      leaseSeconds: number;
+    };
+    const { timeoutMs } = mocks.processClaimedScheduleRun.mock.calls[0]?.[3] as {
+      timeoutMs: number;
+    };
+    expect(timeoutMs).toBeGreaterThan(200_000);
+    expect(timeoutMs).toBeLessThan(JOB_TIMEOUT_MS);
+    expect(started.leaseSeconds * 1_000).toBeGreaterThan(timeoutMs);
+  });
+
+  it.each(['failed', 'timeout', 'cancelled'])(
+    'does not repeat a run that started and ended as %s',
+    async (status) => {
+      mocks.processClaimedScheduleRun.mockResolvedValue({
+        id: 'run-1',
+        status,
+        error: 'provider refused',
+      });
+
+      await expect(fireEventTriggerJob(context())).rejects.toBeInstanceOf(PermanentJobError);
+      expect(mocks.settleTriggerDelivery).toHaveBeenCalledWith(
+        expect.anything(),
+        'event-1',
+        'dead',
+        expect.stringContaining('provider refused'),
+        { runId: 'run-1' },
+      );
+    },
+  );
+
+  it.each(['running', 'failed', 'timeout'])(
+    'does not start the run again when an earlier attempt left it %s',
+    async (status) => {
+      mocks.createEventTriggeredScheduleRun.mockResolvedValue({
+        claim: claim(),
+        replay: true,
+        run: { id: 'run-1', status, error: null },
+      });
+
+      await expect(fireEventTriggerJob(context(database(), 2))).rejects.toBeInstanceOf(
+        PermanentJobError,
+      );
+      expect(mocks.processClaimedScheduleRun).not.toHaveBeenCalled();
+      expect(mocks.settleTriggerDelivery).toHaveBeenCalledWith(
+        expect.anything(),
+        'event-1',
+        'dead',
+        expect.any(String),
+        { runId: 'run-1' },
+      );
+    },
+  );
+
+  it('reports a run an earlier attempt finished without starting another', async () => {
+    mocks.createEventTriggeredScheduleRun.mockResolvedValue({
+      claim: claim(),
+      replay: true,
+      run: { id: 'run-1', status: 'success', error: null },
     });
 
-    await expect(fireEventTriggerJob(context(database(), 5, true))).rejects.toThrow(
-      'provider refused',
-    );
-    expect(mocks.settleTriggerDelivery).toHaveBeenCalledWith(
-      expect.anything(),
-      'event-1',
-      'dead',
-      expect.stringContaining('provider refused'),
-      { runId: 'run-1' },
-    );
+    await expect(fireEventTriggerJob(context(database(), 2))).resolves.toMatchObject({
+      runId: 'run-1',
+      status: 'success',
+    });
+    expect(mocks.processClaimedScheduleRun).not.toHaveBeenCalled();
+  });
+
+  it('lets the queue retry while no run has started', async () => {
+    mocks.createEventTriggeredScheduleRun.mockRejectedValue(new Error('connection reset'));
+
+    const refused = await fireEventTriggerJob(context()).catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(Error);
+    expect(refused).not.toBeInstanceOf(PermanentJobError);
   });
 
   it.each([false, true])(
@@ -308,32 +378,67 @@ describe('fireEventTriggerJob', () => {
     { billingStatus: 'subscription_inactive' },
     { cancellation: { reason: 'other', code: 'subscription_inactive', message: 'Stopped' } },
     { cancellation: { reason: 'managed_compute_access_denied', code: 42, message: 'Stopped' } },
-  ])(
-    'preserves retry behavior for cancellation without a valid policy refusal: %j',
-    async (result) => {
-      mocks.processClaimedScheduleRun.mockResolvedValue({
-        id: 'run-1',
-        status: 'cancelled',
-        error: 'Stopped',
-        result,
-      });
+  ])('does not read a cancellation without a valid policy refusal as one: %j', async (result) => {
+    mocks.processClaimedScheduleRun.mockResolvedValue({
+      id: 'run-1',
+      status: 'cancelled',
+      error: 'Stopped',
+      result,
+    });
 
-      await expect(fireEventTriggerJob(context())).rejects.toThrow('Stopped');
-      expect(mocks.settleTriggerDelivery).toHaveBeenCalledWith(
-        expect.anything(),
-        'event-1',
-        'failed',
-        expect.stringContaining('cancelled'),
-        { runId: 'run-1' },
-      );
-    },
-  );
+    await expect(fireEventTriggerJob(context())).rejects.toThrow('Stopped');
+    expect(mocks.settleTriggerDelivery).toHaveBeenCalledWith(
+      expect.anything(),
+      'event-1',
+      'dead',
+      expect.stringContaining('cancelled'),
+      { runId: 'run-1' },
+    );
+  });
 
   it('refuses a payload it cannot act on instead of retrying it', async () => {
     const broken = context();
     broken.job.payload = { triggerId: TRIGGER_ID } as never;
 
     await expect(fireEventTriggerJob(broken)).rejects.toBeInstanceOf(PermanentJobError);
+  });
+});
+
+describe('a GitHub event trigger', () => {
+  it.each([
+    'Your GitHub account can no longer open agi/workforce.',
+    'Reconnect GitHub to use agi/workforce.',
+  ])('does not fire when its owner cannot read the repository, and says why: %s', async (why) => {
+    mocks.linkedOwnerReadRefusal.mockResolvedValue(why);
+
+    await expect(fireEventTriggerJob(context())).resolves.toEqual({
+      skipped: 'github_repository_refused',
+    });
+    expect(mocks.linkedOwnerReadRefusal).toHaveBeenCalledWith(
+      expect.anything(),
+      'user-1',
+      'agi/workforce',
+    );
+    expect(mocks.createEventTriggeredScheduleRun).not.toHaveBeenCalled();
+    expect(mocks.settleTriggerDelivery).toHaveBeenCalledWith(
+      expect.anything(),
+      'event-1',
+      'filtered',
+      `Not run. ${why}`,
+    );
+  });
+
+  it('retries rather than fires when GitHub cannot answer', async () => {
+    mocks.linkedOwnerReadRefusal.mockRejectedValue(new Error('GitHub could not be reached'));
+
+    await expect(fireEventTriggerJob(context())).rejects.toThrow('GitHub could not be reached');
+    expect(mocks.createEventTriggeredScheduleRun).not.toHaveBeenCalled();
+    expect(mocks.settleTriggerDelivery).toHaveBeenCalledWith(
+      expect.anything(),
+      'event-1',
+      'failed',
+      expect.stringContaining('GitHub could not confirm your access'),
+    );
   });
 });
 

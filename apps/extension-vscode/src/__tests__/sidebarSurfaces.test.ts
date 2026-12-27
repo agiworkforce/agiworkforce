@@ -84,6 +84,7 @@ describe('the overflow menu', () => {
       'skills',
       'plugins',
       'mcp',
+      'agents',
       'hooks',
       'instructions',
       'settings',
@@ -96,7 +97,7 @@ describe('the overflow menu', () => {
 describe('surface rows', () => {
   it('carries the tree item label, description and inline actions into the pick', () => {
     const item = new vscode.TreeItem('Migrate the ledger');
-    item.description = 'Running · updated 2m ago';
+    item.description = 'Running, updated 2m ago';
     item.tooltip = 'Waiting for approval\nrun_command';
     item.iconPath = new vscode.ThemeIcon('cloud');
     item.contextValue = 'cloudRunPendingApproval';
@@ -104,8 +105,8 @@ describe('surface rows', () => {
     const [row] = buildSurfaceRows([item], CLOUD_TASK_ROW_ACTIONS);
 
     expect(row?.label).toBe('$(cloud) Migrate the ledger');
-    expect(row?.description).toBe('Running · updated 2m ago');
-    expect(row?.detail).toBe('Waiting for approval · run_command');
+    expect(row?.description).toBe('Running, updated 2m ago');
+    expect(row?.detail).toBe('Waiting for approval, run_command');
     expect(row?.buttons).toHaveLength(2);
   });
 
@@ -301,6 +302,46 @@ describe('the CLI capability adapter', () => {
     expect(remoteControlSlashDescription('released')).toBe(
       "Continue this window's sessions from your phone",
     );
+  });
+
+  it('puts the commands people reach for first and the rest by name', () => {
+    const names = slashMenuEntries([]).map((entry) => entry.name);
+    expect(names.slice(0, 6)).toEqual([
+      '/model',
+      '/plan',
+      '/compact',
+      '/rewind',
+      '/clear',
+      '/resume',
+    ]);
+    const rest = names.slice(6);
+    expect(rest).toEqual([...rest].sort((left, right) => left.localeCompare(right)));
+  });
+
+  it('keeps a skill or command file that shares only another name of an editor command', () => {
+    const listed = (name: string, prompt: boolean, aliases: string[] = []) => ({
+      name,
+      description: `About ${name}`,
+      source: prompt ? ('skill' as const) : ('builtin' as const),
+      aliases,
+      runnable: false,
+      prompt,
+    });
+    const entries = slashMenuEntries([
+      listed('pricing', true),
+      listed('extra-usage', false, ['pricing']),
+      listed('usage', true),
+      listed('history', true),
+      listed('context', false, ['ctx']),
+    ]);
+    const byName = new Map(entries.map((entry) => [entry.name, entry]));
+
+    for (const name of ['/pricing', '/history']) {
+      expect(byName.get(name)).toMatchObject({ words: 'message', action: { kind: 'prompt' } });
+    }
+    expect(byName.get('/usage')).toMatchObject({ words: 'none', action: { kind: 'command' } });
+    expect(byName.has('/resume')).toBe(true);
+    expect(byName.has('/context')).toBe(false);
   });
 
   it('keeps a listed command only when VS Code can run it, and serves aliases once', () => {

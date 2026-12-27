@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The pricing page, the upgrade and order pages, the welcome after paying, and the waitlist. Settings, Billing and credits are in billing-invoices-and-top-ups; cancelling, refunds and disputes are in cancel-refunds-and-disputes.
 
@@ -13,6 +13,7 @@ The pricing page, the upgrade and order pages, the welcome after paying, and the
 - `web:/pricing`
 - `panel:web/plan-comparison-table`
 - `panel:web/segmented`
+- `panel:web/seat-count-input`
 - `panel:web/frame-pricing-error`
 - `outside:stripe/checkout`
 - `web:/billing`
@@ -30,12 +31,12 @@ The pricing page, the upgrade and order pages, the welcome after paying, and the
 - **STRIPE-STACK.** In `apps/web/.env.local` the Stripe keys start `sk_test_` and `pk_test_`. Add `STRIPE_CHECKOUT_ENABLED=true`, `NEXT_PUBLIC_CHECKOUT_ENABLED=true`, `AGI_BILLING_WAITLIST_OPEN=1` and a `CRON_SECRET` of 32 characters or more. A key that starts `sk_live_` means stop and ask a person.
 - **STRIPE-HOOKS.** In Terminal 8, signed in to the same Stripe test account with `stripe login`, run `stripe listen --all-snapshot --forward-to localhost:3001/api/stripe-webhook` (without `--all-snapshot` the command stops with an error, https://docs.stripe.com/cli/listen, read 2026-12-25; Stripe asks for version 1.51.0 or later). Put the `whsec_` secret it prints into `STRIPE_WEBHOOK_SECRET` in the same file, then restart the web server. Leave the command running.
 - **Cards**, Stripe's test cards as https://docs.stripe.com/testing lists them (read 2026-12-25), with any later date and any three digits: paid `4242 4242 4242 4242`; "Generic decline" `4000 0000 0000 0002`; "Always authenticate", a 3-D Secure check on every payment, `4000 0027 6000 3184`; "Decline after attaching", which is saved and then refused at every charge, `4000 0000 0000 0341`; "Fraudulent (synchronous)", paid and disputed in the same moment, `4000 0000 0000 0259`. Never a real card.
-- **STRIPE-PAGE.** A person types every card on Stripe's pages; an agent only watches. Before the first field, the page must show "Test mode" or "Sandbox". If it does not, close it and stop.
+- **STRIPE-PAGE.** A person types every card on Stripe's pages; an agent only watches. Before the first field, the page must show "Test mode" or "Sandbox"; Stripe's customer page (`billing.stripe.com`) shows neither, so there its address must hold `secret=test_`. If not, close it and stop.
 - **PORTAL-CARD.** From Settings, Billing, "Manage cards", change the default card on Stripe's page. A person types the card.
 
 ## Flow PLANS-01: Read the pricing page
 
-Covers: `web:/pricing`, `panel:web/plan-comparison-table`, `panel:web/segmented`, `panel:web/frame-pricing-error`
+Covers: `web:/pricing`, `panel:web/plan-comparison-table`, `panel:web/segmented`, `panel:web/seat-count-input`, `panel:web/frame-pricing-error`
 
 First run: to confirm
 
@@ -56,7 +57,7 @@ First run: to confirm
 | 5 | Scroll to the bottom of the questions | Answers about Free and billing, and a link "Read the FAQ" | 5 s |
 | 6 | Scroll to the prices note above the table | "Prices are in US dollars and don't include applicable tax." and a link "Refund policy" | 5 s |
 | 7 | Click "Team & Enterprise" | A "Team" card with "Standard seat" and "Premium seat", fields "Seats" and "Premium seats (of the total)", a "Get Team" button, and an "Enterprise" card with "Contact sales" | 5 s |
-| 8 | Look at the foot of the "Team" card | "Minimum 2 seats" and a link "SSO, SCIM and contract terms: contact sales" | 3 s |
+| 8 | Look at the foot of the "Team" card | "Minimum 2 seats" and a link "SCIM and contract terms: contact sales" | 3 s |
 | 9 | Click "Monthly" in the group "Team billing cadence" | The seat prices read per month and "billed monthly". BLOCKED when no yearly test price is set up: the group is not there | 5 s |
 | 10 | Click "Annual" in the group "Team billing cadence" | "billed yearly" and "save 20% annually" | 5 s |
 | 11 | Click "Individual" | The four personal cards | 3 s |
@@ -74,15 +75,15 @@ First run: to confirm
 | --- | --- | --- | --- | --- |
 | 19 | Loading | Set up SIGN-IN free | The account button shows your name | 20 s |
 | 20 | Loading | Set up GATE-SLOW | The page of the gate says "Network gate: Slow" | 2 s |
-| 21 | Loading | Open `http://localhost:3000/pricing` | Prices and cards show at once; "Loading checkout availability…" and greyed "Get " buttons until the check is done | 40 s |
+| 21 | Loading | Open `http://localhost:3000/pricing` | Prices and cards show at once; greyed buttons read "Checking account…" until the check is done, however long it takes: "Start free" or a "Get " button that can be pressed before it is done is FAIL. The gate delays every file, so a cold load takes up to 60 s | 60 s |
 | 22 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
 | 23 | Repeated press | Rapid-click "Team & Enterprise" | The business cards, once | 3 s |
-| 24 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
-| 25 | Session ends while idle | Reload | The page for a visitor: "Start free" on the Free card | 20 s |
+| 24 | Session ends while idle | Set up SESSION-REVOKED | The page turns by itself into the visitor's page: "Start free" on the Free card | 75 s |
+| 25 | Session ends while idle | Reload | The visitor's page again | 20 s |
 | 26 | Session ends mid-action | Click "Get Premium" | The sign-in page; no Stripe page | 15 s |
 | 27 | Input limits | Open `http://localhost:3000/pricing#pricing-team-title` | The Team card | 20 s |
-| 28 | Input limits | Clear the field "Seats" | The field returns to 2, the fewest seats | 3 s |
-| 29 | Input limits | Type `1` | The field reads 2 or more, never 1; write the number | 3 s |
+| 28 | Input limits | Clear the field "Seats" | The field is empty while the cursor is in it, and shows 2, the fewest seats, once you leave it | 3 s |
+| 29 | Input limits | Type `1` | The field reads 2, the fewest seats. 21, the 1 written behind the 2, is FAIL | 3 s |
 | 30 | Empty | Not applicable: the plan cards come from the catalog, so this page has no empty state. | - | - |
 | 31 | Error | Set up SIGN-IN free | The account button shows your name | 20 s |
 | 32 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
@@ -132,7 +133,7 @@ First run: to confirm
 | 10 | Reload | The same welcome without the confetti | 30 s |
 | 11 | Click "View billing" | Settings, Billing: "Premium plan", "Status" "Active" | 20 s |
 
-Without STRIPE-HOOKS the welcome stops after 30 seconds at "Your Premium plan has not activated yet. Check its status in billing before you buy again." with "View billing".
+Without STRIPE-HOOKS the welcome stops after 30 seconds at "Your Premium plan has not activated yet. Check its status in billing before you buy again." with "View billing" and "Check again". "Check again" asks Stripe for the payment once more: it reads "Checking…" and cannot be pressed while it does, then the plan starts, or the same words stay.
 
 ### Edge cases
 
@@ -146,7 +147,7 @@ Without STRIPE-HOOKS the welcome stops after 30 seconds at "Your Premium plan ha
 | 17 | Repeated press | Open `http://localhost:3000/pricing` | The plan cards | 20 s |
 | 18 | Repeated press | Rapid-click "Get Premium" | One Stripe page; the gate counts one checkout request | 30 s |
 | 19 | Session ends while idle | Go back | The pricing page | 10 s |
-| 20 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
+| 20 | Session ends while idle | Set up SESSION-REVOKED | The page turns by itself into the visitor's page: "Start free" on the Free card | 75 s |
 | 21 | Session ends mid-action | Click "Get Premium" | No Stripe page: a sentence under the button, or the sign-in page. Write which | 15 s |
 | 22 | Session ends mid-action | Set up SIGN-IN free | The account button shows your name | 20 s |
 | 23 | Input limits | Open `http://localhost:3000/billing?success=true&session_id=nonsense` | The Billing page, no welcome | 20 s |
@@ -252,7 +253,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Open `http://localhost:3000/upgrade` | "Checking your plan…", then "Your plan" "Free" "Free", a card "Premium" marked "Recommended" at "$20/month" with "What changes" and "Continue with Premium", and "Or jump ahead:" "Max · $100/month" | 30 s |
+| 1 | Open `http://localhost:3000/upgrade` | "Checking your plan…", then "Your plan" "Free" "Free", a card "Premium" marked "Recommended" at "$20/month" with "What changes" and "Continue with Premium", and "Or jump ahead:" "Max, $100/month" | 30 s |
 | 2 | Click "Continue with Premium" | "Upgrade" back link, the heading "Premium", a box "Order details" with "Premium" "$20.00" and "Tax is calculated at checkout." | 30 s |
 | 3 | Look under the box | A tick box that starts "You agree that AGI Workforce will charge the payment method you provide at checkout in the amount above now and on a recurring monthly basis" with a link "terms", and a greyed "Subscribe to Premium" | 5 s |
 | 4 | Click the tick box | "Subscribe to Premium" becomes active | 3 s |
@@ -272,15 +273,15 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 15 | Loading | Set up GATE-SLOW | The page of the gate says "Network gate: Slow" | 2 s |
-| 16 | Loading | Open `http://localhost:3000/upgrade/premium` | "Loading your account…", then "Calculating your prorated cost…" with the tick box greyed, then the box; no price of zero and no price of another plan | 45 s |
+| 16 | Loading | Open `http://localhost:3000/upgrade/premium` | "Loading your account…", then "Calculating your prorated cost…" with the tick box greyed, then the box; no waitlist, no price of zero and no price of another plan | 45 s |
 | 17 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
 | 18 | Repeated press | Set up SIGN-IN free | The account button shows your name | 20 s |
 | 19 | Repeated press | Open `http://localhost:3000/upgrade/premium` | The order box | 30 s |
 | 20 | Repeated press | Click the tick box | It is ticked | 3 s |
 | 21 | Repeated press | Rapid-click "Subscribe to Premium" | "Subscribing…" and one Stripe page; the gate counts one checkout request | 30 s |
 | 22 | Session ends while idle | Open `http://localhost:3000/upgrade/premium` | The order box | 30 s |
-| 23 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
-| 24 | Session ends while idle | Reload | A page "Your session expired." with "Sign in again" | 20 s |
+| 23 | Session ends while idle | Set up SESSION-REVOKED | The page has gone by itself to "Log in or sign up", with the way back to the order page | 75 s |
+| 24 | Session ends while idle | Reload | "Your session expired." with "Sign in again", or the sign-in page; signing in returns to the order page | 20 s |
 | 25 | Session ends mid-action | Open `http://localhost:3000/upgrade` | The sign-in page, which returns to the upgrade page after signing in | 20 s |
 | 26 | Session ends mid-action | Set up SIGN-IN free | The account button shows your name | 20 s |
 | 27 | Input limits | Open `http://localhost:3000/upgrade/nothing` | The page that says nothing is there | 20 s |
@@ -314,7 +315,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/upgrade`, signed in as `stripe-premium`, window 1280 by 800, gate on Normal.
-- State: run `pnpm dev:accounts reset stripe-premium`; STRIPE-STACK and STRIPE-HOOKS are done. In the Stripe Dashboard, test mode, make a coupon of 10 percent once with the promotion code `QA10`.
+- State: run `pnpm dev:accounts reset stripe-premium`; STRIPE-STACK and STRIPE-HOOKS are done. A person makes, once, in the Stripe Dashboard, test mode, a coupon of 10 percent with the promotion code `QA10`; without it steps 8 to 10 are BLOCKED.
 - Anchors: the card "Your plan" "Premium"; "Recommended" on "Max".
 
 ### Steps
@@ -322,7 +323,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/upgrade` | "Upgrading starts a new billing period today, with credit for unused time on your plan.", "Premium" "$20/month" with "This billing period", a percent and "Resets " a date, and "Renews " a date | 30 s |
-| 2 | Click "Continue with Max" | "Order details" with lines for the new plan and the unused time, "Subtotal", "Tax", "Total due today" and the small line "Unused time is credited up to the second you confirm, so the charge can end a few cents higher."; below it the sentence "Your subscription will auto renew on " a date ". You will be charged " a price | 45 s |
+| 2 | Click "Continue with Max" | "Order details" with lines for the new plan and the unused time, "Subtotal", "Tax", "Total due today" (with "Total" and "Applied balance", or "Credit toward future invoices", when the account has a balance) and the small line "Unused time is credited up to the second you confirm, so the charge can end a few cents higher."; below it the sentence "Your subscription will auto renew on " a date ". You will be charged " a price | 45 s |
 | 3 | Look at the box "Payment method" | The card's brand and "4242", with a button "Change"; with no card it would say "No payment method on file" with "Add" | 10 s |
 | 4 | Click "Add a promotion code" | A field "Promotion code" with a greyed "Apply" | 3 s |
 | 5 | Type `WRONGCODE` | The word is in the field | 2 s |
@@ -331,8 +332,8 @@ First run: to confirm
 | 8 | Type `QA10` | The word is in the field | 2 s |
 | 9 | Click "Apply" | "Promotion QA10: 10% off this payment." with "Remove", a line "Discount (QA10)" and a lower total. A tick set before is gone, because the price is another | 30 s |
 | 10 | Click "Remove" | The full total again | 30 s |
-| 11 | Click "Change" | The button reads "Opening…", then Stripe's page for cards; its way back returns to this order page | 30 s |
-| 12 | Look at the top of Stripe's page before anything is typed | It shows "Test mode" or "Sandbox" | 5 s |
+| 11 | Click "Change" | The button reads "Opening…", then Stripe's customer page on "Overview" (cards are under "Wallet"); its way back returns to this order page | 30 s |
+| 12 | Look at the top of Stripe's page before anything is typed | The page shows no "Test mode" words; its address holds "secret=test_" | 5 s |
 | 13 | Click Stripe's button that adds a card | A card form | 10 s |
 | 14 | Type `4000 0000 0000 0341` with a later date and `123` (a person) | The card is in the form | 60 s |
 | 15 | Click Stripe's button that saves it as the default | The card is listed as default | 30 s |
@@ -356,15 +357,15 @@ A price agreed to and then left for more than 10 minutes, or changed meanwhile, 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 26 | Loading | Set up GATE-SLOW | The page of the gate says "Network gate: Slow" | 2 s |
-| 27 | Loading | Open `http://localhost:3000/upgrade/ultra` | "Calculating your prorated cost…" until the lines arrive; "Loading…" in the payment box | 45 s |
+| 27 | Loading | Open `http://localhost:3000/upgrade/ultra` | "Calculating your prorated cost…" until the lines arrive; "Loading…" in the payment box; the lines and the price do arrive | 90 s |
 | 28 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
 | 29 | Repeated press | Rapid-click "Change" | "Opening…", greyed, and one page of Stripe; the gate counts one request | 30 s |
 | 30 | Repeated press | Open `http://localhost:3000/upgrade/ultra` | The order box with the tick box empty | 45 s |
 | 31 | Repeated press | Click the tick box | It is ticked | 3 s |
 | 32 | Repeated press | Rapid-click "Subscribe to Ultra" | One charge: the Stripe Dashboard lists one new invoice, and "You’re on Ultra." shows | 60 s |
 | 33 | Session ends while idle | Open `http://localhost:3000/upgrade` | "You're on our top self-serve plan. Change or cancel it any time in Billing." with "Manage billing" | 30 s |
-| 34 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
-| 35 | Session ends mid-action | Click "Manage billing" | Settings, Billing, or the sign-in page. Write which | 20 s |
+| 34 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 35 | Session ends mid-action | Look | No "Manage billing" button | 5 s |
 | 36 | Session ends mid-action | Set up SIGN-IN stripe-premium | The account button shows your name | 20 s |
 | 37 | Input limits | Run `pnpm dev:accounts reset stripe-premium` | Terminal says the account was reset | 60 s |
 | 38 | Input limits | Open `http://localhost:3000/upgrade/max` | The order box | 45 s |

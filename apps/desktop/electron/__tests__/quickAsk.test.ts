@@ -3,6 +3,7 @@ type ScanModule0 = typeof import('../config');
 type ScanModule1 = typeof import('../windowPolicy');
 
 const windows: MockBrowserWindow[] = [];
+const attachAppContextMenu = vi.fn();
 
 class MockBrowserWindow {
   loadURL = vi.fn(async () => undefined);
@@ -18,7 +19,7 @@ class MockBrowserWindow {
   isMinimized = vi.fn(() => false);
   restore = vi.fn();
   on = vi.fn();
-  webContents = { on: vi.fn(), focus: vi.fn() };
+  webContents = { on: vi.fn(), focus: vi.fn(), session: { once: vi.fn() } };
 
   constructor(readonly options: unknown) {
     windows.push(this);
@@ -40,6 +41,7 @@ vi.mock('../config', async (importOriginal) => ({
 vi.mock('../windowPolicy', async (importOriginal) => ({
   ...(await importOriginal<ScanModule1>()),
   applyRemoteWindowPolicy: vi.fn(),
+  attachAppContextMenu: (...args: unknown[]) => attachAppContextMenu(...args),
 }));
 
 const quickAsk = await import('../quickAsk');
@@ -57,6 +59,32 @@ describe('Quick Ask panel', () => {
     expect(windows[0]?.loadURL).toHaveBeenCalledWith('http://localhost:3100/quick-ask');
     expect(windows[0]?.webContents.focus).toHaveBeenCalledOnce();
     expect(surfaced).toBe(windows[0]);
+  });
+
+  it('stays open while the place for a saved picture is chosen, and hides on blur after', () => {
+    quickAsk.surfaceQuickAsk();
+    const panel = windows[0]!;
+    panel.isVisible.mockReturnValue(true);
+    const blur = panel.on.mock.calls.find(([name]) => name === 'blur')?.[1];
+    const onSaveImage = attachAppContextMenu.mock.calls.at(-1)?.[1] as () => void;
+    onSaveImage();
+    const listeners = new Map<string, () => void>();
+    let savePath = '';
+    const item = {
+      on: (name: string, listener: () => void) => listeners.set(name, listener),
+      once: (name: string, listener: () => void) => listeners.set(name, listener),
+      getSavePath: () => savePath,
+    };
+    panel.webContents.session.once.mock.calls[0]?.[1]({}, item, panel.webContents);
+
+    listeners.get('updated')?.();
+    blur();
+    expect(panel.hide).not.toHaveBeenCalled();
+
+    savePath = '/tmp/cat.png';
+    listeners.get('updated')?.();
+    blur();
+    expect(panel.hide).toHaveBeenCalledOnce();
   });
 
   it('reloads the route on the next raise after the warm-up load failed', () => {
@@ -140,7 +168,9 @@ describe('Quick Ask panel', () => {
     quickAsk.configureQuickAskHandoff((route) => opened.push(route));
     quickAsk.warmUpQuickAsk();
     const panel = windows[0]!;
-    const navigated = panel.webContents.on.mock.calls.find(([name]) => name === 'did-navigate')?.[1];
+    const navigated = panel.webContents.on.mock.calls.find(
+      ([name]) => name === 'did-navigate',
+    )?.[1];
 
     navigated?.({}, 'http://localhost:3100/login?redirectTo=%2Fquick-ask');
 

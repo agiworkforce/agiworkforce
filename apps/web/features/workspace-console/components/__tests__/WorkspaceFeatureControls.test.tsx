@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { listRetiredModels } from '@agiworkforce/model-registry';
 import {
   DEFAULT_ENTERPRISE_ADMIN_POLICY,
   DEFAULT_WORKSPACE_CONTROLS,
@@ -8,6 +9,9 @@ import {
   WORKSPACE_FEATURE_LABELS,
   REMOTE_CONTROL_COMING_SOON_LABEL,
   REMOTE_CONTROL_RELEASE_STATE,
+  isModelLive,
+  listChatModels,
+  modelDisplayNameById,
 } from '@agiworkforce/types';
 
 const mocks = vi.hoisted(() => ({
@@ -131,6 +135,32 @@ describe('WorkspaceFeatureControls', () => {
     expect(patch.controls.maxReasoningEffort).toBe('medium');
   });
 
+  it('saves a feature while the default model is retired, and lets the admin choose Auto', () => {
+    const retired = listRetiredModels()[0]!;
+    const retiredName = `${retired.displayName ?? retired.id} (retired)`;
+    withPolicy(true, true, { ...DEFAULT_WORKSPACE_CONTROLS, defaultModelId: retired.id });
+    render(<WorkspaceFeatureControls />);
+    const select = screen.getByRole('combobox', { name: /Default model/ });
+    expect(select).toHaveDisplayValue(retiredName);
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Allow Code' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save features and defaults' }));
+    expect(mocks.updatePolicy.mock.calls[0]![0].controls).not.toHaveProperty('defaultModelId');
+
+    fireEvent.change(select, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save features and defaults' }));
+    expect(mocks.updatePolicy.mock.calls[1]![0].controls.defaultModelId).toBeNull();
+  });
+
+  it('says so when the default model is listed but not available', () => {
+    const unavailable = listChatModels().find((model) => !isModelLive(model))!;
+    withPolicy(true, true, { ...DEFAULT_WORKSPACE_CONTROLS, defaultModelId: unavailable.id });
+    render(<WorkspaceFeatureControls />);
+    expect(screen.getByRole('combobox', { name: /Default model/ })).toHaveDisplayValue(
+      `${modelDisplayNameById(unavailable.id)} (not available)`,
+    );
+  });
+
   it('governs every feature the policy carries, so none is left ungovernable', () => {
     withPolicy();
     render(<WorkspaceFeatureControls />);
@@ -161,6 +191,17 @@ describe('WorkspaceFeatureControls', () => {
     expect(featureHint('code', 'coming_soon')).toBe(
       'Cloud Code sessions, their agent, commands and notebooks.',
     );
+  });
+
+  it('starts Council on, and says what it is beside its switch', () => {
+    withPolicy();
+    render(<WorkspaceFeatureControls />);
+
+    const council = screen.getByRole('switch', { name: 'Allow Council' });
+    expect(DEFAULT_WORKSPACE_CONTROLS.featureAccess.council).toBe(true);
+    expect(council).toBeChecked();
+    const row = council.closest('li') as HTMLElement;
+    expect(within(row).getByText(/Several models working on one chat request/)).toBeVisible();
   });
 
   it('words the Fast mode hint so it is true beside the switch in every state', () => {

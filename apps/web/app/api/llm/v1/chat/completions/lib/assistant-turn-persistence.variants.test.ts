@@ -39,8 +39,8 @@ const LEAF_ROW = /select role, parent_id from web_messages/;
 const EXISTS_PROBE = /select id from web_messages where id = \$1 and conversation_id = \$2/;
 const INSERT = /insert into web_messages/;
 const LEAF_MOVE = /update web_conversations\s+set active_leaf_message_id/;
-const BRANCH_PROBE = /select not exists/;
-const LINEAR_STAMP = /lag\(id\) over \(order by created_at, id\)/;
+const LINE_PROBE = /as in_line/;
+const LINEAR_STAMP = /row_number\(\) over \(order by message\.created_at, message\.id\)/;
 
 const PARENT_PARAM = 10;
 
@@ -112,7 +112,7 @@ describe('persistAssistantTurn, threaded conversations', () => {
     givenDatabase([
       { match: LOCK, rows: [{ active_leaf_message_id: null }] },
       { match: CONVERSATION_SELECT, rows: [{ active_leaf_message_id: null }] },
-      { match: BRANCH_PROBE, rows: [{ unbranched: true }] },
+      { match: LINE_PROBE, rows: [{ in_line: true }] },
     ]);
     const baseQuery = mocks.query.getMockImplementation();
     mocks.query.mockImplementation(async (sql: string, params: unknown[]) =>
@@ -126,7 +126,7 @@ describe('persistAssistantTurn, threaded conversations', () => {
     await persist(QUESTION_ID);
 
     expect(ran(queries(), LOCK)).toBe(true);
-    expect(ran(executes(), LINEAR_STAMP)).toBe(true);
+    expect(ran(queries(), LINEAR_STAMP)).toBe(true);
     expect(paramsOf(executes(), INSERT)[PARENT_PARAM]).toBe(QUESTION_ID);
     expect(paramsOf(executes(), LEAF_MOVE)[0]).toBe(NEW_ANSWER_ID);
   });
@@ -223,6 +223,7 @@ describe('persistAssistantTurn, threaded conversations', () => {
     givenDatabase([
       { match: LOCK, rows: [{ active_leaf_message_id: null }] },
       { match: CONVERSATION_SELECT, rows: [{ active_leaf_message_id: QUESTION_ID }] },
+      { match: /select not exists/, rows: [{ unbranched: true }] },
     ]);
 
     await persist();

@@ -55,11 +55,11 @@ const DISCONNECT_CONSEQUENCE =
   'The phone is disconnected from this computer and can no longer follow or steer its sessions. To connect it again, pair it with a new code.';
 
 const BUTTON_CLASS =
-  'min-h-[32px] rounded-md border border-border/60 px-3 py-1 text-xs text-foreground transition-colors hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-60';
+  'min-h-[32px] rounded-md border border-border px-3 py-1 text-xs text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60';
 const ICON_BUTTON_CLASS =
-  'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60';
 const CODE_CLASS =
-  'inline-flex min-h-[36px] items-center rounded-md border border-border/60 bg-muted/40 px-3 font-mono text-base tracking-[0.2em] text-foreground';
+  'inline-flex min-h-[36px] items-center rounded-md border border-border bg-muted px-3 font-mono text-base tracking-[0.2em] text-foreground';
 
 function runtimeMessage(error: unknown, fallback: string): string {
   if (error instanceof DesktopRuntimeError) return `${fallback} ${error.message}`;
@@ -202,7 +202,7 @@ function ReleasedRemoteControlSection() {
                   alt="Pairing QR code"
                   width={200}
                   height={200}
-                  className="h-[200px] w-[200px] rounded-md border border-border/60 bg-background"
+                  className="h-[200px] w-[200px] rounded-md border border-border bg-background"
                 />
                 <div className="flex items-center gap-1">
                   <button
@@ -270,7 +270,7 @@ function ReleasedRemoteControlSection() {
         <p className="text-xs text-foreground" aria-live="polite">
           {`Connected to ${state?.phoneName ?? 'your phone'}`}
           {state && state.attachedSessions > 0
-            ? ` · ${translateUiPlural('settings', 'counts.phoneSessions', state.attachedSessions, {
+            ? `, ${translateUiPlural('settings', 'counts.phoneSessions', state.attachedSessions, {
                 one: '{{count}} session open on the phone',
                 other: '{{count}} sessions open on the phone',
               })}`
@@ -338,7 +338,7 @@ function ReleasedRemoteControlSection() {
               alt="Enlarged pairing QR code"
               width={360}
               height={360}
-              className="mx-auto aspect-square w-full max-w-[360px] rounded-md border border-border/60 bg-background"
+              className="mx-auto aspect-square w-full max-w-[360px] rounded-md border border-border bg-background"
             />
           ) : null}
         </DialogContent>

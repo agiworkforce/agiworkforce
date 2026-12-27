@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
@@ -10,18 +10,33 @@ const service = vi.hoisted(() => ({
   statements: [] as Array<{ sql: string; params: unknown[] }>,
   stillThere: false,
   failing: false,
+  sharedAgents: [] as Array<{ id: string; successor: string }>,
+  agentsMove: true,
 }));
 type NeonDbModule = typeof import('@/lib/server/neon-db');
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<NeonDbModule>()),
-  getNeonDb: () => ({
-    query: async (sql: string, params: unknown[] = []) => {
+  getNeonDb: () => {
+    const query = async (sql: string, params: unknown[] = []) => {
       service.statements.push({ sql, params });
+      if (/from public\.user_agents/i.test(sql)) return service.sharedAgents;
+      if (/update public\.user_agents/i.test(sql)) {
+        return service.agentsMove ? [{ id: params[0] }] : [];
+      }
       if (service.failing) throw new Error('settings table unavailable');
       if (/^\s*select/i.test(sql) && service.stillThere) return [{ user_id: params[0] }];
       return [];
-    },
-  }),
+    };
+    const execute = async (sql: string, params: unknown[] = []) => {
+      service.statements.push({ sql, params });
+      return 1;
+    };
+    return {
+      query,
+      execute,
+      transaction: (work: (tx: unknown) => unknown) => work({ query, execute }),
+    };
+  },
 }));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
@@ -830,6 +845,47 @@ describe('deprovisionMember', () => {
       expect(settled.apiKeysRevoked).toBe(1);
       expect(settled.errors.join(' ')).toMatch(/were not unshared/i);
     });
+  });
+});
+
+describe('agents the leaver shared with the workspace', () => {
+  const AGENT = '33333333-3333-4333-8333-333333333333';
+
+  beforeEach(() => {
+    service.statements.length = 0;
+    service.sharedAgents = [{ id: AGENT, successor: OTHER_USER }];
+    service.agentsMove = true;
+  });
+  afterEach(() => {
+    service.sharedAgents = [];
+    service.agentsMove = true;
+  });
+
+  it('move to the workspace owner on the service handle, limited to this workspace', async () => {
+    const result = await deprovisionMember(dbStub().db, identityStub().identity, {
+      userId: USER,
+      organizationId: ORG,
+    });
+
+    const listed = service.statements.find((entry) => /from public\.user_agents/i.test(entry.sql));
+    expect(listed?.params).toEqual([USER, ORG]);
+    const moved = service.statements.find((entry) => /update public\.user_agents/i.test(entry.sql));
+    expect(moved?.params).toEqual([AGENT, OTHER_USER, USER]);
+    expect(result.errors).toEqual([]);
+  });
+
+  it('are reported when one could not be moved', async () => {
+    service.agentsMove = false;
+
+    const result = await deprovisionMember(dbStub().db, identityStub().identity, {
+      userId: USER,
+      organizationId: ORG,
+    });
+
+    expect(result.errors).toEqual([
+      'Agents shared with the workspace were not all moved to its owner.',
+    ]);
+    expect(result.apiKeysRevoked).toBe(1);
   });
 });
 

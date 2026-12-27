@@ -17,7 +17,7 @@ import {
 
 import type { KeysetCursor } from '@/lib/identity/pagination';
 import { generateReferenceId } from '@/lib/support/handoff/reference-id';
-import { redactTranscriptText } from '@/lib/support/handoff/transcript';
+import { redactReportText } from '@/lib/support/handoff/transcript';
 
 import { SUPPORT_ASSISTANT_TURN_BOUND_SECONDS } from './config';
 import { SupportConversationError } from './errors';
@@ -263,6 +263,40 @@ async function findByClientId(
   return rows[0] ?? null;
 }
 
+const REPEATED_SEND_WINDOW_SECONDS = 120;
+
+/**
+ * The id of the customer's last message when a send without an id of its own can only be
+ * that message sent again: the same words, moments ago, with nothing said and no case
+ * finished since. A repeat after an answer or a closure is a message of its own. The
+ * caller holds the conversation's lock.
+ */
+export async function findRepeatedCustomerSend(
+  tx: Tx,
+  input: { conversationId: string; body: string },
+): Promise<string | null> {
+  const rows = await tx.query<{ client_message_id: string | null }>(
+    `select m.client_message_id
+       from public.support_handoff_messages m
+      where m.session_id = $1 and m.author = 'user' and m.kind = 'message' and m.body = $2
+        and m.created_at > now() - make_interval(secs => $3::double precision)
+        and not exists (
+          select 1 from public.support_handoff_messages later
+           where later.session_id = m.session_id and later.seq > m.seq
+             and (later.kind = 'message'
+                  or (later.event_type = 'case_status_changed'
+                      and later.payload->>'to' in ('resolved', 'closed'))))
+      order by m.seq desc
+      limit 1`,
+    [
+      input.conversationId,
+      redactReportText(input.body.trim()),
+      String(REPEATED_SEND_WINDOW_SECONDS),
+    ],
+  );
+  return rows[0]?.client_message_id ?? null;
+}
+
 export interface CustomerMessageResult {
   message: SupportCustomerMessageView;
   replayed: boolean;
@@ -299,7 +333,7 @@ export async function appendCustomerMessage(
     throw new SupportConversationError('conversation_not_found', 'Support conversation not found');
   }
 
-  const body = redactTranscriptText(input.body.trim());
+  const body = redactReportText(input.body.trim());
   const existing = await findByClientId(tx, input.conversationId, input.clientMessageId);
   if (existing) {
     if (existing.author !== 'user' || existing.body !== body) {
@@ -480,7 +514,9 @@ export interface SetHandlerInput {
 /**
  * Moves who answers. Leaving `ai` also ends any assistant turn in flight, so a
  * reply it produces afterwards is discarded by the insert guard rather than
- * shown under a specialist.
+ * shown under a specialist; the question it was answering stays unanswered.
+ * Going back to `ai` leaves a customer message nobody answered as the
+ * assistant's to answer, and nothing older.
  */
 export async function setConversationHandler(
   tx: Tx,
@@ -505,14 +541,22 @@ export async function setConversationHandler(
   if (from === input.to) return { changed: false, from, to: input.to, event: null };
 
   await tx.query(
-    `update public.support_handoff_sessions
+    `update public.support_handoff_sessions s
         set handler = $2,
             handler_changed_at = now(),
             handler_changed_by = $3,
             ai_turn_token = case when $2 = 'ai' then ai_turn_token else null end,
             ai_turn_started_at = case when $2 = 'ai' then ai_turn_started_at else null end,
             ai_turn_through_seq = case when $2 = 'ai' then ai_turn_through_seq else null end,
-            ai_answered_seq = case when $2 = 'ai' then ai_answered_seq else last_customer_seq end,
+            ai_answered_seq = case
+              when $2 = 'ai' and not exists (
+                select 1 from public.support_handoff_messages m
+                 where m.session_id = s.id and m.author = 'user' and m.kind = 'message'
+                   and m.seq > greatest(s.ai_answered_seq, coalesce((
+                         select max(a.seq) from public.support_handoff_messages a
+                          where a.session_id = s.id and a.author = 'agent'), 0)))
+                then last_customer_seq
+              else ai_answered_seq end,
             updated_at = now()
       where id = $1`,
     [input.conversationId, input.to, input.changedBy],
@@ -638,9 +682,17 @@ export interface TurnLease {
 export async function claimAssistantTurn(
   db: Tx,
   conversationId: string,
+  options: {
+    /**
+     * For a claim no customer message is making (a poll, a specialist handing the case back):
+     * messages sent through an emailed link into an account's conversation are left for a
+     * person, because their sender was never shown to be the account holder.
+     */
+    unattended?: boolean;
+  } = {},
 ): Promise<TurnLease | null> {
   const rows = await db.query<{ ai_turn_token: string; ai_turn_through_seq: string | number }>(
-    `update public.support_handoff_sessions
+    `update public.support_handoff_sessions s
         set ai_turn_token = gen_random_uuid(),
             ai_turn_started_at = now(),
             ai_turn_through_seq = last_customer_seq,
@@ -651,8 +703,12 @@ export async function claimAssistantTurn(
         and last_customer_seq > ai_answered_seq
         and (ai_turn_token is null
              or ai_turn_started_at <= now() - make_interval(secs => $2::double precision))
+        and not ($3::boolean and s.owner_user_id is not null and exists (
+              select 1 from public.support_handoff_messages m
+               where m.session_id = s.id and m.author = 'user' and m.seq > s.ai_answered_seq
+                 and m.payload ->> 'via' = 'access_link'))
       returning ai_turn_token, ai_turn_through_seq`,
-    [conversationId, BOUND],
+    [conversationId, BOUND, options.unattended === true],
   );
   const row = rows[0];
   return row ? { token: row.ai_turn_token, throughSeq: Number(row.ai_turn_through_seq) } : null;
@@ -660,8 +716,8 @@ export async function claimAssistantTurn(
 
 /**
  * Inserts the assistant's reply only while this lease is still the live one
- * and the assistant still handles the conversation (D-2026-12-13-03). Returns
- * null when the guard refused it: a specialist took over, the turn expired, or
+ * and the assistant still handles the conversation (D-2026-12-13-03), and in the
+ * same statement counts the messages it covers as answered. Returns null when the guard refused it: a specialist took over, the turn expired, or
  * the conversation closed.
  */
 export async function appendAssistantMessage(
@@ -678,6 +734,7 @@ export async function appendAssistantMessage(
     `with s as (
        update public.support_handoff_sessions
           set message_seq = message_seq + 1,
+              ai_answered_seq = greatest(ai_answered_seq, $6),
               last_ai_message_at = now(),
               last_activity_at = now(),
               updated_at = now()
@@ -690,7 +747,14 @@ export async function appendAssistantMessage(
      insert into public.support_handoff_messages (session_id, seq, author, kind, body, payload)
      select s.id, s.message_seq, 'ai', 'message', $3, $4::jsonb from s
      returning ${MESSAGE_COLUMNS}`,
-    [input.conversationId, input.lease.token, input.body, JSON.stringify(payload), BOUND],
+    [
+      input.conversationId,
+      input.lease.token,
+      input.body,
+      JSON.stringify(payload),
+      BOUND,
+      input.lease.throughSeq,
+    ],
   );
   return rows[0] ?? null;
 }
@@ -728,6 +792,20 @@ export async function releaseAssistantTurn(
   return row?.ai_turn_token
     ? { token: row.ai_turn_token, throughSeq: Number(row.ai_turn_through_seq) }
     : null;
+}
+
+/** Ends a lease without answering what it covers, so the next read or send claims it afresh. */
+export async function handBackAssistantTurn(
+  db: Tx,
+  input: { conversationId: string; lease: TurnLease },
+): Promise<void> {
+  await db.query(
+    `update public.support_handoff_sessions
+        set ai_turn_token = null, ai_turn_started_at = null, ai_turn_through_seq = null,
+            updated_at = now()
+      where id = $1 and ai_turn_token = $2`,
+    [input.conversationId, input.lease.token],
+  );
 }
 
 export const ASSISTANT_UNAVAILABLE_LINE =

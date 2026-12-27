@@ -58,8 +58,17 @@ const clerkState = vi.hoisted(() => ({
   listeners: new Set<() => void>(),
   on: vi.fn(),
   off: vi.fn(),
-  signOut: vi.fn(),
-  client: { sessions: [] as { id: string; remove: () => Promise<unknown> }[] },
+  session: null as { id: string } | null,
+  redirectWithAuth: vi.fn(),
+  addListener: () => () => undefined,
+  client: {
+    sessions: [] as { id: string; remove: () => Promise<unknown> }[],
+    get signedInSessions() {
+      return this.sessions;
+    },
+    removeSessions: vi.fn(),
+    reload: vi.fn(async () => undefined),
+  },
 }));
 
 const redirectCallback = vi.hoisted(() => vi.fn());
@@ -83,7 +92,9 @@ vi.mock('@/features/desktop-host/lib/browser-sign-in', async (importOriginal) =>
 }));
 
 import { IdentitySsoCallback, useIdentityAuthClient } from '../IdentityAuthAdapter';
-import { AUTH_ERROR_SOURCE_COPY } from '@/lib/auth/error-taxonomy.copy';
+import { PASSWORD_RESET_PATH } from '@agiworkforce/cloud-contracts';
+import { AUTH_ERROR_SOURCE_COPY, SECOND_FACTOR_REFUSED_COPY } from '@/lib/auth/error-taxonomy.copy';
+import { clearCsrfToken } from '@/lib/client/csrf';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 const REDIRECTS = {
@@ -119,7 +130,7 @@ beforeEach(() => {
   clerkState.loaded = true;
   clerkState.listeners.clear();
   clerkState.client.sessions = [];
-  clerkState.signOut.mockReset().mockImplementation(async () => {
+  clerkState.client.removeSessions.mockReset().mockImplementation(async () => {
     clerkState.client.sessions = [];
   });
   clerkState.on.mockReset().mockImplementation((_event, listener) => {
@@ -1096,12 +1107,26 @@ describe('sign-up when the identity provider needs no password and does not veri
 
     const result = await client().current.startWithEmail(EMAIL);
 
-    expect(clerkState.signOut).toHaveBeenCalledTimes(1);
-    expect(clerkState.signOut).toHaveBeenCalledWith(expect.any(Function));
+    expect(clerkState.client.removeSessions).toHaveBeenCalledTimes(1);
+    expect(clerkState.redirectWithAuth).not.toHaveBeenCalled();
     expect(clerkState.client.sessions).toEqual([]);
     expect(result).toMatchObject({ status: 'failed', message: UNCONFIRMED });
     expect(signInState.create).toHaveBeenCalledTimes(1);
     expect(signUpState.finalize).not.toHaveBeenCalled();
+    expect(signInState.finalize).not.toHaveBeenCalled();
+  });
+
+  it('still names the address when the connection drops while that session is removed', async () => {
+    vi.useFakeTimers();
+    removeSession.mockRejectedValue(new Error('Failed to fetch'));
+    clerkState.client.removeSessions.mockRejectedValue(new Error('Failed to fetch'));
+
+    const started = client().current.startWithEmail(EMAIL);
+    await vi.advanceTimersByTimeAsync(30_000);
+    vi.useRealTimers();
+
+    expect(await started).toMatchObject({ status: 'failed', message: UNCONFIRMED });
+    expect(signInState.create).toHaveBeenCalledTimes(1);
     expect(signInState.finalize).not.toHaveBeenCalled();
   });
 
@@ -1112,10 +1137,10 @@ describe('sign-up when the identity provider needs no password and does not veri
     const result = await client().current.startWithEmail(EMAIL);
 
     expect(removeOther).not.toHaveBeenCalled();
-    expect(clerkState.signOut).toHaveBeenCalledTimes(1);
-    expect(clerkState.signOut).toHaveBeenCalledWith(expect.any(Function));
+    expect(clerkState.client.removeSessions).toHaveBeenCalledTimes(1);
+    expect(clerkState.redirectWithAuth).not.toHaveBeenCalled();
     expect(clerkState.client.sessions).toEqual([]);
-    expect(clerkState.signOut.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(clerkState.client.removeSessions.mock.invocationCallOrder[0]).toBeLessThan(
       signInState.create.mock.invocationCallOrder[1]!,
     );
     expect(result).toMatchObject({ status: 'next', step: { kind: 'code', purpose: 'sign_in' } });
@@ -1124,12 +1149,12 @@ describe('sign-up when the identity provider needs no password and does not veri
   });
 
   it('starts no confirming sign-in when that sign-out fails', async () => {
-    clerkState.client.sessions = [];
-    clerkState.signOut.mockRejectedValueOnce(new Error('sign-out failed'));
+    clerkState.client.sessions = [{ id: 'sess_someone_else', remove: vi.fn() }];
+    clerkState.client.removeSessions.mockRejectedValueOnce(new Error('sign-out failed'));
 
     const result = await client().current.startWithEmail(EMAIL);
 
-    expect(clerkState.signOut).toHaveBeenCalledTimes(1);
+    expect(clerkState.client.removeSessions).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({ status: 'failed', message: UNCONFIRMED });
     expect(signInState.create).toHaveBeenCalledTimes(1);
     expect(signUpState.finalize).not.toHaveBeenCalled();
@@ -1148,7 +1173,7 @@ describe('sign-up when the identity provider needs no password and does not veri
       status: 'failed',
       message: `Your account for ${EMAIL} was created, but we could not send the code that confirms the address, so we did not sign you in. Contact support to finish setting it up.`,
     });
-    expect(clerkState.signOut).not.toHaveBeenCalled();
+    expect(clerkState.client.removeSessions).not.toHaveBeenCalled();
     expect(signUpState.finalize).not.toHaveBeenCalled();
     expect(signInState.finalize).not.toHaveBeenCalled();
   });
@@ -1447,4 +1472,182 @@ it('offers an update instead of starting uncancellable browser sign-in on an old
   await client().current.restart();
   expect(browserSignIn.cancel).not.toHaveBeenCalled();
   expect(signInState.reset).toHaveBeenCalledOnce();
+});
+
+describe('a refused second factor', () => {
+  const WRONG_CODE = {
+    error: { errors: [{ code: 'form_code_incorrect', meta: { paramName: 'code' } }] },
+  };
+
+  it.each([
+    ['authenticator', () => signInState.mfa.verifyTOTP, 'authenticator app'],
+    ['text_message', () => signInState.mfa.verifyPhoneCode, 'text message'],
+    ['email', () => signInState.mfa.verifyEmailCode, 'emailed you'],
+    ['backup_code', () => signInState.mfa.verifyBackupCode, 'backup code'],
+  ] as const)('names where the %s code comes from', async (kind, verify, named) => {
+    verify().mockResolvedValueOnce(WRONG_CODE);
+
+    const result = await client().current.submitSecondFactor('000000', {
+      kind,
+      label: 'Code',
+      hint: null,
+    });
+
+    expect(result).toMatchObject({
+      status: 'failed',
+      kind: 'code_incorrect',
+      field: 'code',
+      message: SECOND_FACTOR_REFUSED_COPY.en[kind],
+    });
+    expect(SECOND_FACTOR_REFUSED_COPY.en[kind]).toContain(named);
+  });
+
+  it('keeps the words of a failure that is not a wrong code', async () => {
+    signInState.mfa.verifyTOTP.mockResolvedValueOnce({ error: { code: 'network_error' } });
+
+    const result = await client().current.submitSecondFactor('000000', {
+      kind: 'authenticator',
+      label: 'Code',
+      hint: null,
+    });
+
+    expect(result).toMatchObject({
+      kind: 'network_unreachable',
+      message: AUTH_ERROR_SOURCE_COPY.network_unreachable.message,
+    });
+  });
+});
+
+describe('a request that never reached the identity service', () => {
+  const UNREACHED = { error: { code: 'network_error', message: 'Failed to fetch' } };
+
+  it.each([
+    ['password', () => signInState.password, () => client().current.submitPassword('secret')],
+    [
+      'email code request',
+      () => signInState.emailCode.sendCode,
+      () => client().current.startMethod('email_code'),
+    ],
+    ['resend', () => signInState.emailCode.sendCode, () => client().current.resendCode('sign_in')],
+    [
+      'code',
+      () => signInState.emailCode.verifyCode,
+      () => client().current.submitCode('123456', 'sign_in'),
+    ],
+  ] as const)('says so for the %s', async (_name, call, attempt) => {
+    call().mockResolvedValueOnce(UNREACHED);
+
+    await expect(attempt()).resolves.toMatchObject({
+      status: 'failed',
+      kind: 'network_unreachable',
+      message: AUTH_ERROR_SOURCE_COPY.network_unreachable.message,
+    });
+  });
+});
+
+describe('a password reset ends the sign-ins the provider does not know about', () => {
+  const RESET_PATH = PASSWORD_RESET_PATH;
+  const events: string[] = [];
+  const answers: number[] = [];
+
+  beforeEach(() => {
+    clearCsrfToken();
+    events.length = 0;
+    answers.length = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === '/api/csrf') {
+          return Response.json({ token: 'csrf-1', expiresIn: 3_600_000 });
+        }
+        events.push(String(input));
+        return new Response(null, { status: answers.shift() ?? 200 });
+      }),
+    );
+    signInState.finalize.mockImplementation(
+      async ({
+        navigate,
+      }: {
+        navigate: (params: { decorateUrl: (url: string) => string }) => unknown;
+      }) => {
+        await navigate({
+          decorateUrl: (url) => {
+            events.push(`navigate ${url}`);
+            return NAVIGABLE_HASH;
+          },
+        });
+        return ok;
+      },
+    );
+    signInState.resetPasswordEmailCode.submitPassword.mockImplementation(async () => {
+      signInState.status = 'complete';
+      return ok;
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    clearCsrfToken();
+  });
+
+  it('ends them once the new session is active and before the page moves on', async () => {
+    const result = await client().current.submitNewPassword('a new password', 'reset');
+
+    expect(result).toEqual({ status: 'complete' });
+    expect(events).toEqual([RESET_PATH, `navigate ${REDIRECTS.signInCompleteUrl}`]);
+  });
+
+  it('still ends them when the reset finishes behind a second factor', async () => {
+    signInState.resetPasswordEmailCode.submitPassword.mockImplementation(async () => {
+      signInState.status = 'needs_second_factor';
+      signInState.supportedSecondFactors = [{ strategy: 'totp' }];
+      return ok;
+    });
+    signInState.mfa.verifyTOTP.mockImplementation(async () => {
+      signInState.status = 'complete';
+      return ok;
+    });
+    const flow = client();
+
+    await flow.current.submitNewPassword('a new password', 'reset');
+    expect(events).toEqual([]);
+    await flow.current.submitSecondFactor('123456', {
+      kind: 'authenticator',
+      label: 'Authenticator code',
+      hint: null,
+    });
+
+    expect(events).toEqual([RESET_PATH, `navigate ${REDIRECTS.signInCompleteUrl}`]);
+  });
+
+  it('stays on the page with a message when they could not be ended, and finishes on the next try', async () => {
+    answers.push(503);
+    const flow = client();
+
+    const failed = await flow.current.submitNewPassword('a new password', 'reset');
+
+    expect(failed).toMatchObject({
+      status: 'failed',
+      message: expect.stringContaining('Your password was changed'),
+    });
+    expect(events).toEqual([RESET_PATH]);
+
+    await expect(flow.current.submitNewPassword('a new password', 'reset')).resolves.toEqual({
+      status: 'complete',
+    });
+    expect(signInState.resetPasswordEmailCode.submitPassword).toHaveBeenCalledOnce();
+    expect(signInState.finalize).toHaveBeenCalledOnce();
+    expect(events).toEqual([RESET_PATH, RESET_PATH, `navigate ${REDIRECTS.signInCompleteUrl}`]);
+  });
+
+  it('leaves an ordinary sign-in alone', async () => {
+    signInState.password.mockImplementation(async () => {
+      signInState.status = 'complete';
+      return ok;
+    });
+
+    await client().current.submitPassword('secret');
+
+    expect(events).toEqual([`navigate ${REDIRECTS.signInCompleteUrl}`]);
+  });
 });

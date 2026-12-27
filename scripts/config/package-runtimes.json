@@ -105,6 +105,8 @@
       ".": "universal",
       "./account-security": "universal",
       "./client-request": "universal",
+      "./improvement": "universal",
+      "./improvement-risk": "universal",
       "./me": "universal",
       "./staff-console": "universal",
       "./support": "universal",
@@ -200,6 +202,7 @@
       "./crypto": "universal",
       "./deployment-environment": "universal",
       "./display-name": "universal",
+      "./draft-identity": "universal",
       "./fence": "universal",
       "./format": "universal",
       "./greeting": "universal",
@@ -241,7 +244,12 @@
       ".": "universal",
       "./chat.css": "asset",
       "./chrome-side-panel.webp": "asset",
+      "./example-stays/garden.webp": "asset",
+      "./example-stays/loft.webp": "asset",
+      "./example-stays/river.webp": "asset",
+      "./example-stays/terrace.webp": "asset",
       "./foundation.css": "asset",
+      "./mona-sans.css": "asset",
       "./tailwind.css": "asset"
     },
     "packages/ui/i18n": {
@@ -258,8 +266,6 @@
     "packages/ui/ui": {
       ".": "universal",
       "./agi-mark": "universal",
-      "./auth-scene": "universal",
-      "./auth-scene.css": "asset",
       "./button": "universal",
       "./cn": "universal",
       "./dialog": "universal",
@@ -273,6 +279,7 @@
       "./platform-keys": "universal",
       "./search-shortcut": "universal",
       "./settings-nav": "universal",
+      "./sidebar-width": "universal",
       "./translate": "universal",
       "./provider-marks": "universal"
     },

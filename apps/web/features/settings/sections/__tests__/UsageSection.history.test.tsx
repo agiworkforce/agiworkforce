@@ -132,18 +132,18 @@ describe('Settings > Usage history', () => {
     expect(await screen.findByText('Where your usage went')).toBeTruthy();
     await waitFor(() => expect(screen.getByText('By product area')).toBeTruthy());
 
-    expect(screen.getByText('9 requests · 12.50 credits from your credits')).toBeTruthy();
+    expect(screen.getByText('9 requests, 12.50 credits from your credits')).toBeTruthy();
     expect(screen.getByText('By day')).toBeTruthy();
     expect(screen.getByText('Tasks')).toBeTruthy();
     expect(screen.getByText('Chat')).toBeTruthy();
-    expect(screen.getByText('6 requests · 10 credits from your credits')).toBeTruthy();
+    expect(screen.getByText('6 requests, 10 credits from your credits')).toBeTruthy();
     expect(screen.getByText('By model')).toBeTruthy();
     expect(screen.getByText('Fixture Model')).toBeTruthy();
-    expect(screen.getByText('7 requests · 10.50 credits from your credits')).toBeTruthy();
+    expect(screen.getByText('7 requests, 10.50 credits from your credits')).toBeTruthy();
     expect(screen.getByText('By project')).toBeTruthy();
     expect(screen.getByText('Launch plan')).toBeTruthy();
     expect(screen.getByText('Project not in this workspace')).toBeTruthy();
-    expect(screen.getByText('1 request · 0.50 credits from your credits')).toBeTruthy();
+    expect(screen.getByText('1 request, 0.50 credits from your credits')).toBeTruthy();
     expect(historyCard().textContent).not.toMatch(/\$|tokens/iu);
   });
 
@@ -164,6 +164,18 @@ describe('Settings > Usage history', () => {
 
     expect(screen.getAllByText('9 requests').length).toBeGreaterThan(0);
     expect(historyCard().textContent).not.toMatch(/credit/iu);
+  });
+
+  it('states only the credits of a row that holds no request of the person’s own', async () => {
+    stubUsageApi('premium', () => ({
+      ok: true,
+      body: history({ byModel: [row('naming-model', 0, 3, 'Naming model')] }),
+    }));
+    renderSection();
+
+    await screen.findByText('Naming model');
+    expect(historyCard().textContent).toContain('Naming model3 credits from your credits');
+    expect(historyCard().textContent).not.toContain('0 requests');
   });
 
   it('shows the newest day first so the most recent spend is not below the fold', async () => {
@@ -258,7 +270,7 @@ describe('Settings > Usage history', () => {
     expect(retry.textContent).toBe('Try again');
     fireEvent.click(retry);
 
-    expect(await screen.findByText('9 requests · 12.50 credits from your credits')).toBeTruthy();
+    expect(await screen.findByText('9 requests, 12.50 credits from your credits')).toBeTruthy();
   });
 
   it('refuses a body that is not this account usage history rather than rendering it', async () => {
@@ -271,7 +283,7 @@ describe('Settings > Usage history', () => {
   it('files a billing report for the window shown, with the invoice it names', async () => {
     const report = vi.fn((_init: RequestInit) => ({
       ok: true,
-      body: { ticket: { subject: 'Billing report: Jul 24 to Aug 23' }, staffNotified: true },
+      body: { ticket: { subject: 'Billing report: Jul 24 to Aug 23' }, staffNotified: false },
     }));
     stubUsageApi('premium', () => ({ ok: true, body: history() }), report);
     renderSection();
@@ -292,10 +304,11 @@ describe('Settings > Usage history', () => {
       ),
     ).toBeTruthy();
     expect(
-      screen.getByText('Support has been notified. Replies and status updates appear under Help.'),
+      screen.getByText('Support can see it now. Replies and status updates appear under Help.'),
     ).toBeTruthy();
     const [init] = report.mock.calls[0] as [RequestInit];
     expect(init.method).toBe('POST');
+    expect(new Headers(init.headers).get('x-agi-surface')).toBe('web');
     expect(JSON.parse(String(init.body))).toEqual({
       from: '2026-07-24T00:00:00.000Z',
       to: '2026-08-23T00:00:00.000Z',

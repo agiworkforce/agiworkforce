@@ -1,6 +1,12 @@
 # Desktop device runtime
 
-> **Path:** `apps/desktop/electron/runtime/` · **Contract:** `packages/contracts/local-runtime` · **Owner:** founder · **Status:** current Electron device-capability host · **Updated:** 2026-10-18.
+Status: Current
+Owner: Desktop lead
+Last updated: 2026-12-26
+
+Code: `apps/desktop/electron/runtime/`. Contract: `packages/contracts/local-runtime`. The capability
+table and the statements about AGI Code were read against the code on 2026-12-26; the security model
+below was last read in full on 2026-10-18.
 
 ## What this is
 
@@ -133,6 +139,11 @@ manager links from its store, is refused under its own reason (`shared-file`),
 which says the file is shared with another location rather than that it
 moved; the rename would otherwise leave that other name on the old contents.
 
+What a write replaces and what `file_delete` removes go to the operating
+system's Trash (`configurePreviousVersions` in `filesystemService.ts`). When the
+Trash does not take a file that is to be deleted, the file stays and the
+command says so.
+
 A read names the path twice in the same way, so it is held to the same look:
 the file or folder is opened without following a link in its last component,
 and nothing is returned until its folder still resolves to itself and the name
@@ -199,6 +210,37 @@ A yes carries back the fingerprint of the launch that dialog showed. The CLI
 refuses one for an entry edited while it was open and says what the entry is
 now, which is what the user is asked about next; any other refusal ends the
 review with the CLI's reason.
+
+A local command counts as running until the last program known to be its own has
+ended, also when it was not started to keep running and its answer was given long
+before. So quitting, stopping it or removing its folder reaches a server whose
+launcher is gone. A program is told to be the command's own by its parents, by
+the terminal session or the process group the command has to itself, by its pid
+together with its start time, and by its sandbox (`shellPrograms.ts`), never by a
+pid alone or by anything a program says about itself. No program leaves the
+sandbox it was started in, and only the sandbox of one run may write to that run's
+scratch folder and not to the folder around it. macOS tells that of any program
+through `sandbox_check`, which has no public documentation and is asked through
+`osascript`.
+
+When anything about that is unclear the app finds less, never more. The scratch
+folder, and a closed folder beside it that no run may write to, have to be the very
+folders that were made, by device and inode, before each question and each kill. The
+look itself and the app have to be free to write to all of them, a program has to be
+denied the folder around and the closed one, and more than 64 programs known by their
+sandbox alone are taken for a wrong answer, which is logged. The other signs still
+count then, and a finished command is let go after three seconds without an answer,
+unless a stop is under way. A process list that fails is never read as an empty one.
+
+Without a sandbox, which is always so on Linux, a program that left the terminal
+and the group and lost its launcher before the app looked is not found. On Windows
+a run that quits or is stopped while its launcher lives is ended with all below it,
+but what a finished command left behind is neither listed nor ended there
+(`DESKTOP-COMMAND-LEFTOVER-UNMARKED-01`).
+
+A sign-out or a change of account ends every local command. The page names an
+account by its email only, so each report of an account without one counts as a
+change.
 
 A local command runs under a Seatbelt profile whose write rules follow the
 CLI's (`seatbelt_profile` in the sandbox-policy crate), rule for rule and in
@@ -283,31 +325,39 @@ minute and three Cancels quiet the rest of that kind (`nativeQuestions.ts`).
 
 ## What is implemented, honestly
 
-| Capability                            | State                                                                                          |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Secure shell, deep links, tray        | ✅ shipped                                                                                     |
-| Quick Ask, global shortcuts           | ✅ shipped                                                                                     |
-| Secret storage (`safeStorage`)        | ✅ shipped                                                                                     |
-| Native application menu               | ✅ shipped                                                                                     |
-| Launch at login (opt-in)              | ✅ shipped                                                                                     |
-| Permission manager                    | ✅ enforced for every command the dispatcher serves                                            |
-| Approved workspace roots              | ✅ persisted, native picker                                                                    |
-| Filesystem read / write               | ✅ list, read, read bytes, write, edit in place, glob and grep                                 |
-| Git read state                        | ✅ branch, head, upstream, ahead/behind, status counts                                         |
-| Git write and destructive operations  | ⚠️ switch and push a session's branch, discard its changes, stage and revert agent checkpoints |
-| Filesystem watcher                    | ❌ not started                                                                                 |
-| Shell execution                       | ✅ one-shot and long-running commands, sandboxed, asked in main                                |
-| PTY terminal                          | ✅ user-only shell from the CLI's `terminal/*`, sandboxed, network off; line runner before it  |
-| Embedded browser and CDP tools        | ⚠️ browser pane for local addresses and approved sites; agent tools use the paired Chrome      |
-| Computer use                          | ✅ opt-in; session grant, a native yes per run, asked per app                                  |
-| iOS simulator, Android emulator       | ⚠️ iOS on macOS through `simctl`: screen, captures, settings; no tap or type; no Android       |
-| Worktree isolation, parallel sessions | ✅ worktrees the CLI makes, admitted per run                                                   |
-| Local MCP                             | ✅ project servers, each launch approved in main                                               |
-| Scheduled tasks                       | ✅ local routines: a scheduled prompt in an approved folder, run as a developer session        |
-| SSH                                   | ⚠️ developer sessions on an SSH host; no PTY, file editor, worktrees or jump hosts             |
+"Implemented" means the code is on main and an unpackaged or packaged build runs it. AGI Desktop has
+never been released, so nothing here has reached a person who downloaded it.
 
-The contract carries a capability name only once a command is gated on it. A
-name for an unimplemented row is added with the first command that checks it.
+| Capability                            | State                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hardened shell, deep links, tray      | Implemented                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Quick Ask, global shortcuts           | Implemented                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Secret storage (`safeStorage`)        | Not used. The shell stores no provider key; the web session's cookies are encrypted by the `enableCookieEncryption` fuse in `apps/desktop/electron-builder.yml`                                                                                                                                                                                                                                                              |
+| Native application menu               | Implemented                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Launch at login (opt-in)              | Implemented                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Permission manager                    | Implemented: enforced for every command the dispatcher serves                                                                                                                                                                                                                                                                                                                                                                |
+| Approved workspace roots              | Implemented: persisted, native picker                                                                                                                                                                                                                                                                                                                                                                                        |
+| Filesystem read / write               | Implemented: list, read, read bytes, write, edit in place, delete, glob and grep                                                                                                                                                                                                                                                                                                                                             |
+| Git read state                        | Implemented: branch, head, upstream, ahead/behind, status counts                                                                                                                                                                                                                                                                                                                                                             |
+| Git write and destructive operations  | Partially implemented: switch and push a session's branch, discard its changes, stage and revert agent checkpoints                                                                                                                                                                                                                                                                                                           |
+| Filesystem watcher                    | Not implemented                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Shell execution                       | Implemented: one-shot and long-running commands, asked in main. Sandboxed on macOS; elsewhere there is no sandbox and every command is asked. Quitting the app ends every command it started                                                                                                                                                                                                                                 |
+| PTY terminal                          | Implemented: user-only shell from the CLI's `terminal/*`, sandboxed, network off; line runner before it                                                                                                                                                                                                                                                                                                                      |
+| Embedded browser and CDP tools        | Partially implemented: browser pane for local addresses and approved sites; agent tools use the paired Chrome                                                                                                                                                                                                                                                                                                                |
+| Computer use                          | Implemented: opt-in; session grant, a native yes per run, asked per app                                                                                                                                                                                                                                                                                                                                                      |
+| iOS simulator, Android emulator       | Partially implemented: iOS on macOS through `simctl`: screen, captures, settings; no tap or type; no Android                                                                                                                                                                                                                                                                                                                 |
+| Worktree isolation, parallel sessions | Implemented: worktrees the CLI makes, admitted per run                                                                                                                                                                                                                                                                                                                                                                       |
+| Local MCP                             | Implemented: project servers, each launch approved in main                                                                                                                                                                                                                                                                                                                                                                   |
+| Scheduled tasks                       | Implemented: local routines, a scheduled prompt in an approved folder, run as a developer session. The folder's grant ends when the app quits, so after a restart a routine waits until the person allows the agent there again. A run that came due in the meantime then starts, unless the routine skips missed runs. A click on the notice that it waits opens Code and not Scheduled (`DESKTOP-ROUTINE-NOTICE-CLICK-01`) |
+| SSH                                   | Partially implemented: developer sessions on an SSH host; no PTY, file editor, worktrees or jump hosts                                                                                                                                                                                                                                                                                                                       |
+
+The AGI Code window is outside this runtime. It has its own server, its own permission questions and its
+own list of allowed folders, and the grants described here do not count there
+([desktop.md, AGI Code view](desktop.md#agi-code-view), [agi-code.md](agi-code.md)).
+
+The contract should carry a capability name only once a command is gated on it. Three names have no
+gated command today: `screen.capture`, `microphone` and `local.inference` in
+`packages/contracts/local-runtime/src/capabilities.ts`.
 
 ## Two bugs this design already caught
 

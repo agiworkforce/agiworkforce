@@ -9,12 +9,17 @@ import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { LIVE_VOICE_BLOCK_SECONDS } from '@/lib/voice/live-voice-billing';
 import {
+  BACKEND_UNFUNDED_CLOSE_REASON,
   LIVE_VOICE_CUTOFF_GRACE_SECONDS,
+  LIVE_VOICE_FINAL_REPLY_WAIT_MS,
   reconcileVoiceSessions,
+  type VoiceCloseReport,
   type VoiceReconcileSummary,
 } from './voice-session-reconcile';
 import { voiceSessionSettlementBackend } from './voice-session-backend';
+import { startVoiceBackendMeter } from './voice-session-meter';
 import {
+  closeVoiceSession,
   readVoiceSessionFundingClock,
   type VoiceSessionDb,
   type VoiceSessionFundingClock,
@@ -38,11 +43,19 @@ const IN_PROCESS_CHECK_LIMIT_MS = 100_000;
  */
 const IN_PROCESS_CHECKS = 4;
 
+/** What a check is armed for: enough to end the session and to listen to it until then. */
+type ScheduledVoiceSession = Pick<
+  VoiceSessionRecord,
+  'id' | 'userId' | 'organizationId' | 'provider' | 'providerSessionId'
+>;
+
 /** Ends and settles one session if it is past its funded time or closed and unfinished. */
 export function checkVoiceSessionFunding(input: {
   db: DatabaseAdapter;
   userId: string;
   voiceSessionId: string;
+  finalReplyWaitMs?: number;
+  report?: VoiceCloseReport;
 }): Promise<VoiceReconcileSummary> {
   return reconcileVoiceSessions({
     db: input.db,
@@ -50,7 +63,28 @@ export function checkVoiceSessionFunding(input: {
     voiceSessionId: input.voiceSessionId,
     claimOwner: true,
     backendModelFor: (record) => voiceSessionSettlementBackend(input.db, record),
+    ...(input.finalReplyWaitMs === undefined ? {} : { finalReplyWaitMs: input.finalReplyWaitMs }),
+    ...(input.report ? { report: input.report } : {}),
   });
+}
+
+/**
+ * Whether funding a call through `fundedSeconds` now would leave it running
+ * past the time any invocation listens to it. An extension is what keeps the
+ * server listening, so one that comes long before the time it adds has to wait:
+ * otherwise a client could fund the whole call at once and spend unheard.
+ */
+export async function voiceExtensionIsEarly(
+  db: VoiceSessionDb,
+  record: Pick<VoiceSessionRecord, 'id' | 'userId'>,
+  fundedSeconds: number,
+): Promise<boolean> {
+  const clock = await readFundingClock(
+    db,
+    { userId: record.userId, voiceSessionId: record.id },
+    fundedSeconds,
+  );
+  return clock !== null && clock.remainingMs > IN_PROCESS_CHECK_LIMIT_MS;
 }
 
 function readFundingClock(
@@ -78,17 +112,51 @@ function stillOnFunding(clock: VoiceSessionFundingClock, fundedSeconds: number):
   return clock.fundedSeconds === null || clock.fundedSeconds <= fundedSeconds;
 }
 
+/** Ends a running session now because its backend spent what the account can pay for. */
+async function endUnfundedSession(record: VoiceSessionRecord): Promise<void> {
+  const db = getNeonDb();
+  await closeVoiceSession({
+    db,
+    userId: record.userId,
+    providerSessionId: record.providerSessionId,
+    reason: BACKEND_UNFUNDED_CLOSE_REASON,
+  });
+  await checkVoiceSessionFunding({
+    db,
+    userId: record.userId,
+    voiceSessionId: record.id,
+    finalReplyWaitMs: LIVE_VOICE_FINAL_REPLY_WAIT_MS,
+  });
+}
+
 /**
- * The in-process half of {@link scheduleVoiceFundingCheck}. Every wait is a
- * duration the database reported, so neither the application clock nor how a
- * timestamp survives the driver decides when the check runs.
+ * The in-process half of {@link scheduleVoiceFundingCheck}: while it waits for
+ * the funded time it meters the session's backend, so the server listens to a
+ * call for as long as it funds it. Every wait is a duration the database
+ * reported, so neither the application clock nor how a timestamp survives the
+ * driver decides when the check runs.
  */
-async function endAtFundedTime(input: {
-  record: Pick<VoiceSessionRecord, 'id' | 'userId'>;
-  fundedSeconds: number;
-  /** Null when scheduling could not read the deadline; it is read here first. */
-  firstWaitMs: number | null;
-}): Promise<void> {
+async function endAtFundedTime(
+  input: Parameters<typeof waitAndEndAtFundedTime>[0] & { record: ScheduledVoiceSession },
+): Promise<void> {
+  const meter = startVoiceBackendMeter({ record: input.record, endSession: endUnfundedSession });
+  try {
+    await waitAndEndAtFundedTime(input, () => meter.stop());
+  } finally {
+    await meter.stop();
+  }
+}
+
+async function waitAndEndAtFundedTime(
+  input: {
+    record: Pick<VoiceSessionRecord, 'id' | 'userId'>;
+    fundedSeconds: number;
+    /** Null when scheduling could not read the deadline; it is read here first. */
+    firstWaitMs: number | null;
+  },
+  /** Runs before each check, so a session it ends is settled with everything heard of it. */
+  beforeCheck: () => Promise<void>,
+): Promise<void> {
   const session = { userId: input.record.userId, voiceSessionId: input.record.id };
   let waitMs = input.firstWaitMs;
   let waitedMs = 0;
@@ -105,7 +173,12 @@ async function endAtFundedTime(input: {
         await delay(waitMs);
         waitedMs += waitMs;
       }
-      const summary = await checkVoiceSessionFunding({ db, ...session });
+      await beforeCheck();
+      const summary = await checkVoiceSessionFunding({
+        db,
+        ...session,
+        finalReplyWaitMs: LIVE_VOICE_FINAL_REPLY_WAIT_MS,
+      });
       if (summary.cutOff > 0) return;
       clock = await readFundingClock(db, session, input.fundedSeconds);
     } catch (error) {
@@ -140,7 +213,7 @@ async function endAtFundedTime(input: {
  */
 export async function scheduleVoiceFundingCheck(input: {
   db: DatabaseAdapter;
-  record: Pick<VoiceSessionRecord, 'id' | 'userId' | 'organizationId'>;
+  record: ScheduledVoiceSession;
   fundedSeconds: number;
 }): Promise<void> {
   const { record } = input;
@@ -180,10 +253,15 @@ export async function scheduleVoiceFundingCheck(input: {
   after(() => endAtFundedTime({ record, fundedSeconds, firstWaitMs }));
 }
 
-/** Finishes a session the server just closed: ends it at the provider and retries its settlement. */
+/**
+ * Finishes a session that was just closed: ends it at the provider, hears what
+ * its last reply used, and settles it. The queued attempt runs once this
+ * invocation's own has had its time.
+ */
 export async function scheduleVoiceSessionFinish(input: {
   db: DatabaseAdapter;
   record: Pick<VoiceSessionRecord, 'id' | 'userId' | 'organizationId'>;
+  report?: VoiceCloseReport;
 }): Promise<void> {
   const { record } = input;
   try {
@@ -192,6 +270,7 @@ export async function scheduleVoiceSessionFinish(input: {
       userId: record.userId,
       organizationId: record.organizationId,
       payload: { voiceSessionId: record.id },
+      runAfter: new Date(Date.now() + LIVE_VOICE_FINAL_REPLY_WAIT_MS),
       idempotencyKey: `voice-finish:${record.id}`,
     });
   } catch (error) {
@@ -206,6 +285,8 @@ export async function scheduleVoiceSessionFinish(input: {
         db: getNeonDb(),
         userId: record.userId,
         voiceSessionId: record.id,
+        finalReplyWaitMs: LIVE_VOICE_FINAL_REPLY_WAIT_MS,
+        ...(input.report ? { report: input.report } : {}),
       });
     } catch (error) {
       logger.error(

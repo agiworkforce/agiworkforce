@@ -64,12 +64,22 @@ describe('web chat responsive layout', () => {
     ).toBe('artifacts');
   });
 
+  it('shows the council panel when it opens and keeps it until another one does', () => {
+    const council = { ...CLOSED_SECONDARY_PANELS, council: true };
+    expect(resolveSecondaryPanel('research', CLOSED_SECONDARY_PANELS, council)).toBe('council');
+    expect(resolveSecondaryPanel('council', council, { ...council, work: true })).toBe('council');
+    expect(resolveSecondaryPanel('council', council, { ...council, research: true })).toBe(
+      'research',
+    );
+    expect(resolveSecondaryPanel('council', council, CLOSED_SECONDARY_PANELS)).toBeNull();
+  });
+
   it('does not let an automatic work-dock open replace the panel being read', () => {
     expect(
       resolveSecondaryPanel(
         'artifacts',
         { ...CLOSED_SECONDARY_PANELS, artifacts: true },
-        { work: true, research: false, artifacts: true, sources: false, agent: false },
+        { ...CLOSED_SECONDARY_PANELS, work: true, artifacts: true },
       ),
     ).toBe('artifacts');
   });
@@ -95,9 +105,10 @@ describe('collapsing the sidebar while a side panel is open', () => {
     expect(crowds(1280)).toBe(false);
   });
 
-  it('applies to the artifacts and research panels only', () => {
+  it('applies to the artifacts, research and council panels only', () => {
     expect(isDockingSidePanel('artifacts')).toBe(true);
     expect(isDockingSidePanel('research')).toBe(true);
+    expect(isDockingSidePanel('council')).toBe(true);
     expect(isDockingSidePanel('work')).toBe(false);
     expect(isDockingSidePanel(null)).toBe(false);
   });
@@ -161,6 +172,7 @@ describe('usePanelSidebarLatch', () => {
           panelOpen,
           sidebarCollapsed: useUIStore((state) => state.sidebarCollapsed),
           setSidebarCollapsed: useUIStore((state) => state.setSidebarCollapsed),
+          sidebarWidth: useUIStore((state) => state.sidebarWidth),
           panelWidth: PANEL,
         }),
       { initialProps: { panelOpen: initialPanelOpen } },
@@ -178,7 +190,7 @@ describe('usePanelSidebarLatch', () => {
     act(() => useUIStore.getState().setSidebarCollapsed(false));
   });
 
-  it('shows the rail at 1024 without persisting it, and restores 260 on close', () => {
+  it('shows the rail at 1024 without persisting it, and restores the list on close', () => {
     setViewport(1024);
     const { result, rerender } = renderLatch(false);
     expect(result.current.shownCollapsed).toBe(false);
@@ -191,6 +203,15 @@ describe('usePanelSidebarLatch', () => {
     rerender({ panelOpen: false });
     expect(result.current.shownCollapsed).toBe(false);
     expect(useUIStore.getState().sidebarCollapsed).toBe(false);
+  });
+
+  it('goes by the width the person dragged the list to', () => {
+    setViewport(1024 + 120);
+    act(() => useUIStore.getState().setSidebarWidth(272));
+    expect(renderLatch(true).result.current.shownCollapsed).toBe(false);
+    act(() => useUIStore.getState().setSidebarWidth(400));
+    expect(renderLatch(true).result.current.shownCollapsed).toBe(true);
+    act(() => useUIStore.getState().reset());
   });
 
   it('hands the sidebar back on the toggle instead of persisting a collapse', () => {

@@ -30,6 +30,7 @@ vi.mock('@/lib/api-auth', () => ({
   getCookieSessionAuthUser: vi.fn(),
   getOptionalAuthUser: vi.fn(),
   getSuspendedAccountUser: vi.fn(),
+  getSessionHolder: vi.fn(),
 }));
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: mocks.getNeonDb,
@@ -55,9 +56,7 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/security-audit', () => ({
-  SECURITY_EVENT_ACTIVITY_REDIS_KEY: 'agi-security-audit:pending-anomaly-check',
   BLOCK_APPEAL_PATH: '/support',
-  consumePendingSecurityAnomalyCheck: vi.fn(),
   logSecurityEvent: vi.fn(),
   getClientIp: vi.fn(),
   logAuthFailure: vi.fn(),

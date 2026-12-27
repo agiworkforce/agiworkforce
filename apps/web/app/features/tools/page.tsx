@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { toolApprovalReasonText } from '@agiworkforce/cloud-contracts';
+import { englishResources } from '@agiworkforce/i18n/en';
 import {
   CONNECTORS_COMING_SOON_LABEL,
   PRODUCT_NAMES,
@@ -27,6 +29,8 @@ export const metadata = buildMetadata({
     'What the assistant may do without asking, what always needs your approval, and how to change it for each tool and connected app.',
   path: '/features/tools',
 });
+
+const { writeInstead } = englishResources.chat.question;
 
 const IDS = {
   hero: 'agi-features-tools-title',
@@ -197,30 +201,24 @@ export default function FeaturesToolsPage() {
           ],
         }}
         standing={{
-          title: 'A high-risk approval cannot be answered in advance.',
-          tool: 'Write File',
-          waiting: 'Waiting for your approval',
-          notice: 'This tool requires approval before execution.',
-          highNotice: TOOL_APPROVAL_HIGH_RISK_NOTICE,
-          answers: [
-            { label: allow, result: 'Allowed this once' },
-            { label: allowForChat, result: 'Allowed for this chat' },
-            { label: deny, result: 'Denied' },
-          ],
-          highAnswers: [
-            { label: allow, result: 'Allowed this once' },
-            { label: deny, result: 'Denied' },
-          ],
+          title: 'When private data could leave, AGI asks every time.',
+          reason: toolApprovalReasonText('approval_level'),
+          leavesReason: TOOL_APPROVAL_HIGH_RISK_NOTICE,
+          deny: { label: deny, result: 'Denied' },
+          allow: { label: allow, result: 'Allowed this once' },
+          chat: { label: allowForChat, result: 'Allowed for this chat' },
+          write: { label: writeInstead, result: 'The question waits. Write your message.' },
+          more: 'More answers',
           body: (
             <>
-              An approval card offers {allow}, {allowForChat} and {deny}. {allowForChat} also
-              answers later calls to the same tool in that chat for as long as the page stays open.
-              A high-risk approval is the exception. The card warns about where private data could
-              go and offers only {allow} and {deny}, and an allowance the chat already holds does
-              not answer it.
+              A question shows what will change, with {deny} and {allow} under it. The other answers
+              are behind the three dots. {allowForChat} also answers later calls to the same tool in
+              that chat for as long as the page stays open. It is not offered when private data from
+              the chat could be sent outside AGI: the question then says so, and an allowance the
+              chat already holds does not answer it.
             </>
           ),
-          more: (
+          also: (
             <>
               Under {ACCOUNT_DEFAULT.label}, {RUNS_UNDER_ACCOUNT_DEFAULT.length} built-in tools run
               without asking. That list is built from the same table the server reads, and it is

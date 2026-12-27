@@ -37,6 +37,25 @@ function asks(
   });
 }
 
+describe('Ask first', () => {
+  it('does not ask to read, nor for a kind of ordinary step the person allowed for the task', async () => {
+    const step = {
+      mode: 'ask' as const,
+      alwaysAsk: false,
+      crucial: false,
+      allowedForTask: false,
+      readsOnly: false,
+      siteApproved: vi.fn(async () => true),
+    };
+    await expect(actionNeedsApproval(step)).resolves.toBe(true);
+    await expect(actionNeedsApproval({ ...step, readsOnly: true })).resolves.toBe(false);
+    await expect(actionNeedsApproval({ ...step, allowedForTask: true })).resolves.toBe(false);
+    await expect(
+      actionNeedsApproval({ ...step, allowedForTask: true, alwaysAsk: true }),
+    ).resolves.toBe(true);
+  });
+});
+
 describe('an upload in Auto', () => {
   it('shows the card where the person picks the file, even when the task was allowed', async () => {
     for (const allowedForTask of [false, true])
@@ -277,6 +296,11 @@ describe('Auto acts on its own and stops only when a step looks unsafe', () => {
       toolName: 'switch_tab',
       args: { tabId: 7 },
       tabPlan: { targetUrl: 'https://www.mychart.com/' },
+    },
+    {
+      toolName: 'close_tab',
+      args: { tabId: 7, returnToTabId: 8 },
+      tabPlan: { targetUrl: PAGE, returnUrl: 'https://www.mychart.com/' },
     },
   ])('asks in every mode before $toolName lands on a sensitive site', async (action) => {
     const input = { ...action, pageUrl: PAGE } as Parameters<typeof approvalRequirement>[0];

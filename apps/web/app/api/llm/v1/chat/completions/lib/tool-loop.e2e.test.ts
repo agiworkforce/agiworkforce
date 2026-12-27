@@ -64,6 +64,12 @@ vi.mock('@/lib/server/generated-file-persist', () => ({
   MAX_GENERATED_FILE_BYTES: 20 * 1024 * 1024,
 }));
 
+type MediaStorageModule = typeof import('@/lib/server/media-storage');
+vi.mock('@/lib/server/media-storage', async (importOriginal) => ({
+  ...(await importOriginal<MediaStorageModule>()),
+  isGeneratedMediaStorageConfigured: () => true,
+}));
+
 const mockPersistGeneratedFiles = vi.fn();
 vi.mock('@/lib/server/container-files', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
@@ -100,7 +106,7 @@ vi.mock('@/lib/feature-flags/capability-gate', async (importOriginal) => ({
   ...(await importOriginal<CapabilityGateModule>()),
   assertCapabilityAvailable: vi.fn(async () => undefined),
 }));
-import type { E2BExecutor } from '@/lib/e2b/types';
+import { MAX_ATTACHED_SANDBOX_FILES, type E2BExecutor } from '@/lib/e2b/types';
 import { EXECUTE_CODE_TOOL, e2bExecutionToolDefs } from '@/lib/e2b/execution-tools';
 import { CHAT_TOOL_LOOP_BUDGET_MS, FUNCTION_TEARDOWN_RESERVE_MS } from '@/lib/deadline-policy';
 type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
@@ -701,6 +707,57 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(3);
     expect(runCode).toHaveBeenCalledTimes(1);
     expect(output).not.toContain('First attempt.');
+  });
+
+  it.each([
+    ['an overload', { status: 529 }, 3],
+    ['a short rate limit', { status: 429, retryAfterSeconds: 1 }, 3],
+    ['a rate limit longer than the step can wait', { status: 429, retryAfterSeconds: 120 }, 2],
+    ['a refused request', { status: 400 }, 2],
+  ])('on a paid turn, after a tool ran, %s', async (_label, failure, calls) => {
+    mockBuildToolLoopStream
+      .mockResolvedValueOnce(
+        sseStreamFrom([
+          chunk({
+            tool_calls: [
+              {
+                index: 0,
+                id: 'call_paid_busy',
+                function: {
+                  name: 'execute_code',
+                  arguments: JSON.stringify({ language: 'python', code: 'print(7 * 6)' }),
+                },
+              },
+            ],
+          }),
+          chunk({}, 'tool_calls'),
+        ]),
+      )
+      .mockRejectedValueOnce(Object.assign(new Error('busy'), failure))
+      .mockResolvedValueOnce(sseStreamFrom([chunk({ content: 'Actual stdout: 42' }, 'stop')]));
+    const runCode = vi.fn().mockResolvedValue({ ok: true, output: '42\n' });
+    mockGetE2BExecutor.mockResolvedValue({
+      runCode,
+      writeFile: vi.fn(),
+      createFolder: vi.fn(),
+      dispose: vi.fn().mockResolvedValue(undefined),
+    } satisfies E2BExecutor);
+    const processed = makeProcessed();
+    processed.chatRequest.code_execution = true;
+    const next = vi.fn(() => null);
+
+    const output = await drain(
+      runToolLoop(processed, {
+        userId: SANDBOX_OWNER,
+        approvalMode: 'auto',
+        failover: { next },
+      }),
+    );
+
+    expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(calls);
+    expect(runCode).toHaveBeenCalledTimes(1);
+    expect(output.includes('Actual stdout: 42')).toBe(calls === 3);
+    expect(output.includes('x_stream_error')).toBe(calls !== 3);
   });
 
   it('releases a Free post-tool reasoning prelude when the same stream produces an answer', async () => {
@@ -2106,6 +2163,63 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     expect(agentEvents(output).some((entry) => entry.event.type === 'artifact-produced')).toBe(
       true,
     );
+  });
+
+  it('names the files one reply has no room for at the end of the turn', async () => {
+    const step1 = sseStreamFrom([
+      chunk({
+        tool_calls: [{ index: 0, id: 'call_1', function: { name: 'execute_code', arguments: '' } }],
+      }),
+      chunk({
+        tool_calls: [
+          {
+            index: 0,
+            function: { arguments: JSON.stringify({ language: 'python', code: 'split()' }) },
+          },
+        ],
+      }),
+      chunk({}, 'tool_calls'),
+    ]);
+    mockBuildToolLoopStream
+      .mockResolvedValueOnce(step1)
+      .mockResolvedValueOnce(sseStreamFrom([chunk({ content: 'All split.' }), chunk({}, 'stop')]));
+    const names = Array.from({ length: MAX_ATTACHED_SANDBOX_FILES + 1 }, (_, i) => `part-${i}.csv`);
+    let ran = false;
+    mockGetE2BExecutor.mockResolvedValue({
+      runCode: vi.fn(async () => {
+        ran = true;
+        return { ok: true, output: 'done' };
+      }),
+      writeFile: vi.fn(),
+      createFolder: vi.fn(),
+      dispose: vi.fn().mockResolvedValue(undefined),
+      listFiles: async () =>
+        ran
+          ? names.map((name) => ({ path: `/home/user/${name}`, name, isDir: false, byteSize: 3 }))
+          : [],
+      readFileBytes: async () => new Uint8Array([1, 2, 3]),
+    } satisfies E2BExecutor);
+    mockPersistGeneratedFileBytes.mockImplementation(async ({ filename }) => ({
+      ok: true,
+      file: {
+        id: filename,
+        file_name: filename,
+        mime_type: 'text/csv',
+        uri: `/api/files/${filename}`,
+        byte_count: 3,
+        kind: 'document',
+        checksum_sha256: 'e'.repeat(64),
+      },
+    }));
+
+    const output = await drain(
+      runToolLoop(makeProcessed(), { approvalMode: 'auto', userId: 'user-1' }),
+    );
+
+    expect(mockPersistGeneratedFileBytes).toHaveBeenCalledTimes(MAX_ATTACHED_SANDBOX_FILES);
+    expect(output).toContain('1 more file was made but is not attached');
+    expect(output).toContain(names.at(-1));
+    expect(output).not.toContain('could not be retrieved');
   });
 
   it('emits an honest inline note (never silence) when chart persistence fails', async () => {

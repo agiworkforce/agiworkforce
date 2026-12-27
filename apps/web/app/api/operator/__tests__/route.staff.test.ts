@@ -27,6 +27,7 @@ vi.mock('@/lib/api-auth', () => ({
   isAccountUnavailableError: vi.fn(),
   getClerkAuthUser: vi.fn(async () => ({ userId: who.id })),
   assertAccountActive: vi.fn(async () => {}),
+  getSessionHolder: vi.fn(),
 }));
 vi.mock('@/lib/server/account-security/gate', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -144,9 +145,10 @@ const metrics = vi.hoisted(() => ({
   grantBonusCredits: vi.fn(),
   resetUserUsage: vi.fn(),
   readOperatorOverview: vi.fn(),
-  readRecentFeedback: vi.fn(),
   readRecentUsers: vi.fn(),
 }));
+const inbox = vi.hoisted(() => ({ readFeedbackInbox: vi.fn() }));
+vi.mock('@/features/admin/services/feedback-inbox', () => inbox);
 vi.mock('@/features/admin/services/operator-metrics', () => metrics);
 
 vi.mock('@/features/admin/services/founder-feedback', () => ({
@@ -287,7 +289,10 @@ beforeEach(() => {
     beta: { pending: 1, approved: 2, rejected: 0 },
     growth: [{ day: '2026-12-01', signups: 2 }],
   });
-  metrics.readRecentFeedback.mockResolvedValue([{ id: 'f1', userId: 'user_1' }]);
+  inbox.readFeedbackInbox.mockResolvedValue({
+    feedback: [{ id: 'f1', userId: 'user_1' }],
+    nextCursor: null,
+  });
   metrics.readRecentUsers.mockResolvedValue([{ id: TARGET }]);
   kpis.readFounderKpis.mockResolvedValue({
     windowDays: 30,

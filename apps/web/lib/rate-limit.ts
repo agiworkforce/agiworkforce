@@ -188,6 +188,13 @@ export const rateLimitConfigs = {
     window: '1 h', // 20 GenAI content reports per hour, generous for real triage use, blocks spam
     failClosed: false, // Don't block a trust-and-safety report if Redis fails
   },
+  // The report is stored either way; this shared bucket caps only its email to
+  // the reviewers, because the intake takes signed-out reports.
+  'content-report-email-global': {
+    limit: 60,
+    window: '1 h',
+    failClosed: true,
+  },
   'mobile-iap-catalog': {
     limit: 30,
     window: '1 m',
@@ -430,6 +437,23 @@ export const rateLimitConfigs = {
     window: '1 m',
     failClosed: false, // Refusing a reconnect strands a run that is still going
   },
+  // Each start holds and spends on many model calls, so a limiter that cannot
+  // answer refuses it.
+  'council-start': {
+    limit: 6,
+    window: '1 m',
+    failClosed: true,
+  },
+  'council-estimate': {
+    limit: 60,
+    window: '1 m', // recalculated while a person edits a council
+    failClosed: false,
+  },
+  'council-action': {
+    limit: 60,
+    window: '1 m',
+    failClosed: false, // Refusing a stop would keep a council spending
+  },
   'image-generation': {
     limit: 10,
     window: '1 m', // 10 image generation requests per minute (expensive operation)
@@ -470,6 +494,11 @@ export const rateLimitConfigs = {
     limit: 10,
     window: '1 m', // 10 admin security actions per minute
     failClosed: true, // Security-sensitive: block if Redis fails
+  },
+  'admin-feedback': {
+    limit: 120,
+    window: '1 m', // One reader: a page of 50 reports with their screenshots, more pages, and a read per change.
+    failClosed: true, // Staff surface over customer data: block if the limiter cannot count.
   },
   'admin-operator': {
     limit: 30,
@@ -898,6 +927,26 @@ export const rateLimitConfigs = {
     window: '1 m', // One specialist: an open case polled every 5 s, inbox and live list, plus writes.
     failClosed: true, // Staff surface over customer data: block if the limiter cannot count.
   },
+  'admin-improvement': {
+    limit: 120,
+    window: '1 m', // One person: the open list polled every 15 s, an open problem every 5 s, plus writes.
+    failClosed: true, // Staff surface that can merge and deploy: block if the limiter cannot count.
+  },
+  'improvement-reading-account-day': {
+    limit: 20,
+    window: '1 d', // One account's reports read by a paid model. The rest are stored and wait.
+    failClosed: true,
+  },
+  'improvement-reading-signed-out-day': {
+    limit: 200,
+    window: '1 d', // Everybody without an account together, so a flood never takes the day of the rest.
+    failClosed: true,
+  },
+  'improvement-runner': {
+    limit: 240,
+    window: '1 m', // One runner: a claim or watch every 30 s, a heartbeat every 20 s, steps and history.
+    failClosed: true, // Machine surface that changes engineering state.
+  },
   'support-tickets-read': {
     limit: 120,
     window: '1 h',
@@ -1237,10 +1286,11 @@ async function resolveVerifiedUserBucket(request: NextRequest): Promise<string |
 }
 
 async function resolveRateLimitIdentifier(
-  request: NextRequest,
+  request: NextRequest | null,
   identifier?: string,
 ): Promise<string> {
   if (identifier) return identifier;
+  if (!request) throw new Error('a limit without a request must name whose it is');
   const verified = await resolveVerifiedUserBucket(request);
   if (verified) return verified;
   return clientIpRateLimitIdentifier(request);
@@ -1307,7 +1357,8 @@ function inMemoryRateLimitInfo(
 }
 
 export async function checkRateLimit(
-  request: NextRequest,
+  /** Null for work no request carries, such as a background job, which names its bucket. */
+  request: NextRequest | null,
   key: RateLimitKey,
   identifier?: string,
   planTier?: string | null,

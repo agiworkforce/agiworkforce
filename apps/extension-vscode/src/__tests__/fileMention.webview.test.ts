@@ -46,6 +46,46 @@ describe('VS Code sidebar file mentions', () => {
     vi.restoreAllMocks();
   });
 
+  it('asks for the open files at a bare @, but not inside a word', () => {
+    const postMessage = boot();
+    const input = document.getElementById('userInput') as HTMLTextAreaElement;
+    const write = (text: string): void => {
+      input.value = text;
+      input.setSelectionRange(text.length, text.length);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const searches = () =>
+      postMessage.mock.calls.filter(([message]) => message.type === 'fileSearch');
+    write('mail me@');
+    expect(searches()).toHaveLength(0);
+    write('Look at @');
+    expect(searches().map(([message]) => message.payload.query)).toEqual(['']);
+
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: {
+          type: 'fileSearchResults',
+          payload: {
+            query: '',
+            files: [
+              { path: 'src/cart/discount.ts', label: 'src/cart/discount.ts' },
+              { path: 'src/cart/', label: 'src/cart/, folder' },
+            ],
+          },
+        },
+      }),
+    );
+    const rows = Array.from(document.querySelectorAll('.mention-item')).map((row) => [
+      row.querySelector('.codicon')?.className,
+      row.querySelector('.mention-item__name')?.textContent,
+      row.querySelector('.mention-item__place')?.textContent,
+    ]);
+    expect(rows).toEqual([
+      ['codicon codicon-file', 'discount.ts', 'src/cart'],
+      ['codicon codicon-folder', 'cart', 'src'],
+    ]);
+  });
+
   it('keeps the selected line range when an autocomplete result is sent', () => {
     const postMessage = boot();
     const input = document.getElementById('userInput') as HTMLTextAreaElement;
@@ -68,7 +108,7 @@ describe('VS Code sidebar file mentions', () => {
             files: [
               {
                 path: 'src/app.ts',
-                label: 'src/app.ts · lines 5-7',
+                label: 'src/app.ts, lines 5-7',
                 range: { startLine: 4, startCharacter: 0, endLine: 6, endCharacter: 8 },
               },
             ],

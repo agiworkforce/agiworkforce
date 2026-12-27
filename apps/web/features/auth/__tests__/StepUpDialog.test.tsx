@@ -1,11 +1,14 @@
 import { createRequestAuthority } from '@/lib/identity/request-authority';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import i18next from 'i18next';
+import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const signOut = vi.hoisted(() => vi.fn());
 
 const reverification = vi.hoisted(() => ({
+  requiredLevel: vi.fn(),
   start: vi.fn(),
   sendEmailCode: vi.fn(),
   verifyPassword: vi.fn(),
@@ -87,6 +90,66 @@ describe('StepUpDialog', () => {
     });
   });
 
+  it('puts the cursor in the code field after the code was sent, and after a wrong one', async () => {
+    const user = userEvent.setup();
+    reverification.start.mockResolvedValue({
+      kind: 'first_factor',
+      password: false,
+      passkey: false,
+      emailCode: { emailAddressId: 'email-1', destination: 'a***@example.com' },
+    });
+    let sent: () => void = () => undefined;
+    reverification.sendEmailCode.mockReturnValue(new Promise<void>((resolve) => (sent = resolve)));
+    reverification.verifyEmailCode.mockRejectedValueOnce({
+      errors: [{ code: 'form_code_incorrect', message: 'Incorrect code' }],
+    });
+    render(
+      <StepUpDialog
+        open
+        action="session.revoke_all"
+        consequence={CONSEQUENCE}
+        level="first_factor"
+        onCancel={vi.fn()}
+        onSatisfied={vi.fn()}
+      />,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Send code' }));
+    await act(async () => sent());
+    await user.keyboard('123456');
+    const field = screen.getByLabelText('Code sent to a***@example.com');
+    expect(field).toHaveValue('123456');
+
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('That code was not accepted.');
+    expect(field).toHaveFocus();
+  });
+
+  it('only asks the sign-in service when that is who wants the confirmation', async () => {
+    const user = userEvent.setup();
+    const onSatisfied = vi.fn();
+    reverification.requiredLevel.mockReturnValue('second_factor');
+    reverification.start.mockResolvedValue(AUTHENTICATOR_ONLY);
+    reverification.verifySecondFactor.mockResolvedValue({ kind: 'complete' });
+    render(
+      <StepUpDialog
+        open
+        action={null}
+        consequence={CONSEQUENCE}
+        level={null}
+        onCancel={vi.fn()}
+        onSatisfied={onSatisfied}
+      />,
+    );
+
+    await screen.findByLabelText('Code from your authenticator app');
+    await user.keyboard('123456{Enter}');
+
+    await waitFor(() => expect(onSatisfied).toHaveBeenCalledOnce());
+    expect(reverification.start).toHaveBeenCalledWith('second_factor');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('shows why the code was refused and mints nothing', async () => {
     const user = userEvent.setup();
     const onSatisfied = vi.fn();
@@ -112,6 +175,41 @@ describe('StepUpDialog', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('That code was not accepted.');
     expect(onSatisfied).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('marks its English text as English and a translated refusal as Spanish', async () => {
+    const i18n = i18next.createInstance();
+    await i18n.use(initReactI18next).init({ lng: 'es', fallbackLng: 'en', resources: {} });
+    const user = userEvent.setup();
+    reverification.start.mockResolvedValue(AUTHENTICATOR_ONLY);
+    reverification.verifySecondFactor
+      .mockRejectedValueOnce({ errors: [{ code: 'form_code_incorrect' }] })
+      .mockRejectedValueOnce({ errors: [{ code: 'too_many_requests' }] });
+    render(
+      <I18nextProvider i18n={i18n}>
+        <StepUpDialog
+          open
+          action="organization.transfer_ownership"
+          consequence={CONSEQUENCE}
+          level="second_factor"
+          onCancel={vi.fn()}
+          onSatisfied={vi.fn()}
+        />
+      </I18nextProvider>,
+    );
+    await user.type(await screen.findByLabelText('Code from your authenticator app'), '000000');
+    expect(screen.getByText(CONSEQUENCE).closest('[lang]')).toHaveAttribute('lang', 'en');
+
+    await user.click(screen.getByRole('button', { name: /^confirm$/i }));
+    expect(
+      (await screen.findByText('That code was not accepted.')).closest('[lang]'),
+    ).toHaveAttribute('lang', 'en');
+
+    await user.click(screen.getByRole('button', { name: /^confirm$/i }));
+    expect((await screen.findByText(/Por seguridad pausamos/)).closest('[lang]')).toHaveAttribute(
+      'lang',
+      'es',
+    );
   });
 
   it('asks an account with no second factor for its password instead', async () => {
@@ -258,5 +356,27 @@ describe('owned dialog actions', () => {
     );
     await user.click(await screen.findByRole('button', { name: 'Sign in again' }));
     expect(signOut).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 'session-a' }));
+  });
+
+  it('says so, and can be pressed again, when signing in again could not end the session', async () => {
+    const user = userEvent.setup();
+    reverification.start.mockResolvedValue({ kind: 'unavailable' });
+    signOut.mockRejectedValueOnce(new Error('still active'));
+    render(
+      <StepUpDialog
+        open
+        authority={authority()}
+        action="organization.transfer_ownership"
+        consequence={CONSEQUENCE}
+        level="first_factor"
+        onCancel={vi.fn()}
+        onSatisfied={vi.fn()}
+      />,
+    );
+    const button = await screen.findByRole('button', { name: 'Sign in again' });
+    await user.click(button);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not log you out');
+    expect(button).toBeEnabled();
   });
 });

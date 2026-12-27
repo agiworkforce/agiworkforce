@@ -33,7 +33,7 @@ function KpiCard<T>({
   sub?: (value: T) => ReactNode;
 }) {
   return (
-    <div role="group" aria-label={label} className="rounded-2xl border border-border bg-card p-5">
+    <div role="group" aria-label={label} className="rounded-xl border border-border bg-card p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
       {kpi.state === 'value' ? (
         <>
@@ -61,14 +61,14 @@ export default function FounderKpiRow({ kpis }: { kpis: FounderKpis }) {
           label="Accounts"
           kpi={kpis.signups}
           main={(v) => formatCount(v.total)}
-          sub={(v) => `+${formatCount(v.last7)} in 7 days · +${formatCount(v.last30)} in 30 days`}
+          sub={(v) => `+${formatCount(v.last7)} in 7 days, +${formatCount(v.last30)} in 30 days`}
         />
         <KpiCard
           label="Active accounts"
           kpi={kpis.activeAccounts}
           main={(v) => formatCount(v.daily)}
           sub={(v) =>
-            `today · ${formatCount(v.weekly)} in 7 days · ${formatCount(v.monthly)} in 30 days`
+            `today, ${formatCount(v.weekly)} in 7 days, ${formatCount(v.monthly)} in 30 days`
           }
         />
         <KpiCard
@@ -78,7 +78,7 @@ export default function FounderKpiRow({ kpis }: { kpis: FounderKpis }) {
           sub={(v) =>
             v.byPlan
               .map((row) => `${formatPlanLabel(row.plan)} ${formatCount(row.count)}`)
-              .join(' · ') || 'none'
+              .join(', ') || 'none'
           }
         />
         <KpiCard
@@ -92,7 +92,7 @@ export default function FounderKpiRow({ kpis }: { kpis: FounderKpis }) {
           kpi={money}
           main={(v) => (v.revenueUsd === null ? NOTHING_TO_MEASURE : USD.format(v.revenueUsd))}
           sub={(v) =>
-            `${REVENUE_BASIS_NOTE} · ${
+            `${REVENUE_BASIS_NOTE}, ${
               v.grossMargin === null
                 ? 'no margin without revenue'
                 : `margin ${formatRate(v.grossMargin)}`

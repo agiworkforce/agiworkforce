@@ -82,6 +82,7 @@ import { createUsageAccumulator, ingestUsageChunk, type UsageAccumulator } from 
 import { compactionUsageFields } from './context-window';
 import { SSE_RESPONSE_HEADERS, withSseHeartbeat } from './sse-heartbeat';
 import { servedOnIsolatedPromotionCredential } from '@/lib/server/free-model-promotion';
+import { reportProviderAccountWorks } from '@/lib/server/incident/provider-account';
 import { sseDataFrames } from './sse-frames';
 import { persistRoutingDecisionOutcome } from '@/lib/services/model-rollout/routing-decision-trace-service';
 import {
@@ -563,6 +564,9 @@ function recordDirectRouteSuccess(input: {
       },
       Date.now(),
     );
+    if (!servedOnIsolatedPromotionCredential(input.processed)) {
+      reportProviderAccountWorks(input.provider);
+    }
     persistRoutingDecisionOutcome({
       requestId: input.processed.requestId,
       kind: 'served',
@@ -1171,7 +1175,8 @@ export async function buildAdapterStreamResponse(
           },
           'CRITICAL: Credit reconciliation failed after streaming completed - may require manual adjustment',
         );
-        if (processed.managedUsage) throw reconciliationError;
+        // The reader has the whole answer. The open reservation is settled by
+        // lease recovery, so the turn is still saved and ended as delivered.
       }
 
       const truncated = turnTruncated();
@@ -1273,15 +1278,22 @@ export async function buildAdapterStreamResponse(
     },
     async cancel() {
       if (processed.managedUsage || processed.freeTrial) {
-        await settleStreamBilling({
-          processed,
-          userId,
-          provider: providerUsed,
-          model: modelUsed,
-          usage: streamBillingUsage(stoppedUsage(), streamStartedAt),
-          outcome: 'failed',
-          cancelled: true,
-        });
+        try {
+          await settleStreamBilling({
+            processed,
+            userId,
+            provider: providerUsed,
+            model: modelUsed,
+            usage: streamBillingUsage(stoppedUsage(), streamStartedAt),
+            outcome: 'failed',
+            cancelled: true,
+          });
+        } catch (reconciliationError) {
+          logger.error(
+            { error: reconciliationError, userId, requestId, providerUsed, modelUsed },
+            'CRITICAL: Credit reconciliation failed after the reader stopped the stream - may require manual adjustment',
+          );
+        }
       }
       await persistAssistantTurnSnapshot(true, true);
     },

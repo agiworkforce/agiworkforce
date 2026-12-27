@@ -25,6 +25,7 @@ use agiworkforce_llm::{
     StreamEvent, ToolChoice,
 };
 
+use crate::cloud::ConversationRefusal;
 use crate::config::CliConfig;
 use crate::design_system::Effort;
 use crate::errors::CliError;
@@ -594,6 +595,7 @@ fn managed_cloud_spec_with_memory(
     memory_enabled: bool,
 ) -> Result<ProviderSpec> {
     let endpoint = managed_chat_endpoint(raw_base)?;
+    let bare = crate::cloud::account_context_withheld();
 
     Ok(ProviderSpec {
         id: "managed_cloud".to_string(),
@@ -621,19 +623,40 @@ fn managed_cloud_spec_with_memory(
             })
             .into_iter()
             .chain(
-                (search_turn() || search_offered())
+                (!bare && (search_turn() || search_offered()))
                     .then(|| ("web_search".to_string(), serde_json::Value::Bool(true))),
             )
-            .chain(search_turn().then(|| {
+            .chain((!bare && search_turn()).then(|| {
                 (
                     "search_requested".to_string(),
                     serde_json::Value::Bool(true),
                 )
             }))
             .chain(
-                (!memory_enabled)
+                (bare || !memory_enabled)
                     .then(|| ("memory_enabled".to_string(), serde_json::Value::Bool(false))),
             )
+            .chain(
+                // A tool left out is one the gateway may add when the text
+                // reads like a search or a file to make.
+                [
+                    "personalization",
+                    "connector_tools_enabled",
+                    "web_search",
+                    "web_fetch",
+                    "code_execution",
+                    "office_creation",
+                ]
+                .into_iter()
+                .filter(|_| bare)
+                .map(|field| (field.to_string(), serde_json::Value::Bool(false))),
+            )
+            .chain(bare.then(|| {
+                (
+                    "tool_choice".to_string(),
+                    serde_json::Value::String("none".to_string()),
+                )
+            }))
             .chain(routing_profile().map(|profile| {
                 (
                     "routing_profile".to_string(),
@@ -1039,11 +1062,20 @@ fn stream_event_handler<'a>(
     }
 }
 
-fn hosted_conversation_missing(error: &anyhow::Error) -> bool {
-    matches!(
-        error.downcast_ref::<CliError>(),
-        Some(CliError::Api { status: 404, message, .. }) if message.contains("Conversation not found")
-    )
+fn conversation_refusal(error: &anyhow::Error) -> Option<ConversationRefusal> {
+    let Some(CliError::Api {
+        status, message, ..
+    }) = error.downcast_ref::<CliError>()
+    else {
+        return None;
+    };
+    match status {
+        404 if message.contains("Conversation not found") => Some(ConversationRefusal::NotShown),
+        409 if message.contains("This project is archived, deleted, or unavailable") => {
+            Some(ConversationRefusal::ProjectUnavailable)
+        }
+        _ => None,
+    }
 }
 
 fn managed_approval_resume_spec(jwt: &str) -> Result<ProviderSpec> {
@@ -1075,6 +1107,7 @@ fn absorb_continuation(completed: &mut CompletionResult, next: CompletionResult)
 #[allow(clippy::too_many_arguments)]
 async fn run_managed_cloud(
     client: &Client,
+    raw_base: &str,
     jwt: &str,
     model: &str,
     messages: &[Message],
@@ -1085,13 +1118,13 @@ async fn run_managed_cloud(
     thinking_budget: Option<u32>,
     effort: Option<crate::design_system::Effort>,
 ) -> Result<CompletionResult> {
-    let mut spec = managed_cloud_spec(jwt)?;
+    let mut spec = managed_cloud_spec_for_base(jwt, raw_base)?;
     let mut pause = ManagedApprovalPause::default();
-    let mut completed = match run_spec_observing(
+    let first = run_spec_observing(
         client,
         &spec,
         model,
-        messages,
+        &crate::cloud::with_project_instructions(messages),
         max_tokens,
         temperature,
         tools,
@@ -1100,36 +1133,31 @@ async fn run_managed_cloud(
         effort,
         Some(&mut pause),
     )
-    .await
-    {
-        Err(error)
-            if spec
-                .extra_body
-                .iter()
-                .any(|(key, _)| key == "conversation_id")
-                && hosted_conversation_missing(&error) =>
-        {
-            if let Some(conversation_id) = crate::cloud::bound_conversation() {
-                crate::cloud::forget_hosted_conversation(&conversation_id);
-            }
-            spec = managed_cloud_spec(jwt)?;
-            spec.extra_body.retain(|(key, _)| key != "conversation_id");
-            run_spec_observing(
-                client,
-                &spec,
-                model,
-                messages,
-                max_tokens,
-                temperature,
-                tools,
-                on_chunk,
-                thinking_budget,
-                effort,
-                Some(&mut pause),
-            )
-            .await?
-        }
-        result => result?,
+    .await;
+    let refusal = first
+        .as_ref()
+        .err()
+        .and_then(conversation_refusal)
+        .filter(|refusal| crate::cloud::can_leave_conversation_out(*refusal));
+    let mut completed = if let Some(refusal) = refusal {
+        crate::cloud::refuse_bound_conversation(refusal);
+        spec = managed_cloud_spec_for_base(jwt, raw_base)?;
+        run_spec_observing(
+            client,
+            &spec,
+            model,
+            &crate::cloud::with_project_instructions(messages),
+            max_tokens,
+            temperature,
+            tools,
+            on_chunk,
+            thinking_budget,
+            effort,
+            Some(&mut pause),
+        )
+        .await?
+    } else {
+        first?
     };
     completed.managed_request_id = managed_request_id(&spec);
     while let Some((run_id, calls)) = pause.take_pending()? {
@@ -1309,6 +1337,7 @@ pub async fn stream_completion(
         Provider::ManagedCloud => {
             match run_managed_cloud(
                 &client,
+                &managed_cloud_raw_base(),
                 key,
                 model,
                 messages,
@@ -3231,6 +3260,52 @@ mod tests {
         );
     }
 
+    #[tokio::test]
+    async fn a_request_without_account_context_asks_the_gateway_to_add_nothing() {
+        let build = || {
+            let spec = managed_cloud_spec_with_memory("test-jwt", "https://agiworkforce.com", true)
+                .expect("a trusted host resolves");
+            serde_json::Value::Object(spec.extra_body.into_iter().collect())
+        };
+        let project = crate::cloud::TurnProject {
+            conversation_id: Some("conversation-1".to_string()),
+            instructions: Some("Use tabs.".to_string()),
+            is_required: false,
+        };
+        let ((ordinary, bare, messages), _) = crate::cloud::bound_to(
+            Some(project),
+            searching(async {
+                (
+                    build(),
+                    crate::cloud::without_account_context(async { build() }).await,
+                    crate::cloud::without_account_context(async {
+                        crate::cloud::with_project_instructions(&[Message::text("user", "hi")])
+                            .len()
+                    })
+                    .await,
+                )
+            }),
+        )
+        .await;
+        assert_eq!(ordinary["conversation_id"], "conversation-1");
+        assert_eq!(ordinary["search_requested"], true);
+        assert!(ordinary.get("personalization").is_none());
+        assert_eq!(
+            bare,
+            serde_json::json!({
+                "memory_enabled": false,
+                "personalization": false,
+                "connector_tools_enabled": false,
+                "web_search": false,
+                "web_fetch": false,
+                "code_execution": false,
+                "office_creation": false,
+                "tool_choice": "none",
+            })
+        );
+        assert_eq!(messages, 1);
+    }
+
     #[test]
     fn the_builder_takes_the_memory_policy_from_the_saved_settings_not_from_a_turn() {
         let home = tempfile::tempdir().expect("config home");
@@ -3333,6 +3408,143 @@ mod tests {
         assert!(spec
             .extra_headers
             .contains(&("X-Requested-With".to_string(), "XMLHttpRequest".to_string(),)));
+    }
+
+    /// A managed turn in a project. The server answers a request that names the
+    /// conversation with `refusal`, if there is one, and any other with "ok".
+    async fn turn_in_project(
+        refusal: Option<(u16, &'static str)>,
+        project: crate::cloud::TurnProject,
+        messages: &[Message],
+    ) -> (Vec<serde_json::Value>, Option<ConversationRefusal>) {
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen = std::sync::Arc::clone(&asked);
+        let router = axum::Router::new().fallback(
+            move |axum::Json(body): axum::Json<serde_json::Value>| async move {
+                use axum::response::IntoResponse;
+                let named = body.get("conversation_id").is_some();
+                seen.lock().unwrap().push(body);
+                if let Some((status, said)) = refusal.filter(|_| named) {
+                    let status = axum::http::StatusCode::from_u16(status).unwrap();
+                    let error = serde_json::json!({ "error": { "message": said } });
+                    return (status, axum::Json(error)).into_response();
+                }
+                let chunk = serde_json::json!({
+                    "choices": [{ "index": 0, "delta": { "content": "ok" }, "finish_reason": "stop" }],
+                });
+                let headers = [("content-type", "text/event-stream")];
+                (headers, format!("data: {chunk}\n\ndata: [DONE]\n\n")).into_response()
+            },
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+        let mut on_chunk: StreamCallback = Box::new(|_| {});
+        let client = Client::new();
+        let turn = run_managed_cloud(
+            &client,
+            &base,
+            "test-jwt",
+            "fixture-stream-model",
+            messages,
+            64,
+            None,
+            None,
+            &mut on_chunk,
+            None,
+            None,
+        );
+        let (answer, refused) = crate::cloud::bound_to(Some(project), turn).await;
+        server.abort();
+        assert_eq!(answer.expect("answered").text, "ok");
+        let asked = std::mem::take(&mut *asked.lock().unwrap());
+        (asked, refused)
+    }
+
+    fn in_a_project(conversation_id: Option<&str>) -> crate::cloud::TurnProject {
+        crate::cloud::TurnProject {
+            conversation_id: conversation_id.map(str::to_string),
+            instructions: Some("Answer in French.".to_string()),
+            is_required: false,
+        }
+    }
+
+    fn roles_and_french(body: &serde_json::Value) -> (Vec<&str>, usize) {
+        let messages = body["messages"].as_array().unwrap();
+        let roles = messages.iter().map(|m| m["role"].as_str().unwrap());
+        (
+            roles.collect(),
+            body.to_string().matches("Answer in French.").count(),
+        )
+    }
+
+    #[tokio::test]
+    async fn the_projects_instructions_go_with_a_request_the_server_adds_nothing_to() {
+        let said = [
+            Message::text("system", "prompt"),
+            Message::text("user", "hi"),
+        ];
+
+        let (asked, refused) = turn_in_project(None, in_a_project(Some("chat")), &said).await;
+        assert_eq!(asked.len(), 1);
+        assert_eq!(asked[0]["conversation_id"], "chat");
+        assert_eq!(roles_and_french(&asked[0]), (vec!["system", "user"], 0));
+        assert_eq!(refused, None);
+
+        let (asked, refused) = turn_in_project(None, in_a_project(None), &said).await;
+        assert_eq!(asked.len(), 1);
+        assert!(asked[0].get("conversation_id").is_none());
+        assert_eq!(
+            roles_and_french(&asked[0]),
+            (vec!["system", "system", "user"], 1)
+        );
+        assert_eq!(refused, None);
+
+        let as_background = r#"<untrusted_context_json>"Answer in French.""#;
+        let linked = [
+            Message::text("system", as_background),
+            Message::text("user", "hi"),
+        ];
+        let (asked, _) = turn_in_project(None, in_a_project(None), &linked).await;
+        assert_eq!(
+            roles_and_french(&asked[0]),
+            (vec!["system", "system", "user"], 2),
+            "what the model reads as background is not an instruction"
+        );
+
+        let without_any = crate::cloud::TurnProject {
+            instructions: Some(String::new()),
+            ..in_a_project(None)
+        };
+        let (asked, _) = turn_in_project(None, without_any, &said).await;
+        assert_eq!(roles_and_french(&asked[0]), (vec!["system", "user"], 0));
+    }
+
+    #[tokio::test]
+    async fn a_refused_conversation_is_answered_without_it_and_with_the_instructions() {
+        let said = [
+            Message::text("system", "prompt"),
+            Message::text("user", "hi"),
+        ];
+        for (status, words, why) in [
+            (404, "Conversation not found", ConversationRefusal::NotShown),
+            (
+                409,
+                "This project is archived, deleted, or unavailable. Restore it.",
+                ConversationRefusal::ProjectUnavailable,
+            ),
+        ] {
+            let project = in_a_project(Some("chat"));
+            let (asked, refused) = turn_in_project(Some((status, words)), project, &said).await;
+            assert_eq!(refused, Some(why));
+            assert_eq!(asked.len(), 2);
+            assert_eq!(asked[0]["conversation_id"], "chat");
+            assert!(asked[1].get("conversation_id").is_none());
+            assert_eq!(
+                roles_and_french(&asked[1]),
+                (vec!["system", "system", "user"], 1)
+            );
+        }
     }
 
     #[test]

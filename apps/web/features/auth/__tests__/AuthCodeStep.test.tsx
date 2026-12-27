@@ -77,6 +77,15 @@ describe('AuthCodeStep', () => {
     expect(props.onSubmit).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['Arabic', '١٢٣٤٥٦'],
+    ['full-width', '１２３４５６'],
+  ])('takes a code typed in %s digits', async (_script, typed) => {
+    const props = renderStep();
+    await userEvent.type(screen.getByLabelText('Code'), typed);
+    expect(props.onSubmit).toHaveBeenCalledWith('123456');
+  });
+
   it('sends a typed code once when Continue lands before the screen turns busy', async () => {
     const props = renderStep();
 
@@ -104,6 +113,33 @@ describe('AuthCodeStep', () => {
 
     afterEach(() => {
       vi.useRealTimers();
+    });
+
+    async function resend() {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const props = renderStep();
+      await waitOutResendCooldown();
+      await user.click(screen.getByRole('button', { name: 'Resend code' }));
+      props.rerender({ phase: 'sending_code' });
+      return props;
+    }
+
+    it('offers the resend again at once when no code was sent', async () => {
+      const props = await resend();
+      expect(screen.getByRole('button', { name: /Resend code in/ })).toBeDisabled();
+
+      props.rerender({ error: 'We could not reach the server.' });
+
+      expect(screen.getByRole('button', { name: 'Resend code' })).toBeEnabled();
+    });
+
+    it('keeps the wait after a code was sent, or when the server asked for one', async () => {
+      const props = await resend();
+      props.rerender({});
+      expect(screen.getByRole('button', { name: /Resend code in/ })).toBeDisabled();
+
+      props.rerender({ error: 'Too many attempts.', resendBlockedSeconds: 45 });
+      expect(screen.getByRole('button', { name: 'Resend code in 45s' })).toBeDisabled();
     });
 
     it('empties the field, so Continue asks for the new code instead of doing nothing', async () => {

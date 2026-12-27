@@ -7,6 +7,7 @@ import {
   isInAppPath,
 } from '@agiworkforce/types';
 import { CloudAgentWorkModeSchema, type CloudAgentWorkMode } from './cloud-agent-runs';
+import { ANSWER_DELETED_METADATA_KEY } from './message-thread';
 
 export const CONVERSATION_TITLE_MAX_LENGTH = conversationContract.titleMaxLength;
 
@@ -88,6 +89,13 @@ export const ManagedCloudMessageMetadataSchema = z
 export const MANAGED_CLOUD_CHAT_DEFAULT_PAGE_SIZE = 50;
 export const MANAGED_CLOUD_CHAT_MAX_PAGE_SIZE = 100;
 export const MANAGED_CLOUD_CHAT_MAX_MESSAGE_PAGE_SIZE = 500;
+/**
+ * Names the state of a whole conversation, its messages included, which the
+ * ETag does not: that one is the version of the conversation row, for If-Match.
+ * A reader sends back the value it holds, or an empty one to be told the
+ * current value, and is answered 304 when nothing changed since.
+ */
+export const MANAGED_CLOUD_TRANSCRIPT_VERSION_HEADER = 'x-agi-transcript-version';
 export const MANAGED_CLOUD_REFLECT_PATH = '/api/reflect';
 
 export const ManagedCloudConversationTopicSchema = z.enum([
@@ -234,6 +242,18 @@ export const ManagedCloudCreateMessageRequestSchema = z.object({
 export type ManagedCloudCreateMessageRequest = z.input<
   typeof ManagedCloudCreateMessageRequestSchema
 >;
+
+/**
+ * What a person changes on a saved message without writing the message again, one
+ * per PATCH: a rating, a pin, or that a question whose answer they deleted is asked
+ * once more.
+ */
+export const ManagedCloudMessageMarkSchema = z.union([
+  z.object({ reaction: z.enum(['thumbsUp', 'thumbsDown']).nullable() }).strict(),
+  z.object({ isPinned: z.boolean() }).strict(),
+  z.object({ [ANSWER_DELETED_METADATA_KEY]: z.literal(false) }).strict(),
+]);
+export type ManagedCloudMessageMark = z.infer<typeof ManagedCloudMessageMarkSchema>;
 
 export const ManagedCloudConversationHistoryStatsSchema = z.object({
   conversationCount: z.number().int().nonnegative(),

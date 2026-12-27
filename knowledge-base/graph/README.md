@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Relationship map
 
-25176 nodes and 88189 edges, built by `tools/04_build_indexes.py` from the pages and the capability ledger. One JSON object per line.
+25237 nodes and 88310 edges, built by `tools/04_build_indexes.py` from the pages and the capability ledger. One JSON object per line.
 
 - [nodes.jsonl](nodes.jsonl): `id`, `type`, `title`, `path` (a page of this knowledge base or a file of the project).
 - [edges.jsonl](edges.jsonl): `from`, `rel`, `to`, `evidence` (files and lines, or web addresses), `basis` (code, requirement, competitor, executed), `source` (which page or data set stated it). `available_on` edges also carry `status` (built, partial, missing) and `verification`.
@@ -16,15 +16,15 @@ revision: "f51d16e747"
 
 | Type | Count |
 |---|---:|
-| gap | 8698 |
-| file | 5834 |
-| test | 3765 |
+| gap | 8706 |
+| file | 5870 |
+| test | 3777 |
 | requirement item | 3470 |
-| feature | 1160 |
+| feature | 1161 |
 | competitor capability | 1001 |
-| endpoint | 555 |
+| endpoint | 557 |
 | store | 233 |
-| table | 211 |
+| table | 213 |
 | area | 106 |
 | other | 51 |
 | provider | 27 |
@@ -38,20 +38,20 @@ revision: "f51d16e747"
 
 | Relationship | Count | Meaning |
 |---|---:|---|
-| implemented_by | 29246 | the code that implements it |
-| depends_on | 16770 | needs this to work |
-| blocked_by | 10314 | an open gap |
-| tested_by | 9888 | a test file that covers it |
-| available_on | 7311 | the app has it (see status) |
-| part_of | 4626 | belongs to this area |
-| satisfies | 3468 | feature covers this requirement item |
+| implemented_by | 29310 | the code that implements it |
+| depends_on | 16787 | needs this to work |
+| blocked_by | 10322 | an open gap |
+| tested_by | 9900 | a test file that covers it |
+| available_on | 7317 | the app has it (see status) |
+| part_of | 4627 | belongs to this area |
+| satisfies | 3474 | feature covers this requirement item |
 | traced_to | 1839 | competitor capability maps to this requirement item |
-| exposes_api | 1372 | serves this endpoint |
-| stores_data_in | 1356 | where its data is kept |
-| governed_by_subscription | 882 | a plan or usage rule applies |
+| exposes_api | 1374 | serves this endpoint |
+| stores_data_in | 1358 | where its data is kept |
+| governed_by_subscription | 883 | a plan or usage rule applies |
 | configured_by | 757 | a setting or flag controls it |
 | uses_provider | 265 | calls this inference provider package |
-| documented_in | 95 | a project document describes it |
+| documented_in | 97 | a project document describes it |
 
 ## Identifier forms
 

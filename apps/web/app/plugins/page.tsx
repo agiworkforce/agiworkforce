@@ -1,6 +1,6 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
-import { Action, Arrow } from '@/features/site/components/Action';
+import { Action } from '@/features/site/components/Action';
 import { SitePage } from '@/features/site/components/SitePage';
 import { Row, Term } from '@/features/site/developers/Term';
 import { PackConnectors } from '@/features/site/library/PackConnectors';
@@ -84,7 +84,7 @@ function Pack({
   return (
     <li className={`s-box ${styles['pack']}`}>
       <div className={styles['top']}>
-        <p>{`${entry.category} · ${sourceLabel(entry.source)} · ${pluginStatusLabel(entry)}`}</p>
+        <p>{`${entry.category}, ${sourceLabel(entry.source)}, ${pluginStatusLabel(entry)}`}</p>
         <PackConnectors connectorIds={entry.requiredConnectors} />
       </div>
       <div className={`s-box-show ${styles['face']}`}>
@@ -106,9 +106,7 @@ function Pack({
           </h3>{' '}
           <p>{entry.description}</p>
         </div>
-        <span className="s-box-go" aria-hidden="true">
-          <Arrow />
-        </span>
+        <span className="s-box-go" aria-hidden="true"></span>
       </div>
     </li>
   );

@@ -8,7 +8,15 @@
  * - Token usage hidden by default
  */
 
-import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import React, {
+  useState,
+  useMemo,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useCallback,
+  useSyncExternalStore,
+} from 'react';
 import dynamic from 'next/dynamic';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import {
@@ -53,12 +61,12 @@ import {
 } from '@agiworkforce/icons';
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  RunningRing,
 } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
 import type { VariantInfo } from '@/features/chat/lib/messageThread';
@@ -68,6 +76,7 @@ import {
   ACTION_ICON_SIZE,
   ACTION_ICON_SIZE_DESCENDANT,
   ACTION_ROW_MIN_HEIGHT,
+  ACTION_ROW_TEXT_EDGE,
 } from './messageActionRow';
 import { sentAtLabel } from './sent-at-label';
 import { variantDeleteConfirm } from './variantDeleteConfirm';
@@ -76,7 +85,6 @@ import {
   RESPONSE_RATING_SEND_FAILED,
   responseRatingFeedbackBody,
   responseRatingRemovePath,
-  FEEDBACK_PATH,
   FILE_PAGE_PREVIEW_MIME_TYPES,
   filePagePreviewPath,
 } from '@agiworkforce/cloud-contracts';
@@ -93,6 +101,9 @@ import { MessageContextChips } from './MessageContextChips';
 import { toast } from 'sonner';
 import { ReportResponseDialog } from './ReportResponseDialog';
 import { addCsrfHeaders } from '@/lib/client/csrf';
+import { describeReportingClient } from '@/lib/feedback/reporting-client';
+import { postFeedback } from '@/lib/feedback/post';
+import { pageReaderId } from '@shared/stores/page-account';
 import { toolApprovalLabel } from '@/lib/tool-copy';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useProjectAnswerSave } from '@/features/projects/components/project-answer-save';
@@ -123,8 +134,9 @@ import { describeSecretRedactionNotice } from '@agiworkforce/cloud-contracts';
 import {
   describeAttachmentTruncation,
   SHARED_ATTACHMENTS_NOT_COPIED,
+  TOOL_APPROVAL_EXPIRED,
 } from '@agiworkforce/cloud-contracts';
-import { isFreeRouteLane } from '@agiworkforce/cloud-contracts';
+import { councilAnswerIn, isFreeRouteLane } from '@agiworkforce/cloud-contracts';
 import {
   turnAttemptedSearch,
   turnDeclinedSearch,
@@ -260,8 +272,15 @@ import {
   isPausedAnswerUnsent,
   type ToolApprovalDecision,
 } from '@/lib/hooks/useChatStream';
-import { hasPendingMessageApproval } from '../../lib/pending-approval';
+import {
+  deviceWaitExpiresAtMs,
+  deviceWaitOver,
+  hasPendingMessageApproval,
+  turnWaitsForDevice,
+} from '../../lib/pending-approval';
+import { deviceStepProgress, useDeviceStepProgressVersion } from '@/features/desktop-host';
 import { ToolApprovalCard } from '../approvals/ToolApprovalCard';
+import { useApprovalDock } from '../approvals/ApprovalDock';
 import { ConnectorInputRequestForm } from '@/features/connectors/components/ConnectorInputRequestForm';
 import { OfficialConnectorLogo } from '@/features/connectors/components/OfficialConnectorLogo';
 import { CONNECTORS } from '@/features/connectors/data/connectors';
@@ -308,6 +327,7 @@ import { AgiWorkPlanReview, type AgiWorkPlanDecision } from '../work-session/Agi
 import { promoteProseEmailDraft } from '@agiworkforce/unified-chat/rich-blocks';
 import { stripAgiWorkStepMarkers } from '../../utils/agiwork-plan';
 import { splitToolStepNotes } from '../../utils/tool-step-notes';
+import { toastCopied } from '../../lib/copied-toast';
 import {
   isFailedSend,
   splitAssistantErrorContent,
@@ -334,9 +354,16 @@ import {
 } from '@agiworkforce/unified-chat/message-sources';
 import { rendersResearchPlan, researchTranscriptSummary } from '../../utils/research-plan';
 import { ResearchOfferCard } from '../research/ResearchOfferCard';
+import {
+  CouncilActivity,
+  CouncilStarting,
+  useCouncilKeepsEarlierAnswer,
+  useCouncilStartStore,
+} from '@/features/council';
 import { SponsoredSlot } from '@/features/ads/SponsoredSlot';
 import { ImageGenerationCard } from '../ImageGenerationCard';
 import { ImageLightbox } from '../ImageLightbox';
+import { showMessageActionFailure } from '../../lib/message-action-notice';
 import { getImageModelLabel, type ImageAspectRatio } from '../../lib/imageGenerationOptions';
 import {
   editableDocumentFromReply,
@@ -402,6 +429,11 @@ export interface MessageInlineEditController {
   onEditRequestHandled?: () => void;
   /** True while the surface refuses every edit because a reply is streaming. */
   editPaused?: boolean;
+  /**
+   * The text of every open edit by message id. The transcript drops a row that
+   * is scrolled far away, so the row cannot be the only one that holds it.
+   */
+  editDrafts?: Map<string, string>;
 }
 
 const MessageInlineEditContext = React.createContext<MessageInlineEditController | null>(null);
@@ -480,6 +512,26 @@ function messageMediaTarget(raw: string): string | null {
   return typeof window === 'undefined'
     ? safeLinkTarget(raw)
     : safeLinkTarget(raw, { pageOrigin: window.location.origin });
+}
+
+/** Timers may fire a little before the clock reads their time. */
+const TIMER_SLACK_MS = 50;
+
+/** Whether a moment has passed, and renders again when it does. */
+function useTimePassed(atMs: number | null): boolean {
+  const subscribe = useCallback(
+    (onPassed: () => void) => {
+      if (atMs === null || Date.now() >= atMs) return () => undefined;
+      const timer = setTimeout(onPassed, atMs - Date.now() + TIMER_SLACK_MS);
+      return () => clearTimeout(timer);
+    },
+    [atMs],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => atMs !== null && Date.now() >= atMs,
+    () => false,
+  );
 }
 
 const CONNECTOR_STEP_MARK_CLASS =
@@ -786,6 +838,8 @@ interface Message {
     providerToolTextOffsets?: number[];
     /** Deep Research run state (activity header + persistence). */
     research?: MessageResearchState;
+    /** The council that writes this answer; its progress is shown above it. */
+    council?: StoreMessageMetadata['council'];
     /** Work plan steps with their status, and the goal and approval state they belong to. */
     agiWorkPlan?: AgiWorkPlanStep[];
     agiWorkPlanReview?: AgiWorkPlanReviewState;
@@ -832,7 +886,7 @@ interface MessageBubbleProps {
   isRetryingResearch?: boolean;
   onDelete?: (messageId: string) => void;
   /**
-   * Delete this response and everything that continued from it, leaving its
+   * Delete this version and everything that continued from it, leaving its
    * siblings in place. Only offered on a message that has siblings; absent when
    * the surface cannot delete variants.
    */
@@ -862,6 +916,8 @@ interface MessageBubbleProps {
   isReadAloudSupported?: boolean;
   readAloudUnavailableReason?: string | null;
   isLatestTurn?: boolean;
+  /** A newer message follows, so nothing goes on with this one. */
+  isSuperseded?: boolean;
   /**
    * Why this turn failed, and what to do about it. Both ride on the run's own
    * summary row inside the trace rather than on a row of their own, so one
@@ -925,6 +981,7 @@ const MessageBubbleComponent = function MessageBubble({
   isReadAloudSupported = false,
   readAloudUnavailableReason,
   isLatestTurn = false,
+  isSuperseded = false,
   turnFailureReason,
   turnFailureActions,
   onRegenerateWithModel,
@@ -1029,26 +1086,28 @@ const MessageBubbleComponent = function MessageBubble({
   }, [confirmDestructive, isUser, message.id, onDelete]);
 
   /**
-   * Deleting one answer among several, which the plain delete above cannot
-   * express: that one splices, leaving the exchange this answer produced hanging
-   * off the question as if it had answered it. This takes the whole branch.
+   * Deleting one version among several, of an answer or of the reader's own
+   * message, which the plain delete above cannot express: that one splices,
+   * leaving what this version produced beside the other versions as if it were
+   * one of them. This takes the whole branch, and it stands in for the plain one.
    *
    * Offered only where both halves of the contract are present; a surface that
    * cannot count what goes with the response would confirm a promise it has not
    * checked.
    */
   const canDeleteVariant =
-    Boolean(onDeleteVariant && countVariantFollowers) && !isUser && (variantInfo?.total ?? 0) > 1;
+    Boolean(onDeleteVariant && countVariantFollowers) && (variantInfo?.total ?? 0) > 1;
   const handleDeleteVariantWithConfirm = useCallback(() => {
     if (!onDeleteVariant || !countVariantFollowers || !variantInfo) return;
     confirmDestructive({
       ...variantDeleteConfirm({
+        role: isUser ? 'user' : 'assistant',
         followerCount: countVariantFollowers(message.id),
         siblingCount: variantInfo.total - 1,
       }),
       onConfirm: () => onDeleteVariant(message.id),
     });
-  }, [confirmDestructive, countVariantFollowers, message.id, onDeleteVariant, variantInfo]);
+  }, [confirmDestructive, countVariantFollowers, isUser, message.id, onDeleteVariant, variantInfo]);
 
   // ---- Inline edit -----------------------------------------------------------
   // `beginEdit` runs the surface's guards and answers whether the editor may
@@ -1056,7 +1115,18 @@ const MessageBubbleComponent = function MessageBubble({
   // legacy `onEdit` (composer prefill) still runs, so no surface loses Edit.
   const inlineEdit = useMessageInlineEdit();
   const editPaused = inlineEdit?.editPaused === true;
-  const [isEditing, setIsEditing] = useState(false);
+  const editDrafts = inlineEdit?.editDrafts;
+  const [resumedDraft, setResumedDraft] = useState(() => editDrafts?.get(message.id));
+  const [isEditing, setIsEditing] = useState(resumedDraft !== undefined);
+  const openEditor = useCallback(() => {
+    if (!editDrafts?.has(message.id)) editDrafts?.set(message.id, message.content);
+    setIsEditing(true);
+  }, [editDrafts, message.content, message.id]);
+  const closeEditor = useCallback(() => {
+    editDrafts?.delete(message.id);
+    setResumedDraft(undefined);
+    setIsEditing(false);
+  }, [editDrafts, message.id]);
 
   useLayoutEffect(() => {
     if (!isUser || isEditing) return;
@@ -1073,31 +1143,30 @@ const MessageBubbleComponent = function MessageBubble({
 
   const handleBeginEdit = useCallback(() => {
     if (inlineEdit) {
-      if (inlineEdit.beginEdit(message.id)) setIsEditing(true);
+      if (inlineEdit.beginEdit(message.id)) openEditor();
       return;
     }
     onEdit?.(message.id);
-  }, [inlineEdit, message.id, onEdit]);
+  }, [inlineEdit, message.id, onEdit, openEditor]);
   const requestedEditMessageId = inlineEdit?.requestedEditMessageId ?? null;
   useEffect(() => {
     if (!isUser || requestedEditMessageId !== message.id) return;
     inlineEdit?.onEditRequestHandled?.();
-    if (inlineEdit?.beginEdit(message.id)) setIsEditing(true);
-  }, [inlineEdit, isUser, message.id, requestedEditMessageId]);
+    if (inlineEdit?.beginEdit(message.id)) openEditor();
+  }, [inlineEdit, isUser, message.id, openEditor, requestedEditMessageId]);
 
-  const handleCancelEdit = useCallback(() => setIsEditing(false), []);
   const handleSaveEdit = useCallback(
     (next: string) => {
-      setIsEditing(false);
+      closeEditor();
       inlineEdit?.submitEdit(message.id, next);
     },
-    [inlineEdit, message.id],
+    [closeEditor, inlineEdit, message.id],
   );
   // A streaming turn started elsewhere (queued follow-up, regenerate) makes an
   // open editor stale, close it rather than let Save race the live turn.
   useEffect(() => {
-    if (message.isStreaming) setIsEditing(false);
-  }, [message.isStreaming]);
+    if (message.isStreaming) closeEditor();
+  }, [closeEditor, message.isStreaming]);
 
   // Manual tool-approval wiring: an awaiting_approval tool card's approve/reject
   // buttons drive the resume request. The resolver comes from ToolApprovalContext
@@ -1158,8 +1227,33 @@ const MessageBubbleComponent = function MessageBubble({
     },
     [message.id, resolveToolApproval],
   );
+  const { t } = useUiTranslation('chat');
+  const approvalDock = useApprovalDock();
+  const askedAtMessageBox = approvalDock?.holdsTurn(message.id) ?? false;
+  const questionOnShow = askedAtMessageBox && approvalDock?.shownKey != null;
+  const resumeQuestion = askedAtMessageBox ? (approvalDock?.resume ?? null) : null;
+  const approvalAction = useMemo(
+    () =>
+      resumeQuestion ? (
+        <button
+          type="button"
+          onClick={resumeQuestion}
+          className="rounded-md px-2 py-1 text-sm font-medium text-[var(--chat-accent-primary-text)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+        >
+          {t('question.answer', 'Answer')}
+        </button>
+      ) : null,
+    [resumeQuestion, t],
+  );
   const renderApprovalRequest = useCallback(
     (toolCallId: string) => {
+      if (approvalDock?.holds(message.id, toolCallId)) {
+        return (
+          <p className="py-1 text-muted-foreground">
+            {t('question.waiting', 'Waiting for your answer')}
+          </p>
+        );
+      }
       if (!resolveToolApproval || approvalTurnExpired) return null;
       const tool = message.metadata?.tools?.find(
         (candidate) => candidate.toolCallId === toolCallId,
@@ -1169,7 +1263,11 @@ const MessageBubbleComponent = function MessageBubble({
       return (
         <ToolApprovalCard
           toolCallId={toolCallId}
-          label={described?.label ?? toolApprovalLabel(tool.name) ?? tool.name}
+          label={
+            described
+              ? `${described.toolLabel} in ${described.serverLabel}`
+              : (toolApprovalLabel(tool.name) ?? tool.name)
+          }
           connectorName={described?.serverLabel}
           toolLabel={described?.toolLabel}
           parameters={tool.parameters}
@@ -1180,11 +1278,21 @@ const MessageBubbleComponent = function MessageBubble({
         />
       );
     },
-    [approvalTurnExpired, handleToolDecision, message.metadata?.tools, resolveToolApproval],
+    [
+      approvalDock,
+      approvalTurnExpired,
+      handleToolDecision,
+      message.id,
+      message.metadata?.tools,
+      resolveToolApproval,
+      t,
+    ],
   );
   const approvalHandlers = resolveToolApproval
     ? {
         renderApprovalRequest,
+        approvalAskedElsewhere: askedAtMessageBox,
+        approvalAction,
         onApprove: handleApproveTool,
         onReject: handleRejectTool,
         expired: approvalTurnExpired,
@@ -1208,6 +1316,27 @@ const MessageBubbleComponent = function MessageBubble({
       ));
   const inputTurnExpired =
     Boolean(resolveToolInput) && asksForInput && !isInputTurnLive(message.id);
+  const leftAtDevice = turnWaitsForDevice(message);
+  useDeviceStepProgressVersion();
+  const stepHere = leftAtDevice
+    ? message.metadata?.agentActivity?.entries.find(
+        (entry): entry is AgentActivityToolEntry =>
+          entry.kind === 'tool' && deviceStepProgress(entry.toolCallId) !== null,
+      )
+    : undefined;
+  const stepHereId = stepHere?.toolCallId;
+  const deviceTimePassed = useTimePassed(deviceWaitExpiresAtMs(message));
+  const deviceWaitEnd = stepHere
+    ? null
+    : deviceWaitOver(message, { expired: deviceTimePassed, superseded: isSuperseded });
+  const awaitingDevice = leftAtDevice && !deviceWaitEnd;
+  /** The turn is not over, so there is no answer yet to rate or to ask for again. */
+  const turnGoesOn = awaitingApproval || awaitingDevice || (asksForInput && !inputTurnExpired);
+  const stepHereAsks = stepHereId ? deviceStepProgress(stepHereId)?.asking === true : false;
+  const deviceStepHere = useMemo(
+    () => (stepHereId ? { toolCallId: stepHereId, asking: stepHereAsks } : null),
+    [stepHereId, stepHereAsks],
+  );
   const renderConnectorInput = useCallback(
     (toolCallId: string, toolName: string, connectorId: string | undefined, requests: unknown) => {
       if (!requests || typeof requests !== 'object' || Array.isArray(requests)) return null;
@@ -1284,7 +1413,6 @@ const MessageBubbleComponent = function MessageBubble({
     return '';
   });
 
-  const { t } = useUiTranslation('chat');
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
   const [moreActionsOpen, setMoreActionsOpen] = useState(false);
   const reported = useReportedResponsesStore((state) => state.messageIds.includes(message.id));
@@ -1299,14 +1427,14 @@ const MessageBubbleComponent = function MessageBubble({
     if (!projectAnswerSave || savingToProject) return;
     setSavingToProject(true);
     try {
-      await projectAnswerSave.save(message.content ?? '');
+      await projectAnswerSave.save({ messageId: message.id, content: message.content ?? '' });
       toast.success(`Saved to ${projectAnswerSave.projectName}`);
     } catch (error) {
       toast.error(toUserMessage(error, 'That answer could not be saved to the project'));
     } finally {
       setSavingToProject(false);
     }
-  }, [message.content, projectAnswerSave, savingToProject]);
+  }, [message.content, message.id, projectAnswerSave, savingToProject]);
   const [ratingState, setRatingState] = useState<'idle' | 'up' | 'down'>('idle');
 
   const handleReported = useCallback(() => {
@@ -1351,26 +1479,26 @@ const MessageBubbleComponent = function MessageBubble({
   }, []);
   const postResponseRating = useCallback(
     (rating: 'up' | 'down', details?: ResponseRatingDetailsInput): Promise<void> =>
-      queueRatingRequest(async () =>
-        fetch(FEEDBACK_PATH, {
-          method: 'POST',
-          headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-          credentials: 'include',
-          body: JSON.stringify(
-            responseRatingFeedbackBody({
-              rating,
-              messageId: message.id,
-              surface: 'web',
-              platform: 'web',
-              version: 'web',
-              userAgent: typeof navigator === 'undefined' ? 'unknown' : navigator.userAgent,
-              ...(codeRunConversationId ? { conversationId: codeRunConversationId } : {}),
-              ...(details?.reason ? { reason: details.reason } : {}),
-              ...(details?.comment ? { comment: details.comment } : {}),
-            }),
-          ),
-        }),
-      ),
+      queueRatingRequest(async () => {
+        const origin = await describeReportingClient();
+        const body = responseRatingFeedbackBody({
+          rating,
+          messageId: message.id,
+          surface: origin.source,
+          platform: origin.platform,
+          version: origin.version,
+          userAgent: origin.userAgent,
+          ...(codeRunConversationId ? { conversationId: codeRunConversationId } : {}),
+          ...(details?.reason ? { reason: details.reason } : {}),
+          ...(details?.comment ? { comment: details.comment } : {}),
+        });
+        const author = pageReaderId();
+        return postFeedback({
+          ...body,
+          ...(author === null ? {} : { written_by: author }),
+          metadata: { ...body.metadata, client: origin.client },
+        });
+      }),
     [codeRunConversationId, message.id, queueRatingRequest],
   );
   const removeResponseRating = useCallback(
@@ -1447,7 +1575,11 @@ const MessageBubbleComponent = function MessageBubble({
             return;
           }
           closeRatingDetails();
-          toast.error(failure);
+          showMessageActionFailure(
+            message.id,
+            t('messageActions.notRated', 'Your rating was not saved'),
+            failure,
+          );
         },
       );
     },
@@ -1461,6 +1593,7 @@ const MessageBubbleComponent = function MessageBubble({
       removeResponseRating,
       responseRating,
       setRatingDraftFailure,
+      t,
     ],
   );
 
@@ -2295,10 +2428,17 @@ const MessageBubbleComponent = function MessageBubble({
         : turnRowOwnsFailure(message)
           ? turnFailureRowReason(message)
           : undefined);
-  const storedProse = mediaTurnProse(message);
+  // What a council's message says without an answer is for apps that cannot show the council itself.
+  const storedProse = message.metadata?.council
+    ? councilAnswerIn(message.content)
+    : mediaTurnProse(message);
   const proseContent = turnFailed ? splitAssistantErrorContent(storedProse).answer : storedProse;
   const toolTextOffsets = message.metadata?.toolTextOffsets;
   const providerToolTextOffsets = message.metadata?.providerToolTextOffsets;
+  const councilStart = useCouncilStartStore((state) => state.starts[message.id]);
+  const councilUnknown =
+    councilStart?.unanswered || councilStart?.stopped ? councilStart : undefined;
+  const showsEarlierAnswer = useCouncilKeepsEarlierAnswer(message.metadata?.council?.runId ?? null);
   const toolStepSplit = useMemo(
     () =>
       isUser
@@ -2559,7 +2699,7 @@ const MessageBubbleComponent = function MessageBubble({
     // Observed live on a project turn whose header read "Approvals (1 pending)"
     // and whose activity row carried Approve and Reject, under this notice.
     if (hasOpenApprovalDecision(message.metadata?.agentActivity)) return false;
-    if (asksForInput) return false;
+    if (asksForInput || leftAtDevice) return false;
     if (hasStreamError({ metadata: message.metadata })) return false;
     if (turnFailed) return false;
     // The persisted "no text" placeholder is a zero-width space, not "". Written
@@ -2585,6 +2725,7 @@ const MessageBubbleComponent = function MessageBubble({
       meta.isExecutingCode ||
       meta.interactiveCards?.length ||
       meta.paywall ||
+      meta.council ||
       hasWebSearchSources(meta.searchResults) ||
       meta.toolType === 'image-generation' ||
       meta.toolType === 'video-generation'
@@ -2593,6 +2734,7 @@ const MessageBubbleComponent = function MessageBubble({
     isUser,
     awaitingApproval,
     asksForInput,
+    leftAtDevice,
     message.isStreaming,
     message.metadata,
     turnFailed,
@@ -2609,7 +2751,7 @@ const MessageBubbleComponent = function MessageBubble({
     );
     if (!copiedText || !copyFeedbackMounted.current) return;
     setCopied(true);
-    toast.success('Copied to clipboard');
+    toastCopied();
     if (copyFeedbackTimer.current !== null) clearTimeout(copyFeedbackTimer.current);
     copyFeedbackTimer.current = setTimeout(() => {
       copyFeedbackTimer.current = null;
@@ -2784,7 +2926,7 @@ const MessageBubbleComponent = function MessageBubble({
    */
   const hasReadableTurn =
     isUser ||
-    hasVisibleContent(turnFailed ? proseContent : message.content) ||
+    hasVisibleContent(turnFailed || message.metadata?.council ? proseContent : message.content) ||
     Boolean(message.attachments?.length) ||
     Boolean(message.metadata?.imageUrl) ||
     Boolean(message.metadata?.videoUrl) ||
@@ -2844,6 +2986,8 @@ const MessageBubbleComponent = function MessageBubble({
     // A tool card is its own step's progress indicator, same as the
     // media cards below; "Thinking..." on top claims a second step.
     toolTimeline.length === 0 &&
+    !message.metadata?.council &&
+    !councilUnknown &&
     !message.metadata?.isExecutingCode &&
     !message.metadata?.codeExecutionResult &&
     !media;
@@ -2991,7 +3135,7 @@ const MessageBubbleComponent = function MessageBubble({
     ) : null;
 
   const unsentAnswerNote =
-    !isUser && isPausedAnswerUnsent(message.id) ? (
+    !isUser && !questionOnShow && isPausedAnswerUnsent(message.id) ? (
       <p role="alert" className="mb-3 flex items-center gap-2 text-sm text-warning-text">
         <CircleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
         {t('question.sendFailed', 'Your answer was not sent. Try again.')}
@@ -3084,6 +3228,12 @@ const MessageBubbleComponent = function MessageBubble({
             />
           )}
 
+          {!isUser && message.metadata?.council ? (
+            <CouncilActivity reference={message.metadata.council} />
+          ) : councilUnknown ? (
+            <CouncilStarting start={councilUnknown} />
+          ) : null}
+
           {!isUser && onAgiWorkPlanDecision && message.metadata?.agiWorkPlan?.length ? (
             <AgiWorkPlanReview
               steps={message.metadata.agiWorkPlan}
@@ -3116,6 +3266,7 @@ const MessageBubbleComponent = function MessageBubble({
               className="mb-3 flex h-8 items-center text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-muted-foreground pointer-coarse:h-11"
               data-testid="activity-row-reserve"
             >
+              <RunningRing className="me-2" />
               <span className="chat-activity-shimmer">
                 <WaitingActivityLabel
                   label={WAITING_ACTIVITY_LABEL}
@@ -3128,8 +3279,10 @@ const MessageBubbleComponent = function MessageBubble({
           {!isUser &&
             activityTimeline &&
             !generationOnlyActivity &&
+            !(awaitingApproval && !canonicalOwnsToolActivity) &&
             !voiceModeActive &&
-            !message.metadata?.research && (
+            !message.metadata?.research &&
+            !message.metadata?.council && (
               <AgentActivityTimeline
                 className="mb-3"
                 // `defaultExpanded` only seeds AgentActivityTimeline's own expand
@@ -3143,6 +3296,8 @@ const MessageBubbleComponent = function MessageBubble({
                 {...(toolStepSplit.notes.length > 0 ? { notes: toolStepSplit.notes } : {})}
                 reasoning={timelineReasoning(message.id, message.metadata)}
                 answerStarted={answerTextOnScreen}
+                deviceStepHere={deviceStepHere}
+                deviceWaitOver={deviceWaitEnd}
                 {...(isAgiWorkTurn ? { workMode: AGI_WORK_MODE } : {})}
                 {...(!message.isStreaming && citedSources.length > 0
                   ? {
@@ -3167,6 +3322,8 @@ const MessageBubbleComponent = function MessageBubble({
                 {...(stepImagesFor ? { stepImagesFor } : {})}
                 renderInputRequest={renderActivityInputRequest}
                 renderApprovalRequest={renderApprovalRequest}
+                approvalAskedElsewhere={askedAtMessageBox}
+                approvalAction={approvalAction}
                 renderConnectorMark={renderConnectorStepMark}
                 {...connectRetryHandler}
               />
@@ -3301,8 +3458,10 @@ const MessageBubbleComponent = function MessageBubble({
             <div className="w-full min-w-0 text-start">
               <EditableMessage
                 message={{ id: message.id, content: message.content }}
+                {...(resumedDraft !== undefined ? { draft: resumedDraft } : {})}
+                onDraftChange={(draft) => editDrafts?.set(message.id, draft)}
                 onSave={handleSaveEdit}
-                onCancel={handleCancelEdit}
+                onCancel={closeEditor}
               />
             </div>
           )}
@@ -3323,6 +3482,7 @@ const MessageBubbleComponent = function MessageBubble({
           {!isUser &&
           proseIsStreaming &&
           cleanedContent.trim() &&
+          !message.metadata?.council &&
           !activityTimeline &&
           !placeholderOnlyActivity ? (
             <div className="mb-2 flex items-center">
@@ -3357,7 +3517,8 @@ const MessageBubbleComponent = function MessageBubble({
               {bareWaiting && !turnReasoning ? (
                 <ResponseSkeleton className="not-prose" />
               ) : bareWaiting ? (
-                <p className="not-prose m-0 py-0.5 text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-muted-foreground">
+                <p className="not-prose m-0 flex items-center gap-2 py-0.5 text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-muted-foreground">
+                  <RunningRing />
                   <span className="chat-activity-shimmer">
                     <WaitingActivityLabel
                       label={WAITING_ACTIVITY_LABEL}
@@ -3411,7 +3572,8 @@ const MessageBubbleComponent = function MessageBubble({
                   );
                   return (
                     <StreamAnnouncer
-                      text={cleanedContent}
+                      // An answer that was read before the council went on is not read again.
+                      text={showsEarlierAnswer ? '' : cleanedContent}
                       isStreaming={proseIsStreaming}
                       flushTail={!stopAnnouncedByList}
                     >
@@ -3541,7 +3703,7 @@ const MessageBubbleComponent = function MessageBubble({
                     return (
                       <div
                         key={attachment.id}
-                        className="flex items-center gap-2 rounded-lg border border-border/50 bg-muted/40 px-2.5 py-1.5"
+                        className="flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5"
                         title={attachment.name}
                       >
                         <ImageOff
@@ -3560,7 +3722,7 @@ const MessageBubbleComponent = function MessageBubble({
                         key={attachment.id}
                         type="button"
                         onClick={() => setLightboxAttachment(attachment)}
-                        className="group relative basis-full overflow-hidden rounded-lg border border-border/50 bg-muted/50 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                        className="group relative basis-full overflow-hidden rounded-lg border border-border bg-card text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                         aria-label={`View ${attachment.name} full size`}
                         title={attachment.name}
                       >
@@ -3579,7 +3741,7 @@ const MessageBubbleComponent = function MessageBubble({
                       key={attachment.id}
                       type="button"
                       onClick={() => setLightboxAttachment(attachment)}
-                      className="group relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-border/50 bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                      className="group relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                       aria-label={`View ${attachment.name} full size`}
                       title={attachment.name}
                     >
@@ -3612,9 +3774,9 @@ const MessageBubbleComponent = function MessageBubble({
                     rel={target && shouldPreview ? 'noopener noreferrer' : undefined}
                     download={target && !shouldPreview ? attachment.name : undefined}
                     className={cn(
-                      'flex items-center gap-2 rounded-lg border border-border/50 overflow-hidden',
-                      'bg-muted/40 transition-colors text-start no-underline',
-                      target && 'hover:bg-muted/70',
+                      'flex items-center gap-2 rounded-lg border border-border overflow-hidden',
+                      'bg-muted transition-colors text-start no-underline',
+                      target && 'hover:bg-muted',
                       'px-2.5 py-1.5',
                     )}
                     title={
@@ -3847,7 +4009,7 @@ const MessageBubbleComponent = function MessageBubble({
             (message.metadata?.videoStatus === 'queued' ||
               message.metadata?.videoStatus === 'processing') && (
               <div
-                className="mt-4 flex w-full max-w-lg items-center justify-between gap-4 rounded-xl border border-border/60 bg-muted/35 p-4"
+                className="mt-4 flex w-full max-w-lg items-center justify-between gap-4 rounded-xl border border-border bg-card p-4"
                 role="status"
                 aria-live="polite"
               >
@@ -3885,7 +4047,7 @@ const MessageBubbleComponent = function MessageBubble({
             !message.metadata?.videoUrl &&
             message.metadata?.videoStatus === 'failed' && (
               <div
-                className="mt-4 flex w-full max-w-lg items-center justify-between gap-4 rounded-xl border border-border/60 bg-muted/35 p-4"
+                className="mt-4 flex w-full max-w-lg items-center justify-between gap-4 rounded-xl border border-border bg-card p-4"
                 role="status"
               >
                 <div className="min-w-0">
@@ -3919,7 +4081,7 @@ const MessageBubbleComponent = function MessageBubble({
             (message.metadata?.videoStatus === 'queued' ||
               message.metadata?.videoStatus === 'processing') && (
               <div
-                className="mt-4 w-full max-w-lg rounded-xl border border-border/60 bg-muted/35 p-4"
+                className="mt-4 w-full max-w-lg rounded-xl border border-border bg-card p-4"
                 role="status"
                 aria-live="polite"
               >
@@ -3938,7 +4100,7 @@ const MessageBubbleComponent = function MessageBubble({
               <div className="mt-4 flex flex-col gap-2">
                 {videoError || !videoTarget ? (
                   <div
-                    className="flex flex-col items-center justify-center gap-3 p-8 bg-muted/50 text-muted-foreground rounded-xl"
+                    className="flex flex-col items-center justify-center gap-3 p-8 bg-muted text-muted-foreground rounded-xl"
                     role="status"
                     aria-live="polite"
                   >
@@ -4000,7 +4162,7 @@ const MessageBubbleComponent = function MessageBubble({
                         aria-label="Download video"
                         className={cn(
                           'absolute end-2 top-2 flex h-8 w-8 items-center justify-center',
-                          'rounded-full bg-black/55 text-white hover:bg-black/75',
+                          'rounded-md bg-black/55 text-white hover:bg-black/75',
                           'opacity-0 transition-opacity duration-quick',
                           'group-hover:opacity-100 group-focus-within:opacity-100',
                           'focus-visible:opacity-100 motion-reduce:opacity-100 [@media(hover:none)]:opacity-100',
@@ -4036,13 +4198,13 @@ const MessageBubbleComponent = function MessageBubble({
                 </button>
               </CollapsibleTrigger>
               <CollapsibleContent className="mt-2">
-                <div className="space-y-2 rounded-lg bg-muted/50 p-3">
+                <div className="space-y-2 rounded-lg bg-muted p-3">
                   {message.metadata?.thinkingSteps?.map((step, stepIndex) => (
                     <div
                       key={`thinking-step-${stepIndex}-${step.slice(0, 20)}`}
                       className="flex gap-2 text-xs text-muted-foreground"
                     >
-                      <span className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-primary/20 text-caption font-semibold text-primary">
+                      <span className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-muted text-caption font-semibold text-primary">
                         {stepIndex + 1}
                       </span>
                       <span>{step}</span>
@@ -4066,7 +4228,7 @@ const MessageBubbleComponent = function MessageBubble({
             <div
               role="status"
               data-testid="fallback-reason-notice"
-              className="mt-1.5 flex items-start gap-2 rounded-md border border-border/60 bg-muted/40 px-2 py-1.5 text-caption text-[var(--chat-text-muted)]"
+              className="mt-1.5 flex items-start gap-2 rounded-md border border-border bg-card px-2 py-1.5 text-caption text-[var(--chat-text-muted)]"
             >
               <CircleAlert className="mt-[1px] h-3 w-3 shrink-0" aria-hidden="true" />
               <span className="flex-1">{fallbackNotice}</span>
@@ -4089,7 +4251,7 @@ const MessageBubbleComponent = function MessageBubble({
             <div
               role="status"
               data-testid="inline-transport-notice"
-              className="mt-1.5 flex items-start gap-2 rounded-md border border-border/60 bg-muted/40 px-2 py-1.5 text-caption text-[var(--chat-text-muted)]"
+              className="mt-1.5 flex items-start gap-2 rounded-md border border-border bg-card px-2 py-1.5 text-caption text-[var(--chat-text-muted)]"
             >
               <CircleAlert className="mt-[1px] h-3 w-3 shrink-0" aria-hidden="true" />
               <span className="flex-1">
@@ -4106,7 +4268,7 @@ const MessageBubbleComponent = function MessageBubble({
               <div
                 role="status"
                 data-testid="secret-redaction-notice"
-                className="mt-1.5 flex items-start gap-2 rounded-md border border-border/60 bg-muted/40 px-2 py-1.5 text-caption text-[var(--chat-text-muted)]"
+                className="mt-1.5 flex items-start gap-2 rounded-md border border-border bg-card px-2 py-1.5 text-caption text-[var(--chat-text-muted)]"
               >
                 <CircleAlert className="mt-[1px] h-3 w-3 shrink-0" aria-hidden="true" />
                 <span className="flex-1">{secretRedactionNotice}</span>
@@ -4157,7 +4319,7 @@ const MessageBubbleComponent = function MessageBubble({
               </div>
             )}
 
-          {awaitingApproval && (
+          {awaitingApproval && !askedAtMessageBox && (
             <div className="mt-2">
               <TranscriptNotice
                 role="status"
@@ -4165,7 +4327,7 @@ const MessageBubbleComponent = function MessageBubble({
                 icon={CircleAlert}
                 message={
                   approvalTurnExpired
-                    ? 'This response is partial. The approval request can no longer be resumed; send a new message to try again.'
+                    ? TOOL_APPROVAL_EXPIRED
                     : 'Waiting for approval. This response is partial; review the tool request to continue.'
                 }
               />
@@ -4241,7 +4403,7 @@ const MessageBubbleComponent = function MessageBubble({
               {!isUser && trustBoundary.privacyMode === 'local' && (
                 <span
                   data-testid="message-local-boundary"
-                  className="me-1 shrink-0 rounded-full bg-muted/60 px-1.5 py-px text-xs font-semibold text-muted-foreground"
+                  className="me-1 shrink-0 rounded-compact bg-muted px-1.5 py-px text-xs font-semibold text-muted-foreground"
                   title={LOCAL_BOUNDARY_TITLE}
                 >
                   {LOCAL_BOUNDARY_LABEL}
@@ -4252,13 +4414,14 @@ const MessageBubbleComponent = function MessageBubble({
                 data-testid="message-action-row"
                 className={cn(
                   'flex min-w-0 max-w-full flex-wrap items-center gap-0 transition-opacity',
-                  ACTION_ROW_MIN_HEIGHT,
+                  !questionOnShow && ACTION_ROW_MIN_HEIGHT,
+                  !isUser && ACTION_ROW_TEXT_EDGE,
                   isUser || !isLatestTurn
                     ? 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100'
                     : 'opacity-100',
                 )}
               >
-                {!message.isStreaming && (
+                {!message.isStreaming && !questionOnShow && (
                   <TooltipProvider delayDuration={300}>
                     {isUser && onRegenerate && !voiceModeActive && (
                       <Tooltip>
@@ -4320,7 +4483,7 @@ const MessageBubbleComponent = function MessageBubble({
                       </Tooltip>
                     )}
 
-                    {!isUser && hasReadableTurn && !ratingUnavailable && (
+                    {!isUser && hasReadableTurn && !ratingUnavailable && !turnGoesOn && (
                       <>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -4422,9 +4585,10 @@ const MessageBubbleComponent = function MessageBubble({
                     {!isUser && variantPager}
 
                     {!isUser &&
-                      !awaitingApproval &&
+                      !turnGoesOn &&
                       !voiceModeActive &&
                       onRegenerate &&
+                      !turnFailureActions &&
                       message.metadata?.toolType !== 'image-generation' &&
                       message.metadata?.toolType !== 'video-generation' &&
                       (onRegenerateWithModel && regenerateModelOptions?.length ? (
@@ -4538,10 +4702,9 @@ const MessageBubbleComponent = function MessageBubble({
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         {!isUser && hasReadableTurn && isReadAloudSupported && onReadAloud && (
-                          <DropdownMenuCheckboxItem
-                            checked={isReadingAloud}
+                          <DropdownMenuItem
                             disabled={Boolean(readAloudUnavailableReason)}
-                            onCheckedChange={() => onReadAloud(message.id, message.content)}
+                            onSelect={() => onReadAloud(message.id, message.content)}
                           >
                             {isReadingAloud ? (
                               <Square className="me-2 h-4 w-4 fill-current" aria-hidden="true" />
@@ -4550,13 +4713,10 @@ const MessageBubbleComponent = function MessageBubble({
                             )}
                             {readAloudUnavailableReason ??
                               (isReadingAloud ? 'Stop reading message' : 'Read message aloud')}
-                          </DropdownMenuCheckboxItem>
+                          </DropdownMenuItem>
                         )}
                         {onPin && (
-                          <DropdownMenuCheckboxItem
-                            checked={Boolean(message.metadata?.isPinned)}
-                            onCheckedChange={() => onPin(message.id)}
-                          >
+                          <DropdownMenuItem onSelect={() => onPin(message.id)}>
                             <Pin
                               className={cn(
                                 'me-2 h-4 w-4',
@@ -4565,7 +4725,7 @@ const MessageBubbleComponent = function MessageBubble({
                               aria-hidden="true"
                             />
                             {message.metadata?.isPinned ? 'Unpin message' : 'Pin message'}
-                          </DropdownMenuCheckboxItem>
+                          </DropdownMenuItem>
                         )}
                         {isUser && onBranch && (
                           <DropdownMenuItem
@@ -4666,16 +4826,18 @@ const MessageBubbleComponent = function MessageBubble({
                         {canDeleteVariant && (
                           <DropdownMenuItem
                             onClick={handleDeleteVariantWithConfirm}
-                            className="text-danger focus:text-danger"
+                            className="text-danger-text focus:text-danger-text"
                           >
                             <Trash2 className="me-2 h-4 w-4" aria-hidden="true" />
-                            Delete this response and what follows
+                            {isUser
+                              ? 'Delete this version and what follows'
+                              : 'Delete this response and what follows'}
                           </DropdownMenuItem>
                         )}
-                        {onDelete && (
+                        {onDelete && !canDeleteVariant && (
                           <DropdownMenuItem
                             onClick={handleDeleteWithConfirm}
-                            className="text-danger focus:text-danger"
+                            className="text-danger-text focus:text-danger-text"
                           >
                             <Trash2 className="me-2 h-4 w-4" aria-hidden="true" />
                             Delete
@@ -4820,6 +4982,7 @@ function metadataEqual(prev: Message['metadata'], next: Message['metadata']): bo
     prev?.agentActivity === next?.agentActivity &&
     prev?.cloudApproval === next?.cloudApproval &&
     prev?.research === next?.research &&
+    prev?.council === next?.council &&
     prev?.agiWorkPlan === next?.agiWorkPlan &&
     prev?.agiWorkPlanReview === next?.agiWorkPlanReview &&
     prev?.generatedFiles === next?.generatedFiles &&
@@ -4954,6 +5117,7 @@ export const MessageBubble = React.memo(MessageBubbleComponent, (prev, next) => 
   if (prev.isReadingAloud !== next.isReadingAloud) return false;
   if (prev.isReadAloudSupported !== next.isReadAloudSupported) return false;
   if (prev.isLatestTurn !== next.isLatestTurn) return false;
+  if (prev.isSuperseded !== next.isSuperseded) return false;
   if (prev.onFollowUp !== next.onFollowUp) return false;
   if (prev.onRegenerateWithModel !== next.onRegenerateWithModel) return false;
   if (prev.regenerateModelOptions !== next.regenerateModelOptions) return false;

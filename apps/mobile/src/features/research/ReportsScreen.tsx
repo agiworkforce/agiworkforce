@@ -26,10 +26,7 @@ import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
 import { Input } from '@/components/ui/Input';
-import {
-  researchReportFollowUpPrompt,
-  researchReportToMarkdown,
-} from '@agiworkforce/unified-chat/research-report';
+import { researchReportToMarkdown } from '@agiworkforce/unified-chat/research-report';
 import { prefillComposer } from '@/src/features/chat/store/composerPrefillStore';
 import { FULL_SCREEN_TOUCH_TARGET } from '@/src/features/chat/chrome/fullScreenChrome';
 import { FEATURES } from '@/lib/v1FeatureFlags';
@@ -255,7 +252,7 @@ function ReportFollowUp({ onAsk }: { onAsk: (question: string) => void }) {
           testID="research-report-follow-up-send"
           accessibilityRole="button"
           accessibilityLabel="Ask"
-          accessibilityHint="Opens the report's chat with your question and the report in the message box"
+          accessibilityHint="Opens the report's chat with your question in the message box"
           accessibilityState={{ disabled: !canSend }}
           disabled={!canSend}
           onPress={send}
@@ -278,13 +275,14 @@ function ReportDetail({ report, onBack }: { report: MobileResearchReport; onBack
   const router = useRouter();
   const markdown = useMemo(() => researchReportToMarkdown(report), [report]);
   const conversationId = report.conversationId;
+  // The chat it opens is the one that holds the report, so the question needs nothing added to it.
   const askFollowUp = useCallback(
     (question: string) => {
       if (!conversationId) return;
-      prefillComposer(conversationId, researchReportFollowUpPrompt(report, question));
+      prefillComposer(conversationId, question);
       router.push({ pathname: '/(app)/chat/[id]' as const, params: { id: conversationId } });
     },
-    [conversationId, report, router],
+    [conversationId, router],
   );
   const sections = useMemo(() => extractReportSections(report.content), [report.content]);
   const sources = useMemo<ToolSearchResult[]>(

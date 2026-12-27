@@ -14,6 +14,11 @@ export type AppServerCapabilities = {
   workspaceFileRecoveryBrowser?: boolean;
   workspaceTerminal?: boolean;
   backgroundCommands?: boolean;
+  /**
+   * `backgroundCommand/detach` moves the command a tool call is waiting for
+   * to the background, and the agent goes on without it.
+   */
+  backgroundCommandDetach?: boolean;
   worktrees: boolean;
   models: boolean;
   /**
@@ -44,6 +49,10 @@ export type AppServerCapabilities = {
   skills?: boolean;
   plugins?: boolean;
   hooks?: boolean;
+  /**
+   * `agents/list` names the custom agents this workspace can delegate to.
+   */
+  agents?: boolean;
   settings?: boolean;
   settingsInstructions?: boolean;
   worktreeApplyReview?: boolean;
@@ -100,6 +109,11 @@ export type AppServerCapabilities = {
    */
   threadCompact?: boolean;
   /**
+   * `thread/compact` honours `instructions`. A host without it ignores
+   * them, so a client says so instead of losing what the person asked.
+   */
+  threadCompactInstructions?: boolean;
+  /**
    * A `turn/start` that names no `agentMode` runs in the thread's last
    * saved mode, which is never bypass: bypass ends with the turn that
    * named it. A host without this keeps whatever the last turn ran in, so
@@ -140,4 +154,14 @@ export type AppServerCapabilities = {
    * servers it loads, so a client shows no switch.
    */
   mcpSetEnabled?: boolean;
+  /**
+   * The host asks a client that declares `editorContext` about its editor
+   * through `editor/requested`, and takes the answer by `editor/respond`.
+   */
+  editorContext?: boolean;
+  /**
+   * A managed turn honours `cloudProjectInstructions` wherever the server
+   * does not add the project itself. A host without it ignores the field.
+   */
+  cloudProjectInstructions?: boolean;
 };

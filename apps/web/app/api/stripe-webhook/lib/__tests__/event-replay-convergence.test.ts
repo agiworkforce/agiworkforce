@@ -94,7 +94,8 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type Stripe from 'stripe';
 import { effectivePlanTier } from '@agiworkforce/types';
 
-import { dispatchStripeEvent } from '../handlers';
+import { AUTO_RELOAD_EVENT_TYPES } from '../auto-reload-events';
+import { dispatchStripeEvent, HANDLED_EVENT_TYPES } from '../handlers';
 
 const HANDLERS_PATH = join(__dirname, '..', 'handlers.ts');
 const NOW = Math.floor(Date.UTC(2026, 8, 20, 12, 0, 0) / 1000);
@@ -392,6 +393,7 @@ const stripeStub = {
     }),
   },
   refunds: { list: async () => ({ data: [], has_more: false }) },
+  invoices: { list: async () => ({ has_more: false, data: [] }) },
   subscriptions: {
     cancel: async () => ({ id: 'sub_1', status: 'canceled' }),
     retrieve: async () => ({
@@ -547,6 +549,12 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+it('lists as handled exactly the events the dispatcher acts on, so the replay skips none', () => {
+  expect([...HANDLED_EVENT_TYPES].sort()).toEqual(
+    [...new Set([...dispatchTable(), ...AUTO_RELOAD_EVENT_TYPES])].sort(),
+  );
 });
 
 describe('a second delivery of the same event changes nothing', () => {

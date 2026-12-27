@@ -1,0 +1,478 @@
+{
+  "starters": [
+    {
+      "id": "research",
+      "name": "General research",
+      "description": "Finds sources first, then answers and checks them.",
+      "config": {
+        "version": 1,
+        "seats": [
+          {
+            "id": "architect",
+            "function": "architect",
+            "role": "architect",
+            "model": null
+          },
+          {
+            "id": "researcher-1",
+            "function": "specialist",
+            "role": "researcher",
+            "model": null
+          },
+          {
+            "id": "responder-1",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "responder-2",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "responder-3",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "critic-1",
+            "function": "reviewer",
+            "role": "critic",
+            "model": null
+          },
+          {
+            "id": "critic-2",
+            "function": "reviewer",
+            "role": "critic",
+            "model": null
+          },
+          {
+            "id": "fact-checker-1",
+            "function": "verifier",
+            "role": "fact-checker",
+            "model": null
+          },
+          {
+            "id": "adjudicator",
+            "function": "adjudicator",
+            "role": "adjudicator",
+            "model": null
+          }
+        ],
+        "priority": "balanced",
+        "diversity": "different_makers",
+        "webResearch": true,
+        "codeExecution": false,
+        "delegation": true,
+        "approvePlan": false,
+        "limits": {
+          "reviewRounds": 1,
+          "maxAgents": 12,
+          "maxParallel": 4,
+          "maxMinutes": 45,
+          "maxInputTokens": null,
+          "maxOutputTokens": null,
+          "spend": null,
+          "agentSharePercent": null
+        }
+      }
+    },
+    {
+      "id": "software-engineering",
+      "name": "Software engineering",
+      "description": "Designs a solution, then reviews its code and security.",
+      "config": {
+        "version": 1,
+        "seats": [
+          {
+            "id": "architect",
+            "function": "architect",
+            "role": "architect",
+            "model": null
+          },
+          {
+            "id": "software-architect-1",
+            "function": "specialist",
+            "role": "software-architect",
+            "model": null
+          },
+          {
+            "id": "security-reviewer-2",
+            "function": "specialist",
+            "role": "security-reviewer",
+            "model": null
+          },
+          {
+            "id": "responder-1",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "responder-2",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "responder-3",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "critic-1",
+            "function": "reviewer",
+            "role": "critic",
+            "model": null
+          },
+          {
+            "id": "critic-2",
+            "function": "reviewer",
+            "role": "critic",
+            "model": null
+          },
+          {
+            "id": "adjudicator",
+            "function": "adjudicator",
+            "role": "adjudicator",
+            "model": null
+          }
+        ],
+        "priority": "balanced",
+        "diversity": "different_makers",
+        "webResearch": true,
+        "codeExecution": true,
+        "delegation": true,
+        "approvePlan": false,
+        "limits": {
+          "reviewRounds": 1,
+          "maxAgents": 14,
+          "maxParallel": 4,
+          "maxMinutes": 45,
+          "maxInputTokens": null,
+          "maxOutputTokens": null,
+          "spend": null,
+          "agentSharePercent": null
+        }
+      }
+    },
+    {
+      "id": "product-strategy",
+      "name": "Product strategy",
+      "description": "Weighs a product decision from several sides.",
+      "config": {
+        "version": 1,
+        "seats": [
+          {
+            "id": "architect",
+            "function": "architect",
+            "role": "architect",
+            "model": null
+          },
+          {
+            "id": "second-architect-1",
+            "function": "challenger",
+            "role": "second-architect",
+            "model": null
+          },
+          {
+            "id": "product-manager-1",
+            "function": "specialist",
+            "role": "product-manager",
+            "model": null
+          },
+          {
+            "id": "strategist-2",
+            "function": "specialist",
+            "role": "strategist",
+            "model": null
+          },
+          {
+            "id": "responder-1",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "responder-2",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "responder-3",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "critic-1",
+            "function": "reviewer",
+            "role": "critic",
+            "model": null
+          },
+          {
+            "id": "critic-2",
+            "function": "reviewer",
+            "role": "critic",
+            "model": null
+          },
+          {
+            "id": "adjudicator",
+            "function": "adjudicator",
+            "role": "adjudicator",
+            "model": null
+          }
+        ],
+        "priority": "balanced",
+        "diversity": "different_makers",
+        "webResearch": true,
+        "codeExecution": false,
+        "delegation": true,
+        "approvePlan": false,
+        "limits": {
+          "reviewRounds": 1,
+          "maxAgents": 14,
+          "maxParallel": 4,
+          "maxMinutes": 45,
+          "maxInputTokens": null,
+          "maxOutputTokens": null,
+          "spend": null,
+          "agentSharePercent": null
+        }
+      }
+    },
+    {
+      "id": "business-analysis",
+      "name": "Business analysis",
+      "description": "Works through numbers, risks and options.",
+      "config": {
+        "version": 1,
+        "seats": [
+          {
+            "id": "architect",
+            "function": "architect",
+            "role": "architect",
+            "model": null
+          },
+          {
+            "id": "data-analyst-1",
+            "function": "specialist",
+            "role": "data-analyst",
+            "model": null
+          },
+          {
+            "id": "financial-analyst-2",
+            "function": "specialist",
+            "role": "financial-analyst",
+            "model": null
+          },
+          {
+            "id": "responder-1",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "responder-2",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "responder-3",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "critic-1",
+            "function": "reviewer",
+            "role": "critic",
+            "model": null
+          },
+          {
+            "id": "critic-2",
+            "function": "reviewer",
+            "role": "critic",
+            "model": null
+          },
+          {
+            "id": "adjudicator",
+            "function": "adjudicator",
+            "role": "adjudicator",
+            "model": null
+          }
+        ],
+        "priority": "balanced",
+        "diversity": "different_makers",
+        "webResearch": true,
+        "codeExecution": false,
+        "delegation": true,
+        "approvePlan": false,
+        "limits": {
+          "reviewRounds": 1,
+          "maxAgents": 14,
+          "maxParallel": 4,
+          "maxMinutes": 45,
+          "maxInputTokens": null,
+          "maxOutputTokens": null,
+          "spend": null,
+          "agentSharePercent": null
+        }
+      }
+    },
+    {
+      "id": "deep-reasoning",
+      "name": "Deep reasoning",
+      "description": "More answers and a second round of review for hard problems.",
+      "config": {
+        "version": 1,
+        "seats": [
+          {
+            "id": "architect",
+            "function": "architect",
+            "role": "architect",
+            "model": null
+          },
+          {
+            "id": "second-architect-1",
+            "function": "challenger",
+            "role": "second-architect",
+            "model": null
+          },
+          {
+            "id": "responder-1",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "responder-2",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "responder-3",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "responder-4",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "critic-1",
+            "function": "reviewer",
+            "role": "critic",
+            "model": null
+          },
+          {
+            "id": "critic-2",
+            "function": "reviewer",
+            "role": "critic",
+            "model": null
+          },
+          {
+            "id": "critic-3",
+            "function": "reviewer",
+            "role": "critic",
+            "model": null
+          },
+          {
+            "id": "fact-checker-1",
+            "function": "verifier",
+            "role": "fact-checker",
+            "model": null
+          },
+          {
+            "id": "adjudicator",
+            "function": "adjudicator",
+            "role": "adjudicator",
+            "model": null
+          }
+        ],
+        "priority": "quality",
+        "diversity": "different_makers",
+        "webResearch": true,
+        "codeExecution": false,
+        "delegation": true,
+        "approvePlan": false,
+        "limits": {
+          "reviewRounds": 2,
+          "maxAgents": 16,
+          "maxParallel": 4,
+          "maxMinutes": 90,
+          "maxInputTokens": null,
+          "maxOutputTokens": null,
+          "spend": null,
+          "agentSharePercent": null
+        }
+      }
+    },
+    {
+      "id": "low-cost",
+      "name": "Low cost",
+      "description": "The smallest council, on the least expensive models.",
+      "config": {
+        "version": 1,
+        "seats": [
+          {
+            "id": "architect",
+            "function": "architect",
+            "role": "architect",
+            "model": null
+          },
+          {
+            "id": "responder-1",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "responder-2",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "critic-1",
+            "function": "reviewer",
+            "role": "critic",
+            "model": null
+          },
+          {
+            "id": "adjudicator",
+            "function": "adjudicator",
+            "role": "adjudicator",
+            "model": null
+          }
+        ],
+        "priority": "economy",
+        "diversity": "different_makers",
+        "webResearch": false,
+        "codeExecution": false,
+        "delegation": false,
+        "approvePlan": false,
+        "limits": {
+          "reviewRounds": 1,
+          "maxAgents": 6,
+          "maxParallel": 4,
+          "maxMinutes": 45,
+          "maxInputTokens": null,
+          "maxOutputTokens": null,
+          "spend": null,
+          "agentSharePercent": null
+        }
+      }
+    }
+  ]
+}

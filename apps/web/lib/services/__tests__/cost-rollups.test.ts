@@ -201,7 +201,7 @@ describe('cost operations report', () => {
     const report = await readCostOperations({ ...window, dimension: 'capability', db });
 
     expect(report.capabilities).toContain('chat');
-    expect(report.workloads).toEqual(['chat', 'work', 'research', 'code', 'browser']);
+    expect(report.workloads).toEqual(['chat', 'work', 'research', 'code', 'browser', 'council']);
     expect(report.rollup.dimension).toBe('capability');
     expect(report.loopSuspects).toEqual([]);
   });

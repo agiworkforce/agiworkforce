@@ -9,6 +9,7 @@ import {
   PluginMarketplaceInstallReceiptSchema,
   PluginMarketplaceSourcesSchema,
 } from '@agiworkforce/cloud-contracts';
+import { noticeText } from '../../platform/noticeText';
 import { accountRequestHeaders } from '../../platform/accountHeaders';
 import {
   boundedRefusalText,
@@ -97,7 +98,7 @@ export async function browseAccountMarketplace(secrets: vscode.SecretStorage): P
               ...(installed.has(entry.id) ? ['Installed'] : []),
             ]
               .filter(Boolean)
-              .join(' · '),
+              .join(', '),
             detail: boundedRefusalText(entry.description),
             entry,
           })),
@@ -163,15 +164,17 @@ export async function browseAccountMarketplace(secrets: vscode.SecretStorage): P
         throw new Error('AGI Cloud could not confirm installation of the selected plugin.');
       }
       installed.add(entry.id);
-      void vscode.window.showInformationMessage(`Installed “${label}” in AGI Cloud.`);
+      void vscode.window.showInformationMessage(noticeText(`Installed “${label}” in AGI Cloud.`));
     }
   } catch (error) {
     const offline = connectionFailureMessage(error);
     const message = error instanceof Error ? boundedRefusalText(error.message) : undefined;
     void vscode.window.showWarningMessage(
-      offline === undefined
-        ? (message ?? 'Could not open the AGI Cloud marketplace.')
-        : `${PRODUCT_NAMES.code}: ${offline}.`,
+      noticeText(
+        offline === undefined
+          ? (message ?? 'Could not open the AGI Cloud marketplace.')
+          : `${PRODUCT_NAMES.code}: ${offline}.`,
+      ),
     );
   }
 }

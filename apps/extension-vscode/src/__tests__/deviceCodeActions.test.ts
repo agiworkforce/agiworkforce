@@ -28,10 +28,18 @@ describe('device sign-in code prompt', () => {
     const prompt = presentDeviceCode('39RP-3UBB', 'https://example.test/device', 'opened');
 
     expect(prompt.message).toBe(
-      `Approve code 39RP-3UBB in your browser. [Copy code](command:${COPY_SIGN_IN_CODE_COMMAND}) · [Open the sign-in page](https://example.test/device)`,
+      `Approve code 39RP-3UBB in your browser. [Copy code](command:${COPY_SIGN_IN_CODE_COMMAND}), [Open the sign-in page](https://example.test/device)`,
     );
     expect(vscode.window.showInformationMessage).not.toHaveBeenCalled();
     expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
+  });
+
+  it('has no links but its own, whatever the code says', () => {
+    const prompt = presentDeviceCode('[A](command:x)', 'https://example.test/device', 'opened');
+    expect(prompt.message.match(/\]\([^)]*\)/gu)).toEqual([
+      `](command:${COPY_SIGN_IN_CODE_COMMAND})`,
+      '](https://example.test/device)',
+    ]);
   });
 
   it('names the link to open by hand when the page did not open', () => {

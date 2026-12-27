@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The panes beside a local coding session. Adding folders and running sessions is in `code/local-code-in-desktop-sessions.md`.
 
@@ -17,6 +17,7 @@ The panes beside a local coding session. Adding folders and running sessions is 
 - `panel:web/local-running-commands`
 - `shortcut:web/code-terminal-toggle`
 - `panel:web/local-browser-panel`
+- `native-dialog:desktop/browser-pane-follow`
 - `panel:web/local-changes-panel`
 - `panel:web/local-review-pane`
 - `menu:web/local-simulator-pane`
@@ -26,6 +27,7 @@ The panes beside a local coding session. Adding folders and running sessions is 
 ## Set up for this file
 
 - **OPEN-SESSION.** Do flow CODE-LOCAL-01 steps 1 to 10 of `code/local-code-in-desktop-sessions.md`, so that a session in `agi-qa-code` is open in AGI Desktop with commands allowed, signed in as `lane-desktop`.
+- DESK-START and the folder `agi-qa-desktop` are in `desktop/first-start-sign-in-and-updates.md`.
 
 ## Flow CODE-PANE-01: Look at files, edit one and keep or lose the edit
 
@@ -61,7 +63,7 @@ First run: to confirm
 | 16 | Press Escape | The dialog closes; the file on disk is "other" | 3 s |
 | 17 | Click "Reload" | "Discard your edits?" or the text reads "other". Write which | 5 s |
 | 18 | Click "Close the file" | The tab closes | 3 s |
-| 19 | Click the delete button of "a.txt" ("Delete file") | "Delete file?" with "a.txt is removed from this folder." | 3 s |
+| 19 | Click the delete button of "a.txt" ("Delete file") | "Delete file?" with "a.txt moves to the Trash." | 3 s |
 | 20 | Press Escape | The file stays | 3 s |
 | 21 | Click "Close files" | The panel closes | 3 s |
 
@@ -177,14 +179,14 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow CODE-PANE-03: Open a page in the browser pane
 
-Covers: `panel:web/local-browser-panel`
+Covers: `panel:web/local-browser-panel`, `native-dialog:desktop/browser-pane-follow`
 
 First run: to confirm
 
 ### Preconditions and visual anchors
 
 - Start: the session of Set up OPEN-SESSION, window 1280 by 800, gate on Normal.
-- State: A server runs on this Mac at `http://localhost:8777` (run `python3 -m http.server 8777` in `~/agi-qa-code` in Terminal).
+- State: A server runs on this Mac at `http://localhost:8777` (run `python3 -m http.server 8777` in `~/agi-qa-code` in Terminal). In Settings, "Desktop app", "Browser" the site `example.com` is in no list.
 - Anchors: "Browser" in the header; the address box "Web address" with the grey words "Type a URL".
 
 ### Steps
@@ -222,14 +224,36 @@ First run: to confirm
 | 24 | Empty | Click "Browser" with nothing typed | "Browse the web" | 5 s |
 | 25 | Error | Type `localhost:1` in "Web address" | The words are in the box | 3 s |
 | 26 | Error | Press Return | "The page could not be opened." with "Try again" | 15 s |
-| 27 | Offline | Set up BROWSER-OFFLINE | The app shows no connection | 5 s |
-| 28 | Offline | Click "Reload" | The local page still loads | 10 s |
-| 29 | Offline | Set up BROWSER-ONLINE | Nothing changes on screen | 5 s |
-| 30 | Refresh | Reload | The pane is closed or opens empty | 20 s |
+| 27 | Error | Run `printf '<a href="https://example.com/">Example link</a>' > ~/agi-qa-code/link.html` | Terminal is ready | 2 s |
+| 28 | Error | Type `localhost:8777/link.html` in "Web address" | The words are in the box | 3 s |
+| 29 | Error | Press Return | A page with the link "Example link" | 10 s |
+| 30 | Error | Run `chmod 500 ~/agi-qa-desktop` | Terminal is ready. The program cannot save its lists of sites now | 2 s |
+| 31 | Error | Click the link "Example link" | A question of the program "Open example.com in the browser pane?" with "Cancel" and "Allow example.com" | 5 s |
+| 32 | Error | Click "Allow example.com" | A message of the program "The site lists could not be saved on this computer, so nothing was changed. Try again." with "OK" | 5 s |
+| 33 | Error | Click "OK" | The message is gone, the site is not shown, and the panel says "example.com isn't allowed in the browser pane." | 5 s |
+| 34 | Error | Run `chmod 700 ~/agi-qa-desktop` | Terminal is ready | 2 s |
+| 35 | Input limits | Quit AGI Desktop | The program is gone | 10 s |
+| 36 | Input limits | Run `python3 -c "import json;print(json.dumps({'allowed':['site%d.example'%n for n in range(200)],'blocked':[]}))" > ~/agi-qa-desktop/desktop-browser-sites.json` | Terminal is ready. The list of allowed sites is full now | 2 s |
+| 37 | Input limits | Set up DESK-START | The program is open | 40 s |
+| 38 | Input limits | Click "Code" in the sidebar | The Code page | 15 s |
+| 39 | Input limits | Click the session of "agi-qa-code" | The session | 15 s |
+| 40 | Input limits | Click "Browser" | The panel with "Web address" | 5 s |
+| 41 | Input limits | Type `localhost:8777/link.html` in "Web address" | The words are in the box | 3 s |
+| 42 | Input limits | Press Return | A page with the link "Example link" | 10 s |
+| 43 | Input limits | Click the link "Example link" | A question of the program "Open example.com in the browser pane?" with "Cancel" and "Allow example.com" | 5 s |
+| 44 | Input limits | Click "Allow example.com" | A message of the program "Up to 200 sites can be allowed. Remove one in Settings to allow another." with "OK" | 5 s |
+| 45 | Input limits | Click "OK" | The message is gone and the site is not shown | 5 s |
+| 46 | Input limits | Type `example.com` in "Web address" | The words are in the box | 3 s |
+| 47 | Input limits | Press Return | The question for example.com | 5 s |
+| 48 | Input limits | Click "Allow example.com" | The same words about 200 sites in the panel, in red, and the site is not shown | 5 s |
+| 49 | Offline | Set up BROWSER-OFFLINE | The app shows no connection | 5 s |
+| 50 | Offline | Click "Reload" | The local page still loads | 10 s |
+| 51 | Offline | Set up BROWSER-ONLINE | Nothing changes on screen | 5 s |
+| 52 | Refresh | Reload | The pane is closed or opens empty | 20 s |
 
 ### Pass
 
-Local pages opened, back and forward worked, and a bad address was refused with words.
+Local pages opened, back and forward worked, a bad address was refused with words, and an "Allow" that could not be kept said why and opened nothing.
 
 ### Fail
 
@@ -238,6 +262,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 ### Reset
 
 1. Press Control C in the Terminal server and close the pane.
+2. Quit AGI Desktop, then Run `mv ~/agi-qa-desktop/desktop-browser-sites.json ~/agi-qa-code/link.html ~/.Trash/`.
 
 ## Flow CODE-PANE-04: Review changes, comment, stage, revert and rewind
 

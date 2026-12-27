@@ -14,6 +14,7 @@ const mockKeychain = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
   AFTER_FIRST_UNLOCK: 'after-first-unlock',
   getItemAsync: async (key: string) => mockKeychain.get(key) ?? null,
+  setItemAsync: async (key: string, value: string) => void mockKeychain.set(key, value),
   deleteItemAsync: async (key: string) => {
     mockKeychain.delete(key);
   },
@@ -36,18 +37,26 @@ jest.mock('@/src/features/auth/services/rememberedAccount', () => ({
 }));
 
 import {
-  CLERK_CLIENT_TOKEN_KEY,
-  CLERK_RESOURCE_CACHE_NAMES,
   INSTALL_MARKER_KEY,
-  clerkResourceCacheBase,
   forgetKeychainAfterReinstall,
 } from '@/src/features/auth/services/reinstallReset';
+import {
+  __resetClerkSessionRecordForTests,
+  isLoggedOutClerkSession,
+  loadClerkSessionRecord,
+} from '@/src/features/auth/services/clerkSessionRecord';
+import {
+  CLERK_CLIENT_TOKEN_KEY,
+  CLERK_RESOURCE_CACHE_NAMES,
+  clerkResourceCacheBase,
+} from '@/src/features/auth/services/storedSignIn';
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockStorage.clear();
   mockStoreWasEmpty = true;
   mockKeychain.clear();
+  __resetClerkSessionRecordForTests();
   mockKeychain.set(CLERK_CLIENT_TOKEN_KEY, 'previous-install-session');
 });
 
@@ -114,5 +123,27 @@ describe('the first launch after an install', () => {
     await forgetKeychainAfterReinstall();
 
     expect([...mockKeychain.keys()].filter((key) => key.startsWith('__clerk_cache_'))).toEqual([]);
+  });
+
+  it('writes down the sessions of the previous install, which the native SDK can bring back', async () => {
+    const client = clerkResourceCacheBase('__clerk_cache_client', 'pk_test_abc=');
+    const copy = JSON.stringify({ sessions: [{ id: 'sess_a' }, { id: 'sess_b' }] });
+    mockKeychain.set(`${client}-latest`, 'A');
+    mockKeychain.set(`${client}-A-complete`, 'true');
+    mockKeychain.set(`${client}-A-metadata`, JSON.stringify({ totalChunks: 1 }));
+    mockKeychain.set(`${client}-A-chunk-0`, copy);
+
+    await forgetKeychainAfterReinstall();
+
+    expect(isLoggedOutClerkSession('sess_a') && isLoggedOutClerkSession('sess_b')).toBe(true);
+  });
+
+  it('still refuses a session the previous install left, although nothing else names it any more', async () => {
+    mockKeychain.set('agi.clerk-sessions.v1', JSON.stringify({ loggedOut: ['sess_erased'] }));
+
+    await forgetKeychainAfterReinstall();
+    await loadClerkSessionRecord();
+
+    expect(isLoggedOutClerkSession('sess_erased')).toBe(true);
   });
 });

@@ -5,10 +5,12 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 const mockReplace = jest.fn();
 const mockClerkSetActive = jest.fn(async () => undefined);
+let mockSessionId: string | null = null;
 const mockUseAuth = jest.fn(() => ({
   isLoaded: true,
   isSignedIn: mockIsSignedIn,
   userId: mockUserId,
+  sessionId: mockSessionId,
 }));
 const mockSignUpCreate = jest.fn(
   async (): Promise<{ error: { message: string; code?: string } | null }> => ({
@@ -194,6 +196,7 @@ import {
   clearEndedSessionNotice,
   oweSignInForEndedSession,
 } from '../src/features/auth/services/endedSession';
+import { markClerkSessionsLoggedOut } from '../src/features/auth/services/clerkSessionRecord';
 import { useAuthStore } from '../src/features/auth/store';
 import { useTermsAcceptanceStore } from '../src/features/auth/store/termsAcceptanceStore';
 import { useAdultEligibilityStore } from '../src/features/auth/store/adultEligibilityStore';
@@ -235,6 +238,7 @@ describe('LoginScreen', () => {
     mockAgeGateConfirmed = true;
     mockIsSignedIn = false;
     mockUserId = null;
+    mockSessionId = null;
     mockClerkInstance = null;
     clearEndedSessionNotice();
     mockSearchParams = {};
@@ -1337,6 +1341,24 @@ describe('LoginScreen', () => {
     expect(useModelStore.getState().selectedModel).toBe(expectedModelId);
   });
 
+  it('asks for a new sign-in when Clerk still holds the session the person logged out of', async () => {
+    mockIsSignedIn = true;
+    mockUserId = 'fixture-logged-out-owner';
+    mockSessionId = 'sess_logged_out';
+    await markClerkSessionsLoggedOut(['sess_logged_out']);
+    useTermsAcceptanceStore.setState({
+      userId: mockUserId,
+      status: 'required',
+      currentVersion: 'current-policy',
+    });
+    useAdultEligibilityStore.setState({ userId: mockUserId, status: 'confirmed' });
+
+    const screen = render(<LoginScreen />);
+
+    expect(screen.getByTestId('mobile-custom-sign-in')).toBeTruthy();
+    expect(screen.queryByTestId('mobile-terms-review')).toBeNull();
+  });
+
   it('keeps a pending Cloud destination in Local Mode until Terms are accepted', () => {
     const ownerId = 'fixture-terms-pending-owner';
     mockIsSignedIn = true;
@@ -1505,7 +1527,7 @@ describe('LoginScreen', () => {
     }
   });
 
-  it('lets an account whose Cloud check failed log out from the failure screen', () => {
+  it('lets an account whose Cloud check failed log out from the failure screen', async () => {
     mockIsSignedIn = true;
     mockUserId = 'person-a';
     useAdultEligibilityStore.setState({ userId: 'person-a', status: 'confirmed' });
@@ -1526,7 +1548,7 @@ describe('LoginScreen', () => {
       ).toBe(44);
       fireEvent.press(screen.getByTestId('mobile-terms-sign-out'));
       expect(signOut).toHaveBeenCalledTimes(1);
-      expect(mockReplace).toHaveBeenCalledWith('/(app)');
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(app)'));
     } finally {
       useAuthStore.setState({ signOut: originalSignOut });
     }
@@ -1555,9 +1577,11 @@ describe('LoginScreen', () => {
         expect(alertSpy).toHaveBeenCalledWith(
           'Log out failed',
           expect.stringMatching(/try again/i),
+          expect.any(Array),
         ),
       );
       expect(signOut).toHaveBeenCalledTimes(1);
+      expect(mockReplace).not.toHaveBeenCalled();
     } finally {
       alertSpy.mockRestore();
       useAuthStore.setState({ signOut: originalSignOut });

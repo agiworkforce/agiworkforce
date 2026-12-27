@@ -97,6 +97,8 @@
   "logOutLosesWorkTitle": "Выйти и потерять несохранённые изменения?",
   "logOutLosesArtifactChanges": "Ещё не сохранено в вашем аккаунте: {{titles}}. При выходе эти изменения будут удалены из этого браузера, и восстановить их нельзя.",
   "logOutAnyway": "Всё равно выйти",
+  "logOutFailed": "Не удалось выйти из аккаунта. Проверьте подключение и повторите попытку.",
+  "loggingOut": "Выполняется выход из аккаунта…",
   "untitledArtifact": "Без названия",
   "navProjects": "Проекты",
   "navLibrary": "Библиотека",
@@ -300,8 +302,8 @@
     "notifications": "Уведомления",
     "helpAndAbout": "Справка и сведения",
     "usageRemaining": "Остаток использования",
-    "usageRemainingValue": "Остаток использования · {{value}}",
-    "usageRemainingChecking": "Остаток использования · Проверка…",
-    "usageRemainingUnavailable": "Остаток использования · Недоступно"
+    "usageRemainingValue": "Остаток использования, {{value}}",
+    "usageRemainingChecking": "Остаток использования, Проверка…",
+    "usageRemainingUnavailable": "Остаток использования, Недоступно"
   }
 }

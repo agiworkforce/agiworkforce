@@ -1,10 +1,11 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SCHEDULE_RUN_REPLAYED_NOTICE } from '@agiworkforce/cloud-contracts';
 import type { ScheduleApi } from '@/features/schedules/services/schedule-api';
 import type { ScheduleRun, ScheduleTask } from '@/features/schedules/types';
 
-const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+const toast = vi.hoisted(() => ({ error: vi.fn(), info: vi.fn(), success: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));
 
 import { AgentDeploymentsPanel } from '../components/AgentDeploymentsPanel';
@@ -151,6 +152,45 @@ describe('AgentDeploymentsPanel', () => {
     );
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Started Weekday digest.'));
     expect(schedules.listRuns).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks for the same run again when the first answer was lost', async () => {
+    const schedules = scheduleApiFake();
+    vi.mocked(schedules.runNow).mockRejectedValueOnce(new Error('Failed to fetch'));
+    render(
+      <AgentDeploymentsPanel
+        api={agentApiWithRoutine()}
+        agent={managedAgent()}
+        schedules={schedules}
+      />,
+    );
+    const run = await screen.findByRole('button', { name: 'Run Weekday digest now' });
+    await userEvent.click(run);
+    await waitFor(() => expect(run).toBeEnabled());
+    await userEvent.click(run);
+    await waitFor(() => expect(run).toBeEnabled());
+    await userEvent.click(run);
+    await waitFor(() => expect(schedules.runNow).toHaveBeenCalledTimes(3));
+
+    const [lost, again, next] = vi.mocked(schedules.runNow).mock.calls.map(([, key]) => key);
+    expect(again).toBe(lost);
+    expect(next).not.toBe(lost);
+  });
+
+  it('says no new run started when the server answers with the earlier one', async () => {
+    const schedules = scheduleApiFake();
+    const answer = await schedules.runNow(SCHEDULE_ID, 'seed');
+    vi.mocked(schedules.runNow).mockResolvedValueOnce({ ...answer, replay: true });
+    render(
+      <AgentDeploymentsPanel
+        api={agentApiWithRoutine()}
+        agent={managedAgent()}
+        schedules={schedules}
+      />,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Run Weekday digest now' }));
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith(SCHEDULE_RUN_REPLAYED_NOTICE));
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it('drops the started message and the reload when the run answers after the account changed', async () => {

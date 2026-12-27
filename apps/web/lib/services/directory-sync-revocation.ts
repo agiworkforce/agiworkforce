@@ -4,7 +4,9 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type { IdentityProvider } from '@agiworkforce/identity';
 
 import { logger } from '@/lib/logger';
+import { getNeonDb } from '@/lib/server/neon-db';
 import { invalidateActiveOrganizationCache } from '@/lib/server/request-context-cache';
+import { handOverSharedAgentsOfMembers } from '@/lib/server/shared-content-handover';
 import { deprovisionMember } from '@/lib/services/deprovision-service';
 import { clearWorkspaceMemorySwitchesForMembers } from '@/lib/services/workspace-memory-switch-clears';
 
@@ -148,6 +150,16 @@ export async function revokeDirectorySyncGrants(
         error instanceof Error ? error.message : String(error)
       }`,
     );
+  }
+
+  // `deprovisionMember` hands over the agents of the members it reached; the ceiling is about
+  // the identity provider, so the agents of everyone past it are handed over here.
+  const pastCeiling = revokedUserIds.slice(DIRECTORY_SYNC_CREDENTIAL_REVOCATION_CEILING);
+  if (
+    pastCeiling.length > 0 &&
+    !(await handOverSharedAgentsOfMembers(getNeonDb(), pastCeiling, organizationId))
+  ) {
+    errors.push('Agents shared with the workspace were not all moved to its owner.');
   }
 
   if (credentialsNotRevoked > 0) {

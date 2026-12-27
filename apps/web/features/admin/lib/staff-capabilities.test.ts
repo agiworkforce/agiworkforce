@@ -103,7 +103,7 @@ describe('the route capability registry covers every admin route', () => {
     .sort();
 
   it('finds the whole admin route tree rather than an empty directory', () => {
-    expect(files).toBe(55);
+    expect(files).toBe(69);
     expect(keys.length).toBeGreaterThanOrEqual(files);
   });
 
@@ -310,8 +310,14 @@ describe('role capabilities', () => {
         'feedback.read',
         'feedback.triage',
         'tickets.manage',
+        'improvement.read',
+        'improvement.triage',
       ],
       lacks: [
+        'improvement.engineer',
+        'improvement.approve',
+        'improvement.approve_high',
+        'improvement.configure',
         'usage.reset_all',
         'billing.refund',
         'economics.read',
@@ -344,6 +350,8 @@ describe('role capabilities', () => {
         'settings.view',
       ],
       lacks: [
+        'improvement.read',
+        'improvement.triage',
         'plans.manage',
         'account.lookup_full',
         'usage.reset_one',
@@ -360,8 +368,20 @@ describe('role capabilities', () => {
       ],
     },
     operations: {
-      has: ['overview.view', 'overview.health', 'health.read', 'levers.manage', 'settings.view'],
+      has: [
+        'overview.view',
+        'overview.health',
+        'health.read',
+        'levers.manage',
+        'improvement.read',
+        'settings.view',
+      ],
       lacks: [
+        'improvement.triage',
+        'improvement.engineer',
+        'improvement.approve',
+        'improvement.approve_high',
+        'improvement.configure',
         'account.lookup_billing',
         'account.lookup_full',
         'usage.reset_one',
@@ -392,9 +412,15 @@ describe('role capabilities', () => {
         'flags.read',
         'flags.manage',
         'test_account.manage',
+        'improvement.read',
+        'improvement.triage',
+        'improvement.engineer',
+        'improvement.approve',
         'settings.view',
       ],
       lacks: [
+        'improvement.approve_high',
+        'improvement.configure',
         'economics.read',
         'account.lookup_billing',
         'account.lookup_full',
@@ -420,6 +446,7 @@ describe('role capabilities', () => {
         'ads.view',
       ],
       lacks: [
+        'improvement.read',
         'flags.manage',
         'levers.manage',
         'account.lookup_billing',
@@ -451,6 +478,8 @@ describe('role capabilities', () => {
       'staff.grant_roles',
       'audit.read_full',
       'ads.manage',
+      'improvement.approve_high',
+      'improvement.configure',
     ] as const) {
       expect(CAPABILITY_DEFINITIONS[name].roles, name).toEqual([]);
     }

@@ -656,6 +656,75 @@ describe('shared LibraryView', () => {
     });
   });
 
+  describe('a deleted picture', () => {
+    const picture = {
+      ...ITEM,
+      file_name: 'harbour.png',
+      mime_type: 'image/png',
+      previewable: true,
+      erase_after: '2027-01-25T12:00:00.000Z',
+    };
+
+    function renderWithDeletedPicture(live: unknown[]) {
+      let restored = live;
+      const fetchAsset = vi.fn(async () => ({ status: 404, ok: false }) as Response);
+      const transport = makeTransport({
+        fetchAsset,
+        inlinePreviewUri: (uri) => uri,
+        listPage: vi.fn(async (params: URLSearchParams) =>
+          jsonResponse({
+            items: params.get('deleted') === 'true' ? [picture] : restored,
+            has_more: false,
+            next_offset: null,
+          }),
+        ),
+        restoreItem: vi.fn(async () => {
+          restored = [picture];
+          return jsonResponse({ success: true });
+        }),
+      });
+      render(<LibraryView transport={transport} />);
+      return { fetchAsset, transport };
+    }
+
+    async function restore() {
+      openRowMenu('harbour.png');
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Restore' }));
+      await waitFor(() => expect(screen.queryByTestId('library-tile')).toBeNull());
+      fireEvent.click(screen.getByRole('button', { name: 'Recently deleted' }));
+    }
+
+    it('shows only how long it is kept, and asks for no picture the server refuses', async () => {
+      const { fetchAsset, transport } = renderWithDeletedPicture([]);
+      fireEvent.click(await screen.findByRole('button', { name: 'Recently deleted' }));
+
+      expect(await screen.findByText(/^Kept until /)).toBeTruthy();
+      expect(lastParams(transport).get('deleted')).toBe('true');
+      expect(screen.queryByTestId('library-thumbnail')).toBeNull();
+      expect(fetchAsset).not.toHaveBeenCalled();
+      expect(screen.queryByText(/file is unavailable right now/i)).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Open harbour.png' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('is back with its picture after Restore, also when it failed while it was being deleted', async () => {
+      renderWithDeletedPicture([picture]);
+      fireEvent.error(await screen.findByTestId('library-thumbnail'));
+      expect(await screen.findByText(/file is unavailable right now/i)).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Recently deleted' }));
+      expect(await screen.findByText(/^Kept until /)).toBeTruthy();
+      expect(screen.queryByText(/file is unavailable right now/i)).toBeNull();
+      await restore();
+
+      expect((await screen.findByTestId('library-thumbnail')).getAttribute('src')).toBe(
+        '/api/files/asset-1',
+      );
+      expect(screen.queryByText(/file is unavailable right now/i)).toBeNull();
+    });
+  });
+
   describe('thumbnail failure probe', () => {
     it('classifies a failed thumbnail with one fetch per item and discards the body', async () => {
       const cancel = vi.fn(async () => undefined);
@@ -956,6 +1025,35 @@ describe('shared LibraryView', () => {
     });
   });
 
+  describe('the keyboard in the list view', () => {
+    const previewable = { ...ITEM, previewable: true };
+
+    async function listView() {
+      render(<LibraryView transport={makeTransport({ listPage: pageOf([previewable]) })} />);
+      await screen.findByText('quarterly-report.pdf');
+      fireEvent.click(screen.getByRole('button', { name: 'List view' }));
+    }
+
+    // fireEvent answers false when a handler cancelled the key, which is what
+    // stops the browser from pressing the focused button.
+    it('lets Enter press the Actions button and the items of its menu', async () => {
+      await listView();
+      const actions = screen.getByRole('button', { name: 'Actions for quarterly-report.pdf' });
+      expect(fireEvent.keyDown(actions, { key: 'Enter' })).toBe(true);
+      fireEvent.click(actions);
+      for (const item of screen.getAllByRole('menuitem')) {
+        expect(fireEvent.keyDown(item, { key: 'Enter' })).toBe(true);
+      }
+      expect(screen.queryByTestId('library-file-viewer')).toBeNull();
+    });
+
+    it('still opens the file when Enter is pressed on the row itself', async () => {
+      await listView();
+      fireEvent.keyDown(screen.getByTestId('library-row'), { key: 'Enter' });
+      expect(await screen.findByTestId('library-file-viewer')).toBeTruthy();
+    });
+  });
+
   describe('handing a file to chat and projects', () => {
     it('offers no hand-off actions for a host that supplies none', async () => {
       render(<LibraryView transport={makeTransport()} />);
@@ -1244,6 +1342,19 @@ describe('shared LibraryView', () => {
       await screen.findByTestId('library-empty-state');
       expect(screen.getByText('Your library is empty')).toBeTruthy();
       expect(screen.getByRole('button', { name: /Upload a file/ })).toBeTruthy();
+    });
+
+    it('does not call the library empty when only the chosen kind is', async () => {
+      render(
+        <LibraryView
+          transport={makeTransport({ listPage: pageOf([]), uploadFiles: async () => {} })}
+        />,
+      );
+      await screen.findByTestId('library-empty-state');
+      fireEvent.click(screen.getByRole('tab', { name: 'Videos' }));
+
+      expect(await screen.findByText('Nothing of this kind yet')).toBeTruthy();
+      expect(screen.queryByText('Your library is empty')).toBeNull();
     });
 
     it('explains retention when Recently deleted is empty and offers no upload there', async () => {
@@ -1685,7 +1796,7 @@ describe('shared LibraryView', () => {
       render(<LibraryView transport={makeTransport({ listPage: pageOf([PROJECT_FILE]) })} />);
 
       expect(await screen.findByText('lighthouse notes.txt')).toBeTruthy();
-      expect(screen.getAllByText((text) => text.startsWith('QA Garden · ')).length).toBeGreaterThan(
+      expect(screen.getAllByText((text) => text.startsWith('QA Garden, ')).length).toBeGreaterThan(
         0,
       );
     });

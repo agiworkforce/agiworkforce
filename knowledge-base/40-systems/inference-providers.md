@@ -6,10 +6,13 @@ basis: "code inspection and project documents"
 second_reader: "challenged and corrected"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # Inference providers
 
 The product reaches models through one adapter contract (ProviderAdapter in @agiworkforce/types). Shared helper packages (provider-protocol, provider-runtime) and 17 provider packages plus a factory implement it. Web owns retry, failover and deadlines for managed cloud. The Rust CLI and desktop use their own engine (agiworkforce-llm). Gateways are declared as data in the model registry. Images, speech and search mostly bypass the provider packages. Local mobile inference uses a separate package. Mobile cloud models are gated by a cloud-unlocked flag and plan tier, and mobile also lists provider-funded Free quota chat models that run in the cloud.
+
+How the registry records a developer, a provider, a host and a route: [model-registry.md](../../docs/architecture/model-registry.md). What to do when a provider fails: [provider-outage.md](../../docs/runbooks/provider-outage.md). This page keeps the adapters and their behaviour.
 
 ## What it is and why it exists
 
@@ -57,7 +60,7 @@ No leaf package exists for images, speech or search. [code] (packages/ai/provide
 ### Request path on web (managed cloud)
 
 1. `ADAPTER_PROVIDERS` maps a provider id to `buildAdapter`, `buildChatRequest`, `mapError` and a `wireMode`. It is built from three sources: protocol routes from the registry, gateway routes (only if the flag is on), and a hand-written table for 14 named providers. [code] (apps/web/app/api/llm/v1/chat/completions/lib/adapter-providers.ts:54-60,126-258)
-2. `resolveProviderFromModel` picks the provider from the catalog; if the vendor key is missing and an OpenRouter slug exists, it falls to OpenRouter. [code] (apps/web/lib/services/provider-adapter-service.ts:185-225)
+2. `resolveProviderFromModel` returns the provider of the selected route, or the catalog provider when no route is given. It never moves a request to a gateway because a vendor key is missing; a route that cannot be used is an error. [code] (apps/web/lib/services/provider-adapter-service.ts)
 3. `buildServerProviderAdapter` reads the key from env, validates any `*_BASE_URL` override against the allowlist, and calls `createProviderAdapter`. Keys and endpoints live in the web deployment, never in the factory. [code] (provider-adapter-service.ts:313-399)
 4. The adapter streams `StreamChunk` values. Each adapter wraps its stream in `withStreamIdleWatchdog` and maps errors through `classifyError`. [code] (e.g. anthropic/src/index.ts:130; provider-runtime/src/index.ts header)
 
@@ -73,9 +76,9 @@ The whole gateway path is off unless `AGI_ROUTING_GATEWAY_ROUTES=1`. The flag is
 
 Retry and failover are owned by web, not by adapters. [code] (provider-runtime/src/index.ts:7-19; no adapter imports `withRetry`)
 
-- **Same-route retry** happens only before any chunk reaches the client: the first chunk is peeked, and a failure there is retried on the same route. Max attempts are 2 for most retryable classes, `MAX_OVERLOAD_RETRIES` (3) for `server_overload`. Never retried on the same route: `auth`, `context_overflow`. [code] (provider-deadlines.ts:27,184-228,241-250; provider-runtime/src/retry.ts:10-14)
-- **Rotation** to another route happens above that, in `managed-failover.ts`. Eligible classes: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input; plus credential rejection (`auth`), which blocks that provider's remaining routes. Never rotated: billing_exhausted, safety, content_blocked. [code] (managed-failover.ts:102-150,234-248)
-- **Auto vs named model.** Across models only for Auto. A named model may rotate to other routes of the same model; it is never answered by a different model. An unfunded account may rotate once, for Auto only. [code] (managed-failover.ts:1-60,171-180)
+- **Same-route retry** happens only before any chunk reaches the client: the first chunk is peeked, and a failure there is retried on the same route. Max attempts are 2 for most retryable classes, `MAX_OVERLOAD_RETRIES` (3) for `server_overload`. Never retried on the same route: `auth`, `context_overflow`, and a failure marked `sameRouteSpent`. The non-streaming route starts the same way. Inside a tool turn or a research turn, a step no other route can take is asked again by the same rule; a Free turn has its own single retry. [code] (same-route-retry.ts, provider-deadlines.ts, tool-loop.ts, research-loop.ts)
+- **Rotation** to another route happens above that, in `managed-failover.ts`. Eligible classes: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input; plus credential rejection (`auth`), which blocks that provider's remaining routes. Never rotated: safety, content_blocked. An unfunded provider account (billing_exhausted) rotates only as the next point says. [code] (`NEVER_ROTATE_CATEGORIES` and `billingRotationScope` in managed-failover.ts)
+- **Auto vs named model.** Across models only for Auto. A named model may rotate to other routes of the same model; it is never answered by a different model. When our account at a provider is out of funds, a turn whose provider the person did not pin may move to another route of the same model, and Auto may also cross to another model once. [code] (`billingRotationScope` in managed-failover.ts)
 - **Tool state pins the provider.** Once a provider has minted tool-call ids in the turn (step 2 or later), the turn stays on it. [code] (managed-failover.ts:321-329)
 - **Grounded requests** get at most 1 same-provider candidate before a different provider is required. [code] (provider-runtime/src/retry.ts:21, MAX_SAME_PROVIDER_RETRIES_FOR_GROUNDED_REQUEST)
 - Rotation does not create a second charge: one reservation spans all attempts and settlement prices the model that served. [code] (managed-failover.ts header comment)
@@ -111,7 +114,7 @@ CLI and desktop Tauri map their own provider enums onto `ProviderSpec { dialect,
 | Web server credentials, base URL checks, adapter build | apps/web/lib/services/provider-adapter-service.ts | [code] |
 | Gateway flag and host validation | apps/web/lib/services/gateway-routing.ts | [code] |
 | Dispatch table and per-provider error mappers | apps/web/app/api/llm/v1/chat/completions/lib/adapter-providers.ts, adapter-errors.ts, adapter-factory.ts | [code] |
-| Deadlines and same-route retry | apps/web/app/api/llm/v1/chat/completions/lib/provider-deadlines.ts; apps/web/lib/deadline-policy.ts | [code] |
+| Deadlines and same-route retry | apps/web/app/api/llm/v1/chat/completions/lib/provider-deadlines.ts, same-route-retry.ts; apps/web/lib/deadline-policy.ts | [code] |
 | Rotation rules | apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts, failover-plan.ts | [code] |
 | Routes | api:POST /api/llm/v1/chat/completions, api:GET /api/llm/v1/models, api:POST /api/llm/v1/embeddings, api:POST /api/llm/v1/audio/transcriptions, api:POST /api/llm/v1/route/preview, api:GET /api/llm/v1/credits/balance | [code] (apps/web/app/api/llm/v1/**/route.ts; HTTP methods not opened, so verbs are [inferred]) |
 | Direct provider URLs for media and speech | apps/web/lib/server/provider-endpoints.ts (providers: openai, anthropic, google, openrouter; Runway constants) | [code] (lines 1-130) |
@@ -143,7 +146,7 @@ Modes are declared as runtime profiles in `harnesses.json`. [code] (packages/ai/
 | web/cloud-chat | mode:cloud | managed-text, managed-media | implemented |
 | desktop/cloud-chat | mode:cloud | managed-text, managed-media | implemented |
 | desktop/byok-chat | mode:own-key | byok-text | implemented |
-| desktop/local-chat | mode:local | local-text (ollama, lmstudio) | partial |
+| desktop/local-chat | mode:local | local-text (ollama, lmstudio, llamacpp, vllm; the last two are served only by the retained Tauri code) | partial |
 | mobile/cloud-chat | mode:cloud | managed-text, managed-media | implemented |
 | mobile/local-chat | mode:local (on_device) | none | partial |
 | cli/byok-chat | mode:own-key | byok-text | implemented |
@@ -200,14 +203,16 @@ Modes are declared as runtime profiles in `harnesses.json`. [code] (packages/ai/
 
 - **Classification.** `classifyError` maps any error to a category with `retryable`, `fallbackable`, optional `retryAfterSeconds`. Categories include aborted, api_timeout, rate_limit, server_overload, capacity_off_switch, context_overflow, max_output, tool_validation, invalid_model, invalid_input, unsupported_input, media_too_large, auth, billing_exhausted, quota_exhausted and more. [code] (provider-runtime/src/errors.ts:33-80,817)
 - **Money is not auth.** `billing_exhausted` is separate from `auth` so an unfunded account does not look like a bad key and silently push spend onto another paid provider. [code] (errors.ts:58-67; managed-failover.ts:117-140)
-- **Retry-After.** A provider-requested wait longer than the ceiling, or longer than the turn's remaining first-token room, ends the retry. [code] (provider-deadlines.ts:198-228)
+- **Retry-After.** A provider-requested wait longer than the ceiling, or one that would leave too little of the remaining first-token room for the answer (5 s after a long wait, as much as was waited after a shorter one), ends the retry at once with the provider's own refusal. In a tool step and a research turn the room is what is left of that route's 25 s first-token limit, and a repeat gets the rest of it, not a fresh one. [code] (same-route-retry.ts; tool-loop.ts; research-loop.ts)
+- **One step is one observation.** However often a step asks one route again, it tells the shared route and credential health of each kind of failure once, so one person's repeats cannot open a breaker for everybody. [code] (`countFailuresOncePerStep` in managed-failover.ts)
 - **Nothing leaks across attempts.** Rotation happens before the first byte reaches the client, so failed-attempt text cannot appear. After the first chunk the attempt is committed and errors flow out. [code] (provider-deadlines.ts:230-240; managed-failover.ts header)
-- **Stream idle.** TS adapters raise `StreamIdleTimeoutError` after the idle window; Rust has `IdleWatchdog` and the CLI sets 300 s. [code] (watchdog.ts; crates/agiworkforce-llm/src/watchdog.rs; apps/cli/src/models/mod.rs:31)
+- **Stream idle.** TS adapters raise `StreamIdleTimeoutError` after the idle window and end the request to the provider (`endableRequest`). The route counts as spent, so no layer sends it there again; Rust has `IdleWatchdog` and the CLI sets 300 s. [code] (watchdog.ts; crates/agiworkforce-llm/src/watchdog.rs; apps/cli/src/models/mod.rs:31)
 - **Config errors.** A missing key throws `ProviderConfigurationError` naming the env var. A gateway with a missing or off-host base URL throws before any request. [code] (provider-adapter-service.ts:328-345; gateway-routing.ts:56-84)
 - **SSRF.** A non-allowlisted base-URL override is ignored with a warning (web) or refused (gateway). [code] (provider-adapter-service.ts:128-146)
 - **Rust conformance.** Replay fixtures freeze decode behaviour per dialect and HTTP error classification. [code] (crates/agiworkforce-llm/tests/conformance.rs:1-20)
-- **Adapter retries by SDK.** Adapters pass no retry setting to the OpenAI or Anthropic SDK constructors, so any default SDK retry applies underneath web's own retry. Not verified in the SDK source. [inferred]
-- **Worked example.** A managed Auto turn gets a 529 on the first route: it retries the same route up to the overload limit within the 40 s first-token budget, then rotates to the next admitted route, even to another model. A pinned model rotates only to another route of the same model. If the error was billing_exhausted it does not rotate (except one Auto exception). [code] (provider-deadlines.ts; managed-failover.ts)
+- **Adapter retries by SDK.** None. Every OpenAI and Anthropic SDK client is built with `PROVIDER_SDK_MAX_RETRIES` (0), so a 429 or an overload reaches web's rules on the first answer with the wait it named. The shared fetch (`withReconnect`) opens a connection that dropped before any answer once more and never repeats a refusal. When that second try fails too, or the provider took the request and never sent headers or went quiet for the whole idle window, the failure is marked `sameRouteSpent`: another route may serve the request, and no layer sends it to the same route again. Ollama uses a bare fetch and has neither. [code] (provider-runtime/src/retry.ts, provider-runtime/src/reconnect.ts, providers/factory/src/provider-refusal-passthrough.test.ts)
+- **Work with no turn above it.** Coding turns, scheduled completions, code review and the security scan wrap their adapter in `withSameRouteRetry`, the same rule as the chat's same-route retry without a first-token budget. Short calls that something waits on (the image checks, titles, follow-ups, history and memory summaries, memory extraction, scanned pages, support, guest chat, artifact completions, embeddings on both routes) use the same rule and wait 10 s in all, or their own time limit. The ad classifier and shadow measurements are not repeated. [code] (same-route-retry.ts)
+- **Worked example.** A managed Auto turn gets a 529 on the first route: it retries the same route up to the overload limit within the 40 s first-token budget, then rotates to the next admitted route, even to another model. A pinned model rotates only to another route of the same model. If the error was billing_exhausted, an unpinned turn moves to another route of the same model, and Auto may change model once. [code] (provider-deadlines.ts; managed-failover.ts)
 
 ## How it should work
 
@@ -262,7 +267,7 @@ Read-only note: I ran none of these. Run them on a machine that allows builds.
 | Adapters do not retry. Retry runs at the stream-start seam in web, and rotation runs above it in managed-failover.ts. | read in the code | `packages/ai/provider-runtime/src/index.ts:7-19`; `apps/web/app/api/llm/v1/chat/completions/lib/provider-deadlines.ts:230-250` |
 | Same-route retry allows 2 attempts for most retryable classes and 3 for server_overload; auth and context_overflow are never retried on the same route. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/provider-deadlines.ts:27,184-206`; `packages/ai/provider-runtime/src/retry.ts:12` |
 | Timeouts: turn first-token budget 40 s, per-provider first-token deadline 25 s, function limit 300 s, TS stream idle default 90 s, CLI stream idle 300 s. | read in the code | `apps/web/lib/deadline-policy.ts:1,12,14`; `packages/ai/provider-runtime/src/watchdog.ts:1`; `apps/cli/src/models/mod.rs:31` |
-| Rotation categories: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input. Never rotated: billing_exhausted, safety, content_blocked. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts:102-150` |
+| Rotation categories: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input. Never rotated: safety, content_blocked. billing_exhausted moves an unpinned turn to another route of the same model, and Auto to another model once. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts` |
 | Only Auto may switch models during failover; a named model rotates only across routes of the same model. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts:1-60` |
 | Once a provider has minted tool-call ids in a turn (step 2 onward) the turn stays on that provider. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts:321-329` |
 | Billing exhaustion is classified separately from auth so unfunded accounts do not rotate onto another paid provider; one Auto-only exception exists. | read in the code | `packages/ai/provider-runtime/src/errors.ts:58-67`; `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts:117-180` |
@@ -291,7 +296,6 @@ Read-only note: I ran none of these. Run them on a machine that allows builds.
 - Is sign-in required for local inference on mobile and desktop? The requirement says payment is not, but I did not trace the account gate.
 - What does the mistral harness depend on? It names a package that does not exist, and I found no model route using it. Is it planned, dead, or served some other way?
 - Which HTTP methods do the /api/llm/v1 routes export (embeddings, models, route/preview, credits/balance)? I listed the route files but did not open each handler.
-- Do the OpenAI and Anthropic SDK constructors apply their own default retries under web's retry? Not verified in SDK source.
 - Are the table names routing_decision_traces and model_rollout_benchmarks present in the migrations? Taken from a doc only.
 - Are the mobile and Chrome extension provider-runtime dependencies used at build time or only left over? No source import was found in either.
 - How should audio (speech) and image providers be abstracted so a vendor swap needs no route edit? The code leaves this undecided.

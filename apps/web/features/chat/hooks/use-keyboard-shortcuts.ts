@@ -194,7 +194,7 @@ export const RESERVED_SHORTCUTS: readonly ReservedShortcut[] = [
     ...platformChord(key, shift),
   })),
   { id: 'command-menu', description: 'the command menu', ...platformChord('K') },
-  { id: 'find-in-chat', description: 'Find in conversation', ...platformChord('F') },
+  { id: 'find-in-chat', description: 'Find in chat', ...platformChord('F') },
   { id: 'code-files', description: 'Files in Code', ...platformChord('P') },
   { id: 'code-review', description: 'Review in Code', ...platformChord('G', true) },
   {
@@ -279,6 +279,34 @@ export function checkShortcutBinding(
     RESERVED_SHORTCUTS.find((reserved) => reserved.id === otherId)?.description ??
     BROWSER_OR_SYSTEM;
   return { ok: false, reason: 'taken', by };
+}
+
+export interface ShortcutClash {
+  other: string;
+  /** Whether the keys run this shortcut or the other one. */
+  runs: boolean;
+}
+
+/**
+ * Recording refuses keys that are taken, but two browsers can each give the same keys to a different
+ * shortcut before the account joins them. The matcher runs the first one only.
+ */
+export function shortcutClashes(
+  docs: readonly KeyboardShortcutDoc[],
+  disabledIds: readonly string[],
+): ReadonlyMap<string, ShortcutClash> {
+  const live = docs.filter((doc) => !disabledIds.includes(doc.id));
+  const described = new Map(live.map((doc) => [doc.id, doc.description]));
+  const clashes = new Map<string, ShortcutClash>();
+  const note = (id: string, otherId: string, runs: boolean) => {
+    const other = described.get(otherId);
+    if (other && !clashes.has(id)) clashes.set(id, { other, runs });
+  };
+  for (const { ids } of findShortcutConflicts(live)) {
+    note(ids[0], ids[1], true);
+    note(ids[1], ids[0], false);
+  }
+  return clashes;
 }
 
 export { formatShortcutKeys };

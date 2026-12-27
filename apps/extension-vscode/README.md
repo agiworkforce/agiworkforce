@@ -9,7 +9,7 @@
   Status: Current
   Owner: Extension lead
   Purpose: Marketplace listing copy for AGI Code.
-  Last updated: 2026-12-10
+  Last updated: 2026-12-26
 -->
 
 # AGI Code for VS Code
@@ -65,22 +65,30 @@ traversal, symlinks, folders, and sensitive filenames before anything is sent,
 and the current editor selection can be included as context.
 
 **Reviewable edits.** Proposed changes open in VS Code's native diff view.
-Accept or reject per hunk, per file, or globally. While the cursor is inside a
-proposed change, `Ctrl/Cmd+Shift+A` or `Ctrl/Cmd+Shift+Enter` accepts it and
-`Ctrl/Cmd+Shift+R` or `Escape` rejects it. Anywhere else these keys keep their
-usual meaning.
+Accept or reject one change, all in a file, or all of them. While the cursor is
+inside a proposed change, or anywhere in its comparison, `Ctrl/Cmd+Shift+A` or
+`Ctrl/Cmd+Shift+Enter` accepts it and `Ctrl/Cmd+Shift+R` or `Escape` rejects it.
+Anywhere else these keys keep their usual meaning.
+What a reply already wrote is coloured in the open file, with **Keep** and
+**Undo** above each change. `Alt+F5` goes to the next change and
+`Shift+Alt+F5` to the previous one.
 `agiWorkforce.autoApplyFixes` is off by default.
 
 **Approval modes you choose.** **Ask first** asks before file edits and before
 commands that need approval; read-only actions and commands classified as safe,
-such as running your tests, can run without a prompt. **Edit automatically**
-applies ordinary edits and asks before every shell command. **Edit and run** (the
-default) applies ordinary edits and runs commands classified as safe, while other
-commands, reads outside the workspace, files that may hold secrets, git hooks and
-MCP settings still ask first. **Plan** proposes a plan before editing, and
+such as listing files, searching, or `git status`, can run without a prompt.
+Running your tests asks the first time; you can allow that command from then on.
+**Edit automatically** applies ordinary edits and asks before every shell command. **Edit and run** (the
+default) applies ordinary edits and runs commands known to be safe. A second model
+checks other ordinary commands and either lets them run, stops them with a reason, or asks
+you. It can be wrong, so use Ask first for changes you want to see first. Pushes,
+reads outside the workspace, files that may hold secrets, git hooks and MCP
+settings always need you, and with a local model there is no second model, so
+other commands ask. **Plan** proposes a plan before editing, and
 **Bypass permissions** skips approval prompts only after you confirm the risk.
 Turn on `agiWorkforce.agent.requireShellApproval` to be asked before every
-command. Use the composer control or **AGI Code: Choose Agent Mode**; normal Tab
+command. A chat keeps its own mode; a new chat starts with the mode in your
+settings. Use the composer control or **AGI Code: Choose Agent Mode**; normal Tab
 and Shift+Tab focus traversal is never repurposed to change authority.
 
 **Model selection that reflects what you can actually use.**
@@ -101,6 +109,12 @@ counter. Hover, CodeLens, and inline completions are each opt-in.
 facts saved to your AGI account, shared with the AGI web app, CLI and mobile
 app. While `agiWorkforce.memory.enabled` is on, those facts are added to your
 turns as bounded, untrusted context; turn it off and nothing saved is sent.
+
+**Council.** **AGI Code: Ask a Council** puts one question to several models in AGI
+Cloud. They answer without seeing each other, review the answers and decide on
+one. You see who takes part, what it is estimated to use and the whole request,
+and it starts only after you confirm. A council is very high cost. The answer
+opens as a document with a short report and is saved in your AGI chats.
 
 Set **Open chat in** to **Sidebar** or **Editor tab** to choose where the Open
 Chat command and its keyboard shortcut take you.
@@ -139,30 +153,32 @@ the Start menu.
 
 ## Settings
 
-| Setting                                      | Default                               | What it does                                                                                     |
-| -------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `agiWorkforce.cliPath`                       | `agi`                                 | Executable used to start the local `app-server`. Changing it restarts running runtimes.          |
-| `agiWorkforce.model`                         | `auto`                                | Default model. `auto` routes each turn by task across the models your plan can reach.            |
-| `agiWorkforce.agent.mode`                    | `auto`                                | `ask` (Ask first), `auto` (Edit and run), `plan` or `bypass` for new conversations.              |
-| `agiWorkforce.agent.effort`                  | `medium`                              | Reasoning effort, from `none` to `max`, for providers with an explicit effort axis.              |
-| `agiWorkforce.agent.thinking`                | `false`                               | Extended thinking for cloud-backed editor utilities only.                                        |
-| `agiWorkforce.composer.followUpBehavior`     | `queue`                               | Whether a message sent mid-turn queues or steers. `Ctrl/Cmd+Enter` uses the other behavior once. |
-| `agiWorkforce.composer.escapeStops`          | `false`                               | Allow Escape in the composer to stop the active response.                                        |
-| `agiWorkforce.chat.focusView`                | `false`                               | Keep running tool activity collapsed. Toggle it from More actions or the Command Palette.        |
-| `agiWorkforce.contextLines`                  | `50`                                  | Surrounding lines included as context.                                                           |
-| `agiWorkforce.context.warningPercent`        | `90`                                  | Warn at this percentage of the context window. Use `0` to turn off the warning.                  |
-| `agiWorkforce.editorContext.attachOpenFile`  | `true`                                | Include the open file when automatic editor context is enabled.                                  |
-| `agiWorkforce.editorContext.attachSelection` | `true`                                | Include selected text as a separate attachment when automatic editor context is enabled.         |
-| `agiWorkforce.hoverEnabled`                  | `false`                               | Quick actions when hovering an identifier.                                                       |
-| `agiWorkforce.codeLensEnabled`               | `false`                               | Action lenses above functions and classes.                                                       |
-| `agiWorkforce.autoApplyFixes`                | `false`                               | Apply suggested fixes without showing a diff first.                                              |
-| `agiWorkforce.inlineCompletions.enabled`     | `false`                               | Ghost-text completions. Sends surrounding code to AGI Cloud; sensitive files are excluded.       |
-| `agiWorkforce.inlineCompletions.debounceMs`  | `300`                                 | Delay before requesting a completion.                                                            |
-| `agiWorkforce.inlineCompletions.maxLength`   | `500`                                 | Maximum completion length in characters.                                                         |
-| `agiWorkforce.memory.enabled`                | `true`                                | Add the memory facts saved to your AGI account to your turns.                                    |
-| `agiWorkforce.activateOnStartup`             | `false`                               | Start account and device background work when the window opens instead of on first use.          |
-| `agiWorkforce.apiEndpoint`                   | `https://agiworkforce.com/api/llm/v1` | The AGI service the editor and the agent use. Changing it restarts the local runtime.            |
-| `agiWorkforce.telemetryEnabled`              | `false`                               | Product usage events, also subject to VS Code's own telemetry setting.                           |
+| Setting                                      | Default                               | What it does                                                                                                                                        |
+| -------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agiWorkforce.cliPath`                       | `agi`                                 | Executable used to start the local `app-server`. Changing it restarts running runtimes.                                                             |
+| `agiWorkforce.model`                         | `auto`                                | Default model. `auto` routes each turn by task across the models your plan can reach.                                                               |
+| `agiWorkforce.agent.mode`                    | `auto`                                | `ask` (Ask first), `auto` (Edit and run), `plan` or `bypass` for new conversations.                                                                 |
+| `agiWorkforce.agent.effort`                  | `medium`                              | Reasoning effort, from `none` to `max`, for providers with an explicit effort axis.                                                                 |
+| `agiWorkforce.agent.thinking`                | `false`                               | Extended thinking for cloud-backed editor utilities only.                                                                                           |
+| `agiWorkforce.composer.followUpBehavior`     | `queue`                               | Whether a message sent mid-turn queues or steers. `Ctrl/Cmd+Enter` uses the other behavior once.                                                    |
+| `agiWorkforce.composer.escapeStops`          | `false`                               | Allow Escape in the composer to stop the active response. While AGI waits for an answer and the composer is empty, Escape denies that step instead. |
+| `agiWorkforce.chat.focusView`                | `false`                               | Keep running tool activity collapsed. Toggle it from More actions or the Command Palette.                                                           |
+| `agiWorkforce.continueAfterReload`           | `true`                                | Go on with a response a window reload cut off.                                                                                                      |
+| `agiWorkforce.contextLines`                  | `50`                                  | Surrounding lines included as context.                                                                                                              |
+| `agiWorkforce.context.warningPercent`        | `90`                                  | Warn at this percentage of the context window. Use `0` to turn off the warning.                                                                     |
+| `agiWorkforce.editorContext.attachOpenFile`  | `true`                                | Include the open file when automatic editor context is enabled.                                                                                     |
+| `agiWorkforce.editorContext.attachSelection` | `true`                                | Include selected text as a separate attachment when automatic editor context is enabled.                                                            |
+| `agiWorkforce.hoverEnabled`                  | `false`                               | Quick actions when hovering an identifier.                                                                                                          |
+| `agiWorkforce.codeLensEnabled`               | `false`                               | Action lenses above functions and classes.                                                                                                          |
+| `agiWorkforce.markAgentEdits`                | `true`                                | Colour what a reply changed in open files, with Keep and Undo above each change.                                                                    |
+| `agiWorkforce.autoApplyFixes`                | `false`                               | Apply suggested fixes without showing a diff first.                                                                                                 |
+| `agiWorkforce.inlineCompletions.enabled`     | `false`                               | Ghost-text completions. Sends surrounding code to AGI Cloud; sensitive files are excluded.                                                          |
+| `agiWorkforce.inlineCompletions.debounceMs`  | `300`                                 | Delay before requesting a completion.                                                                                                               |
+| `agiWorkforce.inlineCompletions.maxLength`   | `500`                                 | Maximum completion length in characters.                                                                                                            |
+| `agiWorkforce.memory.enabled`                | `true`                                | Add the memory facts saved to your AGI account to your turns.                                                                                       |
+| `agiWorkforce.activateOnStartup`             | `false`                               | Start account and device background work when the window opens instead of on first use.                                                             |
+| `agiWorkforce.apiEndpoint`                   | `https://agiworkforce.com/api/llm/v1` | The AGI service the editor and the agent use. Changing it restarts the local runtime.                                                               |
+| `agiWorkforce.telemetryEnabled`              | `false`                               | Product usage events, also subject to VS Code's own telemetry setting.                                                                              |
 
 Memory, inline completions and auto-apply can only be turned on in your own
 user settings. A repository, folder, dev container or remote settings file can
@@ -180,8 +196,10 @@ explanations.
   names the boundary in use, Local, Your key, or Managed Cloud, before a request
   is sent, and switching a live session across a provider boundary starts a
   new thread instead of forwarding the earlier transcript.
-- VS Code sessions stay workspace scoped and are not synced into AGI Web,
-  Mobile, or Desktop chat history.
+- VS Code sessions stay scoped to the workspace folder. A session on a local
+  model or your own provider key stays on this machine. When a chat runs on
+  Managed Cloud, its messages are also saved to your AGI account's chat history,
+  where AGI on the web and your other signed-in AGI apps can show them.
 - Account, plan and device checks wait until you open the AGI view, run an
   AGI command, or reopen an AGI session, unless you turn on
   `agiWorkforce.activateOnStartup`.
@@ -201,6 +219,10 @@ explanations.
   **Memory** above for when they are sent. Notes an earlier version saved in a
   workspace are copied to your account only while memory is on and after you
   choose to copy them.
+- **AGI Code: Ask a Council** sends your question to AGI Cloud whatever your
+  default model is. Selected text goes with it only when you choose to send it,
+  and the request is shown to you before it starts. Restricted workspaces and
+  sensitive files are never offered.
 - **AGI Code: Send Feedback** sends what you type, with your VS Code, operating
   system and extension versions, to AGI from your signed-in account.
 - Credentials from browser sign-in are stored in VS Code `SecretStorage`.
