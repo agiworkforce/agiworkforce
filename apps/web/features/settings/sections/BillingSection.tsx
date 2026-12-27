@@ -20,6 +20,7 @@ import {
   formatRecurringMoney,
   formatUsdAmount,
 } from '@/features/billing/lib/billing-format';
+import { RECEIPT_TABLE } from '@/features/billing/lib/receipt-table-layout';
 import { planUsageComparisonLabel } from '@/features/billing/lib/plan-display';
 import {
   BillingPlanNotices,
@@ -238,6 +239,10 @@ const TABLE_HEADER_CELL_STYLE: React.CSSProperties = {
   color: 'var(--text-3)',
   whiteSpace: 'nowrap',
 };
+
+const TABLE_CELL_CLASS = 'px-[var(--space-4)] py-[var(--space-3)]';
+/** An invoice row names no number here, so on a phone its link takes that place, beside the status. */
+const INVOICE_ACTION_CLASS = `${RECEIPT_TABLE.detail} max-md:text-start`;
 
 function SectionHeader({ title }: { title: string }) {
   return (
@@ -1140,10 +1145,15 @@ export function BillingSection() {
             ))}
           </div>
         ) : invoices.status === 'ready' && invoices.items.length > 0 ? (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-              <thead>
+          <div className="relative overflow-x-auto max-md:rounded-lg max-md:border max-md:border-border">
+            <table
+              role="table"
+              className={RECEIPT_TABLE.table}
+              style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}
+            >
+              <thead role="rowgroup" className={RECEIPT_TABLE.head}>
                 <tr
+                  role="row"
                   style={{
                     borderBottom: '1px solid var(--settings-border)',
                     background: 'var(--bg-hover)',
@@ -1152,6 +1162,7 @@ export function BillingSection() {
                   {['Date', 'Total', 'Status', 'Actions'].map((col, i) => (
                     <th
                       key={col}
+                      role="columnheader"
                       scope="col"
                       style={{
                         ...TABLE_HEADER_CELL_STYLE,
@@ -1163,10 +1174,12 @@ export function BillingSection() {
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup" className={RECEIPT_TABLE.body}>
                 {invoices.items.map((inv, idx) => (
                   <tr
                     key={inv.id}
+                    role="row"
+                    className={RECEIPT_TABLE.row}
                     style={{
                       borderBottom:
                         idx < invoices.items.length - 1
@@ -1175,8 +1188,9 @@ export function BillingSection() {
                     }}
                   >
                     <td
+                      role="cell"
+                      className={`${TABLE_CELL_CLASS} ${RECEIPT_TABLE.date}`}
                       style={{
-                        padding: 'var(--space-3) var(--space-4)',
                         color: 'var(--text-1)',
                         whiteSpace: 'nowrap',
                       }}
@@ -1184,8 +1198,9 @@ export function BillingSection() {
                       {formatBillingDate(inv.created_at) ?? ''}
                     </td>
                     <td
+                      role="cell"
+                      className={`${TABLE_CELL_CLASS} ${RECEIPT_TABLE.amount}`}
                       style={{
-                        padding: 'var(--space-3) var(--space-4)',
                         color: 'var(--text-2)',
                         fontFamily: 'var(--mono)',
                         whiteSpace: 'nowrap',
@@ -1194,8 +1209,9 @@ export function BillingSection() {
                       {formatBillingMoney(inv.amount, inv.currency)}
                     </td>
                     <td
+                      role="cell"
+                      className={`${TABLE_CELL_CLASS} ${RECEIPT_TABLE.status}`}
                       style={{
-                        padding: 'var(--space-3) var(--space-4)',
                         color: 'var(--text-3)',
                         textTransform: 'capitalize',
                       }}
@@ -1203,9 +1219,9 @@ export function BillingSection() {
                       {inv.status}
                     </td>
                     <td
+                      role="cell"
+                      className={`${TABLE_CELL_CLASS} text-right ${INVOICE_ACTION_CLASS}`}
                       style={{
-                        padding: 'var(--space-3) var(--space-4)',
-                        textAlign: 'right',
                         whiteSpace: 'nowrap',
                       }}
                     >
@@ -1339,10 +1355,15 @@ export function BillingSection() {
       >
         <SectionHeader title="Credit history" />
         {creditHistory.status === 'ready' && creditHistory.items.length > 0 ? (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-              <thead>
+          <div className="relative overflow-x-auto">
+            <table
+              role="table"
+              className={RECEIPT_TABLE.table}
+              style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}
+            >
+              <thead role="rowgroup" className={RECEIPT_TABLE.head}>
                 <tr
+                  role="row"
                   style={{
                     borderBottom: '1px solid var(--settings-border)',
                     background: 'var(--bg-hover)',
@@ -1351,6 +1372,7 @@ export function BillingSection() {
                   {['Date', 'Description', 'Amount'].map((col) => (
                     <th
                       key={col}
+                      role="columnheader"
                       scope="col"
                       style={{
                         ...TABLE_HEADER_CELL_STYLE,
@@ -1362,13 +1384,15 @@ export function BillingSection() {
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup" className={RECEIPT_TABLE.body}>
                 {creditHistory.items.map((entry, idx) => {
                   const cents = entry.balance_effect_cents;
                   const signed = typeof entry.credits === 'number' ? entry.credits : cents;
                   return (
                     <tr
                       key={entry.id}
+                      role="row"
+                      className={RECEIPT_TABLE.row}
                       style={{
                         borderBottom:
                           idx < creditHistory.items.length - 1
@@ -1377,8 +1401,9 @@ export function BillingSection() {
                       }}
                     >
                       <td
+                        role="cell"
+                        className={`${TABLE_CELL_CLASS} ${RECEIPT_TABLE.date}`}
                         style={{
-                          padding: 'var(--space-3) var(--space-4)',
                           color: 'var(--text-1)',
                           whiteSpace: 'nowrap',
                         }}
@@ -1386,14 +1411,16 @@ export function BillingSection() {
                         {formatBillingDate(entry.created_at) ?? ''}
                       </td>
                       <td
-                        style={{ padding: 'var(--space-3) var(--space-4)', color: 'var(--text-2)' }}
+                        role="cell"
+                        className={`${TABLE_CELL_CLASS} ${RECEIPT_TABLE.detail}`}
+                        style={{ color: 'var(--text-2)' }}
                       >
                         {entry.label ?? CREDIT_CHANGE_FALLBACK_LABEL}
                       </td>
                       <td
+                        role="cell"
+                        className={`${TABLE_CELL_CLASS} text-right ${RECEIPT_TABLE.amount}`}
                         style={{
-                          padding: 'var(--space-3) var(--space-4)',
-                          textAlign: 'right',
                           color: signed < 0 ? 'var(--text-2)' : 'var(--text-1)',
                           fontFamily: 'var(--mono)',
                           whiteSpace: 'nowrap',

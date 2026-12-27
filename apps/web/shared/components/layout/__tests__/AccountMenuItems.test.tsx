@@ -89,6 +89,7 @@ describe('the account menu download of the desktop app', () => {
             email="ada@example.com"
             onManageWorkspace={vi.fn()}
             onOpenSettings={vi.fn()}
+            onPrepareSettings={vi.fn()}
             onOpenHelp={vi.fn()}
             onOpenFeedback={vi.fn()}
             onOpenKeyboardShortcuts={vi.fn()}
@@ -135,6 +136,7 @@ describe('the account menu Usage action', () => {
           <AccountMenuItems
             onManageWorkspace={vi.fn()}
             onOpenSettings={openSettings}
+            onPrepareSettings={vi.fn()}
             onOpenHelp={vi.fn()}
             onOpenFeedback={vi.fn()}
             onOpenKeyboardShortcuts={vi.fn()}
@@ -158,5 +160,35 @@ describe('the account menu Usage action', () => {
 
     expect(openSettings).toHaveBeenCalledExactlyOnceWith('usage');
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+  });
+});
+
+describe('the account menu and the Settings window', () => {
+  it('asks for the window to be prepared when the menu opens, not before', async () => {
+    const prepareSettings = vi.fn();
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger>Account</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <AccountMenuItems
+            onManageWorkspace={vi.fn()}
+            onOpenSettings={vi.fn()}
+            onPrepareSettings={prepareSettings}
+            onOpenHelp={vi.fn()}
+            onOpenFeedback={vi.fn()}
+            onOpenKeyboardShortcuts={vi.fn()}
+            showUpgrade={false}
+            onUpgrade={vi.fn()}
+            onLogout={vi.fn()}
+          />
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    expect(prepareSettings).not.toHaveBeenCalled();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Account' }));
+
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+    expect(prepareSettings).toHaveBeenCalledTimes(1);
   });
 });

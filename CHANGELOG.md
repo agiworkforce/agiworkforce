@@ -188,6 +188,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A tool you refuse no longer stays listed as running, and the list of skills in Settings loads again.
 - Renaming an artifact always selects the whole name, and a made page whose buttons cannot run here says so.
 - Long chats with several versions open faster.
+- In a narrow list of all models, the labels of a model stand under its name instead of over its star and its question mark.
+- A picture in Recently deleted no longer says that it is unavailable, and a restored picture shows at once.
 
 ## [Unreleased, account, limits, projects and settings], 2026-12-26
 
@@ -212,6 +214,11 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - The menu on a project card always shows all its actions, projects sort by the time they were really changed, and archived projects no longer show in the sidebar on the projects, library and tasks pages.
 - Settings opens at once on a slow connection, keeps its title and close button in view, and no longer passes the arrow keys and Return on to the chats behind it.
 - When the server cannot be reached, the memory settings say so instead of saying that your workspace has memory off.
+- On a normal connection Settings opens once from the account menu, in a chat too, without an empty window flashing before it.
+- A question about a project's own sources, files, notes or documents that asks to cite the source is answered from them, and one that needs outside sources still searches the web.
+- On a phone, the invoices and the credit history in Settings show every line in full, without scrolling sideways.
+- When the server cannot be reached, Capabilities no longer says that your workspace does not allow skipping approvals.
+- Keyboard shortcuts no longer show in a strip above the pinned search box while you scroll.
 
 ## [Unreleased, the look of the web and desktop app], 2026-12-26
 

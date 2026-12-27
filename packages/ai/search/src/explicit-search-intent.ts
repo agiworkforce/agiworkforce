@@ -123,6 +123,18 @@ function buildPhrasePattern(phrases: readonly string[], notFollowedBy?: string):
  */
 const OWN_CONTENT_SCOPE_PATTERN =
   /\b(?:from|in|using|use|through|search|check|read|based\s+on|according\s+to|out\s+of|go(?:ing)?\s+through|look(?:ing)?\s+(?:in|at|through))\s+(?:(?:this|the)\s+project['’]s\s+(?:sources?|files?|notes?)|(?:my|our)\s+(?:own\s+)?(?:(?:private|personal|saved|uploaded|project|past|earlier|previous|prior)\s+)?(?:notes?|notebooks?|files?|documents?|docs|uploads?|attachments?|chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|records?|drafts?))\b/iu;
+/**
+ * A project's sources need no word such as "from" before them: "summarise the
+ * project files and cite the source". "My draft" does, because "fact-check the
+ * claims of my draft and cite sources" wants sources from elsewhere. After "of
+ * the project" only a plain continuation counts, so that a project known by its
+ * name ("the sources of the project Gutenberg") keeps its search.
+ */
+const PROJECT_CONTENT_PATTERN =
+  /\b(?:(?:this|the|my|our)\s+project['’]s\s+(?:sources|files|notes|documents)\b|(?:this|my|our)\s+project(?:['’]s)?\s+(?:docs|sources|files|notes|documents)\b|(?:sources|files|notes|documents|docs)\s+(?:in|of|from)\s+(?:this|my|our)\s+project\b|(?:the\s+project\s+(?:sources|files|notes|documents)|(?:sources|files|notes|documents|docs)\s+(?:in|of|from)\s+the\s+project|summari[sz](?:e|ing)\s+(?:this|my|our)\s+project|does\s+(?:this|my|our)\s+project)(?:\s*(?:$|[.,;:!?)\n])|\s+(?:and|or|but|then|so|as|about|for|on|in|to|with|that|which|who|is|are|have|do|say|tell|mention|state|show|cover|describe|explain|suggest|give|contain|agree|disagree)\b))/iu;
+/** Words that ask for more than the project holds; they keep the search. */
+const OUTSIDE_SOURCE_PATTERN =
+  /\b(?:official(?:ly)?|experts?|studies|stud(?:y|ied)\s+by|external|outside|independent|published|peer[-\s]reviewed|literature|reliable|credible|reputable|fact[-\s]?check(?:s|ed|ing)?|accura(?:te|cy)|verif(?:y|ied|ying)|improv(?:e|ing)|expand(?:ing)?|extend(?:ing)?|strengthen(?:ing)?|enrich(?:ing)?|(?:more|other|additional|further|public)\s+(?:sources?|evidence|data|research|reports?)|then\s+(?:find|add|look\s+(?:for|up))|compar(?:e|ing|ison)\b[^.!?\n]{0,120}\b(?:with|against|to))\b/iu;
 const WEB_NOUN_PATTERN = /\b(?:web|internet|online|google)\b/iu;
 
 const SEARCH_VERB_PATTERN = buildPhrasePattern(SEARCH_VERB_PHRASES);
@@ -393,9 +405,16 @@ export function explicitWebSearchSignals(text: string): ExplicitSearchIntentSign
   return signals;
 }
 
+function isAboutOwnContent(text: string): boolean {
+  return (
+    OWN_CONTENT_SCOPE_PATTERN.test(text) ||
+    (PROJECT_CONTENT_PATTERN.test(text) && !OUTSIDE_SOURCE_PATTERN.test(text))
+  );
+}
+
 function asksForWebSources(text: string): boolean {
   if (!CITATION_PATTERN.test(text) && !LINK_REQUEST_PATTERN.test(text)) return false;
-  return !OWN_CONTENT_SCOPE_PATTERN.test(text) || WEB_NOUN_PATTERN.test(text);
+  return !isAboutOwnContent(text) || WEB_NOUN_PATTERN.test(text);
 }
 
 /** "Use only my notes" keeps the turn off the web, unless the rest of the message asks for it. */

@@ -448,8 +448,9 @@ function KeyboardShortcutsDialogImpl({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl" onEscapeKeyDown={keepOpenForMenuEscape}>
-        <DialogHeader>
+      {/* The top space sits in the header, so the pinned search box reaches the edge of the scroller. */}
+      <DialogContent className="max-w-2xl pt-0" onEscapeKeyDown={keepOpenForMenuEscape}>
+        <DialogHeader className="pt-6">
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>
             Speed up your workflow with these keyboard shortcuts
