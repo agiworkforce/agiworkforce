@@ -45,7 +45,9 @@ import { accountHref, CONSOLE_ACCOUNTS_PAGE } from '../lib/account-links';
 import { supportCaseHref } from '../lib/support-case-links';
 import {
   ACCESS_WINDOW_HOURS,
+  accessEnd,
   accessLasts,
+  accessStatusAt,
   plainCode,
   scopeList,
   supportAccessStatus,
@@ -104,6 +106,7 @@ interface SupportGrant {
   scopes: string[];
   reason: string;
   expires_at: string | null;
+  revoked_at: string | null;
 }
 
 const FIELD_CLASS =
@@ -241,6 +244,16 @@ export default function AccountLookupPanel() {
     void loadGrants(isCeo ? accessWorkspace : '');
   }, [accessWorkspace, isCeo, loadGrants]);
 
+  // A refusal often means that somebody else changed this first, so show what is true now.
+  async function readAgain() {
+    if (!account) return;
+    const listed =
+      isCeo && accessWorkspace
+        ? operatorReadGrants(accessWorkspace).then(setGrants, () => undefined)
+        : undefined;
+    await Promise.all([lookUp(account.id, true), listed]);
+  }
+
   async function run(place: string, action: () => Promise<string>) {
     setBusy(true);
     clear();
@@ -256,6 +269,7 @@ export default function AccountLookupPanel() {
       if (isStepUpCancelled(e)) {
         say(place, 'notice', 'Confirmation cancelled. Nothing was changed.');
       } else {
+        await readAgain();
         say(place, 'error', toUserMessage(e, 'The action did not complete. Nothing was changed.'));
       }
     } finally {
@@ -461,6 +475,7 @@ export default function AccountLookupPanel() {
       title: `Request support access to ${workspace?.name ?? 'this workspace'}?`,
       description: `This asks for access to ${scopeList(accessScopes)}, with the purpose ${plainCode(accessPurpose)}. Nothing is readable until another operator approves it, and then only you can use it. ${whatAccessOpens(accessScopes)} The workspace's owners and admins can read the request and its reason.`,
       confirmLabel: 'Request access',
+      destructive: false,
       onConfirm: () =>
         run('access', async () => {
           const { grant } = await sendWithStepUp<{ grant: SupportGrant }>(
@@ -514,6 +529,9 @@ export default function AccountLookupPanel() {
                   grantId: grant.id,
                 });
           setGrants((current) => current.map((row) => (row.id === decided.id ? decided : row)));
+          if (action === 'revoke' && decided.status === 'expired') {
+            return 'This support access had already ended by itself.';
+          }
           return `Support access ${action === 'approve' ? 'approved' : action === 'deny' ? 'denied' : 'revoked'}.`;
         }),
     });
@@ -830,7 +848,7 @@ export default function AccountLookupPanel() {
                         onChange={(event) => setAccessTicket(event.target.value)}
                         maxLength={128}
                         aria-describedby={TICKET_HINT_ID}
-                        className={`${FIELD_CLASS} w-40`}
+                        className={`${FIELD_CLASS} w-60`}
                       />
                     </label>
                   </div>
@@ -896,9 +914,9 @@ export default function AccountLookupPanel() {
                           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm"
                         >
                           <span className="min-w-0 break-words">
-                            {supportAccessStatus(grant.status)}, {plainCode(grant.purpose)},{' '}
-                            {grant.scopes.map(plainCode).join(', ')}
-                            {grant.expires_at ? `, until ${formatDateTime(grant.expires_at)}` : ''}
+                            {supportAccessStatus(accessStatusAt(grant, now))},{' '}
+                            {plainCode(grant.purpose)}, {grant.scopes.map(plainCode).join(', ')}
+                            {accessEnd(grant) ? `, ${accessEnd(grant)}` : ''}
                             <br />
                             Reason: {grant.reason}
                             <br />
@@ -954,7 +972,7 @@ export default function AccountLookupPanel() {
                                 </button>
                               </>
                             ) : null}
-                            {grant.status === 'approved' ? (
+                            {accessStatusAt(grant, now) === 'approved' ? (
                               <button
                                 type="button"
                                 disabled={busy}

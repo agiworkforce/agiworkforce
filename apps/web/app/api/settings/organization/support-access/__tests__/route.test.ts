@@ -67,6 +67,7 @@ beforeEach(() => {
         scopes: ['background_jobs'],
         approved: false,
         expires_at: null,
+        end_logged: false,
       },
     ];
   });

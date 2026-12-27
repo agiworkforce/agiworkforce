@@ -3,7 +3,7 @@ import {
   SUPPORT_ACCESS_SCOPES_WITH_A_PAGE,
 } from '@agiworkforce/cloud-contracts';
 
-import { formatDurationMs } from './operator-format';
+import { formatDateTime, formatDurationMs } from './operator-format';
 
 const STATUS_WORDS: Readonly<Record<string, string>> = {
   pending: 'Waiting for approval',
@@ -22,6 +22,24 @@ export const ACCESS_WINDOW_HOURS = MAX_SUPPORT_ACCESS_TTL_MS / 3_600_000;
 /** `customer_consent` as a person says it. */
 export function plainCode(code: string): string {
   return code.replaceAll('_', ' ');
+}
+
+interface AccessTimes {
+  status: string;
+  expires_at: string | null;
+  revoked_at: string | null;
+}
+
+/** An approval past its end is over the moment its time is, also on a page read before it. */
+export function accessStatusAt(access: AccessTimes, now: number): string {
+  const lapsed = access.expires_at !== null && Date.parse(access.expires_at) <= now;
+  return access.status === 'approved' && lapsed ? 'expired' : access.status;
+}
+
+/** When an access ends or ended: its own end, or the moment it was taken back. */
+export function accessEnd(access: AccessTimes): string | null {
+  if (access.revoked_at) return `on ${formatDateTime(access.revoked_at)}`;
+  return access.expires_at ? `until ${formatDateTime(access.expires_at)}` : null;
 }
 
 export function supportAccessStatus(status: string): string {

@@ -68,18 +68,18 @@ First run: to confirm
 | 24 | Click "Suspend account" | "is suspended.", for a paid web plan also "Their web plan no longer renews", and the button "Restore" | 40 s |
 | 25 | Click "Restore" | "Restore" the address "?" | 5 s |
 | 26 | Click "Restore account" | "is restored.", and "Their web plan renews again." where the suspension had stopped it | 40 s |
-| 27 | Look at "Support access" | "This account belongs to no workspace, so there is nothing to grant access to.", or the fields with "Request access" and a line that says which ticket is wanted; each access shows "Waiting for approval", "Approved", "Denied", "Revoked" or "Ended", the purpose and the data in words, "Reason:", "Asked" with the time and a link with the name of who asked ("you" for your own), and "Open the case" or the ticket as typed; a waiting one offers "Approve" and "Deny", your own only "Deny" and "another operator has to approve it", one older than eight hours only "Deny" and why, a given one "Revoke" | 10 s |
+| 27 | Look at "Support access" | "This account belongs to no workspace, so there is nothing to grant access to.", or the fields with "Request access" and a line that says which ticket is wanted; each access shows "Waiting for approval", "Approved", "Denied", "Revoked" or "Ended", the purpose and the data in words, "Reason:", "Asked" with the time and a link with the name of who asked ("you" for your own), and "Open the case" or the ticket as typed; a waiting one offers "Approve" and "Deny", your own only "Deny" and "another operator has to approve it", one older than eight hours only "Deny" and why, a given one "until" its end and "Revoke"; one past its end reads "Ended" without "Revoke", within half a minute also on an open page; a revoked one says "on" and when | 10 s |
 | 28 | Type the address of `team-member` in "Account email or id" | "Look up" is ready | 3 s |
 | 29 | Click "Look up" | The card, with "Support access" and the workspace of the member | 30 s |
 | 30 | Choose "customer consent" in "Purpose" | The line under the fields says that the ticket is the support case in which a member, signed in, agreed | 3 s |
-| 31 | Type the reference `AGI-` of a case that `team-member` wrote signed in, as the support desk shows it, in "Ticket reference" | The reference shows | 5 s |
+| 31 | Type the reference `AGI-` of a case that `team-member` wrote signed in, as the support desk shows it, in "Ticket reference" | The whole reference shows | 5 s |
 | 32 | Type `QA: the member asked us to look` in "Reason, at least 20 characters" | The words show, and the line under the field says that the workspace's owners and admins read this and to name no other customer, no colleague and no member | 3 s |
-| 33 | Click "Request access" | "Request support access to" the workspace "?" naming the data in words and that no page of the console shows conversations yet | 5 s |
+| 33 | Click "Request access" | "Request support access to" the workspace "?" naming the data in words and that no page of the console shows conversations yet; its button "Request access" is not red | 5 s |
 | 34 | Click "Request access" in the question | After the sign-in question, "Support access requested." under the button and a new line "Waiting for approval, customer consent, conversations" by "you", without "Approve" | 40 s |
 | 35 | Click "Open the case" on the new line | The support desk with that case | 30 s |
 | 36 | Go back | The same account and the same request, not an empty field | 30 s |
 | 37 | Click "Deny" on it | "Deny this support access?" | 5 s |
-| 38 | Click "Deny" in the question | The line reads "Denied" with "Support access denied." under it; where another operator asked and has no name on record the link reads "an operator" | 20 s |
+| 38 | Click "Deny" in the question | The line reads "Denied" with "Support access denied." under it, inside the window also when the button was at its lower edge; where another operator asked and has no name on record the link reads "an operator" | 20 s |
 | 39 | Type `RESET ALL` in "Type RESET ALL USAGE to continue" (hint "RESET ALL USAGE") | "Reset all usage" stays greyed out. Never finish these words | 5 s |
 
 ### Edge cases

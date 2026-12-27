@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 export type AnswerKind = 'error' | 'notice';
 
@@ -24,17 +24,28 @@ export function useActionAnswer() {
   return { answer, ...actions };
 }
 
-/** Stays mounted while empty: a screen reader reads a notice only in a region it already knows. */
+/**
+ * Stays mounted while empty: a screen reader reads a notice only in a region it already knows.
+ * A button at the edge of the window has its answer outside it, so the answer comes into view.
+ */
 export function ActionAnswer({ answer, place }: { answer: PlacedAnswer | null; place: string }) {
   const here = answer?.place === place ? answer : null;
   const notice = here?.kind === 'notice' ? here.text : null;
+  const shown = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (here) shown.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [here]);
   return (
     <>
-      <p role="status" className={notice ? 'text-sm text-muted-foreground' : 'sr-only'}>
+      <p
+        ref={notice ? shown : undefined}
+        role="status"
+        className={notice ? 'scroll-my-4 text-sm text-muted-foreground' : 'sr-only'}
+      >
         {notice}
       </p>
       {here?.kind === 'error' ? (
-        <p role="alert" className="text-sm text-danger">
+        <p ref={shown} role="alert" className="scroll-my-4 text-sm text-danger">
           {here.text}
         </p>
       ) : null}

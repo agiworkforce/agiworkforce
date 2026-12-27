@@ -247,6 +247,15 @@ function harness(
       writeGrant(grant, { status: 'denied', decided_at: now() });
       return [grant] as never[];
     }
+    if (sql.includes("set status = 'expired'")) {
+      const grant = grants.find(
+        (row) =>
+          row.id === params[0] &&
+          row.status === 'approved' &&
+          Date.parse(row.expires_at ?? '') <= clock,
+      );
+      return (grant ? [writeGrant(grant, { status: 'expired' })] : []) as never[];
+    }
     if (sql.includes("set status = 'revoked'")) {
       const grant = grants.find(
         (row) => row.id === params[0] && (row.status === 'pending' || row.status === 'approved'),
@@ -318,17 +327,6 @@ function harness(
         previous_hash: params[9] as string,
         entry_hash: params[10] as string,
       });
-      return 1;
-    }
-    if (sql.includes("set status = 'expired'")) {
-      const grant = grants.find(
-        (row) =>
-          row.id === params[0] &&
-          row.status === 'approved' &&
-          Date.parse(row.expires_at ?? '') <= clock,
-      );
-      if (!grant) return 0;
-      writeGrant(grant, { status: 'expired' });
       return 1;
     }
     throw new Error(`unexpected execute: ${sql.slice(0, 80)}`);
@@ -653,6 +651,25 @@ describe('an approved grant can be withdrawn or lapse', () => {
     expect(h.grants[0]?.decided_at).not.toBeNull();
     expect(h.grants[0]?.expires_at).not.toBeNull();
     expect(h.events.at(-1)).toMatchObject({ event: 'revoked', grant_id: grant.id });
+  });
+
+  it('closes an access that already ran out as expired, whoever presses revoke', async () => {
+    const h = harness();
+    const grant = await approvedGrant(h);
+    h.advance(Date.parse(grant.expiresAt ?? '') - Date.parse(grant.requestedAt));
+
+    const closed = await revokeSupportAccess({
+      db: h.db,
+      grantId: grant.id,
+      actorUserId: APPROVER,
+    });
+
+    expect(closed).toMatchObject({ status: 'expired', revokedAt: null, revokedByUserId: null });
+    expect(h.events.map((event) => event.event)).toEqual(['requested', 'approved', 'expired']);
+    expect(h.events.at(-1)?.detail).toEqual({ expiresAt: grant.expiresAt });
+    await expect(verifySupportAccessTrail(h.db, ORG)).resolves.toMatchObject({ intact: true });
+    await expect(expireStaleSupportAccessGrants(h.db)).resolves.toMatchObject({ expired: 0 });
+    expect(h.events).toHaveLength(3);
   });
 
   it('withdraws a pending request that was never approved', async () => {
@@ -1168,6 +1185,30 @@ describe('every grant names its purpose', () => {
 });
 
 describe('the trail as the workspace reads it', () => {
+  it.each([
+    ['2026-09-17T10:02:00.000Z', 'expired', '2026-09-17T10:00:00.000Z'],
+    ['2026-09-17T09:58:00.000Z', 'revoked', '2026-09-17T09:58:00.000Z'],
+  ])('reads a revocation logged at %s as %s', async (occurredAt, step, at) => {
+    const query = vi.fn(async () => [
+      {
+        id: 8,
+        event: 'revoked',
+        resource_type: null,
+        row_count: null,
+        occurred_at: occurredAt,
+        purpose: 'support',
+        reason: REASON,
+        scopes: ['conversations'],
+        approved: true,
+        expires_at: '2026-09-17T10:00:00.000Z',
+        end_logged: false,
+      },
+    ]);
+    const db = { query } as unknown as DatabaseAdapter;
+    const { entries } = await listWorkspaceSupportAccess(db, ORG);
+    expect(entries).toEqual([expect.objectContaining({ step, at })]);
+  });
+
   it('dates the end of an access by when it ended, not by when the sweep wrote it down', async () => {
     const query = vi.fn(async () => [
       {
@@ -1181,6 +1222,7 @@ describe('the trail as the workspace reads it', () => {
         scopes: ['conversations'],
         approved: true,
         expires_at: '2026-09-17T10:00:00.000Z',
+        end_logged: false,
       },
     ]);
     const db = { query } as unknown as DatabaseAdapter;
@@ -1265,7 +1307,7 @@ describe('customer consent needs the customer’s ticket', () => {
 
     await expect(
       approveSupportAccess({ db: h.db, grantId: id, actorUserId: APPROVER }),
-    ).rejects.toThrow(/gave that consent/);
+    ).rejects.toThrow(/does not count now.*Deny this request\.$/);
     expect(h.grants[0]?.status).toBe('pending');
     expect(h.events.map((event) => event.event)).toEqual(['requested']);
   });

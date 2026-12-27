@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { COMPANY_SITE_NAME } from '@agiworkforce/types';
 import { Spinner } from '@agiworkforce/ui';
 import type { WorkspaceSupportAccessEntry } from '@agiworkforce/cloud-contracts';
+import { useNow } from '@/features/support-desk/lib/use-now';
 import { shortDateTime } from '@shared/utils/format';
 
 import { useSupportAccess } from '../hooks/use-support-access';
@@ -21,9 +22,13 @@ const buttonStyle = { borderColor: 'var(--settings-border)', color: 'var(--text-
 
 const when = (iso: string) => shortDateTime(new Date(iso));
 
-function Entry({ entry }: { entry: WorkspaceSupportAccessEntry }) {
+function Entry({ entry, now }: { entry: WorkspaceSupportAccessEntry; now: number }) {
   const { t, i18n } = useTranslation('settings');
+  // The step that ends an access is logged up to a day later; its approval already says when.
+  const endedUnlogged =
+    entry.accessUntil !== null && !entry.endLogged && Date.parse(entry.accessUntil) <= now;
   const facts = [
+    endedUnlogged && t('supportAccess.steps.expired'),
     entry.purpose &&
       t('supportAccess.purpose', { purpose: t(`supportAccess.purposes.${entry.purpose}`) }),
     entry.data.length > 0 &&
@@ -73,6 +78,7 @@ function Entry({ entry }: { entry: WorkspaceSupportAccessEntry }) {
 export function WorkspaceSupportAccess() {
   const { t } = useTranslation('settings');
   const query = useSupportAccess();
+  const now = useNow();
   const company = COMPANY_SITE_NAME;
 
   if (query.isPending) {
@@ -138,7 +144,7 @@ export function WorkspaceSupportAccess() {
           aria-labelledby="support-access-heading"
         >
           {entries.map((entry) => (
-            <Entry key={entry.id} entry={entry} />
+            <Entry key={entry.id} entry={entry} now={now} />
           ))}
         </ul>
       )}
