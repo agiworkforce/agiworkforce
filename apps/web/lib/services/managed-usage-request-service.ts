@@ -896,6 +896,13 @@ function reservationError(decision: string): ManagedUsageRequestError {
   }
 }
 
+/** What a Free request sent again under its id is told, which is what a paid one is told. */
+export function repeatedRequestRefusal(
+  repeated: 'in_progress' | 'settled',
+): ManagedUsageRequestError {
+  return reservationError(repeated === 'settled' ? 'completed' : repeated);
+}
+
 /** A new member's seat has no plan usage left, because of who held it before (0500). */
 const SEAT_ALLOWANCE_DECISION = 'organization_seat_allowance';
 

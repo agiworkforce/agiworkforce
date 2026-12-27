@@ -192,6 +192,7 @@ describe('cloud agent run budget', () => {
             cache_write_1h_tokens: 0,
             reasoning_tokens: 0,
             tool_spend_microusd: 0,
+            absorbed_microusd: 0,
             provider_usage_receipts: [{ providerCostDollars: 25 }],
           },
         ],

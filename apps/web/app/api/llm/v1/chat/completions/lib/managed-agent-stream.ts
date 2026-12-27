@@ -611,7 +611,7 @@ export function buildManagedAgentStream(
           unbilledText = '';
           unbilledSinceProviderCalls = input.usage.providerCalls;
         }
-        unbilledText += textDelta;
+        if (!input.processed.pageRepairAbsorbed) unbilledText += textDelta;
         if (persistable) {
           assistantText += textDelta;
           sourceCollector.ingestWireBytes(next.value);

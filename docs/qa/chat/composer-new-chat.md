@@ -118,6 +118,9 @@ First run: to confirm
 | 67 | Loading | Press Return | "Short answer from the test model.", not that another answer is still running | 10 s |
 | 68 | Refresh | Open `http://localhost:3000/chat?q=QA%20short` | "QA short" is in the box, and `?q=` has gone from the address | 10 s |
 | 69 | Refresh | Press Return | The answer, and the address ends in a long code after `/chat/`, also when you press Return before `?q=` has gone | 10 s |
+| 70 | Refresh | Type `QA long` | The words are in the box | 1 s |
+| 71 | Refresh | Press Return | "QA long" stands in the chat | 1 s |
+| 72 | Refresh | Reload at once, before the first line | "QA long" stands there once, and its lines come by themselves or stand there already; no "Retry" and no error | 30 s |
 
 ### Pass
 

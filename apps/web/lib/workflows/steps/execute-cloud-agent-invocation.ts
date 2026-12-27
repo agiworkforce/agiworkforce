@@ -169,6 +169,7 @@ const UsageSchema = z
       .strict()
       .optional(),
     toolSpendMicrousd: z.number().nonnegative().optional(),
+    absorbedMicrousd: z.number().nonnegative().optional(),
     providerCostDollars: z.number().finite().nonnegative().optional(),
     providerCallObservations: z.array(ProviderCallObservationSchema).optional(),
   })
@@ -880,11 +881,12 @@ async function runRestoredInvocation(
       },
       shouldPropagateExecutionError: (error) =>
         error instanceof FatalError || error instanceof RetryableError,
-      onProviderAttemptAbsorbed: (operationKey) =>
+      onProviderAttemptAbsorbed: (operationKey, absorbedMicrousd) =>
         markCloudAgentProviderOperationAbsorbed(db, {
           userId: input.userId,
           runId: input.runId,
           operationKey,
+          ...(absorbedMicrousd === undefined ? {} : { absorbedMicrousd }),
         }),
       providerExecutor: ({ operationKey, step, request, execute, failureUsage }) =>
         executeCloudAgentOperation<ToolLoopProviderStepResult>(db, {

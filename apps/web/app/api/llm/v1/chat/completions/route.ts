@@ -361,16 +361,17 @@ function durableTurnUnreachableResponse(
 
 const REATTACHING_CHAT_SURFACES: ReadonlySet<string> = new Set(['web', 'mobile', 'desktop']);
 
+/** A temporary chat keeps nothing to come back to, so its turn stays with its reader. */
+function readerCanComeBack(processed: ProcessedRequest): boolean {
+  return REATTACHING_CHAT_SURFACES.has(processed.chatSurface) && canPersistAssistantTurn(processed);
+}
+
 /**
  * A turn without tools runs as a tool turn does when its page can come back to it, so a reload
- * does not end the answer. A temporary chat keeps nothing to come back to and stays with its reader.
+ * does not end the answer.
  */
 function plainTurnOutlivesReader(processed: ProcessedRequest): boolean {
-  return (
-    REATTACHING_CHAT_SURFACES.has(processed.chatSurface) &&
-    Boolean(ADAPTER_PROVIDERS[processed.provider]) &&
-    canPersistAssistantTurn(processed)
-  );
+  return readerCanComeBack(processed) && Boolean(ADAPTER_PROVIDERS[processed.provider]);
 }
 
 /**
@@ -673,7 +674,10 @@ async function dispatchChatCompletions(
   }): Promise<NextResponse | null> => {
     if (!commitReplacedTurn || !replacementPending) return null;
     replacementPending = false;
-    const refusal = await commitReplacedTurn();
+    const refusal = await commitReplacedTurn({
+      outlivesReader:
+        started !== undefined && !processed.researchMode && readerCanComeBack(processed),
+    });
     if (!refusal) {
       const { conversationId, userMessageId: questionId } = processed;
       if (started && conversationId && questionId) {
@@ -696,14 +700,28 @@ async function dispatchChatCompletions(
     return refusal.response;
   };
   /**
-   * A run goes on without its reader, so one whose reader stopped before the model was asked is
-   * closed here: nothing else could end it, because the reader never learned its id.
+   * Closes a run nobody waits for before the model is asked. A page that can come back to its run
+   * looks the same when it is closed, reloaded or stopped, so there only a recorded cancel counts.
    */
   const closeStoppedRun = async (started: {
     run: CloudAgentRun;
     db: DatabaseAdapter;
   }): Promise<NextResponse | null> => {
     if (!request.signal.aborted) return null;
+    if (readerCanComeBack(processed)) {
+      const runId = started.run.id;
+      const stopped = await isCloudAgentRunCancellationRequested(started.db, {
+        userId,
+        runId,
+      }).catch((error: unknown) => {
+        logger.warn(
+          { error, userId, runId },
+          'The stop of a run could not be read before it started',
+        );
+        return false;
+      });
+      if (!stopped) return null;
+    }
     await closeRefusedAgentRun(userId, processed, started.run.id, started.db, 'request_cancelled');
     return requestCancelledResponse();
   };
@@ -1267,7 +1285,7 @@ async function dispatchChatCompletions(
     markTurnTiming(TURN_TIMING_SEGMENT.tools);
 
     if (usesTools || processed.answersWithoutTools) {
-      if (request.signal.aborted) {
+      if (request.signal.aborted && !readerCanComeBack(processed)) {
         await refundFailedReservation(userId, processed, 'request_failure', 'request_cancelled');
         return requestCancelledResponse();
       }
@@ -1344,7 +1362,9 @@ async function dispatchChatCompletions(
         try {
           if (replacementPending) await assertWorkAdmitted({ userId, processed });
           const unstarted =
-            (await replaceEarlierTurn(startedRun)) ?? (await closeStoppedRun(startedRun));
+            (await closeStoppedRun(startedRun)) ??
+            (await replaceEarlierTurn(startedRun)) ??
+            (await closeStoppedRun(startedRun));
           if (unstarted) return unstarted;
           const workflow = await timePhase(CHAT_TURN_PHASE.durableStart, () =>
             startCloudAgentWorkflowExecution({
@@ -1449,7 +1469,9 @@ async function dispatchChatCompletions(
       }
 
       const unstarted =
-        (await replaceEarlierTurn(startedRun)) ?? (await closeStoppedRun(startedRun));
+        (await closeStoppedRun(startedRun)) ??
+        (await replaceEarlierTurn(startedRun)) ??
+        (await closeStoppedRun(startedRun));
       if (unstarted) return unstarted;
 
       // Approval mode:

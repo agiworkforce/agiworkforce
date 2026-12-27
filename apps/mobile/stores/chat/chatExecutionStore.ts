@@ -760,11 +760,13 @@ function resumePausedTurn(
     },
   };
   const operationId = uuidv7();
+  const workspace = workspaceOfChat(turn.conversationId);
   if (turn.inputAnswers) {
     return streamToolInputResume(
       {
         run_id: turn.runId,
         operationId,
+        ...workspace,
         tool_inputs: turn.inputAnswers.map((answer) => ({
           tool_call_id: answer.toolCallId,
           input_responses: answer.responses,
@@ -781,6 +783,7 @@ function resumePausedTurn(
       {
         run_id: turn.runId,
         operationId,
+        ...workspace,
         device_id: turn.calls.find((call) => call.deviceStep)?.deviceStep?.deviceId ?? '',
         device_results: turn.calls.map((call) => {
           const outcome = deviceResults.get(call.toolCallId) ?? PHONE_STEP_DECLINED;
@@ -804,6 +807,7 @@ function resumePausedTurn(
     {
       run_id: turn.runId,
       operationId,
+      ...workspace,
       tool_approvals: turn.calls.map((call) => ({
         tool_call_id: call.toolCallId,
         decision: turn.decisions.get(call.toolCallId) ?? 'rejected',
@@ -3563,7 +3567,11 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         });
       }
       if (!isFreeQuotaChat && keepsRun(conversationId)) {
-        sentAs.set(controller, { operationId: assistantMessageId, purpose: 'send' });
+        sentAs.set(controller, {
+          operationId: assistantMessageId,
+          purpose: 'send',
+          ...workspaceOfChat(conversationId),
+        });
       }
       await streamChat(
         isFreeQuotaChat
@@ -5484,7 +5492,13 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
 
     try {
       const operationId = uuidv7();
-      if (keepsRun(conversationId)) sentAs.set(controller, { operationId, purpose: 'continue' });
+      if (keepsRun(conversationId)) {
+        sentAs.set(controller, {
+          operationId,
+          purpose: 'continue',
+          ...workspaceOfChat(conversationId),
+        });
+      }
       await streamChat(
         {
           model,
@@ -5818,11 +5832,12 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     const activeRun = runConversationId ? activeCloudRuns.get(runConversationId) : undefined;
     const controller = runConversationId ? abortControllers.get(runConversationId) : undefined;
     const unnamedSend = controller && !activeRun ? sentAs.get(controller) : undefined;
-    const cancelled: Promise<unknown> | null = activeRun
-      ? cancelMobileCloudAgentRun(activeRun.runId)
-      : unnamedSend
-        ? cancelMobileCloudSend(unnamedSend)
-        : null;
+    const cancelled: Promise<unknown> | null =
+      runConversationId && activeRun
+        ? cancelMobileCloudAgentRun(activeRun.runId, workspaceOfChat(runConversationId))
+        : unnamedSend
+          ? cancelMobileCloudSend(unnamedSend)
+          : null;
     void cancelled?.catch(() => {
       if (!runConversationId) return;
       failureScopedSet(runConversationId)({

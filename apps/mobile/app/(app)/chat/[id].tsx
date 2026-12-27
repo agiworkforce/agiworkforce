@@ -1230,7 +1230,9 @@ export default function ChatScreen() {
       return false;
     }
     try {
-      await createMobileCloudAgentRunClient().pauseRun(reference.data.runId);
+      await createMobileCloudAgentRunClient(undefined, {
+        organizationId: conversation?.organizationId,
+      }).pauseRun(reference.data.runId);
       return true;
     } catch {
       setSendError('Could not pause this research. It is still running.');

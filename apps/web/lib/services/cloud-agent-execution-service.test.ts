@@ -569,6 +569,7 @@ describe('cloud agent execution service', () => {
         cache_write_1h_tokens: '3',
         reasoning_tokens: '11',
         tool_spend_microusd: '0',
+        absorbed_microusd: 0,
         provider_usage_receipts: [],
       },
     ]);
@@ -607,6 +608,7 @@ describe('cloud agent execution service', () => {
         cache_write_1h_tokens: '0',
         reasoning_tokens: '0',
         tool_spend_microusd: '5000',
+        absorbed_microusd: 0,
         provider_usage_receipts: [
           {
             inputTokens: 100,
@@ -684,6 +686,7 @@ describe('cloud agent execution service', () => {
         cache_write_1h_tokens: '0',
         reasoning_tokens: '0',
         tool_spend_microusd: '0',
+        absorbed_microusd: 0,
         provider_usage_receipts: [
           {
             ...observation,
@@ -723,6 +726,7 @@ describe('cloud agent execution service', () => {
         cache_write_1h_tokens: '0',
         reasoning_tokens: '0',
         tool_spend_microusd: '0',
+        absorbed_microusd: 0,
         provider_usage_receipts: [
           {
             providerCostDollars: 0.00375,
@@ -776,6 +780,7 @@ describe('cloud agent execution service', () => {
         cache_write_1h_tokens: '0',
         reasoning_tokens: '0',
         tool_spend_microusd: '0',
+        absorbed_microusd: 0,
         provider_usage_receipts: [
           { providerCostDollars: 0.002, providerCallObservations: [observation] },
         ],
@@ -811,6 +816,7 @@ describe('cloud agent execution service', () => {
         cache_write_1h_tokens: '0',
         reasoning_tokens: '0',
         tool_spend_microusd: '0',
+        absorbed_microusd: 0,
         provider_usage_receipts: [legacyReceipt, legacyReceipt],
       },
     ]);

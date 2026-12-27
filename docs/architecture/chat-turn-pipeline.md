@@ -177,8 +177,12 @@ hold is released as failed (`releaseUnownedReservation`).
      the same run, journal, Stop and limits, so a reload or a closed page does not end the answer and another
      tab can follow it (`plainTurnOutlivesReader` in `route.ts`), bounded by `CHAT_TOOL_LOOP_BUDGET_MS`. It
      takes one provider step, and a second only to repair a page whose script does not parse. A Free hold
-     covers one step at full length, so the repair runs in what the answer left of it; when that is too little
-     the turn ends as finished, with the notice that the page does not run. `answersWithoutTools` keeps its
+     covers one step at full length, so the repair runs in what the answer left of it. From the moment a repair
+     is due the answer is whole: whatever ends the repair (no room left, an empty reply, a provider that fails
+     or breaks off, the time of the run) ends the turn as finished and charged, with the notice that the page
+     does not run (`endUnfinishedStep` in `lib/tool-loop.ts`). The repair itself is never charged, on either
+     transport: a paid turn books it as an absorbed row, a Free turn beside its charge when it settles, and the
+     operation ledger of the durable run leaves it out of the bill. `answersWithoutTools` keeps its
      billing that of a plain stream: a failure of the provider is not charged and its cost is booked as
      absorbed, estimated when the provider sent no count. A stop by our own limit is charged for what was
      delivered (`failureIsUncharged` in `lib/turn-charge.ts`). On main, not deployed.
@@ -206,11 +210,28 @@ For the plain stream, in `apps/web/app/api/llm/v1/chat/completions/lib/stream-tr
    open hold (on main, not deployed).
 2. Then the assistant message is written with `persistAssistantTurn` into `web_messages`, scoped
    through the conversation row, and the post-turn hook runs `recordManagedAutoMemoryTurn`.
-3. A run does not listen to its reader, so a Stop reaches it by its id. A request that is gone before the
-   model was asked starts no run, or has its run closed as cancelled, and its hold is given back; that also
-   ends a turn whose page was closed in that moment. A Stop before the run was named looks for it by the
-   request id and cancels it (`cancelRunOfStoppedSend`, on web and mobile; the Desktop window has its own in
-   `use-server-turns.ts`).
+3. A run does not listen to its reader, so a Stop reaches it by its id. A Stop before the run was named looks
+   for it by the request id for about 15 seconds, tries a cancel that failed in passing again in that time, and
+   says so when it stays unsure (`cancelRunOfStoppedSend`, on web and mobile, in the workspace of the chat; the
+   Desktop window has its own in `use-server-turns.ts`). A closed page, a reload, a lost connection and a Stop
+   look the same to the server, so where the page can come back to its run (`readerCanComeBack` in `route.ts`)
+   only a recorded cancel ends the turn before the model is asked. Everywhere else a request that is gone by
+   then starts no run, or has its run closed as cancelled, and its hold is given back. A request id sent again,
+   as the phone does when it reconnects, gets 409 `idempotency_in_progress` or `idempotency_replay`, on Free
+   as on a paid plan.
+
+   Whether the server hears that a request is gone depends on the host:
+
+   | Host                                                   | `request.signal` when the reader leaves                                                                                                                                                                                                                              |
+   | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | A Next.js server of our own (`next dev`, `next start`) | Aborts when the connection closes (`next/dist/server/web/spec-extension/adapters/next-request.js`). A proxy in front has to pass the close on; that was not checked                                                                                                  |
+   | Vercel, as deployed                                    | Does not abort. Cancellation is opt-in, on the Node.js runtime, through `supportsCancellation` in `vercel.json`, which this repository does not set ([Vercel's reference](https://vercel.com/docs/functions/functions-api-reference#cancel-requests), of 2026-12-16) |
+
+   So on Vercel a turn with a run is stopped by its id alone, and a turn without one is not stopped at all
+   (`WEB-STOP-WITHOUT-RUN-ON-VERCEL-01`). The setting stays off until it is proven here: Vercel then may
+   terminate the invocation of every matching function, listening or not, and a run that fell back to the
+   request-scoped stream lives in that invocation (`after` in `route.ts`).
+
 4. A client Stop is not a provider failure. `settleStreamBilling` settles a stopped turn that
    delivered output as completed (`resolveBilledOutcome`), priced on the prompt estimate and the
    delivered text when the provider has not reported counts yet (`stoppedTurnUsage`), and the
@@ -345,6 +366,8 @@ vocabulary and does not invent its own (`pnpm check:stream-protocol`). The behav
   released, but those charges stay.
 - `WEB-DEEP-RESEARCH-REFUSED-RUN-COUNTED-01`: some refusals of a Deep Research turn do not give the counted
   run back.
+- `WEB-STOP-WITHOUT-RUN-ON-VERCEL-01`: on Vercel a Stop in a temporary chat or in a turn that replaces an
+  earlier one leaves the provider call running.
 - `WEB-CHAT-PIPELINE-IMPORT-CYCLE-01`: `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` and `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts` import
   each other through attachment hydration.
 

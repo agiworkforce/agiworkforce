@@ -536,6 +536,7 @@ import {
   parseManagedUsageIdempotencyKey,
   PROJECT_SPEND_HELD_CODE,
   isProprietaryShareSpent,
+  repeatedRequestRefusal,
   reserveManagedUsageRequest,
   modelExceedsRemainingUsageRefusal,
   accountRefusalSubject,
@@ -2417,6 +2418,8 @@ export type ProcessedRequest = {
   /** The custom agent this conversation runs as, already checked usable for this turn. */
   agentTurn?: AgentTurnConfig | null;
   toolExecutionObserved?: boolean;
+  /** The provider step under way repairs a page at our cost, so nothing of it is charged. */
+  pageRepairAbsorbed?: boolean;
   requestedModel: string;
   /** Persisted as the turn's requested model only; billing and routing keep `requestedModel`. */
   selectedModel?: string;
@@ -2643,9 +2646,10 @@ type ProcessSuccess = {
   /**
    * Present when the question replaces an earlier turn. It saves the question
    * and deletes that turn for good, so the caller runs it once nothing can
-   * refuse the turn any more. On a refusal the caller gives the hold back.
+   * refuse the turn any more. On a refusal the caller gives the hold back. A
+   * reader that is gone refuses it, unless the turn goes on without its reader.
    */
-  commitReplacedTurn?: () => Promise<ReplacedTurnRefusal | null>;
+  commitReplacedTurn?: (turn?: { outlivesReader: boolean }) => Promise<ReplacedTurnRefusal | null>;
   /**
    * Takes the question this request added out of the chat again, for a turn refused because
    * another one began meanwhile. Says whether it is gone.
@@ -9151,6 +9155,17 @@ async function processAdmittedRequest(
       networkId: clientIpRateLimitIdentifier(request),
     });
     if (!trialReservationResult.ok) {
+      if (trialReservationResult.code === 'budget_reached' && trialReservationResult.repeated) {
+        return {
+          ok: false,
+          response: await managedUsageErrorResponse(
+            repeatedRequestRefusal(trialReservationResult.repeated),
+            subscription,
+            { db: scopedForCompaction.db, userId },
+            chatSurface,
+          ),
+        };
+      }
       return trialReservationResult.code === 'program_refused'
         ? freeTrialBudgetReachedResponse(subscription, {
             model: chatRequest.model,
@@ -9204,8 +9219,10 @@ async function processAdmittedRequest(
     maxTokens = llmRequest.max_tokens;
   }
 
-  const commitReplacedTurn = async (): Promise<ReplacedTurnRefusal | null> => {
-    if (request.signal.aborted) {
+  const commitReplacedTurn = async ({
+    outlivesReader = false,
+  } = {}): Promise<ReplacedTurnRefusal | null> => {
+    if (request.signal.aborted && !outlivesReader) {
       await researchRun?.release();
       return {
         response: requestCancelledResponse(),
