@@ -323,7 +323,9 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - An error in shared links, archived chats, recently deleted chats and published pages is shown in red, not in the blue of a link.
 - The workspace menu names single sign-on only once it is available.
 - A question that names a chat, a project or a file keeps its buttons in view when the name is one very long word.
-- Double-clicking a chat that is not open opens it with its name ready to be changed, and what you type goes into the name.
+- The name of a project that is one very long word breaks into lines on the project's page, instead of running past both edges.
+- Double-clicking a chat that is not open opens it with its name ready to be changed, and every letter you type goes into the name, also while the chat is still loading.
+- A chat or a cloud coding session you rename shows its new name at once. When the name cannot be saved, the old one comes back and a notice says so.
 - "Needs you" leaves the list of chats once the request has run out of time or a newer message has taken its place.
 - Folding a step whose permission request has expired leaves no empty space in the chat.
 - A step whose permission request has expired says "Did not run", and the chat gives the reason once.
