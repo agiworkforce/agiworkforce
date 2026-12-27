@@ -59,8 +59,9 @@ vi.mock('@agiworkforce/ui', () => {
   };
 });
 
+type UpgradeWaitlistModule = typeof import('@features/billing/services/upgrade-waitlist');
 vi.mock('@features/billing/services/upgrade-waitlist', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@features/billing/services/upgrade-waitlist')>()),
+  ...(await importOriginal<UpgradeWaitlistModule>()),
   joinUpgradeWaitlist: waitlistMocks.join,
   readUpgradeWaitlistStatus: vi.fn(),
   redeemUpgradeAccessCode: waitlistMocks.redeem,

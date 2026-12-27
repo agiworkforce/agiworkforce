@@ -8,8 +8,9 @@ vi.mock('@clerk/nextjs', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useClerk: () => identity.clerk,
 }));
+type WebPushClientModule = typeof import('@/features/notifications/lib/web-push-client');
 vi.mock('@/features/notifications/lib/web-push-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/notifications/lib/web-push-client')>()),
+  ...(await importOriginal<WebPushClientModule>()),
   disableWebPush: vi.fn(async () => true),
 }));
 

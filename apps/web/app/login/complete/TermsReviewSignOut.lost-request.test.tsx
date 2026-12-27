@@ -3,8 +3,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { signOutSdk } from '@/lib/identity/__tests__/sign-out-sdk-fixture';
 
+type WebPushClientModule = typeof import('@/features/notifications/lib/web-push-client');
 vi.mock('@/features/notifications/lib/web-push-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/notifications/lib/web-push-client')>()),
+  ...(await importOriginal<WebPushClientModule>()),
   disableWebPush: async () => true,
 }));
 
