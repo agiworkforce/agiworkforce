@@ -165,7 +165,7 @@ describe('Memory screen list', () => {
     );
     // The action takes touches only while the row is swiped open, so it is pressed on its own.
     const [firstRow] = screen.UNSAFE_getAllByType(Swipeable);
-    const action = render(firstRow!.props.renderRightActions());
+    const action = render(firstRow!.props.renderRightActions({ value: 1 }));
     fireEvent.press(action.getByLabelText('Delete memory'));
 
     expect(alert).toHaveBeenCalledWith(
