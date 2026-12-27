@@ -205,6 +205,52 @@ describe('a step the server let go of', () => {
   });
 });
 
+describe('Stop before a step has begun', () => {
+  /** A run the server is asked about, whose answer waits. */
+  function held() {
+    let release: () => void = () => undefined;
+    const answer = new Promise<void>((resolve) => (release = resolve));
+    const runs: DeviceWait['runs'] = {
+      getRun: async (...asked) => {
+        const page = await wait().runs.getRun(...asked);
+        await answer;
+        return page;
+      },
+    };
+    return { runs, release };
+  }
+
+  it('starts no step once the server says that the run still waits', async () => {
+    const { runs, release } = held();
+    const stop = new AbortController();
+    const waiting = waitForDeviceSteps(wait({ runs, signal: stop.signal }));
+    await settle();
+    stop.abort();
+    await expect(waiting).rejects.toMatchObject({ name: 'AbortError' });
+    release();
+    await settle(1_000);
+    expect(named('shell_run')).toEqual([]);
+    expect(conversationsWithStepsHere()).toEqual([]);
+    expect(window.localStorage.getItem('agi.device-steps')).toBeNull();
+    // What a page before this one may have begun is not this page's to know, so it is ended too.
+    expect(named('device_step_end').map(({ args }) => args['stepId'])).toEqual(['run-1:call_1']);
+  });
+
+  it('leaves the step alone when only the page is gone', async () => {
+    const { runs, release } = held();
+    const gone = new AbortController();
+    const waiting = waitForDeviceSteps(
+      wait({ runs, signal: gone.signal, wasStopped: () => false }),
+    );
+    await settle();
+    gone.abort();
+    await expect(waiting).rejects.toMatchObject({ name: 'AbortError' });
+    release();
+    await settle(1_000);
+    expect(commands).toEqual([]);
+  });
+});
+
 describe('the end of a wait', () => {
   it('stops the command itself on a shell from before steps had names', async () => {
     known = ['shell_cancel'];

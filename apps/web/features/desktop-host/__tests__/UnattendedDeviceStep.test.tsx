@@ -211,6 +211,22 @@ describe('a turn no page shows that waits for this computer', () => {
     page.unmount();
   });
 
+  it('has what an earlier page began ended when its run is over', async () => {
+    const { page } = await openWithTurnLeft();
+    page.unmount();
+    closeServerTurns();
+    expect(named('shell_run')).toHaveLength(1);
+    expect(named('device_step_end')).toEqual([]);
+
+    server.state = 'cancelled';
+    const next = await openWithTurnLeft();
+    await settle(10_000);
+    expect(named('shell_run')).toHaveLength(1);
+    expect(named('device_step_end')[0]!.args['stepId']).toBe(`${RUN}:call_1`);
+    expect(next.last()).toEqual({ running: [], onThisComputer: [] });
+    next.page.unmount();
+  });
+
   it('does not wait on when the server refuses what the step gave', async () => {
     server.resumeStatus = 400;
     const { page, last } = await openWithTurnLeft();

@@ -132,6 +132,7 @@ import {
 } from '@agiworkforce/types';
 import { createManagedChatIdempotencyKey } from '@agiworkforce/utils/managed-chat-idempotency';
 import {
+  endStepsLeftBehind,
   postDeviceStepResults,
   readDeviceStepRequested,
   readPendingDeviceSteps,
@@ -6653,6 +6654,7 @@ export function useChatStream(
       stopStreaming(targetConversationId);
 
       if (activeRun) {
+        endStepsLeftBehind(activeRun.runId);
         cancellationsRef.current.set(activeRun.runId, 'pending');
         const client = createManagedCloudAgentRunClient({
           getAuthToken: authority!.getToken,

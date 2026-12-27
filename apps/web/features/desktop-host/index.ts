@@ -138,6 +138,7 @@ export { waitForDesktopRegistration } from './lib/device-heartbeat';
 export {
   conversationsWithStepsHere,
   deviceStepProgress,
+  endStepsLeftBehind,
   onDeviceStepProgress,
   postDeviceStepResults,
   readDeviceStepRequested,

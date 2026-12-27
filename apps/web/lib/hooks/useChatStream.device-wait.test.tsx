@@ -10,7 +10,8 @@ import { settledActivityStatus } from '@agiworkforce/unified-chat';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { closeServerTurns, openServerTurns } from '@shared/lib/server-turns';
 import { hostBridgeStub } from '@/test/host-bridge-stub';
-import { deviceStepProgress } from '@/features/desktop-host';
+import { conversationsWithStepsHere, deviceStepProgress } from '@/features/desktop-host';
+import { __resetDeviceStepsHereForTests } from '@/features/desktop-host/lib/device-step-run';
 import { useServerTurns } from '@/features/desktop-host/hooks/use-server-turns';
 import { useChatStream, __resetPendingTurnsForTests } from './useChatStream';
 
@@ -76,6 +77,9 @@ const server = {
   onResume: null as null | (() => Promise<Response> | Response),
   onApprove: null as null | (() => Promise<Response> | Response),
   onAnswer: null as null | (() => Promise<Response> | Response),
+  /** What an answer about the run waits for on its way, by how many events were asked for. */
+  holdRun: null as null | ((limit: number) => Promise<void> | undefined),
+  saveMs: 0,
 };
 
 function journal(event: AgentEventBody): Envelope {
@@ -256,14 +260,17 @@ async function answerFetch(input: RequestInfo | URL, init?: RequestInit): Promis
     const after = Number(url.searchParams.get('after') ?? -1);
     const limit = Number(url.searchParams.get('limit') ?? 100);
     const events = server.journal.filter(({ sequence }) => sequence > after).slice(0, limit);
-    return json({
+    const answer = json({
       run: run(),
       events,
       nextAfterSequence: events.at(-1)?.sequence ?? after,
     });
+    await server.holdRun?.(limit);
+    return answer;
   }
   if (url.pathname === RUNS) return json({ runs: [], nextCursor: null });
   const saved = init?.body ? (JSON.parse(String(init.body)) as { id?: string }) : {};
+  if (server.saveMs > 0) await new Promise((resolve) => setTimeout(resolve, server.saveMs));
   return json({ id: saved.id, message: { id: saved.id } });
 }
 
@@ -397,6 +404,28 @@ function savedWaitingReply(): Message[] {
   }));
 }
 
+/** The chat after a reload, when the page that asked is gone without a word. */
+async function reopen(laterMs = 0) {
+  const saved = savedWaitingReply();
+  vi.clearAllTimers();
+  vi.setSystemTime(Date.now() + laterMs);
+  vi.mocked(fetch).mockClear();
+  __resetPendingTurnsForTests();
+  __resetDeviceStepsHereForTests();
+  useChatStore.setState({
+    messages: [],
+    messagesByConversation: {},
+    streamingConversationIds: [],
+    loadingConversationIds: [],
+    isStreaming: false,
+    isLoading: false,
+  });
+  const page = openChat();
+  await settle();
+  act(() => useChatStore.getState().setMessages(saved, CHAT));
+  return page;
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ now: START });
   Object.assign(server, {
@@ -409,12 +438,15 @@ beforeEach(() => {
     onApprove: null,
     onAnswer: null,
     pause: null,
+    holdRun: null,
+    saveMs: 0,
   });
   steps = [];
   ended = [];
   window.localStorage.clear();
   useChatStore.getState().reset();
   __resetPendingTurnsForTests();
+  __resetDeviceStepsHereForTests();
   useChatStore.setState({
     activeConversationId: CHAT,
     conversations: [
@@ -828,24 +860,7 @@ describe('a turn that waits for a step on another device', () => {
 describe('a page that opens a chat whose turn waits for a step', () => {
   async function reload(options?: StepOptions, laterMs = 0) {
     await sendAndWaitForStep(options);
-    const saved = savedWaitingReply();
-    // The page that asked is gone without a word, as after a reload.
-    vi.clearAllTimers();
-    vi.setSystemTime(Date.now() + laterMs);
-    vi.mocked(fetch).mockClear();
-    __resetPendingTurnsForTests();
-    useChatStore.setState({
-      messages: [],
-      messagesByConversation: {},
-      streamingConversationIds: [],
-      loadingConversationIds: [],
-      isStreaming: false,
-      isLoading: false,
-    });
-    const page = openChat();
-    await settle();
-    act(() => useChatStore.getState().setMessages(saved, CHAT));
-    return page;
+    return reopen(laterMs);
   }
 
   it('shows the wait at once, joins the step and goes on', async () => {
@@ -951,6 +966,71 @@ describe('a page that opens a chat whose turn waits for a step', () => {
     await settle(6_000);
     expectOver();
     expect(reply()?.content).toBe('The word is Marigold.');
+  });
+});
+
+describe('Stop while the server is still asked whether the run waits', () => {
+  const command: StepOptions = {
+    name: 'device_run_command',
+    summary: 'Run make deploy in folder',
+    input: { tool: 'device_run_command', rootId: 'root', command: 'make deploy' },
+  };
+
+  /** The question whether the run still waits asks for one event. */
+  const ANY = () => true;
+  const STILL_WAITS = (limit: number) => limit === 1;
+
+  function holdRun(held: (limit: number) => boolean): () => void {
+    let release: () => void = () => undefined;
+    const answer = new Promise<void>((resolve) => (release = resolve));
+    server.holdRun = (limit) => (held(limit) ? answer : undefined);
+    return release;
+  }
+
+  it.each([0, 1, 20, 300])('starts nothing when the answer comes %i ms later', async (laterMs) => {
+    server.saveMs = 800;
+    const release = holdRun(STILL_WAITS);
+    server.onSend = () => sse(pausesForStep(command));
+    const page = openChat();
+    act(() => {
+      void page.result.current.sendMessage('Deploy it', { conversationId: CHAT });
+    });
+    await settle(5_000);
+    expect(steps).toEqual([]);
+    act(() => page.result.current.stopGeneration(CHAT));
+    await settle(laterMs);
+    release();
+    await settle(10_000);
+    expect(steps).toEqual([]);
+    expect(conversationsWithStepsHere()).toEqual([]);
+    expect(server.cancelled).toBe(1);
+    expectOver();
+  });
+
+  it.each([
+    ['before', ANY, 0],
+    ['before', ANY, 300],
+    ['while', STILL_WAITS, 0],
+    ['while', STILL_WAITS, 1],
+    ['while', STILL_WAITS, 20],
+    ['while', STILL_WAITS, 300],
+  ])('ends what the page before began, %s the chat waits again', async (_when, held, laterMs) => {
+    await sendAndWaitForStep(command);
+    expect(steps).toHaveLength(1);
+    server.saveMs = 800;
+    const page = await reopen();
+    const release = holdRun(held);
+    await settle(1_000);
+    expect(steps).toHaveLength(1);
+    act(() => page.result.current.stopGeneration(CHAT));
+    await settle(laterMs);
+    release();
+    await settle(10_000);
+    expect(steps).toHaveLength(1);
+    expect(ended).toEqual([`${RUN}:call_1`]);
+    expect(conversationsWithStepsHere()).toEqual([]);
+    expect(server.cancelled).toBe(1);
+    expectOver();
   });
 });
 

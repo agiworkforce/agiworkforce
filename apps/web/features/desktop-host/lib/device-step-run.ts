@@ -224,11 +224,31 @@ function forgetStarted(stepIds: readonly string[]): void {
   );
 }
 
-async function endStep({ stepId, commandRunId }: DeviceStepIdentity): Promise<void> {
+async function endStep(stepId: string, commandRunId?: string): Promise<void> {
   const host = getHostBridge();
   if (!host) return;
   const ended = await host.invokeRuntime(DEVICE_STEP_END_COMMAND, { stepId });
-  if (!ended.ok) await host.invokeRuntime('shell_cancel', { runId: commandRunId });
+  if (!ended.ok && commandRunId) await host.invokeRuntime('shell_cancel', { runId: commandRunId });
+}
+
+/** The runs a wait of this page looks after, with every step of them. */
+const waitedForHere = new Set<string>();
+
+/**
+ * Ends what a page of this computer began for a run and left behind, when the
+ * run is over or stopped and no wait of this page is there to end it.
+ */
+export function endStepsLeftBehind(runId: string): void {
+  if (waitedForHere.has(runId)) return;
+  for (const stepId of Object.keys(readStarted())) {
+    if (stepId.startsWith(deviceStepId(runId, ''))) void endStep(stepId).catch(() => undefined);
+  }
+}
+
+/** What a page that is loaded again starts with. */
+export function __resetDeviceStepsHereForTests(): void {
+  stepsHere.clear();
+  waitedForHere.clear();
 }
 
 function watchDelay(failures: number): number {
@@ -335,6 +355,15 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
     if (wait.wasStopped()) stepsEnded.abort();
     over.abort();
   };
+  let underWay: DeviceStepIdentity | null = null;
+  /** Ends every step of the wait, because a page before this one may have begun it. */
+  const endSteps = (): void => {
+    for (const stepId of stepIds) {
+      const commandRunId = underWay?.stepId === stepId ? underWay.commandRunId : undefined;
+      void endStep(stepId, commandRunId).catch(() => undefined);
+    }
+  };
+
   signal?.addEventListener('abort', onAbort, { once: true });
   const device = await readDeviceHostDeclaration().catch(() => null);
   if (over.signal.aborted) throw abortError();
@@ -384,6 +413,7 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
   };
 
   const carryOut = async (step: PendingDeviceStep): Promise<DeviceStepOutcome> => {
+    if (over.signal.aborted) throw abortError();
     const host = getHostBridge();
     const stepId = deviceStepId(runId, step.toolCallId);
     const startedBefore = noteStarted(stepId) && !isRepeatableDeviceStep(step.name);
@@ -393,7 +423,7 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
       startedBefore,
       commandRunId: crypto.randomUUID(),
     };
-    const end = (): void => void endStep(identity).catch(() => undefined);
+    underWay = identity;
     noteStepHere(step.toolCallId, { conversationId, asking: false, owner });
     const release = host?.onRuntimeEvent((event) => {
       if (event.kind !== 'device-prompt-changed') return;
@@ -402,14 +432,13 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
       if (stepsHere.get(step.toolCallId)?.asking === asking) return;
       noteStepHere(step.toolCallId, { conversationId, asking, owner });
     });
-    stepsEnded.signal.addEventListener('abort', end, { once: true });
     try {
       return await Promise.race([
         executeDeviceStep(step.name, step.input, runId, identity),
         untilAborted(over.signal),
       ]);
     } finally {
-      stepsEnded.signal.removeEventListener('abort', end);
+      underWay = null;
       release?.();
     }
   };
@@ -425,19 +454,11 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
     }
   };
 
-  const letGoOfSteps = (): void => {
-    for (const stepId of stepIds) {
-      void getHostBridge()
-        ?.invokeRuntime(DEVICE_STEP_END_COMMAND, { stepId })
-        .catch(() => undefined);
-    }
-  };
-
   const answerHere = (): Promise<DeviceWaitEnd> =>
     withRunLock(runId, over.signal, async () => {
       const ended = await readEndBeforeStart();
+      if (over.signal.aborted) throw abortError();
       if (ended) {
-        letGoOfSteps();
         const started = readStarted();
         const mayHaveRun = steps.some(
           ({ name }, index) => !isRepeatableDeviceStep(name) && stepIds[index]! in started,
@@ -461,10 +482,14 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
       // The answer moves the run on, which is not the news the watch looks for.
       watching.abort();
       const end = await send(results);
-      letGoOfSteps();
+      if (end.kind === 'answered') endSteps();
       return end;
     });
 
+  if (here) {
+    waitedForHere.add(runId);
+    stepsEnded.signal.addEventListener('abort', endSteps, { once: true });
+  }
   try {
     if (!here) for (const step of steps) wait.onStepElsewhere?.(step);
     const never = new Promise<never>(() => undefined);
@@ -479,6 +504,7 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
     return end;
   } finally {
     signal?.removeEventListener('abort', onAbort);
+    waitedForHere.delete(runId);
     watching.abort();
     over.abort();
     forgetStepsHere(owner);

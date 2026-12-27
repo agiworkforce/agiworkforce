@@ -42,6 +42,7 @@ import {
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { logger } from '@shared/lib/logger';
 import {
+  endStepsLeftBehind,
   postDeviceStepResults,
   readPendingDeviceSteps,
   waitForDeviceSteps,
@@ -263,6 +264,7 @@ export function useServerTurns(): void {
       const answer = await learn(turn);
       if (!isMine(turn)) return;
       if (answer.state === 'ended') {
+        if (turn.runId) endStepsLeftBehind(turn.runId);
         finish(turn, turn.running);
         return;
       }
@@ -333,6 +335,7 @@ export function useServerTurns(): void {
       const key = sendOf(turn);
       if (stopping.has(key)) return;
       stopping.add(key);
+      if (turn.runId) endStepsLeftBehind(turn.runId);
       goingOn.get(key)?.stop();
       try {
         let named = { ...turn };
