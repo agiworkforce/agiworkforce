@@ -241,7 +241,7 @@ describe('CRIT-008 settings modal entry points', () => {
     // button calling onNavigate; only outside it does it fall back to <Link>.
     expect(link).toContain('SettingsSectionNavigationContext');
     expect(link).toMatch(/if \(!navigation\)/u);
-    expect(link).toContain('navigation.onNavigate(section)');
+    expect(link).toContain('navigation.onNavigate(place ?? section)');
   });
 
   it('resolves every settings section, so a shared link never 404s', () => {
