@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   APPROVAL_CHECKPOINT_TTL_HOURS,
   DEVICE_CHECKPOINT_TTL_MINUTES,
-} from '@/lib/services/cloud-agent-run-service';
+} from '@/lib/services/checkpoint-ttl';
 import { CONVERSATION_NEEDS_YOU_SELECT } from './neon-chat';
 
 vi.mock('server-only', () => ({}));

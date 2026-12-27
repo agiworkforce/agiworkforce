@@ -15,7 +15,7 @@ import { COUNCIL_REQUEST_PREFIX } from '@/lib/council/run-id';
 import {
   APPROVAL_CHECKPOINT_TTL_HOURS,
   DEVICE_CHECKPOINT_TTL_MINUTES,
-} from '@/lib/services/cloud-agent-run-service';
+} from '@/lib/services/checkpoint-ttl';
 
 export type ChatConversationRow = {
   id: string;
