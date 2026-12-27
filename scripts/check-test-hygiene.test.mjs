@@ -170,3 +170,80 @@ test('an inline typeof import() type argument on an empty call or before a trail
     0,
   );
 });
+
+test('a variable called using is flagged, a using declaration, a key and a method are not', () => {
+  for (const code of [
+    'const using = 1;',
+    'expect(using).toBe(1);',
+    'read(a, using, b);',
+    'function read(using: string) {}',
+  ]) {
+    assert.equal(scannerUnparseable(code, 'a.ts').length, 1, code);
+  }
+  for (const code of [
+    'using file = open();',
+    'await using file = open();',
+    'api.cache.using(() => 1);',
+    'read({ using: 1 });',
+    "read('using (');",
+    '// const using = 1;',
+  ]) {
+    assert.deepEqual(scannerUnparseable(code, 'a.ts'), [], code);
+  }
+});
+
+test('a regular expression that begins with an html comment sign is flagged', () => {
+  for (const code of [
+    'const A = /<!--[a-z]*-->/g;',
+    "a.replace(/<!--/g, '')",
+    'const A = [/<!--a/];',
+  ]) {
+    assert.equal(scannerUnparseable(code, 'a.ts').length, 1, code);
+  }
+  for (const code of [
+    'const A = /<!-{2}[a-z]*-->/g;',
+    'const A = /^\\s*<!--[a-z]*-->/g;',
+    "const A = '<!-- deck -->';",
+    'const A = `\n  <div>\n  <!-- a / b -->\n  </div>`;',
+  ]) {
+    assert.deepEqual(scannerUnparseable(code, 'a.ts'), [], code);
+  }
+});
+
+test('a pattern on the line of its case and a negated assignment before && are flagged in shell', () => {
+  for (const code of [
+    'case "$a" in x) y ;; esac',
+    '  case "$a" in \'\' | *[!0-9]*) size=0 ;; esac',
+    'case "$name" in root | "$(id -un)") ;;\n  *) warn ;;\nesac',
+    'case "$(id -u "$b" 2>/dev/null)" in x) y ;; esac',
+    'foo && case $(uname -s) in Linux) y ;; esac',
+    'if ! key=$(saved_key) && other; then\n  x\nfi',
+  ]) {
+    assert.equal(scannerUnparseable(code, 'a.sh').length, 1, code);
+  }
+  for (const code of [
+    'case "$a" in\n  x) y ;; *) z ;;\nesac',
+    'case "$a" in # why\n  x) y ;;\nesac',
+    '# case "$a" in x) y ;; esac',
+    'say "in case somebody is in here"',
+    'if ! key=$(saved_key); then\n  x\nfi',
+    'if ! key=$(saved_key) || other; then\n  x\nfi',
+    'if ! found && other; then\n  x\nfi',
+  ]) {
+    assert.deepEqual(scannerUnparseable(code, 'a.sh'), [], code);
+  }
+});
+
+test('the forms the scan cannot read are looked for beyond tests', () => {
+  const root = fixture({
+    files: {
+      'a.test.ts': "it('works', () => {});\n",
+      'src/a.ts': 'const using = 1;\n',
+      'bin/a.sh': 'case "$a" in x) y ;; esac\n',
+    },
+  });
+  const failures = checkTestHygiene(root).failures.sort();
+  assert.equal(failures.length, 2);
+  assert.match(failures[0], /^bin\/a\.sh:1 .*line of its own/);
+  assert.match(failures[1], /^src\/a\.ts:1 .*another name/);
+});

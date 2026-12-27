@@ -11,10 +11,11 @@
  * visible here rather than hidden in four files; consolidating two of them
  * changes an output and belongs in its own change with its fixture.
  *
- * Every quantifier in the detection rules and in the rules the redaction
- * policies apply is bounded where a second run follows a required literal,
- * which is what keeps them linear on hostile input; the web ReDoS test measures
- * the detection rules and the policy timing test measures every policy.
+ * Every rule stays linear on hostile input. Where a second run follows a
+ * required literal, either the first run is bounded, or a start that must fail
+ * like the one before it is not tried again (`JWT_START`), or the search stops
+ * at the last place a match can end (`end`). The policy timing test measures how
+ * the cost of every policy grows, and the web ReDoS test the detection rules.
  */
 
 export type SecretRuleSeverity = 'low' | 'medium' | 'high' | 'critical';
@@ -22,7 +23,13 @@ export type SecretRuleSeverity = 'low' | 'medium' | 'high' | 'critical';
 export interface SecretPatternRule {
   readonly label: string;
   readonly severity: SecretRuleSeverity;
+  /** Run through `redactWithSteps` or `ruleMatches`, which keep a rule with an `end` linear. */
   readonly pattern: RegExp;
+  /**
+   * Captures, without consuming it, what every match ends with. Behind the last end nothing can
+   * match, and a search there would read the rest of the text again for each start in it.
+   */
+  readonly end?: RegExp;
   /** Safe to assert on in outbound payloads without drowning in false positives. */
   readonly assertable?: boolean;
   /** How likely a match is a real secret rather than a lookalike. */
@@ -30,22 +37,39 @@ export interface SecretPatternRule {
 }
 
 const PRIVATE_KEY_MARKER = String.raw`(?:(?:RSA|EC|DSA|OPENSSH|ENCRYPTED|PGP) )?PRIVATE KEY(?: BLOCK)?-----`;
+
+/** From a BEGIN to the first END after it. */
+function keyBlock(marker: string) {
+  return {
+    pattern: new RegExp(`-----BEGIN ${marker}[\\s\\S]*?-----END ${marker}`, 'g'),
+    end: new RegExp(`(?=(-----END ${marker}))`, 'g'),
+  };
+}
+
 /** What a diff, a log, a search or a numbered listing puts in front of a line. */
 const LINE_PREFIX = String.raw`(?:[^\n=]{0,60}[ \t|:>\]-])?[-+]?["'\x60]?`;
 /** How a line ends when it is a string in source code, or nothing. */
 const LINE_SUFFIX = String.raw`(?:\\[nr])*["'\x60]?,?(?:[ \t]*[+\\])?[ \t\r]*`;
 const KEY_LINE = String.raw`${LINE_PREFIX}[A-Za-z0-9+/]{40,}={0,2}${LINE_SUFFIX}(?=\n|$)`;
-const KEY_HEADER_LINE = String.raw`(?:[^\n]{0,60}(?:Proc-Type|DEK-Info|Version|Comment):[^\n]*|(?:[^\n=]{0,60}[|:>]|[ \t]*\d{1,6}\t)?[ \t\r]*)`;
+/**
+ * A line between the marker and the key. The look ahead says once whether the line is one: matched
+ * by its parts, a line that names several headers matches in several ways, and lines multiply them.
+ */
+const KEY_HEADER_LINE = String.raw`(?=[^\n]{0,60}(?:Proc-Type|DEK-Info|Version|Comment):|(?:[^\n=]{0,60}[|:>]|[ \t]*\d{1,6}\t)?[ \t\r]*\n)[^\n]*`;
 const KEY_ON_ONE_LINE = String.raw`(?:\\+[nr]|[ \t])*(?:(?:Proc-Type|DEK-Info):[^\\\n]{0,200}(?:\\+[nr])+){0,2}[A-Za-z0-9+/]{40}(?:\\+[nr]|[A-Za-z0-9+/= \t])*`;
+
+/**
+ * The first `eyJ` of a run. What follows the run decides whether it heads a token, so a later `eyJ`
+ * of the same run fails wherever the first one does. The look back comes after the match, because an
+ * engine that does not skip ahead to an `eyJ` would else read the run back from every letter.
+ */
+const JWT_START = String.raw`eyJ(?<!eyJ[A-Za-z0-9_-]*?eyJ)`;
 
 export const SECRET_PATTERN_RULES = Object.freeze({
   'private-key': {
     label: 'Private key block',
     severity: 'critical',
-    pattern: new RegExp(
-      `-----BEGIN ${PRIVATE_KEY_MARKER}[\\s\\S]*?-----END ${PRIVATE_KEY_MARKER}`,
-      'g',
-    ),
+    ...keyBlock(PRIVATE_KEY_MARKER),
   },
   /**
    * A key whose END was cut off with the rest of the text. Runs after `private-key`. Whether the
@@ -63,7 +87,7 @@ export const SECRET_PATTERN_RULES = Object.freeze({
   'private-key-any-type': {
     label: 'Private key block',
     severity: 'critical',
-    pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,
+    ...keyBlock('[A-Z ]*PRIVATE KEY-----'),
   },
   'private-key-header': {
     label: 'Private Key',
@@ -243,17 +267,26 @@ export const SECRET_PATTERN_RULES = Object.freeze({
   jwt: {
     label: 'JWT',
     severity: 'high',
-    pattern: /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,
+    pattern: new RegExp(
+      String.raw`${JWT_START}[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}`,
+      'g',
+    ),
   },
   'jwt-any-signature': {
     label: 'JWT',
     severity: 'high',
-    pattern: /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+/g,
+    pattern: new RegExp(
+      String.raw`${JWT_START}[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+`,
+      'g',
+    ),
   },
   'jwt-short-signature': {
     label: 'JWT',
     severity: 'high',
-    pattern: /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{6,}/g,
+    pattern: new RegExp(
+      String.raw`${JWT_START}[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{6,}`,
+      'g',
+    ),
   },
   'jwt-header-payload': {
     label: 'JWT',
@@ -635,22 +668,37 @@ export const REDACTION_POLICIES = Object.freeze({
 
 export type RedactionPolicy = keyof typeof REDACTION_POLICIES;
 
-/** A rule's pattern, matching every occurrence. */
-export function globalRulePattern(rule: SecretRuleId): RegExp {
-  const { pattern } = SECRET_PATTERN_RULES[rule];
-  return new RegExp(
-    pattern.source,
-    pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`,
-  );
+/** Each rule's pattern, matching every occurrence. */
+const GLOBAL_PATTERNS = Object.fromEntries(
+  Object.entries(SECRET_PATTERN_RULES).map(([rule, { pattern }]) => [
+    rule,
+    new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`),
+  ]),
+) as Record<SecretRuleId, RegExp>;
+
+/** The text up to the last place where a match of the rule can end. */
+function searchedText(text: string, rule: SecretRuleId): string {
+  const { end }: SecretPatternRule = SECRET_PATTERN_RULES[rule];
+  if (!end) return text;
+  let length = 0;
+  for (const found of text.matchAll(end)) length = found.index + (found[1] ?? '').length;
+  return text.slice(0, length);
+}
+
+/** Every match of a rule, with its position in the text. */
+export function ruleMatches(text: string, rule: SecretRuleId): IterableIterator<RegExpExecArray> {
+  return searchedText(text, rule).matchAll(GLOBAL_PATTERNS[rule]);
 }
 
 export function redactWithSteps(text: string, steps: readonly RedactionStep[]): string {
   let out = text;
   for (const { rule, replacement } of steps) {
+    const searched = searchedText(out, rule);
+    const pattern = GLOBAL_PATTERNS[rule];
     out =
-      typeof replacement === 'string'
-        ? out.replace(globalRulePattern(rule), replacement)
-        : out.replace(globalRulePattern(rule), replacement);
+      (typeof replacement === 'string'
+        ? searched.replace(pattern, replacement)
+        : searched.replace(pattern, replacement)) + out.slice(searched.length);
   }
   return out;
 }

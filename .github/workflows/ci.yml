@@ -261,6 +261,7 @@ jobs:
           pnpm db:migrate -- verify
           pnpm db:rls-probe -- --target ci
           pnpm db:lease-probe -- --target ci
+          pnpm db:hold-probe -- --target ci
 
   js-lint:
     name: JS lint
@@ -1702,6 +1703,7 @@ jobs:
             changelog-touch-targets.spec.ts \
             checkout.spec.ts \
             company-pages.spec.ts \
+            desktop-page-find.spec.ts \
             dev-design-studies.spec.ts \
             developer-pages.spec.ts \
             download-page.spec.ts \

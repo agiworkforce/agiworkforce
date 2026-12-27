@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:knowledge-lifecycle": "node --import tsx --conditions=react-server scripts/test-project-knowledge-lifecycle.mjs",
+    "probe:project-content-hold": "node --import tsx --conditions=react-server scripts/project-content-hold-probe.mjs",
     "normalize:knowledge-keys": "node --import tsx --conditions=react-server scripts/normalize-project-knowledge-keys.mjs",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
