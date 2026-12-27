@@ -3471,9 +3471,9 @@ describe('CloudCodePage', () => {
     render(<CloudCodePage api={api} />);
 
     await openSession(user, session.title);
-    await user.click(await screen.findByRole('button', { name: 'Session actions' }));
+    await user.click(await screen.findByRole('button', { name: 'Chat actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
-    const field = await screen.findByRole('textbox', { name: 'Session title' });
+    const field = await screen.findByRole('textbox', { name: 'Chat title' });
     await user.clear(field);
     await user.type(field, 'Rewrite the changes panel{Enter}');
 
@@ -3505,9 +3505,9 @@ describe('CloudCodePage', () => {
       render(<CloudCodePage api={api} />);
       await openSession(user, session.title);
       for (const title of ['First name', 'Second name']) {
-        await user.click(await screen.findByRole('button', { name: 'Session actions' }));
+        await user.click(await screen.findByRole('button', { name: 'Chat actions' }));
         await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
-        const field = await screen.findByRole('textbox', { name: 'Session title' });
+        const field = await screen.findByRole('textbox', { name: 'Chat title' });
         await user.clear(field);
         await user.type(field, `${title}{Enter}`);
       }
