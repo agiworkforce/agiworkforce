@@ -309,12 +309,12 @@ function withSandbox(runs: readonly ProgramOwner[]): ProgramOwner[] {
   return runs.filter(({ scratch }) => scratch !== null);
 }
 
-const toldOfTooMany = new WeakSet<Sandboxed>();
+const toldOfTooMany = new WeakSet<ScratchRecord>();
 
-function isTooMany(run: Sandboxed, count: number): boolean {
+function isTooMany({ scratch }: Sandboxed, count: number): boolean {
   if (count <= SANDBOX_ONLY_LIMIT) return false;
-  if (!toldOfTooMany.has(run)) {
-    toldOfTooMany.add(run);
+  if (scratch && !toldOfTooMany.has(scratch)) {
+    toldOfTooMany.add(scratch);
     console.warn(
       `[shell] ${count} programs seemed to be in the sandbox of one command; none was taken.`,
     );
@@ -417,11 +417,14 @@ export function findProgramsNow(
   return step.value;
 }
 
+/** For runs whose programs are known by their sandbox alone. */
 async function lookIntoSandboxes(runs: readonly Sandboxed[]): Promise<Map<Sandboxed, number[]>> {
   const asked = runs.filter(({ scratch }) => scratch !== null && isThere(scratch));
   if (asked.length === 0) return new Map();
   const { file, args } = sandboxQuestion(asked, false, SANDBOX_LOOK_MS);
-  return parseSandboxes(await answer(file, args), asked);
+  const known = parseSandboxes(await answer(file, args), asked);
+  for (const [run, pids] of known) if (isTooMany(run, pids.length)) known.delete(run);
+  return known;
 }
 
 /** The name the system gave a program when it was started, cut to 16 characters by the system. */
