@@ -1187,6 +1187,17 @@ describe('a step a chat asks this computer for', () => {
     await running;
   });
 
+  it('says that the account has left when a command of a dialog is cut off by it', async () => {
+    const { AccountLeft } = await import('../runtime/deviceStepRuns');
+    getPermissionState.mockReturnValue('granted');
+    runShellCommand.mockRejectedValueOnce(new AccountLeft());
+    const { stepId: _stepId, ...typed } = command;
+    expect(await dispatch(window, 'shell_run', typed)).toMatchObject({
+      ok: false,
+      error: { code: 'cancelled', message: expect.stringContaining('changed accounts') },
+    });
+  });
+
   it('runs nothing when the chat is stopped while the permission is asked for', async () => {
     getPermissionState.mockReturnValue('prompt');
     let allow: (state: string) => void = () => undefined;

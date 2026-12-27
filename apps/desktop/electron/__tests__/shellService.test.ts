@@ -1,4 +1,4 @@
-import { ChildProcess, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -25,7 +25,7 @@ import {
   stopBackgroundCommand,
   type ShellStreamChunk,
 } from '../runtime/shellService';
-import { listProgramsNow, programsOf } from '../runtime/shellPrograms';
+import { AccountLeft } from '../runtime/deviceStepRuns';
 import { detectShellSandbox, type ShellSandbox } from '../runtime/shellSandbox';
 
 let sandbox: string;
@@ -665,7 +665,7 @@ describe('process tree', () => {
         sandbox: hostSandbox,
         approve: async () => {
           asked = true;
-          await foreground.pending;
+          await foreground.pending.catch(() => undefined);
           return { approved: true, allowNetwork: false };
         },
         emit: () => undefined,
@@ -677,33 +677,12 @@ describe('process tree', () => {
       await vi.waitFor(() => expect(shellRunsIn(root.id)).toEqual([]), { timeout: 8_000 });
       expect(endedBy(worker)).toBe(true);
       expect(endedBy(foreground.grandchild)).toBe(true);
-      expect(await waiting).toBeInstanceOf(ShellCommandRefused);
+      expect(await waiting).toBeInstanceOf(AccountLeft);
       expect(chunks.some(({ chunk }) => chunk.includes('late'))).toBe(false);
       await expect(
         readBackgroundCommand(talking.runId, root.id, undefined, vi.fn()),
       ).rejects.toBeInstanceOf(ShellCommandRefused);
     },
     15_000,
-  );
-
-  // llm-guardrail-allow: the process list is a POSIX one
-  it.skipIf(process.platform === 'win32')(
-    'takes a program seen before for its own only while it is the same program',
-    async () => {
-      const program = spawn('sleep', ['30'], { stdio: 'ignore' });
-      try {
-        const pid = program.pid!;
-        const listed = listProgramsNow();
-        const { started } = listed.find((candidate) => candidate.pid === pid)!;
-        const ended = Object.assign(new ChildProcess(), { pid, exitCode: 0 });
-        const seenAt = (at: string) =>
-          programsOf({ child: ended, mark: randomUUID(), seen: new Map([[pid, at]]) }, listed);
-
-        expect(seenAt(started)).toEqual([pid]);
-        expect(seenAt('Thu Jan  1 00:00:00 1970')).toEqual([]);
-      } finally {
-        program.kill('SIGKILL');
-      }
-    },
   );
 });

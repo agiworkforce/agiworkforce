@@ -211,13 +211,19 @@ refuses one for an entry edited while it was open and says what the entry is
 now, which is what the user is asked about next; any other refusal ends the
 review with the CLI's reason.
 
-A background command counts as running until the last program it left behind
-has ended, so quitting, stopping it or removing its folder reaches a server
-whose launcher is gone. A program is told to be the command's own by its
-parents, by the terminal session the command has to itself, by a mark in its
-environment, or by its pid together with its start time, never by a pid alone
-(`shellPrograms.ts`). A sign-out or a change of account ends every local
-command, the ones a chat kept running included.
+A local command counts as running until the last program known to be its own has
+ended, also when it was not started to keep running and its answer was given long
+before. So quitting, stopping it or removing its folder reaches a server whose
+launcher is gone. A program is told to be the command's own by its parents, by
+the terminal session or the process group the command has to itself, by a mark in
+its environment, or by its pid together with its start time, never by a pid alone
+(`shellPrograms.ts`). A program that left the terminal and the group, and lost its
+launcher before the app looked, is known by the mark only. It is not found when
+macOS hides its environment, as it does for the programs it ships, or when it was
+started with another environment (`DESKTOP-COMMAND-LEFTOVER-UNMARKED-01`). A
+process list that fails is never read as an empty one. A sign-out or a change of
+account ends every local command. The page names an account by its email only, so
+each report of an account without one counts as a change.
 
 A local command runs under a Seatbelt profile whose write rules follow the
 CLI's (`seatbelt_profile` in the sandbox-policy crate), rule for rule and in

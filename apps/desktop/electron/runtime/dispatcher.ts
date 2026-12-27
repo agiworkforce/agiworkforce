@@ -220,6 +220,7 @@ import {
 import { recordDesktopEvent } from './desktopTelemetryService';
 import {
   assertDeviceStepGoesOn,
+  AccountLeft,
   DeviceStepEnded,
   deviceStepSignal,
   endDeviceStep,
@@ -3292,6 +3293,7 @@ function toFailure(error: unknown): DesktopRuntimeResponse<never> {
   if (error instanceof WorkspaceGrantRefused) {
     return runtimeFailure('permission-denied', error.message);
   }
+  if (error instanceof AccountLeft) return runtimeFailure('cancelled', error.message);
   if (error instanceof DeviceStepEnded) return runtimeFailure('cancelled', error.message);
   if (error instanceof Cancelled) return runtimeFailure('cancelled', error.message);
   if (error instanceof RemoteControlRefused) {
