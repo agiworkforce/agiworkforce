@@ -330,7 +330,7 @@ First run: to confirm
 | 28 | Click "Temporary chat" | The page is a normal new chat again | 3 s |
 | 29 | Click the plus | The menu | 2 s |
 | 30 | Press Escape | The menu is closed and the cursor is in the message box or on the plus | 2 s |
-| 31 | Click "Routine actions" | A list "Tool approvals": "Ask first", "Ask for changes", "Routine actions" with a grey tick, the numbers 1 to 3, and "Applies to every chat on this account." | 2 s |
+| 31 | Click "Routine actions" | A list "Tool approvals": "Ask first", "Ask for changes", "Routine actions" with a grey tick, the numbers 1 to 3, and "Applies to every chat and session on this account." | 2 s |
 | 32 | Choose "Ask first" | The list closes and the row reads "Ask first" | 5 s |
 | 33 | Press Command Shift S | Dictation starts: a strip replaces the row, or Chrome asks for the microphone. It is the "Toggle dictation" key | 3 s |
 | 34 | Press Command Shift S | The strip is gone and nothing was sent | 5 s |

@@ -382,8 +382,12 @@ const PAGE_SENDER = {
   tab: { id: 9, url: `${harness.SITE}/form`, windowId: 1 },
 };
 
+/** Shorter than the limit of a test, so that a test that waits in vain ends with its own words. */
+const SETTLED_WITHIN_MS = 15_000;
+
 async function settled(predicate: () => boolean): Promise<void> {
-  for (let attempt = 0; attempt < 2_000 && !predicate(); attempt += 1)
+  const until = performance.now() + SETTLED_WITHIN_MS;
+  while (!predicate() && performance.now() < until)
     await new Promise((resolve) => setTimeout(resolve, 5));
 }
 
@@ -392,9 +396,11 @@ async function envelopeCryptoSettled(): Promise<void> {
     await new Promise<void>((resolve) => setImmediate(resolve));
 }
 
+// clearTimeout belongs to the same clock: without it an answered request still times out when its
+// answer is being verified as the clock moves on.
 function startFakeClock(): void {
   harness.asLiveWorker(() =>
-    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'Date'] }),
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout', 'Date'] }),
   );
 }
 
@@ -1038,8 +1044,10 @@ describe('a refusal of an older pairing never removes a newer one', () => {
       return { success: false, code: 'pairing-rejected', error: 'Not the paired profile.' };
     };
     await startWorker();
-    await settled(() => connects >= 1);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settled(() => {
+      const progress = harness.sessionStore['agi_native_reconnect'] as { attempt: number };
+      return progress?.attempt > 0;
+    });
 
     expect(harness.localStore['agi_paired_desktop']).toEqual(NEWER);
     expect(harness.localStore['connectedToDesktop']).not.toBe(false);
