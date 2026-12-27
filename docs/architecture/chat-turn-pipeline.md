@@ -68,7 +68,10 @@ Each phase below is named in `CHAT_TURN_PHASE` and timed on the `chat.turn` span
 ### 2. Preparing the request (`processRequest`)
 
 1. **Identity of the turn.** The `Idempotency-Key` header names the turn; an API call without one
-   gets a generated key. The body is size-capped, parsed and validated.
+   gets a generated key. An API call that failed can be sent again with the same key and body: each attempt
+   is booked under a name of its own (`managedUsageAttemptKey` in
+   `apps/web/lib/services/managed-usage-request-service.ts`; on main, not deployed). The body is
+   size-capped, parsed and validated.
 2. **Task or chat.** The request's `work_mode` is settled here, before anything else depends on it.
    See "Choosing a task" below.
 3. **Ownership and safety** run in parallel: the conversation must belong to the caller in the
@@ -76,9 +79,13 @@ Each phase below is named in `CHAT_TURN_PHASE` and timed on the `chat.turn` span
    request), and the safety classifier runs on the input.
 4. **User message.** When the request carries `user_message`, the conversation is not temporary and
    a conversation id is present, the user's message is written before any provider call. If that
-   write fails the turn is refused and no model request is sent.
+   write fails the turn is refused and no model request is sent. A message that replaces an earlier turn
+   (`replaces_message_ids`) waits longer, because that turn is then deleted for good: see "Replacing and
+   continuing a turn" below.
 5. **Attachments, memory policy and context.** Attachments are hydrated and the turn's context is
-   resolved (`memory-and-context.md`).
+   resolved (`memory-and-context.md`). A file the turn names is held first, so that a draft elsewhere can no
+   longer discard it (`holdNamedChatFile`, on main, not deployed; the rule is in
+   `docs/specs/large-file-uploads/spec.md`, "Attached and never sent").
 6. **Route selection.** Auto routing, the Free lane, the workspace model policy and region pin
    decide the model and route through managed admission. The route is the admitted decision, never
    a substitute chosen later.
@@ -87,7 +94,10 @@ Each phase below is named in `CHAT_TURN_PHASE` and timed on the `chat.turn` span
    server skills and Code Mode" below.
 8. **Hold.** A paid turn checks its balance and places a hold with `reserveManagedUsageRequest`
    (SQL `public.reserve_managed_usage_request_with_limits_microusd`, or the extra-usage variant),
-   keyed by the turn's idempotency key and fingerprinted by its request hash. A Free turn places its
+   keyed by the turn's idempotency key and fingerprinted by its request hash. When an API key's request is
+   paid with credits, the hold is refused once the key's developer project has spent its monthly limit. The
+   requests still running count, and the one that reaches the limit is still let through (migration 0497, on
+   main and not applied). A Free turn places its
    hold with `beginFreeTrialRequest` after the context is compacted, sized to the turn. Who pays is
    decided once and does not change inside the turn. Letting bought credits pay for a turn on Free is
    implemented on main, switched off, awaiting migration 0488 and not deployed (`credits.md`).
@@ -118,6 +128,19 @@ When the client sent `auto`, the `X-AGI-Work-Mode` response header names what wa
 If `processRequest` throws after a hold exists and before the hold is handed to a response, the
 hold is released as failed (`releaseUnownedReservation`).
 
+**Replacing and continuing a turn.** Implemented on main, not deployed.
+
+- **A message that replaces an earlier turn.** `processRequest` hands the save to the route as
+  `commitReplacedTurn`, and the route calls it once nothing can refuse the turn any more: before the first
+  model call of a tool or research turn, after the provider's first chunk of a plain stream, and after the
+  whole answer when nothing is streamed (`replaceEarlierTurn` in `route.ts`). It writes the new question and
+  deletes the earlier turn in one transaction. A turn that is refused before that leaves the earlier one as it
+  was, and a failed save gives the hold back.
+- **Continue.** The stream carries only the new part. The server reads the saved answer
+  (`readContinuedAssistantContent` in `apps/web/lib/server/assistant-content-edits.ts`) and stores both parts
+  joined, also when the turn stops for an approval and goes on later. A part that ends without a word never
+  goes over a saved answer (`SAVED_TEXT_KEPT_SQL` in `assistant-turn-persistence.ts`).
+
 ### 3. Dispatch
 
 1. **Secret gate.** A request that contains a high-confidence credential is blocked with its hold
@@ -126,7 +149,9 @@ hold is released as failed (`releaseUnownedReservation`).
    boundary before any provider or tool call. A crash after this point is left to lease recovery,
    and a concurrent retry with the same key cannot take a second lease.
 3. **Connector tools, server skills and Code Mode.** The route loads the caller's connector tools up to
-   the plan's ceiling and names what did not fit in `X-AGI-Connector-Tools-Dropped`. Then:
+   the plan's ceiling and names what did not fit in `X-AGI-Connector-Tools-Dropped`. A request made with an
+   API key gets them only when it sends `connector_tools_enabled: true`, because an app built on a key may
+   answer other people than its owner (on main, not deployed). Then:
    - **Server skills.** When an offered connector publishes skills, `offerMcpSkillsToTurn` adds a skill
      tool whose description lists them, fenced as text written by someone else, and one system message in
      our own words that points at it. The skill's body is read only if the model asks for it. Such a turn
@@ -142,6 +167,9 @@ hold is released as failed (`releaseUnownedReservation`).
 
 4. **Stream shape.** One of:
    - **Deep Research**: a bounded plan, search and cited-synthesis loop (`apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts`).
+     When the person chose their files as a source, the plan and the report say if they matched nothing,
+     could not be searched, or were left out in a temporary chat (`ResearchFileOutcome` in
+     `research-sources.ts`; on main, not deployed).
    - **Tool turn**: when the routed model takes tools and the turn has any, the tool loop runs every
      call through the tool-call gate and streams through `buildManagedAgentStream`. Pauses for
      approval, input or a device are checkpointed to the run.
@@ -161,8 +189,9 @@ For the plain stream, in `apps/web/app/api/llm/v1/chat/completions/lib/stream-tr
 1. When the provider stream ends, `settleStreamBilling` computes the provider cost from the
    reported usage (the provider's own reported cost only when it falls within a sanity band of the
    catalog estimate) and the billed amount from the catalog, records the spend, and finalizes the
-   hold (`public.finalize_managed_usage_request_microusd`). A failure to settle a paid turn is
-   logged as critical and fails the stream.
+   hold (`public.finalize_managed_usage_request_microusd`). A failure to settle is logged as critical and
+   does not take the answer back: the turn is saved and ends as delivered, and lease recovery settles the
+   open hold (on main, not deployed).
 2. Then the assistant message is written with `persistAssistantTurn` into `web_messages`, scoped
    through the conversation row, and the post-turn hook runs `recordManagedAutoMemoryTurn`.
 3. A client Stop is not a provider failure. `settleStreamBilling` settles a stopped turn that
@@ -174,13 +203,30 @@ For the plain stream, in `apps/web/app/api/llm/v1/chat/completions/lib/stream-tr
 4. Failures before the stream starts are refunded by `refundFailedReservation` in
    `apps/web/app/api/llm/v1/chat/completions/route.ts`: a secret block, a conversation run
    conflict, an agent run that could not be created, a failed provider-start mark, a provider error before the first byte once
-   failover has no route left, and an unsupported provider.
+   failover has no route left, a replaced turn that could not be saved, and an unsupported provider.
 
 The tool and research streams settle through `settle` in `apps/web/app/api/llm/v1/chat/completions/lib/managed-agent-stream.ts`, which
 finalizes a paid hold through `finalizeObservedManagedUsage` or a Free hold through
 `settleFreeTrialRequest`, and store the assistant turn the same way. A temporary chat stores no
 messages (`canPersistAssistantTurn`). Holds that no turn finalized are released by the
 `recover-reservations` cron after their lease expires.
+
+### Where a message stands in its chat
+
+The rules are in `apps/web/app/api/chat/conversations/[id]/messages/lib/message-thread.ts`, and the clients
+read a chat by the same ones (`packages/contracts/cloud-contracts/src/message-thread.ts`).
+
+- Each message names the one before it (`parent_id`). Versions of an edited message or a regenerated answer
+  share a parent. The conversation keeps the last message of the version on show
+  (`active_leaf_message_id`).
+- A chat that never had versions carries no parents and is read by time. Its parents are written the first
+  time one is needed, without deleted messages, and never in a chat that already has versions
+  (`conversationIsUnbranched`, `stampLinearParents`).
+- Deleting a message joins its neighbours. Deleting a version shows the newest one left. The answer names a
+  new last message only when the delete moved it, so a second tab stays on the version it is reading (on
+  main, not deployed).
+- A tab that reads a chat again sends the version it holds (`x-agi-transcript-version`) and gets 304 when
+  nothing changed (on main, not deployed).
 
 ## Stream protocol
 
@@ -278,13 +324,18 @@ vocabulary and does not invent its own (`pnpm check:stream-protocol`). The behav
   failover has nowhere to go.
 - `WEB-STREAM-RESUME-WAIT-WINDOW-01`: the web client gives up on a replay after about a second and the
   server replays only a stored turn, so an answer dropped in the middle can end as an error or cut off.
+- `WEB-FAILED-TURN-KEEPS-TOOL-CHARGES-01`: a request that fails after a paid web search or sandbox run is
+  released, but those charges stay.
+- `WEB-DEEP-RESEARCH-REFUSED-RUN-COUNTED-01`: some refusals of a Deep Research turn do not give the counted
+  run back.
 - `WEB-CHAT-PIPELINE-IMPORT-CYCLE-01`: `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` and `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts` import
   each other through attachment hydration.
 
 ## Not verified here
 
 Written from source on 2026-12-04. On 2026-12-26 the admission gate, "Choosing a task", the connector,
-skill and Code Mode offers and "Stream protocol" were read against the code; the settlement section was
-not reread. No turn was run, and the durable-workflow settle step was not
+skill and Code Mode offers, "Replacing and continuing a turn", "Where a message stands in its chat" and
+"Stream protocol" were read against the code; of the settlement section only the first and the fourth point
+were reread. No turn was run, and the durable-workflow settle step was not
 traced line by line; the workflow's own tests (`apps/web/lib/workflows/__tests__/`) and
 `apps/web/lib/workflows/cloud-agent-workflow.settle.test.ts` are its executable description.

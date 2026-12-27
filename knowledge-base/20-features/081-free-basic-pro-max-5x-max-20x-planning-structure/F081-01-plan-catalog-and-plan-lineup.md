@@ -102,7 +102,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Settings**
 
 - Web display currency follows the visitor's country header via the localized pricing endpoint (apps/web/app/api/pricing/localized/route.ts:10)
-- Env flag STRIPE_CHECKOUT_ENABLED (server) must equal NEXT_PUBLIC_CHECKOUT_ENABLED (page); both default to on (apps/web/app/api/checkout/route.ts:58; apps/web/features/billing/lib/localized-pricing.ts:20-30)
+- Checkout is closed until the founder console's switch or STRIPE_CHECKOUT_ENABLED opens it on the server (apps/web/lib/billing/checkout-switch.ts). NEXT_PUBLIC_CHECKOUT_ENABLED can only hold the page closed (apps/web/features/billing/lib/localized-pricing.ts, checkoutState)
 - Mobile build file storePurchases.json key nativePurchases decides whether plans are listed (apps/mobile/src/features/billing/storePurchases.json:2)
 
 ## 3. Current implementation

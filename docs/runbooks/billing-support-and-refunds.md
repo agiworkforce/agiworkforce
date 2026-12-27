@@ -20,6 +20,9 @@ It does not own the rules. Those are in:
 have these problems yet. The refund and refund review paths have been run in Stripe's test mode on a
 local server (2026-12-13 and 2026-12-19, in `audit/ledger/verification-records.jsonl`), as the platform
 admin. The finance role, its limits, the dispute steps and the store steps have no recorded run.
+Implemented on main and not deployed: the own plan beside a seat and the third mail in section 4; "Check again", the daily
+recovery and its reports in section 5; in section 7 the stop for a suspended account and the refusal of an upgrade while a
+change is scheduled; in section 8 the refusal of a new Team member.
 Nothing here has been seen working in production.
 
 ## 1. Who may do what
@@ -147,6 +150,9 @@ Banks usually show the money in 5 to 10 business days. We do not get Stripe's pr
 1. Compare the charges with the ones that only look double. The help article names them: an upgrade, added
    Team seats, a store purchase beside a web purchase
    (`apps/web/content/support/billing-and-plans.md`, "Charged twice, or a charge you do not recognise").
+   Somebody with a Team or Enterprise seat may still pay for a plan of their own. On the web, Settings, Billing shows it as
+   "Your own ... plan". They can cancel a web plan there; a store plan links to the store. The phone app does not show it
+   (MOBILE-OWN-PLAN-BESIDE-SEAT-01).
 2. Look at both payments in `/admin/refunds`. A second subscription for one account is normally cancelled and
    refunded by the system itself, and the customer gets the notice "We canceled a duplicate subscription". If the
    refund is there, tell them and stop.
@@ -160,9 +166,12 @@ Banks usually show the money in 5 to 10 business days. We do not get Stripe's pr
 5. A charge the customer does not recognise and that is on no account of theirs: do not say whose it is. Tell
    them to ask their bank, and escalate it as possible card misuse.
 
-Two mails to the billing mailbox name a charge that only a person can settle: a payment for a plan that no
+Three mails to the billing mailbox name a charge that only a person can settle. Two are a payment for a plan that no
 longer exists, and credits paid for after the account was erased. The founder cancels and refunds both in the
-Stripe Dashboard (`audit/decisions/founder-actions.md`, the two Billing entries of 2026-12-24).
+Stripe Dashboard (`audit/decisions/founder-actions.md`, the two Billing entries of 2026-12-24). The third says that a
+subscription is active in Stripe without its payment: the payment was refunded in full or disputed before we handled the purchase,
+so no plan was started. The founder cancels that subscription in Stripe, or it bills the customer again
+(`apps/web/app/api/stripe-webhook/lib/payment-standing.ts`).
 
 ## 5. Paid, but the account still shows Free
 
@@ -180,15 +189,34 @@ Stripe Dashboard (`audit/decisions/founder-actions.md`, the two Billing entries 
 | Free, and no payment                         | The payment is waiting or was declined | The assistant tells which. A bank payment can take days                  |
 | Free, and they say a colleague pays          | A Team or Enterprise seat              | Their workspace admin checks the seat                                    |
 
-3. Ask the customer to tell the support assistant, signed in, that they paid and still have Free. It reads
-   Stripe, applies a paid subscription and says what it did
-   (`apps/web/lib/support/actions/resync-subscription.ts`). It never lowers a plan, charges or refunds.
-4. If that does not settle it, or the payment was for credits, the founder finds the event in Stripe and resends
-   it. Resending is safe: an event handled before changes nothing. Steps and time limits are in
+3. Ask the customer to press "Check again" on the page they came to after paying, or to tell the support assistant,
+   signed in, that they paid and still have Free. Both read Stripe, apply a paid subscription and say what they did
+   (`apps/web/lib/support/actions/resync-subscription.ts`). They never lower a plan, charge or refund. The desk has no control
+   that does the same (BILLING-DESK-APPLY-PLAN-01).
+4. If that does not settle it, or the payment was for credits, the daily recovery can. `replay-stripe-events` applies the events
+   Stripe could not deliver, credits included. `reconcile-credits` looks for paid plans that no account holds. Do not promise
+   the customer a time.
+5. What could not be applied reaches us as a report. The replay lists the events by id. The nightly check and "Check again" name
+   the subscription and a reason. The founder opens it in Stripe and settles it:
+
+| Reason in the report                     | Meaning                                                       | Do                                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `payment_refunded`                       | The payment went back, in full or in part                     | In full: cancel the subscription in Stripe, or it bills again. In part: settle it with the customer |
+| `payment_on_hold`                        | A dispute, or Stripe does not collect on it                   | Section 6                                                                                           |
+| `duplicate_subscription`                 | The account already has another paid subscription             | Section 4, step 3                                                                                   |
+| `would_lower_access`                     | The account has a higher plan than the one paid for           | Find out which is right before anything is changed                                                  |
+| `billed_by_store`                        | The App Store or Google Play already bills the account        | Agree which one stays. The founder cancels the web one, or the customer cancels the store one       |
+| `customer_mismatch`, `account_not_found` | Stripe's customer is not the account's, or no account is left | Compare the customer in Stripe with the account. Do not guess an owner                              |
+| `payment_processing`                     | The bank has not finished                                     | Wait. The plan starts by itself                                                                     |
+| `payment_incomplete`                     | The current period is not paid                                | Read the invoice in Stripe                                                                          |
+| `apply_failed`                           | Applying it failed, or its price names no plan of ours        | Escalate it with the subscription id. The nightly run tries again                                   |
+
+6. In production until the daily recovery is deployed, and whenever it did not help, the founder finds the event in Stripe and
+   resends it. Resending is safe: an event handled before changes nothing. Steps, time limits and what is still missing are in
    [billing-and-pricing.md](../architecture/billing-and-pricing.md), section 7.6.
-5. If the event was handled and the plan is still wrong, stop and escalate as a defect with the payment id
+7. If the event was handled and the plan is still wrong, stop and escalate as a defect with the payment id
    and the event id. Do not give credits in place of a plan.
-6. If several customers report this on one day, it is an outage: follow [incident-response.md](incident-response.md).
+8. If several customers report this on one day, it is an outage: follow [incident-response.md](incident-response.md).
 
 ## 6. A bank dispute
 
@@ -229,13 +257,25 @@ balance and a win gives it back.
   article ("Charged after cancelling"). If the cancellation came first and Stripe still charged, refund it and
   report it as a defect.
 - **Deleting the account** stops the renewal by itself. It does not refund.
+- **We suspended or banned the account.** That stops the renewal of a web plan too, and the plan ends with its current
+  period. Nothing is refunded. The console says what happened to the plan: if it could not be stopped, submit again or have
+  the founder cancel it in Stripe. A store plan goes on until the customer cancels it. Restoring the account turns the
+  renewal on again, unless a scheduled change had to be removed.
+- **An upgrade is refused** because the plan is set to end or a smaller plan is scheduled. Nothing was charged. The
+  customer keeps the current plan in Settings, Billing and then upgrades.
 - **Bought in a store:** only the store can cancel it.
 
 ## 8. Credits: missing, held or as goodwill
 
 **Bought credits are missing.** Read the credit history in the account. If the payment is complete and no
-purchase is listed, it is a missed event: section 5, step 4. Do not give the same amount as goodwill, because the
-event may still arrive and the person would have both.
+purchase is listed, it is a missed event: section 5, steps 4 and 6. Do not give the same amount as goodwill, because the
+event may still arrive or be replayed and the person would have both. A purchase for which Stripe has no event is found by
+nothing (BILLING-CREDIT-PURCHASE-NO-EVENT-01): take it to the founder.
+
+**A new Team member is refused, and Settings still shows usage left.** Everyone the Team plan paid for in this period, people
+who left included, has together used twice what its seats include ([credits.md](../architecture/credits.md), "Plan
+allowances"; BILLING-SEAT-ALLOWANCE-METER-01). The new member waits for the next period or uses credits of their own, or an owner adds
+a seat. It is not a fault of the account.
 
 **Credits are on hold.** `/admin/refunds` lists the payment under "Credits on hold". It holds after a fraud
 warning, a dispute, or a purchase above a new buyer's limit (that one clears by itself after a week). Clear it only
@@ -314,7 +354,7 @@ advice or say what the law owes someone: name the refund policy and escalate the
 Practise in Stripe's test mode on a local server, never on a real customer:
 `docs/qa/billing/cancel-refunds-and-disputes.md`, `docs/qa/admin/console-people-and-money.md`
 (ADMIN-PEOPLE-03) and `docs/qa/support/desk.md`. Automated: `apps/web/e2e/support-desk-refund-review.spec.ts`,
-`apps/web/lib/support/actions/__tests__/resync-subscription.test.ts`,
+`apps/web/lib/support/actions/__tests__/resync-subscription.test.ts`, `apps/web/app/api/billing/resync/route.test.ts`,
 `apps/web/lib/services/__tests__/billing-refund-staff.test.ts` and `billing-refund-service.settlement.test.ts`
 beside it.
 

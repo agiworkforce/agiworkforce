@@ -52,14 +52,18 @@ Every command is `bash infrastructure/self-host/live.sh <word>`, typed on the Ma
 
 Works at any time while the Vercel project and the Neon project exist.
 
-1. **You**, in the AGI Server account: `live.sh move-back`. The product and its scheduled jobs stop, and its data goes to
+1. While the product still runs here, prepare the version to deploy: the running one, with policy pages that name Vercel and
+   Neon again (`docs/compliance/policy-versions.json`). A production build on Vercel stops while they describe our own
+   server (`apps/web/scripts/check-hosting-disclosure.mjs`).
+2. **You**, in the AGI Server account: `live.sh move-back`. The product and its scheduled jobs stop, and its data goes to
    Neon under a new name. If Neon refuses it, for example because a second copy does not fit its plan, the product here opens
    again by itself. Claude reads what you paste.
-2. **You:** in Vercel, Production, set `AGI_DATABASE_URL` to the address with that name. **Resume Project** if it is paused,
-   and deploy the same commit: `docs/architecture/release-architecture.md`, section 12.
-3. **You:** in Cloudflare delete the routes of the tunnel, and put the DNS records back as written down.
-4. **You:** Vercel, **Cron Jobs**, enable them again.
-5. The same day, change what names our home: the policy pages (`docs/compliance/policy-versions.json`), the first table of
+3. **You:** in Vercel, Production, set `AGI_DATABASE_URL` to the address with that name. Vercel's other settings are those of
+   moving day, so change there too what you changed here since. **Resume Project** if it is paused,
+   and deploy the version of step 1: `docs/architecture/release-architecture.md`, section 12.
+4. **You:** in Cloudflare delete the routes of the tunnel, and put the DNS records back as written down.
+5. **You:** Vercel, **Cron Jobs**, enable them again.
+6. The same day, change the other pages that name our home: the first table of
    `docs/architecture/infrastructure.md`, the table in `docs/runbooks/break-glass-production-access.md`, and the period of
    the `health-probe` heartbeat (`docs/runbooks/incident-response.md`, "Setup (founder)").
 

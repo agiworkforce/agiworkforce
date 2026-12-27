@@ -156,7 +156,7 @@ Two facts about today, both readable in that file:
 
 - Every fallback chain is empty. The chain may hold only models still in the catalog, and older
   versions are retired when a new one takes the slot (D-2026-11-30-12). Do not rely on it for an
-  outage.
+  outage: what Auto tries next is in `routing-policies.json` (see Entitlement).
 - Most active records carry an `ownerExemption`: a dated decision that lets a model serve without the
   safety screen or the comparison test. An exemption is permission, not evidence that a test passed.
 
@@ -241,6 +241,11 @@ The registry says which plans may use a model, in two tables that must agree: `t
 models a person picks and `tierAllowedSlots` for what Auto may choose. The plans themselves, and what
 else they include, are in `packages/contracts/types/src/billing-catalog.ts`.
 
+`tierFallbackSlots` gives one plan's Auto a last resort: slots that end its list and no other plan's.
+Auto reaches them only when nothing before them can serve the turn. The compiler refuses a slot that
+the plan does not allow, or that people may only pick by hand (`validateAutoPolicy` and
+`validatePickOnlySlots` in `packages/ai/model-registry/scripts/compile.mjs`). Today only Free has one.
+
 Two things sit on top. A person on Free who bought credits can pick models that Free does not include
 (D-2026-12-24-06; Implemented on main, switched off until `payPerUseReleased` answers yes). A
 workspace can narrow the list for its members but never widen it.
@@ -274,6 +279,7 @@ workspace can narrow the list for its members but never widen it.
 `packages/ai/model-registry/tests/schema-validation.test.mjs` check the compiled shape.
 `packages/ai/model-registry/tests/plan-floors.test.mjs` and
 `packages/ai/routing/src/__tests__/tier-table-coverage.test.ts` check plans.
+`packages/ai/routing/src/__tests__/free-auto-fallback.test.ts` checks the last resort of Auto on Free.
 `packages/ai/routing/src/__tests__/auto-route-conformance.test.ts` and
 `crates/agiworkforce-model-registry/tests/auto_route_conformance.rs` replay the same decisions in both
 languages.

@@ -2,7 +2,7 @@
 
 Status: In progress (code on main, deployment and canonical documentation open; checked 2026-12-12, see tasks.md)
 Owner: Chat attachments maintainers
-Last updated: 2026-11-17
+Last updated: 2026-12-26
 
 Paid plans on Managed Cloud can attach chat files up to 500 MiB each and 20 per
 message. A large file is never held whole in a function's memory and never sent
@@ -849,7 +849,8 @@ In one step, `sealChatFile(intakeId)`:
    `checksum_mismatch`.
 4. Check `matchDenylistedSha256(verdict.sha256)` (`denylist`), the storage
    quota, temporary chats included (`storage_full`) and dedupe
-   (`getMediaAssetByContentHash`).
+   (`getMediaAssetByContentHash`). A stored copy found this way is held for this
+   upload (`holdStoredChatFile`; Lifecycle, "Attached and never sent").
 5. Copy the staging key to `sealedChatAttachmentPathname(stagingKey)`
    (exported by `apps/web/lib/server/media-storage.ts`) with
    `copyPrivateObjectIfUnchanged` and `verdict.etag`, through the long-deadline
@@ -1663,9 +1664,26 @@ therefore waits at most 1.5 s more, and only when the shared cache is empty.
   Deleting a conversation does not free their storage
   (`conversation_id` is set to null); the storage refusal copy says "Delete
   files in your Library to make room."
+- **Attached and never sent** (every size; on `main`, not deployed). A new
+  upload stores its file with a mark, `STAGED_COPY_METADATA_KEY` in
+  `apps/web/lib/server/staged-chat-copies.ts`. The mark goes the first time
+  anything else takes the file: another draft that uploads the same bytes, a
+  pick from the Library, a turn or an image job that names it, a Keep, or a
+  restore. When a card, a draft or the page goes, the page asks
+  `DELETE /api/uploads/chat-attachment/staged` to discard the copy. The server
+  moves it to Recently deleted only while the mark is there, it is the copy of
+  that draft, and no saved message or derived file names it. So removing a card
+  never removes a file the person already had, and a file stored before the
+  mark existed is never discarded this way. A file picked from the Library that
+  once came in as a chat attachment is attached as it is, without a second
+  upload (`apps/web/app/api/uploads/chat-attachment/from-library/route.ts`).
+  Any other is uploaded through the usual checks. There is no server sweep for
+  copies left behind (`WEB-STAGED-ATTACHMENT-ORPHAN-SWEEP-01`).
 - **Sealed files in a temporary chat** are temporary rows: not in the Library,
-  counted by `sumFileStorageBytes` until the temporary-chat purge removes them
-  30 days after upload, and nothing the person can delete sooner. A file is
+  and counted by `sumFileStorageBytes` until the temporary-chat purge removes
+  them. That is 30 days after upload, or the next daily run once the person ends
+  the chat (`purgeTemporaryChatFiles`; ending early is on `main`, not deployed,
+  and `WEB-TEMPORARY-REFUSED-FIRST-FILE-01` is the case it misses). A file is
   temporary only while its conversation is: the seal's insert reads the
   conversation's flag under a share lock, so a Keep that commits first saves
   the file, and one that commits later waits for it and then saves it. The
@@ -1932,7 +1950,7 @@ value; changing one is a configuration change unless stated.
 | H   | Scanner size                         | Today's VM (4 GB, 2 shared CPUs, 1 machine), one large scan at a time                                                                                                                                                                                                                                                                                                            | `performance` CPUs, which have no burst balance to spend; 8 GB with 4 shared CPUs; more machines after verifying request pinning | `fly.toml` and money; decided when the step 4 confirmation run on the test app fails at every budget that still admits one 500 MiB file an hour                                                                                                                                                                        |
 | I   | HTML and script coverage             | HTML capped at 40 MiB; scripts over 20 MiB scanned without normalisation, listed in known flaws                                                                                                                                                                                                                                                                                  | Raise the normalisation limits                                                                                                   | `clamd.conf` and memory on the VM                                                                                                                                                                                                                                                                                      |
 | J   | Per-user index cap                   | 200,000,000 indexed characters across a person's prepared chat files                                                                                                                                                                                                                                                                                                             | Count index bytes in storage                                                                                                     | Policy value, or a change to `sumFileStorageBytes`                                                                                                                                                                                                                                                                     |
-| K   | Temporary chats                      | Large files allowed and counted against storage, in create admission, its confirmation, the seal and the meter, until the temporary-chat purge removes them after 30 days, as ChatGPT counts temporary uploads against its shared upload cap (owner, 2026-11-18)                                                                                                                 | Keep them outside the meter; refuse large files in temporary chats                                                               | Create admission and the meter                                                                                                                                                                                                                                                                                         |
+| K   | Temporary chats                      | Large files allowed and counted against storage, in create admission, its confirmation, the seal and the meter, until the temporary-chat purge removes them (after 30 days, or once the chat is ended), as ChatGPT counts temporary uploads against its shared upload cap (owner, 2026-11-18)                                                                                    | Keep them outside the meter; refuse large files in temporary chats                                                               | Create admission and the meter                                                                                                                                                                                                                                                                                         |
 | L   | Backups                              | Chat files over 25 MiB get no backup replica in the first version; the cron never reads one (`P19`)                                                                                                                                                                                                                                                                              | Replicas for large chat files                                                                                                    | Copy by stream (`getPrivateObjectStream` into `put` with `contentLength`) through `P5`'s long-deadline client with a per-run byte cap, a change to `object-backup.ts` and its tests, plus a `plan.md` step 6 check that a 256 MiB file replicates within one run under half the function's memory; backup storage cost |
 | M   | Export                               | Intake rows exported; derived text not exported                                                                                                                                                                                                                                                                                                                                  | Export derived text                                                                                                              | A section in `apps/web/app/api/user/export/route.ts` and removing `chat_file_preparations` from `UNEXPORTED_USER_TABLES`                                                                                                                                                                                               |
 | N   | Phone on cellular                    | Ask once above 50 MiB, Upload or Cancel                                                                                                                                                                                                                                                                                                                                          | A queued Wait for Wi-Fi                                                                                                          | A persisted queue in the mobile upload layer                                                                                                                                                                                                                                                                           |
