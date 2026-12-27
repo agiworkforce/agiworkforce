@@ -93,7 +93,14 @@ import {
   saveMessageToDb,
   shownParentId,
 } from '@/lib/hooks/useChatStream';
-import { noteMessageUnsent } from '../lib/cached-transcript';
+import { isMessageHeld, noteMessageUnsent } from '../lib/cached-transcript';
+import { preloadTranscriptMarkdownWhenIdle } from '../lib/preload-transcript-markdown';
+import {
+  forgetUnsentQuestion,
+  noteCorrectedQuestion,
+  takeUnsentQuestions,
+} from '../lib/unsent-questions';
+import { parkUnsentDraft } from '../lib/parked-draft';
 import { interactiveCardNeedsResume } from '@agiworkforce/cloud-contracts';
 import { useChatStreamRuntime } from '../components/ChatStreamRuntimeProvider';
 import {
@@ -171,7 +178,6 @@ import {
   PENDING_CONVERSATION_KEY,
   DEFAULT_COMPOSER_TOGGLES,
   AGI_WORK_MODE,
-  parkUnsentDraft,
   readMessageArrayPatch,
   type PendingImage,
 } from '@shared/stores/web-chat-store';
@@ -580,6 +586,7 @@ import { useProjectChatDefaults } from '@/features/projects/hooks/use-project-ch
 import type { McpContextSelection } from '@/features/connectors/lib/mcp-context-selection';
 import {
   IN_FLIGHT_TURN_SETTLED_EVENT,
+  announceTranscriptReread,
   type InFlightTurnSettledDetail,
 } from '@/lib/hooks/inFlightTurnRecovery';
 
@@ -697,7 +704,8 @@ const AUTO_TITLE_PLACEHOLDERS: ReadonlySet<string> = new Set([
  */
 const SERVER_TITLE_READ_DELAYS_MS = [0, 1200, 3000] as const;
 
-const OPEN_CONVERSATION_REFRESH_MIN_GAP_MS = 30_000;
+/** One return to a tab fires both a focus and a visibility event. */
+const OPEN_CONVERSATION_REFRESH_MIN_GAP_MS = 1_000;
 const SEARCH_JUMP_MOUNT_MAX_FRAMES = 90;
 const SEARCH_JUMP_SETTLE_MAX_FRAMES = 180;
 
@@ -2153,12 +2161,50 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     fetchConversations,
     getConversationLoadError,
     createConversation,
-    loadConversation,
-    refreshOpenConversation,
+    loadConversation: readConversation,
+    refreshOpenConversation: rereadConversation,
     deleteConversation,
     updateConversation,
     setActiveConversation,
   } = useConversations();
+  // The words of a message an earlier load of this page sent and the server never got. Asked
+  // for once the chat is read, because the server can hold it although the reply was lost.
+  const returnUnsentWords = useCallback((conversationId: string | null) => {
+    const state = useChatStore.getState();
+    // A read another one overtook has not said yet which messages the server holds.
+    const isRead =
+      conversationId === null ||
+      (state.activeConversationId === conversationId &&
+        state.messagesByConversation[conversationId] !== undefined);
+    if (!isRead) return;
+    const words = takeUnsentQuestions(conversationId, isMessageHeld).join('\n\n');
+    if (!words) return;
+    parkUnsentDraft(conversationId, words);
+  }, []);
+  const loadConversation = useCallback(
+    async (id: string) => {
+      const read = await readConversation(id);
+      if (read) returnUnsentWords(id);
+      return read;
+    },
+    [readConversation, returnUnsentWords],
+  );
+  const rereadsRef = useRef(0);
+  const refreshOpenConversation = useCallback(
+    async (...[id, ...rest]: Parameters<typeof rereadConversation>) => {
+      const reread = (rereadsRef.current += 1);
+      const read = await rereadConversation(id, ...rest);
+      if (read) returnUnsentWords(id);
+      // One that a later read overtook brought nothing; the later one says so when it is done.
+      if (reread === rereadsRef.current) announceTranscriptReread(id);
+      return read;
+    },
+    [rereadConversation, returnUnsentWords],
+  );
+  useEffect(() => preloadTranscriptMarkdownWhenIdle(), []);
+  useEffect(() => {
+    if (authLoaded && !displayedConversationId) returnUnsentWords(null);
+  }, [authLoaded, displayedConversationId, returnUnsentWords, userId]);
   const draftConflict = useConversationDraftSync();
   const adoptPendingChatToggles = useChatStore((s) => s.adoptPendingComposerToggles);
   const adoptPendingComposerToggles = useCallback(
@@ -3166,6 +3212,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             assistantMessageId: options.assistantMessageId,
             conversationId: convId,
             ensureConversationId,
+            startsTemporaryChat: temporaryIntent,
             ...(replacing ? { replacesMessageIds: replacing.replacesMessageIds } : {}),
             ...(replacing?.userMessageParentId === undefined
               ? {}
@@ -6189,6 +6236,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           () =>
             send({
               onTurnCommitted: (replacedOnServer) => {
+                for (const id of mutationIds) forgetUnsentQuestion(id);
                 if (replacedOnServer) serverRowsDeleted = true;
                 deleteReplacedServerRows();
               },
@@ -6235,6 +6283,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
 
   const handleDeleteMessage = useCallback(
     (id: string) => {
+      forgetUnsentQuestion(id);
       void deletePersistedMessages([id]);
     },
     [deletePersistedMessages],
@@ -6268,6 +6317,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             removeImageTranscriptRecoveriesForMessages(doomedIds);
             return;
           }
+          for (const doomedId of doomedIds) forgetUnsentQuestion(doomedId);
           const authToken = await getToken();
           if (!authToken) {
             reportMessageActionFailure(notDeletedLabel, messageId, new Error('Not authenticated'));
@@ -6574,13 +6624,21 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         // lineage to copy, and null here would silently mean "root sibling".
         if (!editedRow) return;
         const editedParentId = editedRow.parentId ?? null;
+        const revisedId = crypto.randomUUID();
+        noteCorrectedQuestion(revisedId, id);
         setVariantAnchorMessageId(null);
         void sendMessage(next, {
           model: activeModelId,
           conversationId,
+          userMessageId: revisedId,
           attachments: planned.message.attachments,
           ...replayOptions,
           userMessageParentId: editedParentId,
+        }).then((sent) => {
+          const shown = selectConversationAllRows(conversationId)(useChatStore.getState()).some(
+            (row) => row.id === revisedId,
+          );
+          if (!sent && !shown) parkUnsentDraft(conversationId, next);
         });
         return;
       }
@@ -6778,10 +6836,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       if (userRetryIndex >= 0 && !conversations.some((c) => c.id === displayedConversationId)) {
         const conversationId = displayedConversationId;
         const shouldActivate = captureStillHere();
+        const temporary = resolveNewChatTemporary(
+          useChatStore.getState().pendingTemporaryChat,
+          useSettingsStore.getState().newChatsTemporary,
+          activeProjectId,
+        );
         deleteMessage(userMsg.id, conversationId);
         await sendMessage(userMsg.content, {
           model: targetModelId,
           conversationId,
+          userMessageId: userMsg.id,
+          startsTemporaryChat: temporary,
           attachments: userMsg.attachments,
           ...replayOptions,
           ensureConversationId: async () => {
@@ -7194,6 +7259,52 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     };
   }, [conversationProject, conversationTitle]);
 
+  /** Saves what a shown answer carries after a change made here, in a chat the server keeps. */
+  const saveAnswerMetadata = useCallback(
+    async (
+      answer: Message,
+      metadata: MessageMetadata,
+      onFailure: (error: unknown) => void,
+    ): Promise<void> => {
+      if (
+        !displayedConversationId ||
+        displayedConversation?.isTemporary === true ||
+        conversationHoldsLocalTurns(displayedMessages) ||
+        displayedMessages.some(
+          (message) =>
+            message.metadata?.privacyMode === 'byok' ||
+            message.metadata?.providerMode === 'DirectByok' ||
+            message.metadata?.providerMode === 'Local',
+        )
+      ) {
+        return;
+      }
+      const session = captureSessionSnapshot();
+      const authority = session ? createRequestAuthority(session) : null;
+      try {
+        if (!authority) throw new Error('Sign in again to save this change.');
+        await saveMessageToDb(
+          displayedConversationId,
+          {
+            id: answer.id,
+            role: answer.role,
+            content: answer.content,
+            model: answer.model,
+            parentId: answer.parentId,
+            metadata,
+          },
+          Object.assign(() => authority.getToken(), { authority }),
+        );
+      } catch (error) {
+        if (authority && !authority.isCurrent()) return;
+        onFailure(error);
+      } finally {
+        authority?.retire();
+      }
+    },
+    [captureSessionSnapshot, displayedConversation, displayedConversationId, displayedMessages],
+  );
+
   const runOfferedResearch = useCallback(
     async (id: string): Promise<boolean> => {
       if (!displayedConversationId || isStreaming) return false;
@@ -7202,25 +7313,43 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         .slice(0, Math.max(0, index))
         .reverse()
         .find((message) => message.role === 'user');
-      const offered = displayedMessages[index];
-      if (!askedOf || !offered) return false;
-      updateMessage(
-        id,
-        { metadata: { ...offered.metadata, researchOffer: false } },
-        displayedConversationId,
-      );
-      await sendMessage(askedOf.content, {
+      if (!askedOf) return false;
+      const readAnswer = () =>
+        selectConversationAllRows(displayedConversationId)(useChatStore.getState()).find(
+          (message) => message.id === id,
+        );
+      const setOffer = (researchOffer: boolean) => {
+        const shown = readAnswer();
+        if (!shown) return;
+        updateMessage(
+          id,
+          { metadata: { ...shown.metadata, researchOffer } },
+          displayedConversationId,
+        );
+      };
+      setOffer(false);
+      const sent = await sendMessage(askedOf.content, {
         model: activeModelId,
         conversationId: displayedConversationId,
         research: true,
+        onTurnCommitted: () => {
+          const answer = readAnswer();
+          if (!answer) return;
+          // Left as it was saved, a reload would offer the research again under its answer.
+          void saveAnswerMetadata(answer, { ...answer.metadata, researchOffer: false }, (error) =>
+            console.warn('[research] The used offer could not be saved.', error),
+          );
+        },
       });
-      return true;
+      if (!sent) setOffer(true);
+      return sent;
     },
     [
       activeModelId,
       displayedConversationId,
       displayedMessages,
       isStreaming,
+      saveAnswerMetadata,
       sendMessage,
       updateMessage,
     ],
@@ -7438,43 +7567,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           agiWorkPlanReview: { ...review, awaitingApproval: false },
         };
         updateMessage(id, { metadata }, displayedConversationId);
-        if (
-          displayedConversation?.isTemporary === true ||
-          conversationHoldsLocalTurns(displayedMessages) ||
-          displayedMessages.some(
-            (message) =>
-              message.metadata?.privacyMode === 'byok' ||
-              message.metadata?.providerMode === 'DirectByok' ||
-              message.metadata?.providerMode === 'Local',
-          )
-        ) {
-          return;
-        }
-        const session = captureSessionSnapshot();
-        const authority = session ? createRequestAuthority(session) : null;
-        try {
-          if (!authority) throw new Error('Sign in again to save this change.');
-          await saveMessageToDb(
-            displayedConversationId,
-            {
-              id,
-              role: assistantMsg.role,
-              content: assistantMsg.content,
-              model: assistantMsg.model,
-              parentId: assistantMsg.parentId,
-              metadata,
-            },
-            Object.assign(() => authority.getToken(), { authority }),
-          );
-        } catch (error) {
-          if (authority && !authority.isCurrent()) return;
+        await saveAnswerMetadata(assistantMsg, metadata, (error) =>
           setChatError(
             toUserMessage(error, 'The plan was cancelled here, but the change could not be saved.'),
             displayedConversationId,
-          );
-        } finally {
-          authority?.retire();
-        }
+          ),
+        );
         return;
       }
       if (isTrialExhausted) {
@@ -7535,10 +7633,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       displayedConversation,
       displayedConversationId,
       displayedMessages,
-      captureSessionSnapshot,
       handleOpenUpgradeDialog,
       isStreaming,
       isTrialExhausted,
+      saveAnswerMetadata,
       sendMessage,
       sendReplacingMessages,
       setChatError,
@@ -7957,6 +8055,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               content: written,
               ...(hasMetadata ? { metadata } : {}),
               ...parent,
+              continues: turn.role === 'user',
             },
             mediaPersistenceToken(authority),
           ),

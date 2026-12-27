@@ -685,6 +685,8 @@
   },
   "followUps": {
     "sendNow": "Jetzt senden",
+    "notSent": "Nicht gesendet",
+    "putBack": "Ins Eingabefeld setzen",
     "editing": "In Bearbeitung",
     "attachAgain": "Erneut anhängen: {{files}}",
     "leftWaiting": "Im verlassenen Chat wartet noch eine Nachricht. Sie wird erst gesendet, wenn du den Chat wieder öffnest.",

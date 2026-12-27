@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Circle, LoaderCircle } from 'lucide-react';
+import { Check, Circle, LoaderCircle, MessageSquare } from 'lucide-react';
 import type { ResearchStep } from '@agiworkforce/types';
 import type { MessageResearchState } from '@shared/stores/web-chat-store';
 import { cn } from '@shared/lib/utils';
 import { sourceFaviconPathFor } from '@agiworkforce/unified-chat/message-sources';
+import { GUIDANCE_STEP_LABEL, isResearchGuidanceStep } from '../../utils/research-plan';
 
 const TOP_DOMAINS = 4;
 
@@ -59,7 +60,11 @@ export function useResearchElapsed(research: MessageResearchState, live: boolean
   return live && Number.isFinite(started) ? Math.max(anchor, nowMs - started) : anchor;
 }
 
-function StepMark({ status }: { status: ResearchStep['status'] }) {
+function StepMark({ step }: { step: ResearchStep }) {
+  if (isResearchGuidanceStep(step)) {
+    return <MessageSquare className="h-4 w-4 text-primary" aria-hidden="true" />;
+  }
+  const { status } = step;
   if (status === 'completed') {
     return <Check className="h-4 w-4 text-[var(--chat-text-primary)]" aria-hidden="true" />;
   }
@@ -74,6 +79,11 @@ function StepMark({ status }: { status: ResearchStep['status'] }) {
   return <Circle className="h-4 w-4 text-[var(--chat-text-secondary)]" aria-hidden="true" />;
 }
 
+function noteOf(step: ResearchStep): string | undefined {
+  if (isResearchGuidanceStep(step)) return GUIDANCE_STEP_LABEL;
+  return step.status === 'pending' || step.status === 'running' ? undefined : step.note;
+}
+
 export function ResearchActivityView({
   research,
   live,
@@ -84,7 +94,7 @@ export function ResearchActivityView({
   const sources = useMemo(() => research.sourcesForRetry ?? [], [research.sourcesForRetry]);
   const { domains, others } = useMemo(() => topDomains(sources), [sources]);
   const elapsed = useResearchElapsed(research, live);
-  const steps = (research.steps ?? []).filter((step) => step.type !== 'analyze');
+  const steps = research.steps ?? [];
   const count = sources.length;
 
   return (
@@ -108,7 +118,7 @@ export function ResearchActivityView({
               data-status={step.status}
             >
               <span className="mt-1 shrink-0">
-                <StepMark status={step.status} />
+                <StepMark step={step} />
               </span>
               <span
                 className={cn(
@@ -119,9 +129,9 @@ export function ResearchActivityView({
                 )}
               >
                 {step.description}
-                {step.note && step.status !== 'pending' && step.status !== 'running' ? (
+                {noteOf(step) ? (
                   <span className="block text-sm text-[var(--chat-text-secondary)]">
-                    {step.note}
+                    {noteOf(step)}
                   </span>
                 ) : null}
               </span>

@@ -33,6 +33,7 @@ vi.mock('@shared/components/OnDemand', async () => {
   };
 });
 
+import { HOST_SETTINGS_HASH } from '@agiworkforce/local-runtime-contract';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { SettingsModalProvider, useSettingsModal } from '../SettingsModalProvider';
@@ -85,6 +86,25 @@ describe('SettingsModalProvider', () => {
     act(() => screen.getByRole('button', { name: 'close' }).click());
 
     expect(window.location.hash).toBe('');
+  });
+
+  it('opens over the page when the desktop app changes its address, and closes onto the same page', () => {
+    window.history.replaceState(null, '', '/chat/one');
+    render(
+      <SettingsModalProvider>
+        <Opener section="usage" />
+      </SettingsModalProvider>,
+    );
+
+    act(() => {
+      window.history.replaceState(null, '', `/chat/one${HOST_SETTINGS_HASH}`);
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(screen.getByRole('dialog')).toHaveTextContent('general');
+
+    act(() => screen.getByRole('button', { name: 'close' }).click());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(window.location.pathname + window.location.hash).toBe('/chat/one');
   });
 
   it('opens the section a URL names', () => {

@@ -335,6 +335,7 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/request-processor', async (import
 const savedTurns = vi.hoisted(() => ({ question: vi.fn(), failure: vi.fn() }));
 vi.mock('@/app/api/chat/conversations/[id]/messages/lib/persist-message', () => ({
   persistConversationMessage: savedTurns.question,
+  withdrawConversationQuestion: vi.fn(async () => true),
 }));
 vi.mock('@/app/api/llm/v1/chat/completions/lib/failed-turn-record', () => ({
   recordFailedTurn: savedTurns.failure,

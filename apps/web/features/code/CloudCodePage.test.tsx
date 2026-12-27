@@ -518,7 +518,7 @@ function changeCodeIdentity(userId: string, sessionId: string) {
 
 async function openSession(user: ReturnType<typeof userEvent.setup>, title: string) {
   const rail = await screen.findByRole('navigation', { name: 'Cloud' });
-  await user.click(within(rail).getByRole('button', { name: title }));
+  await user.click(await within(rail).findByRole('button', { name: title }));
 }
 
 function modelNamed(model: string) {
@@ -3456,6 +3456,94 @@ describe('CloudCodePage', () => {
     await user.click(await screen.findByRole('button', { name: 'Chat actions' }));
     await screen.findByRole('menuitem', { name: 'Rename' });
     expect(screen.queryByRole('menuitem', { name: 'Security scan' })).toBeNull();
+  });
+
+  it('shows the new name before the server has answered, and takes a refused one back', async () => {
+    const user = userEvent.setup();
+    let refuse!: (reason: Error) => void;
+    const rename: CloudCodeApi['rename'] = vi.fn(
+      () => new Promise<never>((_resolve, reject) => (refuse = reject)),
+    );
+    const api = createApi({
+      rename,
+      list: vi.fn(async () => ({ availability, sessions: [session], runtimes: [] })),
+    });
+    render(<CloudCodePage api={api} />);
+
+    await openSession(user, session.title);
+    await user.click(await screen.findByRole('button', { name: 'Chat actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+    const field = await screen.findByRole('textbox', { name: 'Chat title' });
+    await user.clear(field);
+    await user.type(field, 'Rewrite the changes panel{Enter}');
+
+    expect(screen.getByRole('heading', { name: 'Rewrite the changes panel' })).toBeInTheDocument();
+    refuse(new Error('refused'));
+    expect(await screen.findByRole('heading', { name: session.title })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
+  describe('with two quick renames', () => {
+    const inMinute = (title: string, at: number): CloudCodeSession => ({
+      ...session,
+      title,
+      updatedAt: `2027-01-01T00:0${at}:00.000Z`,
+    });
+
+    async function renameTwice() {
+      const user = userEvent.setup();
+      const answers: PromiseWithResolvers<CloudCodeSession>[] = [];
+      const rename: CloudCodeApi['rename'] = vi.fn(() => {
+        const answer = Promise.withResolvers<CloudCodeSession>();
+        answers.push(answer);
+        return answer.promise;
+      });
+      const api = createApi({
+        rename,
+        list: vi.fn(async () => ({ availability, sessions: [session], runtimes: [] })),
+      });
+      render(<CloudCodePage api={api} />);
+      await openSession(user, session.title);
+      for (const title of ['First name', 'Second name']) {
+        await user.click(await screen.findByRole('button', { name: 'Chat actions' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+        const field = await screen.findByRole('textbox', { name: 'Chat title' });
+        await user.clear(field);
+        await user.type(field, `${title}{Enter}`);
+      }
+      expect(answers).toHaveLength(2);
+      const [first, second] = answers;
+      return { first: first!, second: second! };
+    }
+
+    const settle = (answer: () => void) =>
+      act(async () => {
+        answer();
+      });
+    const heading = (name: string) => screen.getByRole('heading', { name });
+
+    it('goes back to the name the server has when both are refused', async () => {
+      const { first, second } = await renameTwice();
+      await settle(() => first.reject(new Error('refused')));
+      expect(heading('Second name')).toBeInTheDocument();
+      await settle(() => second.reject(new Error('refused')));
+      expect(heading(session.title)).toBeInTheDocument();
+    });
+
+    it('keeps the later name while the earlier one is accepted', async () => {
+      const { first, second } = await renameTwice();
+      await settle(() => first.resolve(inMinute('First name', 1)));
+      expect(heading('Second name')).toBeInTheDocument();
+      await settle(() => second.reject(new Error('refused')));
+      expect(heading('First name')).toBeInTheDocument();
+    });
+
+    it('keeps the later name when the earlier one is answered last', async () => {
+      const { first, second } = await renameTwice();
+      await settle(() => second.resolve(inMinute('Second name', 2)));
+      await settle(() => first.resolve(inMinute('First name', 1)));
+      expect(heading('Second name')).toBeInTheDocument();
+    });
   });
 
   it('keeps the rename field open long enough to type in it', async () => {

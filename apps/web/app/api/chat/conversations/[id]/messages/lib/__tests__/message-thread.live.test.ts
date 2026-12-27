@@ -5,6 +5,7 @@ import { PostgresDatabaseAdapter, type DatabaseAdapter } from '@agiworkforce/dat
 import {
   ChatSyncPullResponseSchema,
   ChatSyncPushResponseSchema,
+  FreeOfferingRequestSchema,
   SYNC_PROTOCOL_VERSION,
   resolveVisibleThread,
 } from '@agiworkforce/cloud-contracts';
@@ -98,8 +99,15 @@ vi.mock('../resolve-source-urls', () => ({
   resolveSavedMessageSourceUrls: async (metadata: Record<string, unknown>) => metadata,
 }));
 
-const { persistConversationMessage } = await import('../persist-message');
+const { persistConversationMessage, withdrawConversationQuestion } =
+  await import('../persist-message');
+const { admitConversationTurn } =
+  await import('@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission');
+const { readRefusedQuestion } =
+  await import('@/app/api/llm/v1/chat/completions/lib/conversation-run-conflict');
 const { DELETE, PATCH } = await import('../../[messageId]/route');
+const { POST: SAVE } = await import('../../route');
+const { persistFreeOfferingUser } = await import('@/lib/server/persist-free-offering-user');
 const { POST: POST_BULK } = await import('../../bulk/route');
 const { GET } = await import('../../../route');
 const { persistAssistantTurn } =
@@ -209,7 +217,7 @@ interface Chat {
   send: (
     name: string,
     role: 'user' | 'assistant',
-    extra?: { parentId?: string | null; replacesMessageIds?: string[] },
+    extra?: { parentId?: string | null; continues?: boolean; replacesMessageIds?: string[] },
   ) => Promise<void>;
   remove: (name: string, subtree?: boolean) => Promise<string | null | undefined>;
   push: (messages: Array<Record<string, unknown>>) => Promise<Map<string, string>>;
@@ -977,6 +985,301 @@ describe.skipIf(!live)('an answer saved after another device asked something els
       await save(chat);
       expect((await chat.shown()).page).toEqual(['q3', 'a3']);
       expect(await chat.tree()).toContain('q4<-a3old');
+    });
+  });
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('an answer in a chat without versions', () => {
+  const ways: Array<[string, (chat: Chat) => Promise<void>]> = [
+    ['the server', (chat) => chat.answer('a3', 'q3')],
+    ['the page', (chat) => chat.send('a3', 'assistant', { parentId: chat.id('q3') })],
+  ];
+  const ASKED: SeedRow[] = [...LINEAR, ['q3', 'user', null]];
+
+  it.each(ways)('stays in the line after its question, saved by %s', async (_way, save) => {
+    await withChat(ASKED, null, async (chat) => {
+      await save(chat);
+      expect((await chat.tree()).at(-1)).toBe('a3<-null');
+      expect(await chat.leaf()).toBeNull();
+      await chat.send('q4', 'user');
+      await save(chat);
+      expect((await chat.tree()).at(-1)).toBe('q4<-null');
+    });
+  });
+
+  it.each(ways)(
+    'stands under its question and not under one asked from another tab, saved by %s',
+    async (_way, save) => {
+      await withChat(ASKED, null, async (chat) => {
+        await chat.send('q4', 'user');
+        await chat.send('refused', 'assistant');
+        await save(chat);
+        const whole = ['q1', 'a1', 'q2', 'a2', 'q3', 'a3', 'q4', 'refused'];
+        expect(await chat.shown()).toEqual({ page: whole, pull: whole });
+      });
+    },
+  );
+
+  it.each(ways)(
+    'stays with its question when another tab edited an earlier one, saved by %s',
+    async (_way, save) => {
+      await withChat(ASKED, null, async (chat) => {
+        await chat.send('q1b', 'user', { parentId: null });
+        await save(chat);
+        expect(await chat.tree()).toContain('a3<-q3');
+      });
+    },
+  );
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('a question taken back because another turn began first', () => {
+  const save = (chat: Chat, name: string, parentId?: string | null) =>
+    persistConversationMessage({
+      db: scope.db!,
+      scope: { conversationId: chat.conversationId, userId: scope.userId, organizationId: null },
+      message: {
+        id: chat.id(name),
+        role: 'user',
+        content: name,
+        ...(parentId === undefined ? {} : { parentId }),
+      },
+    });
+  const takeBack = (chat: Chat, name: string) =>
+    withdrawConversationQuestion({
+      db: scope.db!,
+      scope: { conversationId: chat.conversationId, userId: scope.userId, organizationId: null },
+      messageId: chat.id(name),
+    });
+
+  it.each([
+    ['without versions', LINEAR, null, ['q1', 'a1', 'q2', 'a2']],
+    ['with versions', TWO_ANSWERS, 'q2', ['q1', 'a1b', 'q2']],
+  ] as const)('leaves a chat %s as it was', async (_name, rows, leaf, whole) => {
+    await withChat([...rows], leaf, async (chat) => {
+      const before = await chat.tree();
+      expect(await save(chat, 'late')).toMatchObject({ inserted: true });
+      expect(await takeBack(chat, 'late')).toBe(true);
+      expect(await chat.tree()).toEqual(before);
+      expect(await chat.leaf()).toBe(leaf);
+      expect((await chat.shown()).page).toEqual(whole);
+    });
+  });
+
+  const admit = (chat: Chat, name: string) =>
+    admitConversationTurn(scope.db!, {
+      userId: scope.userId,
+      requestId: `request-of-${name}-${randomUUID()}`,
+      conversationId: chat.conversationId,
+      questionId: chat.id(name),
+      originSurface: 'web',
+      workMode: 'chat',
+      provider: 'qa-provider',
+      model: 'qa-model',
+      planTier: 'max',
+    });
+
+  it.each([
+    ['without versions', LINEAR, null, 'a2', ['q1', 'a1', 'q2', 'a2', 'second', 'answer']],
+    ['with versions', TWO_ANSWERS, 'a1b', 'a1b', ['q1', 'a1b', 'second', 'answer']],
+  ] as const)(
+    'leaves a chat %s although the question that won the race hangs from it',
+    async (_name, rows, leaf, shownLast, whole) => {
+      await withChat(
+        rows.filter(([name]) => leaf === null || name !== 'q2'),
+        leaf,
+        async (chat) => {
+          const continuing = { parentId: chat.id(shownLast), continues: true };
+          await chat.send('first', 'user', continuing);
+          await chat.send('second', 'user', continuing);
+          expect(await admit(chat, 'second')).toMatchObject({ admitted: true });
+          expect(await admit(chat, 'first')).toMatchObject({ admitted: false });
+          expect(await takeBack(chat, 'first')).toBe(true);
+          await chat.answer('answer', 'second');
+          expect(await chat.shown()).toEqual({ page: [...whole], pull: [...whole] });
+        },
+      );
+    },
+  );
+
+  it.each([
+    ['without versions', LINEAR, null, ['q1', 'a1', 'q2', 'a2', 'late', 'answer']],
+    ['with versions', TWO_ANSWERS, 'q2', ['q1', 'a1b', 'q2', 'late', 'answer']],
+  ] as const)(
+    'stays in a chat %s when it was sent again and that request is answering it',
+    async (_name, rows, leaf, whole) => {
+      await withChat([...rows], leaf, async (chat) => {
+        const standing = (activeRunId: string) =>
+          readRefusedQuestion(scope.db!, {
+            conversationId: chat.conversationId,
+            questionId: chat.id('late'),
+            activeRunId,
+          });
+        expect(await save(chat, 'late')).toMatchObject({ inserted: true });
+        expect(await standing(randomUUID())).toEqual({ saved: true, beingAnswered: false });
+        expect(await save(chat, 'late')).toMatchObject({ inserted: false });
+        const admission = await admit(chat, 'late');
+        if (!admission.admitted) throw new Error('the turn was refused');
+        // The slow first request saves it once more, and must not erase what the second one began.
+        await save(chat, 'late');
+        expect(await standing(admission.run.id)).toEqual({ saved: true, beingAnswered: true });
+        expect(await takeBack(chat, 'late')).toBe(false);
+        await chat.answer('answer', 'late');
+        expect(await takeBack(chat, 'late')).toBe(false);
+        expect((await chat.shown()).page).toEqual([...whole]);
+      });
+    },
+  );
+
+  it('keeps the run that answers it when a phone syncs its own copy of it', async () => {
+    await withChat(LINEAR, null, async (chat) => {
+      await save(chat, 'late');
+      const admission = await admit(chat, 'late');
+      if (!admission.admitted) throw new Error('the turn was refused');
+      await chat.push([
+        {
+          id: chat.id('late'),
+          role: 'user',
+          content: 'late',
+          metadata: { requestedModel: 'qa-model' },
+          baseVersion: await chat.version('late'),
+        },
+      ]);
+      expect(await chat.metadata('late')).toEqual({
+        requestedModel: 'qa-model',
+        answeringRunId: admission.run.id,
+      });
+    });
+  });
+
+  it('takes no word from a client about who answers it', async () => {
+    await withChat(LINEAR, null, async (chat) => {
+      await persistConversationMessage({
+        db: scope.db!,
+        scope: { conversationId: chat.conversationId, userId: scope.userId, organizationId: null },
+        message: {
+          id: chat.id('late'),
+          role: 'user',
+          content: 'late',
+          metadata: { answeringRunId: randomUUID() },
+        },
+      });
+      expect(await chat.metadata('late')).not.toHaveProperty('answeringRunId');
+      expect(await takeBack(chat, 'late')).toBe(true);
+    });
+  });
+
+  it('stays once something answers it, and is known when it is saved again', async () => {
+    await withChat(TWO_ANSWERS, 'q2', async (chat) => {
+      await save(chat, 'late', chat.id('q2'));
+      expect(await save(chat, 'late')).toMatchObject({ inserted: false });
+      await chat.answer('answer', 'late');
+      expect(await takeBack(chat, 'late')).toBe(false);
+      expect((await chat.shown()).page).toEqual(['q1', 'a1b', 'q2', 'late', 'answer']);
+    });
+  });
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('a question from a page that is behind the chat', () => {
+  const continuing = (chat: Chat, from: string) => ({ parentId: chat.id(from), continues: true });
+
+  it('follows what another tab added below the last message it shows', async () => {
+    await withChat(TWO_ANSWERS.slice(0, 3), 'a1b', async (chat) => {
+      await chat.send('fromTwo', 'user', continuing(chat, 'a1b'));
+      await chat.answer('answerTwo', 'fromTwo');
+      await chat.send('fromOne', 'user', continuing(chat, 'a1b'));
+      const whole = ['q1', 'a1b', 'fromTwo', 'answerTwo', 'fromOne'];
+      expect(await chat.shown()).toEqual({ page: whole, pull: whole });
+    });
+  });
+
+  /** What a page sends to save a question whose turn was refused, and a free model's turn. */
+  const waysToSave: Array<
+    [name: string, save: (chat: Chat, id: string, parentId: string) => Promise<void>]
+  > = [
+    [
+      'the page saves itself',
+      async (chat, id, parentId) => {
+        const response = await SAVE(
+          new NextRequest(
+            `https://agiworkforce.com/api/chat/conversations/${chat.conversationId}/messages`,
+            {
+              method: 'POST',
+              body: JSON.stringify({ id, role: 'user', content: id, parentId, continues: true }),
+            },
+          ),
+          { params: Promise.resolve({ id: chat.conversationId }) },
+        );
+        expect(response.status).toBe(200);
+      },
+    ],
+    [
+      'a free model is asked',
+      async (chat, id, parentId) => {
+        const request = FreeOfferingRequestSchema.parse({
+          model: 'qa-offering',
+          conversation_id: chat.conversationId,
+          assistant_message_id: randomUUID(),
+          user_message: { id, parent_id: parentId, continues: true },
+          messages: [{ role: 'user', content: id }],
+        });
+        expect(
+          await persistFreeOfferingUser({
+            db: scope.db!,
+            userId: scope.userId,
+            organizationId: null,
+            conversationId: chat.conversationId,
+            messages: request.messages,
+            userMessage: request.user_message!,
+          }),
+        ).toBeNull();
+      },
+    ],
+  ];
+
+  it.each(waysToSave)(
+    'does not hide the answer another tab waits for when %s',
+    async (_name, saveQuestion) => {
+      await withChat(TWO_ANSWERS.slice(0, 3), 'a1b', async (chat) => {
+        await chat.send('long', 'user', continuing(chat, 'a1b'));
+        await saveQuestion(chat, chat.id('refused'), chat.id('a1b'));
+        await chat.send('limit', 'assistant', { parentId: chat.id('refused') });
+        await chat.answer('answerLong', 'long');
+        const whole = ['q1', 'a1b', 'long', 'answerLong', 'refused', 'limit'];
+        expect(await chat.shown()).toEqual({ page: whole, pull: whole });
+      });
+    },
+  );
+
+  it('stays in the version the person reads', async () => {
+    await withChat([...SIRI, ['a1b', 'assistant', 'q1']], 'a1b', async (chat) => {
+      await chat.send('q2', 'user', continuing(chat, 'a1'));
+      expect((await chat.shown()).page).toEqual(['q1', 'a1', 'q2']);
+    });
+  });
+
+  it('follows the end that is left when that message was deleted in another tab', async () => {
+    await withChat(LEAFLESS_VERSIONS, 'a1b', async (chat) => {
+      await chat.remove('q1b', true);
+      await chat.send('q2', 'user', continuing(chat, 'a1b'));
+      expect((await chat.shown()).page).toEqual(['q1', 'a1', 'q2']);
+    });
+  });
+
+  it('gives a chat without versions no parents', async () => {
+    await withChat(LINEAR, null, async (chat) => {
+      await chat.send('q3', 'user', continuing(chat, 'a2'));
+      expect((await chat.tree()).at(-1)).toBe('q3<-null');
+      expect(await chat.leaf()).toBeNull();
+    });
+  });
+
+  it('still makes a version of a message that is edited', async () => {
+    await withChat(LINEAR, null, async (chat) => {
+      await chat.send('q2b', 'user', { parentId: chat.id('a1') });
+      expect((await chat.shown()).page).toEqual(['q1', 'a1', 'q2b']);
     });
   });
 });

@@ -73,6 +73,7 @@ function ProjectArtifactsList({
             margin: '0 auto',
             maxWidth: 400,
             lineHeight: 1.55,
+            overflowWrap: 'break-word',
           }}
         >
           Documents, diagrams and code that chats in {projectName} produce will collect here.

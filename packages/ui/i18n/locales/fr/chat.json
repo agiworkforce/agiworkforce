@@ -685,6 +685,8 @@
   },
   "followUps": {
     "sendNow": "Envoyer maintenant",
+    "notSent": "Non envoyé",
+    "putBack": "Remettre dans la zone de message",
     "editing": "Modification",
     "attachAgain": "À joindre de nouveau : {{files}}",
     "leftWaiting": "Un message en attente se trouve encore dans la discussion que vous avez quittée. Il ne sera pas envoyé tant que vous n’aurez pas rouvert cette discussion.",

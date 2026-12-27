@@ -5,6 +5,7 @@ import type {
   SupportMessageView,
 } from '@agiworkforce/cloud-contracts/support';
 import { nextPollDelay, useSupportThread } from '../hooks/useSupportThread';
+import { hasUnseenActivity } from '../lib/last-seen';
 
 type CsrfModule = typeof import('@/lib/client/csrf');
 type HostModule = typeof import('@/features/desktop-host/lib/host');
@@ -364,6 +365,67 @@ describe('useSupportThread', () => {
     });
   });
 
+  it('keeps nothing it read of a conversation it no longer gets, except words not sent yet', async () => {
+    let gone = false;
+    const calls = installFetch((url, init) => {
+      if (gone) return json({ error: { code: 'NOT_FOUND' } }, 404);
+      if (init?.method === 'POST') return json({}, 503);
+      return url.includes('after=0')
+        ? json({
+            conversation: conversation({ lastSeq: 1 }),
+            messages: [userMessage(1, 'I was charged twice', 'client-1')],
+            nextAfter: 1,
+            hasMore: false,
+            pollIntervalMs: 4_000,
+          })
+        : json({
+            conversation: conversation({ lastSeq: 1 }),
+            messages: [],
+            nextAfter: 1,
+            hasMore: false,
+            pollIntervalMs: 4_000,
+          });
+    });
+    const { result } = renderHook(() =>
+      useSupportThread({
+        conversationId: 'conv-1',
+        active: true,
+        surface: 'marketing',
+        onConversationCreated: vi.fn(),
+      }),
+    );
+    await waitFor(() => {
+      expect(result.current.messages).toHaveLength(1);
+    });
+    act(() => {
+      result.current.send('And once more today');
+    });
+    await waitFor(() => {
+      expect(result.current.outgoing[0]?.status).toBe('failed');
+    });
+
+    gone = true;
+    act(() => {
+      result.current.reload();
+    });
+    await waitFor(() => {
+      expect(result.current.load).toBe('missing');
+    });
+    expect(result.current.messages).toEqual([]);
+    expect(result.current.conversation).toBeNull();
+    expect(result.current.outgoing.map((item) => item.body)).toEqual(['And once more today']);
+
+    gone = false;
+    calls.length = 0;
+    act(() => {
+      result.current.reload();
+    });
+    await waitFor(() => {
+      expect(result.current.messages).toHaveLength(1);
+    });
+    expect(calls[0]?.url).toContain('after=0');
+  });
+
   it('reads a long conversation page by page until the server has no more', async () => {
     const afters: number[] = [];
     installFetch((url) => {
@@ -395,6 +457,224 @@ describe('useSupportThread', () => {
     });
     expect(afters.slice(0, 3)).toEqual([0, 100, 200]);
     expect(result.current.messages.at(-1)?.seq).toBe(250);
+  });
+
+  describe('a specialist answers between two reads', () => {
+    const staffReply = (seq: number): SupportMessageView => ({
+      seq,
+      author: 'agent',
+      kind: 'message',
+      eventType: null,
+      authorDisplayName: 'Sam',
+      body: 'I have fixed it.',
+      createdAt: new Date().toISOString(),
+      clientMessageId: null,
+      payload: {},
+    });
+    const closedEvent = (seq: number): SupportMessageView => ({
+      seq,
+      author: 'system',
+      kind: 'event',
+      eventType: 'conversation_closed',
+      authorDisplayName: null,
+      body: 'You closed this conversation.',
+      createdAt: new Date().toISOString(),
+      clientMessageId: null,
+      payload: { by: 'customer' },
+    });
+
+    /** Seq 1 is read, the specialist's seq 2 is not, and whatever the customer does gets seq 3. */
+    async function openThread(options: { readsFail?: () => boolean } = {}) {
+      const rows: SupportMessageView[] = [userMessage(1, 'It is broken', 'first-message')];
+      const view = () => conversation({ handler: 'human', lastSeq: rows.length });
+      installFetch((url, init) => {
+        if (init?.method === 'POST') {
+          rows.push(staffReply(2));
+          if (url.endsWith('/messages')) {
+            const sent = JSON.parse(String(init.body)) as { clientMessageId: string; body: string };
+            const message = userMessage(3, sent.body, sent.clientMessageId);
+            rows.push(message);
+            return json({
+              conversation: view(),
+              message,
+              replies: [],
+              nextAfter: 3,
+              assistantPending: false,
+              replayed: false,
+            });
+          }
+          const event = closedEvent(3);
+          rows.push(event);
+          return json({
+            conversation: view(),
+            case: null,
+            commitment: null,
+            events: [event],
+            nextAfter: 3,
+            alreadyOpen: false,
+          });
+        }
+        if (options.readsFail?.()) return json({ error: {} }, 500);
+        const after = Number(new URL(url, 'http://localhost').searchParams.get('after'));
+        const messages = rows.filter((row) => row.seq > after);
+        return json({
+          conversation: view(),
+          messages,
+          nextAfter: messages.at(-1)?.seq ?? after,
+          hasMore: false,
+          pollIntervalMs: 60_000,
+        });
+      });
+      const { result } = renderHook(() =>
+        useSupportThread({
+          conversationId: 'conv-1',
+          active: true,
+          surface: 'app',
+          onConversationCreated: vi.fn(),
+        }),
+      );
+      await waitFor(() => {
+        expect(result.current.messages.map((message) => message.seq)).toEqual([1]);
+      });
+      return result;
+    }
+
+    it.each([
+      ['a message', (thread: ReturnType<typeof useSupportThread>) => thread.send('Hello?')],
+      [
+        'a request for a person',
+        (thread: ReturnType<typeof useSupportThread>) =>
+          void thread.escalate({ reason: 'user_requested' }),
+      ],
+      ['closing', (thread: ReturnType<typeof useSupportThread>) => void thread.close('resolved')],
+    ])('shows the answer above what the customer did next: %s', async (_what, customerDoes) => {
+      const result = await openThread();
+      act(() => customerDoes(result.current));
+      await waitFor(() => {
+        expect(result.current.messages.map((message) => message.seq)).toEqual([1, 2, 3]);
+      });
+      expect(result.current.messages[1]?.body).toBe('I have fixed it.');
+    });
+
+    it('keeps the conversation marked as having news until the answer was read', async () => {
+      let down = false;
+      const result = await openThread({ readsFail: () => down });
+      down = true;
+      act(() => result.current.send('Hello?'));
+      await waitFor(() => {
+        expect(result.current.messages.map((message) => message.seq)).toEqual([1, 3]);
+      });
+      expect(hasUnseenActivity('conv-1', 3)).toBe(true);
+    });
+  });
+
+  describe('what the customer did themselves is no news to them', () => {
+    /** Seq 1 is read; no read answers after that. Their words get seq 2, and the event the next. */
+    async function openThread() {
+      let reads = 0;
+      let answer: (() => void) | null = null;
+      const eventAt = (seq: number): SupportMessageView => ({
+        seq,
+        author: 'system',
+        kind: 'event',
+        eventType: 'case_opened',
+        authorDisplayName: null,
+        body: 'Your request is with the support team.',
+        createdAt: new Date().toISOString(),
+        clientMessageId: null,
+        payload: {},
+      });
+      installFetch(async (_url, init) => {
+        if (init?.method === 'POST') {
+          const sent = JSON.parse(String(init.body)) as Record<string, string>;
+          const words = sent['body'] ?? sent['details'];
+          const last = words ? 3 : 2;
+          await new Promise<void>((resolve) => {
+            answer = resolve;
+          });
+          const message = words ? userMessage(2, words, sent['clientMessageId'] ?? 'x') : null;
+          return json({
+            conversation: conversation({ lastSeq: last }),
+            message,
+            replies: [eventAt(last)],
+            events: [eventAt(last)],
+            case: null,
+            commitment: null,
+            nextAfter: last,
+            alreadyOpen: false,
+            assistantPending: false,
+            replayed: false,
+          });
+        }
+        reads += 1;
+        if (reads > 1) return new Promise<Response>(() => undefined);
+        return json({
+          conversation: conversation({ lastSeq: 1 }),
+          messages: [aiMessage(1, 'What is wrong?')],
+          nextAfter: 1,
+          hasMore: false,
+          pollIntervalMs: 60_000,
+        });
+      });
+      const view = renderHook(
+        ({ id }: { id: string | null }) =>
+          useSupportThread({
+            conversationId: id,
+            active: true,
+            surface: 'app',
+            onConversationCreated: vi.fn(),
+          }),
+        { initialProps: { id: 'conv-1' as string | null } },
+      );
+      await waitFor(() => {
+        expect(hasUnseenActivity('conv-1', 1)).toBe(false);
+      });
+      const answered = async () => {
+        await waitFor(() => {
+          expect(answer).not.toBeNull();
+        });
+        await act(async () => {
+          answer?.();
+          await vi.advanceTimersByTimeAsync(0);
+        });
+      };
+      return { ...view, answered };
+    }
+
+    it.each([
+      ['a message', 3, (thread: ReturnType<typeof useSupportThread>) => thread.send('It broke.')],
+      [
+        'a request for a person with words',
+        3,
+        (thread: ReturnType<typeof useSupportThread>) =>
+          void thread.escalate({ reason: 'user_requested', details: 'It broke.' }),
+      ],
+      [
+        'closing',
+        2,
+        (thread: ReturnType<typeof useSupportThread>) => void thread.close('resolved'),
+      ],
+    ])('counts %s as seen before the next read answers', async (_what, last, customerDoes) => {
+      const { result, answered } = await openThread();
+      act(() => customerDoes(result.current));
+      await answered();
+      await waitFor(() => {
+        expect(result.current.messages.at(-1)?.seq).toBe(last);
+      });
+      expect(result.current.messages).toHaveLength(last);
+      expect(hasUnseenActivity('conv-1', last)).toBe(false);
+      expect(hasUnseenActivity('conv-1', last + 1)).toBe(true);
+    });
+
+    it('counts it as seen when the customer left before it was answered', async () => {
+      const { result, rerender, answered } = await openThread();
+      act(() => result.current.send('It broke.'));
+      rerender({ id: null });
+      await answered();
+      await waitFor(() => {
+        expect(hasUnseenActivity('conv-1', 3)).toBe(false);
+      });
+    });
   });
 
   describe('poll schedule', () => {

@@ -682,6 +682,8 @@
   },
   "followUps": {
     "sendNow": "立即发送",
+    "notSent": "未发送",
+    "putBack": "放回输入框",
     "editing": "正在编辑",
     "attachAgain": "请重新附加：{{files}}",
     "leftWaiting": "你离开的聊天中仍有一条排队的消息。重新打开该聊天之前不会发送。",

@@ -33,6 +33,7 @@ type ProjectsModule = typeof import('@/features/projects');
 
 const routerState = vi.hoisted(() => ({
   push: vi.fn(),
+  replace: vi.fn(),
   pathname: '/chat/projects',
 }));
 
@@ -74,7 +75,13 @@ const shellState = vi.hoisted(() => ({
   // throwing, which is what the shell has to notice.
   updateConversation: vi.fn<(id: string, updates: unknown) => Promise<boolean>>(),
   deleteConversation: vi.fn<(id: string) => Promise<boolean>>(),
-  projects: [] as Array<{ id: string; name: string; isArchived?: boolean; starred?: boolean }>,
+  projects: [] as Array<{
+    id: string;
+    name: string;
+    isArchived?: boolean;
+    starred?: boolean;
+    updatedAt?: string;
+  }>,
   usage: null as { percent: number } | null,
 }));
 
@@ -141,7 +148,7 @@ const menuEscape = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: routerState.push }),
+  useRouter: () => ({ push: routerState.push, replace: routerState.replace }),
   usePathname: () => routerState.pathname,
 }));
 
@@ -224,6 +231,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
       error?: string | null;
       onRetryLoad?: () => void;
       onNewChat?: () => void;
+      onProjectCreate?: () => void;
       onOpenCode?: () => void;
       onOpenAllChats?: () => void;
       allChatsHref?: string;
@@ -265,6 +273,9 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
         >
           <button type="button" onClick={props.onNewChat}>
             New chat
+          </button>
+          <button type="button" onClick={props.onProjectCreate}>
+            New project
           </button>
           {props.onRetryLoad && (
             <button type="button" onClick={props.onRetryLoad}>
@@ -620,6 +631,41 @@ describe('WebAppShell responsive navigation', () => {
       </WebAppShell>,
     );
     expect(screen.getByTestId('app-sidebar')).toHaveAttribute('data-project-names', 'Atlas');
+  });
+
+  it('puts a project made last first in the sidebar, before any reload', () => {
+    shellState.projects = [
+      { id: 'p1', name: 'Atlas', updatedAt: '2026-12-25T09:00:00.000Z' },
+      { id: 'p2', name: 'Beta', updatedAt: '2026-12-24T09:00:00.000Z' },
+      { id: 'p3', name: 'Made now', updatedAt: '2026-12-26T09:00:00.000Z' },
+    ];
+    render(
+      <WebAppShell>
+        <p>content</p>
+      </WebAppShell>,
+    );
+    expect(screen.getByTestId('app-sidebar')).toHaveAttribute(
+      'data-project-names',
+      'Made now,Atlas,Beta',
+    );
+  });
+
+  it.each([
+    ['/chat/library', 'push'],
+    ['/chat/projects', 'replace'],
+  ] as const)('asks for a new project from %s without a dead step back', (pathname, method) => {
+    routerState.pathname = pathname;
+    routerState.push.mockReset();
+    routerState.replace.mockReset();
+    render(
+      <WebAppShell>
+        <p>content</p>
+      </WebAppShell>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'New project' }));
+    const other = method === 'push' ? 'replace' : 'push';
+    expect(routerState[method]).toHaveBeenCalledWith('/chat/projects?new=1');
+    expect(routerState[other]).not.toHaveBeenCalled();
   });
 
   it('settles the account footer from canonical profile and provider email', () => {

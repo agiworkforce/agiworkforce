@@ -719,6 +719,16 @@ describe('submitPairingCode, the code the user read off Desktop', () => {
     expect(sessionStore['agi_pair_request']).toBeUndefined();
   });
 
+  it('does not take over the end of the pairing before it', async () => {
+    localStore['connectedToDesktop'] = false;
+    await startAwaitingCode();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(pairResponse()));
+
+    expect((await submitPairingCode('abcd-2345')).phase).toBe('paired');
+
+    expect(localStore['connectedToDesktop']).toBeUndefined();
+  });
+
   it('stays paired after a browser restart clears session storage', async () => {
     await startAwaitingCode();
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(pairResponse()));

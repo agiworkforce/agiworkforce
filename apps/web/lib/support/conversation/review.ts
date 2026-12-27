@@ -7,9 +7,11 @@ import {
   type SupportReviewKind,
   type SupportReviewListQuery,
   type SupportReviewListResponse,
+  type SupportUnprovenVia,
 } from '@agiworkforce/cloud-contracts/support';
 
 import { encodeKeysetCursor } from '@/lib/identity/pagination';
+import { deskViaSql } from '@/lib/support/tickets/case-words';
 
 import { SupportConversationError } from './errors';
 import { decodeListCursor, listSortKey } from './list-cursor';
@@ -52,6 +54,7 @@ interface ReviewRow {
   kind: SupportReviewKind;
   reason: string;
   question: string | null;
+  question_via: SupportUnprovenVia | null;
   created_at: string | Date;
   /** `created_at` at the database's precision, for the page cursor. */
   sort_key: string;
@@ -63,14 +66,14 @@ interface ReviewRow {
 
 const ITEM_SELECT = `
   select r.id, r.session_id, s.reference_id, r.ticket_id, r.message_seq, r.kind, r.reason,
-         left(q.body, ${QUESTION_CHARS}) as question, r.created_at,
+         left(q.body, ${QUESTION_CHARS}) as question, q.via as question_via, r.created_at,
          ${listSortKey('r.created_at')} as sort_key, r.reviewed_at, r.reviewed_by,
          nullif(trim(p.display_name), '') as reviewer_name, r.note
     from public.support_review_items r
     join public.support_handoff_sessions s on s.id = r.session_id
     left join public.profiles p on p.id = r.reviewed_by
     left join lateral (
-      select u.body from public.support_handoff_messages u
+      select u.body, ${deskViaSql('u')} as via from public.support_handoff_messages u
        where u.session_id = r.session_id and u.author = 'user'
          and (r.message_seq is null or u.seq < r.message_seq)
        order by u.seq desc limit 1) q on true`;
@@ -88,6 +91,7 @@ function toItem(row: ReviewRow): SupportReviewItem {
     kind: row.kind,
     reason: row.reason,
     question: row.question,
+    questionVia: row.question_via,
     assistantSeq: row.message_seq === null ? null : Number(row.message_seq),
     createdAt: iso(row.created_at),
     status: row.reviewed_at ? 'reviewed' : 'open',

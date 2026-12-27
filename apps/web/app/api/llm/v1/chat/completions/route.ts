@@ -131,6 +131,14 @@ import {
   scopeConnectorPermissionsToTurn,
 } from './lib/connector-tool-permissions';
 import { managedConversationGrantScope } from './lib/connector-tool-session-grants';
+import { recordAnsweringRun } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
+import {
+  addAgentRunHeaders,
+  conversationRunConflict,
+  QUESTION_NOT_SAVED,
+  readRefusedQuestion,
+  type RefusedQuestion,
+} from './lib/conversation-run-conflict';
 import { admitConversationTurn } from './lib/conversation-turn-admission';
 import {
   hostedToolRunsUnasked,
@@ -289,8 +297,6 @@ function resolveAgentOriginSurface(surface: CloudChatSurface): CloudAgentOriginS
   return surface === 'unknown' ? 'api' : surface;
 }
 
-const CONVERSATION_RUN_CONFLICT_STATUS = 409;
-
 // The turn is held by a run that is still going, as with a conversation run
 // conflict. A 5xx here was resent by the CLI with a new Idempotency-Key, which
 // starts the turn a second time when no conversation id ties it to this run.
@@ -381,6 +387,7 @@ async function conversationRunConflictResponse(
   userId: string,
   processed: ProcessedRequest,
   activeRun: CloudAgentRun,
+  refusedQuestion: (activeRunId: string) => Promise<RefusedQuestion>,
 ): Promise<NextResponse> {
   await refundFailedReservation(
     userId,
@@ -388,20 +395,7 @@ async function conversationRunConflictResponse(
     'request_failure',
     'conversation_run_in_progress',
   );
-  const conflictHeaders: Record<string, string> = { ...getSecurityHeaders() };
-  addAgentRunHeaders(conflictHeaders, activeRun);
-  return NextResponse.json(
-    {
-      error: {
-        message:
-          'This conversation already has a response in progress. Stop it before sending a new message.',
-        type: 'invalid_request_error',
-        code: 'conversation_run_in_progress',
-        run_id: activeRun.id,
-      },
-    },
-    { status: CONVERSATION_RUN_CONFLICT_STATUS, headers: conflictHeaders },
-  );
+  return conversationRunConflict(activeRun, await refusedQuestion(activeRun.id));
 }
 
 async function concurrentTurnLimitResponse(
@@ -430,6 +424,7 @@ async function beginCloudAgentRun(
   workMode: CloudAgentWorkMode,
   db: DatabaseAdapter,
   planTier: string | null | undefined,
+  refusedQuestion: (activeRunId: string) => Promise<RefusedQuestion>,
 ): Promise<{ run: CloudAgentRun; db: DatabaseAdapter } | NextResponse> {
   try {
     // Concurrency guard: a conversation may have only one active (billable) run
@@ -448,7 +443,7 @@ async function beginCloudAgentRun(
         excludeRequestId: processed.requestId,
       });
       if (activeRun) {
-        return await conversationRunConflictResponse(userId, processed, activeRun);
+        return await conversationRunConflictResponse(userId, processed, activeRun, refusedQuestion);
       }
     }
 
@@ -460,12 +455,19 @@ async function beginCloudAgentRun(
       workMode,
       provider: processed.provider,
       model: processed.chatRequest.model,
+      // An answer asked again sends no question, but names the one it hangs from.
+      questionId: processed.userMessageId ?? processed.assistantParentId,
       planTier,
     });
     if (!admission.admitted) {
       return 'concurrentTurns' in admission
         ? await concurrentTurnLimitResponse(userId, processed, admission.concurrentTurns)
-        : await conversationRunConflictResponse(userId, processed, admission.activeRun);
+        : await conversationRunConflictResponse(
+            userId,
+            processed,
+            admission.activeRun,
+            refusedQuestion,
+          );
     }
     return { run: admission.run, db };
   } catch (error) {
@@ -506,12 +508,6 @@ async function closeRefusedAgentRun(
       logger.error({ error, userId, runId }, 'Refused agent run reservation could not be released');
     },
   );
-}
-
-function addAgentRunHeaders(headers: Record<string, string>, run: CloudAgentRun): void {
-  headers['X-AGI-Agent-Run-Id'] = run.id;
-  headers['X-AGI-Agent-Run-URL'] =
-    `/api/llm/v1/chat/completions/runs/${encodeURIComponent(run.id)}`;
 }
 
 /**
@@ -591,8 +587,21 @@ async function dispatchChatCompletions(
   if (!processResult.ok) return processResult.response;
   markTurnTiming(TURN_TIMING_SEGMENT.prepare);
 
-  const { commitReplacedTurn, ...processed } = processResult;
+  const { commitReplacedTurn, withdrawQuestion, ...processed } = processResult;
   let replacementPending = commitReplacedTurn !== undefined;
+  const requestDb = (await scopedDbPromise).db;
+  /** For a turn another one got ahead of: takes its question out again where it can. */
+  const refusedQuestion = async (activeRunId: string): Promise<RefusedQuestion> => {
+    const { conversationId, userMessageId: questionId } = processed;
+    if (!conversationId || !questionId || replacementPending) return QUESTION_NOT_SAVED;
+    if (withdrawQuestion && (await withdrawQuestion())) return QUESTION_NOT_SAVED;
+    return readRefusedQuestion(requestDb, { conversationId, questionId, activeRunId }).catch(
+      (error: unknown) => {
+        logger.error({ error, userId, conversationId }, 'A refused question could not be read');
+        return { saved: true, beingAnswered: false };
+      },
+    );
+  };
   /**
    * Deletes the turn this one replaces, once, and answers in the turn's place
    * when that cannot be done. Every refusal belongs before it: a reply the
@@ -605,7 +614,20 @@ async function dispatchChatCompletions(
     if (!commitReplacedTurn || !replacementPending) return null;
     replacementPending = false;
     const refusal = await commitReplacedTurn();
-    if (!refusal) return null;
+    if (!refusal) {
+      const { conversationId, userMessageId: questionId } = processed;
+      if (started && conversationId && questionId) {
+        await recordAnsweringRun(started.db, {
+          userId,
+          conversationId,
+          questionId,
+          runId: started.run.id,
+        }).catch((error: unknown) => {
+          logger.warn({ error, userId, conversationId }, 'A question was not tied to its run');
+        });
+      }
+      return null;
+    }
     if (started) {
       await closeRefusedAgentRun(userId, processed, started.run.id, started.db, refusal.errorClass);
     } else {
@@ -613,7 +635,6 @@ async function dispatchChatCompletions(
     }
     return refusal.response;
   };
-  const requestDb = (await scopedDbPromise).db;
   annotateActiveSpan({
     [OBSERVABILITY_ATTRIBUTE.sessionId]: processed.conversationId,
     [OBSERVABILITY_ATTRIBUTE.turnId]: processed.requestId,
@@ -744,6 +765,7 @@ async function dispatchChatCompletions(
         'research',
         requestDb,
         subscription.plan_tier,
+        refusedQuestion,
       );
       if (startedRun instanceof NextResponse) return startedRun;
       const { run, db: runDb } = startedRun;
@@ -1174,6 +1196,7 @@ async function dispatchChatCompletions(
           isAgiWorkTurn ? 'agiwork' : 'chat',
           requestDb,
           subscription.plan_tier,
+          refusedQuestion,
         ),
       );
       if (startedRun instanceof NextResponse) return startedRun;

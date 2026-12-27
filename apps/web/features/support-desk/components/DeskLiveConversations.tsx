@@ -20,6 +20,7 @@ import {
   formatAgo,
 } from '../lib/desk-format';
 import { useNow } from '../lib/use-now';
+import { DeskLoadError } from './DeskLoadError';
 import { inPhrase } from '@shared/utils/format';
 
 const LIVE_POLL_MS = 15_000;
@@ -85,9 +86,10 @@ export function DeskLiveConversations({ onOpenCase }: { onOpenCase: (ticketId: s
             <Spinner size="sm" /> Loading conversations
           </div>
         ) : live.isError ? (
-          <p role="alert" className="p-4 text-sm">
-            {toUserMessage(live.error, 'The conversations could not be loaded.')}
-          </p>
+          <DeskLoadError
+            message={toUserMessage(live.error, 'The conversations could not be loaded.')}
+            onRetry={() => void live.refetch()}
+          />
         ) : live.data.conversations.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">
             The assistant is not answering anyone right now.

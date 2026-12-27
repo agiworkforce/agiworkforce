@@ -11,7 +11,7 @@ import type {
 
 import { buildHandoffAccountContext } from '@/lib/support/handoff/account-context';
 
-import { listConversationMessages } from '@/lib/support/conversation';
+import { listDeskMessages } from '@/lib/support/conversation';
 import {
   listAssignableStaff,
   listDeskEngineeringEscalations,
@@ -119,7 +119,7 @@ export async function readDeskCaseDetail(
     customer,
   ] = await Promise.all([
     readDeskConversation(db, conversationId),
-    listConversationMessages(db, conversationId, { after, limit: DESK_THREAD_PAGE }),
+    listDeskMessages(db, conversationId, { after, limit: DESK_THREAD_PAGE }),
     listDeskNotes(db, ticketId),
     listDeskEvents(db, ticketId),
     listDeskToolRuns(db, conversationId),
@@ -171,7 +171,7 @@ export async function readDeskCasePoll(
   if (!row) throw new CaseNotFoundError();
   const [conversation, messages] = await Promise.all([
     readDeskConversation(db, row.handoff_session_id),
-    listConversationMessages(db, row.handoff_session_id, { after, limit: DESK_THREAD_PAGE }),
+    listDeskMessages(db, row.handoff_session_id, { after, limit: DESK_THREAD_PAGE }),
   ]);
   if (!conversation) throw new CaseNotFoundError();
   return {
@@ -207,7 +207,7 @@ export async function readStaffConversationDetail(
         where s.id = $1`,
       [conversationId],
     ),
-    listConversationMessages(db, conversationId, { after, limit: DESK_THREAD_PAGE }),
+    listDeskMessages(db, conversationId, { after, limit: DESK_THREAD_PAGE }),
   ]);
   if (!conversation) return null;
   const row = reference[0];

@@ -102,6 +102,7 @@ export async function submitAccountRecoveryRequest(input: {
   const { ticketId } = await openCaseFromIntake(getNeonDb(), {
     owner: { ownerSessionKey: `recovery:${requester}`, ownerUserId: null },
     subjectUserId: profile.id,
+    via: 'signed_out',
     contactEmail: input.contactEmail,
     title: RECOVERY_TICKET_SUBJECT,
     message,
@@ -132,7 +133,7 @@ interface SignInAddressChange {
   previousEmail: string | null;
   isPrimary: boolean;
   otherIds: string[];
-  /** Sign-ins through another provider that do not use `address`. */
+  /** Sign-ins through another provider that do not use `address`, or were never finished. */
   linkedIds: string[];
 }
 
@@ -159,7 +160,7 @@ async function planSignInAddress(
     isPrimary: user.primaryEmailAddressId === address.id,
     otherIds: others.map(({ id }) => id),
     linkedIds: user.linkedAccounts
-      .filter((account) => account.emailAddress?.toLowerCase() !== email)
+      .filter((account) => !account.verified || account.emailAddress?.toLowerCase() !== email)
       .map(({ id }) => id),
   };
 }

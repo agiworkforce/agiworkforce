@@ -5,6 +5,7 @@ export * from './lib/hostBridge';
 export * from './lib/Capabilities';
 export * from './lib/utils';
 export { useOnlineStatus } from './hooks/use-online-status';
+export { useProjectCardFocus } from './hooks/useProjectCardFocus';
 export {
   buildSandboxedHtml,
   ARTIFACT_SANDBOX_ATTR,

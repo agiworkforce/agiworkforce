@@ -8,6 +8,8 @@ import {
   describeDeviceDisplays,
   describeDeviceStep,
   encodeDesktopHostDeclaration,
+  isRepeatableDeviceCommand,
+  isRepeatableDeviceStep,
   MAX_DEVICE_HOST_HEADER_LENGTH,
   offeredDeviceStepTools,
   parseDesktopHostDeclaration,
@@ -332,5 +334,22 @@ describe('the device host header', () => {
     expect(parsed?.roots.length).toBeGreaterThan(0);
     expect(parsed?.roots.length).toBeLessThan(roots.length);
     expect(parsed?.roots[0]?.id).toBe('root-0');
+  });
+});
+
+describe('a step that may be carried out again', () => {
+  it('is told by the command a host gets, as it is by its tool', () => {
+    for (const tool of DEVICE_STEP_TOOLS) {
+      const { command, browserCommand } = DEVICE_STEP_DEFINITIONS[tool];
+      expect([tool, isRepeatableDeviceCommand(command, browserCommand)]).toEqual([
+        tool,
+        isRepeatableDeviceStep(tool),
+      ]);
+    }
+  });
+
+  it('is never one a host does not know', () => {
+    expect(isRepeatableDeviceCommand('unheard_of')).toBe(false);
+    expect(isRepeatableDeviceCommand('browser_step', 'unheard_of')).toBe(false);
   });
 });

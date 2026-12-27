@@ -13,6 +13,7 @@ import { useSession } from '@/lib/identity/client';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
 import { useChatStore, type Conversation, type Message } from '@shared/stores/web-chat-store';
 import { useModelStore } from '@shared/stores/model-store';
+import { createChangedRows, type SentName } from '@/lib/client/changed-rows';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { resolveNewChatTemporary } from '@/lib/temporary-chat-policy';
@@ -28,6 +29,11 @@ import { readPersistedSendEffort } from '@/features/chat/lib/persisted-send-effo
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { hasPendingDraftClear } from '@/features/chat/lib/pending-draft-clear';
 import { observeConversationDraftRevision } from '@/features/chat/services/conversation-draft';
+import {
+  noteDraftOnServer,
+  readDraftAheadOfServer,
+  writePersistedDraft,
+} from '@/features/chat/components/Composer/composer-draft-storage';
 import {
   MANAGED_CLOUD_CHAT_DEFAULT_PAGE_SIZE,
   MANAGED_CLOUD_CHAT_MAX_MESSAGE_PAGE_SIZE,
@@ -138,6 +144,7 @@ let conversationListLoad: ConversationListLoad | null = null;
 export function __resetConversationListLoadForTests(): void {
   conversationListLoad?.inFlight?.authority.retire();
   conversationListLoad = null;
+  changedConversations.clear();
 }
 
 function getConversationListLoad(session: SessionAuthority): ConversationListLoad {
@@ -330,15 +337,31 @@ function useConversationAuthHeaders() {
   return { getAuthHeaders, isLoaded, isSignedIn, userId };
 }
 
+const changedConversations = createChangedRows<Conversation>();
+
+function showNewTitle(id: string, title: string): SentName {
+  const store = useChatStore.getState();
+  const shown = store.conversations.find((conversation) => conversation.id === id)?.title;
+  store.updateConversation(id, { title });
+  return changedConversations.send(id, title, shown);
+}
+
+function takeTitleBack(sent: SentName): void {
+  const title = changedConversations.settle(sent);
+  if (title !== undefined) useChatStore.getState().updateConversation(sent.id, { title });
+}
+
 /**
  * Wire row → sidebar store shape. Exported because the deleted-chats restore
  * path needs the SAME mapping: a restored conversation has to be added to the
  * store, and a second hand-written mapper is how `isTemporary` got dropped the
  * first time (see the note below).
  */
-export function toWebConversation(
-  wire: Parameters<typeof normalizeManagedCloudConversation>[0],
-): Conversation {
+export function toWebConversation(wire: ManagedCloudConversationWire): Conversation {
+  return changedConversations.read(fromWire(wire));
+}
+
+function fromWire(wire: ManagedCloudConversationWire): Conversation {
   const conversation = normalizeManagedCloudConversation(wire);
   return {
     id: conversation.id,
@@ -839,12 +862,16 @@ export function useConversations(): UseConversationsReturn {
         // A draft this device has not seen belongs in the composer: it was
         // typed on another machine, or before a reload here. A draft already
         // parked locally wins, because it is what the person in front of this
-        // composer typed most recently.
+        // composer typed most recently. So do the words this browser kept when
+        // the page went away before they were saved.
         const serverDraft = loadedConversationWire.draft?.trim() ?? '';
         if (hasPendingDraftClear(id) && !useChatStore.getState().getDraftContent(id)) {
           useChatStore.getState().clearDraftContent(id);
         } else if (serverDraft && !useChatStore.getState().getDraftContent(id)) {
-          useChatStore.getState().setDraftContent(serverDraft, id);
+          const ahead = readDraftAheadOfServer(id, serverDraft);
+          if (!ahead) writePersistedDraft(id, serverDraft);
+          noteDraftOnServer(id, serverDraft);
+          useChatStore.getState().setDraftContent(ahead || serverDraft, id);
         }
 
         const messages: Message[] = loadedMessageWires.map((m) => {
@@ -997,6 +1024,11 @@ export function useConversations(): UseConversationsReturn {
         instructions?: string | null;
       },
     ): Promise<boolean> => {
+      // A title sent with the one it replaces is the app's own, which gives way to a person's.
+      const sentTitle =
+        updates.title !== undefined && updates.expectedTitle === undefined
+          ? showNewTitle(id, updates.title)
+          : null;
       try {
         const previousProjectId =
           useChatStore.getState().conversations.find((conversation) => conversation.id === id)
@@ -1014,25 +1046,20 @@ export function useConversations(): UseConversationsReturn {
         }
 
         const data = ManagedCloudUpdateConversationResponseSchema.parse(await response.json());
-        updateConversationInStore(id, {
-          title: data.conversation.title ?? 'Untitled',
-          model: data.conversation.model ?? undefined,
-          selectedRouteId: data.conversation.selected_route_id ?? null,
-          projectId: data.conversation.project_id ?? null,
-          isPinned: data.conversation.pinned ?? false,
-          isStarred: data.conversation.starred ?? false,
-          isArchived: data.conversation.archived ?? false,
-          isTemporary: data.conversation.is_temporary ?? false,
+        if (sentTitle) changedConversations.settle(sentTitle);
+        const saved = changedConversations.answer({
+          ...fromWire(data.conversation),
           instructions: data.conversation.instructions ?? null,
-          updatedAt: data.conversation.updated_at,
         });
+        updateConversationInStore(id, saved);
         if (Object.prototype.hasOwnProperty.call(updates, 'projectId')) {
           useChatProjectStore
             .getState()
-            .reassignConversation(id, previousProjectId, data.conversation.project_id ?? null);
+            .reassignConversation(id, previousProjectId, saved.projectId ?? null);
         }
         return true;
       } catch (err) {
+        if (sentTitle) takeTitleBack(sentTitle);
         setError(toUserMessage(err, 'Failed to update conversation'), id);
         return false;
       }
@@ -1231,27 +1258,36 @@ export function useProjectConversations(
     };
   }, [projectId, retry]);
 
-  // A chat moved into or out of this project from the sidebar or the chat menu
-  // lands in the shared chat store first; this page holds its own fetched list,
-  // so it follows that move instead of showing a chat the project no longer has.
+  // A chat moved into or out of this project, or renamed, from the sidebar or the
+  // chat menu lands in the shared chat store first; this page holds its own fetched
+  // list, so it follows instead of showing a chat the project no longer has.
   useEffect(() => {
     if (!projectId) return;
     return useChatStore.subscribe((state, previous) => {
       if (state.conversations === previous.conversations) return;
-      const projectBefore = new Map(
-        previous.conversations.map((conversation) => [
-          conversation.id,
-          conversation.projectId ?? null,
-        ]),
+      const known = new Map(
+        previous.conversations.map((conversation) => [conversation.id, conversation]),
       );
       const left = new Set<string>();
       const joined: Conversation[] = [];
+      const titles = new Map<string, string>();
       for (const conversation of state.conversations) {
-        const before = projectBefore.get(conversation.id);
+        const earlier = known.get(conversation.id);
+        if (!earlier) continue;
+        if (earlier.title !== conversation.title) titles.set(conversation.id, conversation.title);
+        const before = earlier.projectId ?? null;
         const after = conversation.projectId ?? null;
-        if (before === undefined || before === after) continue;
+        if (before === after) continue;
         if (before === projectId) left.add(conversation.id);
         else if (after === projectId) joined.push(conversation);
+      }
+      if (titles.size > 0) {
+        setConversations((current) =>
+          current.map((conversation) => {
+            const title = titles.get(conversation.id);
+            return title === undefined ? conversation : { ...conversation, title };
+          }),
+        );
       }
       if (left.size === 0 && joined.length === 0) return;
       // The server pages by offset, so the next page starts where the moves

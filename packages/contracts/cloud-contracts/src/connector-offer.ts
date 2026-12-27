@@ -6,9 +6,10 @@ import { z } from 'zod';
  *
  * The server decides which apps a turn offers and the state of each one from
  * the release, plan, policy and grant owners, then names them on the
- * response in {@link CONNECTOR_OFFER_HEADER}. The client stores the offer on
- * the reply's metadata under {@link CONNECTOR_OFFER_METADATA_KEY}, so the card
- * survives a reload and a full-page sign-in return.
+ * response in {@link CONNECTOR_OFFER_HEADER}. The offer is saved on the reply's
+ * metadata under {@link CONNECTOR_OFFER_METADATA_KEY}, by the client and with the
+ * server's own copy of the reply, so the card survives a reload, also one while
+ * the reply is written, and a full-page sign-in return.
  */
 
 export const CONNECTOR_OFFER_HEADER = 'X-AGI-Connector-Offer';

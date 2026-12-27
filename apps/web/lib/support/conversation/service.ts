@@ -1,9 +1,12 @@
 import 'server-only';
 
+import { randomUUID } from 'node:crypto';
+
 import {
   SupportCaseHandoverSchema,
   type SupportCaseCategory,
   type SupportCustomerEscalationReason,
+  type SupportCustomerMessageView,
   type SupportDiagnostics,
   type SupportEventMessageView,
   type SupportProductSurface,
@@ -13,6 +16,7 @@ import {
 import { getNeonDb } from '@/lib/server/neon-db';
 import {
   closeCaseForCustomer,
+  noteCustomerMessage,
   onCustomerMessage,
   openOrReopenCase,
 } from '@/lib/support/tickets/case-service';
@@ -25,6 +29,7 @@ import {
   appendCustomerMessage,
   claimAssistantTurn,
   closeConversation,
+  findRepeatedCustomerSend,
   getOwnedConversation,
   lockConversation,
   setContactEmail,
@@ -78,7 +83,7 @@ export async function sendCustomerMessage(input: {
       ownerSessionKey: input.ownerSessionKey,
       clientMessageId: input.clientMessageId,
       body: input.body,
-      viaAccessLink: input.viaAccessLink,
+      via: input.viaAccessLink ? 'access_link' : null,
     });
     const events: SupportEventMessageView[] = [];
     if (stored.replayed) return { stored, events };
@@ -96,6 +101,7 @@ export async function sendCustomerMessage(input: {
       conversationId: input.conversationId,
       messageSeq: stored.message.seq,
       at: new Date(stored.message.createdAt),
+      via: stored.message.payload.via ?? null,
     });
     events.push(...caseResult.events);
     return { stored, events };
@@ -119,6 +125,8 @@ export async function sendCustomerMessage(input: {
 export interface EscalateResult {
   conversation: ConversationRow;
   commitment: SupportResponseCommitment | null;
+  /** What the customer added, as the message it became. */
+  message: SupportCustomerMessageView | null;
   events: SupportEventMessageView[];
   alreadyOpen: boolean;
 }
@@ -134,6 +142,8 @@ export async function escalateConversation(input: {
   userId: string | null;
   reason: SupportCustomerEscalationReason;
   details: string | null;
+  /** The app's own name for `details`: a request retried with it says them once, however late. */
+  clientMessageId?: string | null;
   contactEmail: string | null;
   category: SupportCaseCategory | null;
   diagnostics: SupportDiagnostics | null;
@@ -148,15 +158,31 @@ export async function escalateConversation(input: {
 
   const learned = await storedHandover(getNeonDb(), input.conversationId);
   const category = input.category ?? learned.category;
-  const opened = await getNeonDb().transaction(async (tx) => {
+  const { opened, message } = await getNeonDb().transaction(async (tx) => {
     await lockConversation(tx, input.conversationId);
+    // What they add for the specialist is a message of theirs like any other, so both sides
+    // read it in the conversation. A request sent twice says it once.
+    const said = input.details
+      ? await appendCustomerMessage(tx, {
+          conversationId: input.conversationId,
+          ownerSessionKey: input.ownerSessionKey,
+          clientMessageId:
+            input.clientMessageId ??
+            (await findRepeatedCustomerSend(tx, {
+              conversationId: input.conversationId,
+              body: input.details,
+            })) ??
+            randomUUID(),
+          body: input.details,
+        })
+      : null;
     if (!input.userId && input.contactEmail) {
       await setContactEmail(tx, {
         conversationId: input.conversationId,
         email: input.contactEmail,
       });
     }
-    return openOrReopenCase(tx, {
+    const result = await openOrReopenCase(tx, {
       conversationId: input.conversationId,
       escalationReason: input.reason,
       ...(category ? { category } : {}),
@@ -168,11 +194,23 @@ export async function escalateConversation(input: {
       actor: { kind: 'customer', userId: input.userId },
       diagnostics: input.diagnostics,
     });
+    if (said && !said.replayed && !result.created) {
+      const at = new Date(said.message.createdAt);
+      const { conversationId } = input;
+      if (result.alreadyOpen) {
+        // The request itself changed nothing, so support learns of these words as of any others.
+        await onCustomerMessage(tx, { conversationId, messageSeq: said.message.seq, at });
+      } else {
+        await noteCustomerMessage(tx, { conversationId, at });
+      }
+    }
+    return { opened: result, message: said?.message ?? null };
   });
 
   return {
     conversation: await requireOwned(input.ownerSessionKey, input.conversationId),
     commitment: opened.commitment,
+    message,
     events: opened.events,
     alreadyOpen: opened.alreadyOpen,
   };

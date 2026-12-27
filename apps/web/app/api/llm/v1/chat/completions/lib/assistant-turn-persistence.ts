@@ -1,6 +1,7 @@
 import 'server-only';
 
 import {
+  CONNECTOR_OFFER_METADATA_KEY,
   OUTSIDE_CONTENT_METADATA_KEY,
   projectPersistedMessageMetadata,
   readPersistedInteractiveCards,
@@ -37,9 +38,12 @@ import {
   resolveSourceUrlRedirectMap,
   SOURCE_URL_METADATA_KEYS,
 } from '@/lib/web-search/source-url-metadata';
+import { RESEARCH_OFFER_METADATA_KEY } from '@/lib/research-offer';
 import { retryLockConflict } from '@/lib/server/lock-conflict-retry';
 import { scheduleArtifactIndexing } from '@/app/api/chat/conversations/[id]/messages/lib/index-artifacts';
 import {
+  answerStaysInLine,
+  answerStaysInLineSql,
   assertParentInConversation,
   conversationIsUnbranched,
   conversationReadsInLine,
@@ -231,6 +235,8 @@ export type AssistantTurnOrigin = Pick<
       | 'assistantParentId'
       | 'userMessageId'
       | 'projectSources'
+      | 'researchOffer'
+      | 'connectorOffer'
       | 'routeLane'
       | 'routePlanId'
       | 'resolvedSlot'
@@ -814,6 +820,12 @@ export async function persistAssistantTurn(params: {
     ...(processed.projectSources?.length
       ? { [PROJECT_FILE_CITATIONS_METADATA_KEY]: processed.projectSources }
       : {}),
+    // The offers travel in the headers of the first response alone, which a page that is
+    // reloaded while the answer is written never sees.
+    ...(processed.researchOffer ? { [RESEARCH_OFFER_METADATA_KEY]: true } : {}),
+    ...(processed.connectorOffer
+      ? { [CONNECTOR_OFFER_METADATA_KEY]: processed.connectorOffer }
+      : {}),
   };
   if (interactiveCards.length > 0) {
     metadata[INTERACTIVE_CARDS_METADATA_KEY] = interactiveCards;
@@ -848,28 +860,42 @@ export async function persistAssistantTurn(params: {
       userId,
       organizationId: threadScope.organizationId,
     });
+    const explicitParentId = processed.assistantParentId;
+    // The question this turn answers. Another tab or device can have asked something else
+    // since, and then the answer needs its parents to stand under its own question.
+    const answeredId = explicitParentId ?? processed.userMessageId;
     const [conversation] = await db.query<{
       active_leaf_message_id: string | null;
       has_thread_parents: boolean;
+      question_stored: boolean;
+      answer_stays_in_line: boolean;
     }>(
-      `select active_leaf_message_id, ${HAS_THREAD_PARENTS_SQL}
+      `select active_leaf_message_id, ${HAS_THREAD_PARENTS_SQL},
+              exists (
+                select 1
+                  from public.web_messages as asked
+                 where asked.id = $4::uuid
+                   and asked.conversation_id = web_conversations.id
+                   and asked.deleted_at is null
+              ) as question_stored,
+              ${answerStaysInLineSql('web_conversations.id', '$4::uuid', '$5::uuid')} as answer_stays_in_line
          from web_conversations
         where id = $1
           and user_id = $2
           and organization_id is not distinct from $3
           and deleted_at is null
         limit 1`,
-      [conversationId, userId, threadScope.organizationId],
+      [conversationId, userId, threadScope.organizationId, answeredId ?? null, messageId],
     );
 
     // A conversation nobody has branched takes the single statement it always
     // has, and a conversation this request cannot see falls through it to the
     // same zero-row no-op rather than to a lock that would throw.
-    const explicitParentId = processed.assistantParentId;
     const unbranched =
-      !explicitParentId &&
       (conversation?.active_leaf_message_id ?? null) === null &&
-      !conversation?.has_thread_parents;
+      !conversation?.has_thread_parents &&
+      (!explicitParentId || conversation?.question_stored === true) &&
+      (!answeredId || conversation?.answer_stays_in_line !== false);
     const affected = await retryLockConflict(async () => {
       const savedInLine = unbranched
         ? await db.execute(INSERT_UNBRANCHED_ASSISTANT_TURN_SQL, insertParams(null))
@@ -889,7 +915,8 @@ export async function persistAssistantTurn(params: {
               }
             } else if (
               lockedLeafMessageId === null &&
-              (await conversationIsUnbranched(tx, conversationId))
+              (await conversationIsUnbranched(tx, conversationId)) &&
+              (!answeredId || (await answerStaysInLine(tx, conversationId, answeredId, messageId)))
             ) {
               return tx.execute(INSERT_ASSISTANT_TURN_SQL, insertParams(null));
             } else {

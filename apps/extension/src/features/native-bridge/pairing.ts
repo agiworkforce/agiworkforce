@@ -19,8 +19,8 @@ import { normalizeManagedCloudOwner } from '../cloud-bridge/managedCloudAuthorit
 // is issued by Desktop and goes back to it only over native messaging.
 const STORAGE_KEY_BRIDGE_SECRET = 'agi_bridge_secret';
 const STORAGE_KEY_PAIR_REQUEST = 'agi_pair_request';
-// Owned by the background worker, which reads it to decide whether a worker
-// start should attempt connectNative at all.
+// Owned by the background worker, where false means that the pairing stored
+// before it has ended. A new pairing is not that one, so it starts without it.
 const STORAGE_KEY_DESKTOP_PAIRED = 'connectedToDesktop';
 // Every Chrome profile shares the extension ID, so the pair token is the only
 // thing that tells Desktop which profile it paired. It has to outlive a browser
@@ -396,7 +396,7 @@ async function storeIssuedPairToken(data: Record<string, unknown>): Promise<Pair
     token,
   });
   await removeSession([STORAGE_KEY_PAIR_REQUEST]);
-  await removeLocal([STORAGE_KEY_PENDING_DESKTOP_REVOCATION]);
+  await removeLocal([STORAGE_KEY_PENDING_DESKTOP_REVOCATION, STORAGE_KEY_DESKTOP_PAIRED]);
 
   _state = { ...IDLE_STATE, phase: 'paired', fingerprint: rawFingerprint };
 

@@ -1,6 +1,7 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import {
@@ -1200,12 +1201,44 @@ describe('a step a chat asks this computer for', () => {
   it('says that the account has left when a command of a dialog is cut off by it', async () => {
     const { AccountLeft } = await import('../runtime/deviceStepRuns');
     getPermissionState.mockReturnValue('granted');
-    runShellCommand.mockRejectedValueOnce(new AccountLeft());
+    runShellCommand.mockRejectedValueOnce(new AccountLeft({ started: true }));
     const { stepId: _stepId, ...typed } = command;
     expect(await dispatch(window, 'shell_run', typed)).toMatchObject({
       ok: false,
       error: { code: 'cancelled', message: expect.stringContaining('changed accounts') },
     });
+  });
+
+  it('is not asked for again after a crash, and names the command that may still run', async () => {
+    const { openWorkRecord } = await import('../runtime/workRecord');
+    const { resetDeviceSteps } = await import('../runtime/deviceStepRuns');
+    const folder = mkdtempSync(path.join(os.tmpdir(), 'agi-device-work-'));
+    const file = path.join(folder, 'device-work.json');
+    try {
+      openWorkRecord(file);
+      getPermissionState.mockReturnValue('granted');
+      commandThatRuns();
+      void dispatch(window, 'shell_run', command);
+      await vi.waitFor(() => expect(runShellCommand).toHaveBeenCalledTimes(1));
+
+      resetDeviceSteps();
+      openWorkRecord(file);
+      const again = await dispatch(window, 'shell_run', { ...command, runId: 'command-2' });
+      expect(again).toMatchObject({
+        ok: false,
+        error: { code: 'cancelled', message: expect.stringContaining('"make" was running') },
+      });
+      expect(runShellCommand).toHaveBeenCalledTimes(1);
+
+      const read = { rootId: root.id, path: 'a.txt', stepId: 'run-1:call-3' };
+      await dispatch(window, 'file_read_text', read);
+      resetDeviceSteps();
+      openWorkRecord(file);
+      expect(await dispatch(window, 'file_read_text', read)).toMatchObject({ ok: true });
+    } finally {
+      resetDeviceSteps();
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it('runs nothing when the chat is stopped while the permission is asked for', async () => {

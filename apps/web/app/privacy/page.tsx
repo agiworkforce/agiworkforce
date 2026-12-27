@@ -1013,6 +1013,11 @@ const SURVIVORS_LEDGER: readonly LedgerRow[] = [
       'Both audit trails are append-only integrity controls, enforced by database privilege rather than by our code. On the security trail the application role can add an entry but cannot update or delete one; on the organisation trail it cannot insert either, and writes go through a privileged routine instead. That is the point of an audit trail. Erasure does not purge them. We are recording that as a gap rather than describing the erasure as total: a separate privileged routine exists to purge them, and it is not part of the automatic path.',
   },
   {
+    label: 'Your consent to staff access to a workspace',
+    value:
+      'When our staff ask to open a workspace with your consent, the log of that access keeps the internal number of your account, as evidence of whose consent the request relied on. It names you by that number, not by your name, your email address or your message. The same entry holds the number of your support ticket and the reason our staff member wrote. The owners and admins of the workspace can read this log. Nothing in the product removes an entry, so it stays without an end date, even after your account or the workspace is deleted.',
+  },
+  {
     label: 'A record that you were erased',
     value:
       'A suppression entry survives so the system can tell that this subject must stay erased. Deleting it would erase the evidence that the erasure happened.',

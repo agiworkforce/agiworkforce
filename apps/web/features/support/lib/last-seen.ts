@@ -43,6 +43,18 @@ export function markConversationSeen(conversationId: string, seq: number): void 
   }
 }
 
+/**
+ * Rows the customer's own request wrote are no news to them. They count as seen only when
+ * they follow what was read: past a gap lies a row somebody else wrote.
+ */
+export function markOwnRowsSeen(conversationId: string, rows: readonly { seq: number }[]): void {
+  let seen = lastSeenSeq(conversationId);
+  for (const { seq } of [...rows].sort((left, right) => left.seq - right.seq)) {
+    if (seq === seen + 1) seen = seq;
+  }
+  markConversationSeen(conversationId, seen);
+}
+
 export function hasUnseenActivity(conversationId: string, lastSeq: number): boolean {
   return lastSeq > lastSeenSeq(conversationId);
 }

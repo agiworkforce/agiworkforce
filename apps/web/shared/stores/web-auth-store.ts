@@ -263,10 +263,15 @@ if (typeof window !== 'undefined') {
     const wasSignedIn = lastBootstrapCookie;
     lastBootstrapCookie = signedIn;
     if (signedIn) {
-      if (!wasSignedIn) useBillingStore.setState({ accountUnavailable: null });
+      if (!wasSignedIn) {
+        // As a page that opens signed in: nothing is known of the plan before the server answers,
+        // and the read waits for a token that is not there yet.
+        useBillingStore.setState({ ...INITIAL_STATE });
+        void useBillingStore.getState().refreshUser();
+        return;
+      }
       adoptSessionSubject();
-      const needsUser = !wasSignedIn || useBillingStore.getState().user === null;
-      if (needsUser && hasUsableClerkSessionToken()) {
+      if (useBillingStore.getState().user === null && hasUsableClerkSessionToken()) {
         void useBillingStore.getState().refreshUser();
       }
       return;
@@ -279,6 +284,8 @@ if (typeof window !== 'undefined') {
         ...INITIAL_STATE,
         isLoading: false,
         initialized: true,
+        // Without it the page would take nobody's plan for a known one, and that one for Free.
+        unauthenticated: true,
         accountUnavailable: useBillingStore.getState().accountUnavailable,
       });
     }

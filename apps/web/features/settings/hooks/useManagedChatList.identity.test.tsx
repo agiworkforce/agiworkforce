@@ -97,6 +97,38 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it('is loading, not failed, until the account and its workspace are known', async () => {
+  const seen: Array<{ loadFailed: boolean; error: string | null; loading: boolean }> = [];
+  fixture.auth = { ...fixture.auth, isLoaded: false };
+  const { result, rerender } = renderHook(
+    () => {
+      const manager = useManagedChatList('archived');
+      if (!manager.ready)
+        seen.push({
+          loadFailed: manager.loadFailed,
+          error: manager.error,
+          loading: manager.loading,
+        });
+      return manager;
+    },
+    { wrapper },
+  );
+  fixture.auth = { ...fixture.auth, isLoaded: true };
+  rerender();
+  await waitFor(() => expect(result.current.ready).toBe(true));
+  expect(seen.length).toBeGreaterThan(1);
+  for (const moment of seen)
+    expect(moment).toEqual({ loadFailed: false, error: null, loading: true });
+});
+
+it('says so when the workspace really could not be read', async () => {
+  fetchMock.mockImplementation(async () => new Response('{}', { status: 400 }));
+  const { result } = renderHook(() => useManagedChatList('archived'), { wrapper });
+  await waitFor(() => expect(result.current.loadFailed).toBe(true));
+  expect(result.current.loading).toBe(false);
+  expect(result.current.error).toContain('Your current workspace must finish loading');
+});
+
 it.each(['different-account', 'replacement-session'] as const)(
   'a late restore body cannot settle the pending %s lane',
   async (replacement) => {

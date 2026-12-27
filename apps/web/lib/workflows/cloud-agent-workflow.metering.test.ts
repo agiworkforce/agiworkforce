@@ -75,6 +75,7 @@ vi.mock('./cloud-agent-workflow-stream', () => ({
 }));
 vi.mock('@/lib/services/cloud-agent-run-service', () => ({
   takeCloudAgentRunSteers: vi.fn(async () => []),
+  findActiveCloudAgentRunForConversation: vi.fn(async () => null),
   APPROVAL_CHECKPOINT_TTL_HOURS: 24,
   saveCloudAgentDeviceCheckpoint: vi.fn(),
   saveCloudAgentCallerCheckpoint: vi.fn(),

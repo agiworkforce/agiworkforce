@@ -20,6 +20,8 @@ let commands: {
   answer: (value: unknown) => void;
 }[];
 let known: string[];
+/** The steps the shell still holds something of, from this page or one before a crash. */
+let inShell: Set<unknown>;
 
 const step: PendingDeviceStep = {
   toolCallId: 'call_1',
@@ -90,6 +92,7 @@ beforeEach(() => {
   kept = true;
   commands = [];
   known = ['device_step_end', 'shell_cancel'];
+  inShell = new Set();
   window.localStorage.clear();
   window.agiHost = hostBridgeStub({
     deviceSteps: { rejoin: true },
@@ -100,9 +103,13 @@ beforeEach(() => {
       return new Promise<DesktopRuntimeResponse>((resolve) => {
         const answer = (value: unknown) => resolve({ ok: true, value });
         commands.push({ command, args, answer });
-        if (command !== 'device_step_end' && command !== 'shell_cancel') return;
-        if (known.includes(command)) answer(true);
-        else resolve({ ok: false, error: { code: 'unknown-command', message: 'no' } });
+        if (command !== 'device_step_end' && command !== 'shell_cancel') {
+          inShell.add(args['stepId']);
+          return;
+        }
+        if (known.includes(command)) {
+          answer(command === 'shell_cancel' || inShell.delete(args['stepId']));
+        } else resolve({ ok: false, error: { code: 'unknown-command', message: 'no' } });
       });
     }) as HostBridge['invokeRuntime'],
   });
@@ -175,6 +182,17 @@ describe('a step the server let go of', () => {
     expect(named('shell_run')).toEqual([]);
     expect(named('device_step_end').map(({ args }) => args['stepId'])).toEqual(['run-1:call_1']);
     expect(late.post).not.toHaveBeenCalled();
+  });
+
+  it('may have run when only the shell still knows of it, as after a crash', async () => {
+    kept = false;
+    inShell.add('run-1:call_1');
+    expect(window.localStorage.getItem('agi.device-steps')).toBeNull();
+    expect(await waitForDeviceSteps(wait())).toMatchObject({
+      kind: 'expired',
+      message: expect.stringContaining('It may have run before that, so check what it changed'),
+    });
+    expect(named('shell_run')).toEqual([]);
   });
 
   it('starts once the run can be asked, and not before', async () => {

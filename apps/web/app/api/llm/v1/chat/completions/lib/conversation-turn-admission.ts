@@ -13,6 +13,7 @@ import {
   EXECUTOR_HELD_TASK_STATES,
   findActiveCloudAgentRunForConversation,
 } from '@/lib/services/cloud-agent-run-service';
+import { recordAnsweringRun } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
 import { isCouncilRequestId } from '@/lib/council/run-id';
 import { CLOUD_AGENT_ORPHANED_RUN_AGE_SECONDS } from '@/lib/services/cloud-agent-run-reaper';
 import { managedTurnSlotExhaustedResponse } from './turn-slot';
@@ -60,6 +61,8 @@ export interface ConversationTurnAdmissionInput {
   workMode: CloudAgentWorkMode;
   provider: string;
   model: string;
+  /** The message this turn answers. Only a question the chat holds already is tied to the run. */
+  questionId?: string | undefined;
   /** The plan whose concurrent-turn ceiling the user's live chat runs are held to. */
   planTier: string | null | undefined;
 }
@@ -94,7 +97,7 @@ export async function admitConversationTurn(
   db: DatabaseAdapter,
   input: ConversationTurnAdmissionInput,
 ): Promise<ConversationTurnAdmission> {
-  const { conversationId, planTier, ...runInput } = input;
+  const { conversationId, questionId, planTier, ...runInput } = input;
   const limit = getPlanMaxConcurrentTurns(planTier);
 
   return db.transaction(async (tx) => {
@@ -124,14 +127,21 @@ export async function admitConversationTurn(
       if (active >= limit) return { admitted: false, concurrentTurns: { limit, active } };
     }
 
-    return {
-      admitted: true,
-      run: await createCloudAgentRun(tx, {
-        ...runInput,
-        ...(conversationId ? { conversationId } : {}),
-        ...(agentId === undefined ? {} : { agentId }),
-      }),
-    };
+    const run = await createCloudAgentRun(tx, {
+      ...runInput,
+      ...(conversationId ? { conversationId } : {}),
+      ...(agentId === undefined ? {} : { agentId }),
+    });
+    // Committed with the run, so whoever is refused because of the run can read it.
+    if (conversationId && questionId) {
+      await recordAnsweringRun(tx, {
+        userId: input.userId,
+        conversationId,
+        questionId,
+        runId: run.id,
+      });
+    }
+    return { admitted: true, run };
   });
 }
 

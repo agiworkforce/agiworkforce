@@ -30,6 +30,14 @@ describe('the parts of every main page', () => {
     );
   });
 
+  it('breaks a name of one long word where the page ends', () => {
+    const name = 'a'.repeat(200);
+    render(<PageHeader title={name} />);
+    expect(classes(screen.getByRole('heading', { name }))).toEqual(
+      expect.arrayContaining(['max-w-full', 'wrap-break-word']),
+    );
+  });
+
   it('draws a chosen tab the same in both rows of tabs, without a line or a track', () => {
     render(
       <>

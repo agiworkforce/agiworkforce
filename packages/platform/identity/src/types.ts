@@ -92,6 +92,8 @@ export interface IdentityEmailAddress {
 export interface IdentityLinkedAccount {
   id: string;
   emailAddress: string | null;
+  /** False for a connection that was started and never finished: nobody can sign in with it. */
+  verified: boolean;
 }
 
 export interface IdentitySecondFactorRegistration {

@@ -51,7 +51,11 @@ const LINE_PREFIX = String.raw`(?:[^\n=]{0,60}[ \t|:>\]-])?[-+]?["'\x60]?`;
 /** How a line ends when it is a string in source code, or nothing. */
 const LINE_SUFFIX = String.raw`(?:\\[nr])*["'\x60]?,?(?:[ \t]*[+\\])?[ \t\r]*`;
 const KEY_LINE = String.raw`${LINE_PREFIX}[A-Za-z0-9+/]{40,}={0,2}${LINE_SUFFIX}(?=\n|$)`;
-const KEY_HEADER_LINE = String.raw`(?:[^\n]{0,60}(?:Proc-Type|DEK-Info|Version|Comment):[^\n]*|(?:[^\n=]{0,60}[|:>]|[ \t]*\d{1,6}\t)?[ \t\r]*)`;
+/**
+ * A line between the marker and the key. The look ahead says once whether the line is one: matched
+ * by its parts, a line that names several headers matches in several ways, and lines multiply them.
+ */
+const KEY_HEADER_LINE = String.raw`(?=[^\n]{0,60}(?:Proc-Type|DEK-Info|Version|Comment):|(?:[^\n=]{0,60}[|:>]|[ \t]*\d{1,6}\t)?[ \t\r]*\n)[^\n]*`;
 const KEY_ON_ONE_LINE = String.raw`(?:\\+[nr]|[ \t])*(?:(?:Proc-Type|DEK-Info):[^\\\n]{0,200}(?:\\+[nr])+){0,2}[A-Za-z0-9+/]{40}(?:\\+[nr]|[A-Za-z0-9+/= \t])*`;
 
 /**

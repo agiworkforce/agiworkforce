@@ -181,7 +181,6 @@ import {
 } from '@/features/billing/lib/plan-capability-release';
 import { useSearchAllowance } from '@features/chat/hooks/use-search-allowance';
 import {
-  parkUnsentDraft,
   useChatStore,
   DEFAULT_COMPOSER_TOGGLES,
   PENDING_CONVERSATION_KEY,
@@ -284,6 +283,8 @@ import type {
   ComposerMentionCommit,
   ComposerMentionConfig,
 } from '@agiworkforce/unified-chat/composer-editor';
+import { parkUnsentDraft } from '@features/chat/lib/parked-draft';
+import { keepWordsGoingBack, settleWordsGoingBack } from '@features/chat/lib/unsent-questions';
 import {
   clearPendingDraftClear,
   markPendingDraftClear,
@@ -304,7 +305,7 @@ import {
   type QueuedFollowUp,
   type QueuedFollowUpArgs,
 } from '@features/chat/lib/queued-follow-ups';
-import { pageAuthorId } from '@shared/stores/page-account';
+import { onPageLoggedOut, pageAuthorId } from '@shared/stores/page-account';
 import { composerTextWithIncoming } from '@agiworkforce/utils/composer-incoming';
 import { useClipboardDraftLifetime } from './use-clipboard-draft-lifetime';
 import type { DraftReplacement } from '@features/chat/hooks/use-conversation-draft-sync';
@@ -1077,6 +1078,7 @@ const ChatComposerNewComponent = ({
   const captureDraftIdentity = useReadonlyIdentityLifetime();
   const parkedDraft = useChatStore(selectDraftContent(conversationId));
   const deferredUnsentDraft = useChatStore(selectDeferredUnsentDraft(conversationId));
+  const deferUnsentDraft = useChatStore((state) => state.deferUnsentDraft);
   const clearDeferredUnsentDraft = useChatStore((state) => state.clearDeferredUnsentDraft);
   const seenParkedDraftRef = useRef(parkedDraft);
   const parkedSends = useChatStore(selectParkedSends);
@@ -3430,6 +3432,17 @@ const ChatComposerNewComponent = ({
     return false;
   }, []);
 
+  /** The box of a saved chat holds these words now, so they are what its draft is saved as. */
+  const syncDraft = useCallback(
+    (words: string) => {
+      if (!words.trim() || !conversationId || isIncognito) return;
+      clearPendingDraftClear(conversationId);
+      seenParkedDraftRef.current = words;
+      setDraftContent(words, conversationId);
+    },
+    [conversationId, isIncognito, setDraftContent],
+  );
+
   const handleUserDraftEdit = useCallback(
     (value: string) => {
       const restoredFingerprint = restoredParkedSendRef.current;
@@ -3441,11 +3454,7 @@ const ChatComposerNewComponent = ({
         clearDraftContent(conversationId);
         clearPersistedDraft(conversationId ?? null);
         if (conversationId && !isIncognito) markPendingDraftClear(conversationId);
-      } else if (value.trim() && conversationId && !isIncognito) {
-        clearPendingDraftClear(conversationId);
-        seenParkedDraftRef.current = value;
-        setDraftContent(value, conversationId);
-      }
+      } else syncDraft(value);
       messageRef.current = value;
       setMessage(value);
       setLocalNotice((current) =>
@@ -3456,7 +3465,7 @@ const ChatComposerNewComponent = ({
           : current,
       );
     },
-    [clearDraftContent, clearParkedSend, conversationId, isIncognito, setDraftContent],
+    [clearDraftContent, clearParkedSend, conversationId, isIncognito, syncDraft],
   );
 
   // Handle input change: detect @mention and /command.
@@ -4774,9 +4783,9 @@ const ChatComposerNewComponent = ({
       clearPersistedDraft(persistedDraftOwnerRef.current);
       return;
     }
-    if (!writePersistedDraft(persistedDraftOwnerRef.current, message) && message.trim()) {
-      setLocalNotice(DRAFT_NOT_SAVED_NOTICE);
-    }
+    const stored = writePersistedDraft(persistedDraftOwnerRef.current, message);
+    if (stored) settleWordsGoingBack(persistedDraftOwnerRef.current, message);
+    else if (message.trim()) setLocalNotice(DRAFT_NOT_SAVED_NOTICE);
   }, [conversationId, isIncognito, message]);
 
   // The names of files this tab holds for the draft, so a reload can say which
@@ -4990,7 +4999,14 @@ const ChatComposerNewComponent = ({
       deferredHandbackRef.current = null;
       return;
     }
-    if (messageRef.current.trim()) return;
+    if (messageRef.current.trim()) {
+      // The box of a temporary chat is known to nobody else, so what was parked did not see it.
+      if (!isIncognito) return;
+      deferredHandbackRef.current = null;
+      deferUnsentDraft(deferred.content, conversationId ?? null);
+      clearDraftContent(conversationId);
+      return;
+    }
     deferredHandbackRef.current = null;
     retireClipboardDraft();
     writeComposerMessage(deferred.content);
@@ -4999,6 +5015,8 @@ const ChatComposerNewComponent = ({
   }, [
     clearDraftContent,
     conversationId,
+    deferUnsentDraft,
+    isIncognito,
     message,
     parkedDraft,
     writeComposerMessage,
@@ -5024,11 +5042,37 @@ const ChatComposerNewComponent = ({
     retireClipboardDraft,
   ]);
 
+  // The words of a saved chat are kept by whoever parks them. Those of a new chat are kept here,
+  // where it is known whether that chat is temporary.
+  useEffect(() => {
+    if (!conversationId && deferredUnsentDraft && !isIncognito) {
+      keepWordsGoingBack(null, deferredUnsentDraft);
+    }
+  }, [conversationId, deferredUnsentDraft, isIncognito]);
+
+  const putDeferredDraftBack = useCallback(() => {
+    const both = composerTextWithIncoming(messageRef.current, deferredUnsentDraft);
+    retireClipboardDraft();
+    writeComposerMessage(both);
+    syncDraft(both);
+    clearDeferredUnsentDraft(conversationId);
+    setTimeout(focusComposerEnd, FOCUS_AFTER_COMMIT_MS);
+  }, [
+    clearDeferredUnsentDraft,
+    conversationId,
+    deferredUnsentDraft,
+    focusComposerEnd,
+    retireClipboardDraft,
+    syncDraft,
+    writeComposerMessage,
+  ]);
+
   useEffect(() => {
     if (!deferredUnsentDraft || messageRef.current.trim()) return;
     setSendPendingFlag(false);
     retireClipboardDraft();
     writeComposerMessage(deferredUnsentDraft);
+    syncDraft(deferredUnsentDraft);
     setLocalNotice(restoredDraftNotice());
     clearDeferredUnsentDraft(conversationId);
   }, [
@@ -5037,6 +5081,7 @@ const ChatComposerNewComponent = ({
     conversationId,
     deferredUnsentDraft,
     message,
+    syncDraft,
     writeComposerMessage,
   ]);
 
@@ -5129,6 +5174,17 @@ const ChatComposerNewComponent = ({
         if (stored.length > 0) changeQueue(() => stored.map(restoreQueuedFollowUp));
       }),
     [changeQueue, queueOwner, writeComposerMessage],
+  );
+  // What the account's other devices hold of this draft stays: only this page forgets it.
+  useEffect(
+    () =>
+      onPageLoggedOut(() => {
+        retireClipboardDraft();
+        clearAttachmentDraft();
+        writeComposerMessage('');
+        changeQueue(() => []);
+      }),
+    [changeQueue, clearAttachmentDraft, retireClipboardDraft, writeComposerMessage],
   );
 
   const queueWriteFailedRef = useRef(false);
@@ -6030,6 +6086,27 @@ const ChatComposerNewComponent = ({
             );
           })}
         </ul>
+      )}
+
+      {deferredUnsentDraft && (
+        <div
+          role="status"
+          data-testid="unsent-waiting"
+          className="mb-2 flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground"
+        >
+          <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate">
+            {tChat('followUps.notSent', { defaultValue: 'Not sent' })}: {deferredUnsentDraft}
+          </span>
+          <button
+            type="button"
+            onClick={putDeferredDraftBack}
+            className={QUEUED_ROW_BUTTON_CLASS}
+            aria-label={`${tChat('followUps.putBack', { defaultValue: 'Put in the message box' })}: ${deferredUnsentDraft}`}
+          >
+            {tChat('followUps.putBack', { defaultValue: 'Put in the message box' })}
+          </button>
+        </div>
       )}
 
       {!trialExhausted && usageBlock && activeTaskRerun && (

@@ -17,6 +17,7 @@ import { closeSupportMessenger } from '../lib/messenger-store';
 import { MessengerClaimable } from './MessengerClaimable';
 import { ASSISTANT_NAME } from './MessengerMessage';
 import { MESSENGER_SHEET_QUERY } from '../lib/layout';
+import { UNPROVEN_SENDER } from '../lib/unproven-sender';
 import { SUPPORT_SUGGESTED_QUESTIONS } from '../lib/suggested-questions';
 import styles from './Messenger.module.css';
 import { translateDaysAgo } from '@agiworkforce/ui';
@@ -59,7 +60,9 @@ function previewFor(summary: SupportConversationSummary): string {
   if (!summary.lastMessagePreview) return 'No messages yet';
   const who =
     summary.lastMessageAuthor === 'user'
-      ? 'You: '
+      ? summary.lastMessageVia
+        ? `${UNPROVEN_SENDER[summary.lastMessageVia]}: `
+        : 'You: '
       : summary.lastMessageAuthor === 'agent'
         ? 'Support team: '
         : '';

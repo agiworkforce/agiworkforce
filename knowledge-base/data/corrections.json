@@ -3166,14 +3166,14 @@
    ]
   },
   "40-systems/authentication-and-identity.md": {
-   "why": "the page describes the log out and the provider repeats of 2026-12-26; the phone's log out and inactivity limit, 2026-12-26",
+   "why": "the page describes the log out and the provider repeats of 2026-12-26; the phone's log out and inactivity limit, 2026-12-26; joined on 2026-12-26",
    "hunks": [
     {
      "from": [
       "- User-selectable idle sign-out: Security settings hold a `session_timeout` value (minutes). A browser-side timer, `useSessionTimeout`, signs the person out after that much inactivity, with a warning 2 minutes before. It is a browser timer only; the server never reads it, and the mobile app does not enforce it [code] (apps/web/shared/hooks/useSessionTimeout.ts; apps/web/features/settings/sections/SecuritySection.tsx). The page 70-qa/start-here/where-things-stand.md records the fixed behaviour as off unless the person picks a limit (15 minutes is one choice; one person stayed signed in for 62 minutes). The checked-in hook I read still falls back to 60 minutes when no value is stored, so the shipped default is [unknown] until that fix lands; confirm against the build you test."
      ],
      "to": [
-      "- User-selectable idle sign-out: Security settings hold a `session_timeout` value (minutes). A browser-side timer, `useSessionTimeout`, signs the person out after that much inactivity, with a warning 2 minutes before. The server reads the setting as well and refuses a request once its own record of activity is past the limit (`assertSessionWithinPickedIdleLimit`). Speaking in a voice call counts as activity. While the log out has not gone through the account is covered: the page is taken out of sight, a voice call, dictation and read aloud stop, and the page raises no system notification. The cover and its retry are mounted by the product runtime and, for every other page that names or acts for a signed-in account, by `AccountPageProviders`; a test walks the import graph for pages without it [code] (apps/web/shared/hooks/useSessionTimeout.ts; apps/web/shared/lib/account-cover.ts; apps/web/app/AccountPageProviders.tsx; apps/web/app/__tests__/account-pages-are-covered.test.ts; apps/web/lib/api-auth.ts; apps/web/features/settings/sections/SecuritySection.tsx). The phone keeps the limit for itself and covers the account from the moment it is up until it is logged out, also without a connection and after a restart; Local stays open [code] (apps/mobile/src/features/auth/hooks/useSessionIdleLimit.ts; apps/mobile/src/features/auth/components/IdleAccountCover.tsx). The page 70-qa/start-here/where-things-stand.md records the fixed behaviour as off unless the person picks a limit (15 minutes is one choice; one person stayed signed in for 62 minutes). The checked-in hook I read still falls back to 60 minutes when no value is stored, so the shipped default is [unknown] until that fix lands; confirm against the build you test.",
+      "- User-selectable idle sign-out: Security settings hold a `session_timeout` value (minutes). A browser-side timer, `useSessionTimeout`, signs the person out after that much inactivity, with a warning 2 minutes before. The server reads the setting as well and refuses a request once its own record of activity is past the limit (`assertSessionWithinPickedIdleLimit`). Speaking in a voice call counts as activity. While the log out has not gone through the account is covered: the page is taken out of sight, a voice call, dictation and read aloud stop, and the page raises no system notification. The cover and its retry are mounted by the product runtime and, for every other page that names or acts for a signed-in account, by `AccountPageProviders`; a test walks the import graph for pages without it. The same mount covers the account once a log out by hand has ended the session, and on a page that needs an account as soon as the cookies say that nobody is signed in; such a page loads itself again after 10 seconds when nothing else moved it, and goes to `/session-expired` when only the server refused the account. At `/`, `/agi-work` and `/agi-code`, where a page load without a session would bring the page for visitors, it goes to sign-in instead. Leaving `/auth/device` for another account covers that page too. `/login/complete` clears a session the server no longer accepts by itself, which counts as an end of the session and not as a log out, so unsent words are kept as for any session that ran out [code] (apps/web/shared/hooks/usePageWithoutAccount.ts; apps/web/lib/product-rewrites.ts; apps/web/lib/identity/client.ts; apps/web/shared/hooks/useSessionTimeout.ts; apps/web/shared/lib/account-cover.ts; apps/web/app/AccountPageProviders.tsx; apps/web/app/__tests__/account-pages-are-covered.test.ts; apps/web/lib/api-auth.ts; apps/web/features/settings/sections/SecuritySection.tsx). The phone keeps the limit for itself and covers the account from the moment it is up until it is logged out, also without a connection and after a restart; Local stays open [code] (apps/mobile/src/features/auth/hooks/useSessionIdleLimit.ts; apps/mobile/src/features/auth/components/IdleAccountCover.tsx). The page 70-qa/start-here/where-things-stand.md records the fixed behaviour as off unless the person picks a limit (15 minutes is one choice; one person stayed signed in for 62 minutes). The checked-in hook I read still falls back to 60 minutes when no value is stored, so the shipped default is [unknown] until that fix lands; confirm against the build you test.",
       "- Phone log out: the sign-in service ends the session first, and only then does the phone clear the account. A log out that fails changes nothing; when nobody can say, the phone takes itself off the account's notifications and asks again until it knows. Our own server is told afterwards and nothing waits for it. Other accounts on the phone stay signed in. A log out cut short by closing the app is looked up at the next start [code] (apps/mobile/services/endClerkSession.ts; apps/mobile/src/features/auth/store.ts; apps/mobile/src/features/auth/services/pendingSignOut.ts)."
      ]
     },
@@ -3622,7 +3622,7 @@
    ]
   },
   "20-features/070-desktop-application/F070-02-menu-bar-dock-and-tray-icon.md": {
-   "why": "the desktop pages describe the behaviour of 2026-12-26",
+   "why": "the desktop pages describe the behaviour of 2026-12-26; joined on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3638,6 +3638,14 @@
      ],
      "to": [
       "| No running agents | Stop All Agents is disabled and no 'Running' list shows; a turn in AGI Code, and a chat or task working in a window, count as running. | tray.ts:146-150 |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/features/desktop-host/__tests__/SideChatPane.test.tsx` (not found): Side chat: sends into a chat of its own, stops an answer, gives the words back when nothing was sent, temporary beside a temporary chat."
+     ],
+     "to": [
+      "- `apps/web/features/chat/components/side-panel/SideChat.test.tsx`: Side chat: sends into a chat of its own, stops an answer, gives the words back when nothing was sent, temporary beside a temporary chat."
      ]
     }
    ]
@@ -4333,7 +4341,7 @@
    ]
   },
   "20-features/074-browser-extension/F074-08-desktop-app-pairing-and-connection-status.md": {
-   "why": "chrome waits for a closed desktop since 2026-12-26",
+   "why": "chrome waits for a closed desktop since 2026-12-26; joined on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -4341,6 +4349,14 @@
      ],
      "to": [
       "- After an unpair that Desktop did not hear or could not save: 'Unpaired in this browser, but Desktop has not removed the pairing yet. Chrome asks Desktop again while both are open, or you can remove it in Desktop's settings now.' (pairing.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- Paired record under key agi_paired_desktop and flag connectedToDesktop (pairing.ts:21-30)."
+     ],
+     "to": [
+      "- Paired record under key agi_paired_desktop, and flag connectedToDesktop: true once Desktop has answered, absent for a new pairing that has had no answer yet, false when the pairing has ended. It never means connected now (pairing.ts:21-30, background.ts)."
      ]
     },
     {
@@ -4479,6 +4495,30 @@
    "hunks": [
     {
      "from": [
+      "- Web and Desktop: the 'Agent activity' section is a button named 'Show agent activity: <summary>' or 'Hide agent activity: <summary>' (packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx:869,877-884). Tool approval buttons read 'Allow', 'Allow for this chat', 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:412-436; packages/contracts/types/src/tool-approval-policy.ts:23-32)."
+     ],
+     "to": [
+      "- Web and Desktop: the 'Agent activity' section is a button named 'Show agent activity: <summary>' or 'Hide agent activity: <summary>' (packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx:869,877-884). Tool approval buttons read 'Allow', 'Allow in this chat', 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:412-436; packages/contracts/types/src/tool-approval-policy.ts:23-32)."
+     ]
+    },
+    {
+     "from": [
+      "- Tool call card approval buttons have visible text names Allow, Allow for this chat, Deny (ToolCallCard.tsx:412-436); its Cancel and Copy icon buttons have aria-labels (ToolCallCard.tsx:549,563)."
+     ],
+     "to": [
+      "- Tool call card approval buttons have visible text names Allow, Allow in this chat, Deny (ToolCallCard.tsx:412-436); its Cancel and Copy icon buttons have aria-labels (ToolCallCard.tsx:549,563)."
+     ]
+    },
+    {
+     "from": [
+      "| component | ToolCallCard | `packages/ui/unified-chat/src/components/ToolCallCard.tsx` | Approval notice with Allow, Allow for this chat and Deny buttons; Cancel and Copy icon buttons (lines 289,412-436,549,563). |"
+     ],
+     "to": [
+      "| component | ToolCallCard | `packages/ui/unified-chat/src/components/ToolCallCard.tsx` | Approval notice with Allow, Allow in this chat and Deny buttons; Cancel and Copy icon buttons (lines 289,412-436,549,563). |"
+     ]
+    },
+    {
+     "from": [
       "| component | Mobile settings screen frame | `apps/mobile/src/features/settings/common.tsx` | Settings screen container; header roles are applied across mobile screens (152 uses of accessibilityRole header). |"
      ],
      "to": [
@@ -4491,6 +4531,14 @@
      ],
      "to": [
       "- apps/web/reports/a11y-report.json (not found) (not found): A recorded automated scan (generated 2026-09-10) of 5 public pages in light and dark with 0 violations; it does not cover signed-in chat."
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Reader says 'Allow', 'Allow for this chat' and 'Deny' as buttons; the activity region says 'Approval needed'."
+     ],
+     "to": [
+      "  - Expected: Reader says 'Allow', 'Allow in this chat' and 'Deny' as buttons; the activity region says 'Approval needed'."
      ]
     }
    ]
@@ -4538,6 +4586,1099 @@
      ],
      "to": [
       "| apps/mobile/src/lib/capabilities.tsx (not found) (not found) | Mobile capability store and provider: fetches switch-offs from the server, keeps the last answer on error, clears on sign-out. |"
+     ]
+    }
+   ]
+  },
+  "20-features/070-desktop-application/F070-09-background-work-launch-at-login-and-sleep.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- 'Running on this Mac' rows: 'CLI in <folder>' (working or waiting), each command, 'Computer use', 'Remote control', and a read-only 'Chrome bridge' row; each stoppable row has a 'Stop' button (BackgroundActivitySection.tsx:100-195)."
+     ],
+     "to": [
+      "- 'Running on this Mac' rows: 'CLI in <folder>' (working or waiting), each command, 'Computer use', 'Remote control', and a read-only 'Chrome bridge' row; each stoppable row has a 'Stop' button (BackgroundActivitySection.tsx:100-195).",
+      "- After a crash, a row without 'Stop' for each command of the crashed app that still runs, named by its programs, or one row that commands may still be running when that cannot be known. It goes once the programs have ended or the Mac was restarted (apps/desktop/electron/runtime/leftCommands.ts)."
+     ]
+    }
+   ]
+  },
+  "20-features/069-web-application/README.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "**Who uses it.** Every signed-in person using a browser (chat page at /chat and /chat/&lt;id&gt;). Multi-step tasks are on Premium and above, checked on the server (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1484-1500). Cloud code execution is on by default and can be switched off per account. Signed-out visitors see the marketing page at / (apps/web/proxy.ts, buildHomeResponse is only used for the signed-in path) and can open public share links (/share/[token], /shared-artifact/[token]). Browser notifications are per browser and per account. Workspace members can open organization-visible shares through the scoped database read (apps/web/app/share/[token]/page.tsx:28-47). Workspace admins and developers are not identified in this area."
+     ],
+     "to": [
+      "**Who uses it.** Every signed-in person using a browser (chat page at /chat and /chat/&lt;id&gt;). Multi-step tasks are on Premium and above, checked on the server (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1484-1500). Cloud code execution is on by default and can be switched off per account. Signed-out visitors see the marketing page at / (apps/web/proxy.ts buildProductRewriteResponse puts the chat there only for a signed-in browser) and can open public share links (/share/[token], /shared-artifact/[token]). Browser notifications are per browser and per account. Workspace members can open organization-visible shares through the scoped database read (apps/web/app/share/[token]/page.tsx:28-47). Workspace admins and developers are not identified in this area."
+     ]
+    }
+   ]
+  },
+  "20-features/005-application-shell-and-navigation-components/F005-01-header-and-layout-by-screen-size.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- `packages/ui/ui/src/sidebar/__tests__/Sidebar.unreadRailDot.test.tsx` (not found): Unread dot on the rail toggle"
+     ],
+     "to": [
+      "- `packages/ui/ui/src/sidebar/__tests__/Sidebar.folded.test.tsx`: The folded list and its waiting dot"
+     ]
+    }
+   ]
+  },
+  "20-features/005-application-shell-and-navigation-components/F005-05-conversation-and-task-rows.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- `packages/ui/ui/src/sidebar/__tests__/Sidebar.unreadRailDot.test.tsx` (not found): Unread dot on rail toggle"
+     ],
+     "to": [
+      "- `packages/ui/ui/src/sidebar/__tests__/Sidebar.folded.test.tsx`: The folded list and its waiting dot"
+     ]
+    }
+   ]
+  },
+  "20-features/005-application-shell-and-navigation-components/F005-10-profile-help-and-upgrade-menus.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| hook | useUpgradePlanFlow | `apps/web/features/billing/hooks/useUpgradePlanFlow.ts` (not found) | Upgrade dialogs, checkout, waitlist |"
+     ],
+     "to": [
+      "| hook | useUpgradePlanFlow | apps/web/features/billing/hooks/useUpgradePlanFlow.ts (not found) (not found) | Upgrade dialogs, checkout, waitlist |"
+     ]
+    },
+    {
+     "from": [
+      "| test | header upgrade pill test | `apps/web/features/chat/pages/__tests__/WebChatPage.header-upgrade-pill.test.tsx` (not found) | Upgrade pill |"
+     ],
+     "to": [
+      "| test | header upgrade pill test | `apps/web/features/chat/pages/__tests__/WebChatPage.header.test.tsx` | Upgrade pill |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/features/chat/pages/__tests__/WebChatPage.header-upgrade-pill.test.tsx` (not found): Upgrade pill in chat"
+     ],
+     "to": [
+      "- `apps/web/features/chat/pages/__tests__/WebChatPage.header.test.tsx`: Upgrade pill in chat"
+     ]
+    }
+   ]
+  },
+  "20-features/007-layout-systems/F007-02-side-panels-beside-the-chat-artifact-sources-work.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| component | SidePanelResizeHandle | `apps/web/features/chat/components/SidePanelResizeHandle.tsx` (not found) | Separator with drag and keyboard resizing; step 24 pixels. |"
+     ],
+     "to": [
+      "| component | SidePanelResizeHandle | `apps/web/features/chat/components/side-panel/SidePanelResizeHandle.tsx` | Separator with drag and keyboard resizing; step 24 pixels. |"
+     ]
+    },
+    {
+     "from": [
+      "| test | SecondaryPanel test | `apps/web/shared/components/layout/__tests__/SecondaryPanel.test.tsx` (not found) | Resize, bounds, sheet behaviour. |"
+     ],
+     "to": [
+      "| test | SecondaryPanel test | `apps/web/features/chat/components/side-panel/SidePanel.test.tsx` | Resize, bounds, sheet behaviour. |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/shared/components/layout/__tests__/SecondaryPanel.test.tsx` (not found): Keyboard resize both ways, drag, min and max, width kept while content changes, close control, full-screen sheet on phone with focus return."
+     ],
+     "to": [
+      "- `apps/web/features/chat/components/side-panel/SidePanel.test.tsx`: Keyboard resize both ways, drag, min and max, width kept while content changes, close control, full-screen sheet on phone with focus return."
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/features/chat/components/artifacts/ArtifactsPanel.mobileSheet.test.tsx` (not found): Modal full-screen sheet on phone; docks with resize handle on wide viewport; reopens on the selected artifact."
+     ],
+     "to": [
+      "- `apps/web/features/chat/components/side-panel/SidePanel.test.tsx`: Modal full-screen sheet on phone; docks with resize handle on wide viewport; reopens on the selected artifact."
+     ]
+    }
+   ]
+  },
+  "20-features/007-layout-systems/README.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "5. **Resize.** The resize bar listens for drag and arrow keys and calls the store setter, which clamps to 280 to 900. (`apps/web/features/chat/components/SidePanelResizeHandle.tsx:35` (not found), `packages/ui/unified-chat/src/stores/uiStore.ts:6`, `packages/ui/unified-chat/src/stores/uiStore.ts:55`)"
+     ],
+     "to": [
+      "5. **Resize.** The resize bar listens for drag and arrow keys and calls the store setter, which clamps to 280 to 900. (`apps/web/features/chat/components/side-panel/SidePanelResizeHandle.tsx:35`, `packages/ui/unified-chat/src/stores/uiStore.ts:6`, `packages/ui/unified-chat/src/stores/uiStore.ts:55`)"
+     ]
+    },
+    {
+     "from": [
+      "| `apps/web/features/chat/components/SidePanelResizeHandle.tsx` (not found) | Drag and keyboard resize bar shared by the artifact, research and work panels. |"
+     ],
+     "to": [
+      "| `apps/web/features/chat/components/side-panel/SidePanelResizeHandle.tsx` | Drag and keyboard resize bar shared by the artifact, research and work panels. |"
+     ]
+    }
+   ]
+  },
+  "20-features/009-compound-interface-components/F009-05-device-permission-scope-and-approval-controls.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "**What it does.** Device picker: on Web voice, lists audio output devices and routes sound to the chosen one. Permission-scope picker: API key scopes on Web and the three-way tool approval policy on Mobile and elsewhere. Permission summary: plain sentences on connector scopes and on what the assistant can use. Approval card: shows the action, its request (command text, code or file diff) and offers Allow, Allow for this chat and Deny."
+     ],
+     "to": [
+      "**What it does.** Device picker: on Web voice, lists audio output devices and routes sound to the chosen one. Permission-scope picker: API key scopes on Web and the three-way tool approval policy on Mobile and elsewhere. Permission summary: plain sentences on connector scopes and on what the assistant can use. Approval card: shows the action, its request (command text, code or file diff) and offers Allow, Allow in this chat and Deny."
+     ]
+    },
+    {
+     "from": [
+      "- See an approval card for a command, read its text, choose 'Allow for this chat'."
+     ],
+     "to": [
+      "- See an approval card for a command, read its text, choose 'Allow in this chat'."
+     ]
+    },
+    {
+     "from": [
+      "- Approval card buttons: 'Allow', 'Allow for this chat', 'Deny' (tool-approval-policy.ts:23-31; ToolCallCard.tsx:412-437)."
+     ],
+     "to": [
+      "- Approval card buttons: 'Allow', 'Allow in this chat', 'Deny' (tool-approval-policy.ts:23-31; ToolCallCard.tsx:412-437)."
+     ]
+    },
+    {
+     "from": [
+      "1. Approval: the run pauses on a tool; the card shows the request; the person clicks Allow, Allow for this chat or Deny; the app posts the decisions to the approve endpoint and the run resumes or stops."
+     ],
+     "to": [
+      "1. Approval: the run pauses on a tool; the card shows the request; the person clicks Allow, Allow in this chat or Deny; the app posts the decisions to the approve endpoint and the run resumes or stops."
+     ]
+    },
+    {
+     "from": [
+      "- High risk notice: 'Private data from this chat could be sent outside AGI. Check where it goes before you allow it.' replaces the normal sentence and removes 'Allow for this chat' (tool-approval-policy.ts:38-39; ToolCallCard.tsx:290, :422)."
+     ],
+     "to": [
+      "- High risk notice: 'Private data from this chat could be sent outside AGI. Check where it goes before you allow it.' replaces the normal sentence and removes 'Allow in this chat' (tool-approval-policy.ts:38-39; ToolCallCard.tsx:290, :422)."
+     ]
+    },
+    {
+     "from": [
+      "- Allow for this chat auto-approves later calls of the same tool unless the entry is high risk (apps/web/features/chat/components/messages/MessageBubble.tsx:2352-2372)."
+     ],
+     "to": [
+      "- Allow in this chat auto-approves later calls of the same tool unless the entry is high risk (apps/web/features/chat/components/messages/MessageBubble.tsx:2352-2372)."
+     ]
+    },
+    {
+     "from": [
+      "4. On a high-risk approval 'Allow for this chat' is absent and the high-risk notice is shown."
+     ],
+     "to": [
+      "4. On a high-risk approval 'Allow in this chat' is absent and the high-risk notice is shown."
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/features/chat/components/Voice/__tests__/AudioRoutePicker.test.tsx` (not found): Audio route picker (cases not itemised)."
+     ],
+     "to": [
+      "- apps/web/features/chat/components/Voice/__tests__/AudioRoutePicker.test.tsx (not found) (not found): Audio route picker (cases not itemised)."
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Red notice; no 'Allow for this chat' button."
+     ],
+     "to": [
+      "  - Expected: Red notice; no 'Allow in this chat' button."
+     ]
+    }
+   ]
+  },
+  "20-features/009-compound-interface-components/F009-08-run-progress-task-board-versions-diffs-widgets-and.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| component | SidePanelResizeHandle | `apps/web/features/chat/components/SidePanelResizeHandle.tsx` (not found) | Separator with pointer and keyboard resize. |"
+     ],
+     "to": [
+      "| component | SidePanelResizeHandle | `apps/web/features/chat/components/side-panel/SidePanelResizeHandle.tsx` | Separator with pointer and keyboard resize. |"
+     ]
+    }
+   ]
+  },
+  "20-features/010-modal-and-dialog-inventory/F010-10-device-permissions-and-approvals.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web and mobile tool card: Allow and Deny; labels also include 'Allow once', 'Allow for this chat', 'Always allow' (packages/contracts/types/src/tool-approval-policy.ts:21)"
+     ],
+     "to": [
+      "- Web and mobile tool card: Allow and Deny; labels also include 'Allow once', 'Allow in this chat', 'Always allow' (packages/contracts/types/src/tool-approval-policy.ts:21)"
+     ]
+    },
+    {
+     "from": [
+      "- Approvals are wider than one call: Allow this session, Always allow, Allow for this chat, Allow All (apps/desktop/electron/runtime/permissionManager.ts:371, apps/cli/src/tui/widgets/approval_overlay.rs:104)"
+     ],
+     "to": [
+      "- Approvals are wider than one call: Allow this session, Always allow, Allow in this chat, Allow All (apps/desktop/electron/runtime/permissionManager.ts:371, apps/cli/src/tui/widgets/approval_overlay.rs:104)"
+     ]
+    }
+   ]
+  },
+  "20-features/011-accessibility-and-localization-components/F011-02-keyboard-operation-of-menus-dialogs-and-focus.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| component | SidePanelResizeHandle | `apps/web/features/chat/components/SidePanelResizeHandle.tsx` (not found) | Separator with arrow, Home, End resizing. |"
+     ],
+     "to": [
+      "| component | SidePanelResizeHandle | `apps/web/features/chat/components/side-panel/SidePanelResizeHandle.tsx` | Separator with arrow, Home, End resizing. |"
+     ]
+    }
+   ]
+  },
+  "20-features/011-accessibility-and-localization-components/F011-03-touch-and-drag-alternatives.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| component | SidePanelResizeHandle | `apps/web/features/chat/components/SidePanelResizeHandle.tsx` (not found) | Pointer and keyboard resize. |"
+     ],
+     "to": [
+      "| component | SidePanelResizeHandle | `apps/web/features/chat/components/side-panel/SidePanelResizeHandle.tsx` | Pointer and keyboard resize. |"
+     ]
+    }
+   ]
+  },
+  "20-features/012-new-chat-experience/F012-01-new-chat-screen-and-greeting.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "The screen a person sees when a new chat opens: no messages, a ready composer and, on Web, Mobile, Desktop and the signed-in Chrome panel, a time-of-day greeting that uses the person's first name when one is known and not opted out. CLI shows a welcome panel instead. VS Code shows a neutral heading."
+     ],
+     "to": [
+      "The screen a person sees when a new chat opens: no messages, a ready composer and, on Web and Desktop, one fixed question, \"What do you want to get done?\". Mobile and the signed-in Chrome panel show a time-of-day greeting that uses the person's first name when one is known and not opted out. CLI shows a welcome panel instead. VS Code shows a neutral heading."
+     ]
+    },
+    {
+     "from": [
+      "**What it does.** Shows an empty conversation with a ready composer. On Web, Desktop (hosted web), Mobile and the signed-in Chrome side panel it adds a greeting that changes with the time of day and may include the person's first name. CLI shows a start panel with version, model, mode and folder. VS Code shows 'Start a conversation'."
+     ],
+     "to": [
+      "**What it does.** Shows an empty conversation with a ready composer. Web and Desktop (hosted web) ask \"What do you want to get done?\". Mobile and the signed-in Chrome side panel add a greeting that changes with the time of day and may include the person's first name. CLI shows a start panel with version, model, mode and folder. VS Code shows 'Start a conversation'."
+     ]
+    },
+    {
+     "from": [
+      "- Open the web chat page and read 'Good morning, <first name>' above a composer whose placeholder reads 'How can I help you today?'."
+     ],
+     "to": [
+      "- Open the web chat page and read 'What do you want to get done?' above the message box."
+     ]
+    },
+    {
+     "from": [
+      "- Web waits for nothing before painting; the name can appear after the account loads [inferred from useGreeting.ts:68 and GreetingBanner.tsx:14 not using nameResolved]."
+     ],
+     "to": [
+      "- Web paints the whole start page at once; its question holds no name and never changes."
+     ]
+    },
+    {
+     "from": [
+      "- Web: greeting headline, optional line 'Workspace: <name>' for organisation accounts, composer with placeholder 'How can I help you today?'."
+     ],
+     "to": [
+      "- Web: the question \"What do you want to get done?\", an optional line 'Workspace: <name>' for organisation accounts, composer with placeholder 'How can I help you today?'."
+     ]
+    },
+    {
+     "from": [
+      "3. The greeting picks a time band from the device clock and a wording variant from the day of the month (packages/platform/utils/src/greeting.ts:88)."
+     ],
+     "to": [
+      "3. On Mobile and Chrome the greeting picks a time band from the device clock and a wording variant from the day of the month (packages/platform/utils/src/greeting.ts:88)."
+     ]
+    },
+    {
+     "from": [
+      "- Web: general settings preferred name; an empty value opts out of the name (apps/web/features/chat/components/GreetingBanner/useNameOptedOut.ts:11-14)."
+     ],
+     "to": [
+      "- Web: the preferred name in general settings is used by the assistant and by Mobile and Chrome greetings; the web start page shows no name."
+     ]
+    },
+    {
+     "from": [
+      "- Web greeting with time bands, name from preferred name then account name, and neutral fallback (apps/web/features/chat/components/GreetingBanner/useGreeting.ts:34-70).",
+      "- Web opt-out: a cleared preferred name hides the name (useNameOptedOut.ts:11-14,24) and a live save event updates it."
+     ],
+     "to": [
+      "- Web start page with one fixed question and no name (apps/web/features/chat/components/GreetingBanner/GreetingBanner.tsx)."
+     ]
+    },
+    {
+     "from": [
+      "- Web: the no-flash rule is not wired to the new-chat greeting. useGreeting returns nameResolved (useGreeting.ts:68) but GreetingBanner reads only headline (GreetingBanner.tsx:14); the only consumer found is the Code page (apps/web/features/code/CloudCodePage.tsx:461).",
+      "- Web: useNameOptedOut starts false (useNameOptedOut.ts:18), so a named greeting can show briefly for an opted-out person until the stored preference loads [inferred]."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- Failure to read the stored preference leaves the name opt-out off. (source: apps/web/features/chat/components/GreetingBanner/useNameOptedOut.ts:26)"
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "1. With a preferred name 'Ada' saved, the web new chat greeting contains 'Ada'.",
+      "2. After clearing the preferred name in web general settings, the web greeting has no name, without a reload."
+     ],
+     "to": [
+      "1. The web start page reads 'What do you want to get done?' for every account, with or without a preferred name."
+     ]
+    },
+    {
+     "from": [
+      "- The named greeting should never show for an opted-out person, even briefly [inferred from AGENTS.md section 6 on collecting the minimum].",
+      "- Web should hold the greeting until the account has loaded, as the unused nameResolved field intends [inferred]."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- [proposed] Make GreetingBanner use nameResolved (or an opted-out loading state) so the headline never changes after first paint.",
+      "- [proposed] Add the opt-out check to the retained Tauri EmptyChat or delete that path."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "| component | GreetingBanner | `apps/web/features/chat/components/GreetingBanner/GreetingBanner.tsx` | Shows the headline and optional workspace line. |",
+      "| hook | useGreeting | `apps/web/features/chat/components/GreetingBanner/useGreeting.ts` (not found) | Chooses name, time band and wording, including a localized branch. |",
+      "| hook | useNameOptedOut | `apps/web/features/chat/components/GreetingBanner/useNameOptedOut.ts` (not found) | Reads the stored general preferences and listens for saves to detect a cleared preferred name. |"
+     ],
+     "to": [
+      "| component | GreetingBanner | `apps/web/features/chat/components/GreetingBanner/GreetingBanner.tsx` | Shows the fixed question and the optional workspace line. |"
+     ]
+    },
+    {
+     "from": [
+      "| service | greeting helpers | `packages/platform/utils/src/greeting.ts` | Time bands, wording variants, first-name cleaning, resolveGreetingHeadline shared by Web, Mobile, Chrome and Tauri. |",
+      "| component | BrandedGreeting | `packages/ui/unified-chat/src/components/BrandedGreeting.tsx` | Shared greeting component taking a headline or a user name. |"
+     ],
+     "to": [
+      "| service | greeting helpers | `packages/platform/utils/src/greeting.ts` | Time bands, wording variants, first-name cleaning, resolveGreetingHeadline shared by Mobile and Chrome. |",
+      "| component | BrandedGreeting | `packages/ui/unified-chat/src/components/BrandedGreeting.tsx` | Shared greeting component with the fixed question, or a headline from the host. |"
+     ]
+    },
+    {
+     "from": [
+      "| Greeting hook computes time band from the device clock and picks wording by day of month. | device | apps/web/features/chat/components/GreetingBanner/useGreeting.ts:42-47 |",
+      "| Account name comes from the signed-in account state held by the web app (the account endpoint is behind the stores; exact endpoint not opened). | our servers | apps/web/features/chat/components/GreetingBanner/useGreeting.ts:29-39 |",
+      "| Opt-out check reads the stored 'general' preference namespace and listens for a save event. | device and our servers | apps/web/features/chat/components/GreetingBanner/useNameOptedOut.ts:20-34 |"
+     ],
+     "to": [
+      "| The web start page shows a fixed question from the interface texts. | device | packages/ui/unified-chat/src/components/BrandedGreeting.tsx |"
+     ]
+    },
+    {
+     "from": [
+      "| Account still loading (web) | Greeting renders without a name first and may add the name once loaded; nameResolved exists but the banner does not use it. | useGreeting.ts:68; GreetingBanner.tsx:14 |",
+      "| Preference read fails (web) | Error is swallowed; opt-out stays off, so the name can show. | useNameOptedOut.ts:26 |",
+      "| Non-English language (web) | Localized greeting strings with a named variant, default English text as fallback. | useGreeting.ts:50-60 |"
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- `apps/web/features/chat/components/GreetingBanner/useGreeting.test.ts` (not found): Time-band boundaries and use of the canonical account preferred name on first render.",
+      "- `apps/web/features/chat/components/__tests__/GreetingBanner.agiWork.test.tsx` (not found): Work-mode headline in the banner (name suggests it; body not opened)."
+     ],
+     "to": [
+      "- apps/web/features/chat/components/__tests__/GreetingBanner.agiWork.test.tsx (not found) (not found): Work-mode headline in the banner (name suggests it; body not opened)."
+     ]
+    },
+    {
+     "from": [
+      "- **Named greeting on web**"
+     ],
+     "to": [
+      "- **Start page question on web**"
+     ]
+    },
+    {
+     "from": [
+      "  2. Open /chat.",
+      "  3. Read the headline.",
+      "  - Expected: Headline matches the current time band and ends with ', Ada'.",
+      "- **Opt out**",
+      "  1. Open general settings and clear the preferred name; save.",
+      "  2. Return to /chat new chat.",
+      "  - Expected: Headline has no name; no reload needed.",
+      "- **Flash check**",
+      "  1. Sign in; throttle the network.",
+      "  2. Hard reload /chat and watch the headline.",
+      "  - Expected: Record whether the headline changes after first paint; the code suggests it can."
+     ],
+     "to": [
+      "  2. Open /chat, then reload it on a slow network.",
+      "  - Expected: The headline reads \"What do you want to get done?\" from the first paint, with no name."
+     ]
+    },
+    {
+     "from": [
+      "- **No-flash rule not applied on the web new-chat screen** Affects: Web and Desktop (Electron). Evidence: useGreeting.ts:68 returns nameResolved; GreetingBanner.tsx:14 ignores it; only CloudCodePage.tsx:461 uses it. Work needed: Use nameResolved and an opted-out loading state in GreetingBanner, with a test.",
+      "- **Opt-out could flash a name** Affects: Web, Desktop. Evidence: useNameOptedOut.ts:18 starts false. Work needed: Treat unknown as hidden until the preference loads."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- **Retained Tauri empty state has no opt-out** Affects: Internal Tauri desktop. Evidence: apps/desktop/src/features/v3/EmptyChat.tsx passes user?.name. Work needed: Apply the shared opt-out or remove the surface."
+     ],
+     "to": []
+    }
+   ]
+  },
+  "20-features/012-new-chat-experience/README.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "3. **Build the greeting.** The greeting picks a time-of-day headline. It uses the preferred name, then the account name, unless the person opted out. The opt-out is read from the general preference namespace and updates live when the preference is saved. (`apps/web/features/chat/components/GreetingBanner/useGreeting.ts` (not found), `apps/web/features/chat/components/GreetingBanner/useNameOptedOut.ts` (not found), `apps/web/features/chat/components/GreetingBanner/GreetingBanner.tsx`)"
+     ],
+     "to": [
+      "3. **Build the greeting.** The web and Desktop start page asks one fixed question, \"What do you want to get done?\", with no name in it. Mobile and Chrome keep a time-of-day greeting with the preferred name. (`apps/web/features/chat/components/GreetingBanner/GreetingBanner.tsx`, `packages/ui/unified-chat/src/components/BrandedGreeting.tsx`, `packages/platform/utils/src/greeting.ts`)"
+     ]
+    },
+    {
+     "from": [
+      "| `apps/web/features/chat/components/GreetingBanner/useGreeting.ts` (not found) | Builds the time-of-day greeting and decides whether a name can be shown. |"
+     ],
+     "to": [
+      "| `apps/web/features/chat/components/GreetingBanner/GreetingBanner.tsx` | Shows the start page's fixed question and, for members of an organization, the workspace line. |"
+     ]
+    },
+    {
+     "from": [
+      "- Preferred name and its opt-out (empty preferred name): Stored preference namespace 'general' (read by useNameOptedOut.ts through preferences-client)"
+     ],
+     "to": [
+      "- Preferred name and its opt-out (empty preferred name): Stored preference namespace 'general' (read through preferences-client)"
+     ]
+    }
+   ]
+  },
+  "20-features/019-streaming-and-response-presentation-states/F019-03-pauses-that-need-you-approval-input-and-device.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "When a step needs the person's approval, an answer, or an offline device, the turn pauses and says so. Web, mobile and Chrome show Needs approval or input labels and cards; CLI and VS Code have approval modals and cards; device waits show on web, mobile and Chrome."
+     ],
+     "to": [
+      "When a step needs the person's approval, an answer, or an offline device, the turn pauses and says so. Web shows Waiting for your answer, mobile and Chrome show Needs approval or input labels and cards; CLI and VS Code have approval modals and cards; device waits show on web, mobile and Chrome."
+     ]
+    },
+    {
+     "from": [
+      "- Web buttons: 'Allow', 'Allow for this chat' (hidden for high-risk), 'Deny' (packages/contracts/types/src/tool-approval-policy.ts:22-32; ToolCallCard.tsx:411-440). The brief and the draft say 'Approve'; the web card says Allow."
+     ],
+     "to": [
+      "- Web buttons: 'Allow', 'Allow in this chat' (hidden for high-risk), 'Deny' (packages/contracts/types/src/tool-approval-policy.ts:22-32; ToolCallCard.tsx:411-440). The brief and the draft say 'Approve'; the web card says Allow."
+     ]
+    },
+    {
+     "from": [
+      "- Chrome: Approve, Decline, optional 'Allow for this chat' and guidance field (bubbles.ts:959-1042; messages.json spApprovalApprove, spApprovalDecline)."
+     ],
+     "to": [
+      "- Chrome: Approve, Decline, optional 'Allow in this chat' and guidance field (bubbles.ts:959-1042; messages.json spApprovalApprove, spApprovalDecline)."
+     ]
+    },
+    {
+     "from": [
+      "2. 2. The turn summary changes: web 'Needs approval · <step>' or 'Waiting for your input · <step>' (AgentActivityTimeline.tsx:337-343); mobile 'Needs approval' and 'Waiting for <device>' (AgentActivityTimeline.tsx:249-255); Chrome 'Needs your approval · t', 'Needs your input · t', 'Waiting for your desktop · t' (messages.json)."
+     ],
+     "to": [
+      "2. 2. The turn summary changes: web 'Waiting for your answer' or 'Waiting for your input · <step>' (AgentActivityTimeline.tsx:337-343); mobile 'Needs approval' and 'Waiting for <device>' (AgentActivityTimeline.tsx:249-255); Chrome 'Needs your approval · t', 'Needs your input · t', 'Waiting for your desktop · t' (messages.json)."
+     ]
+    },
+    {
+     "from": [
+      "- Chat-level allow: 'Allow for this chat' (web, mobile ChatToolGrantControl, Chrome)."
+     ],
+     "to": [
+      "- Chat-level allow: 'Allow in this chat' (web, mobile ChatToolGrantControl, Chrome)."
+     ]
+    },
+    {
+     "from": [
+      "1. Trigger a tool that needs approval on web: the card shows Allow and Deny and the summary reads Needs approval; a screen reader announces the pause."
+     ],
+     "to": [
+      "1. Trigger a tool that needs approval on web: the card shows Allow and Deny and the summary reads Waiting for your answer; a screen reader announces the pause."
+     ]
+    },
+    {
+     "from": [
+      "| component | AgentActivityTimeline summary and announcement | `packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx` | Needs approval, Waiting for your input, Waiting for your desktop strings (116-121,330-385). |"
+     ],
+     "to": [
+      "| component | AgentActivityTimeline summary and announcement | `packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx` | Waiting for your answer, Waiting for your input, Waiting for your desktop strings (116-121,330-385). |"
+     ]
+    },
+    {
+     "from": [
+      "| config | TOOL_APPROVAL_ACTION_LABELS | `packages/contracts/types/src/tool-approval-policy.ts` | Allow, Allow for this chat, Deny, Approve label constants. |"
+     ],
+     "to": [
+      "| config | TOOL_APPROVAL_ACTION_LABELS | `packages/contracts/types/src/tool-approval-policy.ts` | Allow, Allow in this chat, Deny, Approve label constants. |"
+     ]
+    },
+    {
+     "from": [
+      "| Permissions | Per-tool approval; high-risk tools hide 'Allow for this chat' (ToolCallCard.tsx:289-291,422). Workspace policy can turn tools off (turn-error-notice.ts:139-140). |"
+     ],
+     "to": [
+      "| Permissions | Per-tool approval; high-risk tools hide 'Allow in this chat' (ToolCallCard.tsx:289-291,422). Workspace policy can turn tools off (turn-error-notice.ts:139-140). |"
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Summary shows Needs approval while waiting; run continues after Allow; announcement made."
+     ],
+     "to": [
+      "  - Expected: Summary shows Waiting for your answer while waiting; run continues after Allow; announcement made."
+     ]
+    }
+   ]
+  },
+  "20-features/022-rich-answers-and-structured-result-widgets/F022-08-approvals-and-questions.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web and Desktop (hosted web app): approval card is a section labelled 'Approve <tool>' with buttons from the scope labels (Allow once, Allow for this chat, Always allow) and 'Deny' (apps/web/features/chat/components/approvals/ToolApprovalCard.tsx:79-140; packages/contracts/types/src/tool-approval-policy.ts:23-36). Question card is a card in the reply with buttons 'Send answers' and 'I'll just type it' (ClarifyCard.tsx:195-216)."
+     ],
+     "to": [
+      "- Web and Desktop (hosted web app): approval card is a section labelled 'Approve <tool>' with buttons from the scope labels (Allow once, Allow in this chat, Always allow) and 'Deny' (apps/web/features/chat/components/approvals/ToolApprovalCard.tsx:79-140; packages/contracts/types/src/tool-approval-policy.ts:23-36). Question card is a card in the reply with buttons 'Send answers' and 'I'll just type it' (ClarifyCard.tsx:195-216)."
+     ]
+    },
+    {
+     "from": [
+      "- Chrome side panel: approval with 'Approve', 'Decline', 'Allow for this chat' and a guidance field (apps/extension/_locales/en/messages.json:1154-1170,1942; apps/extension/src/features/side-panel/bubbles.ts:946-1042); question card built by buildClarifyCard (apps/extension/src/features/side-panel/interactiveCards.ts; bubbles.ts:245)."
+     ],
+     "to": [
+      "- Chrome side panel: approval with 'Approve', 'Decline', 'Allow in this chat' and a guidance field (apps/extension/_locales/en/messages.json:1154-1170,1942; apps/extension/src/features/side-panel/bubbles.ts:946-1042); question card built by buildClarifyCard (apps/extension/src/features/side-panel/interactiveCards.ts; bubbles.ts:245)."
+     ]
+    },
+    {
+     "from": [
+      "| component | ApprovalInbox | `apps/web/features/chat/components/approvals/ApprovalInbox.tsx` (not found) | Lists pending approvals for the web chat. |"
+     ],
+     "to": [
+      "| component | ApprovalInbox | `apps/web/features/chat/components/approvals/ApprovalDock.tsx` | Lists pending approvals for the web chat. |"
+     ]
+    }
+   ]
+  },
+  "20-features/026-artifact-container-and-panel/F026-01-artifact-cards-in-chat-opening-closing-reopening.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- `apps/web/features/chat/components/artifacts/ArtifactsPanel.mobileSheet.test.tsx` (not found): Modal sheet on a phone viewport, docked with resize handle on wide, reopen on the selected artifact"
+     ],
+     "to": [
+      "- `apps/web/features/chat/components/side-panel/SidePanel.test.tsx`: Modal sheet on a phone viewport, docked with resize handle on wide, reopen on the selected artifact"
+     ]
+    }
+   ]
+  },
+  "20-features/026-artifact-container-and-panel/F026-03-viewer-layout-docked-panel-resize-full-screen-deta.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| component | SidePanelResizeHandle | `apps/web/features/chat/components/SidePanelResizeHandle.tsx` (not found) | Pointer and keyboard resize |"
+     ],
+     "to": [
+      "| component | SidePanelResizeHandle | `apps/web/features/chat/components/side-panel/SidePanelResizeHandle.tsx` | Pointer and keyboard resize |"
+     ]
+    },
+    {
+     "from": [
+      "| test | ArtifactsPanel.mobileSheet.test | `apps/web/features/chat/components/artifacts/ArtifactsPanel.mobileSheet.test.tsx` (not found) | Layout tests |"
+     ],
+     "to": [
+      "| test | ArtifactsPanel.mobileSheet.test | `apps/web/features/chat/components/side-panel/SidePanel.test.tsx` | Layout tests |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/features/chat/components/artifacts/ArtifactsPanel.mobileSheet.test.tsx` (not found): Modal sheet on a phone viewport; docked with a resize handle on wide; reopen on selected artifact"
+     ],
+     "to": [
+      "- `apps/web/features/chat/components/side-panel/SidePanel.test.tsx`: Modal sheet on a phone viewport; docked with a resize handle on wide; reopen on selected artifact"
+     ]
+    }
+   ]
+  },
+  "20-features/037-notebook-and-knowledge-workspace-product/F037-04-source-list-search-and-source-rail.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| component | ProjectSourcesPanel | `apps/web/features/projects/components/ProjectSourcesPanel.tsx` (not found) | Chat side panel or mobile-width sheet and the toggle button. |"
+     ],
+     "to": [
+      "| component | ProjectSourcesPanel | `apps/web/features/chat/components/side-panel/FilesPanel.tsx` | Chat side panel or mobile-width sheet and the toggle button. |"
+     ]
+    }
+   ]
+  },
+  "20-features/055-connector-setup-and-account-management/F055-08-tool-permissions-and-write-approval.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Conversation grants (Allow for this chat) | table connector_tool_session_grants | Server only | Revoked on every permission change for the tool |"
+     ],
+     "to": [
+      "| Conversation grants (Allow in this chat) | table connector_tool_session_grants | Server only | Revoked on every permission change for the tool |"
+     ]
+    }
+   ]
+  },
+  "20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- In chat: a step row for each tool call, and an approval prompt with Allow once, Allow for this chat, Always allow, and Deny. [code] (packages/contracts/types/src/tool-approval-policy.ts:26-37)"
+     ],
+     "to": [
+      "- In chat: a step row for each tool call, and an approval prompt with Allow once, Allow in this chat, Always allow, and Deny. [code] (packages/contracts/types/src/tool-approval-policy.ts:26-37)"
+     ]
+    }
+   ]
+  },
+  "20-features/056-concrete-integration-families/F056-02-calendar-search-free-busy-create-edit-invitations.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Chat step rows and an approval prompt with Allow once, Allow for this chat, Always allow, Deny. [code] (tool-approval-policy.ts:26-37)"
+     ],
+     "to": [
+      "- Chat step rows and an approval prompt with Allow once, Allow in this chat, Always allow, Deny. [code] (tool-approval-policy.ts:26-37)"
+     ]
+    }
+   ]
+  },
+  "20-features/056-concrete-integration-families/F056-04-cloud-files-search-download-create-edit-folders-an.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Connect button, chat step rows, approval prompt (Allow once / Allow for this chat / Always allow / Deny). [code] (tool-approval-policy.ts:26-37)"
+     ],
+     "to": [
+      "- Connect button, chat step rows, approval prompt (Allow once / Allow in this chat / Always allow / Deny). [code] (tool-approval-policy.ts:26-37)"
+     ]
+    }
+   ]
+  },
+  "20-features/056-concrete-integration-families/F056-07-tickets-issues-boards-and-crm-records.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Approval card in chat with 'Allow once', 'Allow for this chat', 'Always allow', 'Deny' (packages/contracts/types/src/tool-approval-policy.ts:23-31).",
+      "- Activity timeline row 'Needs approval' (packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx:341)."
+     ],
+     "to": [
+      "- Approval card in chat with 'Allow once', 'Allow in this chat', 'Always allow', 'Deny' (packages/contracts/types/src/tool-approval-policy.ts:23-31).",
+      "- Activity timeline row 'Waiting for your answer' (packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx:341)."
+     ]
+    },
+    {
+     "from": [
+      "5. Choose Allow once, Allow for this chat, Always allow (only where permitted) or Deny."
+     ],
+     "to": [
+      "5. Choose Allow once, Allow in this chat, Always allow (only where permitted) or Deny."
+     ]
+    }
+   ]
+  },
+  "20-features/056-concrete-integration-families/F056-09-databases-warehouses-and-dashboards.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- 'Needs approval' step in the timeline."
+     ],
+     "to": [
+      "- 'Waiting for your answer' step in the timeline."
+     ]
+    }
+   ]
+  },
+  "20-features/057-tool-catalog-and-invocation-experience/F057-08-memory-and-scheduled-tasks.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Approval card with 'Allow', 'Allow once', 'Always allow', 'Allow for this chat', 'Deny' labels for gated calls (packages/contracts/types/src/tool-approval-policy.ts:23-31)."
+     ],
+     "to": [
+      "- Approval card with 'Allow', 'Allow once', 'Always allow', 'Allow in this chat', 'Deny' labels for gated calls (packages/contracts/types/src/tool-approval-policy.ts:23-31)."
+     ]
+    }
+   ]
+  },
+  "20-features/057-tool-catalog-and-invocation-experience/F057-09-connected-services-calendar-and-messages.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Approval card buttons 'Allow', 'Allow for this chat', 'Deny' (packages/contracts/types/src/tool-approval-policy.ts:23-31; packages/ui/unified-chat/src/components/ToolCallCard.tsx:405-435)."
+     ],
+     "to": [
+      "- Approval card buttons 'Allow', 'Allow in this chat', 'Deny' (packages/contracts/types/src/tool-approval-policy.ts:23-31; packages/ui/unified-chat/src/components/ToolCallCard.tsx:405-435)."
+     ]
+    }
+   ]
+  },
+  "20-features/057-tool-catalog-and-invocation-experience/F057-12-tool-call-records-cards-details-errors-and-receipt.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Approval buttons 'Allow', 'Allow for this chat', 'Deny'; expired approvals show 'Resend' (ToolCallCard.tsx:371-435)."
+     ],
+     "to": [
+      "- Approval buttons 'Allow', 'Allow in this chat', 'Deny'; expired approvals show 'Resend' (ToolCallCard.tsx:371-435)."
+     ]
+    }
+   ]
+  },
+  "20-features/059-approvals-and-human-in-the-loop-ui/F059-01-approve-or-deny-one-action.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web, and Desktop (the public Desktop shows the hosted web app, per AGENTS.md section 5): a card inside the assistant message. Plain tool card buttons: 'Allow' and 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:419 via TOOL_APPROVAL_ACTION_LABELS). Reviewed connector tool card buttons: 'Allow once', 'Allow for this chat', 'Always allow', 'Deny' (packages/contracts/cloud-contracts/src/tool-approval-presentation.ts:25, apps/web/features/chat/components/approvals/ToolApprovalCard.tsx:43)."
+     ],
+     "to": [
+      "- Web, and Desktop (the public Desktop shows the hosted web app, per AGENTS.md section 5): a card inside the assistant message. Plain tool card buttons: 'Allow' and 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:419 via TOOL_APPROVAL_ACTION_LABELS). Reviewed connector tool card buttons: 'Allow once', 'Allow in this chat', 'Always allow', 'Deny' (packages/contracts/cloud-contracts/src/tool-approval-presentation.ts:25, apps/web/features/chat/components/approvals/ToolApprovalCard.tsx:43)."
+     ]
+    },
+    {
+     "from": [
+      "- Mobile chat: the tool row shows 'Allow once', 'Allow for this chat', 'Always allow' (when offered) and 'Deny' (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:109)."
+     ],
+     "to": [
+      "- Mobile chat: the tool row shows 'Allow once', 'Allow in this chat', 'Always allow' (when offered) and 'Deny' (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:109)."
+     ]
+    },
+    {
+     "from": [
+      "- Chrome side panel: buttons 'Approve', 'Allow for this chat', 'Decline' (apps/extension/src/features/side-panel/bubbles.ts:1004, :1019, :1033; text from apps/extension/_locales/en/messages.json)."
+     ],
+     "to": [
+      "- Chrome side panel: buttons 'Approve', 'Allow in this chat', 'Decline' (apps/extension/src/features/side-panel/bubbles.ts:1004, :1019, :1033; text from apps/extension/_locales/en/messages.json)."
+     ]
+    },
+    {
+     "from": [
+      "- Chrome side panel Approve/Decline and the Allow for this chat button are built (bubbles.ts:1004-1033)."
+     ],
+     "to": [
+      "- Chrome side panel Approve/Decline and the Allow in this chat button are built (bubbles.ts:1004-1033)."
+     ]
+    },
+    {
+     "from": [
+      "| component | Chrome approval bubble | `apps/extension/src/features/side-panel/bubbles.ts` | Approve, Allow for this chat, Decline (line 1004). |"
+     ],
+     "to": [
+      "| component | Chrome approval bubble | `apps/extension/src/features/side-panel/bubbles.ts` | Approve, Allow in this chat, Decline (line 1004). |"
+     ]
+    }
+   ]
+  },
+  "20-features/059-approvals-and-human-in-the-loop-ui/F059-03-remember-a-decision-review-saved-rules-and-see-his.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "aliases: [\"Per-session approval (S59.03)\", \"Per-application permission (S59.04)\", \"Persistent permission settings (S59.07)\", \"Approval history (S59.24)\", \"Revoke saved permission (S59.25)\", \"Allow for this chat\", \"Always allow\", \"Tool permissions panel\", \"Approval history panel\"]"
+     ],
+     "to": [
+      "aliases: [\"Per-session approval (S59.03)\", \"Per-application permission (S59.04)\", \"Persistent permission settings (S59.07)\", \"Approval history (S59.24)\", \"Revoke saved permission (S59.25)\", \"Allow in this chat\", \"Always allow\", \"Tool permissions panel\", \"Approval history panel\"]"
+     ]
+    },
+    {
+     "from": [
+      "- Press Allow for this chat on a mail tool for one conversation."
+     ],
+     "to": [
+      "- Press Allow in this chat on a mail tool for one conversation."
+     ]
+    },
+    {
+     "from": [
+      "- Web chat card (reviewed connector tools): 'Allow once', 'Allow for this chat', 'Always allow', 'Deny', note 'Conversation approvals last until you delete this chat or reset the tool in Settings, Plugins, Connectors for this workspace.' (ToolApprovalCard.tsx:43, tool-approval-presentation.ts:25-33).",
+      "- Web plain card: 'Allow for this chat' is remembered only in the open page (apps/web/features/chat/stores/chat-tool-allowance-store.ts:10; apps/web/app/features/tools/page.tsx:149)."
+     ],
+     "to": [
+      "- Web chat card (reviewed connector tools): 'Allow once', 'Allow in this chat', 'Always allow', 'Deny', note 'Conversation approvals last until you delete this chat or reset the tool in Settings, Plugins, Connectors for this workspace.' (ToolApprovalCard.tsx:43, tool-approval-presentation.ts:25-33).",
+      "- Web plain card: 'Allow in this chat' is remembered only in the open page (apps/web/features/chat/stores/chat-tool-allowance-store.ts:10; apps/web/app/features/tools/page.tsx:149)."
+     ]
+    },
+    {
+     "from": [
+      "- Mobile: chat row buttons 'Allow for this chat', 'Always allow'; Settings, Action approvals shows history 'No tool approvals yet.'; connector detail has per-tool Policy radio and 'Reset <tool> to default' (CloudToolApprovalControls.tsx:109, apps/mobile/src/features/settings/tool-approvals/ApprovalHistory.tsx:88, apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:295)."
+     ],
+     "to": [
+      "- Mobile: chat row buttons 'Allow in this chat', 'Always allow'; Settings, Action approvals shows history 'No tool approvals yet.'; connector detail has per-tool Policy radio and 'Reset <tool> to default' (CloudToolApprovalControls.tsx:109, apps/mobile/src/features/settings/tool-approvals/ApprovalHistory.tsx:88, apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:295)."
+     ]
+    },
+    {
+     "from": [
+      "- Chrome: 'Allow for this chat' button; Options has an approval history section and approved sites with 'Remove <origin>' (apps/extension/src/features/side-panel/bubbles.ts:1019, apps/extension/src/features/options/approval-history-section.ts:31, apps/extension/src/options.ts:1452)."
+     ],
+     "to": [
+      "- Chrome: 'Allow in this chat' button; Options has an approval history section and approved sites with 'Remove <origin>' (apps/extension/src/features/side-panel/bubbles.ts:1019, apps/extension/src/features/options/approval-history-section.ts:31, apps/extension/src/options.ts:1452)."
+     ]
+    },
+    {
+     "from": [
+      "1. After Allow for this chat on a reviewed tool, the next call in that chat runs without a card; in another chat it asks."
+     ],
+     "to": [
+      "1. After Allow in this chat on a reviewed tool, the next call in that chat runs without a card; in another chat it asks."
+     ]
+    },
+    {
+     "from": [
+      "- **Allow for this chat**"
+     ],
+     "to": [
+      "- **Allow in this chat**"
+     ]
+    },
+    {
+     "from": [
+      "  2. Press Allow for this chat (confirm)"
+     ],
+     "to": [
+      "  2. Press Allow in this chat (confirm)"
+     ]
+    },
+    {
+     "from": [
+      "  1. Press Allow for this chat on a plain card"
+     ],
+     "to": [
+      "  1. Press Allow in this chat on a plain card"
+     ]
+    },
+    {
+     "from": [
+      "- **Two different meanings of 'Allow for this chat' on web; the plain card loses it on reload.** Affects: Web and Desktop (hosted web) users. Evidence: chat-tool-allowance-store.ts:10 versus tool-approval-presentation.ts:31. Work needed: Use one server grant or relabel."
+     ],
+     "to": [
+      "- **Two different meanings of 'Allow in this chat' on web; the plain card loses it on reload.** Affects: Web and Desktop (hosted web) users. Evidence: chat-tool-allowance-store.ts:10 versus tool-approval-presentation.ts:31. Work needed: Use one server grant or relabel."
+     ]
+    }
+   ]
+  },
+  "20-features/059-approvals-and-human-in-the-loop-ui/F059-06-what-the-approval-shows-and-stronger-checks-for-ri.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Read 'Critical risk' and be offered only Allow once and Allow for this chat."
+     ],
+     "to": [
+      "- Read 'Critical risk' and be offered only Allow once and Allow in this chat."
+     ]
+    },
+    {
+     "from": [
+      "4. 4. For a destructive tool pressing Allow for this chat or Always allow opens a confirm dialog naming the consequence (tool-approval-presentation.ts:88-115)."
+     ],
+     "to": [
+      "4. 4. For a destructive tool pressing Allow in this chat or Always allow opens a confirm dialog naming the consequence (tool-approval-presentation.ts:88-115)."
+     ]
+    },
+    {
+     "from": [
+      "- The plain card shows a stronger red warning with TOOL_APPROVAL_HIGH_RISK_NOTICE and hides 'Allow for this chat' only when the server marks the call high risk, which the server does for the egress escalation (ToolCallCard.tsx:290, :422; tool-loop.ts:7836-7842; tool-approval-policy.ts:38)."
+     ],
+     "to": [
+      "- The plain card shows a stronger red warning with TOOL_APPROVAL_HIGH_RISK_NOTICE and hides 'Allow in this chat' only when the server marks the call high risk, which the server does for the egress escalation (ToolCallCard.tsx:290, :422; tool-loop.ts:7836-7842; tool-approval-policy.ts:38)."
+     ]
+    },
+    {
+     "from": [
+      "6. A destructive tool asks a second question before Allow for this chat or Always allow."
+     ],
+     "to": [
+      "6. A destructive tool asks a second question before Allow in this chat or Always allow."
+     ]
+    }
+   ]
+  },
+  "20-features/059-approvals-and-human-in-the-loop-ui/F059-07-edit-or-redirect-a-pending-action.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Mobile card: Allow once / Allow for this chat / Always allow, Deny, and Add guidance; text goes with any decision (CloudToolApprovalControls.tsx:145)."
+     ],
+     "to": [
+      "- Mobile card: Allow once / Allow in this chat / Always allow, Deny, and Add guidance; text goes with any decision (CloudToolApprovalControls.tsx:145)."
+     ]
+    },
+    {
+     "from": [
+      "- Chrome block: Approve, Allow for this chat (not for high risk), Decline (bubbles.ts:1004,1011,1033)."
+     ],
+     "to": [
+      "- Chrome block: Approve, Allow in this chat (not for high risk), Decline (bubbles.ts:1004,1011,1033)."
+     ]
+    }
+   ]
+  },
+  "20-features/060-agentic-work-product/F060-06-answer-questions-and-approvals.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web and Desktop chat: clarify card with 'Send answers' (apps/web/features/chat/components/messages/cards/ClarifyCard.tsx:204-209); tool approval card in the message (apps/web/features/chat/components/approvals/ToolApprovalCard.tsx, buttons labelled by TOOL_APPROVAL_ACTION_LABELS: Allow, Allow once, Allow for this chat, Always allow, Deny, Approve; packages/contracts/types/src/tool-approval-policy.ts:22-33)."
+     ],
+     "to": [
+      "- Web and Desktop chat: clarify card with 'Send answers' (apps/web/features/chat/components/messages/cards/ClarifyCard.tsx:204-209); tool approval card in the message (apps/web/features/chat/components/approvals/ToolApprovalCard.tsx, buttons labelled by TOOL_APPROVAL_ACTION_LABELS: Allow, Allow once, Allow in this chat, Always allow, Deny, Approve; packages/contracts/types/src/tool-approval-policy.ts:22-33)."
+     ]
+    },
+    {
+     "from": [
+      "- Approval card: Approve/Deny (Tasks, mobile), scope choices Allow once, Allow for this chat, Always allow (chat card), guidance text up to 4,000 characters."
+     ],
+     "to": [
+      "- Approval card: Approve/Deny (Tasks, mobile), scope choices Allow once, Allow in this chat, Always allow (chat card), guidance text up to 4,000 characters."
+     ]
+    }
+   ]
+  },
+  "20-features/092-tool-calling-and-agent-loop-components/F092-05-approvals-and-pauses.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web chat: a tool card in the activity list shows buttons 'Allow', 'Allow for this chat' (not for high-risk) and 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:409-440; labels from packages/contracts/types/src/tool-approval-policy.ts:20-31)."
+     ],
+     "to": [
+      "- Web chat: a tool card in the activity list shows buttons 'Allow', 'Allow in this chat' (not for high-risk) and 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:409-440; labels from packages/contracts/types/src/tool-approval-policy.ts:20-31)."
+     ]
+    },
+    {
+     "from": [
+      "- Buttons Allow, Allow for this chat, Deny."
+     ],
+     "to": [
+      "- Buttons Allow, Allow in this chat, Deny."
+     ]
+    },
+    {
+     "from": [
+      "| service | conversation grants | `apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants.ts` | Allow for this chat grants |"
+     ],
+     "to": [
+      "| service | conversation grants | `apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants.ts` | Allow in this chat grants |"
+     ]
+    },
+    {
+     "from": [
+      "| component | ToolCallCard | `packages/ui/unified-chat/src/components/ToolCallCard.tsx` | Allow, Allow for this chat, Deny buttons |"
+     ],
+     "to": [
+      "| component | ToolCallCard | `packages/ui/unified-chat/src/components/ToolCallCard.tsx` | Allow, Allow in this chat, Deny buttons |"
+     ]
+    },
+    {
+     "from": [
+      "| Pending | Card shows Allow, Allow for this chat, Deny until answered | ToolCallCard.tsx:409-440 |"
+     ],
+     "to": [
+      "| Pending | Card shows Allow, Allow in this chat, Deny until answered | ToolCallCard.tsx:409-440 |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/features/chat/components/messages/__tests__/MessageList.toolApproval.test.tsx` (not found): Approval UI in the message list (by file name)"
+     ],
+     "to": [
+      "- apps/web/features/chat/components/messages/__tests__/MessageList.toolApproval.test.tsx (not found) (not found): Approval UI in the message list (by file name)"
+     ]
+    }
+   ]
+  },
+  "20-features/101-shared-package-boundaries/F101-06-tools-approvals-skills-and-the-coding-session-prot.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Approval buttons use shared labels such as 'Allow', 'Allow once', 'Allow for this chat', 'Always allow' (packages/contracts/types/src/tool-approval-policy.ts:23-29)"
+     ],
+     "to": [
+      "- Approval buttons use shared labels such as 'Allow', 'Allow once', 'Allow in this chat', 'Always allow' (packages/contracts/types/src/tool-approval-policy.ts:23-29)"
+     ]
+    }
+   ]
+  },
+  "50-competitors/approvals-and-permissions.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Code: `packages/contracts/types/src/tool-approval-policy.ts:54`; `apps/web/features/code/components/CodeComposer.tsx:1363`; `apps/mobile/src/features/chat/components/ComposerApprovalMode.tsx` (not found); `apps/cli/src/cli_options.rs:10`"
+     ],
+     "to": [
+      "- Code: `packages/contracts/types/src/tool-approval-policy.ts:54`; `apps/web/features/code/components/CodeComposer.tsx:1363`; apps/mobile/src/features/chat/components/ComposerApprovalMode.tsx (not found) (not found); `apps/cli/src/cli_options.rs:10`"
+     ]
+    },
+    {
+     "from": [
+      "- Code: `apps/web/features/chat/components/approvals/ApprovalInbox.tsx:230` (not found); `apps/cli/src/tui/approval_broker.rs:364`"
+     ],
+     "to": [
+      "- Code: `apps/web/features/chat/components/approvals/ApprovalDock.tsx:230`; `apps/cli/src/tui/approval_broker.rs:364`"
      ]
     }
    ]

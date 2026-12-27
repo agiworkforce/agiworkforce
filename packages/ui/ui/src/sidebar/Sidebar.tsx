@@ -41,13 +41,16 @@ import {
   FOCUS_RING,
   HEADING_ACTION,
   ListSection,
+  PROJECT_CHATS_SHOW_LIMIT,
   ProjectRows,
   QUIET_ROW,
+  chatsOfProject,
   useSectionMoves,
 } from './SidebarSections';
 import { isMenuPanelOpen, Menu, MenuItem } from './Menu';
 import { SessionItem, type SessionItemHandlers } from './SessionItem';
 import { newestFirst } from './order';
+import { useWaitingRename, waitingRename, type WaitingRename } from './rename-draft';
 import { sectionOrderFrom, type SidebarSectionId } from './section-order';
 import { useShortViewport } from './useShortViewport';
 import {
@@ -347,7 +350,6 @@ export function Sidebar(props: SidebarProps) {
     [projects, projectListEnabled],
   );
 
-  const PROJECTS_SHOW_LIMIT = 3;
   const visibleUnpinnedProjects = showAllProjects
     ? unpinnedProjects
     : unpinnedProjects.slice(0, PROJECTS_SHOW_LIMIT);
@@ -426,6 +428,46 @@ export function Sidebar(props: SidebarProps) {
   const setProjectOpen = useCallback((projectId: string, open: boolean) => {
     setProjectOpenById((current) => ({ ...current, [projectId]: open }));
   }, []);
+
+  const bringIntoView = (chat: SidebarSession) => {
+    setArchivedViewRequested(chat.archived === true);
+    const project = chat.archived ? undefined : projects.find(({ id }) => id === chat.projectId);
+    if (!project || !projectListEnabled || organizeMode !== 'by-project') {
+      if (chat.pinned) setPinnedFolded(false);
+      else setRecentsFolded(false);
+      return;
+    }
+    if (projectsSectionCollapsed) setProjectsToggled(false);
+    if (!project.pinned && !visibleUnpinnedProjects.includes(project)) setShowAllProjects(true);
+    setProjectOpen(project.id, true);
+    if (chatsOfProject(sessions, project.id).indexOf(chat) >= PROJECT_CHATS_SHOW_LIMIT) {
+      setProjectShowAllChats((current) => new Set(current).add(project.id));
+    }
+  };
+
+  // A name still being written goes on in its chat's row, so the list opens where that row is.
+  // It never waits for a row that will not come: the unseen field would keep the keyboard.
+  const waiting = useWaitingRename();
+  const [shownFor, setShownFor] = useState<WaitingRename | null>(null);
+  const placeWaitingRename = () => {
+    // A row mounted in this same pass has taken the name since the render.
+    if (!waiting || waiting !== waitingRename()) return;
+    const chat = sessions.find(({ id }) => id === waiting.sessionId);
+    if (!chat && isLoading) return;
+    if (!chat || collapsed || shownFor === waiting) {
+      waiting.finish();
+      return;
+    }
+    setShownFor(waiting);
+    bringIntoView(chat);
+  };
+  const placeWaitingRenameRef = useRef(placeWaitingRename);
+  useLayoutEffect(() => {
+    placeWaitingRenameRef.current = placeWaitingRename;
+  });
+  useLayoutEffect(() => {
+    if (waiting) placeWaitingRenameRef.current();
+  }, [waiting, shownFor, sessions, isLoading, collapsed]);
 
   /*
    * `visible` counts RENDERED rows, so folding every heading emptied it and the
@@ -1430,4 +1472,5 @@ function AllChatsLink({
 
 const EMPTY_NAV_ITEMS: SidebarNavItem[] = [];
 
+const PROJECTS_SHOW_LIMIT = 3;
 const ROW_CONTROL_SELECTOR = 'button, a[href], [role="button"], [role="menuitem"]';

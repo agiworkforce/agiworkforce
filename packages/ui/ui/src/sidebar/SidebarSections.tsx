@@ -45,7 +45,14 @@ const ACTIONS_AT_REST =
   'flex w-0 shrink-0 items-center gap-0.5 overflow-hidden opacity-0 [@media(hover:none)]:w-auto [@media(hover:none)]:overflow-visible [@media(hover:none)]:opacity-100';
 const ACTIONS_SHOWN = 'w-auto overflow-visible opacity-100';
 
-const PROJECT_CHATS_SHOW_LIMIT = 5;
+export const PROJECT_CHATS_SHOW_LIMIT = 5;
+
+export function chatsOfProject(
+  sessions: readonly SidebarSession[],
+  projectId: string,
+): SidebarSession[] {
+  return sessions.filter((s) => s.projectId === projectId && !s.archived).sort(newestFirst);
+}
 
 interface SectionPlace {
   dragged: SidebarSectionId | null;
@@ -268,7 +275,7 @@ export function ProjectRows({
   const onDelete = isOwner ? onDeleteProject : undefined;
 
   const projectSessions = useMemo(
-    () => sessions.filter((s) => s.projectId === project.id && !s.archived).sort(newestFirst),
+    () => chatsOfProject(sessions, project.id),
     [sessions, project.id],
   );
   const shownCount = !open ? 0 : showsAllChats ? projectSessions.length : PROJECT_CHATS_SHOW_LIMIT;

@@ -156,11 +156,13 @@ export function useReflectRecap(range: ManagedCloudReflectRange, timezone: strin
     owner.phase === 'admitted' &&
     owner.scopeKey === scopeKey &&
     workspaceOwnerIsCurrent(owner, epoch);
-  const unavailable = active && !workspace.isLoading && !admitted;
+  const workspaceFailed =
+    workspace.requiresReload || (workspace.readFailed && !workspace.isLoading);
+  const unavailable = active && !admitted && workspaceFailed;
   return {
     recap: visible?.kind === 'ready' ? visible.recap : null,
     memoryRequired: visible?.kind === 'memory-required',
-    loading: active && (workspace.isLoading || (admitted && !visible)),
+    loading: active && (admitted ? !visible : !workspaceFailed),
     error:
       visible?.kind === 'failed'
         ? visible.message

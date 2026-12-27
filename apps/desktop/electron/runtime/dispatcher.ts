@@ -78,6 +78,7 @@ import {
   deviceStepCommand,
   deviceStepScope,
   isDeviceStepId,
+  isRepeatableDeviceCommand,
   type DesktopHostDeclaration,
   type DeviceKeyModifier,
   type DeviceMouseButton,
@@ -228,6 +229,7 @@ import {
   runDeviceStep,
 } from './deviceStepRuns';
 import { readClipboard } from './clipboardService';
+import { leftCommandsRunning } from './leftCommands';
 import {
   activeShellRunCount,
   cancelShellRun,
@@ -1662,7 +1664,7 @@ function storageEnvironment(): StorageEnvironment {
     tempParents: defaultTempParents(),
     webCacheBytes: () => remote.getCacheSize(),
     clearWebCache: () => remote.clearCache(),
-    shellRunsActive: activeShellRunCount,
+    shellRunsActive: () => activeShellRunCount() + leftCommandsRunning(),
     now: Date.now,
   };
 }
@@ -3505,8 +3507,17 @@ export function dispatch(
   if (!DEVICE_STEP_COMMANDS.has(command) || !isDeviceStepId(stepId)) {
     return dispatchCommand(window, command, rawArgs);
   }
-  return runDeviceStep({ stepId, command, startedBefore: stepStartedBefore === true }, () =>
-    dispatchCommand(window, command, args),
+  const program =
+    command === 'shell_run' || command === 'shell_start' ? args['command'] : undefined;
+  return runDeviceStep(
+    {
+      stepId,
+      command,
+      startedBefore: stepStartedBefore === true,
+      repeatable: isRepeatableDeviceCommand(command, args['command']),
+      program: typeof program === 'string' ? program : undefined,
+    },
+    () => dispatchCommand(window, command, args),
   );
 }
 

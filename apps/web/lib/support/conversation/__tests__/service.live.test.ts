@@ -162,20 +162,27 @@ describe.skipIf(!connectionString)(
         `sk-proj-${'a1'.repeat(20)}`,
       ];
       const details = `My keys ${secrets.join(' and ')} fail`;
-      const ask = async (id: string, owner: string, words: string) => {
+      const request = async (
+        id: string,
+        owner: string,
+        words: string | null,
+        clientMessageId?: string,
+      ) => {
         const { service } = await modules();
-        const { conversation } = await service.escalateConversation({
+        return service.escalateConversation({
           conversationId: id,
           ownerSessionKey: owner,
           userId: owner,
           reason: 'user_requested',
           details: words,
+          clientMessageId: clientMessageId ?? null,
           contactEmail: null,
           category: 'technical',
           diagnostics: null,
         });
-        return conversation.ticket_id!;
       };
+      const ask = async (id: string, owner: string, words: string) =>
+        (await request(id, owner, words)).conversation.ticket_id!;
       const stored = async (ticketId: string) => {
         const { readDeskCase } = await import('@/lib/support/tickets/desk-store');
         const [row] = await db.query<{ message: string; handover: { issue: string } }>(
@@ -196,6 +203,67 @@ describe.skipIf(!connectionString)(
         }
         expect(JSON.stringify(row)).not.toContain('user:password');
         expect(shown).toMatch(/^Again: My keys .+ fail$/);
+      });
+
+      it('is a message of theirs in the conversation, once, and names the case', async () => {
+        const { id, owner } = await start({ signedIn: true });
+        const ticketId = await ask(id, owner, 'The export is empty.');
+        // The same request sent again after its answer was lost.
+        await ask(id, owner, 'The export is empty.');
+        const said = async () =>
+          (await thread(id)).filter((row) => row.author === 'user').map((row) => row.body);
+        expect(await said()).toEqual(['The export is empty.']);
+        expect((await thread(id))[0]).toMatchObject({ author: 'user', kind: 'message' });
+
+        const { readDeskCase } = await import('@/lib/support/tickets/desk-store');
+        const opened = (await readDeskCase(db, ticketId, true))!;
+        expect(opened).toMatchObject({
+          title: 'The export is empty.',
+          lastCustomerMessagePreview: 'The export is empty.',
+        });
+        expect(opened.lastCustomerMessageAt).not.toBeNull();
+
+        // On a case support already has, the desk learns of new words as of any message.
+        await ask(id, owner, 'And the second one too.');
+        expect(await said()).toEqual(['The export is empty.', 'And the second one too.']);
+        const later = (await readDeskCase(db, ticketId, true))!;
+        expect(later.version).toBeGreaterThan(opened.version);
+        expect(Date.parse(later.lastCustomerMessageAt!)).toBeGreaterThan(
+          Date.parse(opened.lastCustomerMessageAt!),
+        );
+      });
+
+      it('is said once however late the same request is sent again', async () => {
+        const { cases } = await modules();
+        const { id, owner } = await start({ signedIn: true });
+        const name = clientId('ask');
+        const first = await request(id, owner, 'The export is empty.', name);
+        expect(first.message).toMatchObject({
+          author: 'user',
+          body: 'The export is empty.',
+          clientMessageId: name,
+        });
+        // The answer to the request was lost, a specialist replied, and the button is pressed again.
+        await db.transaction((tx) =>
+          cases.replyToCase(tx, {
+            ticketId: first.conversation.ticket_id!,
+            staffUserId: STAFF,
+            clientMessageId: clientId('staff'),
+            body: 'We are looking at it.',
+            then: 'awaiting_customer',
+          }),
+        );
+        const again = await request(id, owner, 'The export is empty.', name);
+        expect(again.message).toEqual(first.message);
+        const said = async () =>
+          (await thread(id)).filter((row) => row.author === 'user').map((row) => row.body);
+        expect(await said()).toEqual(['The export is empty.']);
+
+        // Said again on purpose it is new, and a request without words adds no message.
+        await request(id, owner, 'The export is empty.', clientId('ask'));
+        expect(await said()).toHaveLength(2);
+        expect((await request(id, owner, null)).message).toBeNull();
+        expect(await said()).toHaveLength(2);
       });
 
       it('is cleared when staff read a case stored before it was', async () => {

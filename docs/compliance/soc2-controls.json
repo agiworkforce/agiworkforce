@@ -270,8 +270,8 @@
     },
     {
       "id": "AC-04",
-      "title": "Support access to customer data needs a customer grant",
-      "description": "Operator access to a workspace's data requires a grant the workspace issues, and every grant and its use is written to a hash-chained trail the workspace can read.",
+      "title": "Support access to customer data needs a grant that a second operator approves",
+      "description": "Reading a workspace's data as support through the product requires a grant that one operator requests and a different operator approves. It names the workspace, the scopes, a ticket, a purpose and a reason, and it ends within eight hours of the request. The workspace does not issue or approve it. Where the purpose is the customer's consent, the ticket must be one in which an active member of that workspace wrote while signed in; the product checks this at the request and again at the approval, and the second operator reads whether the words are a consent. The other purposes need no consent from the workspace. The grant, each decision on it and the reads under it are written to a hash-chained trail that the workspace's owners and admins can read.",
       "criteria": ["CC6.2", "CC6.3", "CC7.2"],
       "owner": "Security",
       "frequency": "per-event",

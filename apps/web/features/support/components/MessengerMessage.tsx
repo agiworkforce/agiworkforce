@@ -12,6 +12,7 @@ import {
 import { AgiMark } from '@agiworkforce/ui';
 import { COMPANY_SITE_NAME } from '@agiworkforce/types';
 import { renderSupportText } from '../lib/RenderText';
+import { UNPROVEN_SENDER } from '../lib/unproven-sender';
 import { isInternalCitationUrl, isSafeCitationUrl } from '../lib/normalize-answer';
 import type { SupportResult } from '../lib/conversation-client';
 import type { SupportStepUpRunner } from '../lib/support-client';
@@ -32,11 +33,6 @@ export interface MessageHandlers {
   linkMode: boolean;
   /** A new customer turn asking the assistant to prepare a spent offer again. */
   onAskAgain: (title: string) => void;
-}
-
-/** A reply written through an email link, marked by the server, never the account holder's own. */
-function sentFromEmailLink(payload: { via?: 'access_link' }): boolean {
-  return payload.via === 'access_link';
 }
 
 function initialOf(name: string): string {
@@ -236,10 +232,10 @@ export const MessengerMessage = memo(function MessengerMessage({
     case 'user':
       return (
         <li className={styles['turn']} data-author="user">
-          <span className="sr-only">You said</span>
+          <span className="sr-only">{message.payload.via ? 'Message' : 'You said'}</span>
           <div className={styles['bubble']}>{message.body}</div>
-          {sentFromEmailLink(message.payload) ? (
-            <span className={styles['delivery']}>Sent from an email link</span>
+          {message.payload.via ? (
+            <span className={styles['delivery']}>{UNPROVEN_SENDER[message.payload.via]}</span>
           ) : null}
         </li>
       );

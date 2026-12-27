@@ -685,6 +685,8 @@
   },
   "followUps": {
     "sendNow": "Enviar ahora",
+    "notSent": "No enviado",
+    "putBack": "Poner en el cuadro de mensaje",
     "editing": "Editando",
     "attachAgain": "Vuelve a adjuntar: {{files}}",
     "leftWaiting": "Un mensaje en cola sigue esperando en el chat que dejaste. No se enviará hasta que vuelvas a abrir ese chat.",

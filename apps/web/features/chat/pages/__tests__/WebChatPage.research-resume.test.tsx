@@ -13,7 +13,13 @@ type ScanModule5 = typeof import('../../components/ConversationTitleMenu');
 const mockPathname = vi.hoisted(() => ({ current: '/chat' }));
 const resume = vi.hoisted(() => ({
   results: [] as boolean[],
-  sendMessage: vi.fn(async () => true),
+  offers: [] as boolean[],
+  sendMessage: vi.fn(
+    async (
+      _content?: string,
+      _options?: { userMessageId?: string; onTurnCommitted?: (replacedOnServer: boolean) => void },
+    ) => true,
+  ),
   toastError: vi.fn(),
   refreshOpenConversation: vi.fn(async () => true),
 }));
@@ -144,6 +150,22 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
       </button>
     );
   }
+  function OfferProbe() {
+    const controls = useResearchRunControls();
+    return (
+      <button
+        type="button"
+        data-testid="probe-offer"
+        onClick={() => {
+          void controls?.runOffered?.('m2').then((result) => {
+            resume.offers.push(result);
+          });
+        }}
+      >
+        Run Deep Research
+      </button>
+    );
+  }
   function EditProbe() {
     const edit = useMessageInlineEdit();
     return (
@@ -164,6 +186,7 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
     }) => (
       <>
         <ResumeProbe />
+        <OfferProbe />
         <EditProbe />
         <button
           type="button"
@@ -320,6 +343,13 @@ vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () =
 
 import WebChatPage from '../WebChatPage';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
+import { __resetComposerDraftStorageForTests } from '../../components/Composer/composer-draft-storage';
+import { __resetSavedCopiesForTests, noteMessageHeld } from '../../lib/cached-transcript';
+import {
+  __resetUnsentQuestionsForTests,
+  keepUnsentQuestion,
+  takeUnsentQuestions,
+} from '../../lib/unsent-questions';
 
 const workspaceFixture = createWebChatWorkspaceFixture();
 
@@ -502,6 +532,114 @@ describe('WebChatPage research Resume while another reply streams', () => {
     await waitFor(() =>
       expect(useChatStore.getState().getDraftContent(CONVERSATION_ID)).toBe(EDITED_QUESTION),
     );
+  });
+
+  describe('the offer to research an answer', () => {
+    const offered = () =>
+      useChatStore.getState().messages.find(({ id }) => id === 'm2')?.metadata?.researchOffer;
+
+    beforeEach(async () => {
+      resume.offers.length = 0;
+      await act(async () => {
+        useChatStore
+          .getState()
+          .updateMessage('m2', { content: 'short', metadata: { researchOffer: true } });
+      });
+    });
+
+    it.each([
+      ['goes once the research began', true],
+      ['stays when another turn of the chat refused it', false],
+    ])('%s', async (_name, began) => {
+      resume.sendMessage.mockImplementationOnce(async () => {
+        expect(offered()).toBe(false);
+        return began;
+      });
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      await userEvent.click(await screen.findByTestId('probe-offer'));
+
+      await waitFor(() => expect(resume.offers).toEqual([began]));
+      expect(offered()).toBe(!began);
+    });
+
+    it('is saved as used, so a reload does not make it again', async () => {
+      resume.sendMessage.mockImplementationOnce(async (_content, options) => {
+        options!.onTurnCommitted!(false);
+        return true;
+      });
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      await userEvent.click(await screen.findByTestId('probe-offer'));
+
+      await waitFor(() => {
+        const saves = vi
+          .mocked(fetch)
+          .mock.calls.filter(([path]) => String(path).endsWith(`${CONVERSATION_ID}/messages`))
+          .map(([, init]) => JSON.parse(String(init?.body)) as Record<string, unknown>);
+        expect(saves).toEqual([
+          expect.objectContaining({
+            role: 'assistant',
+            content: 'short',
+            metadata: { researchOffer: false },
+          }),
+        ]);
+      });
+    });
+  });
+
+  describe('a message that was corrected before the server had it', () => {
+    const afterReload = () => {
+      __resetUnsentQuestionsForTests();
+      __resetComposerDraftStorageForTests();
+      return takeUnsentQuestions(CONVERSATION_ID, () => false);
+    };
+
+    beforeEach(() => {
+      __resetComposerDraftStorageForTests();
+      __resetUnsentQuestionsForTests();
+      __resetSavedCopiesForTests();
+      window.localStorage.removeItem('agi.message-variants');
+      keepUnsentQuestion(CONVERSATION_ID, { id: 'm1', text: 'wrong words' });
+    });
+
+    it('does not come back once its correction has arrived', async () => {
+      resume.sendMessage.mockImplementationOnce(async (_content, options) => {
+        noteMessageHeld(options!.userMessageId!);
+        return true;
+      });
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      await userEvent.click(await screen.findByTestId('probe-edit'));
+
+      await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledTimes(1));
+      expect(afterReload()).toEqual([]);
+    });
+
+    it('does not come back once a message took its place', async () => {
+      window.localStorage.setItem('agi.message-variants', 'off');
+      resume.sendMessage.mockImplementationOnce(async (_content, options) => {
+        options!.onTurnCommitted!(true);
+        return true;
+      });
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      await userEvent.click(await screen.findByTestId('probe-edit'));
+      await userEvent.click(await screen.findByRole('button', { name: 'Replace' }));
+
+      await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledTimes(1));
+      expect(afterReload()).toEqual([]);
+    });
+
+    it('is still there when the correction did not arrive', async () => {
+      resume.sendMessage.mockResolvedValueOnce(true);
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      await userEvent.click(await screen.findByTestId('probe-edit'));
+
+      await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledTimes(1));
+      expect(afterReload()).toEqual(['wrong words']);
+    });
   });
 
   describe('of an edited opening message', () => {

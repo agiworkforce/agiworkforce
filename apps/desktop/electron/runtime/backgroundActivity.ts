@@ -9,6 +9,7 @@ import { pairingState } from '../browser/bridgeServer';
 import { remoteControlState, stopRemoteControl } from '../remote/remoteControlService';
 import { computerUsePhase, stopComputerUse } from './computerUseSession';
 import { stopDeveloperRuntime, type SpawnDeveloperRuntime } from './developerSessionService';
+import { leftCommands } from './leftCommands';
 import { cancelShellRun, listShellRuns } from './shellService';
 import { getRoot, listRoots, worktreeRootIds } from './workspaceStore';
 
@@ -63,6 +64,7 @@ export function readBackgroundActivity(): BackgroundActivity {
   return {
     codingRuntimes: runtimes.sort((a, b) => a.startedAtMs - b.startedAtMs),
     commands: listShellRuns().sort((a, b) => a.startedAtMs - b.startedAtMs),
+    leftCommands: leftCommands(),
     computerUse: computerUsePhase(),
     remoteControl: remoteControlState().status,
     browserPaired: pairingState().paired,

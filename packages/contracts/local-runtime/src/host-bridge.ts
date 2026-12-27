@@ -131,6 +131,16 @@ export const HOST_COMMANDS = [
 
 export type HostCommand = (typeof HOST_COMMANDS)[number];
 
+/**
+ * What the shell puts behind the address of the page in its window to open
+ * Settings over it. It is no command, because a page that is older than the
+ * shell would ignore that: every page follows this address, so it stays as it is.
+ */
+export const HOST_SETTINGS_HASH = '#settings/general';
+
+/** The id of the part of the Settings window that shows a section. The shell looks for it. */
+export const HOST_SETTINGS_PANE_ID = 'settings-pane';
+
 /** The panes of a coding session that the View menu shows and hides. */
 export const HOST_PANES = ['changes', 'files'] as const;
 

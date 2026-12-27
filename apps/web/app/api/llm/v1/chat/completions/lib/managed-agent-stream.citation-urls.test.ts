@@ -71,6 +71,7 @@ vi.mock('@/lib/services/cloud-agent-run-service', () => ({
   appendCloudAgentEvents: vi.fn(),
   transitionCloudAgentRun: vi.fn(),
   recordCloudAgentRunSettledUsage: vi.fn(),
+  findActiveCloudAgentRunForConversation: vi.fn(async () => null),
 }));
 vi.mock('@/app/api/chat/conversations/[id]/messages/lib/index-artifacts', () => ({
   scheduleArtifactIndexing: vi.fn(),

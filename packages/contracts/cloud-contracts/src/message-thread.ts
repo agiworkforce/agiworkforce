@@ -463,6 +463,19 @@ export function isAnswerDeleted(message: { metadata?: unknown } | null | undefin
 }
 
 /**
+ * On a question, the run that was started to answer it. The server alone writes it, in the
+ * transaction that admits the run, so any page can tell which question a running answer is for.
+ */
+export const ANSWERING_RUN_METADATA_KEY = 'answeringRunId';
+
+export function answeringRunOf(message: { metadata?: unknown }): string | null {
+  const { metadata } = message;
+  if (typeof metadata !== 'object' || metadata === null) return null;
+  const runId = (metadata as Record<string, unknown>)[ANSWERING_RUN_METADATA_KEY];
+  return typeof runId === 'string' && runId ? runId : null;
+}
+
+/**
  * The question that has no answer left once `messageId` goes, or null when the
  * row is no answer, its question still has another one, or there is no question.
  *

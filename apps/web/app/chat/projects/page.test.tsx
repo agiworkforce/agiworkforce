@@ -5,11 +5,12 @@ import { emitAppCommand } from '@shared/lib/app-commands';
 type ScanModule0 = typeof import('@features/projects');
 
 const push = vi.fn();
+const replace = vi.fn();
 
-const searchParams = new URLSearchParams();
+let searchParams = new URLSearchParams();
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, replace }),
   // The page opens its create dialog for ?new=1, which is how "New project"
   // keeps its meaning when the sidebar is rendered by WebAppShell.
   useSearchParams: () => searchParams,
@@ -57,7 +58,29 @@ import ProjectsPage from './page';
 describe('Projects page create path', () => {
   beforeEach(() => {
     push.mockReset();
-    searchParams.delete('new');
+    replace.mockReset();
+    searchParams = new URLSearchParams();
+  });
+
+  it('opens the create dialog each time the sidebar asks, also while the page is open', async () => {
+    const user = userEvent.setup();
+    const view = render(<ProjectsPage />);
+    const asked = async () => {
+      searchParams = new URLSearchParams('new=1');
+      view.rerender(<ProjectsPage />);
+      expect(await screen.findByRole('button', { name: 'Create project' })).toBeInTheDocument();
+      expect(replace).toHaveBeenLastCalledWith('/chat/projects', { scroll: false });
+      searchParams = new URLSearchParams();
+      view.rerender(<ProjectsPage />);
+      expect(screen.getByRole('button', { name: 'Create project' })).toBeInTheDocument();
+    };
+
+    await asked();
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Create project' })).toBeNull(),
+    );
+    await asked();
   });
 
   it('opens the create dialog when File > New Project is chosen', async () => {
@@ -247,5 +270,42 @@ describe('Projects page change that could not be saved', () => {
     await waitFor(() => expect(webManagedCloudProjects.updateProject).toHaveBeenCalled());
     await waitFor(() => expect(stored()?.isArchived).toBe(true));
     expect(stored()?.updatedAt).toBe(changed);
+  });
+});
+
+describe('Projects page keyboard place', () => {
+  const day = (n: number) => `2026-01-0${n}T00:00:00.000Z`;
+  const projects = [
+    { id: 'p-1', name: 'Alpha', createdAt: day(3), updatedAt: day(3) },
+    { id: 'p-2', name: 'Beta', createdAt: day(2), updatedAt: day(2) },
+  ];
+
+  it('goes to the next card, then to the archive, when cards leave a sorted list', async () => {
+    listState.projects = projects;
+    vi.mocked(webManagedCloudProjects.updateProject).mockReset().mockResolvedValue(projects[0]!);
+    const user = userEvent.setup();
+    const view = render(<ProjectsPage />);
+    await user.click(screen.getByTestId('projects-sort-btn'));
+    await user.click(screen.getByTestId('projects-sort-name'));
+
+    const archiveFirst = async () => {
+      screen.getAllByRole('button', { name: 'Project options' })[0]!.focus();
+      await user.keyboard('{Enter}');
+      (await screen.findByRole('menuitem', { name: 'Archive' })).focus();
+      await user.keyboard('{Enter}');
+    };
+    await archiveFirst();
+    listState.projects = [{ ...projects[0]!, isArchived: true }, projects[1]!];
+    view.rerender(<ProjectsPage />);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Project options' })),
+    );
+
+    await archiveFirst();
+    listState.projects = projects.map((project) => ({ ...project, isArchived: true }));
+    view.rerender(<ProjectsPage />);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByTestId('projects-show-archived-btn')),
+    );
   });
 });

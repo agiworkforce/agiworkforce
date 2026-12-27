@@ -5,12 +5,14 @@ import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { sendCustomerTicketEmail } from '@/lib/support/handoff/escalation-email';
 
+import { SIGNED_OUT_APPEAL_NOTICE } from './case-words';
 import { fileTicket, findLatestTicket, readTicket, replyToTicket } from './service';
 import {
   APPEAL_FOLLOW_PATH,
   APPEAL_TICKET_SUBJECT,
   OPEN_TICKET_STATUSES,
   type SupportTicketThread,
+  type SupportUnprovenVia,
 } from '@agiworkforce/cloud-contracts/support';
 
 export async function readLatestAppeal(userId: string): Promise<SupportTicketThread | null> {
@@ -51,10 +53,11 @@ async function readSuspendedProfile(
 async function appendToAppeal(
   profile: AppealProfileRow & { email: string },
   message: string,
+  via: SupportUnprovenVia | null,
 ): Promise<SupportTicketThread> {
   const latest = await readLatestAppeal(profile.id);
   if (latest && OPEN_TICKET_STATUSES.includes(latest.ticket.status)) {
-    return replyToTicket({ ticketId: latest.ticket.id, userId: profile.id, message });
+    return replyToTicket({ ticketId: latest.ticket.id, userId: profile.id, message, via });
   }
   const ticket = await fileTicket({
     userId: profile.id,
@@ -64,6 +67,7 @@ async function appendToAppeal(
     message,
     escalationReason: 'appeal',
     category: 'account_access',
+    via,
   });
   return readTicket(ticket.id, profile.id);
 }
@@ -74,17 +78,8 @@ export async function submitAccountAppeal(
 ): Promise<SupportTicketThread> {
   const profile = await readSuspendedProfile('id', userId);
   if (!profile?.email) throw new AppealContactMissingError();
-  return appendToAppeal({ ...profile, email: profile.email }, message);
+  return appendToAppeal({ ...profile, email: profile.email }, message, null);
 }
-
-/**
- * Anyone who knows a suspended account's email address can file here, so the
- * stored text opens with a line only the server writes. Staff and the owner
- * read every non-staff reply as the customer's; this line is what tells them
- * the sender was never shown to be the account holder.
- */
-export const SIGNED_OUT_APPEAL_NOTICE =
-  "[Sent while signed out. The sender gave this account's email address and was not verified as its owner.]";
 
 export interface FiledSignedOutAppeal {
   userId: string;
@@ -93,7 +88,7 @@ export interface FiledSignedOutAppeal {
   sendReceipt: () => Promise<void>;
 }
 
-/** Stores the appeal, or returns null when the address is not a suspended account's. */
+/** Stores the appeal, marked as nobody's who signed in, or returns null when the address is not a suspended account's. */
 export async function submitSignedOutAppeal(input: {
   email: string;
   message: string;
@@ -104,6 +99,7 @@ export async function submitSignedOutAppeal(input: {
   const { ticket } = await appendToAppeal(
     { ...profile, email },
     `${SIGNED_OUT_APPEAL_NOTICE}\n\n${input.message}`,
+    'signed_out',
   );
 
   return {
@@ -114,7 +110,7 @@ export async function submitSignedOutAppeal(input: {
         to: email,
         ticketId: ticket.id,
         subject: APPEAL_TICKET_SUBJECT,
-        body: 'We received your appeal. A person reviews it and replies to this address.',
+        body: 'We received an appeal for this account from somebody who was not signed in. A person reviews it and replies to this address.',
         followPath: APPEAL_FOLLOW_PATH,
         idempotencyKey: `support-appeal-received-${ticket.id}-${ticket.updatedAt}`,
       });

@@ -23,7 +23,7 @@ import {
   returnToAssistant,
   takeOver,
 } from '../lib/desk-api';
-import { HANDLER_LABEL, slaState } from '../lib/desk-format';
+import { HANDLER_LABEL, lastWriter, slaState } from '../lib/desk-format';
 import { applyMutation, reloadCase, useDeskCase } from '../lib/use-desk-queries';
 import { useNow } from '../lib/use-now';
 import { DeskCasePanel } from './DeskCasePanel';
@@ -46,8 +46,8 @@ const STATUS_EFFECT: Readonly<Record<TicketStatus, string>> = {
   closed: 'The customer sees it as closed. Their next message reopens it.',
 };
 
-const STALE_NOTICE =
-  'This case changed a moment ago: someone else changed it, or the customer wrote again. It now shows the change; check it and make yours again if it still applies.';
+const staleNotice = (writer: string) =>
+  `This case changed a moment ago: someone else changed it, or ${writer} wrote again. It now shows the change; check it and make yours again if it still applies.`;
 
 export function DeskCaseView({
   ticketId,
@@ -143,8 +143,8 @@ function LoadedCase({
       await applyMutation(client, ticketId, await action());
     } catch (error) {
       if (isStaleVersion(error)) {
-        await reloadCase(client, ticketId).catch(() => undefined);
-        setNotice({ tone: 'info', text: STALE_NOTICE });
+        const reloaded = await reloadCase(client, ticketId).catch(() => detail);
+        setNotice({ tone: 'info', text: staleNotice(lastWriter(reloaded, 'the')) });
       } else {
         setNotice({
           tone: 'error',
@@ -172,6 +172,7 @@ function LoadedCase({
   };
 
   const askAssignee = (userId: string | null) => {
+    const owed = deskCase.status === 'open' || deskCase.status === 'in_progress';
     if (userId === (deskCase.assignee?.userId ?? null)) return;
     const person = detail.assignableStaff.find((entry) => entry.userId === userId);
     confirm({
@@ -180,7 +181,11 @@ function LoadedCase({
         : 'Unassign this case?',
       description: userId
         ? 'The customer sees that a named specialist from the support team has their case.'
-        : 'The customer sees that their case is waiting for a specialist again.',
+        : !owed
+          ? 'No specialist has the case any more. The customer is not told.'
+          : handler === 'ai'
+            ? 'The assistant stops answering, and the customer sees that their case is waiting for a specialist again.'
+            : 'The customer sees that their case is waiting for a specialist again.',
       confirmLabel: userId ? 'Assign' : 'Unassign',
       onConfirm: () => patch({ assigneeUserId: userId }, 'assignee'),
     });
@@ -362,7 +367,11 @@ function LoadedCase({
         <div
           className={`min-w-0 flex-1 flex-col ${tab === 'conversation' ? 'flex' : 'hidden xl:flex'}`}
         >
-          <DeskThread messages={detail.messages} viewerId={viewer.userId} />
+          <DeskThread
+            messages={detail.messages}
+            viewerId={viewer.userId}
+            visitor={detail.conversation.visitor}
+          />
           <DeskComposer detail={detail} />
         </div>
         <aside

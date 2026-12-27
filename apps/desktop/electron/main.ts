@@ -101,6 +101,7 @@ import { endAllDeviceSteps } from './runtime/deviceStepRuns';
 import {
   activeShellRunCount,
   cancelAllShellRuns,
+  configureShellRuns,
   endShellRunsOfAccount,
 } from './runtime/shellService';
 import {
@@ -208,6 +209,8 @@ import {
 import { createSignInScreens } from './signInScreen';
 import { approvedRootFor, readLocalThreadLink, type LocalThreadLink } from './localThreadLink';
 import { configureDevicePrompts } from './runtime/devicePrompts';
+import { watchLeftCommands } from './runtime/leftCommands';
+import { closeWorkRecord, openWorkRecord } from './runtime/workRecord';
 import { desktopDiagnostics, recordDesktopEvent } from './runtime/desktopTelemetryService';
 import {
   planRendererRecovery,
@@ -276,6 +279,7 @@ import {
 } from './quickAsk';
 import { deliverBrowserHandoff } from './browserHandoff';
 import { focusComposerWhenReady } from './composerFocus';
+import { openSettingsOverPage } from './pageSettings';
 import { captureToChat, captureWindowToChat } from './screenshot';
 import { frontWindowIdOutside } from './runtime/computerUseService';
 import { registerQuickWriteIpc } from './quickWrite/ipc';
@@ -1857,8 +1861,12 @@ function removeFrontWindowFromSet(): void {
   installMenu();
 }
 
-function openSettings(): void {
-  void commandWindow()?.loadURL(`${CLOUD_APP_ORIGIN}/settings`);
+async function openSettings(): Promise<void> {
+  const win = commandWindow();
+  if (!win) return;
+  const onProductPage = isSignedInProductPage(win.webContents.getURL(), CLOUD_APP_ORIGIN);
+  if (onProductPage && (await openSettingsOverPage(win))) return;
+  if (!win.isDestroyed()) await win.loadURL(`${CLOUD_APP_ORIGIN}/settings`).catch(() => undefined);
 }
 
 function openLogsFolder(): void {
@@ -2941,7 +2949,7 @@ function askPageForAgiCode(window: BrowserWindow, place: AgiCodeAsk): void {
 function openSettingsInFront(): void {
   const target = frontWindow();
   if (target && agiCodeIsInFront(target)) askPageForAgiCode(target, 'settings');
-  else openSettings();
+  else void openSettings();
 }
 
 /** The chords AGI Code never sees, by the name they have in the menu. */
@@ -3264,6 +3272,10 @@ if (!hasSingleInstanceLock) {
     configureDevicePrompts((open, stepIds) =>
       sendRuntimeEvent({ kind: 'device-prompt-changed', open, stepIds }),
     );
+    openWorkRecord(path.join(app.getPath('userData'), 'device-work.json'));
+    const tellOfCommands = () => sendRuntimeEvent({ kind: 'background-commands-changed' });
+    configureShellRuns(tellOfCommands);
+    watchLeftCommands(tellOfCommands);
     const codeSessionActivity = createCodeSessionActivity({
       sessionTitle: async (rootId, threadId) =>
         (await readDeveloperSession(rootId, threadId)).session.title.slice(
@@ -3400,6 +3412,8 @@ if (!hasSingleInstanceLock) {
     killAllDeveloperRuntimes();
     killAgiCodeNow();
     shutDownComputerUse();
+    // After the programs were ended, so that only a crash leaves one marked as running.
+    closeWorkRecord();
     void stopBrowserBridge();
   });
 

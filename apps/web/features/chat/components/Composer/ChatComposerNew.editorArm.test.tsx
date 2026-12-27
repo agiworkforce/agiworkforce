@@ -43,6 +43,7 @@ const { preloadTranscriptMarkdown } = vi.hoisted(() => ({
 
 vi.mock('@features/chat/lib/preload-transcript-markdown', () => ({
   preloadTranscriptMarkdown,
+  preloadTranscriptMarkdownWhenIdle: vi.fn(() => () => undefined),
 }));
 
 vi.mock('@agiworkforce/unified-chat/composer-editor', async (importOriginal) => {

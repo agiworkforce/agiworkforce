@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   mocks,
   ID,
+  STORED,
   context,
   conversationRow,
   request,
@@ -49,6 +50,40 @@ describe('support conversation escalation', () => {
     );
     expect(response.status).toBe(400);
     expect(mocks.escalateConversation).not.toHaveBeenCalled();
+  });
+
+  it('passes on the id of the words added and answers with the message they became', async () => {
+    const message = { ...STORED, seq: 2, body: 'It broke.', clientMessageId: 'ask-00000001' };
+    mocks.escalateConversation.mockResolvedValue({
+      conversation: conversationRow({
+        ticket_id: 'ticket-1',
+        ticket_status: 'open',
+        ticket_category: 'other',
+        ticket_waiting_on: 'support',
+        ticket_created_at: '2026-12-13T10:00:00.000Z',
+      }),
+      commitment: null,
+      message,
+      events: [],
+      alreadyOpen: true,
+    });
+    const response = await escalateRoute(
+      request(`/api/support/conversations/${ID}/escalate`, {
+        method: 'POST',
+        body: {
+          reason: 'user_requested',
+          details: 'It broke.',
+          clientMessageId: 'ask-00000001',
+          contactEmail: 'visitor@example.test',
+        },
+      }),
+      context,
+    );
+    expect(response.status).toBe(200);
+    expect(mocks.escalateConversation).toHaveBeenCalledWith(
+      expect.objectContaining({ details: 'It broke.', clientMessageId: 'ask-00000001' }),
+    );
+    expect(await json(response)).toMatchObject({ message, nextAfter: 2 });
   });
 
   it("ignores an emailed link: escalation acts only for the caller's own session", async () => {

@@ -377,6 +377,21 @@ export function isRepeatableDeviceStep(name: string): boolean {
   return REPEATABLE_DEVICE_STEPS.has(name);
 }
 
+/**
+ * The same of a command as a host gets it. Every step of the paired browser is
+ * one command, told apart by the `browserCommand` it carries.
+ */
+export function isRepeatableDeviceCommand(command: string, browserCommand?: unknown): boolean {
+  const tools = DEVICE_STEP_TOOLS.filter((tool) => {
+    const definition = DEVICE_STEP_DEFINITIONS[tool];
+    return (
+      definition.command === command &&
+      (definition.browserCommand === undefined || definition.browserCommand === browserCommand)
+    );
+  });
+  return tools.length > 0 && tools.every(isRepeatableDeviceStep);
+}
+
 export function deviceStepBrowserCommand(tool: DeviceStepTool): BrowserCommand | null {
   return DEVICE_STEP_DEFINITIONS[tool].browserCommand ?? null;
 }

@@ -803,7 +803,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F059-01](../../20-features/059-approvals-and-human-in-the-loop-ui/F059-01-approve-or-deny-one-action.md)
 - Detail: Affects: All apps, tester and user clarity. Work needed: Pick one wording per scope and use the shared label table.
-- Evidence: ToolCallCard.tsx:419, ApprovalInbox.tsx:264, tool-approval-presentation.ts:25, webviewContent.ts:7034
+- Evidence: ToolCallCard.tsx:419, DockedApproval.tsx, tool-approval-presentation.ts:25, webviewContent.ts:7034
 
 ## GAP-F059-01-02
 

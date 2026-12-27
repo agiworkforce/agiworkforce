@@ -13,7 +13,7 @@ const RATINGS = [
   { value: 5, label: 'Excellent' },
 ] as const;
 
-type Phase = 'ask' | 'rating' | 'thanks';
+type Phase = 'ask' | 'rating' | 'thanks' | 'still_wrong';
 
 const ANSWERED_KEY = 'agi.support.resolution-answered.v1';
 
@@ -48,6 +48,7 @@ export function MessengerResolution({
   onFeedback,
   onClose,
   onNeedPerson,
+  onStillWrong,
 }: {
   promptKey: string;
   question: string;
@@ -57,6 +58,8 @@ export function MessengerResolution({
   onFeedback: (request: SupportFeedbackRequest) => Promise<SupportResult<unknown>>;
   onClose: (outcome: 'resolved') => Promise<SupportResult<unknown>>;
   onNeedPerson: (() => void) | null;
+  /** After "No" on a case support finished: what they write next opens it again. */
+  onStillWrong: () => void;
 }) {
   const headingId = useId();
   const [phase, setPhase] = useState<Phase | 'hidden'>(() =>
@@ -83,6 +86,14 @@ export function MessengerResolution({
   };
 
   if (phase === 'hidden') return null;
+
+  if (phase === 'still_wrong') {
+    return (
+      <p className={styles['systemNote']} role="status">
+        Tell us what is still wrong and your case opens again.
+      </p>
+    );
+  }
 
   if (phase === 'thanks') {
     return (
@@ -124,8 +135,13 @@ export function MessengerResolution({
                   (recorded) => {
                     if (!recorded) return;
                     markAnswered(promptKey);
-                    setPhase('hidden');
-                    onNeedPerson?.();
+                    if (onNeedPerson) {
+                      setPhase('hidden');
+                      onNeedPerson();
+                    } else {
+                      setPhase('still_wrong');
+                      onStillWrong();
+                    }
                   },
                 );
               }}

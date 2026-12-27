@@ -3525,7 +3525,9 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                   user_message: {
                     id: freshQuestion.id,
                     metadata: freshQuestion.metadata ?? {},
-                    ...(freshQuestion.parentId ? { parent_id: freshQuestion.parentId } : {}),
+                    ...(freshQuestion.parentId
+                      ? { parent_id: freshQuestion.parentId, continues: true }
+                      : {}),
                   },
                 }
               : {}),
@@ -3561,6 +3563,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                       id: userMessage.id,
                       metadata: userMessage.metadata ?? {},
                       ...(userMessage.parentId ? { parent_id: userMessage.parentId } : {}),
+                      ...(freshQuestion?.parentId ? { continues: true } : {}),
                     },
                   }
                 : {}),

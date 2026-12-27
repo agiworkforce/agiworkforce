@@ -165,6 +165,7 @@ export async function persistImageGenerationUserMessage(params: {
             content,
             ...(attachments ? { metadata: { attachments } } : {}),
             ...parent,
+            continues: true,
           },
           getAuthToken,
           { signal },

@@ -71,7 +71,8 @@ const {
   startBackgroundCommand,
   stopBackgroundCommand,
 } = await import('../runtime/shellService');
-const { findPrograms, findProgramsNow, recordScratch } = await import('../runtime/shellPrograms');
+const { findLeftPrograms, findPrograms, findProgramsNow, recordScratch } =
+  await import('../runtime/shellPrograms');
 const { AccountLeft } = await import('../runtime/deviceStepRuns');
 const { detectShellSandbox } = await import('../runtime/shellSandbox');
 
@@ -359,6 +360,23 @@ describe.skipIf(process.platform !== 'darwin')('what is in the sandbox of a run'
       warn.mockRestore();
     }
   }, 15_000);
+
+  it('of an app that is gone is not named when it is more than a command leaves behind', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const { scratch: left } = await runWith(scratch);
+      const [first] = await startIn(inScratch(), 65);
+      expect(await findLeftPrograms([left])).toEqual([null]);
+      expect(await findLeftPrograms([left])).toEqual([null]);
+      expect(warn).toHaveBeenCalledTimes(1);
+
+      process.kill(first!, 'SIGKILL');
+      await vi.waitFor(() => expect(isAlive(first!)).toBe(false));
+      expect(await findLeftPrograms([left])).toEqual([['sleep']]);
+    } finally {
+      warn.mockRestore();
+    }
+  }, 20_000);
 });
 
 // llm-guardrail-allow: asserts POSIX process lists, groups and signals

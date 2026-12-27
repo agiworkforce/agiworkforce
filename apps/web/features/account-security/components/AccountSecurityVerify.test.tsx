@@ -32,6 +32,8 @@ vi.mock('../lib/account-security-client', async (importOriginal) => ({
 
 import { AccountSecurityVerify } from './AccountSecurityVerify';
 
+const LOG_OUT = { byPerson: true, redirectUrl: '/login', redirectWithoutSession: true };
+
 function hold(startedOnThisSession: boolean): AccountSecurityRecoveryHold {
   const now = Date.now();
   return {
@@ -64,7 +66,7 @@ describe('Sign out on the recovery hold screen', () => {
     expect(dialog.textContent).toMatch(/recovery key you used stays spent/);
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Sign out' }));
-    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith({ redirectUrl: '/login' }));
+    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith(LOG_OUT));
   });
 
   it('keeps the session when the person backs out of the confirmation', async () => {
@@ -79,7 +81,7 @@ describe('Sign out on the recovery hold screen', () => {
   it('signs out at once from a session that did not start recovery, which loses nothing', async () => {
     fireEvent.click(await openHoldScreen(false));
 
-    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith({ redirectUrl: '/login' }));
+    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith(LOG_OUT));
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 

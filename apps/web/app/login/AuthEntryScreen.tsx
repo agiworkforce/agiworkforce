@@ -19,6 +19,7 @@ import { DesktopBrowserSignIn } from '@/features/desktop-host/components/Desktop
 import { postAuthDestination } from '@/features/auth/postAuthDestination';
 import { getRequestIdentity } from '@/lib/server/identity';
 import { OtherDevicesNotice } from '@shared/components/OtherDevicesNotice';
+import { SignedOutNotice } from '@shared/components/SignedOutNotice';
 
 export interface AuthEntryParams {
   redirectTo?: string;
@@ -45,6 +46,7 @@ export async function AuthEntryScreen({ params }: { params: AuthEntryParams }) {
   return (
     <AuthLayout embedded={context.desktopSurface}>
       <SessionEndedNotice className={`${AUTH_STATUS_SPOKEN_CLASS} mb-4`} />
+      <SignedOutNotice />
       <OtherDevicesNotice />
       <AuthFlow
         providers={configuredAuthProviders()}

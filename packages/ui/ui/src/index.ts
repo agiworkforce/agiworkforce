@@ -26,6 +26,7 @@ export {
 } from './i18n';
 export { translateUi, translateUiPlural } from './lib/translate';
 export { scrollColumnOf, scrollWithinColumn } from './lib/scroll-within-column';
+export { wasLastInputKey } from './lib/last-input';
 export { translateDaysAgo, translateDaysAgoLabel } from './lib/days-ago';
 export {
   isApplePlatform,
@@ -328,7 +329,6 @@ export {
   type UseComboboxResult,
 } from './primitives/useCombobox';
 export { useDialogKeyboard } from './primitives/useDialogKeyboard';
-export { wasLastInputKey } from './lib/last-input';
 export {
   IME_PROCESSING_KEY_CODE,
   isImeComposingKey,

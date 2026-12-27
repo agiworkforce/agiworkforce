@@ -13,11 +13,14 @@ import {
   type SupportHandler,
   type SupportProductSurface,
   type SupportStaffMessageView,
+  type SupportUnprovenVia,
 } from '@agiworkforce/cloud-contracts/support';
 
 import type { KeysetCursor } from '@/lib/identity/pagination';
 import { generateReferenceId } from '@/lib/support/handoff/reference-id';
 import { redactReportText } from '@/lib/support/handoff/transcript';
+import { deskViaSql, unprovenViaSql } from '@/lib/support/tickets/case-words';
+import { storableText } from '@/lib/storable-text';
 
 import { SUPPORT_ASSISTANT_TURN_BOUND_SECONDS } from './config';
 import { SupportConversationError } from './errors';
@@ -115,13 +118,14 @@ export async function listOwnedConversations(
   }
   return db.query<ListedConversationRow>(
     `select c.*, ${listSortKey('c.last_activity_at')} as activity_sort_key,
-            lm.author as last_message_author, lm.body as last_message_body
+            lm.author as last_message_author, lm.body as last_message_body,
+            lm.via as last_message_via
        from (${conversationSelect('$2')}
               where s.owner_session_key = $1 ${after}
               order by s.last_activity_at desc, s.id desc
               limit $3) c
        left join lateral (
-         select m.author, m.body
+         select m.author, m.body, ${unprovenViaSql('m')} as via
            from public.support_handoff_messages m
           where m.session_id = c.id and m.kind = 'message'
           order by m.seq desc
@@ -132,14 +136,15 @@ export async function listOwnedConversations(
   );
 }
 
-export async function listMessageRows(
+function threadRows(
   db: Tx,
   conversationId: string,
   options: { after: number; limit: number },
+  viaSql: (message: string) => string,
 ): Promise<MessageRow[]> {
   return db.query<MessageRow>(
-    `select ${MESSAGE_COLUMNS}
-       from public.support_handoff_messages
+    `select ${MESSAGE_COLUMNS}, ${viaSql('m')} as via
+       from public.support_handoff_messages m
       where session_id = $1 and seq > $2
       order by seq asc
       limit $3`,
@@ -147,13 +152,31 @@ export async function listMessageRows(
   );
 }
 
-/** The staff view of the thread (with the specialist's user id). */
+/** The thread as the account holder reads it. */
+export async function listMessageRows(
+  db: Tx,
+  conversationId: string,
+  options: { after: number; limit: number },
+): Promise<MessageRow[]> {
+  return threadRows(db, conversationId, options, unprovenViaSql);
+}
+
+/** The same, with the specialist's user id. */
 export async function listConversationMessages(
   db: Tx,
   conversationId: string,
   options: { after: number; limit: number },
 ): Promise<SupportStaffMessageView[]> {
   return (await listMessageRows(db, conversationId, options)).map(toStaffMessageView);
+}
+
+/** The thread as the desk shows it, with what a visitor wrote marked also after a claim. */
+export async function listDeskMessages(
+  db: Tx,
+  conversationId: string,
+  options: { after: number; limit: number },
+): Promise<SupportStaffMessageView[]> {
+  return (await threadRows(db, conversationId, options, deskViaSql)).map(toStaffMessageView);
 }
 
 // --- Create -------------------------------------------------------------------
@@ -263,6 +286,11 @@ async function findByClientId(
   return rows[0] ?? null;
 }
 
+/** What a customer typed as the thread holds it: no secret, and no character PostgreSQL refuses. */
+function customerText(body: string): string {
+  return redactReportText(storableText(body).trim());
+}
+
 const REPEATED_SEND_WINDOW_SECONDS = 120;
 
 /**
@@ -288,11 +316,7 @@ export async function findRepeatedCustomerSend(
                       and later.payload->>'to' in ('resolved', 'closed'))))
       order by m.seq desc
       limit 1`,
-    [
-      input.conversationId,
-      redactReportText(input.body.trim()),
-      String(REPEATED_SEND_WINDOW_SECONDS),
-    ],
+    [input.conversationId, customerText(input.body), String(REPEATED_SEND_WINDOW_SECONDS)],
   );
   return rows[0]?.client_message_id ?? null;
 }
@@ -317,8 +341,8 @@ export async function appendCustomerMessage(
     ownerSessionKey: string;
     clientMessageId: string;
     body: string;
-    /** Sent through an emailed access link: recorded so it is never shown as the account holder's. */
-    viaAccessLink?: boolean;
+    /** Set when nobody signed in wrote it: recorded so it is never shown as the account holder's. */
+    via?: SupportUnprovenVia | null;
   },
 ): Promise<CustomerMessageResult> {
   assertClientId(input.clientMessageId);
@@ -333,7 +357,7 @@ export async function appendCustomerMessage(
     throw new SupportConversationError('conversation_not_found', 'Support conversation not found');
   }
 
-  const body = redactReportText(input.body.trim());
+  const body = customerText(input.body);
   const existing = await findByClientId(tx, input.conversationId, input.clientMessageId);
   if (existing) {
     if (existing.author !== 'user' || existing.body !== body) {
@@ -368,7 +392,7 @@ export async function appendCustomerMessage(
       input.conversationId,
       input.clientMessageId,
       body,
-      JSON.stringify(input.viaAccessLink ? { via: 'access_link' } : {}),
+      JSON.stringify(input.via ? { via: input.via } : {}),
     ],
   );
   const row = rows[0];
@@ -685,8 +709,8 @@ export async function claimAssistantTurn(
   options: {
     /**
      * For a claim no customer message is making (a poll, a specialist handing the case back):
-     * messages sent through an emailed link into an account's conversation are left for a
-     * person, because their sender was never shown to be the account holder.
+     * messages nobody signed in wrote into an account's conversation are left for a person,
+     * because their sender was never shown to be the account holder.
      */
     unattended?: boolean;
   } = {},
@@ -706,7 +730,7 @@ export async function claimAssistantTurn(
         and not ($3::boolean and s.owner_user_id is not null and exists (
               select 1 from public.support_handoff_messages m
                where m.session_id = s.id and m.author = 'user' and m.seq > s.ai_answered_seq
-                 and m.payload ->> 'via' = 'access_link'))
+                 and ${unprovenViaSql('m')} is not null))
       returning ai_turn_token, ai_turn_through_seq`,
     [conversationId, BOUND, options.unattended === true],
   );

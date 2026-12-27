@@ -1,9 +1,13 @@
 import { formatPaymentAmount } from '@/lib/billing/refund-requests';
 import type {
+  SupportCaseEvent,
+  SupportDeskCaseDetail,
   SupportDeskCaseRow,
+  SupportDeskCustomer,
   SupportDeskView,
   SupportHandler,
   SupportStaffLiveConversationEntry,
+  SupportUnprovenVia,
 } from '@agiworkforce/cloud-contracts/support';
 
 export const DESK_VIEW_LABEL: Readonly<Record<SupportDeskView, string>> = {
@@ -41,15 +45,44 @@ export const HANDLER_LABEL: Readonly<Record<SupportHandler, string>> = {
   human: 'Specialist answering',
 };
 
+/** What stands in place of the customer on words nobody signed in wrote. */
+export const UNPROVEN_LABEL: Readonly<Record<SupportUnprovenVia, string>> = {
+  access_link: 'Sent from an email link',
+  signed_out: 'Sent while signed out, not verified',
+};
+
+/** Who wrote a `user` message: the customer only when somebody signed in to the account did. */
+export function writerName(via: SupportUnprovenVia | null, visitor: boolean): string {
+  if (via) return 'Someone not signed in';
+  return visitor ? 'Visitor' : 'Customer';
+}
+
+/** Who wrote last on a case, inside or at the start of a sentence about them. */
+export function lastWriter(detail: SupportDeskCaseDetail, article: 'the' | 'The'): string {
+  const via = detail.case.lastCustomerMessageVia;
+  if (via) return article === 'The' ? 'Someone not signed in' : 'someone not signed in';
+  return `${article} ${writerName(null, detail.conversation.visitor).toLowerCase()}`;
+}
+
+/** The account's name, or that the case is only about it when somebody else opened it. */
+export function nameOrAbout(customer: SupportDeskCustomer, name: string): string {
+  return customer.isSender ? name : `About ${name}`;
+}
+
 export function conversationCustomer(entry: SupportStaffLiveConversationEntry): string {
   const { displayName, email, userId } = entry.customer;
-  return displayName ?? email ?? (userId ? 'Signed-in customer' : 'Visitor');
+  return nameOrAbout(
+    entry.customer,
+    displayName ?? email ?? (userId ? 'Signed-in customer' : 'Visitor'),
+  );
 }
 
 export function conversationSpeaker(entry: SupportStaffLiveConversationEntry): string {
   switch (entry.lastMessageAuthor) {
     case 'user':
-      return 'Customer';
+      return entry.lastMessageVia
+        ? UNPROVEN_LABEL[entry.lastMessageVia]
+        : writerName(null, entry.customer.userId === null);
     case 'agent':
       return 'Specialist';
     default:
@@ -139,6 +172,34 @@ const EVENT_LABEL: Readonly<Record<string, string>> = {
   sla_breached: 'Response deadline passed',
 };
 
-export function caseEventLabel(eventType: string): string {
-  return EVENT_LABEL[eventType] ?? eventType.replace(/_/g, ' ');
+/** The same lines when it was not somebody signed in to the account. */
+const NOT_THE_CUSTOMER_LABEL: Readonly<Record<string, string>> = {
+  case_escalated_again: 'Asked for a person again',
+  customer_replied: 'Reply received',
+};
+
+const ACTOR_LABEL: Readonly<Record<Exclude<SupportCaseEvent['actorKind'], 'customer'>, string>> = {
+  ai: 'Assistant',
+  staff: 'Support',
+  system: 'System',
+};
+
+/** A history line and who it names. One from before unproven words were marked is told by its case. */
+export function caseEventText(
+  event: SupportCaseEvent,
+  opened: { isSender: boolean; visitor: boolean },
+): { label: string; actor: string } {
+  const label = EVENT_LABEL[event.eventType] ?? event.eventType.replace(/_/g, ' ');
+  const notTheCustomer = NOT_THE_CUSTOMER_LABEL[event.eventType] ?? label;
+  if (event.actor) return { label: notTheCustomer, actor: event.actor.displayName };
+  if (event.actorKind !== 'customer') {
+    return { label: notTheCustomer, actor: ACTOR_LABEL[event.actorKind] };
+  }
+  const unproven =
+    typeof event.detail['via'] === 'string' ||
+    (event.eventType === 'case_opened' && !opened.isSender);
+  return {
+    label: unproven || opened.visitor ? notTheCustomer : label,
+    actor: unproven ? 'Someone not signed in' : writerName(null, opened.visitor),
+  };
 }

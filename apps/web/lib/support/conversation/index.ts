@@ -15,6 +15,7 @@ export {
   findRepeatedCustomerSend,
   getConversationById,
   listConversationMessages,
+  listDeskMessages,
   lockConversation,
   setConversationHandler,
   type ConversationEventInput,

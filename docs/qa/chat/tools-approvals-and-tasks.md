@@ -237,8 +237,8 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Type `QA question Compare solar and wind power across many sources` | The words are in the box | 5 s |
-| 2 | Press Return | An answer; under it, only for some questions, "This could use a deeper look across many sources." with "Run Deep Research". When the line does not show, write BLOCKED for this step and start from the plus ("Add attachments and tools"), "Deep Research", with the same words | 30 s |
-| 3 | Click "Run Deep Research" | Your question is sent as a Deep Research run | 10 s |
+| 2 | Press Return | An answer; under it "This could use a deeper look across many sources." with "Run Deep Research". The server chooses the questions that get this line; on Free without credits and in Lockdown mode no answer has it. When it does not show, write that down and start from the plus ("Add attachments and tools"), "Deep Research", with the same words | 30 s |
+| 3 | Click "Run Deep Research" | Your question is sent as a Deep Research run, and the line under the first answer is gone, also after a reload | 10 s |
 | 4 | Wait | "A few details before I search" with "Which colour do you want?" and "How many do you want?", their choices, "Other", "Continue" and "Skip" with a countdown that presses it at zero | 60 s |
 | 5 | Click "Skip" | "Planning research", then the plan, titled with the topic, with "Read the first page", "Read the second page", "Compare both pages" and "Start research" ("Start") with a countdown; untouched, it starts by itself | 120 s |
 | 6 | Click "Edit" | "Add a step" is on screen | 2 s |
@@ -252,7 +252,7 @@ First run: to confirm
 | 14 | Click "Start" | "Searching the web", then "Writing report"; the running card has "Steer" and "Pause" ("Pause this research after the current step"); with "My files" added as a source a step "Search your files", and under it "Nothing matched in your files that are ready to search" or "Your files could not be searched" when none was read; a search that failed says "The search failed, so this was not researched" | 120 s |
 | 15 | Type `focus on prices` in "Guidance for the rest of this research", which "Steer" opens | The words stand in the field | 2 s |
 | 16 | Click "Send" | "Sending…", then "Your guidance is applied when the current step finishes…", a step "Your guidance" | 20 s |
-| 17 | Click "Pause" | "Pausing…" then "Research paused" with "Resume" ("Resume this research from where it stopped") | 60 s |
+| 17 | Click "Pause", which is greyed out until the guidance has been taken up | "Pausing…" then "Research paused" with "Resume" ("Resume this research from where it stopped") | 60 s |
 | 18 | Click "Resume" | "Resuming…", then searching again | 30 s |
 | 19 | Wait until "Research complete" | A card for the report | 600 s |
 | 20 | Click the report | A view with "Sources", "Contents", and buttons "Run again", "Open as artifact", "Save to library", "Save to project", "Download", "Full screen", "Close" | 10 s |
@@ -301,6 +301,11 @@ The asking card's own field is read aloud "Your answer", a plan step "Research s
 | 54 | Offline | Click "Download" | A Markdown file is made in the browser, so it downloads even offline. A failure says "Could not reach the server." or "Export failed" | 30 s |
 | 55 | Offline | Set up GATE-NORMAL | The download works | 15 s |
 | 56 | Refresh | Reload during a run | The run card is back with its steps so far, "Steer" and "Pause", and at the end it says "Research complete" without a second reload | 30 s |
+| 57 | Refresh | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 30 s |
+| 58 | Refresh | Type `QA question Compare solar and wind power across many sources` in a new chat | The words are in the box | 5 s |
+| 59 | Refresh | Press Return | The answer begins | 30 s |
+| 60 | Refresh | Reload before the answer ends | The answer goes on to its end, and under it stands "This could use a deeper look across many sources." with "Run Deep Research". BLOCKED when the answer had ended before the reload | 60 s |
+| 61 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
 
 ### Pass
 

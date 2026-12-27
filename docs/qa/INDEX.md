@@ -8,7 +8,7 @@ Last updated: 2026-12-27
 
 Written by `node scripts/qa/write-index.mjs` from `scripts/qa/modules.json` and the code. Change those, not this file. How to run a file is in [README.md](README.md), how to write one in [TEMPLATE.md](TEMPLATE.md).
 
-165 files cover 3136 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
+166 files cover 3138 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
 
 ## Smoke path, 20 minutes
 
@@ -48,7 +48,7 @@ A new version needs the smoke path, every file whose parts the change touched (`
 
 The first run on the Mac goes through every "to confirm" flow, corrects words and places, and sets the date.
 
-## Writer 1: 14 files, 204 parts, 1018 labels
+## Writer 1: 15 files, 204 parts, 1020 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -58,7 +58,8 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [chat/transcript-and-message-actions.md](chat/transcript-and-message-actions.md) | Transcript: messages, copy, edit, retry, branch, rate, report | first | `free` | needs sign-in | 28 | 92 | `apps/web/features/chat/components/messages`, `packages/ui/unified-chat/src/components` and 3 more | 4 flows, 0 confirmed |
 | [chat/tools-approvals-and-tasks.md](chat/tools-approvals-and-tasks.md) | Tool steps, approvals, plans, tasks and research runs | first | `premium` | needs sign-in | 18 | 103 | `apps/web/features/chat/components/research`, `packages/ui/unified-chat/src/components` and 2 more | 4 flows, 0 confirmed |
 | [chat/limits-and-upgrade-cards.md](chat/limits-and-upgrade-cards.md) | Usage limits, extra usage, upgrade cards and notices in a chat | first | `free`, `window-full-extra-usage`, `window-nearly-full` | needs sign-in | 8 | 40 | `packages/ui/unified-chat/src/components`, `apps/web/features/chat/components` and 3 more | 4 flows, 0 confirmed |
-| [chat/sidebar-and-shell.md](chat/sidebar-and-shell.md) | Sidebar, app frame, account menu, plan nudge, offline notice | first | `free`, `premium` | needs sign-in | 20 | 79 | `packages/ui/ui/src/sidebar`, `apps/web/shared/components` and 8 more | 5 flows, 0 confirmed |
+| [chat/header-and-notices.md](chat/header-and-notices.md) | Header of a chat, plan nudge, offline notice, leaving the page | first | `free`, `premium` | needs sign-in | 8 | 18 | `apps/web/shared/components`, `apps/web/shared/components/layout` and 3 more | 2 flows, 0 confirmed |
+| [chat/sidebar-and-shell.md](chat/sidebar-and-shell.md) | Sidebar, app frame, account menu | first | `free`, `premium` | needs sign-in | 12 | 63 | `packages/ui/ui/src/sidebar`, `apps/web/shared/components/layout` and 4 more | 3 flows, 0 confirmed |
 | [chat/chats-list-and-conversation-menu.md](chat/chats-list-and-conversation-menu.md) | Chats and tasks list, title menu, rename, move, archive, delete | first | `free` | needs sign-in | 10 | 82 | `packages/ui/unified-chat/src/components/tasks`, `apps/web/features/chat/components` and 4 more | 5 flows, 0 confirmed |
 | [chat/share-and-continue.md](chat/share-and-continue.md) | Share a chat, open a shared chat, continue it, revoke it | first | `free`, `none` | needs sign-in | 7 | 25 | `apps/web/features/chat/components/share`, `apps/web/app/chat/from-share/[token]` and 2 more | 3 flows, 0 confirmed |
 | [chat/council-setup.md](chat/council-setup.md) | Council: turn it on, choose or build one, saved councils, limits | first | `premium`, `free` | needs sign-in | 7 | 24 | `apps/web/features/council/components` | 3 flows, 0 confirmed |
@@ -132,7 +133,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [public/trust-and-security.md](public/trust-and-security.md) | Trust, security, status of claims, accessibility, subprocessors, SLA | last | `none` | here | 7 | 104 | `apps/web/app/accessibility`, `apps/web/app/agent-permissions` and 5 more | 2 flows, 0 confirmed |
 | [public/legal.md](public/legal.md) | Terms, privacy, policies, archive, open source | last | `none` | here | 14 | 103 | `apps/web/app/legal/open-source`, `apps/web/app/acceptable-use` and 11 more | 2 flows, 0 confirmed |
 
-## Writer 5: 19 files, 318 parts, 1042 labels
+## Writer 5: 19 files, 320 parts, 1045 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -140,13 +141,13 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [account/sign-in.md](account/sign-in.md) | Sign in: email, code, password, providers, second factor, errors | first | `none`, `free` | here | 27 | 29 | `apps/web/features/auth`, `apps/web/app/login/complete` and 7 more | 3 flows, 0 confirmed |
 | [account/sign-up-and-first-run.md](account/sign-up-and-first-run.md) | Sign up, terms, age, onboarding, welcome | first | `none`, `new` | here | 14 | 25 | `apps/web/app/signup`, `apps/web/features/onboarding/components` and 5 more | 3 flows, 0 confirmed |
 | [account/device-sign-in-and-pairing.md](account/device-sign-in-and-pairing.md) | Sign in from Desktop, Chrome, the CLI and a phone; pair a phone | first | `free` | needs sign-in | 12 | 29 | `apps/web/app/auth/desktop/complete`, `apps/web/app/auth/desktop` and 6 more | 4 flows, 1 confirmed |
-| [support/messenger.md](support/messenger.md) | Support messenger: ask, answer, a person, a refund, rating | first | `none`, `free` | here | 13 | 65 | `apps/web/features/support/components` | 2 flows, 0 confirmed |
+| [support/messenger.md](support/messenger.md) | Support messenger: ask, answer, a person, a refund, rating | first | `none`, `free` | here | 14 | 66 | `apps/web/features/support/components` | 2 flows, 0 confirmed |
 | [admin/console-improvement.md](admin/console-improvement.md) | Console: product improvement, approvals, AI employees | first | `staff` | needs sign-in | 16 | 65 | `apps/web/features/improvement/components`, `apps/web/features/admin/components` and 1 more | 3 flows, 0 confirmed |
 | [workspace/console-people-and-policy.md](workspace/console-people-and-policy.md) | Workspace console: people, roles, policy, sharing, identity, audit | first | `team` | needs sign-in | 20 | 114 | `apps/web/features/workspace-console/components`, `apps/web/features/settings/sections` and 9 more | 5 flows, 0 confirmed |
 | [messages/notifications.md](messages/notifications.md) | Notification bell, browser notifications, pushes | first | `premium` | needs sign-in | 42 | 26 | `apps/web/lib/services`, `apps/web/features/notifications/components` and 8 more | 4 flows, 0 confirmed |
 | [code/web-code-changes-and-share.md](code/web-code-changes-and-share.md) | AGI Code on the web: changes, pull request, terminal, share, scan | second | `premium` | needs sign-in | 13 | 62 | `apps/web/features/code/components`, `apps/web/app/code/[sessionId]/security` and 4 more | 3 flows, 0 confirmed |
 | [account/recovery-and-suspension.md](account/recovery-and-suspension.md) | Recover an account, change a password, suspended and refused accounts | second | `none`, `free` | here | 7 | 18 | `apps/web/features/auth`, `apps/web/app/auth/error` and 3 more | 3 flows, 0 confirmed |
-| [support/desk.md](support/desk.md) | Support desk for staff: inbox, case, replies, refunds, review | second | `staff` | needs sign-in | 17 | 62 | `apps/web/features/support-desk/components`, `apps/web/app/admin/support` and 2 more | 5 flows, 0 confirmed |
+| [support/desk.md](support/desk.md) | Support desk for staff: inbox, case, replies, refunds, review | second | `staff` | needs sign-in | 18 | 62 | `apps/web/features/support-desk/components`, `apps/web/app/admin/support` and 2 more | 5 flows, 0 confirmed |
 | [admin/console-costs-and-operations.md](admin/console-costs-and-operations.md) | Console: costs, economics, data rights, settings, jobs | second | `staff` | needs sign-in | 10 | 78 | `apps/web/features/admin/components` | 2 flows, 0 confirmed |
 | [admin/console-people-and-money.md](admin/console-people-and-money.md) | Console: accounts, staff, refunds, feedback, plans | second | `staff` | needs sign-in | 15 | 80 | `apps/web/features/admin/components`, `apps/web/app/admin/staff` and 4 more | 5 flows, 0 confirmed |
 | [admin/console-safety-ads-and-release.md](admin/console-safety-ads-and-release.md) | Console: safety queues, ads, plugins, releases, directory | second | `staff`, `enterprise` | needs sign-in | 16 | 84 | `apps/web/features/admin/components`, `apps/web/features/admin/pages` and 4 more | 4 flows, 0 confirmed |
@@ -154,7 +155,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [workspace/console-usage-keys-and-billing.md](workspace/console-usage-keys-and-billing.md) | Workspace console: usage, spend, billing and keys | second | `team` | needs sign-in | 10 | 51 | `apps/web/features/workspace-console/components`, `apps/web/app/workspace/billing` and 1 more | 2 flows, 0 confirmed |
 | [workspace/console-data-models-and-spend.md](workspace/console-data-models-and-spend.md) | Workspace console: models, connectors, code, MCP, plugins, retention | second | `team` | needs sign-in | 13 | 74 | `apps/web/features/workspace-console/components`, `apps/web/app/workspace/code` and 5 more | 5 flows, 0 confirmed |
 | [messages/emails.md](messages/emails.md) | Emails a person or the operator receives | second | `free`, `premium`, `team` | needs sign-in | 34 | 22 | `apps/web/lib/services`, `apps/web/lib/server/incident` and 7 more | 5 flows, 0 confirmed |
-| [messages/error-pages-and-dialogs.md](messages/error-pages-and-dialogs.md) | Error pages, confirm question, not found, shared building blocks | second | `none`, `free` | here | 8 | 12 | `packages/ui/ui/src/primitives`, `apps/web/shared/components` and 1 more | 4 flows, 0 confirmed |
+| [messages/error-pages-and-dialogs.md](messages/error-pages-and-dialogs.md) | Error pages, confirm question, not found, shared building blocks | second | `none`, `free` | here | 8 | 14 | `packages/ui/ui/src/primitives`, `apps/web/shared/components` and 1 more | 5 flows, 0 confirmed |
 
 ## Writer 6: 29 files, 894 parts, 1404 labels
 

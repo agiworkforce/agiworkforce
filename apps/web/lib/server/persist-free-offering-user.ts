@@ -16,6 +16,7 @@ export async function persistFreeOfferingUser(input: {
     id: string;
     metadata: unknown;
     parent_id?: string | null;
+    continues?: true;
   };
 }): Promise<NextResponse | null> {
   const { userMessage } = input;
@@ -54,6 +55,7 @@ export async function persistFreeOfferingUser(input: {
         content: prompt,
         metadata: userMessage.metadata,
         ...(userMessage.parent_id !== undefined ? { parentId: userMessage.parent_id } : {}),
+        ...(userMessage.continues ? { continues: true } : {}),
       },
     });
   } catch (error) {

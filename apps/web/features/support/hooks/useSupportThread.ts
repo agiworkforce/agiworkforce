@@ -26,7 +26,7 @@ import {
   type SupportResult,
 } from '../lib/conversation-client';
 import { isDesktopHost } from '@/features/desktop-host/lib/host';
-import { markConversationSeen } from '../lib/last-seen';
+import { markConversationSeen, markOwnRowsSeen } from '../lib/last-seen';
 
 export type OutgoingStatus = 'sending' | 'failed';
 
@@ -160,6 +160,10 @@ export function useSupportThread({
   const [loadFailure, setLoadFailure] = useState<SupportRequestFailure | null>(null);
   const [pollFailure, setPollFailure] = useState<SupportRequestFailure | null>(null);
 
+  /**
+   * How far the thread has been read. Only a read moves it: what a send, a request for a
+   * person or a close answers with can lie past rows somebody else wrote in the meantime.
+   */
   const cursorRef = useRef(0);
   const intervalRef = useRef(FIRST_POLL_INTERVAL_MS);
   const lastActivityRef = useRef(0);
@@ -199,22 +203,26 @@ export function useSupportThread({
     setConversation(next);
   }, []);
 
+  const forgetRead = useCallback(() => {
+    cursorRef.current = 0;
+    assistantPendingRef.current = false;
+    setConversation(null);
+    setMessages([]);
+  }, []);
+
   // A different conversation starts from nothing: its own cursor, thread and outbox.
   useEffect(() => {
     conversationIdRef.current = conversationId;
     if (conversationId && conversationId === createdHereRef.current) return;
-    cursorRef.current = 0;
+    forgetRead();
     failuresRef.current = 0;
     intervalRef.current = FIRST_POLL_INTERVAL_MS;
     lastActivityRef.current = 0;
-    assistantPendingRef.current = false;
-    setConversation(null);
-    setMessages([]);
     setOutgoing([]);
     setPollFailure(null);
     setLoadFailure(null);
     setLoad(conversationId ? 'loading' : 'ready');
-  }, [conversationId]);
+  }, [conversationId, forgetRead]);
 
   const fetchNew = useCallback(
     async (id: string, signal: AbortSignal): Promise<boolean> => {
@@ -224,6 +232,8 @@ export function useSupportThread({
         if (signal.aborted || conversationIdRef.current !== id) return false;
         if (!result.ok) {
           if (result.failure.kind === 'not_found') {
+            // Whoever asks now may not be who read it, so none of it stays on the screen.
+            forgetRead();
             setLoad('missing');
             setLoadFailure(result.failure);
             return false;
@@ -247,7 +257,7 @@ export function useSupportThread({
       }
       return true;
     },
-    [accessToken, applyConversation, applyMessages],
+    [accessToken, applyConversation, applyMessages, forgetRead],
   );
 
   // Cursor polling (D-2026-12-13-09): only while the messenger is open and the
@@ -319,7 +329,7 @@ export function useSupportThread({
   // What the customer has seen, so the conversation list can mark new replies.
   useEffect(() => {
     if (!active || !conversation) return;
-    markConversationSeen(conversation.id, conversation.lastSeq);
+    markConversationSeen(conversation.id, cursorRef.current);
   }, [active, conversation]);
 
   const ensureConversation = useCallback(async (): Promise<SupportResult<string>> => {
@@ -369,17 +379,16 @@ export function useSupportThread({
       const id = ensured.data;
 
       const sent = await sendSupportMessage(id, { clientMessageId, body }, accessToken);
+      if (sent.ok) markOwnRowsSeen(id, [sent.data.message, ...sent.data.replies]);
       if (conversationIdRef.current !== id) return;
       if (!sent.ok) {
         markFailed(sent.failure);
         return;
       }
       const response = sent.data;
-      cursorRef.current = Math.max(cursorRef.current, response.message.seq);
       applyConversation(response.conversation);
       applyMessages([response.message, ...response.replies]);
       setOutgoing((current) => current.filter((item) => item.clientMessageId !== clientMessageId));
-      cursorRef.current = Math.max(cursorRef.current, response.nextAfter);
       setLoad('ready');
       setPollNonce((nonce) => nonce + 1);
     },
@@ -419,7 +428,7 @@ export function useSupportThread({
 
   const reload = useCallback(() => {
     failuresRef.current = 0;
-    setLoad((current) => (current === 'error' ? 'loading' : current));
+    setLoad((current) => (current === 'error' || current === 'missing' ? 'loading' : current));
     setPollNonce((nonce) => nonce + 1);
   }, []);
 
@@ -429,9 +438,11 @@ export function useSupportThread({
       if (!ensured.ok) return ensured;
       const result = await escalateSupportConversation(ensured.data, request);
       if (!result.ok) return result;
+      const { message, events } = result.data;
+      const written = message ? [message, ...events] : events;
+      markOwnRowsSeen(ensured.data, written);
       applyConversation(result.data.conversation);
-      applyMessages(result.data.events);
-      cursorRef.current = Math.max(cursorRef.current, result.data.nextAfter);
+      applyMessages(written);
       setPollNonce((nonce) => nonce + 1);
       return {
         ok: true as const,
@@ -453,9 +464,10 @@ export function useSupportThread({
       if (!id) return { ok: false as const, failure: { kind: 'not_found' as const } };
       const result = await closeSupportConversation(id, { outcome });
       if (!result.ok) return result;
+      markOwnRowsSeen(id, result.data.events);
       applyConversation(result.data.conversation);
       applyMessages(result.data.events);
-      cursorRef.current = Math.max(cursorRef.current, result.data.nextAfter);
+      setPollNonce((nonce) => nonce + 1);
       return result;
     },
     [applyConversation, applyMessages],

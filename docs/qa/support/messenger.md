@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 The headset "Support" button and the panel it opens: help search, a question to the support assistant, asking for a person, ratings and account actions. The button shows only on the Help center, Support and Contact pages. The staff side is in `support/desk.md`.
 
@@ -23,6 +23,7 @@ The headset "Support" button and the panel it opens: help search, a question to 
 - `panel:web/messenger-resolution`
 - `panel:web/messenger-action-card`
 - `panel:web/messenger-claimable`
+- `panel:web/messenger-missing`
 
 ## Flow SUPPORT-CHAT-01: Ask the assistant a question
 
@@ -49,7 +50,7 @@ First run: to confirm
 | 7 | Type `subscription` in "Search help articles" | "Searching help articles", then article titles with their section and a few words, and "Ask the assistant instead" under them | 15 s |
 | 8 | Clear the field | The first view is back | 3 s |
 | 9 | Click "How do I cancel my subscription?" | The header reads "Support assistant". Your question shows with "Sending", then three moving dots, then an answer under "AGI Workforce Support assistant" | 60 s |
-| 10 | Look under the answer | Two thumbs, "This answer helped" and "This answer did not help". There may be sources that open in a new tab, and "Did that solve it?" with "Yes, it is resolved" and "No, talk to a person". Sources are read aloud with "(opens in a new tab)". If the assistant could not answer, a line with "Ask again" and "Talk to a person" shows instead | 3 s |
+| 10 | Look under the answer | Two thumbs, "This answer helped" and "This answer did not help". There may be sources that open in a new tab, and "Did that solve it?" with "Yes, it is resolved" and "No, talk to a person". Sources are read aloud with "(opens in a new tab)". If the assistant could not answer, a line with "Ask again" and "Talk to a person" shows instead. The test model gives no answer in the form support needs, so there it is such a line every time, for example "I drafted an answer but couldn't tie everything in it to a verified source, so I'm not showing it. A person on the support team can help." | 3 s |
 | 11 | Click the thumb "This answer helped" | "Thanks for telling us." and the thumb stays marked | 10 s |
 | 12 | Type `QA short` in the box with the grey words "Ask a question" | The arrow "Send message" is active | 3 s |
 | 13 | Click "Send message" | Your words show once, then one answer | 60 s |
@@ -69,7 +70,7 @@ First run: to confirm
 | 27 | Click "Send feedback" | "Thanks, your feedback was sent." and "Done" | 30 s |
 | 28 | Click "Done" | "Help" is shown again | 3 s |
 | 29 | Click "Usage" in the list at the left | The part "Usage" | 5 s |
-| 30 | Choose "Help" | "Problems you reported" with a line "Something is broken · Web chat" and under it "Received · Reported today" | 20 s |
+| 30 | Choose "Help" | "Problems you reported" with the words of the report, "QA reported problem", and under them "Received, reported today" | 20 s |
 | 31 | Look | A problem the team works on reads "Being investigated", "Fix in progress", "Fix waiting for a release", "Fix released", "Fixed" or "Not planned", with "in version" and a number once released. A released or fixed one has "It still happens", which answers "Thank you. The team now knows it still happens." or "That was not sent. Try again.". BLOCKED: needs a released fix. A list that cannot load says "Your reports could not be loaded." with "Try again" | 5 s |
 | 32 | Click "Message support" | Settings closes and the support panel opens on an empty conversation, with no headset button on this page | 10 s |
 | 33 | Click the cross ("Close support") | The panel closes | 3 s |
@@ -95,7 +96,7 @@ First run: to confirm
 | 48 | Session ends mid-action | Type `Half question` signed in | The words stand in the field | 2 s |
 | 49 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
 | 50 | Session ends mid-action | Reload | The help page, signed out | 40 s |
-| 51 | Session ends mid-action | Click the headset button if the panel is closed | None of the signed-in conversations are listed; a panel left on one says "This conversation is no longer available." with "Sign in to see your conversations" | 40 s |
+| 51 | Session ends mid-action | Click the headset button if the panel is closed | None of the signed-in conversations are listed; a panel left on one says "This conversation is no longer available." with "Sign in to see your conversations" and "Go to support home" | 40 s |
 | 52 | Input limits | Type only spaces in "Message support" | "Send message" stays greyed out | 3 s |
 | 53 | Input limits | Paste 4100 letters | The box keeps 4,000 and "0 characters left" shows under it | 5 s |
 | 54 | Input limits | Type `QA echo <b>سلام😀` | The words stand in the field | 2 s |
@@ -133,7 +134,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow SUPPORT-CHAT-02: Ask for a person, rate and close
 
-Covers: `panel:web/messenger-human-request`, `panel:web/messenger-resolution`, `panel:web/messenger-action-card`, `panel:web/messenger-claimable`, `panel:web/messenger-home`
+Covers: `panel:web/messenger-human-request`, `panel:web/messenger-resolution`, `panel:web/messenger-action-card`, `panel:web/messenger-claimable`, `panel:web/messenger-missing`, `panel:web/messenger-home`
 
 First run: to confirm
 
@@ -148,22 +149,22 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click the headset button | "Talk to a person" is offered | 10 s |
-| 2 | Click "Talk to a person" | A form "Talk to a person", "A support specialist reads this conversation and replies here. The assistant stops answering while a person has it.", "What is it about?", "Choose a topic (optional)", "Anything the specialist should know (optional)", a ticked box "Attach diagnostics: your build, platform, language, time zone, window size and the last few errors this browser recorded. On unless you turn it off.", "Review what is sent", "Cancel" and "Request a person" | 10 s |
+| 2 | Click "Talk to a person" | A form "Talk to a person", "A support specialist reads this conversation and replies here. The assistant stops answering while a person has it.", "What is it about?", "Choose a topic (optional)", "Anything the specialist should know (optional)", a ticked box "Attach diagnostics: your build, platform, language, time zone, window size and the last few errors this browser recorded. On unless you turn it off." (signed in only; signed out there is "Your email" with "You are not signed in, so the team needs an address to reach you." instead), "Review what is sent", "Cancel" and "Request a person" | 10 s |
 | 3 | Click "Choose a topic (optional)" | "Account access", "Billing", "Refund", "Subscription", "Usage and limits", "Technical problem", "Models", "Integrations", "Privacy", "Accessibility barrier", "Feedback", "Something else" | 3 s |
 | 4 | Choose "Technical problem" | It is shown | 3 s |
 | 5 | Type `QA handover` in "Anything the specialist should know (optional)" | The words are in the box | 3 s |
 | 6 | Click "Review what is sent" | "Preparing", then a block of text with the diagnostics, and the link reads "Refresh what is sent" | 20 s |
-| 7 | Click "Request a person" | "Sending request", then the form closes and a banner at the top says "Waiting for a person from the support team." | 30 s |
+| 7 | Click "Request a person" | "Sending request", then the form closes, "QA handover" is in the conversation as your message and a banner at the top says "Waiting for a person from the support team." | 30 s |
 | 8 | Look | The box has the grey words "Add anything else for the specialist" and there is no "Talk to a person" under it. After staff reply they read "Reply to the support team" | 5 s |
 | 9 | Type `QA more` | The words stand in the field | 2 s |
 | 10 | Click "Send message" | It appears once | 20 s |
-| 11 | Wait for staff to reply and resolve (see `support/desk.md`) | The reply shows under the staff name with "Support team" and "Person"; then "Did the support team resolve this?" with "Yes, it is resolved" and "No" | 120 s |
+| 11 | Wait for staff to reply and resolve (see `support/desk.md`) | The reply shows under the staff name with "Support team" and "Person"; then "Did the support team resolve this?" with "Yes, it is resolved" and "No". "No" answers "Tell us what is still wrong and your case opens again." with the cursor in the message box | 120 s |
 | 12 | Click "Yes, it is resolved" | "How was your support?" with five buttons 1 to 5 and "1 is very poor, 5 is excellent.". The buttons are read aloud "1 of 5, Very poor", "2 of 5, Poor", "3 of 5, Okay", "4 of 5, Good" and "5 of 5, Excellent" | 10 s |
 | 13 | Click "4" | "Thanks. Your rating helps the support team." | 10 s |
 | 14 | Click "Back to support home" | "I cannot sign in to my account" is under "Common questions" | 5 s |
-| 15 | Click "I cannot sign in to my account" | An answer, then "Did that solve it?" with "Yes, it is resolved" and "No, talk to a person". If the assistant only asks a question back, this line does not show; write that | 60 s |
+| 15 | Click "I cannot sign in to my account" | An answer, then "Did that solve it?" with "Yes, it is resolved" and "No, talk to a person". If the assistant only asks a question back, or runs on the test model, this line does not show; write that | 60 s |
 | 16 | Type `Please cancel my subscription` | The words stand in the field | 2 s |
-| 17 | Click "Send message" | An answer. It may hold a card with "Review and confirm"; with no card mark the next two steps BLOCKED | 60 s |
+| 17 | Click "Send message" | An answer. It may hold a card with "Review and confirm"; with no card, as always with the test model, mark the next two steps BLOCKED | 60 s |
 | 18 | Click "Review and confirm" | "Checking it against your account", then a button starting "Confirm:" and "Not now". After a real confirm the button would read "Working on it"; a refused offer says why with "Ask again" | 30 s |
 | 19 | Click "Not now" | The card shows "Review and confirm" again and nothing was changed | 5 s |
 | 20 | Open `http://localhost:3000/support` in a new private window | The page with the headset button | 20 s |
@@ -172,9 +173,9 @@ First run: to confirm
 | 23 | Click "Send message" | Your words and one answer | 60 s |
 | 24 | Set up SIGN-IN free in that window | The chat page | 90 s |
 | 25 | Open `http://localhost:3000/support` | The support page | 20 s |
-| 26 | Click the headset button, then "Back to support home" if a conversation shows | "Conversations from this browser while signed out" with your conversation and "Add to my account" | 20 s |
+| 26 | Look at the panel, which opens on your conversation (the headset button opens it if it is closed) | "You started this conversation in this browser before you signed in. Add it to your account to read it and go on with it." with "Add to my account" and "Go to support home". Behind "Go to support home" the same conversation is under "Conversations from this browser while signed out". A panel left open on the conversation in another tab of that window says the same a few seconds after returning to it, with no reload | 20 s |
 | 27 | Click "Add to my account" | A dialog "Add this conversation to your account?" that says it will be attached to the account and cannot be undone from here, with "Add to my account" and "Cancel" | 5 s |
-| 28 | Click "Add to my account" in the dialog | The conversation opens and is in your list | 20 s |
+| 28 | Click "Add to my account" in the dialog | The conversation opens in place with "QA signed out", and is in your list | 20 s |
 | 29 | Look | With more than three conversations the first view shows "See all conversations"; behind it "Your conversations", "New conversation" and, after a long list, "Show older conversations". A conversation opened from an email link says "Opened from an email link: you can read and reply here." with "Sign in to do more"; that needs test mail: BLOCKED | 5 s |
 
 ### Edge cases
@@ -190,7 +191,7 @@ First run: to confirm
 | 36 | Session ends while idle | Click "Request a person" | The form asks for "Your email", or a red line that the conversation is gone or the session ended, or the panel starts over; no case is filed under the account. Write which | 30 s |
 | 37 | Session ends mid-action | Type in the details | The words stand in the field | 2 s |
 | 38 | Session ends mid-action | Set up SESSION-END in another tab | The second tab is signed out | 30 s |
-| 39 | Session ends mid-action | Click "Request a person" | The panel starts over with none of the account's conversations, or the form asks for "Your email". Write which | 30 s |
+| 39 | Session ends mid-action | Look at the panel | It has closed by itself; opened again it has none of the account's conversations | 30 s |
 | 40 | Input limits | Click "Request a person" signed out with "Your email" empty | "Enter the email address the team should reply to." | 5 s |
 | 41 | Input limits | Paste 2100 letters into the details | 2,000 stay | 5 s |
 | 42 | Input limits | Type `not-an-address` in "Your email" | The words stand in the field | 2 s |
@@ -200,7 +201,7 @@ First run: to confirm
 | 46 | Error | Click "Request a person" on a filled form | A red line under the form: "Support could not be reached just now. Try again in a moment." with "Email contact@agiworkforce.com instead". The typed details stay | 30 s |
 | 47 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 30 s |
 | 48 | Error | Click "Request a person" | One handover: the waiting banner | 30 s |
-| 49 | Error | Look | An action card can say "This can no longer be done from here.", "Sign in to do this from your account.", "Too many attempts just now. Try again shortly." or "Please set up" the action "again."; an old mail link says "This link has expired. Sign in, or start a new conversation.". Each needs that state: write what you saw | 5 s |
+| 49 | Error | Look | An action card can say "This can no longer be done from here.", "Sign in to do this from your account.", "Too many attempts just now. Try again shortly." or "Please set up" the action "again."; an old mail link says "This link has expired. Sign in, or start a new conversation.", or signed in "This link has expired. Your conversations are on the support home.", with "Go to support home". Each needs that state: write what you saw | 5 s |
 | 50 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 20 s |
 | 51 | Offline | Click "Yes, it is resolved" on a case staff resolved | A red line "You appear to be offline. Check your connection and try again."; the question stays | 20 s |
 | 52 | Offline | Set up BROWSER-ONLINE | Chrome's Network panel says "No throttling" | 20 s |

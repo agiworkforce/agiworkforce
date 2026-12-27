@@ -253,3 +253,28 @@ describe('which Deep Research admission a request takes', () => {
     expect(result.ok && result.researchResume?.steps[0]?.query).toBe(finished.query);
   });
 });
+
+describe('whether an answer offers Deep Research', () => {
+  const QUESTION = 'Research and compare the market for vector databases, citing sources.';
+  const offered = async (key: string, over: Partial<AuthGateSuccess['subscription']> = {}) => {
+    const ask = { messages: [{ role: 'user', content: QUESTION }], research: false };
+    const gate = auth();
+    const result = await processRequest(chatRequest(key, ask), {
+      ...gate,
+      subscription: { ...gate.subscription, ...over },
+    } as AuthGateSuccess);
+    expect(result.ok && result.resolvedTaskType).toBe('research');
+    return result.ok ? result.researchOffer : undefined;
+  };
+
+  it('offers it to an account that can run it', async () => {
+    expect(await offered('offer-max')).toBe(true);
+  });
+
+  it('does not offer it in Lockdown mode, which would refuse the run', async () => {
+    mocks.scopedQuery.mockImplementation(async (sql: string) =>
+      sql.includes('user_settings') ? [{ settings: { lockdown: { enabled: true } } }] : [],
+    );
+    expect(await offered('offer-lockdown')).toBeUndefined();
+  });
+});

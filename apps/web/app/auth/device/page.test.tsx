@@ -8,6 +8,7 @@ import { baseInitOptions } from '@agiworkforce/i18n';
 import type React from 'react';
 
 import { signOutSdk } from '@/lib/identity/__tests__/sign-out-sdk-fixture';
+import AccountPageProviders from '@/app/AccountPageProviders';
 import AuthDevicePage from './page';
 
 const authState = vi.hoisted(() => ({
@@ -207,6 +208,25 @@ describe('/auth/device page', () => {
       ),
     );
     expect(state.alive).toEqual([]);
+  });
+
+  it('hides the account from the moment it is left until the sign-in page is there', async () => {
+    window.history.replaceState(null, '', '/auth/device');
+    const { move } = authState.sdk as ReturnType<typeof signOutSdk>;
+    let nextPageIsThere = () => {};
+    move.mockReturnValue(new Promise<void>((resolve) => (nextPageIsThere = resolve)));
+    render(
+      <AccountPageProviders>
+        <AuthDevicePage />
+      </AccountPageProviders>,
+    );
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use a different account' }));
+
+    expect(await screen.findByRole('alertdialog', { name: 'Logging you out' })).toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute('data-account-covered');
+    nextPageIsThere();
   });
 
   it('says so when switching accounts could not end the session', async () => {

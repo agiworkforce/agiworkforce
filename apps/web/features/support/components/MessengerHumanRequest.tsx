@@ -16,6 +16,7 @@ import type { DiagnosticsExport } from '@/lib/support/diagnostics/export';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 import {
   describeSupportFailure,
+  newSupportClientId,
   type SupportRequestFailure,
   type SupportResult,
 } from '../lib/conversation-client';
@@ -68,6 +69,8 @@ export function MessengerHumanRequest({
   const emailRef = useRef<HTMLInputElement | null>(null);
 
   const detailsRef = useRef<HTMLTextAreaElement | null>(null);
+  /** The words last sent and their id: sent again after a lost answer, they are one message. */
+  const sentRef = useRef<{ details: string; clientMessageId: string } | null>(null);
 
   // With the topic already chosen, the next thing to fill in is the details.
   // `openedFor` never changes, so this runs once, where the form opens.
@@ -95,7 +98,14 @@ export function MessengerHumanRequest({
     setPending(true);
     const request: SupportEscalateRequest = { reason };
     if (category) request.category = category;
-    if (details.trim()) request.details = details.trim();
+    const words = details.trim();
+    if (words) {
+      if (sentRef.current?.details !== words) {
+        sentRef.current = { details: words, clientMessageId: newSupportClientId() };
+      }
+      request.details = words;
+      request.clientMessageId = sentRef.current.clientMessageId;
+    }
     if (askEmail) request.contactEmail = trimmedEmail;
     if (signedIn === true && includeDiagnostics) {
       const app = readHostApp();

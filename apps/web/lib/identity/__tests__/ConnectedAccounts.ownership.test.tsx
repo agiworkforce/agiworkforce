@@ -19,6 +19,7 @@ function accountFixture() {
     id: 'external-1',
     provider: 'google',
     emailAddress: '  owner@example.com  ',
+    verification: { status: 'verified' } as { status: string } | null,
     destroy: vi.fn(async (): Promise<void> => undefined),
   };
   const created = {
@@ -123,6 +124,23 @@ describe('captured native connected-account ownership', () => {
     fixture.user.externalAccounts.push({ ...fixture.target, id: 'external-2' });
     rerender();
     expect(result.current.accounts.accounts[0]?.id).toBe('external-2');
+  });
+
+  it('lists no connection that was started and never finished, and lets it start again', async () => {
+    const unfinished = [
+      { ...fixture.target, id: 'external-2', verification: { status: 'unverified' } },
+      { ...fixture.target, id: 'external-3', verification: null },
+    ];
+    fixture.user.externalAccounts = unfinished;
+    const { result, scope, rerender } = owned();
+    expect(result.current.accounts.accounts).toEqual([]);
+    await result.current.accounts.capture(connect, scope).execute();
+    expect(fixture.user.createExternalAccount).toHaveBeenCalledOnce();
+    expect(assign).toHaveBeenCalledOnce();
+
+    fixture.user.externalAccounts = [...unfinished, fixture.target];
+    rerender();
+    expect(result.current.accounts.accounts.map(({ id }) => id)).toEqual(['external-1']);
   });
 
   it('withholds accounts when native and rendered users disagree or loading resumes', () => {

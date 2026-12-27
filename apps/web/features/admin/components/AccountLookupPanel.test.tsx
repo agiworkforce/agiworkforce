@@ -30,6 +30,7 @@ import {
   usageResetResource,
   spendBankedResetResource,
 } from '../lib/step-up-resources';
+import { formatDateTime } from '../lib/operator-format';
 import AccountLookupPanel from './AccountLookupPanel';
 
 type CsrfModule = typeof import('@/lib/client/csrf');
@@ -464,6 +465,91 @@ describe('the credit ledger', () => {
   });
 });
 
+describe('what the second operator sees before approving', () => {
+  const CASE_ID = '33333333-3333-4333-8333-333333333333';
+  const GRANT = {
+    id: 'grant-1',
+    organization_id: 'org-a',
+    requested_by: 'user_operator_1',
+    requested_at: new Date().toISOString(),
+    reason: 'The member asked us to look at a failed import.',
+    ticket_ref: CASE_ID,
+    status: 'pending',
+    purpose: 'customer_consent',
+    scopes: ['background_jobs'],
+    expires_at: null,
+  };
+
+  async function openGrant(grant: typeof GRANT) {
+    account = { ...ACCOUNT, workspaces: [{ id: 'org-a', name: 'Acme', role: 'owner' }] };
+    const answer = fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) =>
+        url.includes('organizationId=org-a')
+          ? ({
+              ok: true,
+              status: 200,
+              json: async () => ({ grants: [grant] }),
+            } as unknown as Response)
+          : answer(url, init),
+      ),
+    );
+    await openAccount();
+    const row = (await screen.findByRole('button', { name: 'Deny' })).closest('li');
+    return within(row as HTMLElement);
+  }
+
+  it('shows the reason and who asked, and links the case to check', async () => {
+    const row = await openGrant(GRANT);
+    expect(row.getByText(/The member asked us to look at a failed import\./)).toBeInTheDocument();
+    expect(row.getByRole('link', { name: 'user_operator_1' })).toHaveAttribute(
+      'href',
+      '/admin?account=user_operator_1#accounts',
+    );
+    expect(row.getByRole('link', { name: 'Open the case' })).toHaveAttribute(
+      'href',
+      `/admin/support?case=${CASE_ID}`,
+    );
+  });
+
+  const askedAgo = (minutes: number) => ({
+    ...GRANT,
+    requested_at: new Date(Date.now() - minutes * 60_000 + 30_000).toISOString(),
+  });
+
+  it('shows when it was asked for', async () => {
+    const grant = askedAgo(5);
+    const row = await openGrant(grant);
+    expect(row.getByText(/Asked/)).toHaveTextContent(
+      `Asked ${formatDateTime(grant.requested_at)} by user_operator_1`,
+    );
+  });
+
+  it.each([
+    ['the whole hour', 60, 'for the next hour.'],
+    ['what is left of the eight hours', 7 * 60 + 40, 'for the next 20 min.'],
+  ])('promises %s before approving', async (_what, minutes, promised) => {
+    const row = await openGrant(askedAgo(minutes));
+    fireEvent.click(row.getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(promised);
+  });
+
+  it('offers no approval after eight hours, and says why', async () => {
+    const row = await openGrant(askedAgo(8 * 60 + 1));
+    expect(row.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+    expect(row.getByText(/Asked for more than 8 hours ago/)).toHaveTextContent(
+      'can no longer be approved',
+    );
+  });
+
+  it('shows a reference that is no support case as it was typed', async () => {
+    const row = await openGrant({ ...GRANT, purpose: 'support', ticket_ref: 'SUP-4821' });
+    expect(row.getByText(/SUP-4821/)).toBeInTheDocument();
+    expect(row.queryByRole('link', { name: 'Open the case' })).not.toBeInTheDocument();
+  });
+});
+
 describe('support access grants of another workspace', () => {
   it('drops the listed grants when the next workspace cannot be read', async () => {
     account = {
@@ -486,6 +572,10 @@ describe('support access grants of another workspace', () => {
                 {
                   id: 'grant-1',
                   organization_id: 'org-a',
+                  requested_by: 'user_operator_1',
+                  requested_at: new Date().toISOString(),
+                  reason: 'Reported missing messages.',
+                  ticket_ref: 'SUP-4821',
                   status: 'pending',
                   purpose: 'support',
                   scopes: ['conversations'],

@@ -682,6 +682,8 @@
   },
   "followUps": {
     "sendNow": "今すぐ送信",
+    "notSent": "未送信",
+    "putBack": "入力欄に戻す",
     "editing": "編集中",
     "attachAgain": "もう一度添付: {{files}}",
     "leftWaiting": "離れたチャットに、送信待ちのメッセージが残っています。そのチャットをもう一度開くまで送信されません。",

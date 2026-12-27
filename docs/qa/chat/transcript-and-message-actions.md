@@ -208,6 +208,38 @@ With more than one version of an answer the menu has "Delete this response and w
 | 58 | Offline | Click "Delete message" | A notice that the message was not deleted, and the message is still there; no "Retry" that makes a new answer instead | 15 s |
 | 59 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
 | 60 | Refresh | Reload | The versions and arrows as before; deleted messages stay deleted | 15 s |
+| 61 | Refresh | Type `QA long` | The words are in the box | 1 s |
+| 62 | Refresh | Press Return | Numbered lines appear | 5 s |
+| 63 | Refresh | Click the square ("Stop the current response") | "Response stopped." under the lines | 5 s |
+| 64 | Refresh | Click "Regenerate response" | "Try again" is on screen | 3 s |
+| 65 | Refresh | Click "Try again" | New lines appear, with "2/2" | 5 s |
+| 66 | Refresh | Reload | The new lines are there and go on, with the square stop button. The half answer from before is behind the left arrow | 15 s |
+| 67 | Refresh | Set up SECOND-TAB | The chat page opens in the second tab | 10 s |
+| 68 | Refresh | Open the same chat in the second tab | The same new lines go on there, with the stop button | 15 s |
+| 69 | Refresh | Click the stop button in the second tab | The lines end in both tabs | 15 s |
+| 70 | Refresh | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 71 | Refresh | Type `QA echo sent words` in the second tab | The words are in the box | 2 s |
+| 72 | Refresh | Switch to the first tab | The same chat with an empty box | 5 s |
+| 73 | Refresh | Type `QA long` | The words are in the box | 1 s |
+| 74 | Refresh | Press Return | Your message stands in the chat | 3 s |
+| 75 | Refresh | Switch to the second tab at once | Your words are still in the box | 1 s |
+| 76 | Refresh | Press Return | The box is empty | 2 s |
+| 77 | Refresh | Type `next words` in the second tab without waiting | The words are in the box | 2 s |
+| 78 | Refresh | Look at the second tab | "This conversation already has a response in progress. Stop it before sending a new message." and a row with a clock above the box: "Not sent: QA echo sent words" with "Put in the message box". "QA long" and its lines show. BLOCKED when the message was queued instead, because the tab had noticed the answer | 20 s |
+| 79 | Refresh | Reload the second tab | "next words" is in the box and the row "Not sent: QA echo sent words" is still above it | 30 s |
+| 80 | Refresh | Click "Put in the message box" | Both texts are in the box, one under the other, and the row is gone | 3 s |
+| 81 | Refresh | Reload the second tab at once | Both texts are still in the box, and there is no row above it | 30 s |
+| 82 | Refresh | Clear the box in the second tab | The field is empty | 2 s |
+| 83 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 84 | Refresh | Switch to the first tab | The chat with the lines of "QA long" | 5 s |
+| 85 | Refresh | Wait until the stop button is gone | "Line 120 of 120" ends the answer | 90 s |
+| 86 | Refresh | Type `QA long` in the first tab | The words are in the box | 1 s |
+| 87 | Refresh | Press Return | Numbered lines appear | 5 s |
+| 88 | Refresh | Wait until the stop button is gone | "Line 120 of 120" ends the answer | 90 s |
+| 89 | Refresh | Switch to the second tab | The same question and answer are there | 10 s |
+| 90 | Refresh | Click "Regenerate response" | "Try again" is on screen | 3 s |
+| 91 | Refresh | Click "Try again" | New lines appear, with "2/2" | 5 s |
+| 92 | Refresh | Switch to the first tab, which asked the question itself | The new lines go on there without a reload, with the stop button. The old answer is behind the left arrow | 15 s |
 
 ### Pass
 
@@ -219,7 +251,7 @@ Take a screenshot, and write the step number, the version label on screen and th
 
 ### Reset
 
-1. Set up GATE-NORMAL. Delete the chats, and run `pnpm dev:accounts reset premium`.
+1. Set up GATE-NORMAL and close the second tab. Delete the chats, and run `pnpm dev:accounts reset premium`.
 
 ## Flow CHAT-TRANSCRIPT-03: Rate, report and use an answer
 
@@ -256,10 +288,10 @@ First run: to confirm
 | 18 | Click "Save to project" | The line says "Saving to project…" | 5 s |
 | 19 | Wait | A toast "Saved to " and the project's name; no list of projects opens. The project's sources then show "Answer from" the chat's title and a short code; a second answer saved from the same chat is a second source | 10 s |
 | 20 | Open "More" | "Run this on a schedule" is on screen | 5 s |
-| 21 | Click "Run this on a schedule" | A schedule form with this request filled in. Close it without saving | 5 s |
+| 21 | Click "Run this on a schedule" | The Scheduled page with a dialog "New task", its "Task name" and "Task instructions" filled in with this request. Close it without saving | 5 s |
 | 22 | Open "More" | "Save as skill" is on screen | 5 s |
 | 23 | Click "Save as skill" | No form: "Turn the work we just finished in this chat into a reusable skill I can use again." is sent as your next message | 15 s |
-| 24 | Click the three dots ("More message actions"), then "Branch conversation from here" | "Creating branch…", then a new chat that ends at this answer; the first chat is unchanged | 15 s |
+| 24 | Click the three dots ("More message actions"), then "Branch conversation from here" | "Creating branch…", then a toast "Conversation branch created" and a new chat, its name ending in "(branch)", that ends at this answer; the first chat keeps its messages, and both show "1/2" or "2/2" with "Previous branch" and "Next branch" above that answer | 15 s |
 
 A line "Previous chats this answer used" appears when the answer drew on earlier chats; each link reads "Open the source conversation" with its title and date, and opens that chat. BLOCKED on the test model. "Show sources" is in the three dots when the answer has sources.
 

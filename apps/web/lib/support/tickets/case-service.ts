@@ -15,6 +15,7 @@ import {
   type SupportProductSurface,
   type SupportResponseCommitment,
   type SupportStaffMessageView,
+  type SupportUnprovenVia,
   type SupportWaitingOn,
   type TicketPriority,
   type TicketStatus,
@@ -63,7 +64,12 @@ import { handoverIssue, readHandover } from './handover';
 export type Tx = Pick<DatabaseAdapter, 'query'>;
 
 export type CaseActor =
-  | { kind: 'customer'; userId: string | null }
+  | {
+      kind: 'customer';
+      userId: string | null;
+      /** Set when nobody signed in did it: the history then names no account as its author. */
+      via?: SupportUnprovenVia | null;
+    }
   | { kind: 'ai' }
   | { kind: 'staff'; userId: string }
   | { kind: 'system' };
@@ -222,7 +228,14 @@ function actorKind(actor: CaseActor): 'customer' | 'ai' | 'staff' | 'system' {
 }
 
 function actorUserId(actor: CaseActor): string | null {
-  return actor.kind === 'staff' ? actor.userId : actor.kind === 'customer' ? actor.userId : null;
+  switch (actor.kind) {
+    case 'staff':
+      return actor.userId;
+    case 'customer':
+      return actor.via ? null : actor.userId;
+    default:
+      return null;
+  }
 }
 
 /**
@@ -243,10 +256,17 @@ export async function recordCaseEvent(
   eventType: string,
   detail: Record<string, unknown> = {},
 ): Promise<void> {
+  const via = actor.kind === 'customer' ? actor.via : null;
   await tx.query(
     `insert into public.support_ticket_events (ticket_id, actor_kind, actor_user_id, event_type, detail)
      values ($1, $2, $3, $4, $5::jsonb)`,
-    [ticketId, actorKind(actor), actorUserId(actor), eventType, JSON.stringify(detail)],
+    [
+      ticketId,
+      actorKind(actor),
+      actorUserId(actor),
+      eventType,
+      JSON.stringify(via ? { ...detail, via } : detail),
+    ],
   );
 }
 
@@ -391,11 +411,12 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
       : { body: commitment.text, commitment };
 
   const moveHandlerToHumanRequested = async () => {
-    if (conversation.handler !== 'ai' || staffInitiated) return;
+    const nobodyHasIt = conversation.handler === 'human' && existing?.assigned_to_user_id === null;
+    if ((conversation.handler !== 'ai' && !nobodyHasIt) || staffInitiated) return;
     const changed = await setConversationHandler(tx, {
       conversationId: conversation.id,
       to: 'human_requested',
-      expectedFrom: ['ai'],
+      expectedFrom: [conversation.handler],
       changedBy: actorUserId(input.actor),
     });
     if (changed.event) events.push(changed.event);
@@ -654,8 +675,16 @@ async function alertStaffCustomerWaiting(
   conversationId: string,
   reopened: boolean,
 ): Promise<void> {
-  // The alert for a case nobody has acted on yet is the one its opening queued.
-  if (!reopened && row.handler !== 'human' && row.last_staff_message_at === null) return;
+  // The alert for a case nobody has acted on yet is the one its opening queued. One that
+  // waited for the customer has been acted on.
+  if (
+    !reopened &&
+    row.handler !== 'human' &&
+    row.waiting_on === 'support' &&
+    row.last_staff_message_at === null
+  ) {
+    return;
+  }
   const round = row.reopened_count + (reopened ? 1 : 0);
   const lastReply = row.last_staff_message_at ? new Date(row.last_staff_message_at).getTime() : 0;
   await queueSupportNotification(tx, {
@@ -676,10 +705,22 @@ async function alertStaffCustomerWaiting(
  */
 export async function onCustomerMessage(
   tx: Tx,
-  input: { conversationId: string; messageSeq: number; at: Date; needsPerson?: boolean },
+  input: {
+    conversationId: string;
+    messageSeq: number;
+    at: Date;
+    needsPerson?: boolean;
+    /** Set when nobody signed in wrote it. */
+    via?: SupportUnprovenVia | null;
+  },
 ): Promise<{ reopened: boolean; events: SupportEventMessageView[] }> {
   const existing = await lockCaseByConversation(tx, input.conversationId);
   if (!existing) return { reopened: false, events: [] };
+  const writer: CaseActor = {
+    kind: 'customer',
+    userId: existing.owner_user_id,
+    via: input.via ?? null,
+  };
   const at = input.at.toISOString();
 
   if (existing.handler === 'ai') {
@@ -694,7 +735,7 @@ export async function onCustomerMessage(
     const opened = await openOrReopenCase(tx, {
       conversationId: input.conversationId,
       escalationReason: prior && prior !== 'staff_initiated' ? prior : 'user_requested',
-      actor: { kind: 'customer', userId: existing.owner_user_id },
+      actor: writer,
       now: input.at,
     });
     return { reopened: opened.reopened, events: opened.events };
@@ -702,6 +743,11 @@ export async function onCustomerMessage(
 
   const policy = await loadResponsePolicy();
   const events: SupportEventMessageView[] = [];
+
+  // Coming back to support with no assignee, it waits for a specialist, whoever wrote last.
+  if (existing.waiting_on !== 'support' && existing.assigned_to_user_id === null) {
+    await moveHandler(tx, existing, writer, 'human_requested', false);
+  }
 
   if (FINISHED.includes(existing.status)) {
     const dueAt = responseDueAt(input.at, existing.priority, policy).toISOString();
@@ -731,18 +777,12 @@ export async function onCustomerMessage(
         },
       }),
     );
-    await recordCaseEvent(
-      tx,
-      existing.id,
-      { kind: 'customer', userId: existing.owner_user_id },
-      'case_reopened',
-      {
-        from: existing.status,
-        to: reopenedTo,
-        messageSeq: input.messageSeq,
-        dueAt,
-      },
-    );
+    await recordCaseEvent(tx, existing.id, writer, 'case_reopened', {
+      from: existing.status,
+      to: reopenedTo,
+      messageSeq: input.messageSeq,
+      dueAt,
+    });
     await alertStaffCustomerWaiting(tx, existing, input.conversationId, true);
     return { reopened: true, events };
   }
@@ -772,14 +812,30 @@ export async function onCustomerMessage(
       where id = $1`,
     [existing.id, nextStatus, dueAt, at],
   );
-  await recordCaseEvent(
-    tx,
-    existing.id,
-    { kind: 'customer', userId: existing.owner_user_id },
-    'customer_replied',
-    { from: existing.status, to: nextStatus, messageSeq: input.messageSeq, dueAt },
-  );
+  await recordCaseEvent(tx, existing.id, writer, 'customer_replied', {
+    from: existing.status,
+    to: nextStatus,
+    messageSeq: input.messageSeq,
+    dueAt,
+  });
   return { reopened: false, events };
+}
+
+/**
+ * A customer message stored with a request for a person: the request has already moved the case,
+ * and this only records that they wrote. The version moves with it, so a change made before a
+ * specialist read it is refused.
+ */
+export async function noteCustomerMessage(
+  tx: Tx,
+  input: { conversationId: string; at: Date },
+): Promise<void> {
+  await tx.query(
+    `update public.support_tickets
+        set last_customer_message_at = $2, updated_at = now(), version = version + 1
+      where handoff_session_id = $1`,
+    [input.conversationId, input.at.toISOString()],
+  );
 }
 
 function statusLine(status: TicketStatus, assigned: boolean): string {
@@ -808,23 +864,32 @@ export interface CaseMutationResult {
   replayed: boolean;
 }
 
+async function moveHandler(
+  tx: Tx,
+  row: CaseLockRow,
+  actor: CaseActor,
+  to: SupportHandler,
+  postEvent = true,
+): Promise<SupportEventMessageView | null> {
+  if (row.handler === to) return null;
+  const changed = await setConversationHandler(tx, {
+    conversationId: row.handoff_session_id,
+    to,
+    changedBy: actorUserId(actor),
+    postEvent,
+  });
+  await recordCaseEvent(tx, row.id, actor, 'handler_changed', { from: row.handler, to });
+  return changed.event;
+}
+
 async function takeHandler(
   tx: Tx,
   row: CaseLockRow,
   staffUserId: string,
   messages: SupportStaffMessageView[],
 ): Promise<void> {
-  if (row.handler === 'human') return;
-  const changed = await setConversationHandler(tx, {
-    conversationId: row.handoff_session_id,
-    to: 'human',
-    changedBy: staffUserId,
-  });
-  if (changed.event) messages.push({ ...changed.event, authorUserId: null });
-  await recordCaseEvent(tx, row.id, { kind: 'staff', userId: staffUserId }, 'handler_changed', {
-    from: row.handler,
-    to: 'human',
-  });
+  const event = await moveHandler(tx, row, { kind: 'staff', userId: staffUserId }, 'human');
+  if (event) messages.push({ ...event, authorUserId: null });
 }
 
 async function assignToSelfIfUnassigned(
@@ -1017,6 +1082,7 @@ export async function updateCase(
 
   const { patch } = input;
   let assigneeAfter = row.assigned_to_user_id;
+  const statusAfter = patch.status ?? row.status;
 
   if (patch.assigneeUserId !== undefined && patch.assigneeUserId !== row.assigned_to_user_id) {
     if (patch.assigneeUserId !== null) {
@@ -1031,15 +1097,19 @@ export async function updateCase(
     set('assigned_to_user_id', patch.assigneeUserId);
     sets.push(patch.assigneeUserId === null ? 'assigned_at = null' : 'assigned_at = now()');
     const name = patch.assigneeUserId ? await staffFirstName(tx, patch.assigneeUserId) : null;
-    const event = await appendConversationEvent(tx, {
-      conversationId: row.handoff_session_id,
-      eventType: 'case_assigned',
-      body: name
-        ? `${name} from the support team has your case.`
-        : 'Your case is waiting for a specialist.',
-      payload: { assigneeDisplayName: name },
-    });
-    messages.push({ ...event, authorUserId: null });
+    // Without an assignee the case waits for a specialist only while support owes the reply, and
+    // the change of handler below says so where there is one.
+    if (name || (waitingOnFor(statusAfter) === 'support' && row.handler === 'human_requested')) {
+      const event = await appendConversationEvent(tx, {
+        conversationId: row.handoff_session_id,
+        eventType: 'case_assigned',
+        body: name
+          ? `${name} from the support team has your case.`
+          : 'Your case is waiting for a specialist.',
+        payload: { assigneeDisplayName: name },
+      });
+      messages.push({ ...event, authorUserId: null });
+    }
     await recordCaseEvent(tx, row.id, actor, 'case_assigned', {
       from: row.assigned_to_user_id,
       to: patch.assigneeUserId,
@@ -1083,12 +1153,10 @@ export async function updateCase(
     }
   }
 
-  let statusAfter = row.status;
   if (patch.status && patch.status !== row.status) {
     if (!canDeskTransition(row.status, patch.status)) {
       throw new InvalidCaseTransitionError(row.status, patch.status);
     }
-    statusAfter = patch.status;
     before.status = row.status;
     after.status = patch.status;
     set('status', patch.status);
@@ -1111,10 +1179,38 @@ export async function updateCase(
     }
   }
 
+  // Giving a case the assistant holds to a person, taking its person away, or setting it to a
+  // status that says support has it, tells the customer so. Support then has the conversation
+  // too: the assistant stops. A specialist who gives a case up no longer handles it either,
+  // which the customer is not told while support owes them nothing.
+  const givenToPerson = after.assignee !== undefined && assigneeAfter !== null;
+  const givenUp =
+    after.assignee === null && (row.handler === 'human' || waitingOnFor(statusAfter) === 'support');
+  const supportTakes =
+    givenUp ||
+    (row.handler === 'ai' &&
+      !FINISHED.includes(statusAfter) &&
+      (givenToPerson || statusAfter !== row.status));
+  if (supportTakes) {
+    const unassigned = after.assignee === null;
+    const waitsForPerson = unassigned || (statusAfter === 'open' && !givenToPerson);
+    const event = await moveHandler(
+      tx,
+      row,
+      actor,
+      waitsForPerson ? 'human_requested' : 'human',
+      !unassigned || waitingOnFor(statusAfter) === 'support',
+    );
+    if (event) messages.push({ ...event, authorUserId: null });
+  }
+
   // A status the case already had says nothing new about who owes the next message: one the
   // assistant holds owes the customer nothing until support takes it back.
   const waitingAfter =
-    statusAfter === row.status && row.waiting_on === 'none' ? 'none' : waitingOnFor(statusAfter);
+    statusAfter === row.status && row.waiting_on === 'none' && !supportTakes
+      ? 'none'
+      : waitingOnFor(statusAfter);
+  if (supportTakes && statusAfter === row.status) set('waiting_on', waitingAfter);
   if (waitingAfter !== 'support') {
     sets.push('response_due_at = null');
   } else if (row.waiting_on !== 'support') {

@@ -3,7 +3,7 @@
 import { memo, useEffect, useRef } from 'react';
 import type { SupportStaffMessageView } from '@agiworkforce/cloud-contracts/support';
 
-import { formatDateTime } from '../lib/desk-format';
+import { UNPROVEN_LABEL, formatDateTime, writerName } from '../lib/desk-format';
 
 /**
  * The conversation as the customer sees it, in seq order: customer, assistant,
@@ -13,9 +13,12 @@ import { formatDateTime } from '../lib/desk-format';
 export const DeskThread = memo(function DeskThread({
   messages,
   viewerId,
+  visitor,
 }: {
   messages: readonly SupportStaffMessageView[];
   viewerId: string | null;
+  /** The conversation belongs to no account, so its words are a visitor's. */
+  visitor: boolean;
 }) {
   const endRef = useRef<HTMLDivElement>(null);
   const lastSeq = messages.at(-1)?.seq ?? 0;
@@ -51,7 +54,7 @@ export const DeskThread = memo(function DeskThread({
         <ol className="mx-auto flex max-w-3xl flex-col gap-3">
           {messages.map((message) => (
             <li key={message.seq}>
-              <ThreadItem message={message} viewerId={viewerId} />
+              <ThreadItem message={message} viewerId={viewerId} visitor={visitor} />
             </li>
           ))}
         </ol>
@@ -61,20 +64,14 @@ export const DeskThread = memo(function DeskThread({
   );
 });
 
-/**
- * A message that came through an emailed access link, not a signed-in session: on an
- * access recovery or appeal the sender has not been shown to be the account holder.
- */
-function sentFromEmailLink(message: SupportStaffMessageView): boolean {
-  return (message.payload as Record<string, unknown>)['via'] === 'access_link';
-}
-
 function ThreadItem({
   message,
   viewerId,
+  visitor,
 }: {
   message: SupportStaffMessageView;
   viewerId: string | null;
+  visitor: boolean;
 }) {
   const at = formatDateTime(message.createdAt);
   if (message.author === 'system') {
@@ -89,10 +86,12 @@ function ThreadItem({
     return (
       <div className="flex flex-col items-start gap-1">
         <span className="text-xs text-muted-foreground">
-          {sentFromEmailLink(message) ? (
-            <span className="font-medium text-warning-text">Sent from an email link, </span>
+          {message.payload.via ? (
+            <span className="font-medium text-warning-text">
+              {UNPROVEN_LABEL[message.payload.via]},{' '}
+            </span>
           ) : (
-            'Customer, '
+            `${writerName(null, visitor)}, `
           )}
           <time dateTime={message.createdAt}>{at}</time>
         </span>

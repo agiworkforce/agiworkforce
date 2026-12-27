@@ -156,7 +156,7 @@ export function AccountSecurityVerify({ redirectTo }: { redirectTo: string }) {
   const leaveSession = useCallback(async () => {
     setError(null);
     try {
-      await signOut({ redirectUrl: '/login' });
+      await signOut({ byPerson: true, redirectUrl: '/login', redirectWithoutSession: true });
     } catch {
       setError(logOutFailedMessage());
     }

@@ -14317,9 +14317,10 @@ ownership refactor or native provider migration is included.
 
 Post-dispatch failure or unconfirmed refresh conservatively reports that the
 change may already have completed and blocks blind retries pending deliberate
-review acknowledgment. A cancellation-shaped rejection after entering opaque
-createPasskey is not evidence of rollback, so this path no longer silently treats
-any error containing “cancel” as harmless. The shared cancellation helper's other
+review acknowledgment. An error that merely contains “cancel” is not evidence of
+rollback and is not treated as harmless. Since 2026-12-26 the WebAuthn error codes
+of the SDK are: clerk-js 6.42.2 throws them before it sends a passkey, so nothing was
+added, and the person can try again without a review. The shared cancellation helper's other
 consumers are unchanged. This intentional compatibility change and native refresh
 behavior need runtime acceptance; acknowledgment is a user assertion, not verified
 reconciliation or proof that a prior operation did not commit.

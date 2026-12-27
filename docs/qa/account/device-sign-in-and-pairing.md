@@ -88,7 +88,7 @@ First run: to confirm
 | 40 | Input limits | Clear the field | The field is empty | 2 s |
 | 41 | Input limits | Type the code you already approved in step 7 | In red "This device code has already been processed"; after 15 minutes "Code not found or expired. Check the requesting app and try again." | 15 s |
 | 42 | Empty | Clear the field | The requesting app box and the message are gone | 3 s |
-| 43 | Empty | Click "Use a different account" | "Switching…", then the sign-in page | 20 s |
+| 43 | Empty | Click "Use a different account" | "Switching…", then "Logging you out" may cover the whole page for a moment, without your name and address, then the sign-in page | 20 s |
 | 44 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
 | 45 | Error | Clear the field | The field is empty | 2 s |
 | 46 | Error | Type a fresh code | In red "The network gate answered instead of the server."; "Approve device" greyed out | 30 s |

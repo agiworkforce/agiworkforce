@@ -99,6 +99,7 @@ async function advance(ms: number) {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  document.cookie = '__client_uat=1760000000; path=/';
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => new Response('{"recorded":true}', { status: 200 })),
@@ -112,6 +113,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  document.cookie = '__client_uat=; path=/; max-age=0';
   vi.useRealTimers();
   vi.unstubAllGlobals();
   document.head.querySelector('style')?.remove();

@@ -132,6 +132,8 @@ export type DesktopRuntimeEvent =
   | { kind: 'workspace-changed'; rootId: string }
   | { kind: 'permission-changed'; capability: DesktopCapability; scope: PermissionScope }
   | { kind: 'shell-output'; runId: string; stream: 'stdout' | 'stderr'; chunk: string }
+  /** A command was started or has ended, so what `background_activity` lists is another. */
+  | { kind: 'background-commands-changed' }
   | { kind: 'browser-pairing-changed'; state: BrowserPairingState }
   | { kind: 'local-chat-delta'; runId: string; channel: 'text' | 'thinking'; delta: string }
   | { kind: 'developer-session'; rootId: string; event: DeveloperSessionEvent }

@@ -685,6 +685,8 @@
   },
   "followUps": {
     "sendNow": "Send now",
+    "notSent": "Not sent",
+    "putBack": "Put in the message box",
     "editing": "Editing",
     "attachAgain": "Attach again: {{files}}",
     "leftWaiting": "A queued message is still waiting in the chat you left. It is not sent until you open that chat again.",

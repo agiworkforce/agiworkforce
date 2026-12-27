@@ -1,7 +1,7 @@
 'use client';
 
 import i18next from 'i18next';
-import { memo, useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import { memo, useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import {
   Archive,
   ArchiveRestore,
@@ -23,6 +23,15 @@ import { useUiTranslation } from '../i18n';
 import { isImeComposingKey } from '../lib/ime-composition';
 import { Menu, MenuItem, MenuSeparator, MenuSubmenu } from './Menu';
 import { INLINE_EDIT_ATTRIBUTE } from './escape-guard';
+import {
+  carriedRename,
+  dropRename,
+  expectSecondPress,
+  holdRename,
+  holdsRename,
+  leaveRename,
+  offerRename,
+} from './rename-draft';
 import { resolveProjectIcon, resolveProjectAccentHex, hasKnownProjectIcon } from './project-icons';
 import { timeAgo, toSafeDate } from './temporal';
 import type { SidebarProject, SidebarSession } from './types';
@@ -103,9 +112,11 @@ function SessionItemBase({
   onMarkUnread,
 }: SessionItemProps) {
   const { t } = useUiTranslation('chat');
-  const [isRenaming, setIsRenaming] = useState(false);
+  const [carriedName] = useState(() => carriedRename(session.id)?.value ?? null);
+  const [isRenaming, setIsRenaming] = useState(carriedName !== null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [renameValue, setRenameValue] = useState(session.title);
+  const [renameValue, setRenameValue] = useState(carriedName ?? session.title);
+  const outlivesPageRef = useRef(carriedName !== null);
   const inputRef = useRef<HTMLInputElement>(null);
   const agoId = useId();
   // The row this instance renders for is tied to session.id, not to its index
@@ -117,8 +128,63 @@ function SessionItemBase({
   const returnFocusOnExitRef = useRef(false);
   const focusReturnsRef = useRef(false);
 
+  const saveName = (value: string) => {
+    const name = value.trim();
+    if (name && name !== session.title) onRename(session.id, name);
+  };
+
+  // Every way into rename starts from the title the row shows now. The field's
+  // first value is the title the row mounted with, which a rename from another
+  // tab, the server's auto-title or an earlier rename has since replaced.
+  const startRename = () => {
+    setRenameValue(session.title);
+    setIsRenaming(true);
+  };
+
+  const renameByDoubleClick = () => {
+    outlivesPageRef.current = !isActive;
+    startRename();
+  };
+
+  const endRename = () => {
+    outlivesPageRef.current = false;
+    dropRename(session.id);
+    setIsRenaming(false);
+  };
+
+  const submitRename = () => {
+    saveName(renameValue);
+    endRename();
+  };
+
+  const latestRef = useRef({ saveName, renameByDoubleClick });
+  useLayoutEffect(() => {
+    latestRef.current = { saveName, renameByDoubleClick };
+  });
+
+  useLayoutEffect(
+    () => offerRename(session.id, () => latestRef.current.renameByDoubleClick()),
+    [session.id],
+  );
+
+  // Before the browser takes the next key: letters may have come since this row was rendered.
+  useLayoutEffect(() => {
+    const field = inputRef.current;
+    if (!isRenaming || !field || !outlivesPageRef.current) return undefined;
+    const carried = carriedRename(session.id);
+    holdRename(session.id, field, (name) => latestRef.current.saveName(name));
+    if (carried) {
+      field.value = carried.value;
+      setRenameValue(carried.value);
+      field.focus();
+      field.setSelectionRange(carried.start, carried.end);
+    }
+    return () => leaveRename(field);
+  }, [isRenaming, session.id]);
+
   useEffect(() => {
     if (isRenaming && inputRef.current) {
+      if (document.activeElement === inputRef.current) return;
       inputRef.current.focus();
       inputRef.current.select();
       return;
@@ -131,27 +197,21 @@ function SessionItemBase({
     }
   }, [isRenaming]);
 
-  // Every way into rename starts from the title the row shows now. The field's
-  // first value is the title the row mounted with, which a rename from another
-  // tab, the server's auto-title or an earlier rename has since replaced.
-  const startRename = () => {
-    setRenameValue(session.title);
-    setIsRenaming(true);
-  };
-
-  const submitRename = () => {
-    const next = renameValue.trim();
-    if (next && next !== session.title) {
-      onRename(session.id, next);
-    }
-    setIsRenaming(false);
-  };
-
-  const cancelRename = () => {
-    setIsRenaming(false);
-  };
-
+  const fieldLabel = t('sidebar.chatName', 'Chat name');
   const rowLabel = session.title || t('sidebar.untitled', 'Untitled');
+
+  const select = (event: MouseEvent) => {
+    if (!isActive && event.detail === 1) {
+      expectSecondPress(event.currentTarget, {
+        sessionId: session.id,
+        title: session.title,
+        label: fieldLabel,
+        maxLength: session.titleMaxLength,
+        save: (name) => latestRef.current.saveName(name),
+      });
+    }
+    onSelect(session.id);
+  };
 
   const handleRowActivate = (event: MouseEvent) => {
     if (
@@ -165,7 +225,7 @@ function SessionItemBase({
       return;
     }
     event.preventDefault();
-    onSelect(session.id);
+    select(event);
   };
 
   const rowContent = (
@@ -219,7 +279,7 @@ function SessionItemBase({
   const ago = usedAt ? timeAgo(updatedAt, Date.now(), i18next.resolvedLanguage) : null;
 
   const rowProps = {
-    onDoubleClick: startRename,
+    onDoubleClick: renameByDoubleClick,
     'aria-current': isActive ? ('page' as const) : undefined,
     'aria-label': rowAccessibleName,
     'aria-describedby': usedAt || inProject ? agoId : undefined,
@@ -239,11 +299,15 @@ function SessionItemBase({
         <input
           ref={inputRef}
           {...{ [INLINE_EDIT_ATTRIBUTE]: '' }}
-          aria-label={t('sidebar.chatName', 'Chat name')}
+          aria-label={fieldLabel}
           value={renameValue}
           maxLength={titleLimit}
           onChange={(e) => setRenameValue(e.target.value)}
-          onBlur={submitRename}
+          onBlur={(e) => {
+            // The name has gone on to the field that waits for the next page.
+            if (outlivesPageRef.current && !holdsRename(e.currentTarget)) return;
+            submitRename();
+          }}
           onKeyDown={(e) => {
             if (isImeComposingKey(e.nativeEvent)) return;
             if (e.key === 'Enter') {
@@ -253,7 +317,7 @@ function SessionItemBase({
             if (e.key === 'Escape') {
               e.stopPropagation();
               returnFocusOnExitRef.current = true;
-              cancelRename();
+              endRename();
             }
           }}
           onClick={(e) => e.stopPropagation()}
@@ -307,7 +371,7 @@ function SessionItemBase({
                     selectButtonRef.current = el;
                   }}
                   type="button"
-                  onClick={() => onSelect(session.id)}
+                  onClick={select}
                   {...rowProps}
                 >
                   {rowContent}

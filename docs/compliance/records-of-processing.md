@@ -2,7 +2,7 @@
 
 Status: Draft. Not reviewed by counsel
 Owner: Legal/compliance
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 What we do with personal data, one row per purpose: whose data, which data, where it is stored, who else
 receives it, how long it stays and how it is protected. Read it to answer a customer's or an authority's
@@ -111,7 +111,7 @@ These exist in the code. The privacy page mentions most of them and gives them n
 | Requests about personal data            | Everybody                     | The request, a contact address, the answer                                                                                                                                      | `data_rights_requests`                                                     | Resend, for the message to us                                                                         | Not stated                                                                                                                                      |
 | Copyright and impersonation notices     | Contacts, the account named   | Name, email address and organisation of the person who reports, a description and statement, three confirmations                                                                | `copyright_notices`                                                        | Resend, for the message to us                                                                         | Not stated                                                                                                                                      |
 | Remembering that an account was erased  | Former account holders        | The internal number and the day, without name or content                                                                                                                        | `erasure_tombstones`; after the move also a keyed hash beside the backups  | Cloudflare, after the move, for the hash                                                              | Not stated. The page explains why it is kept                                                                                                    |
-| Staff access to a workspace             | Members, other people         | What the grant allows, and a record of each read                                                                                                                                | `support_access_grants`, `support_access_events`                           | Nobody                                                                                                | Not stated. The page describes the grant                                                                                                        |
+| Staff access to a workspace             | Members, other people         | What the grant allows, its ticket and reason, and a record of each read and refused read. When a member's consent is the purpose, also that member's account id                 | `support_access_grants`, `support_access_events`                           | Nobody                                                                                                | Not stated. The page describes the grant                                                                                                        |
 | Backups                                 | Everybody in the database     | A copy of the whole database                                                                                                                                                    | Neon's own history today; encrypted copies in Cloudflare R2 after the move | Neon today; Cloudflare after the move                                                                 | Not stated                                                                                                                                      |
 | Advertising trial                       | Account holders               | Which answer could carry a sponsored card, and what was shown or hidden                                                                                                         | `ad_turn_facts`, `ad_decisions`, `ad_events`, `ad_preferences`             | Nobody outside: the only source is our own catalogue. The topic check uses the provider that answered | Not stated. The page says we run no advertising. The feature is switched off ([`docs/specs/ads-pilot/README.md`](../specs/ads-pilot/README.md)) |
 
@@ -120,7 +120,8 @@ These exist in the code. The privacy page mentions most of them and gives them n
 The retention matrix is the answer for each store, and `/privacy`, section 05, is what we have promised. Seven
 facts to know before you quote either:
 
-- "No maximum" in the matrix means the row lives as long as the account or the workspace, and goes with it.
+- "No maximum" in the matrix means that no age limit applies. The row goes with what the "erased with" column
+  names. Where that column says `none`, the row can outlive the account and the workspace; read the last column.
 - Deleted chats, messages and artifacts leave after the published period only while
   `SOFT_DELETED_RESOURCE_PURGE_ENABLED` is on. It is off by default, and the setting in production was not read
   for this record (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`). A deleted project keeps its row, because phones
@@ -131,7 +132,11 @@ facts to know before you quote either:
   project that was shared joins that workspace (`apps/web/lib/server/shared-content-handover.ts`, migration 0493).
   It is erased with the account only when nobody else is active there.
 - Some records outlive the account on purpose. The page lists them under "What deliberately survives", and the
-  matrix marks them `none` in the "erased with" column.
+  matrix marks them `none` in the "erased with" column. The trail of staff access (`support_access_events`) is
+  one of them. It has no maximum age and outlives the workspace too, because a trigger refuses to change or
+  delete a row. Where a request rests on a member's consent, that member's account id stays in it as evidence of
+  whose consent it was, beside the ticket's id and the reason the operator wrote. The grant itself
+  (`support_access_grants`) goes with the workspace.
 - A product problem (`improvement_issues`) outlives the report it came from. It is written to hold no personal
   details and is cleared of contact details (`cleanText`). The page says so in section 01. The report's own row
   (`improvement_reports`) goes with the feedback or the case, where the person's own words stay.
