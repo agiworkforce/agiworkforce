@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /* global console */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -92,16 +93,69 @@ export function compareLocales(localesDir) {
   return { locales, namespaces, keyCount, findings };
 }
 
+/** Every `namespace:group.key` an app writes out has to exist: a missing one is shown or read aloud as it is written. */
+export function findUnknownKeys(localesDir, sources) {
+  const reference = path.join(localesDir, REFERENCE_LOCALE);
+  const keys = new Map(
+    fs
+      .readdirSync(reference)
+      .filter((name) => name.endsWith('.json'))
+      .map((ns) => [ns.slice(0, -'.json'.length), flattenKeys(readJson(path.join(reference, ns)))]),
+  );
+  const named = new RegExp(
+    `['"\`](${[...keys.keys()].join('|')}):([A-Za-z]\\w*(?:\\.[\\w-]+)+)['"\`]`,
+    'g',
+  );
+  const findings = [];
+  let count = 0;
+  for (const [file, source] of sources) {
+    for (const [, ns, key] of source.matchAll(named)) {
+      count += 1;
+      const known = keys.get(ns);
+      if (!known.has(key) && !known.has(`${key}_other`)) {
+        findings.push(`${file}: ${ns}:${key} is in no locale file`);
+      }
+    }
+  }
+  return { count, findings };
+}
+
+function appSources(repoRoot) {
+  return execFileSync(
+    'git',
+    [
+      'ls-files',
+      '-co',
+      '--exclude-standard',
+      '-z',
+      '--',
+      'apps/*.ts',
+      'apps/*.tsx',
+      'packages/*.ts',
+      'packages/*.tsx',
+    ],
+    { cwd: repoRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+  )
+    .split('\0')
+    .filter((file) => file && !/(?:__tests__\/|\.(?:test|spec)\.)/.test(file))
+    .filter((file) => fs.existsSync(path.join(repoRoot, file)))
+    .map((file) => [file, fs.readFileSync(path.join(repoRoot, file), 'utf8')]);
+}
+
 function main() {
   const repoRoot = fileURLToPath(new URL('..', import.meta.url));
-  const result = compareLocales(path.join(repoRoot, LOCALES_DIR));
-  if (result.findings.length > 0) {
+  const localesDir = path.join(repoRoot, LOCALES_DIR);
+  const result = compareLocales(localesDir);
+  const used = findUnknownKeys(localesDir, appSources(repoRoot));
+  const findings = [...result.findings, ...used.findings];
+  if (used.count === 0) findings.push('no text named by an app was read, so nothing was checked');
+  if (findings.length > 0) {
     console.error('i18n parity check failed:');
-    for (const finding of result.findings) console.error(`  ${finding}`);
+    for (const finding of findings) console.error(`  ${finding}`);
     process.exit(1);
   }
   console.log(
-    `i18n parity check passed (${result.locales.length} locale(s), ${result.namespaces.length} namespace(s), ${result.keyCount} key(s) each).`,
+    `i18n parity check passed (${result.locales.length} locale(s), ${result.namespaces.length} namespace(s), ${result.keyCount} key(s) each; ${used.count} named by the apps, all present).`,
   );
 }
 
