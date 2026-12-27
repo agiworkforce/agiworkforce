@@ -10,48 +10,18 @@ Every window in which the program itself asks before a page or an agent may read
 
 ## Covers
 
-- `dialog:web/local-folder-attach`
-- `dialog:web/local-command`
-- `panel:web/local-access-section`
-- `native-dialog:desktop/dispatcher-pick-root`
-- `native-dialog:desktop/native-surface-native-message-text`
-- `native-dialog:desktop/dispatcher-shell-approval-dialog`
-- `native-dialog:desktop/dispatcher-write-shell-policy-with-consent`
-- `native-dialog:desktop/dispatcher-approve-shell-input`
-- `native-dialog:desktop/dispatcher-confirm-clear-refusal`
-- `native-dialog:desktop/workspace-drop-handle-workspace-drop`
-- `panel:web/computer-use-control-bar`
-- `native-dialog:desktop/dispatcher-confirm-computer-run`
-- `notification:desktop/computer-use-session-announce`
-- `native-dialog:desktop/computer-use-steps-review-screen-step`
-- `native-dialog:desktop/computer-use-steps-confirm-hand-back`
-- `native-dialog:desktop/quit-guard-revoke-computer-use-prompt`
-- `outside:macos/screen-recording-permission`
-- `outside:macos/accessibility-permission`
-- `native-dialog:desktop/screenshot-warn-if-screen-capture-blocked`
-- `notification:desktop/screenshot-notify`
-- `notification:desktop/voice-dictation-notify`
-- `notification:desktop/main-dictation-elsewhere`
-- `window:desktop/dictation-bar-open-dictation-bar`
-- `web:/quick-ask/dictate`
-- `native-dialog:desktop/skill-capture-confirm-start`
-- `window:desktop/recorder-overlay-window-open-recorder-overlay`
-- `outside:macos/microphone-permission`
-- `outside:macos/notification-permission`
-- `native-dialog:desktop/approval-review-approval-confirmation`
-- `native-dialog:desktop/dispatcher-confirm-always-allow`
-- `native-dialog:desktop/dispatcher-confirm-bypass-turn`
-- `native-dialog:desktop/dispatcher-confirm-thread-delete`
-- `native-dialog:desktop/dispatcher-confirm-setup-script`
-- `native-dialog:desktop/dispatcher-execute`
-- `native-dialog:desktop/mcp-approval-review-mcp-approval-confirmation`
-- `native-dialog:desktop/mcp-approval-review-mcp-approval-not-recorded`
-- `native-dialog:desktop/local-routine-service-confirm`
-- `native-dialog:desktop/ssh-session-service-connect-ssh-session`
-- `panel:web/browser-pairing-section`
-- `dialog:web/browser-tools`
-- `native-dialog:desktop/main-start-pairing-bridge`
-- `native-dialog:desktop/dispatcher-approve-browser-command`
+- `dialog:web/local-folder-attach`, `dialog:web/local-command`, `panel:web/local-access-section`, `native-dialog:desktop/dispatcher-pick-root`
+- `native-dialog:desktop/native-surface-native-message-text`, `native-dialog:desktop/dispatcher-shell-approval-dialog`, `native-dialog:desktop/dispatcher-write-shell-policy-with-consent`, `native-dialog:desktop/dispatcher-approve-shell-input`
+- `native-dialog:desktop/dispatcher-confirm-clear-refusal`, `native-dialog:desktop/workspace-drop-handle-workspace-drop`, `native-dialog:desktop/permission-manager-tell-answer-not-saved`
+- `panel:web/computer-use-control-bar`, `native-dialog:desktop/dispatcher-confirm-computer-run`, `notification:desktop/computer-use-session-announce`, `native-dialog:desktop/computer-use-steps-review-screen-step`
+- `native-dialog:desktop/computer-use-steps-confirm-hand-back`, `native-dialog:desktop/quit-guard-revoke-computer-use-prompt`, `outside:macos/screen-recording-permission`, `outside:macos/accessibility-permission`
+- `native-dialog:desktop/screenshot-warn-if-screen-capture-blocked`, `notification:desktop/screenshot-notify`, `notification:desktop/voice-dictation-notify`, `notification:desktop/main-dictation-elsewhere`
+- `window:desktop/dictation-bar-open-dictation-bar`, `web:/quick-ask/dictate`, `native-dialog:desktop/skill-capture-confirm-start`, `window:desktop/recorder-overlay-window-open-recorder-overlay`
+- `outside:macos/microphone-permission`, `outside:macos/notification-permission`
+- `native-dialog:desktop/approval-review-approval-confirmation`, `native-dialog:desktop/dispatcher-confirm-always-allow`, `native-dialog:desktop/dispatcher-confirm-bypass-turn`, `native-dialog:desktop/dispatcher-confirm-thread-delete`
+- `native-dialog:desktop/dispatcher-confirm-setup-script`, `native-dialog:desktop/dispatcher-execute`, `native-dialog:desktop/mcp-approval-review-mcp-approval-confirmation`, `native-dialog:desktop/mcp-approval-review-mcp-approval-not-recorded`
+- `native-dialog:desktop/local-routine-service-confirm`, `native-dialog:desktop/ssh-session-service-connect-ssh-session`
+- `panel:web/browser-pairing-section`, `dialog:web/browser-tools`, `native-dialog:desktop/main-start-pairing-bridge`, `native-dialog:desktop/dispatcher-approve-browser-command`
 - `native-dialog:desktop/browser-steps-allowed-by-user`
 
 ## Set up for this file
@@ -65,7 +35,7 @@ A "question of the program" is drawn by macOS over the window. The first button 
 
 ## Flow DESK-PERM-01: Give a folder, attach from it and run a command
 
-Covers: `dialog:web/local-folder-attach`, `dialog:web/local-command`, `panel:web/local-access-section`, `native-dialog:desktop/dispatcher-pick-root`, `native-dialog:desktop/native-surface-native-message-text`, `native-dialog:desktop/dispatcher-shell-approval-dialog`, `native-dialog:desktop/dispatcher-write-shell-policy-with-consent`, `native-dialog:desktop/dispatcher-approve-shell-input`, `native-dialog:desktop/dispatcher-confirm-clear-refusal`, `native-dialog:desktop/workspace-drop-handle-workspace-drop`
+Covers: `dialog:web/local-folder-attach`, `dialog:web/local-command`, `panel:web/local-access-section`, `native-dialog:desktop/dispatcher-pick-root`, `native-dialog:desktop/native-surface-native-message-text`, `native-dialog:desktop/dispatcher-shell-approval-dialog`, `native-dialog:desktop/dispatcher-write-shell-policy-with-consent`, `native-dialog:desktop/dispatcher-approve-shell-input`, `native-dialog:desktop/dispatcher-confirm-clear-refusal`, `native-dialog:desktop/workspace-drop-handle-workspace-drop`, `native-dialog:desktop/permission-manager-tell-answer-not-saved`
 
 First run: to confirm
 
@@ -145,13 +115,18 @@ First run: to confirm
 | 59 | Error | Look at "Read files" in Settings | "Refused until you quit AGI Desktop" | 5 s |
 | 60 | Error | Click "Withdraw" beside it | A question of the program "Let AGI Desktop ask again to …?" with "read files in" and the folder, "Cancel" and "Clear Refusal" | 5 s |
 | 61 | Error | Click "Clear Refusal" | The line is gone | 5 s |
-| 62 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 63 | Offline | Click "Run a local command" in the plus menu | The dialog works: it needs no connection | 5 s |
-| 64 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 65 | Refresh | Quit AGI Desktop | The program is gone | 10 s |
-| 66 | Refresh | Set up DESK-START | "desk" is still in "Folders", "ls" and "mv" still in their lists, and the answers for a session are gone from "Permissions" | 40 s |
-| 67 | Refresh | Click "Remove" beside "desk" | "Remove access to desk?" that says nothing on disk changes, with "Remove access" and "Cancel" | 5 s |
-| 68 | Refresh | Click "Remove access" | "No folders approved yet. AGI reads an approved folder only when you ask." | 5 s |
+| 62 | Error | Run `chmod 500 ~/agi-qa-desktop` | Terminal is ready. The program cannot save an answer now | 2 s |
+| 63 | Error | Click "Attach from local folder" in the plus menu | The question "Allow AGI Desktop to read files in" the folder again | 10 s |
+| 64 | Error | Click "Always allow" | A message of the program "Your answer could not be saved on this computer." with "It holds until you quit AGI Desktop. After that you may be asked again." and "OK" | 5 s |
+| 65 | Error | Click "OK" | The message is gone and the dialog lists "inner" and "notes.txt" | 10 s |
+| 66 | Error | Run `chmod 700 ~/agi-qa-desktop` | Terminal is ready | 2 s |
+| 67 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 68 | Offline | Click "Run a local command" in the plus menu | The dialog works: it needs no connection | 5 s |
+| 69 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 70 | Refresh | Quit AGI Desktop | The program is gone | 10 s |
+| 71 | Refresh | Set up DESK-START | "desk" is still in "Folders", "ls" and "mv" still in their lists, and the answers for a session are gone from "Permissions" | 40 s |
+| 72 | Refresh | Click "Remove" beside "desk" | "Remove access to desk?" that says nothing on disk changes, with "Remove access" and "Cancel" | 5 s |
+| 73 | Refresh | Click "Remove access" | "No folders approved yet. AGI reads an approved folder only when you ask." | 5 s |
 
 ### Pass
 
