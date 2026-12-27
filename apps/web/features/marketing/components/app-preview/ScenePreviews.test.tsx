@@ -34,6 +34,7 @@ import { BUILT_IN_SLASH_COMMANDS, MemoryEditor, useMemoryStore } from '@agiworkf
 import type { Project } from '@features/projects/stores/project-store';
 import type { MessageResearchState } from '@shared/stores/web-chat-store';
 import { ResearchActivity } from '@/features/chat/components/research/ResearchActivity';
+import { noteResearchPlanAsked } from '@/features/chat/lib/research-plan-decision';
 import {
   ResearchPlan,
   type ResearchPlanSubmission,
@@ -2140,10 +2141,19 @@ function requiredNode(root: ParentNode, selector: string): Element {
   return node;
 }
 
+/** The picture shows the plan in the page that asked for it, which counts down to its start. */
+const NATIVE_PLAN_ID = 'scene-plan';
+
 function nativeApprovalMarkup(steps: ResearchStep[]): HTMLElement {
   const research: MessageResearchState = { phase: 'awaiting_approval', steps };
+  noteResearchPlanAsked(NATIVE_PLAN_ID, 'scene-chat');
   return draw(
-    <ResearchActivity research={research} isStreaming={false} onPlanDecision={vi.fn()} />,
+    <ResearchActivity
+      research={research}
+      messageId={NATIVE_PLAN_ID}
+      isStreaming={false}
+      onPlanDecision={vi.fn()}
+    />,
   );
 }
 

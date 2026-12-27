@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { COMPANY_SITE_NAME } from '@agiworkforce/types';
 import { Spinner } from '@agiworkforce/ui';
 import type { WorkspaceSupportAccessEntry } from '@agiworkforce/cloud-contracts';

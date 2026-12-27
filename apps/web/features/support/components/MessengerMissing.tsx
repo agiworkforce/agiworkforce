@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, type RefObject } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { Spinner } from '@agiworkforce/ui';
 import { useClaimableConversations } from '../hooks/useClaimableConversations';
 import { describeSupportFailure } from '../lib/conversation-client';
