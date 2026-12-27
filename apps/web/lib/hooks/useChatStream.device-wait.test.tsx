@@ -303,6 +303,10 @@ function useThisComputer(overrides: Partial<HostBridge> = {}): void {
           },
         };
       }
+      // This computer names no profile, so no chat here waits to be registered first.
+      if (command === 'device_registry_profile') {
+        return { ok: false, error: { code: 'unknown-command', message: 'Unknown command.' } };
+      }
       if (command === 'device_step_end') {
         ended.push(String(args['stepId']));
         return { ok: true, value: true };
