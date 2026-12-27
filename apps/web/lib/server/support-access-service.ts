@@ -12,9 +12,10 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
+import { UNATTENDED_RUN_DENIED_STATUSES } from '@/lib/auth/account-lifecycle';
 import { logger } from '@/lib/logger';
 import { MEMBERSHIP_STATUSES_THAT_MAY_ACT } from '@/lib/server/workspace-scope';
-import { caseSenderSql } from '@/lib/support/tickets/case-words';
+import { caseSenderSql, ownerWroteSignedInSql } from '@/lib/support/tickets/case-words';
 
 // A refused read is appended to the trail as well as a granted one, and each
 // event carries the hash of the one before it, so a removed row leaves a break.
@@ -139,11 +140,17 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /**
  * Evidence for a 'customer_consent' grant. Consent has to be the customer's own
  * words, not the operator's account of them, so the ticket reference must be an
- * in-product support ticket (support_tickets.id) raised by an active member of
- * the workspace while signed in: a recovery request or an appeal names an
- * account whoever sent it. This proves the ticket exists and who raised it; it
- * cannot read whether the text actually consents, which is what the second operator
- * checks in that ticket before approving.
+ * in-product support ticket (support_tickets.id) in which an active member of
+ * the workspace, whose account is open, wrote while signed in: a recovery
+ * request or an appeal names an account whoever sent it, and a visitor's words
+ * stay a visitor's after an account adds their conversation. This proves who
+ * wrote in the ticket; it cannot read whether the text actually consents, which
+ * is what the second operator checks in that ticket before approving.
+ *
+ * Asked when access is requested and again when it is approved. The rows are held
+ * until that commits, so nobody leaves or is suspended between the check and the
+ * approval. A live grant is not asked again: it ends within eight hours, or when
+ * it is revoked.
  */
 async function consentingMember(
   tx: DatabaseAdapter,
@@ -152,7 +159,8 @@ async function consentingMember(
 ): Promise<string> {
   const refused = new SupportAccessRequestError(
     'A customer consent grant needs the id of the support ticket in which a member of this ' +
-      'workspace, signed in, gave that consent.',
+      'workspace, signed in, gave that consent. That person must be an active member with an ' +
+      'open account now.',
   );
   if (!UUID_RE.test(ticketRef)) throw refused;
   const [row] = await tx.query<{ user_id: string }>(
@@ -162,10 +170,15 @@ async function consentingMember(
          on member.user_id = ticket.user_id
         and member.organization_id = $2
         and member.status = any ($3::text[])
+       join public.profiles as profile
+         on profile.id = member.user_id
+        and coalesce(profile.account_status, '') <> all ($4::text[])
       where ticket.id = $1
         and ${caseSenderSql('ticket')} = member.user_id
-      limit 1`,
-    [ticketRef, organizationId, MEMBERSHIP_STATUSES_THAT_MAY_ACT],
+        and ${ownerWroteSignedInSql('ticket')}
+      limit 1
+        for share of ticket, member, profile`,
+    [ticketRef, organizationId, MEMBERSHIP_STATUSES_THAT_MAY_ACT, UNATTENDED_RUN_DENIED_STATUSES],
   );
   if (!row) throw refused;
   return row.user_id;
@@ -471,6 +484,8 @@ export interface DecideSupportAccessInput {
  * written. A requester who is also the approver is refused in this function and
  * again by a check constraint, because the property is worth nothing if it
  * holds only in the code path that happens to be in front of the database.
+ * A customer's consent is looked up again here: since the request the member may
+ * have left, or been suspended.
  */
 export async function approveSupportAccess(
   input: DecideSupportAccessInput,
@@ -487,6 +502,9 @@ export async function approveSupportAccess(
       throw new SupportAccessRequestError(
         'A break-glass grant needs a second operator: the requester cannot approve their own access.',
       );
+    }
+    if (grant.purpose === 'customer_consent') {
+      await consentingMember(tx, grant.organizationId, grant.ticketRef);
     }
     const [row] = await tx.query<GrantRow>(
       `update public.support_access_grants

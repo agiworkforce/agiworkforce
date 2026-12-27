@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead (the support desk sections: web support)
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 How a support request reaches a person, how it is prioritised, escalated and
 answered, and what support may say. Written for whoever answers support, and
@@ -280,8 +280,10 @@ in the product.
   opened is headed "About" the account it names, with the address they gave
   under "Who sent this" and the account apart under "Account this is about".
   The account holder's messenger does not say "You" of them either. A visitor's
-  words read as a visitor's, and the alert says "Reply waiting" for both. A
-  ticket such a person opened is no consent to staff access to a workspace.
+  words read as a visitor's, and the alert says "Reply waiting" for both. Such
+  words are no consent to staff access to a workspace, also not after the
+  person signs in and adds the conversation to an account: the member has to
+  write there signed in (`docs/runbooks/break-glass-production-access.md`).
 - **Email.** Nothing in the product verifies who sent an email. Ask for the
   **User ID**, and the **Organization ID** for a workspace question, from
   Settings, Account; they locate the account and grant nothing.

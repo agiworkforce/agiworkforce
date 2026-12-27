@@ -71,6 +71,22 @@ export function caseSenderSql(ticket: string): string {
             where s.id = ${ticket}.handoff_session_id and not ${requesterUnproven(ticket)})`;
 }
 
+/**
+ * Whether the account that holds the case's conversation wrote in it while signed in. What a
+ * visitor wrote before the account took the conversation over is not that, nor is a message
+ * through an emailed link, nor a case staff opened where the customer never wrote.
+ */
+export function ownerWroteSignedInSql(ticket: string): string {
+  return `exists (select 1 from public.support_handoff_messages said
+            where said.session_id = ${ticket}.handoff_session_id
+              and said.author = 'user'
+              and ${unprovenViaSql('said')} is null
+              and said.seq > coalesce((select max(claim.seq)
+                                         from public.support_handoff_messages claim
+                                        where claim.session_id = said.session_id
+                                          and claim.event_type = 'conversation_claimed'), 0))`;
+}
+
 function firstCustomerMessage(ticket: string, column = 'm.body'): string {
   return `(select ${column} from public.support_handoff_messages m
              where m.session_id = ${ticket}.handoff_session_id and m.author = 'user'
