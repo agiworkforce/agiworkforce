@@ -130,12 +130,12 @@ First run: to confirm
 | 24 | Click "Export JSONL" | The page moves to a table of two events field by field, their raw lines, and a query | 5 s |
 | 25 | Click "Save these two rows" | A file starting "agi-audit-" and ending ".jsonl" is downloaded | 10 s |
 | 26 | Click the query line | "Copied", then "Copy" | 3 s |
-| 27 | Open `http://localhost:3000/connectors` | "Connect your apps to AI chat", and a chat that asks "File the export bug in Linear, high priority." with "Waiting for your approval", "Allow", "Allow for this chat", "Deny" | 20 s |
-| 28 | Click "Allow" | "Done" and "The issue is in Linear." with "Ask me again" | 3 s |
-| 29 | Click "Ask me again" | "Waiting for your approval" | 2 s |
-| 30 | Click "Allow for this chat" | "The issue is in Linear. The next one in this chat will not wait for you." | 3 s |
+| 27 | Open `http://localhost:3000/connectors` | "Connect your apps to AI chat", and a chat that asks "File the export bug in Linear, high priority." with a line "Waiting for your answer", and the question "Create this issue in Linear?" with "Deny" and "Allow" | 20 s |
+| 28 | Click "Allow" | "The issue is in Linear." with "Ask me again" | 3 s |
+| 29 | Click "Ask me again" | "Waiting for your answer" and the question | 2 s |
+| 30 | Click "Deny" | "Nothing was changed in Linear." with "Ask me again" | 3 s |
 | 31 | Click "Ask me again" | Waiting again | 2 s |
-| 32 | Click "Deny" | "You denied this tool." and "Nothing was changed in Linear." | 3 s |
+| 32 | Click "Allow" | "The issue is in Linear." | 3 s |
 | 33 | Open `http://localhost:3000/integrations` | A set of round choices: providers, "Ollama", "LM Studio", "MCP server", the first picked with a command "agi login" and its name | 20 s |
 | 34 | Click each provider choice in turn | "your key, billed to you by the provider" and a command "agi login" followed by that provider's short name | 45 s |
 | 35 | Click "Ollama" | "on this computer, no account required" and "agi --provider ollama --model <model>" | 3 s |

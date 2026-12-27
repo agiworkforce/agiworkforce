@@ -37,18 +37,18 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Type `QA long` | An arrow button ("Send message") | 1 s |
 | 2 | Press Return | Numbered lines appear; the box is empty with the grey words "Add a message. It waits until this is done." | 5 s |
-| 3 | Type `QA echo first` | A button "Send update" beside the square stop button | 2 s |
-| 4 | Press Return | A row with a clock above the box: "Queued: QA echo first", with "Edit" and "Cancel"; the box is empty | 2 s |
+| 3 | Type `QA echo first` | A blue arrow ("Send update") at the right, with the square stop button in grey left of it | 2 s |
+| 4 | Press Return | A row with a clock above the box: "Queued: QA echo first", with a pencil ("Edit") and an x ("Remove"); the box is empty | 2 s |
 | 5 | Type `QA echo second` | The words are in the box | 1 s |
 | 6 | Click "Send update" | Two rows: "Queued 1 of 2: QA echo first" and "Queued 2 of 2: QA echo second" | 2 s |
-| 7 | Click "Edit" on the first row | "QA echo first" is in the box again, to change | 2 s |
+| 7 | Click the pencil ("Edit") on the first row | "QA echo first" is in the box again, to change, and no outline is drawn around the box. After Tab to the pencil and Return the outline is there | 2 s |
 | 8 | Type ` changed` at the end | The box says "QA echo first changed" | 1 s |
 | 9 | Press Return | The first row now reads "QA echo first changed" and there are still two rows | 2 s |
-| 10 | Click "Cancel" on the second row | One row is left | 2 s |
-| 11 | Click "Steer" on that row | The row starts with "Sent to the running reply:" and loses "Edit" and "Cancel". BLOCKED for this step when the row has no "Steer" | 5 s |
+| 10 | Click the x ("Remove") on the second row | One row is left | 2 s |
+| 11 | Click "Send now" on that row | The row starts with "Sent to the running reply:" and loses the pencil and the x. BLOCKED for this step when the row has no "Send now" while the answer runs | 5 s |
 | 12 | Wait | The long answer ends; then the one queued message left is sent, its row goes, and it is answered "first changed" | 90 s |
 
-While you edit a row it starts with "Editing:". If the answer ends then, nothing is sent, and the rows behind it wait too: press Return to send your new words. A row still there when no answer runs also has "Send now". "Steer" is read aloud as "Steer the running reply with: QA echo first changed"; the other two as "Edit queued message: …" and "Cancel queued message: …". With an AGI Agent answering, the grey words read "Tell" the agent's name "what to change".
+While you edit a row it starts with "Editing:". If the answer ends then, nothing is sent, and the rows behind it wait too: press Return to send your new words. A row still there when no answer runs has "Send now" too, and sends it as a new message. The three are read aloud as "Send now: QA echo first changed", "Edit queued message: …" and "Remove queued message: …". With an AGI Agent answering, the grey words read "Tell" the agent's name "what to change".
 
 ### Edge cases
 
@@ -71,7 +71,7 @@ While you edit a row it starts with "Editing:". If the answer ends then, nothing
 | 27 | Input limits | Type `QA echo <b>😀 سلام` | "Send update" shows | 1 s |
 | 28 | Input limits | Press Return | The row shows the tag, the emoji and the Arabic as typed, on one line | 2 s |
 | 29 | Input limits | Press Return | Nothing is added: an empty box queues nothing | 2 s |
-| 30 | Empty | Click "Cancel" on the row | No row and no empty frame above the box | 2 s |
+| 30 | Empty | Click the x ("Remove") on the row | No row and no empty frame above the box | 2 s |
 | 31 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 10 s |
 | 32 | Error | Type `QA echo after` | "Send update" shows while the lines still run | 2 s |
 | 33 | Error | Press Return | A row "Queued: QA echo after" | 2 s |
@@ -125,15 +125,15 @@ First run: to confirm
 | 3 | Press Command V in the message box | A card "Pasted text.txt" and "That paste was long, so it was attached as Pasted text.txt instead of filling the message box." | 5 s |
 | 4 | Click "Put it back in the message" | The card is gone and the 10,000 letters are in the box | 3 s |
 | 5 | Clear the message box | It is empty | 2 s |
-| 6 | Press Command V | "Dismiss paste notice" is on screen | 2 s |
-| 7 | Click the x ("Dismiss paste notice") | The notice is gone and the card stays | 3 s |
+| 6 | Press Command V | "Not now" is on screen | 2 s |
+| 7 | Click "Not now" | The notice is gone and the card stays | 3 s |
 | 8 | Click the x on the card ("Remove Pasted text.txt") | The card is gone | 2 s |
 | 9 | Run `printf 'const a = 1;\nconst b = 2;\nconst c = a + b;\n' \| pbcopy` | Terminal is ready | 2 s |
 | 10 | Press Command V in the message box | The three lines stand between two lines of three backticks, with "That paste looked like code, so it was wrapped in a code block." | 3 s |
 | 11 | Click "Paste as plain text" | The same three lines with no backticks and no notice | 2 s |
 | 12 | Clear the message box | The field is empty | 2 s |
-| 13 | Press Command V | "Dismiss code paste notice" is on screen | 2 s |
-| 14 | Click "Dismiss code paste notice" | The notice is gone and the code block stays | 3 s |
+| 13 | Press Command V | "Not now" is on screen | 2 s |
+| 14 | Click "Not now" | The notice is gone and the code block stays | 3 s |
 | 15 | Clear the message box | The field is empty | 2 s |
 | 16 | Type `Draft for A` | The words are in the box | 2 s |
 | 17 | Click chat B | The box is empty | 5 s |
@@ -179,7 +179,7 @@ The sentence may not come when a tab learned of the other change before you type
 | 50 | Session ends while idle | Click "Source" (the < > button) at the top of the panel | The source of the page | 3 s |
 | 51 | Session ends while idle | Click the three-dot button | The list holds "Edit source" | 2 s |
 | 52 | Session ends while idle | Click "Edit source" | The text can be typed in | 3 s |
-| 53 | Session ends while idle | Type ` two` in the heading "Test page" | "Draft kept on this device" stands under the title, or beside "Save" in a wide panel | 3 s |
+| 53 | Session ends while idle | Type ` two` in the heading "Test page" | resting the pointer on "Save" shows "Draft kept on this device" | 3 s |
 | 54 | Session ends while idle | Set up SESSION-IDLE | "Signed out due to inactivity. Anything you had not sent stays on this device for 7 days, or until another account signs in here." The 7 days are BLOCKED: `agi.unsent-work-kept:v1` under Application, Local Storage holds the start time `endedAt` | 920 s |
 | 55 | Session ends while idle | Set up SIGN-IN premium | The account button shows your name | 20 s |
 | 56 | Session ends while idle | Click chat B | "Idle draft" is in the box, not sent | 5 s |
@@ -409,8 +409,8 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal.
-- State: Library holds `notes.txt` (attach and send it once). One project exists. For step 13, one finished task on the Tasks page.
-- Anchors: under the message box up to three buttons of "Create image", "Help me write", "Connect your apps", "Summarize a file", "Explain a topic"; under the box, "Project".
+- State: for steps 1 to 3 an account without a chat, such as a new one. Then: Library holds `notes.txt` (attach and send it once), one project exists, and for step 13 one finished task is on the Tasks page.
+- Anchors: in the row under the message box, "Project"; below it, for an account without a chat, three grey lines of "Create image", "Help me write", "Connect your apps", "Summarize a file", "Explain a topic". With chats and unfinished work there are up to three lines "Continue: " and a chat's name instead, and else nothing.
 
 ### Steps
 
@@ -418,7 +418,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click "Help me write" | The box holds "Help me write " with the cursor at its end; nothing sent | 3 s |
 | 2 | Clear the box | The field is empty | 2 s |
-| 3 | Click "Summarize a file" | The file window; after you choose `notes.txt` the box says "Summarize this file." with the file card. BLOCKED when the third button is "Connect your apps" instead | 10 s |
+| 3 | Click "Summarize a file" | The file window; after you choose `notes.txt` the box says "Summarize this file." with the file card. BLOCKED when the third line is "Connect your apps" instead | 10 s |
 | 4 | Click the plus, "Add from library" | Your newest files, "notes.txt" among them, and "Browse all"; "Loading files" first | 10 s |
 | 5 | Click "notes.txt" | A card "notes.txt" in the box | 10 s |
 | 6 | Click "Project" | A list with "Search projects", your project, "Create new project" and "View all projects" | 2 s |
@@ -428,14 +428,14 @@ First run: to confirm
 | 10 | Click that x | The button says "Project" again | 2 s |
 | 11 | Open `http://localhost:3000/tasks` | The page or window is in front and has loaded | 10 s |
 | 12 | Open a finished task | "Re-run this task" is on screen | 10 s |
-| 13 | Click "Re-run this task" | A new chat with the goal in the box, a notice starting "Loaded this task’s goal", "Some tools run without asking." with "Review", and "Running a past task again" with "Cancel", "Constraints", "Deliverable", "Tools this task may use", "Web search and browsing" and "Code execution" | 10 s |
+| 13 | Click "Re-run this task" | A new chat with the goal in the box, a notice starting "Loaded this task’s goal", a card "Some tools run without asking." with "Not now" and "Review", and "Running a past task again" with "Cancel", "Constraints", "Deliverable", "Tools this task may use", "Web search and browsing" and "Code execution" | 10 s |
 | 14 | Type `keep it short` in "Constraints" | The field (grey words "Boundaries, must-avoids, sources to prefer…") shows it; "Deliverable" says "The concrete output you expect (a file, a table, a summary…)" when empty | 2 s |
 | 15 | Click the box "Web search and browsing" | Its tick is gone | 2 s |
 | 16 | Click "Cancel" beside "Running a past task again" | The panel is gone and the goal stays in the box as an ordinary message | 2 s |
 
 Also reachable only in some states; write BLOCKED with the reason: connected services appear under "Connectors" in the plus menu, each with a tick box; click it once to turn it off and once to turn it on. Other things this box can show. Each needs a state the steps above do not make; write BLOCKED with the reason when you cannot reach it:
 
-- Typed `/status`: a small table with "Usage details" and an x ("Close status"). A chosen skill: a chip with an x (read aloud "Remove", the skill's name, "skill"); a connector's prompt or resource: x "Remove selected connector context".
+- Typed `/status`: a card "Status" with a small table, "Not now" and "Usage details". A chosen skill: a chip with an x (read aloud "Remove", the skill's name, "skill"); a connector's prompt or resource: x "Remove selected connector context".
 - Chips of what is on: "Skill: " a name, "Run code", "Office files", and an x "Turn off Deep Research". A reached limit: "Notify me when it resets" and "Upgrade" (see `chat/limits-and-upgrade-cards.md`).
 - Free web searches: "Check again" when they could not be counted. A file the model cannot read: "Use Auto" (or "Use Free Auto"), "Remove attachments", "Choose a compatible model"; with none, "See plans with multimodal models".
 - A Local model with files or a project: "Switch to a cloud model". AGI Desktop: the file chooser behind "Add photos & files" is read aloud "File upload"; "Choose a different folder" is in the "Project" list.

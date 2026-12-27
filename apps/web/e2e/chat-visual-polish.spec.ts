@@ -150,36 +150,12 @@ for (const appearance of ['light', 'dark'] as const) {
           await page.setViewportSize(viewport);
           await page.waitForFunction(() => document.fonts.status === 'loaded');
           await expect(composer).toBeInViewport();
-          if (viewport.height < 600 || viewport.width === 320) {
-            const notices = page.locator('[data-product-notice-stack]');
-            await composer.focus();
-            await notices.getByRole('button', { name: 'Dismiss this notice' }).last().focus();
-            await expect
-              .poll(() => notices.evaluate((element) => element.scrollTop))
-              .toBeGreaterThan(0);
-            const header = await page.locator('[data-app-header]').evaluate((element) => {
-              const rect = element.getBoundingClientRect();
-              const top = document.elementFromPoint(
-                rect.left + rect.width / 2,
-                rect.top + rect.height / 2,
-              );
-              return {
-                bottom: rect.bottom,
-                covered: Boolean(top?.closest('[data-product-notice-stack]')),
-                noticeTop: document
-                  .querySelector('[data-product-notice-stack]')!
-                  .getBoundingClientRect().top,
-              };
-            });
-            expect(header.covered).toBe(false);
-            expect(header.noticeTop).toBeGreaterThanOrEqual(header.bottom);
-          }
           const geometry = await page.evaluate(() => {
             const assistant = [...document.querySelectorAll('[data-role="assistant"]')].at(-1)!;
             const text = assistant.querySelector('.message-text')!;
             const column = assistant.querySelector('.message-inner')!;
             const input = document.querySelector('[aria-label="Message input"]')!;
-            const composerColumn = input.closest('.max-w-3xl')!;
+            const composerColumn = input.closest('.chat-box-column')!;
             const box = (element: Element) => {
               const rect = element.getBoundingClientRect();
               return { left: rect.left, right: rect.right, width: rect.width };
@@ -229,17 +205,22 @@ for (const appearance of ['light', 'dark'] as const) {
                   right: rect.right,
                 };
               }),
+              noticeTop: document
+                .querySelector('[data-product-notice-stack]')
+                ?.getBoundingClientRect().top,
               noticeBottom: document
                 .querySelector('[data-product-notice-stack]')
                 ?.getBoundingClientRect().bottom,
-              transcriptTop: document.querySelector('[role="log"]')?.getBoundingClientRect().top,
+              transcriptBottom: document.querySelector('[role="log"]')?.getBoundingClientRect()
+                .bottom,
+              inputTop: input.getBoundingClientRect().top,
             };
           });
           expect(geometry.pageWidth).toBeLessThanOrEqual(viewport.width);
-          expect(geometry.font).toBe(16);
-          expect(geometry.line).toBe(26);
+          expect(geometry.font).toBe(15);
+          expect(geometry.line).toBe(24);
           expect(geometry.headings.slice(0, 3)).toEqual([20, 18, 16]);
-          expect(geometry.header.height).toBe(48);
+          expect(geometry.header.height).toBe(44);
           expect(geometry.header.controls.length).toBeGreaterThanOrEqual(2);
           for (const control of geometry.header.controls) {
             expect(control.top, control.name ?? '').toBeGreaterThanOrEqual(geometry.header.top);
@@ -251,7 +232,7 @@ for (const appearance of ['light', 'dark'] as const) {
               expect(control.height, control.name ?? '').toBeGreaterThanOrEqual(44);
             }
           }
-          expect(geometry.column.width).toBeLessThanOrEqual(768);
+          expect(geometry.column.width).toBeLessThanOrEqual(784);
           expect(Math.abs(geometry.column.left - geometry.composer.left)).toBeLessThanOrEqual(1);
           expect(Math.abs(geometry.column.right - geometry.composer.right)).toBeLessThanOrEqual(1);
           for (const target of geometry.targets) {
@@ -263,17 +244,18 @@ for (const appearance of ['light', 'dark'] as const) {
             }
           }
           if (touch) expect(geometry.actionsVisible).toBe(1);
-          expect(geometry.noticeBottom).toBeDefined();
-          expect(geometry.transcriptTop).toBeGreaterThanOrEqual(geometry.noticeBottom! - 1);
+          expect(geometry.noticeTop).toBeGreaterThanOrEqual(geometry.transcriptBottom! - 1);
+          expect(geometry.noticeBottom).toBeLessThanOrEqual(geometry.inputTop + 1);
           if (viewport.width === 320 || viewport.width === 390) {
             const panels = page
               .locator('[data-app-header]')
-              .getByRole('button', { name: 'Panels', exact: true });
+              .getByRole('button', { name: 'Open side panel', exact: true });
             await panels.focus();
             await panels.press('Enter');
-            const sources = page.getByRole('button', { name: 'Open sources panel', exact: true });
-            await expect(sources).toBeVisible();
-            const popup = page.getByRole('dialog', { name: 'Panels', exact: true });
+            const popup = page.getByRole('dialog', { name: 'Side panel', exact: true });
+            await expect(
+              popup.getByRole('button', { name: 'Research reports', exact: true }),
+            ).toBeVisible();
             await popup.evaluate(async (element) => {
               const animations = element
                 .getAnimations({ subtree: true })
@@ -310,8 +292,13 @@ for (const appearance of ['light', 'dark'] as const) {
             const count = await controls.count();
             expect(count).toBeGreaterThanOrEqual(2);
             for (let index = 0; index < count; index++) {
-              if (index > 0) await page.keyboard.press('Tab');
-              await expect(controls.nth(index)).toBeFocused();
+              const control = controls.nth(index);
+              const focused = () =>
+                control.evaluate((element) => element === document.activeElement);
+              for (let press = 0; press < 2 && !(await focused()); press++) {
+                await page.keyboard.press('Tab');
+              }
+              await expect(control).toBeFocused();
               if (touch) {
                 const bounds = await controls.nth(index).boundingBox();
                 expect(bounds!.width).toBeGreaterThanOrEqual(44);
@@ -345,18 +332,9 @@ for (const appearance of ['light', 'dark'] as const) {
         expect(imageCalls).toBe(0);
         const dismiss = page
           .locator('[data-product-notice-stack]')
-          .getByRole('button', { name: 'Dismiss this notice' });
+          .getByRole('button', { name: 'Not now' });
         while (await dismiss.count()) await dismiss.first().click();
-        await expect
-          .poll(() =>
-            page.evaluate(
-              () =>
-                document
-                  .querySelector<HTMLElement>('[data-chat-surface] [data-product-notice-host]')
-                  ?.parentElement?.style.getPropertyValue('--agi-product-notice-inset') ?? null,
-            ),
-          )
-          .toBe('0px');
+        await expect(page.locator('[data-product-notice-stack] > *')).toHaveCount(0);
         const restored = await page.evaluate(() => ({
           header: document.querySelector('[data-app-header]')!.getBoundingClientRect().bottom,
           transcript: document.querySelector('[role="log"]')!.getBoundingClientRect().top,
@@ -399,9 +377,6 @@ for (const appearance of ['light', 'dark'] as const) {
         for (const width of [320, 390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           const row = earlier.getByTestId('message-action-row');
-          await expect(row.getByRole('button', { name: 'Show sources', exact: true })).toHaveCount(
-            1,
-          );
           await row.scrollIntoViewIfNeeded();
           await page.locator('[data-app-header] button:visible').first().focus();
           await page.mouse.move(0, 0);

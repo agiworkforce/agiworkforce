@@ -28,7 +28,7 @@ import {
 import { applyRoutingChoice } from '@features/chat/lib/routing-choice';
 import { useModelFavourites } from '@features/chat/lib/use-model-favourites';
 import { useModelPlanAdmission } from '@features/chat/lib/use-model-plan-admission';
-import { ACCOUNT_MAKER, CODE_MODELS_COPY, type CodeModelRow } from '../code-models';
+import { CODE_MODELS_COPY, type CodeModelRow } from '../code-models';
 import { LOCAL_MODEL_NOT_OFFERED_HEADING, LOCAL_MODEL_UPGRADE_HEADING } from '../local-code';
 import { CodeModelPanel } from './CodeModelPanel';
 
@@ -148,10 +148,7 @@ export function CloudModelChip({ disabled = false }: CloudModelChipProps) {
     <CodeModelPanel
       rows={rows}
       selectedId={selectedId}
-      current={{
-        label: selected?.name ?? selectedId,
-        maker: selected?.providerKey ?? ACCOUNT_MAKER,
-      }}
+      current={selected?.name ?? selectedId}
       suggested={suggested}
       favourites={favouriteModelIds}
       onToggleFavourite={toggleFavourite}

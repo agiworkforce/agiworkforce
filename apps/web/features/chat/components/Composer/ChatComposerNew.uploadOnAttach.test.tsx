@@ -239,7 +239,7 @@ describe('a file uploads as soon as it is attached', () => {
     fireEvent.keyDown(input(), { key: 'Enter' });
     expect(onSend).not.toHaveBeenCalled();
     expect(
-      screen.getAllByText(FAILED_REASON).some((node) => node.getAttribute('role') === 'alert'),
+      screen.getAllByText(FAILED_REASON).some((node) => node.closest('[role="alert"]') !== null),
     ).toBe(true);
   });
 

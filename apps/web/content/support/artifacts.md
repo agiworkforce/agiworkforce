@@ -12,13 +12,14 @@ scope: public
 ## What an artifact is
 
 When an answer produces a document, a piece of code or a rendered page rather
-than a paragraph, it opens as an artifact in a panel beside the conversation.
-The panel can be opened and closed from the conversation, or with
-Shift+Cmd/Ctrl+A, and has a fullscreen view. The header keeps the title, a
-version stepper, Copy, Publish and the fullscreen and close buttons in view
-(on a narrow panel Publish moves under **More**); everything else (download,
-duplicate, refresh, open in a new tab, save to a project or the Library) is
-under **More**, which works with the arrow keys and closes with Escape.
+than a paragraph, it opens as an artifact in the side panel beside the
+conversation. Each file is a tab, and the panel opens and closes with the last
+button at the top right or with Shift+Cmd/Ctrl+A. **Full view** gives the file
+the place of the conversation, with the message box under it. The row above the
+file keeps its title, a version stepper and Download in view; everything else
+(copy, publish, duplicate, refresh, open in a new tab, full screen, save to a
+project or the Library) is under **More**, which works with the arrow keys and
+closes with Escape.
 
 ## Editing one
 

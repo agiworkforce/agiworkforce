@@ -14,6 +14,16 @@ import {
 } from './tool-approval-resume';
 import type { CloudComputerActionClass } from './cloud-computer-safety';
 
+/** Says a sentence in the person's language; the English words are the ones used without one. */
+export type ToolApprovalSay = (
+  key: string,
+  english: string,
+  values?: Record<string, string>,
+) => string;
+
+export const sayToolApprovalInEnglish: ToolApprovalSay = (_key, english, values) =>
+  english.replace(/\{\{(\w+)\}\}/g, (match, name: string) => values?.[name] ?? match);
+
 export const UNREVIEWED_TOOL_APPROVAL: Readonly<ToolApprovalReview> =
   Object.freeze<ToolApprovalReview>({
     riskTier: 'high',
@@ -73,8 +83,7 @@ export const TOOL_APPROVAL_SCOPE_LABELS: Readonly<Record<ToolApprovalScope, stri
   always: TOOL_APPROVAL_ACTION_LABELS.alwaysAllow,
 };
 
-export const TOOL_APPROVAL_SESSION_SCOPE_NOTE =
-  'Conversation approvals last until you delete this chat or reset the tool in Settings, Connectors for this workspace.';
+export const TOOL_APPROVAL_SESSION_SCOPE_NOTE = 'Until you delete this chat.';
 
 export const TOOL_APPROVAL_NO_PARAMETERS = 'No parameters.';
 
@@ -134,25 +143,34 @@ export function toolApprovalScopeConfirmation(
   scope: Exclude<ToolApprovalScope, 'once'>,
   label: string,
   names: ToolApprovalSubjectNames = {},
+  say: ToolApprovalSay = sayToolApprovalInEnglish,
 ): ToolApprovalScopeConfirmation {
   if (scope === 'session') {
     return {
-      title: `Allow ${label} for the rest of this chat?`,
-      message:
-        `Every later call to ${label} in this conversation will run without asking. It can ` +
-        'change or delete data that cannot be recovered, and nothing it does can be undone ' +
-        'from here. The permission lasts until this chat is deleted or you reset the tool in Settings, Connectors for this workspace.',
-      confirmLabel: TOOL_APPROVAL_ACTION_LABELS.allowForConversation,
+      title: say('approval.confirm.chatTitle', 'Allow {{label}} for the rest of this chat?', {
+        label,
+      }),
+      message: say(
+        'approval.confirm.chatText',
+        'Every later call to {{label}} in this conversation will run without asking. It can ' +
+          'change or delete data that cannot be recovered, and nothing it does can be undone ' +
+          'from here. The permission lasts until this chat is deleted or you reset the tool in Settings, Connectors for this workspace.',
+        { label },
+      ),
+      confirmLabel: say('approval.forChat', TOOL_APPROVAL_ACTION_LABELS.allowForConversation),
     };
   }
   const subject =
     names.connectorName && names.toolLabel ? `${names.toolLabel} on ${names.connectorName}` : label;
   return {
-    title: `Always allow ${subject}?`,
-    message:
-      `${subject} will run without asking, including writes that cannot be undone. ` +
-      'This applies to every chat until you change it in Settings, Connectors.',
-    confirmLabel: TOOL_APPROVAL_ACTION_LABELS.alwaysAllow,
+    title: say('approval.confirm.alwaysTitle', 'Always allow {{label}}?', { label: subject }),
+    message: say(
+      'approval.confirm.alwaysText',
+      '{{label}} will run without asking, including writes that cannot be undone. ' +
+        'This applies to every chat until you change it in Settings, Connectors.',
+      { label: subject },
+    ),
+    confirmLabel: say('approval.always', TOOL_APPROVAL_ACTION_LABELS.alwaysAllow),
   };
 }
 
@@ -190,16 +208,26 @@ export function readToolApprovalRequestContext(raw: unknown): ToolApprovalReques
 export function toolApprovalReasonText(
   reason: ToolApprovalRequestReason,
   agentName?: string,
+  say: ToolApprovalSay = sayToolApprovalInEnglish,
 ): string {
   switch (reason) {
     case 'tool_set_to_ask':
-      return 'You set this tool to Ask before it runs.';
+      return say('approval.reason.tool_set_to_ask', 'You set this tool to Ask before it runs.');
     case 'untrusted_content_can_send':
-      return 'Content from an outside source is in this chat, and this action can send data out of it.';
+      return say(
+        'approval.reason.untrusted_content_can_send',
+        'Content from an outside source is in this chat, and this action can send data out of it.',
+      );
     case 'always_asks':
-      return 'Spending money and deletes that cannot be recovered always ask first.';
+      return say(
+        'approval.reason.always_asks',
+        'Spending money and deletes that cannot be recovered always ask first.',
+      );
     case 'cloud_computer_action':
-      return 'On the cloud computer, submitting, sending, paying and changing an account always ask first.';
+      return say(
+        'approval.reason.cloud_computer_action',
+        'On the cloud computer, submitting, sending, paying and changing an account always ask first.',
+      );
     case 'approval_level':
       return agentName
         ? `The approval level of ${agentName} or of your account asks before this action.`
@@ -226,28 +254,53 @@ const CLOUD_COMPUTER_ACTION_WORDS: Readonly<Record<CloudComputerActionClass, str
  */
 export function cloudComputerApprovalNotice(
   computer: NonNullable<ToolApprovalRequestContext['cloudComputer']>,
+  say: ToolApprovalSay = sayToolApprovalInEnglish,
 ): string {
-  let notice = CLOUD_COMPUTER_ACTION_WORDS[computer.action];
-  if (computer.origin) notice += ` on ${computer.origin}`;
-  if (computer.text) notice += `, labelled "${computer.text}" by the page`;
-  if (computer.formActionOrigin && computer.formActionOrigin !== computer.origin) {
-    notice += `, sending to ${computer.formActionOrigin}`;
+  let action = say(
+    `approval.computer.${computer.action}`,
+    CLOUD_COMPUTER_ACTION_WORDS[computer.action],
+  );
+  if (computer.origin) {
+    action = say('approval.computer.where', '{{action}} on {{site}}', {
+      action,
+      site: computer.origin,
+    });
   }
-  return `${notice}.`;
+  if (computer.text) {
+    action = say('approval.computer.label', '{{action}}, labelled "{{text}}" by the page', {
+      action,
+      text: computer.text,
+    });
+  }
+  if (computer.formActionOrigin && computer.formActionOrigin !== computer.origin) {
+    action = say('approval.computer.to', '{{action}}, sending to {{site}}', {
+      action,
+      site: computer.formActionOrigin,
+    });
+  }
+  return `${action}.`;
 }
 
 export const TOOL_APPROVAL_EXPIRED = 'This request expired. Ask again to run it.';
 
 export const TOOL_APPROVAL_TASK_SCOPE_LABEL = TOOL_APPROVAL_ACTION_LABELS.allowForTask;
 
-export function toolApprovalTaskScopeConfirmation(label: string): ToolApprovalScopeConfirmation {
+export function toolApprovalTaskScopeConfirmation(
+  label: string,
+  say: ToolApprovalSay = sayToolApprovalInEnglish,
+): ToolApprovalScopeConfirmation {
   return {
-    title: `Allow ${label} for the rest of this task?`,
-    message:
-      `Every later call to ${label} in this task will run without asking. It can change or ` +
-      'delete data that cannot be recovered, and nothing it does can be undone from here. ' +
-      'The permission ends when this task ends.',
-    confirmLabel: TOOL_APPROVAL_TASK_SCOPE_LABEL,
+    title: say('approval.confirm.taskTitle', 'Allow {{label}} for the rest of this task?', {
+      label,
+    }),
+    message: say(
+      'approval.confirm.taskText',
+      'Every later call to {{label}} in this task will run without asking. It can change or ' +
+        'delete data that cannot be recovered, and nothing it does can be undone from here. ' +
+        'The permission ends when this task ends.',
+      { label },
+    ),
+    confirmLabel: say('approval.forTask', TOOL_APPROVAL_TASK_SCOPE_LABEL),
   };
 }
 

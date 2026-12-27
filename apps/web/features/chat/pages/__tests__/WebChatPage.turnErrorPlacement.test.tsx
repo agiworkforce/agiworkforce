@@ -14,7 +14,7 @@ const USER_MESSAGE_ID = '00000000-0000-4000-8000-0000000009c1';
 const SEND_FAILURE = 'Could not start the conversation.';
 const WEEKLY_LIMIT = 'Weekly limit reached.';
 const UNANSWERED = /this message was not answered/i;
-const COMPOSER_COLUMN_CLASSES = ['mx-auto', 'w-full', 'max-w-3xl', 'px-gutter-compact'];
+const NOTICE_CARD = '[data-notice-card]';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }),
@@ -230,24 +230,16 @@ vi.mock('../../components/ConversationTitleMenu', async (importOriginal) => ({
   ...(await importOriginal<ScanModule5>()),
   ConversationTitleMenu: () => null,
 }));
-vi.mock('../../components/approvals/ApprovalInbox', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  ApprovalInbox: () => null,
-}));
 vi.mock('../../components/work-session/WorkSessionPanel', () => ({
-  hasWorkSession: () => false,
   WorkSessionPanel: () => null,
-  WorkSessionToggleButton: () => null,
 }));
 vi.mock('../../components/artifacts/ArtifactsPanel', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ArtifactsPanel: () => null,
-  ArtifactsToggleButton: () => null,
 }));
 vi.mock('../../components/research/ResearchPanel', async (importOriginal) => ({
   ...(await importOriginal()),
   ResearchPanel: ({ children }: { children?: ReactNode }) => <>{children}</>,
-  ResearchToggleButton: () => null,
 }));
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () => null }));
 
@@ -305,9 +297,12 @@ function openFailedImageTurn(metadata: Record<string, unknown> = {}): void {
 }
 
 function noticeFor(text: string | RegExp): HTMLElement {
-  const alert = screen.getByText(text).closest('[role="alert"]');
-  if (!(alert instanceof HTMLElement)) throw new Error('turn error notice is not an alert');
-  return alert;
+  const words = screen.getByText(text);
+  const card = words.closest(NOTICE_CARD);
+  if (!words.closest('[role="alert"]') || !(card instanceof HTMLElement)) {
+    throw new Error('turn error notice is not an alert on a card');
+  }
+  return card;
 }
 
 describe('WebChatPage turn error notice placement', () => {
@@ -330,7 +325,6 @@ describe('WebChatPage turn error notice placement', () => {
     const notice = noticeFor(UNANSWERED);
     const composer = screen.getByTestId('chat-composer');
 
-    expect(notice.parentElement).toBe(composer.parentElement);
     expect(
       notice.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -341,11 +335,8 @@ describe('WebChatPage turn error notice placement', () => {
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
-    const column = noticeFor(UNANSWERED).parentElement;
-    expect(column).not.toBeNull();
-    for (const className of COMPOSER_COLUMN_CLASSES) {
-      expect(column!.classList.contains(className)).toBe(true);
-    }
+    const column = noticeFor(UNANSWERED).closest('.chat-box-column');
+    expect(column).toContainElement(screen.getByTestId('chat-composer'));
   });
 
   it('keeps the notice out of the scrolling transcript', () => {
@@ -427,7 +418,9 @@ describe('WebChatPage turn error notice placement', () => {
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
     const notice = noticeFor(SEND_FAILURE);
-    expect(notice.parentElement).toBe(screen.getByTestId('chat-composer').parentElement);
+    expect(notice.closest('.chat-box-column')).toContainElement(
+      screen.getByTestId('chat-composer'),
+    );
     expect(screen.queryByText(UNANSWERED)).toBeNull();
   });
 

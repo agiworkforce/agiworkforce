@@ -112,10 +112,7 @@ describe('the artifact scene is a picture of the product it advertises', () => {
     expect(productLabels).toEqual(ARTIFACT_SCENE_ACTIONS.map((action) => action.label));
 
     const root = scene();
-    for (const title of texts(root, '.agi-scene-file-tab')) {
-      expect(within(panel).getByRole('button', { name: title! })).toBeInTheDocument();
-    }
-    expect(within(panel).queryByRole('heading', { name: 'Artifacts' })).toBeNull();
+    expect(texts(root, '.agi-scene-file-tab')).toEqual(derived().map(({ title }) => title));
     expect(root.querySelector('.agi-scene-artifacts-title')).toBeNull();
   });
 });

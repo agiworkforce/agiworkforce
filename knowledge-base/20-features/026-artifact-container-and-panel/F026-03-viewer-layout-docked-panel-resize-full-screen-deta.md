@@ -163,7 +163,7 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | component | ArtifactsPanel | `apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx` | Panel container, overlay layout, tabs, deep link |
-| component | SidePanelResizeHandle | `apps/web/features/chat/components/SidePanelResizeHandle.tsx` | Pointer and keyboard resize |
+| component | SidePanelResizeHandle | `apps/web/features/chat/components/side-panel/SidePanelResizeHandle.tsx` | Pointer and keyboard resize |
 | store | useUIStore (unified-chat) | `packages/ui/unified-chat/src/stores/uiStore.ts` | artifactPanelWidth, bounds 280-900, persisted as 'chat-ui-store' |
 | store | artifacts-store panel actions | `apps/web/features/chat/stores/artifacts-store.ts` | selectArtifact, setPanelOpen, togglePanel, autoOpenPanel, overlay query |
 | hook | useOverlayDialog | `apps/web/features/chat/hooks/use-overlay-dialog.ts` | Dialog focus handling for the phone overlay [inferred from import; file not opened] |
@@ -174,7 +174,7 @@ From reading the code. Not a test result.
 | component | ArtifactSwitcher | `apps/mobile/src/features/chat/components/ArtifactSwitcher.tsx` | Mobile switch between artifacts |
 | component | artifactPanel (Chrome) | `apps/extension/src/features/side-panel/artifactPanel.ts` | Side-panel viewer with close on Escape |
 | service | openArtifactReadOnly | `apps/extension-vscode/src/features/artifacts/artifactActions.ts` | Opens an artifact as a read-only editor document |
-| test | ArtifactsPanel.mobileSheet.test | `apps/web/features/chat/components/artifacts/ArtifactsPanel.mobileSheet.test.tsx` | Layout tests |
+| test | ArtifactsPanel.mobileSheet.test | `apps/web/features/chat/components/side-panel/SidePanel.test.tsx` | Layout tests |
 | test | artifact-card-panel.spec | `apps/web/e2e/artifact-card-panel.spec.ts` | Browser layout spec |
 
 ## 6. Execution and data flow
@@ -228,7 +228,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/features/chat/components/artifacts/ArtifactsPanel.mobileSheet.test.tsx`: Modal sheet on a phone viewport; docked with a resize handle on wide; reopen on selected artifact
+- `apps/web/features/chat/components/side-panel/SidePanel.test.tsx`: Modal sheet on a phone viewport; docked with a resize handle on wide; reopen on selected artifact
 - `apps/web/features/chat/components/artifacts/ArtifactsPanel.shortcut.test.tsx`: Panel toggle keyboard shortcut [inferred from name]
 - `apps/web/e2e/artifact-card-panel.spec.ts`: Panel stays closed on phone width, no sideways scroll
 - `apps/web/features/chat/components/artifacts/ArtifactsPanel.test.tsx`: Fallback to first artifact when selection is stale, header sizing to the panel

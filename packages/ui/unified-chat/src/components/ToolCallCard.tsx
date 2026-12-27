@@ -511,7 +511,7 @@ const ToolCallCardComponent = ({
 
   return (
     <div className={cn('w-full', className)}>
-      <div className="group relative my-0.5">
+      <div className={cn('group relative', !isPlain && 'my-0.5')}>
         <InlineToolCall
           id={id}
           label={name}

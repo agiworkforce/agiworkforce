@@ -139,7 +139,7 @@ describe('Stop allowing from the chat', () => {
       />,
     );
 
-    await waitFor(() => expect(view.getByText('Allowed for this chat')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('Allowed in this chat')).toBeTruthy());
     fireEvent.press(view.getByLabelText('Stop allowing Search Pages in this chat'));
 
     expect(mockDelete).not.toHaveBeenCalled();
@@ -161,7 +161,7 @@ describe('Stop allowing from the chat', () => {
       ).toBeTruthy(),
     );
     expect(mockDelete).toHaveBeenCalledWith(GRANT_PATH);
-    expect(view.queryByText('Allowed for this chat')).toBeNull();
+    expect(view.queryByText('Allowed in this chat')).toBeNull();
   });
 
   it('does nothing when the person cancels', async () => {
@@ -175,12 +175,12 @@ describe('Stop allowing from the chat', () => {
         codeRunConversationId={CONVERSATION}
       />,
     );
-    await waitFor(() => expect(view.getByText('Allowed for this chat')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('Allowed in this chat')).toBeTruthy());
     fireEvent.press(view.getByLabelText('Stop allowing Search Pages in this chat'));
     const buttons = alert.mock.calls[0]![2] as AlertButtons;
     buttons.find((button) => button.text === 'Cancel')?.onPress?.();
     expect(mockDelete).not.toHaveBeenCalled();
-    expect(view.getByText('Allowed for this chat')).toBeTruthy();
+    expect(view.getByText('Allowed in this chat')).toBeTruthy();
   });
 
   it('keeps Stop allowing and says so when the revoke fails', async () => {
@@ -195,7 +195,7 @@ describe('Stop allowing from the chat', () => {
         codeRunConversationId={CONVERSATION}
       />,
     );
-    await waitFor(() => expect(view.getByText('Allowed for this chat')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('Allowed in this chat')).toBeTruthy());
     fireEvent.press(view.getByLabelText('Stop allowing Search Pages in this chat'));
     const stop = (alert.mock.calls[0]![2] as AlertButtons).find(
       (button) => button.text === 'Stop allowing',
@@ -218,7 +218,7 @@ describe('Stop allowing from the chat', () => {
       />,
     );
     await waitFor(() => expect(mockGet).toHaveBeenCalledWith(GRANTS_PATH));
-    await waitFor(() => expect(view.queryByText('Allowed for this chat')).toBeNull());
+    await waitFor(() => expect(view.queryByText('Allowed in this chat')).toBeNull());
     expect(view.queryByLabelText('Stop allowing Search Pages in this chat')).toBeNull();
   });
 
@@ -231,7 +231,7 @@ describe('Stop allowing from the chat', () => {
         codeRunConversationId={CONVERSATION}
       />,
     );
-    expect(view.queryByText('Allowed for this chat')).toBeNull();
+    expect(view.queryByText('Allowed in this chat')).toBeNull();
     expect(mockGet).not.toHaveBeenCalled();
   });
 

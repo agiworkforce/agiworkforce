@@ -8,7 +8,7 @@ import type { CodePaneLayout } from '../hooks/use-code-panes';
 import styles from '../CloudCodePage.module.css';
 
 const PANE_GLYPH_SIZE = 16;
-const PANE_LABEL = 'Session pane';
+const PANE_LABEL = 'Chat pane';
 const CLOSE_PANE_LABEL = 'Close pane';
 const STACK_PANES_LABEL = 'Stack panes';
 const TILE_PANES_LABEL = 'Place panes side by side';
@@ -24,22 +24,16 @@ export interface CodePaneControls {
 
 export function CodePageFrame({
   pane,
-  narrowHeaderSlot,
   onToggleSidebar,
   children,
 }: {
   pane: CodePaneControls | undefined;
-  narrowHeaderSlot: ReactNode;
   onToggleSidebar?: () => void;
   children: ReactNode;
 }) {
   if (!pane) {
     return (
-      <WebAppShell
-        narrowHeaderSlot={narrowHeaderSlot}
-        rail={false}
-        {...(onToggleSidebar ? { onToggleSidebar } : {})}
-      >
+      <WebAppShell rail={false} {...(onToggleSidebar ? { onToggleSidebar } : {})}>
         {children}
       </WebAppShell>
     );

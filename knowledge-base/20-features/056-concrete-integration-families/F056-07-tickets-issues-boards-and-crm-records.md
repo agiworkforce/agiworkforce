@@ -80,8 +80,8 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Connector card with Connect, status ('Connected', 'Needs reauthorization', 'Not responding'; mobile index.tsx:155-165).
 - Tool Permissions panel: groups 'Read-only tools' and 'Write and delete tools'; per tool levels 'Always run without asking', 'Needs approval each time', 'Never run this tool'; a 'Reset all to default' action (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:46-100).
-- Approval card in chat with 'Allow once', 'Allow for this chat', 'Always allow', 'Deny' (packages/contracts/types/src/tool-approval-policy.ts:23-31).
-- Activity timeline row 'Needs approval' (packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx:341).
+- Approval card in chat with 'Allow once', 'Allow in this chat', 'Always allow', 'Deny' (packages/contracts/types/src/tool-approval-policy.ts:23-31).
+- Activity timeline row 'Waiting for your answer' (packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx:341).
 
 **Journey**
 
@@ -89,7 +89,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 2. Optionally open Tool Permissions and set tools to allow, ask or deny.
 3. Start a chat on a model that supports tools and ask for the lookup or change.
 4. The turn shows a tool step; for a tool that needs approval the run pauses and shows an approval card.
-5. Choose Allow once, Allow for this chat, Always allow (only where permitted) or Deny.
+5. Choose Allow once, Allow in this chat, Always allow (only where permitted) or Deny.
 6. The server calls the vendor server, fences the result as untrusted data and the model answers using it.
 7. If the vendor sign-in expired the model sees a reconnect tool and the person is told to reconnect (user-connector-tools.ts:2737-2740 area).
 

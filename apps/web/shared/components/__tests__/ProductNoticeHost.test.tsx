@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 
 import { ProductNoticeStack } from '../ProductNotice';
 import { ProductNoticeHost } from '../ProductNoticeHost';
+import { RouteLoading } from '../RouteLoading';
 
 function Shell({ children }: { children?: ReactNode }) {
   return (
@@ -81,6 +82,30 @@ describe('ProductNoticeStack', () => {
     expect(shell).toContainElement(screen.getByRole('dialog', { name: 'Artifacts' }));
   });
 
+  it('keeps a notice out of sight while the page is on its way, then shows it in its place', () => {
+    const view = render(
+      <>
+        {notice}
+        <ProductNoticeHost inFlow />
+        <main key="loading">
+          <RouteLoading label="Loading chat" />
+        </main>
+      </>,
+    );
+    expect(screen.getByText('Incident').closest('.hidden')).not.toBeNull();
+
+    view.rerender(
+      <>
+        {notice}
+        <main key="page" data-testid="page">
+          <ProductNoticeHost atTheBox />
+        </main>
+      </>,
+    );
+    expect(screen.getByTestId('page')).toContainElement(screen.getByText('Incident'));
+    expect(screen.getByText('Incident').closest('.hidden')).toBeNull();
+  });
+
   it('takes its own band in the page where no shell floats it, so it covers no header or title', () => {
     const view = render(
       <>
@@ -110,6 +135,28 @@ describe('ProductNoticeStack', () => {
     expect(hosted.className).not.toMatch(/\b(fixed|absolute)\b/);
     expect(screen.getByTestId('column').style.getPropertyValue('--agi-product-notice-inset')).toBe(
       '',
+    );
+  });
+
+  it('stands above the message box in the chat, and takes no room at the top of the page', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      bottom: 700,
+    } as DOMRect);
+    render(
+      <>
+        {notice}
+        <div data-testid="column">
+          <ProductNoticeHost atTheBox />
+          <div>Message box</div>
+        </div>
+      </>,
+    );
+    const stack = screen.getByText('Incident').parentElement!;
+    expect(screen.getByTestId('column')).toContainElement(stack);
+    expect(stack).toHaveClass('relative');
+    expect(stack.className).not.toMatch(/\b(fixed|absolute|max-h-|px-4)/);
+    expect(document.documentElement.style.getPropertyValue('--agi-product-notice-bottom')).toBe(
+      '0px',
     );
   });
 

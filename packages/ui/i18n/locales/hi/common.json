@@ -247,5 +247,10 @@
     "usageRemainingValue": "शेष उपयोग, {{value}}",
     "usageRemainingChecking": "शेष उपयोग, जाँच हो रही है…",
     "usageRemainingUnavailable": "शेष उपयोग, अनुपलब्ध"
-  }
+  },
+  "navNotifications": "सूचनाएँ",
+  "navNotificationsNew": "सूचनाएँ, {{number}} नई",
+  "navAccountMenuFor": "{{name}} का खाता मेनू",
+  "navUpdateReady": "अपडेट तैयार है",
+  "navUpdateRestart": "रीस्टार्ट करें"
 }

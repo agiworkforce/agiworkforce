@@ -17,7 +17,7 @@ corrected_on: "2026-12-26"
 ---
 # F019-03 Pauses that need you: approval, input and device
 
-When a step needs the person's approval, an answer, or an offline device, the turn pauses and says so. Web, mobile and Chrome show Needs approval or input labels and cards; CLI and VS Code have approval modals and cards; device waits show on web, mobile and Chrome.
+When a step needs the person's approval, an answer, or an offline device, the turn pauses and says so. Web shows Waiting for your answer, mobile and Chrome show Needs approval or input labels and cards; CLI and VS Code have approval modals and cards; device waits show on web, mobile and Chrome.
 
 Area: [19. Streaming and response-presentation states](README.md). Requirement items: [S19.07](../../10-requirements/capabilities/019-streaming-and-response-presentation-states.md#s1907), [S19.08](../../10-requirements/capabilities/019-streaming-and-response-presentation-states.md#s1908), [S19.24](../../10-requirements/capabilities/019-streaming-and-response-presentation-states.md#s1924).
 
@@ -74,17 +74,17 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web buttons: 'Allow', 'Allow for this chat' (hidden for high-risk), 'Deny' (packages/contracts/types/src/tool-approval-policy.ts:22-32; ToolCallCard.tsx:411-440). The brief and the draft say 'Approve'; the web card says Allow.
+- Web buttons: 'Allow', 'Allow in this chat' (hidden for high-risk), 'Deny' (packages/contracts/types/src/tool-approval-policy.ts:22-32; ToolCallCard.tsx:411-440). The brief and the draft say 'Approve'; the web card says Allow.
 - Web device wait text: 'Waiting for <device or your desktop>. Open the desktop app to continue.' with a Cancel button, or 'Running on this device. Approve it if your desktop asks.' (ToolCallCard.tsx:340-346).
 - Web expired text: 'This approval request expired or is no longer active.' (ToolCallCard.tsx:371).
-- Chrome: Approve, Decline, optional 'Allow for this chat' and guidance field (bubbles.ts:959-1042; messages.json spApprovalApprove, spApprovalDecline).
+- Chrome: Approve, Decline, optional 'Allow in this chat' and guidance field (bubbles.ts:959-1042; messages.json spApprovalApprove, spApprovalDecline).
 - VS Code: the question with the change or command, 'Allow' (an arrow beside it holds the wider choices) and 'Deny'; the message box says 'Or tell AGI what to do instead'. A question from AGI has its choices and 'Skip', and the message box says 'Or type your answer' (webviewContent.ts, renderApprovalCard and renderQuestionCard).
 - CLI: approval and question modals (tui_app.rs:1651,1729); request kinds include Question, AskUser and McpElicitation (approval_broker.rs:23-60).
 
 **Journey**
 
 1. 1. A step reaches a gate; the run status becomes awaiting approval, paused with an input request, or awaiting device.
-2. 2. The turn summary changes: web 'Needs approval · <step>' or 'Waiting for your input · <step>' (AgentActivityTimeline.tsx:337-343); mobile 'Needs approval' and 'Waiting for <device>' (AgentActivityTimeline.tsx:249-255); Chrome 'Needs your approval · t', 'Needs your input · t', 'Waiting for your desktop · t' (messages.json).
+2. 2. The turn summary changes: web 'Waiting for your answer' or 'Waiting for your input · <step>' (AgentActivityTimeline.tsx:337-343); mobile 'Needs approval' and 'Waiting for <device>' (AgentActivityTimeline.tsx:249-255); Chrome 'Needs your approval · t', 'Needs your input · t', 'Waiting for your desktop · t' (messages.json).
 3. 3. The screen reader hears 'Response paused, waiting for your approval' (web, ChatMessageList.tsx:1753-1757) or 'Approval needed: <step>' (AgentActivityTimeline.tsx:375-377).
 4. 4. The person chooses, and the outcome is recorded (VS Code: a line in the chat, 'Allowed once', 'Allowed for this chat', 'Denied' or 'Stopped'; Chrome: the card shows Approved or Declined).
 5. 5. The run resumes through the server (resume endpoints) or ends if denied.
@@ -98,7 +98,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Settings**
 
-- Chat-level allow: 'Allow for this chat' (web, mobile ChatToolGrantControl, Chrome).
+- Chat-level allow: 'Allow in this chat' (web, mobile ChatToolGrantControl, Chrome).
 - VS Code mode option 'Require Shell Approval' setting disables Auto mode (webviewContent.ts:5215-5222).
 
 ## 3. Current implementation
@@ -143,7 +143,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. Trigger a tool that needs approval on web: the card shows Allow and Deny and the summary reads Needs approval; a screen reader announces the pause.
+1. Trigger a tool that needs approval on web: the card shows Allow and Deny and the summary reads Waiting for your answer; a screen reader announces the pause.
 2. Click Deny: the step is declined and the turn continues or ends as designed; the card shows Denied.
 3. Trigger a question card: the summary reads Waiting for your input; answering resumes the turn.
 4. Take the only desktop offline and trigger a desktop step: the step card says Waiting for your desktop with Cancel.
@@ -165,10 +165,10 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| component | AgentActivityTimeline summary and announcement | `packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx` | Needs approval, Waiting for your input, Waiting for your desktop strings (116-121,330-385). |
+| component | AgentActivityTimeline summary and announcement | `packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx` | Waiting for your answer, Waiting for your input, Waiting for your desktop strings (116-121,330-385). |
 | service | hasOpenApprovalDecision and settledActivityStatus | `packages/ui/unified-chat/src/lib/activity-status.ts` | Reads open approvals from entries so a later paused status cannot hide them. |
 | component | ToolCallCard | `packages/ui/unified-chat/src/components/ToolCallCard.tsx` | Approval buttons, device wait and expiry text. |
-| config | TOOL_APPROVAL_ACTION_LABELS | `packages/contracts/types/src/tool-approval-policy.ts` | Allow, Allow for this chat, Deny, Approve label constants. |
+| config | TOOL_APPROVAL_ACTION_LABELS | `packages/contracts/types/src/tool-approval-policy.ts` | Allow, Allow in this chat, Deny, Approve label constants. |
 | component | InteractiveCardBlock (web) | `apps/web/features/chat/components/messages/InteractiveCardBlock.tsx` | Answer card with response channel and resume. |
 | component | ChatMessageList announcements | `apps/web/features/chat/components/messages/ChatMessageList.tsx` | Screen reader strings (1144-1169,1745-1760). |
 | endpoint | approve route | `apps/web/app/api/llm/v1/chat/completions/approve/route.ts` | Server side of an approval decision (method not opened). |
@@ -206,7 +206,7 @@ From reading the code. Not a test result.
 | Rule | What the code does |
 |---|---|
 | Account | Cloud approvals and resume need sign-in. CLI approvals run locally. |
-| Permissions | Per-tool approval; high-risk tools hide 'Allow for this chat' (ToolCallCard.tsx:289-291,422). Workspace policy can turn tools off (turn-error-notice.ts:139-140). |
+| Permissions | Per-tool approval; high-risk tools hide 'Allow in this chat' (ToolCallCard.tsx:289-291,422). Workspace policy can turn tools off (turn-error-notice.ts:139-140). |
 | Subscription | None found in the code for the pause states. |
 | Limits and metering | Approvals have a deadline: web interactive cards compute a response deadline and show expiry (InteractiveCardBlock.tsx:118-130); mobile notes an approval can no longer be resumed (MessageBubble.tsx:2776-2782). The length of the deadline was not read. |
 | Feature flags | None found. |
@@ -243,7 +243,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Web approval**
   1. Ask the assistant to write a file.
   2. Leave the card unanswered, then click Allow.
-  - Expected: Summary shows Needs approval while waiting; run continues after Allow; announcement made.
+  - Expected: Summary shows Waiting for your answer while waiting; run continues after Allow; announcement made.
 - **Web deny**
   1. Trigger a tool and click Deny.
   - Expected: Step shows declined state and no tool output.

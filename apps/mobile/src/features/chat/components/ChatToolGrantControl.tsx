@@ -14,7 +14,7 @@ import {
   stopAllowingChatTool,
 } from '../services/chatToolGrants';
 
-export const CHAT_TOOL_GRANT_ALLOWED = 'Allowed for this chat';
+export const CHAT_TOOL_GRANT_ALLOWED = 'Allowed in this chat';
 export const CHAT_TOOL_GRANT_STOP = 'Stop allowing';
 
 type GrantState = 'checking' | 'absent' | 'allowed' | 'stopping' | 'stopped' | 'gone' | 'failed';

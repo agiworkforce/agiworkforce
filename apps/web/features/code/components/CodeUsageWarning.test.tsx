@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FREE_USAGE_LIMIT_NEAR_HEADLINE } from '@agiworkforce/types';
 import { CODE_COPY } from '../code-surface';
-import { CodeUsageWarning } from './CodeComposer';
+import { CodeUsageWarning } from './CodeUsageWarning';
 
 const push = vi.fn();
 const openUpgrade = vi.fn();
@@ -87,7 +87,7 @@ describe('CodeUsageWarning', () => {
     usage = summary(90, 'premium');
     render(<CodeUsageWarning />);
 
-    await user.click(screen.getByRole('button', { name: 'Dismiss usage warning' }));
+    await user.click(screen.getByRole('button', { name: 'Not now' }));
     expect(screen.queryByTestId('usage-warning-banner')).toBeNull();
   });
 
@@ -95,7 +95,7 @@ describe('CodeUsageWarning', () => {
     const user = userEvent.setup();
     usage = summary(90, 'premium');
     const first = render(<CodeUsageWarning />);
-    await user.click(screen.getByRole('button', { name: 'Dismiss usage warning' }));
+    await user.click(screen.getByRole('button', { name: 'Not now' }));
     first.unmount();
 
     render(<CodeUsageWarning />);
@@ -106,7 +106,7 @@ describe('CodeUsageWarning', () => {
     const user = userEvent.setup();
     usage = summary(80, 'premium');
     const first = render(<CodeUsageWarning />);
-    await user.click(screen.getByRole('button', { name: 'Dismiss usage warning' }));
+    await user.click(screen.getByRole('button', { name: 'Not now' }));
     first.unmount();
 
     identity.userId = 'user_b';

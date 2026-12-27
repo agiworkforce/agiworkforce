@@ -22,7 +22,7 @@ describe('conversation title task badge', () => {
   it('suffixes the title of a chat that ran a task', () => {
     renderMenu(true);
 
-    expect(screen.getByRole('button', { name: 'Conversation options' }).textContent).toBe(
+    expect(screen.getByRole('button', { name: /Conversation options/ }).textContent).toBe(
       'Pricing research, Task',
     );
   });
@@ -30,7 +30,7 @@ describe('conversation title task badge', () => {
   it('leaves an ordinary chat title alone', () => {
     renderMenu(false);
 
-    expect(screen.getByRole('button', { name: 'Conversation options' }).textContent).toBe(
+    expect(screen.getByRole('button', { name: /Conversation options/ }).textContent).toBe(
       'Pricing research',
     );
   });

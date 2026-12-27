@@ -61,7 +61,7 @@ First run: to confirm
 | 25 | Press Return | The question goes away, one line in the chat reads "Denied, with your words: Use another name", and there is no `c.txt` | 30 s |
 | 26 | Type `QA tool write_file {"path":"c.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
 | 27 | Press Return | A question with "Allow" and "Deny" above the message box | 40 s |
-| 28 | Click the arrow beside "Allow", then "Allow all new and rewritten files in this chat" | One line in the chat reads "Allowed for this chat", and `c.txt` is in the file list | 20 s |
+| 28 | Click the arrow beside "Allow", then "Allow all new and rewritten files in this chat" | One line in the chat reads "Allowed in this chat", and `c.txt` is in the file list | 20 s |
 | 29 | Type `QA tool write_file {"path":"d.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
 | 30 | Press Return | `d.txt` is in the file list with no new question | 40 s |
 | 31 | Click "New chat", the plus at the top right | "Start a conversation" | 10 s |

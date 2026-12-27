@@ -538,7 +538,7 @@ Every chat surface should support or explicitly gate:
 | Feedback                         | partly met  | a report from any app: `apps/web/app/api/feedback/route.ts`; answers: no rating on CLI, no report on CLI, VS Code, Chrome (F017-08) |
 | Share/export where allowed       | partly met  | `apps/web/features/chat/components/share/ShareConversationDialog.tsx`; missing on VS Code, partial on CLI and Chrome (F010-04)      |
 | Attach files/images              | met         | every surface (F014-01)                                                                                                             |
-| Reference project files/sources  | partly met  | `apps/web/features/projects/components/ProjectSourcesPanel.tsx`; missing on VS Code and Chrome, partial on Mobile and CLI (F004-04) |
+| Reference project files/sources  | partly met  | `apps/web/features/chat/components/side-panel/FilesPanel.tsx`; missing on VS Code and Chrome, partial on Mobile and CLI (F004-04)   |
 | Show model/provider/mode labels  | partly met  | `ProvenanceFooter.tsx`; partial on VS Code (F079-08)                                                                                |
 | Show tool calls and results      | met         | `ToolCallCard.tsx` in unified-chat; every surface (F057-12)                                                                         |
 | Show generated artifacts         | partly met  | `ArtifactPanel.tsx` in unified-chat; missing on CLI, partial on VS Code and Chrome (F007-02)                                        |

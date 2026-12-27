@@ -123,7 +123,6 @@ impl NativeContracts {
         anyhow::ensure!(
             [
                 frame.sidebar_width,
-                frame.sidebar_collapsed_width,
                 frame.sidebar_row_height,
                 frame.sidebar_font_size,
                 frame.sidebar_line_height,
@@ -138,7 +137,7 @@ impl NativeContracts {
             ]
             .iter()
             .all(|value| value.is_finite() && *value > 0.)
-                && frame.sidebar_width > frame.sidebar_collapsed_width
+                && (0.0..frame.sidebar_width).contains(&frame.sidebar_collapsed_width)
                 && frame.sidebar_row_height
                     >= frame.sidebar_line_height + 2. * contracts.stroke_width
                 && frame.compact_breakpoint > frame.sidebar_width,

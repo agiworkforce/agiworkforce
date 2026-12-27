@@ -17,7 +17,7 @@ corrected_on: "2026-12-25"
 ---
 # F012-01 New chat screen and greeting
 
-The screen a person sees when a new chat opens: no messages, a ready composer and, on Web, Mobile, Desktop and the signed-in Chrome panel, a time-of-day greeting that uses the person's first name when one is known and not opted out. CLI shows a welcome panel instead. VS Code shows a neutral heading.
+The screen a person sees when a new chat opens: no messages, a ready composer and, on Web and Desktop, one fixed question, "What do you want to get done?". Mobile and the signed-in Chrome panel show a time-of-day greeting that uses the person's first name when one is known and not opted out. CLI shows a welcome panel instead. VS Code shows a neutral heading.
 
 Area: [12. New-chat experience](README.md). Requirement items: [S12.01](../../10-requirements/capabilities/012-new-chat-experience.md#s1201), [S12.02](../../10-requirements/capabilities/012-new-chat-experience.md#s1202), [S12.03](../../10-requirements/capabilities/012-new-chat-experience.md#s1203).
 
@@ -38,7 +38,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Shows an empty conversation with a ready composer. On Web, Desktop (hosted web), Mobile and the signed-in Chrome side panel it adds a greeting that changes with the time of day and may include the person's first name. CLI shows a start panel with version, model, mode and folder. VS Code shows 'Start a conversation'.
+**What it does.** Shows an empty conversation with a ready composer. Web and Desktop (hosted web) ask "What do you want to get done?". Mobile and the signed-in Chrome side panel add a greeting that changes with the time of day and may include the person's first name. CLI shows a start panel with version, model, mode and folder. VS Code shows 'Start a conversation'.
 
 **Why it exists.** A new chat needs a calm, obvious starting point. A short personal greeting makes the product feel owned by the person, and a neutral fallback protects people who do not want their name shown (doc: AGENTS.md section 6 on minimum data; brief S12.01-S12.03).
 
@@ -52,7 +52,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- Open the web chat page and read 'Good morning, <first name>' above a composer whose placeholder reads 'How can I help you today?'.
+- Open the web chat page and read 'What do you want to get done?' above the message box.
 - Clear the preferred name in settings and see the neutral greeting on the next new chat.
 - Open the CLI and read the model, access mode, folder and recent sessions before typing.
 - Open the mobile Chat tab in Local mode and see a greeting built only from local personalization settings.
@@ -71,11 +71,11 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Name in the greeting needs a signed-in account with a known name.
-- Web waits for nothing before painting; the name can appear after the account loads [inferred from useGreeting.ts:68 and GreetingBanner.tsx:14 not using nameResolved].
+- Web paints the whole start page at once; its question holds no name and never changes.
 
 **Screens and controls**
 
-- Web: greeting headline, optional line 'Workspace: <name>' for organisation accounts, composer with placeholder 'How can I help you today?'.
+- Web: the question "What do you want to get done?", an optional line 'Workspace: <name>' for organisation accounts, composer with placeholder 'How can I help you today?'.
 - Mobile: headline at title size; under it the line 'How can I help you?' only when no name is known (ChatEmptyState.tsx:139-154); optional 'Pair your desktop?' banner with a dismiss control when the companion feature is on (ChatEmptyState.tsx:19,53).
 - CLI: lines Welcome to AGI vX, Model, access-mode chip, Folder, Recent activity, What's new, key hints (tui_app.rs:2773-2860).
 - Chrome: heading in the empty state; the brand mark is hidden while the greeting shows (side_panel.ts:5867-5877).
@@ -84,7 +84,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 1. Open a new chat on the app.
 2. The app shows an empty conversation and a composer that is ready to type in.
-3. The greeting picks a time band from the device clock and a wording variant from the day of the month (packages/platform/utils/src/greeting.ts:88).
+3. On Mobile and Chrome the greeting picks a time band from the device clock and a wording variant from the day of the month (packages/platform/utils/src/greeting.ts:88).
 4. If a first name is known and not opted out, it is added to the greeting.
 5. The person types in the composer; the greeting disappears once messages exist.
 
@@ -96,7 +96,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Settings**
 
-- Web: general settings preferred name; an empty value opts out of the name (apps/web/features/chat/components/GreetingBanner/useNameOptedOut.ts:11-14).
+- Web: the preferred name in general settings is used by the assistant and by Mobile and Chrome greetings; the web start page shows no name.
 - Mobile: personalization nickname, full name and a name-opted-out flag, separately for Local and Cloud settings (apps/mobile/src/features/chat/hooks/useGreetingName.ts:48-71; apps/mobile/services/cloudSettingsMapping.ts:228).
 - Chrome: reads the same opt-out through the account summary (apps/extension/src/features/cloud-bridge/capabilityDocument.ts:76).
 
@@ -106,8 +106,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Web greeting with time bands, name from preferred name then account name, and neutral fallback (apps/web/features/chat/components/GreetingBanner/useGreeting.ts:34-70).
-- Web opt-out: a cleared preferred name hides the name (useNameOptedOut.ts:11-14,24) and a live save event updates it.
+- Web start page with one fixed question and no name (apps/web/features/chat/components/GreetingBanner/GreetingBanner.tsx).
 - Web workspace line for organisation accounts (NewChatWorkspace.tsx:14-22).
 - Mobile greeting from nickname, full name or Clerk name, with placeholder names and handles rejected (useGreetingName.ts:14-23,64-71).
 - Mobile mapping from the web preferred-name setting to nickname and opt-out flag (cloudSettingsMapping.ts:228).
@@ -117,8 +116,6 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- Web: the no-flash rule is not wired to the new-chat greeting. useGreeting returns nameResolved (useGreeting.ts:68) but GreetingBanner reads only headline (GreetingBanner.tsx:14); the only consumer found is the Code page (apps/web/features/code/CloudCodePage.tsx:461).
-- Web: useNameOptedOut starts false (useNameOptedOut.ts:18), so a named greeting can show briefly for an opted-out person until the stored preference loads [inferred].
 - CLI: no greeting by name; VS Code: no time-of-day greeting (tui_app.rs:2773; webviewContent.ts:172).
 
 **Present but disconnected or switched off**
@@ -140,12 +137,10 @@ From reading the code. Not a test result.
 - When personalization is off or no name is known the greeting is neutral and shows no personal details. (source: brief S12.03)
 - Chrome: add a greeting to the empty side panel (brief marks it unfinished). (source: brief S12.03 Unfinished)
 - A mobile empty chat shows the logo symbol, the greeting and the composer, and nothing that explains or suggests, except a Local model download prompt and the workspace line. (source: doc: docs/decisions/2026-11-10-founder-decisions.md (D-2026-11-10-01))
-- Failure to read the stored preference leaves the name opt-out off. (source: apps/web/features/chat/components/GreetingBanner/useNameOptedOut.ts:26)
 
 **Acceptance criteria**
 
-1. With a preferred name 'Ada' saved, the web new chat greeting contains 'Ada'.
-2. After clearing the preferred name in web general settings, the web greeting has no name, without a reload.
+1. The web start page reads 'What do you want to get done?' for every account, with or without a preferred name.
 3. With no name known, the mobile screen shows the neutral greeting and the line 'How can I help you?'.
 4. In mobile Local mode, only local nickname or full name is used; Clerk and server profile names are not (useGreetingName.ts:71).
 5. Signed-in Chrome side panel shows a greeting and hides the mark; signed-out shows the mark and no greeting.
@@ -153,13 +148,9 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- The named greeting should never show for an opted-out person, even briefly [inferred from AGENTS.md section 6 on collecting the minimum].
-- Web should hold the greeting until the account has loaded, as the unused nameResolved field intends [inferred].
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Make GreetingBanner use nameResolved (or an opted-out loading state) so the headline never changes after first paint.
-- [proposed] Add the opt-out check to the retained Tauri EmptyChat or delete that path.
 - [proposed] Settle the 2026-11-13 decision versus Mobile code and record the answer in docs/decisions.
 
 ## 5. Implementation map
@@ -169,12 +160,10 @@ From reading the code. Not a test result.
 | component | WebChatRoot | `apps/web/features/chat/components/WebChatRoot.tsx` | Mounts the web chat page and applies new-chat deep links. |
 | screen | Web /chat route | `apps/web/app/chat/page.tsx` | Server page; renders the chat. |
 | screen | WebChatPage empty state | `apps/web/features/chat/pages/WebChatPage.tsx` | Renders GreetingBanner and the empty-state composer when the chat has no messages. |
-| component | GreetingBanner | `apps/web/features/chat/components/GreetingBanner/GreetingBanner.tsx` | Shows the headline and optional workspace line. |
-| hook | useGreeting | `apps/web/features/chat/components/GreetingBanner/useGreeting.ts` | Chooses name, time band and wording, including a localized branch. |
-| hook | useNameOptedOut | `apps/web/features/chat/components/GreetingBanner/useNameOptedOut.ts` | Reads the stored general preferences and listens for saves to detect a cleared preferred name. |
+| component | GreetingBanner | `apps/web/features/chat/components/GreetingBanner/GreetingBanner.tsx` | Shows the fixed question and the optional workspace line. |
 | component | NewChatWorkspace | `apps/web/features/chat/components/GreetingBanner/NewChatWorkspace.tsx` | Shows 'Workspace: <name>' for organisation accounts. |
-| service | greeting helpers | `packages/platform/utils/src/greeting.ts` | Time bands, wording variants, first-name cleaning, resolveGreetingHeadline shared by Web, Mobile, Chrome and Tauri. |
-| component | BrandedGreeting | `packages/ui/unified-chat/src/components/BrandedGreeting.tsx` | Shared greeting component taking a headline or a user name. |
+| service | greeting helpers | `packages/platform/utils/src/greeting.ts` | Time bands, wording variants, first-name cleaning, resolveGreetingHeadline shared by Mobile and Chrome. |
+| component | BrandedGreeting | `packages/ui/unified-chat/src/components/BrandedGreeting.tsx` | Shared greeting component with the fixed question, or a headline from the host. |
 | config | chat placeholder text | `packages/ui/i18n/locales/en/chat.json` | placeholderEmpty = 'How can I help you today?'. |
 | component | ChatEmptyState (mobile) | `apps/mobile/src/features/chat/components/ChatEmptyState.tsx` | Mobile greeting, helper line, pairing banner. |
 | hook | useGreetingName (mobile) | `apps/mobile/src/features/chat/hooks/useGreetingName.ts` | Picks the display name by mode and opt-out. |
@@ -191,9 +180,7 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | Web page loads in the browser or Electron window; the Electron window loads the hosted app origin. | device | apps/desktop/electron/main.ts:1065-1066 |
-| Greeting hook computes time band from the device clock and picks wording by day of month. | device | apps/web/features/chat/components/GreetingBanner/useGreeting.ts:42-47 |
-| Account name comes from the signed-in account state held by the web app (the account endpoint is behind the stores; exact endpoint not opened). | our servers | apps/web/features/chat/components/GreetingBanner/useGreeting.ts:29-39 |
-| Opt-out check reads the stored 'general' preference namespace and listens for a save event. | device and our servers | apps/web/features/chat/components/GreetingBanner/useNameOptedOut.ts:20-34 |
+| The web start page shows a fixed question from the interface texts. | device | packages/ui/unified-chat/src/components/BrandedGreeting.tsx |
 | Mobile builds the name from local or cloud personalization stores, loading a cloud profile only in Cloud mode with a signed-in account. | device and our servers | apps/mobile/src/features/chat/hooks/useGreetingName.ts:48-71 |
 | CLI reads the three latest sessions for the current folder from the local session store on a background thread. | device | apps/cli/src/tui/tui_app.rs:2247-2300 |
 
@@ -222,9 +209,6 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Account still loading (web) | Greeting renders without a name first and may add the name once loaded; nameResolved exists but the banner does not use it. | useGreeting.ts:68; GreetingBanner.tsx:14 |
-| Preference read fails (web) | Error is swallowed; opt-out stays off, so the name can show. | useNameOptedOut.ts:26 |
-| Non-English language (web) | Localized greeting strings with a named variant, default English text as fallback. | useGreeting.ts:50-60 |
 | Placeholder or handle-like name (mobile) | Name 'user' and names equal to the email prefix or username are dropped. | useGreetingName.ts:14-23 |
 | Organisation account in personal scope (web) | Line shows 'Workspace: Personal'. | NewChatWorkspace.tsx:22 |
 | Signed out (Chrome) | Greeting hidden; mark shown. | side_panel.ts:5871-5876 |
@@ -237,7 +221,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/features/chat/components/GreetingBanner/useGreeting.test.ts`: Time-band boundaries and use of the canonical account preferred name on first render.
 - apps/web/features/chat/components/__tests__/GreetingBanner.agiWork.test.tsx (not found) (not found): Work-mode headline in the banner (name suggests it; body not opened).
 - `packages/platform/utils/src/__tests__/greeting.test.ts`: Band grouping, variant rotation, named template, first-token and length rules, control-character stripping.
 - `apps/mobile/src/features/chat/hooks/__tests__/useGreetingName.test.tsx`: Mobile name selection (body not opened).
@@ -245,19 +228,10 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Test scenarios**
 
-- **Named greeting on web**
+- **Start page question on web**
   1. Sign in with an account whose preferred name is Ada.
-  2. Open /chat.
-  3. Read the headline.
-  - Expected: Headline matches the current time band and ends with ', Ada'.
-- **Opt out**
-  1. Open general settings and clear the preferred name; save.
-  2. Return to /chat new chat.
-  - Expected: Headline has no name; no reload needed.
-- **Flash check**
-  1. Sign in; throttle the network.
-  2. Hard reload /chat and watch the headline.
-  - Expected: Record whether the headline changes after first paint; the code suggests it can.
+  2. Open /chat, then reload it on a slow network.
+  - Expected: The headline reads "What do you want to get done?" from the first paint, with no name.
 - **Mobile Local mode**
   1. Switch Chat to Local.
   2. Set nickname in local personalization.
@@ -285,11 +259,8 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **No-flash rule not applied on the web new-chat screen** Affects: Web and Desktop (Electron). Evidence: useGreeting.ts:68 returns nameResolved; GreetingBanner.tsx:14 ignores it; only CloudCodePage.tsx:461 uses it. Work needed: Use nameResolved and an opted-out loading state in GreetingBanner, with a test.
-- **Opt-out could flash a name** Affects: Web, Desktop. Evidence: useNameOptedOut.ts:18 starts false. Work needed: Treat unknown as hidden until the preference loads.
 - **No name greeting on CLI and no time greeting on VS Code** Affects: CLI, VS Code. Evidence: tui_app.rs:2773; webviewContent.ts:172. Work needed: Decide whether these surfaces should greet and add it, or record the deviation.
 - **Brief and decisions disagree with code** Affects: Mobile, Chrome. Evidence: 2026-11-13 decision says mobile name greeting not built; ChatEmptyState.tsx:59 builds one; brief says Chrome greeting missing; side_panel.ts:5867 exists. Work needed: Update the brief and decision text; many brief line numbers are stale.
-- **Retained Tauri empty state has no opt-out** Affects: Internal Tauri desktop. Evidence: apps/desktop/src/features/v3/EmptyChat.tsx passes user?.name. Work needed: Apply the shared opt-out or remove the surface.
 
 **Depends on**
 

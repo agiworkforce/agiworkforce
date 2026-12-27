@@ -1,31 +1,26 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Brain,
-  CheckCircle2,
   ChevronRight,
-  Circle,
   CircleAlert,
+  CircleCheck,
+  ExternalLink,
   FileText,
-  Files,
   FolderOpen,
-  FolderPlus,
   Globe,
-  Info,
+  MessageSquareText,
   Monitor,
-  PanelRight,
-  SquareTerminal,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
+  TerminalSquare,
+} from '@agiworkforce/icons';
 import type {
   AgentActivityEntry,
   AgentActivityState,
   AgentActivityToolEntry,
 } from '@agiworkforce/client-runtime';
-import { Button } from '@agiworkforce/ui';
+import { useUiTranslation } from '@agiworkforce/ui';
 import {
   agiWorkPlanSentence,
   buildAgentActivitySummary,
@@ -41,36 +36,15 @@ import {
 import type { Message } from '@shared/stores/web-chat-store';
 import { cn } from '@shared/lib/utils';
 import { useChatStore } from '@shared/stores/web-chat-store';
-import { useArtifactsStore } from '../../stores/artifacts-store';
-import {
-  SHEET_OVERLAY_QUERY,
-  useOverlayDialog,
-  useOverlayLayout,
-} from '../../hooks/use-overlay-dialog';
-import { HeaderCountButton } from '../HeaderCountButton';
-import { SidePanelResizeHandle, useSidePanelWidth } from '../SidePanelResizeHandle';
-import {
-  PanelWindowButton,
-  useDetachedWindowTitle,
-} from '@/features/desktop-host/components/PanelWindow';
+import { useDetachedWindowTitle } from '@/features/desktop-host/components/PanelWindow';
 import type { PanelWindowControls } from '@/features/desktop-host/lib/panel-windows';
 import {
-  CHAT_DOCK_FALLBACK_TITLE,
-  CHAT_DOCK_PANEL_LABEL,
   workDockTitle,
-  TASK_DOCK_ARTIFACTS_LABEL,
   TASK_DOCK_BROWSER_ACTIVE,
   TASK_DOCK_CHIPS_OVERFLOW_LABEL,
   TASK_DOCK_CONNECTORS_LABEL,
-  TASK_DOCK_CONTEXT_EMPTY,
-  TASK_DOCK_CONTEXT_LABEL,
   TASK_DOCK_KNOWLEDGE_LABEL,
-  TASK_DOCK_LABEL,
-  TASK_DOCK_OUTPUTS_LABEL,
-  TASK_DOCK_PANEL_LABEL,
   TASK_DOCK_PROGRESS_EMPTY,
-  TASK_DOCK_PROGRESS_LABEL,
-  TASK_DOCK_SOURCES_LABEL,
   TASK_DOCK_STEPS_LABEL,
   TASK_DOCK_TERMINAL_ACTIVE,
 } from '../../lib/agi-work';
@@ -81,7 +55,10 @@ import {
   ROW_LABEL_LOCAL_FOLDER,
   requestLocalFolderAttach,
 } from '../Composer/ComposerPlusMenu';
+import { PANEL_ROW_CLASS, PanelRow } from '../side-panel/PanelRow';
+import { pageTab, showTab, useSidePanelStore } from '../side-panel/side-panel-store';
 import { OutputsList, useTaskDockSummary } from './OutputsList';
+import { OverviewSection, OverviewSections } from './OverviewSection';
 import {
   connectorDisplayName,
   type TaskDockContextItem,
@@ -93,16 +70,10 @@ import {
 
 const AGI_WORK_MODE: CloudWorkMode = 'agiwork';
 const RUN_TICK_INTERVAL_MS = 1_000;
-const MAX_SOURCE_FAVICONS = 4;
-const SECTION_LABEL_CLASS = 'text-xs font-medium text-muted-foreground';
-const SECTION_SUMMARY_CLASS =
-  'flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2.5 marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden';
-const SECTION_CHEVRON_CLASS =
-  'ms-auto h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none';
 const DOCK_CHEVRON_CLASS =
   'h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none';
 const DOCK_ACTION_CLASS =
-  'flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none pointer-coarse:h-11 pointer-coarse:w-11';
+  'flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none pointer-coarse:h-11 pointer-coarse:w-11';
 const STEP_SUMMARY_CLASS =
   'flex min-w-0 cursor-pointer list-none items-start gap-2 rounded-md marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden';
 const CHIP_CLASS =
@@ -113,41 +84,21 @@ const PLAN_STEP_PROGRESS_ID_PREFIX = 'agiwork:plan:';
 const FILE_INPUT_KEYS = ['file_path', 'path', 'notebook_path'] as const;
 const FILE_EXTENSION_PATTERN = /\.[A-Za-z0-9]+$/;
 const PATH_SEPARATOR_PATTERN = /[\\/]/;
-const CLOSE_ACTION_VERB = 'Close';
-const OPEN_ACTION_VERB = 'Open';
 const PAUSED_STATUS_LABEL = 'Paused';
 const DEVICE_STATUS_LABEL = 'Waiting for your device';
 const PARTIAL_STATUS_LABEL = 'Finished with errors';
 const IDLE_STATUS_LABEL = 'Ready';
-const CHAT_DETAILS_LABEL = 'Details';
-const CHAT_DETAILS_CREATED_LABEL = 'Created';
-const CHAT_DETAILS_UPDATED_LABEL = 'Last updated';
-const CHAT_DETAILS_MODEL_LABEL = 'Model';
-const CHAT_DETAILS_MODELS_LABEL = 'Models';
-const CHAT_DETAILS_MESSAGES_LABEL = 'Messages';
 const CHAT_DETAILS_DATE_FORMAT: Intl.DateTimeFormatOptions = {
   dateStyle: 'medium',
   timeStyle: 'short',
 };
 
-interface ChatDetailRow {
-  label: string;
-  value: string;
-}
-
 interface WorkSessionPanelProps {
   messages: Message[];
-  open: boolean;
-  onClose: () => void;
   agiWork?: boolean;
   windowControls?: PanelWindowControls;
-}
-
-interface WorkSessionToggleButtonProps {
-  messages: Message[];
-  open: boolean;
-  onToggle: () => void;
-  agiWork?: boolean;
+  /** Told when something opened in the side panel, so a card over the chat can go. */
+  onOpened?: () => void;
 }
 
 function statusLabel(status: TaskDockSummary['status']): string {
@@ -177,7 +128,7 @@ function statusLabel(status: TaskDockSummary['status']): string {
 
 function StatusIcon({ status }: { status: TaskDockStepStatus }) {
   if (status === 'completed') {
-    return <CheckCircle2 className="h-3.5 w-3.5 text-success-text" aria-hidden="true" />;
+    return <CircleCheck className="h-3.5 w-3.5 text-success-text" aria-hidden="true" />;
   }
   if (status === 'running') {
     return (
@@ -198,7 +149,12 @@ function StatusIcon({ status }: { status: TaskDockStepStatus }) {
   ) {
     return <CircleAlert className="h-3.5 w-3.5 text-warning-text" aria-hidden="true" />;
   }
-  return <Circle className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />;
+  return (
+    <span
+      className="block h-3 w-3 rounded-full border border-muted-foreground"
+      aria-hidden="true"
+    />
+  );
 }
 
 interface StepChip {
@@ -417,7 +373,7 @@ function StepChips({ chips }: { chips: readonly StepChip[] }) {
       {shown.map((chip) => (
         <li key={chip.id} className={CHIP_CLASS} title={chip.title}>
           {chip.kind === 'command' ? (
-            <SquareTerminal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <TerminalSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           ) : (
             <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           )}
@@ -488,7 +444,7 @@ function KnowledgeRecalled({ items }: { items: readonly string[] }) {
 }
 
 function ActiveToolHeader({ tool }: { tool: ActiveTool }) {
-  const Icon = tool.mode === 'terminal' ? SquareTerminal : Globe;
+  const Icon = tool.mode === 'terminal' ? TerminalSquare : Globe;
   return (
     <div
       className="mt-2 rounded-lg bg-[var(--chat-surface-hover)] px-3 py-2"
@@ -605,110 +561,6 @@ function answeringModelLabels(messages: readonly Message[]): string[] {
   return labels;
 }
 
-function ChatDetailsSection({ rows }: { rows: readonly ChatDetailRow[] }) {
-  return (
-    <details className="group border-t border-[var(--chat-border)]">
-      <summary className={SECTION_SUMMARY_CLASS}>
-        <Info className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-        <span className={SECTION_LABEL_CLASS}>{CHAT_DETAILS_LABEL}</span>
-        <ChevronRight className={SECTION_CHEVRON_CLASS} aria-hidden="true" />
-      </summary>
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 px-4 pb-4 text-xs">
-        {rows.map((row) => (
-          <Fragment key={row.label}>
-            <dt className="text-muted-foreground">{row.label}</dt>
-            <dd className="min-w-0 break-words text-foreground">{row.value}</dd>
-          </Fragment>
-        ))}
-      </dl>
-    </details>
-  );
-}
-
-function DockDisclosure({
-  label,
-  count,
-  actions,
-  className,
-  children,
-}: {
-  label: string;
-  count?: React.ReactNode;
-  actions?: React.ReactNode;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  const [open, setOpen] = useState(true);
-  return (
-    <div className={cn('relative', className)}>
-      <details
-        open={open}
-        onToggle={(event) => setOpen(event.currentTarget.open)}
-        className="group"
-      >
-        <summary className={SECTION_SUMMARY_CLASS}>
-          <span className={SECTION_LABEL_CLASS}>{label}</span>
-          {count !== undefined && (
-            <span className="text-xs tabular-nums text-muted-foreground">{count}</span>
-          )}
-          <ChevronRight className={DOCK_CHEVRON_CLASS} aria-hidden="true" />
-        </summary>
-        <div className="px-4 pb-3">{children}</div>
-      </details>
-      {actions ? (
-        <div className="absolute end-3 top-1.5 flex items-center gap-0.5 pointer-coarse:top-0">
-          {actions}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-interface DockSectionEmptyState {
-  icon: LucideIcon;
-  caption: string;
-}
-
-function DockEmptyState({ icon: Icon, caption }: DockSectionEmptyState) {
-  return (
-    <div className="flex flex-col items-start gap-2">
-      <span
-        className="flex h-10 w-16 items-center justify-center rounded-xl border border-[var(--chat-border)] text-muted-foreground"
-        aria-hidden="true"
-      >
-        <Icon className="h-5 w-5" strokeWidth={1.5} />
-      </span>
-      <p className="text-sm text-muted-foreground">{caption}</p>
-    </div>
-  );
-}
-
-function DockSection({
-  label,
-  count,
-  actions,
-  empty,
-  children,
-}: {
-  label: string;
-  count: number;
-  actions?: React.ReactNode;
-  empty?: DockSectionEmptyState;
-  children: React.ReactNode;
-}) {
-  if (count === 0 && !empty) return null;
-  return (
-    <DockDisclosure
-      label={label}
-      {...(count > 0 ? { count } : {})}
-      actions={actions}
-      className="border-t border-[var(--chat-border)]"
-    >
-      {count === 0 && empty ? <DockEmptyState {...empty} /> : children}
-    </DockDisclosure>
-  );
-}
-
 function ContextActions() {
   const canUseWorkingDirectory = useCapability('canUseWorkingDirectory');
   const pickFolder = useCoworkFolderStore((state) => state.pickFolder);
@@ -726,7 +578,7 @@ function ContextActions() {
           aria-label={ROW_LABEL_FOLDER}
           title={folderName ? `${ROW_LABEL_FOLDER}: ${folderName}` : ROW_LABEL_FOLDER}
         >
-          <FolderPlus className="h-4 w-4" aria-hidden="true" />
+          <FolderOpen className="h-4 w-4" aria-hidden="true" />
         </button>
       )}
       {desktopHost !== null && (
@@ -777,42 +629,79 @@ function SourceFavicon({ faviconUrl, host }: { faviconUrl?: string; host: string
   );
 }
 
-function TaskDockSourceRow({ source }: { source: TaskDockSource }) {
+function OverviewSources({ sources }: { sources: readonly TaskDockSource[] }) {
   return (
-    <>
-      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center">
-        <SourceFavicon
-          {...(source.faviconUrl ? { faviconUrl: source.faviconUrl } : {})}
-          host={source.host}
-        />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 block text-sm leading-5 text-foreground">{source.title}</span>
-        <span className="block truncate text-xs text-muted-foreground">{source.host}</span>
-      </span>
-    </>
+    <ul>
+      {sources.map((source) => {
+        const row = (
+          <>
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+              <SourceFavicon
+                {...(source.faviconUrl ? { faviconUrl: source.faviconUrl } : {})}
+                host={source.host}
+              />
+            </span>
+            <span dir="auto" className="fade-end min-w-0 flex-1">
+              {source.title}
+            </span>
+            <span className="max-w-[45%] shrink-0 truncate text-[13px] text-[var(--chat-text-muted)]">
+              {source.host}
+            </span>
+          </>
+        );
+        return (
+          <li key={source.id}>
+            {source.href ? (
+              <a
+                href={source.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={source.title}
+                className={cn(PANEL_ROW_CLASS, 'no-underline')}
+              >
+                {row}
+              </a>
+            ) : (
+              <div className={cn(PANEL_ROW_CLASS, 'hover:bg-transparent')}>{row}</div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-export function WorkSessionToggleButton({
-  messages,
-  open,
-  onToggle,
-  agiWork = false,
-}: WorkSessionToggleButtonProps) {
-  const summary = useTaskDockSummary(messages);
-  const badgeCount = summary.outputs.length + summary.sources.length;
-  const panelLabel = agiWork ? TASK_DOCK_PANEL_LABEL : CHAT_DOCK_PANEL_LABEL;
-
+function ConnectionsSection({ context }: { context: readonly TaskDockContextItem[] }) {
+  const { t } = useUiTranslation('chat');
   return (
-    <HeaderCountButton
-      icon={PanelRight}
-      label={`${open ? CLOSE_ACTION_VERB : OPEN_ACTION_VERB} ${panelLabel}`}
-      title={panelLabel}
-      open={open}
-      count={badgeCount}
-      onToggle={onToggle}
-    />
+    <OverviewSection
+      id="connections"
+      label={t('overview.connections', 'Connections')}
+      answer={context.map((item) => item.label).join(', ')}
+      actions={<ContextActions />}
+    >
+      <ul>
+        {context.map((item) => (
+          <li
+            key={item.id}
+            title={item.label}
+            className={cn(PANEL_ROW_CLASS, 'hover:bg-transparent')}
+          >
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true">
+              <ContextMark item={item} />
+            </span>
+            <span dir="auto" className="fade-end min-w-0 flex-1">
+              {item.label}
+            </span>
+            {item.detail ? (
+              <span className="max-w-[45%] shrink-0 truncate text-[13px] text-[var(--chat-text-muted)]">
+                {item.detail}
+              </span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </OverviewSection>
   );
 }
 
@@ -825,6 +714,7 @@ function TaskDockProgressSection({
   messages: readonly Message[];
   agiWork: boolean;
 }) {
+  const { t } = useUiTranslation('chat');
   const activity = summary.activity;
   const isRunning = summary.status === 'running';
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -855,313 +745,198 @@ function TaskDockProgressSection({
   const activeTool = activeToolOf(activity);
 
   return (
-    <DockDisclosure
-      label={TASK_DOCK_PROGRESS_LABEL}
-      count={summary.steps.length > 0 ? `${completed}/${summary.steps.length}` : undefined}
+    <OverviewSection
+      id="progress"
+      label={t('overview.progress', 'Progress')}
+      answer={
+        summary.steps.length > 0
+          ? t('overview.stepsDone', '{{done}} of {{total}} steps', {
+              done: completed,
+              total: summary.steps.length,
+            })
+          : progressLine
+      }
     >
-      <p className="flex min-w-0 items-center gap-2 text-sm text-foreground">
-        <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-          <StatusIcon status={summary.status === 'idle' ? 'pending' : summary.status} />
-        </span>
-        <span className="min-w-0 truncate" role="status" aria-live="polite">
-          {progressLine}
-        </span>
-      </p>
-
-      {planSentence && (
-        <p data-testid="task-dock-plan-sentence" className="mt-1.5 text-sm text-foreground">
-          {planSentence}
+      <div className="px-2">
+        <p className="flex min-w-0 items-center gap-2 text-sm text-foreground">
+          <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+            <StatusIcon status={summary.status === 'idle' ? 'pending' : summary.status} />
+          </span>
+          <span className="min-w-0 truncate" role="status" aria-live="polite">
+            {progressLine}
+          </span>
         </p>
-      )}
 
-      {activeTool && <ActiveToolHeader tool={activeTool} />}
+        {planSentence && (
+          <p data-testid="task-dock-plan-sentence" className="mt-1.5 text-sm text-foreground">
+            {planSentence}
+          </p>
+        )}
 
-      {knowledge.length > 0 && <KnowledgeRecalled items={knowledge} />}
+        {activeTool && <ActiveToolHeader tool={activeTool} />}
 
-      {groups.length > 0 && (
-        <ol aria-label={TASK_DOCK_STEPS_LABEL} className="mt-2.5 space-y-2">
-          {hiddenCount > 0 && (
-            <li>
-              <button
-                type="button"
-                onClick={() => setShowEarlier(true)}
-                className="rounded-sm text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                data-testid="task-dock-earlier-steps"
-              >
-                {earlierStepsLabel(hiddenCount)}
-              </button>
-            </li>
-          )}
-          {items.slice(hiddenCount).map((item) => item.node)}
-        </ol>
-      )}
-      {showEmptySteps && (
-        <p className="mt-1.5 text-sm text-muted-foreground">{TASK_DOCK_PROGRESS_EMPTY}</p>
-      )}
-    </DockDisclosure>
-  );
-}
+        {knowledge.length > 0 && <KnowledgeRecalled items={knowledge} />}
 
-function SlotTabs({ onShowArtifacts }: { onShowArtifacts: () => void }) {
-  return (
-    <div className="flex items-center gap-1 border-b border-border px-3 py-2" role="tablist">
-      <button
-        type="button"
-        role="tab"
-        aria-selected
-        className="rounded-lg bg-muted px-3 py-1.5 text-xs font-medium text-primary"
-      >
-        {TASK_DOCK_LABEL}
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={false}
-        onClick={onShowArtifacts}
-        className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground motion-reduce:transition-none"
-      >
-        {TASK_DOCK_ARTIFACTS_LABEL}
-      </button>
-    </div>
+        {groups.length > 0 && (
+          <ol aria-label={TASK_DOCK_STEPS_LABEL} className="mt-2.5 space-y-2">
+            {hiddenCount > 0 && (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => setShowEarlier(true)}
+                  className="rounded-sm text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  data-testid="task-dock-earlier-steps"
+                >
+                  {earlierStepsLabel(hiddenCount)}
+                </button>
+              </li>
+            )}
+            {items.slice(hiddenCount).map((item) => item.node)}
+          </ol>
+        )}
+        {showEmptySteps && (
+          <p className="mt-1.5 text-sm text-muted-foreground">{TASK_DOCK_PROGRESS_EMPTY}</p>
+        )}
+      </div>
+    </OverviewSection>
   );
 }
 
 export function WorkSessionPanel({
   messages,
-  open,
-  onClose,
   agiWork = false,
   windowControls,
+  onOpened,
 }: WorkSessionPanelProps) {
-  const detached = windowControls?.detached === true;
+  const { t, plural } = useUiTranslation('chat');
   const summary = useTaskDockSummary(messages);
-  const selectArtifact = useArtifactsStore((state) => state.selectArtifact);
-  const setArtifactPanelOpen = useArtifactsStore((state) => state.setPanelOpen);
-  const activeConversationId = useChatStore((state) => state.activeConversationId);
-  const activeConversationTitle = useChatStore(
-    (state) =>
-      state.conversations.find((conversation) => conversation.id === state.activeConversationId)
-        ?.title ?? null,
+  const conversationId = useChatStore((state) => state.activeConversationId);
+  const conversation = useChatStore((state) =>
+    state.conversations.find((entry) => entry.id === conversationId),
   );
-  const conversationArtifacts = useArtifactsStore((state) =>
-    activeConversationId ? state.getConversationArtifacts(activeConversationId) : [],
+  const sideChatIds = useSidePanelStore((state) =>
+    conversationId ? state.sideChats[conversationId] : undefined,
   );
-  const conversationCreatedAt = useChatStore(
-    (state) =>
-      state.conversations.find((conversation) => conversation.id === state.activeConversationId)
-        ?.createdAt,
-  );
-  const conversationUpdatedAt = useChatStore(
-    (state) =>
-      state.conversations.find((conversation) => conversation.id === state.activeConversationId)
-        ?.updatedAt,
-  );
+  const conversations = useChatStore((state) => state.conversations);
+  const showSideChat = useSidePanelStore((state) => state.showSideChat);
+  const changePanel = useSidePanelStore((state) => state.change);
   const modelLabels = useMemo(() => answeringModelLabels(messages), [messages]);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLElement>(null);
-  const layout = useOverlayLayout(SHEET_OVERLAY_QUERY);
-  const isModalOverlay = !detached && layout === 'mobile' && open;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const detached = windowControls?.detached === true;
+  const title = agiWork
+    ? workDockTitle(conversation?.title ?? null, summary.title)
+    : conversation?.title?.trim() || t('overview.label', 'Overview');
+  useDetachedWindowTitle(rootRef, title, detached);
 
-  useOverlayDialog(panelRef, isModalOverlay, onClose);
-  const panelWidth = useSidePanelWidth();
-
-  useEffect(() => {
-    if (!open || isModalOverlay || detached) return;
-    const previousFocus =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    closeButtonRef.current?.focus();
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      previousFocus?.focus();
-    };
-  }, [detached, isModalOverlay, onClose, open]);
-
-  const showArtifacts = useCallback(() => {
-    const first = conversationArtifacts[0];
-    if (first) selectArtifact(first.id);
-    setArtifactPanelOpen(true);
-  }, [conversationArtifacts, selectArtifact, setArtifactPanelOpen]);
-
-  const dockTitle = agiWork
-    ? workDockTitle(activeConversationTitle, summary.title)
-    : activeConversationTitle?.trim() || CHAT_DOCK_FALLBACK_TITLE;
-  useDetachedWindowTitle(panelRef, dockTitle, detached);
-
-  if (!open) return null;
-
-  const sourceCount = summary.sources.reduce((total, group) => total + group.sources.length, 0);
-  const sourceFavicons = summary.sources
-    .flatMap((group) => group.sources)
-    .filter((source, index, all) => all.findIndex((other) => other.host === source.host) === index)
-    .slice(0, MAX_SOURCE_FAVICONS);
-  const panelLabel = agiWork ? TASK_DOCK_PANEL_LABEL : CHAT_DOCK_PANEL_LABEL;
-  const detailRows = [
-    { label: CHAT_DETAILS_CREATED_LABEL, value: formatDetailDate(conversationCreatedAt) },
-    { label: CHAT_DETAILS_UPDATED_LABEL, value: formatDetailDate(conversationUpdatedAt) },
-    {
-      label: modelLabels.length === 1 ? CHAT_DETAILS_MODEL_LABEL : CHAT_DETAILS_MODELS_LABEL,
-      value: modelLabels.join(', '),
-    },
-    { label: CHAT_DETAILS_MESSAGES_LABEL, value: String(messages.length) },
+  const sources = summary.sources.flatMap((group) => group.sources);
+  const sideChats = (sideChatIds ?? []).flatMap(
+    (id) => conversations.find((entry) => entry.id === id) ?? [],
+  );
+  const { outputs } = summary;
+  const files = plural('overview.fileCount', outputs.length, {
+    one: '{{count}} file',
+    other: '{{count}} files',
+  });
+  const details = [
+    { label: t('overview.created', 'Created'), value: formatDetailDate(conversation?.createdAt) },
+    { label: t('overview.updated', 'Last used'), value: formatDetailDate(conversation?.updatedAt) },
+    { label: t('overview.model', 'Model'), value: modelLabels.join(', ') },
+    { label: t('overview.messages', 'Messages'), value: String(messages.length) },
   ].filter((row) => row.value);
 
-  const sourcesSection =
-    sourceCount === 0 ? null : (
-      <details
-        className="group border-t border-[var(--chat-border)]"
-        data-testid="task-dock-sources"
-      >
-        <summary className={SECTION_SUMMARY_CLASS}>
-          <span className={SECTION_LABEL_CLASS}>{TASK_DOCK_SOURCES_LABEL}</span>
-          <span className="flex items-center -space-x-1" aria-hidden="true">
-            {sourceFavicons.map((source) => (
-              <span
-                key={source.id}
-                className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--chat-surface-elevated)] ring-2 ring-[var(--chat-surface-elevated)]"
-              >
-                <SourceFavicon
-                  {...(source.faviconUrl ? { faviconUrl: source.faviconUrl } : {})}
-                  host={source.host}
-                />
-              </span>
-            ))}
-          </span>
-          <span className="text-xs tabular-nums text-muted-foreground">{sourceCount}</span>
-          <ChevronRight className={SECTION_CHEVRON_CLASS} aria-hidden="true" />
-        </summary>
-        <div className="space-y-3 px-2 pb-3">
-          {summary.sources.map((group) => (
-            <div key={group.id}>
-              <p className="truncate px-2 pb-1 text-xs text-muted-foreground">{group.label}</p>
-              <ul className="space-y-0.5">
-                {group.sources.map((source) => (
-                  <li key={source.id}>
-                    {source.href ? (
-                      <a
-                        href={source.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-start gap-2.5 rounded-lg px-2 py-1.5 no-underline transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
-                      >
-                        <TaskDockSourceRow source={source} />
-                      </a>
-                    ) : (
-                      <div className="flex items-start gap-2.5 px-2 py-1.5">
-                        <TaskDockSourceRow source={source} />
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </details>
-    );
-
-  const outputsSection = (
-    <DockSection label={TASK_DOCK_OUTPUTS_LABEL} count={summary.outputs.length}>
-      <OutputsList outputs={summary.outputs} />
-    </DockSection>
-  );
-
-  const contextSection = (
-    <DockSection
-      label={TASK_DOCK_CONTEXT_LABEL}
-      count={summary.context.length}
-      actions={<ContextActions />}
-      {...(agiWork ? { empty: { icon: Files, caption: TASK_DOCK_CONTEXT_EMPTY } } : {})}
-    >
-      <ul className="space-y-2">
-        {summary.context.map((item) => (
-          <li key={item.id} className="flex items-center gap-2.5">
-            <span
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--chat-surface-hover)]"
-              aria-hidden="true"
-            >
-              <ContextMark item={item} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm text-foreground" title={item.label}>
-                {item.label}
-              </p>
-              {item.detail && <p className="text-xs text-muted-foreground">{item.detail}</p>}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </DockSection>
-  );
-
   return (
-    <>
-      {detached ? null : (
-        <div
-          className="fixed inset-0 z-[var(--z-panel-backdrop)] bg-[var(--scrim)] md:hidden"
-          onClick={onClose}
-          aria-hidden="true"
-        />
+    <div
+      ref={rootRef}
+      className={cn(
+        'min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]',
+        detached && 'bg-[var(--chat-bg)]',
       )}
-      <aside
-        ref={panelRef}
-        role={isModalOverlay ? 'dialog' : undefined}
-        aria-modal={isModalOverlay ? true : undefined}
-        tabIndex={isModalOverlay ? -1 : undefined}
-        className={
-          detached
-            ? 'flex min-h-0 flex-1 flex-col bg-card outline-none'
-            : cn(
-                'fixed inset-x-0 bottom-0 z-[var(--z-panel)] flex max-h-[85vh] w-full flex-col rounded-t-2xl border-t border-border bg-card outline-none',
-                'animate-in slide-in-from-bottom duration-moved motion-reduce:animate-none',
-                'md:relative md:inset-auto md:z-auto md:max-h-none md:w-[380px] md:min-w-[280px] md:shrink md:rounded-none md:border-s md:border-t-0',
-                'md:animate-in md:slide-in-from-right',
-              )
-        }
-        style={!detached && layout === 'desktop' ? { width: panelWidth } : undefined}
-        aria-label={panelLabel}
-      >
-        {!detached && layout === 'desktop' && (
-          <SidePanelResizeHandle label={`Resize ${panelLabel}`} />
-        )}
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--chat-border-subtle)] px-4">
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate text-h5 text-foreground" title={dockTitle}>
-              {dockTitle}
-            </h2>
-          </div>
-          {windowControls ? (
-            <PanelWindowButton
-              controls={windowControls}
-              panelLabel={panelLabel}
-              className="h-8 w-8 shrink-0 p-0"
-            />
-          ) : null}
-          <Button
-            ref={closeButtonRef}
-            variant="ghost"
-            size="sm"
-            onClick={onClose}
-            className="h-8 w-8 shrink-0 p-0"
-            aria-label={`${CLOSE_ACTION_VERB} ${panelLabel}`}
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </div>
-
-        {conversationArtifacts.length > 0 && <SlotTabs onShowArtifacts={showArtifacts} />}
-
-        <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
-          <TaskDockProgressSection summary={summary} messages={messages} agiWork={agiWork} />
-          {outputsSection}
-          {contextSection}
-          {sourcesSection}
-          {detailRows.length > 0 && <ChatDetailsSection rows={detailRows} />}
-        </div>
-      </aside>
-    </>
+    >
+      <OverviewSections
+        sections={{
+          progress:
+            summary.activity !== null || summary.steps.length > 0 ? (
+              <TaskDockProgressSection summary={summary} messages={messages} agiWork={agiWork} />
+            ) : null,
+          files:
+            outputs.length > 0 ? (
+              <OverviewSection id="files" label={t('overview.files', 'Files made')} answer={files}>
+                <OutputsList outputs={outputs} {...(onOpened ? { onOpened } : {})} />
+              </OverviewSection>
+            ) : null,
+          sources:
+            sources.length > 0 ? (
+              <OverviewSection
+                id="sources"
+                label={t('overview.sources', 'Sources')}
+                answer={plural('overview.sourceCount', sources.length, {
+                  one: '{{count}} site',
+                  other: '{{count}} sites',
+                })}
+              >
+                <OverviewSources sources={sources} />
+              </OverviewSection>
+            ) : null,
+          'side-chats':
+            sideChats.length > 0 && conversationId ? (
+              <OverviewSection
+                id="side-chats"
+                label={t('overview.sideChats', 'Side chats')}
+                answer={plural('overview.sideChatCount', sideChats.length, {
+                  one: '{{count}} side chat',
+                  other: '{{count}} side chats',
+                })}
+              >
+                {sideChats.map((chat) => (
+                  <PanelRow
+                    key={chat.id}
+                    icon={MessageSquareText}
+                    label={chat.title}
+                    onClick={() => {
+                      showSideChat(conversationId, chat.id);
+                      changePanel((view) => showTab(view, pageTab('side-chat')));
+                      onOpened?.();
+                    }}
+                  />
+                ))}
+              </OverviewSection>
+            ) : null,
+          connections:
+            summary.context.length > 0 ? <ConnectionsSection context={summary.context} /> : null,
+          about: (
+            <OverviewSection
+              id="about"
+              label={t('overview.about', 'About this chat')}
+              answer={plural('overview.messageCount', messages.length, {
+                one: '{{count}} message',
+                other: '{{count}} messages',
+              })}
+            >
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 px-2 py-1 text-[13px] leading-5">
+                {details.map((row) => (
+                  <Fragment key={row.label}>
+                    <dt className="text-[var(--chat-text-muted)]">{row.label}</dt>
+                    <dd className="min-w-0 break-words text-[var(--chat-text-primary)]">
+                      {row.value}
+                    </dd>
+                  </Fragment>
+                ))}
+              </dl>
+              {windowControls ? (
+                <PanelRow
+                  icon={ExternalLink}
+                  label={
+                    detached
+                      ? t('overview.backToWindow', 'Move back to the main window')
+                      : t('overview.ownWindow', 'Open in a window of its own')
+                  }
+                  onClick={windowControls.onToggle}
+                />
+              ) : null}
+            </OverviewSection>
+          ),
+        }}
+      />
+    </div>
   );
 }

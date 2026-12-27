@@ -652,7 +652,7 @@
   "webview.approval.openInEditor": "Open the comparison in the editor",
   "webview.approval.cannotBeUndone": "This cannot be undone.",
   "webview.approval.allowedOnce": "Allowed once",
-  "webview.approval.allowedInChat": "Allowed for this chat",
+  "webview.approval.allowedInChat": "Allowed in this chat",
   "webview.approval.denied": "Denied",
   "webview.approval.stopped": "Stopped",
   "webview.approval.expired": "The turn ended before this was answered.",

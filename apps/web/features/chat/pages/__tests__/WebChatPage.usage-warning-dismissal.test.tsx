@@ -275,24 +275,16 @@ vi.mock('../../components/ConversationTitleMenu', async (importOriginal) => ({
   ...(await importOriginal<ScanModule7>()),
   ConversationTitleMenu: () => null,
 }));
-vi.mock('../../components/approvals/ApprovalInbox', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  ApprovalInbox: () => null,
-}));
 vi.mock('../../components/work-session/WorkSessionPanel', () => ({
-  hasWorkSession: () => false,
   WorkSessionPanel: () => null,
-  WorkSessionToggleButton: () => null,
 }));
 vi.mock('../../components/artifacts/ArtifactsPanel', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ArtifactsPanel: () => null,
-  ArtifactsToggleButton: () => null,
 }));
 vi.mock('../../components/research/ResearchPanel', async (importOriginal) => ({
   ...(await importOriginal()),
   ResearchPanel: ({ children }: { children?: ReactNode }) => <>{children}</>,
-  ResearchToggleButton: () => null,
 }));
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () => null }));
 
@@ -382,7 +374,7 @@ describe('dismissing the usage warning', () => {
 
   it('keeps it hidden after a reload until usage reaches the next threshold', async () => {
     const first = render(<WebChatPage />, { wrapper: PublicComposer });
-    fireEvent.click(await screen.findByRole('button', { name: 'Dismiss usage warning' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Not now' }));
     expect(screen.queryByTestId('usage-warning-banner')).toBeNull();
     first.unmount();
 

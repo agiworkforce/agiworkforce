@@ -540,7 +540,7 @@ describe('mobile plugins', () => {
     try {
       useSettingsStore.getState().setToolApprovalPolicy('ask_every_time');
       const { findByRole, getByText, queryByText } = render(<PluginsScreen />);
-      const row = await findByRole('button', { name: 'Permissions. Ask' });
+      const row = await findByRole('button', { name: 'Permissions. Ask first' });
       expect(
         getByText(`Choose when ${PRODUCT_COPYRIGHT_NAME} asks before a plugin acts.`),
       ).toBeTruthy();

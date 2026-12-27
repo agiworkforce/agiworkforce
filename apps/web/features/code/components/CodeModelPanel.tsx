@@ -9,25 +9,16 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
-import {
-  Check,
-  ChevronDown,
-  Cloud,
-  Lock,
-  Monitor,
-  Plus,
-  Search,
-  Star,
-  type Icon,
-} from '@agiworkforce/icons';
+import { Check, Cloud, Lock, Monitor, Plus, Search, Star, type Icon } from '@agiworkforce/icons';
 import { Popover, PopoverContent, PopoverTrigger } from '@agiworkforce/ui';
-import { providerMarkColor } from '@agiworkforce/ui/provider-marks';
 import {
   DEVELOPER_REASONING_EFFORT_LABELS,
   type DeveloperReasoningEffort,
 } from '@agiworkforce/local-runtime-contract';
 import type { DeveloperSessionTrustMode } from '@agiworkforce/types/protocol';
 import { ProviderLogo } from '@features/chat/components/Composer/ProviderLogo';
+import { BOX_ROW_ITEM_CLASS } from '@features/chat/components/Composer/message-box';
+import { cn } from '@shared/lib/utils';
 import { openUpgrade } from '@shared/lib/app-commands';
 import {
   CODE_MODELS_COPY,
@@ -40,16 +31,15 @@ import {
 } from '../code-models';
 import { CODE_COPY } from '../code-surface';
 import { LOCAL_CODE_COPY, LOCAL_FAILURE_ACTION_LABELS } from '../local-code';
+import { CodePlaceFact } from './CodePlaceItem';
 import { EffortBars, effortBars } from './EffortBars';
 import { menuCollisionPadding } from './menu-collision-padding';
 import styles from './CodeModelPanel.module.css';
 
-const TRIGGER_MARK = 16;
 const RAIL_MARK = 19;
 const ROW_MARK = 16;
 const AUTO_MARK = 18;
 const SMALL_GLYPH = 14;
-const CHEVRON = 13;
 const PANEL_OFFSET = 8;
 const HIGHEST_DIGIT = 9;
 const DIGIT = /^[1-9]$/;
@@ -70,13 +60,13 @@ const ROUTE_GLYPH: Record<DeveloperSessionTrustMode, Icon | null> = {
 export function MakerMark({ maker, size }: { maker: string; size: number }) {
   if (maker === DEVICE_MAKER) return <Monitor size={size} aria-hidden="true" />;
   return (
-    <span className={styles['mark']} style={{ color: providerMarkColor(maker) }}>
+    <span className={styles['mark']}>
       <ProviderLogo providerKey={maker} size={size} />
     </span>
   );
 }
 
-export function RouteLabel({ route }: { route: DeveloperSessionTrustMode }) {
+function RouteLabel({ route }: { route: DeveloperSessionTrustMode }) {
   const Glyph = ROUTE_GLYPH[route];
   return (
     <span className={styles['route']}>
@@ -84,6 +74,11 @@ export function RouteLabel({ route }: { route: DeveloperSessionTrustMode }) {
       {CODE_ROUTE_LABELS[route]}
     </span>
   );
+}
+
+/** Whose computer and account the model of this chat runs on, under the message box. */
+export function RouteFact({ route }: { route: DeveloperSessionTrustMode }) {
+  return <CodePlaceFact icon={ROUTE_GLYPH[route] ?? Cloud} word={CODE_ROUTE_LABELS[route]} />;
 }
 
 export interface CodeReasoningChoice {
@@ -96,8 +91,8 @@ export interface CodeReasoningChoice {
 export interface CodeModelPanelProps {
   rows: readonly CodeModelRow[];
   selectedId: string;
-  /** What the button says and draws, which can be a model no row lists. */
-  current: { label: string; maker: string };
+  /** What the button says, which can be a model no row lists. */
+  current: string;
   /** Row keys the first view lists until something is starred. Absent, it lists every row. */
   suggested?: ReadonlySet<string>;
   favourites: readonly string[];
@@ -156,7 +151,6 @@ export function CodeModelPanel({
   });
   const pickable = shown.filter((row) => row.blocked === undefined);
   const levels = reasoning !== null && 'levels' in reasoning ? reasoning : null;
-  const bars = levels ? effortBars(levels.levels, levels.value) : null;
   const effortLabel = levels?.value
     ? DEVELOPER_REASONING_EFFORT_LABELS[levels.value]
     : levels
@@ -164,7 +158,7 @@ export function CodeModelPanel({
       : null;
   const showEffort = effortLabel !== null && (levels?.levels.length ?? 0) > 0;
   const triggerName = [
-    `${CODE_COPY.modelControl}: ${current.label}`,
+    `${CODE_COPY.modelControl}: ${current}`,
     ...(showEffort ? [`${LOCAL_CODE_COPY.reasoningEffort}: ${effortLabel}`] : []),
   ].join(', ');
 
@@ -244,24 +238,27 @@ export function CodeModelPanel({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className={`${styles['trigger']} ${warning ? styles['triggerWarning'] : ''}`}
+          className={cn(
+            BOX_ROW_ITEM_CLASS,
+            'min-w-0 shrink px-1.5 text-foreground',
+            warning && 'text-warning-text hover:text-warning-text',
+          )}
           disabled={disabled}
           aria-label={triggerName}
-          title={current.label}
+          title={current}
         >
-          <MakerMark maker={current.maker} size={TRIGGER_MARK} />
-          <span className={styles['triggerModel']}>{current.label}</span>
+          <span className="min-w-0 max-w-56 truncate font-medium @max-[32.5rem]:max-w-28">
+            {current}
+          </span>
           {showEffort && (
-            <span className={styles['triggerEffort']}>
-              {bars && <EffortBars {...bars} />}
-              <span>{effortLabel}</span>
+            <span className="shrink-0 capitalize text-muted-foreground @max-[32.5rem]:hidden">
+              {effortLabel}
             </span>
           )}
-          <ChevronDown size={CHEVRON} aria-hidden="true" className={styles['chevron']} />
         </button>
       </PopoverTrigger>
       <PopoverContent
-        align="start"
+        align="end"
         side="top"
         sideOffset={PANEL_OFFSET}
         collisionPadding={menuCollisionPadding()}

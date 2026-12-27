@@ -90,7 +90,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Query result text or table in the assistant answer.
 - Validation error for a wrong URL.
-- 'Needs approval' step in the timeline.
+- 'Waiting for your answer' step in the timeline.
 - Setup message when the deployment lacks the token encryption key (oauth-setup.ts:60-70).
 
 **Settings**

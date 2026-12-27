@@ -1,7 +1,7 @@
 import { CapabilityProvider } from '@agiworkforce/unified-chat/capabilities';
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import type { ReactNode } from 'react';
-import { act, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
@@ -265,26 +265,18 @@ vi.mock('../../components/ConversationTitleMenu', async (importOriginal) => ({
   ...(await importOriginal<ScanModule7>()),
   ConversationTitleMenu: () => null,
 }));
-vi.mock('../../components/approvals/ApprovalInbox', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  ApprovalInbox: () => null,
-}));
 vi.mock('../../components/work-session/WorkSessionPanel', () => ({
-  hasWorkSession: () => false,
   WorkSessionPanel: ({ open, agiWork }: { open: boolean; agiWork?: boolean }) => (
     <div data-testid="work-panel" data-open={String(open)} data-agiwork={String(agiWork)} />
   ),
-  WorkSessionToggleButton: () => null,
 }));
 vi.mock('../../components/artifacts/ArtifactsPanel', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ArtifactsPanel: () => null,
-  ArtifactsToggleButton: () => null,
 }));
 vi.mock('../../components/research/ResearchPanel', async (importOriginal) => ({
   ...(await importOriginal()),
   ResearchPanel: ({ children }: { children?: ReactNode }) => <>{children}</>,
-  ResearchToggleButton: () => null,
 }));
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () => null }));
 
@@ -295,7 +287,7 @@ import { useBillingStore } from '@shared/stores/web-auth-store';
 import { useVoiceSessionStore } from '../../stores/voice-session-store';
 import { VOICE_SESSION_EVENT } from '@agiworkforce/unified-chat';
 
-import { useUIStore } from '@shared/stores/layout-store';
+import { useSidePanelStore } from '../../components/side-panel/side-panel-store';
 import { startAgentActivityLocally } from '@agiworkforce/client-runtime';
 
 const ASSISTANT_ID = '00000000-0000-4000-8000-0000000009b2';
@@ -345,7 +337,7 @@ function PublicPage({ children }: { children: ReactNode }) {
   );
 }
 
-describe('the Work panel when the server decides the turn', () => {
+describe('the overview when the server decides the turn', () => {
   beforeEach(() => {
     Reflect.deleteProperty(window, 'agiHost');
     useBillingStore.setState({
@@ -363,8 +355,7 @@ describe('the Work panel when the server decides the turn', () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     __resetComposerDraftStorageForTests();
-    useUIStore.getState().setTaskDockOpen(false);
-    useUIStore.getState().setTaskDockRunKey(null);
+    useSidePanelStore.getState().reset();
     useVoiceSessionStore.getState().dispatch({ type: VOICE_SESSION_EVENT.exit });
     vi.stubGlobal(
       'fetch',
@@ -377,29 +368,15 @@ describe('the Work panel when the server decides the turn', () => {
     vi.unstubAllGlobals();
   });
 
-  it('opens by itself, without a reload, once the stream says the turn is Work', async () => {
+  it('leaves the overview closed until the person opens it, also for a task', async () => {
     openConversationWithAStartedTurn();
     render(<WebChatPage />, { wrapper: PublicPage });
-
-    expect(useUIStore.getState().taskDockOpen).toBe(false);
-
     act(() => {
       useChatStore.getState().markConversationWork(CONVERSATION_ID);
     });
 
-    await waitFor(() => expect(useUIStore.getState().taskDockOpen).toBe(true));
-    expect(useUIStore.getState().taskDockRunKey).toBe(`${CONVERSATION_ID}:${ASSISTANT_ID}`);
-  });
-
-  it('stays closed for a turn the server answered as chat', async () => {
-    openConversationWithAStartedTurn();
-    render(<WebChatPage />, { wrapper: PublicPage });
-
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    expect(useUIStore.getState().taskDockOpen).toBe(false);
-    expect(useChatStore.getState().workModeByConversation).not.toHaveProperty(CONVERSATION_ID);
+    expect(screen.queryByTestId('overview-column')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Overview' }));
+    expect(screen.getByTestId('overview-column')).toBeInTheDocument();
   });
 });

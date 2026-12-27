@@ -82,10 +82,11 @@ describe('the keyboard stays where it was', () => {
   it('is on the button of the other state after folding and unfolding', async () => {
     render(<Folding />);
     for (let press = 0; press < 2; press += 1) {
-      const before = screen.getByRole('button', { name: 'Toggle sidebar' });
+      const [from, to] = press === 0 ? ['Close list', 'Open list'] : ['Open list', 'Close list'];
+      const before = screen.getByRole('button', { name: from });
       before.focus();
       await userEvent.keyboard('{Enter}');
-      const after = screen.getByRole('button', { name: 'Toggle sidebar' });
+      const after = screen.getByRole('button', { name: to });
       expect(after).not.toBe(before);
       expect(document.activeElement).toBe(after);
     }

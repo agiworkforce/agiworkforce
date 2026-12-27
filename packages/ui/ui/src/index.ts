@@ -132,6 +132,7 @@ export {
   AlertDialogAction,
   AlertDialogCancel,
   Popover,
+  PopoverAnchor,
   PopoverTrigger,
   PopoverContent,
   Label,
@@ -197,6 +198,12 @@ export {
   type ApprovalAnswersProps,
   type ApprovalFurtherAnswer,
   ApprovalCard,
+  NOTICE_BUTTON_CLASS,
+  NOTICE_MAIN_CLASS,
+  NOTICE_QUIET_CLASS,
+  NoticeCard,
+  type NoticeCardAction,
+  type NoticeCardProps,
   type ApprovalCardProps,
   type ApprovalCardRequest,
   ModelBadge,
@@ -217,7 +224,7 @@ export {
   Sidebar,
   MOBILE_NAV_DRAWER_WIDTH,
   SIDEBAR_EXPANDED_WIDTH,
-  SIDEBAR_RAIL_WIDTH,
+  SIDEBAR_WINDOW_MIN_WIDTH,
   type SidebarProps,
   SurfaceSwitch,
   type ProductSurface,
@@ -252,14 +259,19 @@ export {
   nearestProjectAccentId,
   type ProjectIconEntry,
   type ProjectAccentEntry,
+  NEW_CHAT_SHORTCUT,
   OPEN_SEARCH_SHORTCUT,
+  newChatShortcutLabel,
+  openSearchAriaKeyShortcuts,
   openSearchShortcutLabel,
   TOGGLE_SIDEBAR_SHORTCUT,
   adjacentSidebarSessionId,
   sidebarSessionOrder,
+  FoldedListRow,
   SidebarTopRow,
   SidebarRow,
   SidebarUsage,
+  type SidebarSectionId,
 } from './sidebar';
 export {
   SETTINGS_NAV,
@@ -316,6 +328,7 @@ export {
   type UseComboboxResult,
 } from './primitives/useCombobox';
 export { useDialogKeyboard } from './primitives/useDialogKeyboard';
+export { wasLastInputKey } from './lib/last-input';
 export {
   IME_PROCESSING_KEY_CODE,
   isImeComposingKey,

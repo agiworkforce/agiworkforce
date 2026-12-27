@@ -1,7 +1,8 @@
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { OPEN_SEARCH_SHORTCUT, Sidebar, openSearchShortcutLabel } from '../Sidebar';
+import { Sidebar, newChatShortcutLabel, openSearchShortcutLabel } from '../Sidebar';
+import { OPEN_SEARCH_SHORTCUT } from '../searchShortcut';
 
 afterEach(() => {
   cleanup();
@@ -26,14 +27,22 @@ function renderSidebar() {
 // The row used to carry no badge because the binding it would have advertised,
 // Cmd/Ctrl+K, is taken by the command palette in the capture phase.
 describe('sidebar search row advertises the binding that opens it', () => {
-  it('shows the shortcut in the Search tooltip', async () => {
+  it('shows the keys at the end of the row, on hover and on focus only', () => {
     renderSidebar();
-
-    const search = screen.getByRole('button', { name: /search/i });
-    fireEvent.focus(search);
-    const tooltip = await screen.findByRole('tooltip');
-    expect(tooltip.textContent).toContain('Search');
-    expect(tooltip.textContent).toContain(openSearchShortcutLabel());
+    for (const [name, keys] of [
+      ['Search', openSearchShortcutLabel()],
+      ['New chat', newChatShortcutLabel()],
+    ] as const) {
+      const shown = screen.getByRole('button', { name }).querySelector('kbd');
+      expect(shown?.textContent).toBe(keys);
+      expect(shown?.className.split(' ')).toEqual(
+        expect.arrayContaining([
+          'hidden',
+          'group-hover/row:inline',
+          'group-focus-visible/row:inline',
+        ]),
+      );
+    }
   });
 
   it('never advertises a bare Cmd/Ctrl+K', () => {

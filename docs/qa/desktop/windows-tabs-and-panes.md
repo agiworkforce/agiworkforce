@@ -13,7 +13,7 @@ How the windows of the program behave: two at once, the row of tabs, find, the s
 - `panel:web/desktop-history-controls`
 - `panel:web/desktop-chat-tabs`
 - `panel:web/page-find-bar`
-- `panel:web/side-chat-pane`
+- `panel:web/side-chat`
 - `web:/quick-ask`
 - `web:/quick-ask/[sessionId]`
 - `window:desktop/quick-ask-create-panel`
@@ -25,6 +25,7 @@ How the windows of the program behave: two at once, the row of tabs, find, the s
 - `panel:web/background-activity-section`
 - `panel:web/continue-on-desktop`
 - `panel:web/browser-handoff-notice`
+- `menu:web/browser-panel`
 - `window:desktop/code-view-create-pane`
 - `panel:web/agi-code-surface`
 - `native-dialog:desktop/main-confirm-agi-code`
@@ -44,7 +45,7 @@ DESK-START, the start line, DESK-SIGN-IN, DESK-LINK, DESK-OFFLINE and the moveme
 
 ## Flow DESK-WIN-01: Two windows, tabs, find and the side chat
 
-Covers: `panel:web/desktop-history-controls`, `panel:web/desktop-chat-tabs`, `panel:web/page-find-bar`, `panel:web/side-chat-pane`
+Covers: `panel:web/desktop-history-controls`, `panel:web/desktop-chat-tabs`, `panel:web/page-find-bar`, `panel:web/side-chat`
 
 First run: to confirm
 
@@ -74,11 +75,11 @@ First run: to confirm
 | 14 | Click the arrow down ("Next match") | The next place | 2 s |
 | 15 | Click the arrow up ("Previous match") | The place before | 2 s |
 | 16 | Press Escape | The box and the mark are gone | 2 s |
-| 17 | Look at the row under the message box | A button "New side chat" beside "Tool approvals"; in a narrow window only its icon. It covers nothing | 3 s |
-| 18 | Click "New side chat" | A box "Side chat" with "A chat of its own beside this one. Neither chat sees the other.", a field "Message", "Send" greyed out, "New side chat" and "Close side chat" | 3 s |
+| 17 | Press Command ; (semicolon) | The side panel opens at the right with a tab "Side chat" | 3 s |
+| 18 | Look at the tab | "A chat of its own beside this one. Neither chat sees the other.", a field with "Ask on the side" and "Send" greyed out | 3 s |
 | 19 | Type `QA echo from the side` in "Message" | The words are there and "Send" is dark | 3 s |
-| 20 | Press Return | The answer "from the side" in the box, and "Open as full chat". The chat behind it is unchanged, and the sidebar lists the side chat by its first words | 20 s |
-| 21 | Click "Close side chat" | The box is gone; its chat stays in the sidebar | 2 s |
+| 20 | Press Return | The answer "from the side" in the tab, with "Open as full chat" and "New side chat" above it. In "Full view" its own box is the only one. The chat beside it is unchanged, and the sidebar lists the side chat by its first words | 20 s |
+| 21 | Click the x of the tab ("Close Side chat") | The panel is gone; the chat stays in the sidebar, and the overview of this chat lists it under "Side chats" | 2 s |
 | 22 | Choose "Open in New Window" in the menu "Window" | A second window with the same chat, or the first comes back to the front because one chat lives in one window. Write which | 15 s |
 | 23 | Press Command Shift N | A window on a new chat | 15 s |
 | 24 | Click the chat "Test chat QA short" in that window's sidebar | The first window comes to the front with that chat; the second goes back to where it was | 15 s |
@@ -95,7 +96,7 @@ First run: to confirm
 | 30 | Loading | Press Command Shift N | A window with "Opening AGI Desktop" or the page, never a white one | 40 s |
 | 31 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 32 | Repeated press | Rapid-click the pencil ("New chat") | One new chat; nothing was made in the sidebar | 10 s |
-| 33 | Repeated press | Rapid-click "New side chat" | One box "Side chat" | 5 s |
+| 33 | Repeated press | Press Command ; (semicolon) five times quickly | One tab "Side chat", open | 5 s |
 | 34 | Session ends while idle | Set up SESSION-REVOKED with two windows open | Both show their page or "Sign in to AGI" | 75 s |
 | 35 | Session ends while idle | Reload | "Sign in to AGI". Write what the other window shows: it must not go on showing your chats after its next press | 20 s |
 | 36 | Session ends mid-action | Set up DESK-SIGN-IN | Signed in again; the extra window is closed or signed in too | 60 s |
@@ -106,7 +107,7 @@ First run: to confirm
 | 41 | Input limits | Press Command F | The box "Find in page" | 3 s |
 | 42 | Input limits | Paste `<b>😀 سلام` into "Search this page" | "No matches", and nothing is drawn bold | 3 s |
 | 43 | Input limits | Press Escape | The box is gone | 2 s |
-| 44 | Empty | Look on a new chat | There is no "New side chat": it needs a chat with messages | 3 s |
+| 44 | Empty | Press Command ; (semicolon) on a new chat | The tab says that a side chat sits beside a chat you already started, with "Write a message"; that closes the panel and puts the cursor in the message box | 3 s |
 | 45 | Empty | Look at the arrows at the top left right after a start | Both arrows are greyed out until you went somewhere | 3 s |
 | 46 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 47 | Error | Click another chat in the sidebar | Its messages, or red words with a way to try again; the other window is unchanged | 20 s |
@@ -114,7 +115,7 @@ First run: to confirm
 | 49 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
 | 50 | Offline | Press Command Shift N | The new window says "Can't reach AGI" with "Try again"; the first keeps its page | 20 s |
 | 51 | Offline | Set up GATE-NORMAL | The new window comes back by itself | 70 s |
-| 52 | Refresh | Reload | The same chat. The row of tabs is off and the side chat is closed | 15 s |
+| 52 | Refresh | Reload | The same chat. The row of tabs is off and the side panel is closed | 15 s |
 
 ### Pass
 
@@ -200,7 +201,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow DESK-PANEL-01: Panels, pages and steps in windows of their own
 
-Covers: `panel:web/panel-window`, `window:desktop/browser-pane-open-browser-pane`, `native-dialog:desktop/browser-pane-ask-to-allow`, `notification:desktop/pane-downloads-notify`, `window:desktop/preview-window-create-preview`, `panel:web/background-activity-section`, `panel:web/continue-on-desktop`, `panel:web/browser-handoff-notice`
+Covers: `panel:web/panel-window`, `window:desktop/browser-pane-open-browser-pane`, `native-dialog:desktop/browser-pane-ask-to-allow`, `notification:desktop/pane-downloads-notify`, `menu:web/browser-panel`, `window:desktop/preview-window-create-preview`, `panel:web/background-activity-section`, `panel:web/continue-on-desktop`, `panel:web/browser-handoff-notice`
 
 First run: to confirm
 
@@ -208,59 +209,63 @@ First run: to confirm
 
 - Start: AGI Desktop signed in as `lane-desktop`, a chat with one answer open, window 1280 by 800, gate on Normal.
 - State: Set up QA-FOLDER; the folder `agi-qa-code` is added on the Code page and may run commands. In Settings, "Desktop app", "Browser" the site `example.com` is not listed.
-- Anchors: "Details" at the top right of the chat.
+- Anchors: "Overview" at the top right of the chat.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click "Details" at the top right | The panel with "Created" and "Messages" | 5 s |
-| 2 | Click the button "Open Chat details in a new window" in its top row | The panel is a small window of its own and is gone from the page | 5 s |
+| 1 | Click "Overview" at the top right | A column or a card with "About this chat", "Created" and "Messages" | 5 s |
+| 2 | Click "Open in a window of its own" under "About this chat" | The overview is a small window of its own and is gone from the page | 5 s |
 | 3 | Drag the small window to the side | It moves alone | 3 s |
-| 4 | Click "Move Chat details back to the main window" in it | The small window is gone and the panel is at the right again | 5 s |
-| 5 | Click "Code" in the sidebar | The Code page | 15 s |
-| 6 | Click a session of "agi-qa-code" | The session | 15 s |
-| 7 | Click "Browser" in its header | A panel with "Web address" | 5 s |
-| 8 | Type `example.com` in "Web address" | The words are in the box | 2 s |
-| 9 | Press Return | A question of the program "Open example.com in the browser pane?" with "Cancel" and "Allow example.com" | 5 s |
-| 10 | Click "Cancel" | The question is gone and the page is not shown; the panel says "example.com isn't allowed in the browser pane." | 3 s |
-| 11 | Run `mkdir -p ~/agi-qa-files && cd ~/agi-qa-files && zip -q qa-report.zip /etc/hosts && python3 -m http.server 8123 --bind 127.0.0.1` in Terminal 9 | "Serving HTTP on 127.0.0.1 port 8123" | 5 s |
-| 12 | Type `localhost:8123` in "Web address" of the browser pane | The words are in the box | 2 s |
-| 13 | Press Return | "Directory listing for /" with `qa-report.zip` | 5 s |
-| 14 | Click `qa-report.zip` in the pane | The save panel of macOS with "localhost:8123 wants to save a file on this computer.", under it "File name: qa-report.zip", "Cancel" and "Save" | 5 s |
-| 15 | Click "Cancel" | The panel is gone, and Downloads in Finder has no `qa-report.zip` and no half file | 5 s |
-| 16 | Click `qa-report.zip` in the pane | The same save panel | 5 s |
-| 17 | Click "Save" | A notification "Download saved" with "It was saved where you chose." and "File name: qa-report.zip", and the file is where you saved it | 10 s |
-| 18 | Right-click `qa-report.zip` in the pane | "Open Link in Browser", "Copy Link" and what the Mac adds for marked text. Nothing that names AGI | 3 s |
-| 19 | Choose "Open Link in Browser" in that menu | The browser opens the same address; the pane stays | 10 s |
-| 20 | Press Command , (comma) | The Settings window | 15 s |
-| 21 | Click "General" under "Desktop app" | "General desktop settings" | 5 s |
-| 22 | Scroll to "Running on this Mac" | A line "CLI in agi-qa-code" with "Waiting for the next request in this folder" and "Stop" | 5 s |
-| 23 | Click "Stop" on that line | The line goes; without other work "Nothing is running in the background." | 10 s |
-| 24 | Look for a preview window | BLOCKED: a window titled "Preview" opens only in a program without the browser pane; here a page of a running command opens in the panel | 2 s |
-| 25 | Open `http://localhost:3000/code` in Chrome, signed in as `lane-desktop` | The Code page of the web | 20 s |
-| 26 | Click "More" in its left column | "Work with local code" with a small screen | 3 s |
-| 27 | Hover "Work with local code" | The name of this Mac and "is online", or "is offline; open Desktop on it first". With no Desktop known the line leads to the download page. Write which | 3 s |
-| 28 | Click "Work with local code" | Chrome asks to open the app; after yes AGI Desktop is in front on the Code page. In a run from the repository macOS may not know the link: then BLOCKED | 20 s |
-| 29 | Look at a step that leaves for the browser | As `free`, with a Stripe test key: choosing Premium opens Stripe in the browser and the window keeps a bar "Continue in your browser" with "Checkout opened in your browser. Pay there, then come back: this window reads your plan again when you return.", "Check again" and "Done". "Check again" reads "Checking" for a moment, "Done" takes the bar away. Pay nothing | 30 s |
+| 4 | Click "Move back to the main window" in it | The small window is gone and the overview is in the page again | 5 s |
+| 5 | Press Command Shift B | The side panel opens with a tab "Browser": "Back", "Forward", "Reload", the field "Web address" with "Enter an address", and three dots | 5 s |
+| 6 | Click the three dots ("More for this page") | "Open in your own browser", greyed, and "Allowed sites" | 3 s |
+| 7 | Press Escape | The list is gone | 2 s |
+| 8 | Click the x of the tab "Browser" | The tab is gone | 3 s |
+| 9 | Click "Code" in the sidebar | The Code page | 15 s |
+| 10 | Click a session of "agi-qa-code" | The session | 15 s |
+| 11 | Click "Browser" in its header | A panel with "Web address" | 5 s |
+| 12 | Type `example.com` in "Web address" | The words are in the box | 2 s |
+| 13 | Press Return | A question of the program "Open example.com in the browser pane?" with "Cancel" and "Allow example.com" | 5 s |
+| 14 | Click "Cancel" | The question is gone and the page is not shown; the panel says "example.com isn't allowed in the browser pane." | 3 s |
+| 15 | Run `mkdir -p ~/agi-qa-files && cd ~/agi-qa-files && zip -q qa-report.zip /etc/hosts && python3 -m http.server 8123 --bind 127.0.0.1` in Terminal 9 | "Serving HTTP on 127.0.0.1 port 8123" | 5 s |
+| 16 | Type `localhost:8123` in "Web address" of the browser pane | The words are in the box | 2 s |
+| 17 | Press Return | "Directory listing for /" with `qa-report.zip` | 5 s |
+| 18 | Click `qa-report.zip` in the pane | The save panel of macOS with "localhost:8123 wants to save a file on this computer.", under it "File name: qa-report.zip", "Cancel" and "Save" | 5 s |
+| 19 | Click "Cancel" | The panel is gone, and Downloads in Finder has no `qa-report.zip` and no half file | 5 s |
+| 20 | Click `qa-report.zip` in the pane | The same save panel | 5 s |
+| 21 | Click "Save" | A notification "Download saved" with "It was saved where you chose." and "File name: qa-report.zip", and the file is where you saved it | 10 s |
+| 22 | Right-click `qa-report.zip` in the pane | "Open Link in Browser", "Copy Link" and what the Mac adds for marked text. Nothing that names AGI | 3 s |
+| 23 | Choose "Open Link in Browser" in that menu | The browser opens the same address; the pane stays | 10 s |
+| 24 | Press Command , (comma) | The Settings window | 15 s |
+| 25 | Click "General" under "Desktop app" | "General desktop settings" | 5 s |
+| 26 | Scroll to "Running on this Mac" | A line "CLI in agi-qa-code" with "Waiting for the next request in this folder" and "Stop" | 5 s |
+| 27 | Click "Stop" on that line | The line goes; without other work "Nothing is running in the background." | 10 s |
+| 28 | Look for a preview window | BLOCKED: a window titled "Preview" opens only in a program without the browser pane; here a page of a running command opens in the panel | 2 s |
+| 29 | Open `http://localhost:3000/code` in Chrome, signed in as `lane-desktop` | The Code page of the web | 20 s |
+| 30 | Click "More" in its left column | "Work with local code" with a small screen | 3 s |
+| 31 | Hover "Work with local code" | The name of this Mac and "is online", or "is offline; open Desktop on it first". With no Desktop known the line leads to the download page. Write which | 3 s |
+| 32 | Click "Work with local code" | Chrome asks to open the app; after yes AGI Desktop is in front on the Code page. In a run from the repository macOS may not know the link: then BLOCKED | 20 s |
+| 33 | Look at a step that leaves for the browser | As `free`, with a Stripe test key: choosing Premium opens Stripe in the browser and the window keeps a bar "Continue in your browser" with "Checkout opened in your browser. Pay there, then come back: this window reads your plan again when you return.", "Check again" and "Done". "Check again" reads "Checking" for a moment, "Done" takes the bar away. Pay nothing | 30 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 30 | Loading | Click "General" under "Desktop app" | A turning ring under "Running on this Mac" until the list is known, never "Nothing is running in the background." first | 5 s |
-| 31 | Repeated press | Rapid-click "Open Chat details in a new window" | One small window | 5 s |
-| 32 | Session ends while idle | Set up SESSION-REVOKED with the small window open | The window shows the page or "Sign in to AGI" | 75 s |
-| 33 | Session ends while idle | Reload | "Sign in to AGI", and the small window is closed | 20 s |
-| 34 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
-| 35 | Input limits | Type `not a site` in "Web address" of the browser pane | The words are in the box | 2 s |
-| 36 | Input limits | Press Return | "Enter a web address such as example.com." | 5 s |
-| 37 | Empty | Look at "Running on this Mac" after a fresh start | "Nothing is running in the background.", or "Chrome bridge" when Chrome is paired | 5 s |
-| 38 | Error | Close the small window with its red button | The panel can be opened in the page again | 5 s |
-| 39 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 40 | Offline | Click "Open Chat details in a new window" | The small window opens from what the page holds | 5 s |
-| 41 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 42 | Refresh | Reload with the small window open | The small window closes; the panel opens again in the page when you ask for it | 10 s |
+| 34 | Loading | Click "General" under "Desktop app" | A turning ring under "Running on this Mac" until the list is known, never "Nothing is running in the background." first | 5 s |
+| 35 | Repeated press | Rapid-click "Open in a window of its own" | One small window | 5 s |
+| 36 | Session ends while idle | Set up SESSION-REVOKED with the small window open | The window shows the page or "Sign in to AGI" | 75 s |
+| 37 | Session ends while idle | Reload | "Sign in to AGI", and the small window is closed | 20 s |
+| 38 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
+| 39 | Input limits | Type `not a site` in "Web address" of the browser pane | The words are in the box | 2 s |
+| 40 | Input limits | Press Return | "Enter a web address such as example.com." | 5 s |
+| 41 | Empty | Look at "Running on this Mac" after a fresh start | "Nothing is running in the background.", or "Chrome bridge" when Chrome is paired | 5 s |
+| 42 | Error | Close the small window with its red button | The panel can be opened in the page again | 5 s |
+| 43 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 44 | Offline | Click "Open in a window of its own" | The small window opens from what the page holds | 5 s |
+| 45 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 46 | Refresh | Reload with the small window open | The small window closes; the panel opens again in the page when you ask for it | 10 s |
 
 ### Pass
 

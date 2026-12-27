@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Connect button and consent screen.
-- Chat step rows and an approval prompt with Allow once, Allow for this chat, Always allow, Deny. [code] (tool-approval-policy.ts:26-37)
+- Chat step rows and an approval prompt with Allow once, Allow in this chat, Always allow, Deny. [code] (tool-approval-policy.ts:26-37)
 - Approval card shows the call's arguments (title, time, attendees) so the person can review. [code] (apps/extension/src/features/side-panel/bubbles.ts:932-940; apps/cli/src/models/managed_approvals.rs:126-143)
 
 **Journey**

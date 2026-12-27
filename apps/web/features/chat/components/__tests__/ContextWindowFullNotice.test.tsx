@@ -132,9 +132,9 @@ describe('ContextWindowFullNotice', () => {
   it('offers the three choices on Free, in reading order', () => {
     renderNotice();
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'New chat with summary',
-      'New chat',
       'Upgrade to continue here',
+      'New chat',
+      'New chat with summary',
     ]);
   });
 
@@ -276,7 +276,7 @@ describe('ContextWindowFullNotice on a chat close to its cap', () => {
       screen
         .getAllByRole('button')
         .map((button) => button.textContent || button.getAttribute('aria-label')),
-    ).toEqual(['New chat with summary', 'New chat', 'Upgrade to continue here', 'Dismiss']);
+    ).toEqual(['Not now', 'Upgrade to continue here', 'New chat', 'New chat with summary']);
   });
 
   it('shows nothing while that turn is still streaming, or without the notice', () => {
@@ -310,7 +310,7 @@ describe('ContextWindowFullNotice on a chat close to its cap', () => {
     const { rerender } = render(
       <ContextWindowFullNotice {...props} conversationId={SOURCE} lastMessage={ALMOST_FULL_TURN} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
     expect(screen.queryByTestId('context-window-full-card')).toBeNull();
     // A later answered turn of the same chat carries the notice again.
     rerender(
@@ -338,6 +338,6 @@ describe('ContextWindowFullNotice on a chat close to its cap', () => {
 
   it('cannot be dismissed once the chat is full', () => {
     renderNotice();
-    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
   });
 });

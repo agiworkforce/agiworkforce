@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CODE_COPY, contextWindowLabel } from '../code-surface';
-import { UsageRing } from './CodeComposer';
+import { UsageRing } from './UsageRing';
 
 const push = vi.fn();
 const openUpgrade = vi.fn();
@@ -39,7 +39,7 @@ function summary(planTier: string) {
 
 async function openRing() {
   const user = userEvent.setup();
-  render(<UsageRing contextTokens={null} contextWindow={null} />);
+  render(<UsageRing contextTokens={null} contextWindow={null} showManagedUsage />);
   await user.click(screen.getByRole('button', { name: CODE_COPY.usageMenu }));
   return user;
 }

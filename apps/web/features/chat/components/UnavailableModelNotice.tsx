@@ -1,6 +1,7 @@
 'use client';
 
-import { AlertTriangle, X } from 'lucide-react';
+import { CircleAlert } from '@agiworkforce/icons';
+import { NoticeCard } from '@agiworkforce/ui';
 import type { ModelSubstitution } from '@shared/stores/model-store';
 
 interface UnavailableModelNoticeProps {
@@ -18,33 +19,21 @@ export function UnavailableModelNotice({
   const { successorId, successorName } = substitution;
 
   return (
-    <div
+    <NoticeCard
       role="status"
-      aria-live="polite"
       data-testid="unavailable-model-notice"
       data-requested-model={substitution.requestedId}
       data-resolved-model={substitution.resolvedId}
-      className="mb-2 flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-2.5 text-sm"
-    >
-      <AlertTriangle className="h-4 w-4 shrink-0 text-warning-text" aria-hidden="true" />
-      <p className="min-w-0 flex-1 text-warning-text">{substitution.text}</p>
-      {successorId && successorName ? (
-        <button
-          type="button"
-          onClick={() => onUseSuccessor(successorId)}
-          className="shrink-0 rounded-md px-2 py-1 font-medium text-warning-text transition-colors hover:bg-muted"
-        >
-          Use {successorName}
-        </button>
-      ) : null}
-      <button
-        type="button"
-        onClick={onDismiss}
-        aria-label="Dismiss model notice"
-        className="rounded-md p-1 text-warning-text transition-colors hover:bg-muted dark:hover:text-white"
-      >
-        <X className="h-4 w-4" aria-hidden="true" />
-      </button>
-    </div>
+      icon={CircleAlert}
+      title={substitution.text}
+      actions={
+        successorId && successorName
+          ? [{ label: `Use ${successorName}`, onChoose: () => onUseSuccessor(successorId) }]
+          : []
+      }
+      onDismiss={onDismiss}
+      dismissLabel="Dismiss model notice"
+      className="mb-2"
+    />
   );
 }

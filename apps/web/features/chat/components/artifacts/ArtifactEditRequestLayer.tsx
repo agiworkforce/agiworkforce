@@ -106,7 +106,7 @@ export function ArtifactEditRequestLayer({
       {selection && position ? (
         <form
           onSubmit={submit}
-          className="pointer-events-auto absolute flex items-center gap-1 rounded-xl border border-[var(--chat-border-strong)] bg-[var(--chat-surface-overlay)] p-1 shadow-e2"
+          className="pointer-events-auto absolute flex items-center gap-1 rounded-lg border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] p-1 shadow-e2"
           style={{ left: position.left, top: position.top, width: position.width }}
           aria-label="Request an edit to the selected element"
         >
@@ -119,13 +119,13 @@ export function ArtifactEditRequestLayer({
             value={instruction}
             onChange={(event) => setInstruction(event.target.value)}
             placeholder={DESCRIBE_CHANGE_PLACEHOLDER}
-            className="min-h-11 min-w-0 flex-1 rounded-lg bg-transparent px-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
+            className="min-h-11 min-w-0 flex-1 rounded-md bg-transparent px-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
             autoComplete="off"
           />
           <button
             type="submit"
             disabled={!normalizeEditInstruction(instruction)}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-opacity disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 sm:w-8"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground transition-opacity disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 sm:w-8"
             aria-label={SEND_EDIT_REQUEST_LABEL}
             title={SEND_EDIT_REQUEST_LABEL}
           >
@@ -135,7 +135,7 @@ export function ArtifactEditRequestLayer({
             <button
               type="button"
               onClick={() => onReplaceImage(selection)}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 sm:w-8"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 sm:w-8"
               aria-label={REPLACE_IMAGE_LABEL}
               title={REPLACE_IMAGE_LABEL}
               data-testid="artifact-edit-request-replace-image"
@@ -159,7 +159,7 @@ export function ArtifactEditRequestLayer({
                       : 0,
                 })
               }
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 sm:w-8"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 sm:w-8"
               aria-label={COMMENT_ON_ELEMENT_LABEL}
               title={COMMENT_ON_ELEMENT_LABEL}
               data-testid="artifact-edit-request-comment"
@@ -172,7 +172,7 @@ export function ArtifactEditRequestLayer({
       <div
         role="status"
         className={cn(
-          'pointer-events-auto absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-[var(--chat-border-strong)] bg-[var(--chat-surface-overlay)] py-1 pe-1 ps-4 text-sm text-foreground shadow-e2',
+          'pointer-events-auto absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] py-1 pe-1 ps-4 text-sm text-foreground shadow-e2',
         )}
         data-testid="artifact-edit-request-pill"
       >

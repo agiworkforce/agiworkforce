@@ -317,7 +317,7 @@ First run: to confirm
 
 - Start: the first flow of `code/local-code-in-desktop-sessions.md`, steps 1 to 10: a session in `agi-qa-code` with commands allowed, as `lane-desktop`. "AGI Code" is off in Settings.
 - State: the model is `agi-test-model`. The session asks before it acts.
-- Anchors: the box "Continue this session"; the chip that names how the session asks.
+- Anchors: the box "Ask AGI"; the chip that names how the session asks.
 
 ### Steps
 
@@ -340,8 +340,8 @@ First run: to confirm
 | 15 | Choose the first line in the list of that chip | The session asks again before it acts | 5 s |
 | 16 | Press Control ` | The terminal opens, or first a question of the program "Open a shell in the selected folder?" that names the folder, the shell, the sandbox and the network, with "Keep closed" and "Open terminal" | 15 s |
 | 17 | Click "Open terminal", when the question shows | A line that waits for a command | 10 s |
-| 18 | Click "Session actions" | The list with "Delete session" | 3 s |
-| 19 | Click "Delete session" | A question of the program "Delete … in …?" with the session and the folder, that says your files stay, with "Cancel" and "Delete session" | 10 s |
+| 18 | Click "Chat actions" | The list with "Delete chat" | 3 s |
+| 19 | Click "Delete chat" | A question of the program "Delete … in …?" with the session and the folder, that says your files stay, with "Cancel" and "Delete session" | 10 s |
 | 20 | Click "Cancel" | The session stays | 3 s |
 | 21 | Look for a session that kept worktree archives | BLOCKED without one: "Delete … and the worktree archives it kept in …?" says that this work cannot be recovered, with "Delete archives" | 2 s |
 | 22 | Look for a repository with a setup script in a worktree session | BLOCKED without one: "Run the setup script in …?" with the worktree, the file, a long check number, "Cancel" and "Run Script" | 2 s |

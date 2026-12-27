@@ -38,7 +38,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Device picker: on Web voice, lists audio output devices and routes sound to the chosen one. Permission-scope picker: API key scopes on Web and the three-way tool approval policy on Mobile and elsewhere. Permission summary: plain sentences on connector scopes and on what the assistant can use. Approval card: shows the action, its request (command text, code or file diff) and offers Allow, Allow for this chat and Deny.
+**What it does.** Device picker: on Web voice, lists audio output devices and routes sound to the chosen one. Permission-scope picker: API key scopes on Web and the three-way tool approval policy on Mobile and elsewhere. Permission summary: plain sentences on connector scopes and on what the assistant can use. Approval card: shows the action, its request (command text, code or file diff) and offers Allow, Allow in this chat and Deny.
 
 **Why it exists.** People must stay in control of what the assistant may do and must be told in plain words before it acts (brief S9.10, S9.31, S9.32; doc: docs/product/experience-contract.md:397).
 
@@ -56,7 +56,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Create an API key with only 'Read usage'.
 - Set action approvals to 'Ask before every action'.
 - Open a connector and read 'Permissions requested' with Read or Write badges.
-- See an approval card for a command, read its text, choose 'Allow for this chat'.
+- See an approval card for a command, read its text, choose 'Allow in this chat'.
 
 ## 2. User experience
 
@@ -79,19 +79,19 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Audio picker: menu 'Audio output device' with radio items; 'System default' for the default device (AudioRoutePicker.tsx:12-17, :133-160).
 - API key scopes: checkboxes 'Read model catalog', 'Run inference', 'Read usage' with descriptions (apps/web/lib/api-key-scopes.ts:8-24).
 - Approval policy: 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking' (packages/contracts/types/src/tool-approval-policy.ts:52-76); 'Recommended' tag on the first.
-- Approval card buttons: 'Allow', 'Allow for this chat', 'Deny' (tool-approval-policy.ts:23-31; ToolCallCard.tsx:412-437).
+- Approval card buttons: 'Allow', 'Allow in this chat', 'Deny' (tool-approval-policy.ts:23-31; ToolCallCard.tsx:412-437).
 - CLI overlay choices: y Yes, n No, s Allow Session, a Always allow, d Deny All, t Allow All (approval_overlay.rs:18-19, :115-123).
 
 **Journey**
 
-1. Approval: the run pauses on a tool; the card shows the request; the person clicks Allow, Allow for this chat or Deny; the app posts the decisions to the approve endpoint and the run resumes or stops.
+1. Approval: the run pauses on a tool; the card shows the request; the person clicks Allow, Allow in this chat or Deny; the app posts the decisions to the approve endpoint and the run resumes or stops.
 2. Policy: open Action approvals, tap a policy; it saves and syncs.
 3. API key: tick scopes, name the key, generate; the key is shown once.
 4. Voice: open the audio output menu and pick a device.
 
 **What the person sees and gets**
 
-- High risk notice: 'Private data from this chat could be sent outside AGI. Check where it goes before you allow it.' replaces the normal sentence and removes 'Allow for this chat' (tool-approval-policy.ts:38-39; ToolCallCard.tsx:290, :422).
+- High risk notice: 'Private data from this chat could be sent outside AGI. Check where it goes before you allow it.' replaces the normal sentence and removes 'Allow in this chat' (tool-approval-policy.ts:38-39; ToolCallCard.tsx:290, :422).
 - Expired: 'This approval request expired or is no longer active.' with 'Resend' when available; no buttons (ToolCallCard.tsx:371-387).
 - Stakes list shows labelled facts about the action (ToolCallCard.tsx:445-455).
 - API key list shows scopes joined with a dot (ApiKeys.tsx:262-268).
@@ -110,7 +110,7 @@ From reading the code. Not a test result.
 - Web audio output picker with device change listener (apps/web/features/chat/components/Voice/AudioRoutePicker.tsx:31-71).
 - Web API key scope checkboxes with a default of all scopes when none stored (apps/web/lib/api-key-scopes.ts:26-31).
 - Approval card with high-risk handling, expired state, request code, diff or command, stakes (packages/ui/unified-chat/src/components/ToolCallCard.tsx:285-455); Web resume via the approve endpoint (apps/web/lib/hooks/useChatStream.ts:5513-5740; packages/contracts/cloud-contracts/src/managed-cloud-agent-runs-client.ts:35).
-- Allow for this chat auto-approves later calls of the same tool unless the entry is high risk (apps/web/features/chat/components/messages/MessageBubble.tsx:2352-2372).
+- Allow in this chat auto-approves later calls of the same tool unless the entry is high risk (apps/web/features/chat/components/messages/MessageBubble.tsx:2352-2372).
 - Mobile Action approvals screen and sync (apps/mobile/app/(app)/settings/auto-approve.tsx; apps/mobile/src/features/settings/tool-approvals/useToolApprovalPolicySync.ts).
 - Mobile CloudToolApprovalControls with Allow for chat and Always allow and a high-risk notice (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:88-189).
 - CLI approval overlay with six choices; Esc always answers No (apps/cli/src/tui/widgets/approval_overlay.rs:164-182).
@@ -146,7 +146,7 @@ From reading the code. Not a test result.
 1. With two or more output devices the Web voice view shows the audio menu; with fewer it shows nothing.
 2. Choosing a device calls setSinkId and marks it checked.
 3. API key creation offers exactly the three scopes and stores the chosen subset.
-4. On a high-risk approval 'Allow for this chat' is absent and the high-risk notice is shown.
+4. On a high-risk approval 'Allow in this chat' is absent and the high-risk notice is shown.
 5. An expired approval shows the expired message, no Allow or Deny buttons.
 6. Allow resumes the run; Deny stops it and the decision is sent for every pending call.
 7. Mobile 'Run actions without asking' is disabled when the workspace forbids it.
@@ -265,7 +265,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Run stops that call and replies without it.
 - **High risk**
   1. Trigger a high-risk action.
-  - Expected: Red notice; no 'Allow for this chat' button.
+  - Expected: Red notice; no 'Allow in this chat' button.
 - **Expired**
   1. Leave an approval pending.
   2. Send a new message.

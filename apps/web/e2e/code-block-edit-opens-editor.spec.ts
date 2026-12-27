@@ -33,7 +33,7 @@ const ASSISTANT_BUBBLE = '[data-role="assistant"]';
 const EDIT_LABEL = 'Edit this code beside the chat';
 const EDITOR_CONTENT = '[data-testid="artifact-source-editor"] .cm-content';
 const EXPANDED_SIDEBAR = '[data-sidebar-region="header"]';
-const COLLAPSED_SIDEBAR = '[data-sidebar-region="rail"]';
+const COLLAPSED_SIDEBAR = '[data-sidebar-folded]';
 
 const ORIGINAL_SOURCE = '<main>Original page</main>';
 const EDITED_SOURCE = '<main>Edited in the panel</main>';
@@ -186,7 +186,7 @@ for (const layout of LAYOUTS) {
         await expect(editor).toHaveText(EDITED_SOURCE);
 
         await page.getByRole('button', { name: 'Save artifact source' }).click();
-        await expect(page.getByRole('button', { name: 'Close artifact viewer' })).toBeInViewport({
+        await expect(page.getByRole('button', { name: 'Close side panel' })).toBeInViewport({
           ratio: 1,
         });
         await page.getByRole('button', { name: 'Preview', exact: true }).click();

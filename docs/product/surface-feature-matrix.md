@@ -399,8 +399,8 @@ this document.
 
 ### Council
 
-- **web**: present. `apps/web/features/council/components/CouncilPanel.tsx`, reached by `apps/web/features/chat/pages/WebChatPage.tsx` (import). Ledger: 10 mapped (7 done, 1 partial, 2 missing). Verified: no record.
-- **desktop**: present. `apps/web/features/council/components/CouncilPanel.tsx`, reached by `apps/web/features/chat/pages/WebChatPage.tsx` (import). Ledger: 10 mapped (7 done, 1 partial, 2 missing). Verified: no record.
+- **web**: present. `apps/web/features/council/components/CouncilPanel.tsx`, reached by `apps/web/features/chat/components/side-panel/ChatSidePanel.tsx` (import). Ledger: 10 mapped (7 done, 1 partial, 2 missing). Verified: no record.
+- **desktop**: present. `apps/web/features/council/components/CouncilPanel.tsx`, reached by `apps/web/features/chat/components/side-panel/ChatSidePanel.tsx` (import). Ledger: 10 mapped (7 done, 1 partial, 2 missing). Verified: no record.
 - **mobile**: partial. `apps/mobile/src/features/council/index.ts`, reached by `apps/mobile/app/(app)/(tabs)/chat.tsx` (import). Missing: changing roles, models and limits, which the web app does. The app starts a council from the default, a ready-made or a saved one, follows it and controls it. Ledger: 10 mapped (7 done, 1 partial, 2 missing). Verified: no record.
 - **cli**: partial. `apps/cli/src/cloud/council.rs`, reached by `apps/cli/src/cloud/mod.rs` (module). Missing: changing roles, models and limits, which the web app does. `agi council` starts a council from the default, a ready-made or a saved one, follows it and controls it. Ledger: 10 mapped (4 done, 1 partial, 5 missing). Verified: no record.
 - **vscode**: partial. `apps/extension-vscode/src/features/council/askCouncil.ts`, reached by `apps/extension-vscode/src/features/council/index.ts` (import). Missing: changing roles, models and limits, which the web app does. The extension starts a council from the default, a ready-made or a saved one, follows it and controls it. Ledger: 10 mapped (5 done, 1 partial, 4 missing). Verified: no record.
@@ -529,8 +529,8 @@ this document.
 
 ### Tool approvals
 
-- **web**: present. `apps/web/features/chat/components/approvals/ApprovalInbox.tsx`, reached by `apps/web/features/chat/pages/WebChatPage.tsx` (import). Ledger: 32 mapped (28 done, 1 missing, 3 n/a). Verified: no record.
-- **desktop**: present. `apps/web/features/chat/components/approvals/ApprovalInbox.tsx`, reached by `apps/web/features/chat/pages/WebChatPage.tsx` (import). Ledger: 32 mapped (29 done, 1 partial, 1 missing, 1 n/a). Verified: no record.
+- **web**: present. `apps/web/features/chat/components/approvals/ApprovalDock.tsx`, reached by `apps/web/features/chat/pages/WebChatPage.tsx` (import). Ledger: 32 mapped (28 done, 1 missing, 3 n/a). Verified: no record.
+- **desktop**: present. `apps/web/features/chat/components/approvals/ApprovalDock.tsx`, reached by `apps/web/features/chat/pages/WebChatPage.tsx` (import). Ledger: 32 mapped (29 done, 1 partial, 1 missing, 1 n/a). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/settings/auto-approve.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 32 mapped (26 done, 2 missing, 4 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/safety/approval.rs`, reached by `apps/cli/src/safety/mod.rs` (module). Ledger: 32 mapped (29 done, 1 missing, 2 n/a). Verified: partial on 2026-12-05 at ef88a5c18a.
 - **vscode**: present. `apps/extension-vscode/src/features/permissions/approvalScope.ts`, reached by `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` (import). Ledger: 32 mapped (29 done, 1 missing, 2 n/a). Verified: pass on 2026-12-25 at eb02a8b25d.

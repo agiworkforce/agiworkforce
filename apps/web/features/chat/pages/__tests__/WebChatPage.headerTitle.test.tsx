@@ -33,7 +33,6 @@ type ScanModule24 = typeof import('../../components/dialogs/CreateProjectDialog'
 type ScanModule25 = typeof import('../../components/dialogs/UpgradePlanDialog');
 type ScanModule26 = typeof import('@features/billing/components/UpgradeConfirmDialog');
 type ScanModule27 = typeof import('@/features/time-focus/TimeFocusReminder');
-type ScanModule28 = typeof import('../../components/approvals/ApprovalInbox');
 type ScanModule29 = typeof import('../../components/work-session/WorkSessionPanel');
 type ScanModule30 = typeof import('../../components/artifacts/ArtifactsPanel');
 type ScanModule31 = typeof import('@shared/components/agi/SidebarWordmark');
@@ -87,7 +86,17 @@ vi.mock('react-i18next', async (importOriginal) => {
   return {
     ...actual,
     useTranslation: () => ({
-      t: (key: string) => key,
+      t: (key: string, given?: unknown) => {
+        const values = (typeof given === 'object' ? given : { defaultValue: given }) as Record<
+          string,
+          unknown
+        >;
+        return typeof values?.['defaultValue'] === 'string'
+          ? values['defaultValue'].replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
+              String(values[name]),
+            )
+          : key;
+      },
       i18n: { language: 'en', changeLanguage: vi.fn() },
     }),
   };
@@ -273,27 +282,19 @@ vi.mock('@/features/time-focus/TimeFocusReminder', async (importOriginal) => ({
   ...(await importOriginal<ScanModule27>()),
   TimeFocusReminder: () => null,
 }));
-vi.mock('../../components/approvals/ApprovalInbox', async (importOriginal) => ({
-  ...(await importOriginal<ScanModule28>()),
-  ApprovalInbox: () => null,
-}));
 vi.mock('../../components/work-session/WorkSessionPanel', async (importOriginal) => ({
   ...(await importOriginal<ScanModule29>()),
-  hasWorkSession: () => false,
   WorkSessionPanel: () => null,
-  WorkSessionToggleButton: () => null,
 }));
 vi.mock('../../components/artifacts/ArtifactsPanel', async (importOriginal) => ({
   ...(await importOriginal<ScanModule30>()),
   ArtifactsPanel: () => <aside data-testid="artifacts-panel" />,
-  ArtifactsToggleButton: () => null,
 }));
 vi.mock('../../components/research/ResearchPanel', async (importOriginal) => ({
   ...(await importOriginal()),
   ResearchPanel: ({ children }: { children?: ReactNode }) => (
     <aside data-testid="research-panel">{children}</aside>
   ),
-  ResearchToggleButton: () => null,
 }));
 vi.mock('@shared/components/agi/SidebarWordmark', async (importOriginal) => ({
   ...(await importOriginal<ScanModule31>()),
@@ -361,7 +362,7 @@ describe('WebChatPage conversation title slot', () => {
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
-    const slot = await screen.findByRole('status', { name: /loading conversation title/i });
+    const slot = await screen.findByRole('status', { name: 'Loading the chat name' });
     expect(slot).toHaveAttribute('aria-busy', 'true');
     expect(screen.queryByRole('button', { name: /conversation options/i })).toBeNull();
   });
@@ -375,7 +376,7 @@ describe('WebChatPage conversation title slot', () => {
     const trigger = await screen.findByRole('button', { name: /conversation options/i });
     expect(trigger.textContent).toContain(TITLE);
     expect(screen.getAllByRole('heading', { level: 1, name: TITLE })).toHaveLength(1);
-    expect(screen.queryByRole('status', { name: /loading conversation title/i })).toBeNull();
+    expect(screen.queryByRole('status', { name: 'Loading the chat name' })).toBeNull();
   });
 
   it('shows a rename before the server confirms it and puts the old title back when it fails', async () => {
@@ -565,7 +566,7 @@ describe('WebChatPage share entry', () => {
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
     await screen.findByTestId('message-list');
 
-    expect(screen.getByRole('button', { name: 'chat:shareConversation' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Share chat' })).toBeInTheDocument();
   });
 
   it('offers no Share in the header of a temporary chat', async () => {
@@ -575,7 +576,7 @@ describe('WebChatPage share entry', () => {
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
     await screen.findByTestId('message-list');
 
-    expect(screen.queryByRole('button', { name: 'chat:shareConversation' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Share chat' })).toBeNull();
   });
 });
 

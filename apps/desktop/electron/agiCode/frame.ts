@@ -9,6 +9,7 @@ import {
   titleStripHeight,
   windowButtonsTrailingEdge,
   windowButtonsTrailingGutter,
+  windowsWindowButtonsWidth,
 } from '../windowChrome';
 
 /** Chromium's own step: one level is a fifth larger or smaller. */
@@ -23,14 +24,22 @@ export interface CodeFrameReading {
   place: { x: number; y: number };
 }
 
+/** Over the left end of the view on a Mac, over its right end on Windows, nowhere on Linux. */
+function roomForWindowButtons({ platform, place }: CodeFrameReading) {
+  if (platform === 'darwin')
+    return {
+      width: windowButtonsTrailingEdge() + windowButtonsTrailingGutter() - place.x,
+      height: titleStripHeight() - place.y,
+    };
+  if (platform === 'win32')
+    return { width: windowsWindowButtonsWidth(), height: titleStripHeight() - place.y };
+  return { width: 0, height: 0 };
+}
+
 export function codeFrame(reading: CodeFrameReading): AgiCodeFrame {
   const zoom = Math.round(ZOOM_FACTOR_PER_LEVEL ** reading.zoomLevel * 10_000) / 10_000;
-  const room = {
-    width: windowButtonsTrailingEdge() + windowButtonsTrailingGutter() - reading.place.x,
-    height: titleStripHeight() - reading.place.y,
-  };
-  const covered =
-    reading.platform === 'darwin' && !reading.fullScreen && room.width > 0 && room.height > 0;
+  const room = roomForWindowButtons(reading);
+  const covered = !reading.fullScreen && room.width > 0 && room.height > 0;
   return {
     platform: AGI_CODE_FRAME_PLATFORMS.find((known) => known === reading.platform) ?? 'linux',
     fullScreen: reading.fullScreen,

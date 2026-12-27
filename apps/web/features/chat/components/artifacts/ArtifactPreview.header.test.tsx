@@ -44,7 +44,6 @@ function renderPanel(onRequestEdits?: (prompt: string) => boolean) {
     <ArtifactPreview
       artifact={artifact}
       variant="panel"
-      onClose={vi.fn()}
       versionHistory={useArtifactsStore.getState().getArtifactVersions(ARTIFACT_ID)}
       {...(onRequestEdits ? { onRequestEdits } : {})}
     />,
@@ -84,15 +83,13 @@ afterEach(() => {
 });
 
 describe('artifact panel header', () => {
-  it('keeps download, expand, more and close in the bar and the rest in the More menu', () => {
+  it('keeps download and more in the bar and the rest in the More menu', () => {
     seed();
     renderPanel();
 
     expect(screen.getByRole('button', { name: 'Download artifact' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Copy contents' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Publish artifact to a public link' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Enter fullscreen' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Close artifact viewer' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Refresh preview' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Open in new tab' })).toBeNull();
 
@@ -142,27 +139,19 @@ describe('artifact panel header', () => {
     open.mockRestore();
   });
 
-  it('orders the bar as Preview and Source, then download, expand, more and close', () => {
+  it('orders the bar as Preview and Source, then download and more', () => {
     seed();
     const artifact = useArtifactsStore.getState().artifacts.find((a) => a.id === ARTIFACT_ID)!;
     render(
       <ArtifactPreview
         artifact={artifact}
         variant="panel"
-        onClose={vi.fn()}
         onShare={vi.fn()}
         versionHistory={useArtifactsStore.getState().getArtifactVersions(ARTIFACT_ID)}
       />,
     );
 
-    const names = [
-      'Preview',
-      'Source',
-      'Download artifact',
-      'Enter fullscreen',
-      'More artifact actions',
-      'Close artifact viewer',
-    ];
+    const names = ['Preview', 'Source', 'Download artifact', 'More artifact actions'];
     const positions = names.map((name) => screen.getByRole('button', { name }));
     positions.slice(1).forEach((button, index) => {
       expect(
@@ -267,7 +256,7 @@ describe('artifact panel header', () => {
     expect(within(menu).queryByRole('menuitem', { name: 'Runway model' })).toBeNull();
     const project = within(menu).getByRole('menuitem', { name: 'Save to project: Runway model' });
     expect(project.querySelector('span:last-child')?.className).not.toContain('truncate');
-    expect(within(menu).getByRole('menuitem', { name: 'Full screen' })).toHaveClass(
+    expect(within(menu).getByRole('menuitem', { name: 'Full screen' })).not.toHaveClass(
       '@[26rem]:hidden',
     );
   });

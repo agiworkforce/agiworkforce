@@ -33,7 +33,8 @@ describe('AGI Work autonomy disclosure', () => {
     render(<AgiWorkAutonomyNotice active onReviewApprovals={vi.fn()} />);
 
     expect(await screen.findByText(NOTICE)).toBeInTheDocument();
-    expect(screen.getByText(NOTICE).textContent).toBe('Some tools run without asking. Review');
+    expect(screen.getByText(NOTICE).textContent).toBe('Some tools run without asking.');
+    expect(screen.getByRole('button', { name: 'Review approvals' })).toBeInTheDocument();
   });
 
   it('discloses the website Run actions without asking default', async () => {
@@ -90,9 +91,7 @@ describe('AGI Work autonomy disclosure', () => {
     const { unmount } = render(<AgiWorkAutonomyNotice active onReviewApprovals={vi.fn()} />);
 
     await screen.findByText(NOTICE);
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Dismiss automatic approval notice' }),
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'Not now' }));
     expect(screen.queryByText(NOTICE)).toBeNull();
 
     unmount();

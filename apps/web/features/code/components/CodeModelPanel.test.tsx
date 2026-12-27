@@ -51,7 +51,7 @@ function renderPanel(patch: Partial<CodeModelPanelProps> = {}) {
   const props: CodeModelPanelProps = {
     rows: ROWS,
     selectedId: 'alpha-one',
-    current: { label: 'alpha-one', maker: 'alpha' },
+    current: 'alpha-one',
     favourites: [],
     onToggleFavourite: vi.fn(),
     onSelect: vi.fn(),
@@ -94,6 +94,16 @@ describe('the model rows', () => {
       'false',
     );
     expect(models.getByText(CODE_MODELS_COPY.autoGuidance)).toBeVisible();
+  });
+
+  it('shows every maker in the same grey', async () => {
+    renderPanel();
+    await open();
+
+    const makers = within(screen.getByRole('group', { name: CODE_MODELS_COPY.makers }));
+    for (const name of ['alpha', 'beta']) {
+      expect(makers.getByRole('button', { name }).querySelector('[style*="color"]')).toBeNull();
+    }
   });
 
   it('starts on the model in use, and a number picks its row', async () => {
@@ -238,14 +248,13 @@ describe('the reasoning column', () => {
     expect(screen.getByRole('radiogroup')).toBeVisible();
   });
 
-  it('says the level on the button, with one bar for each level that reasons', async () => {
+  it('says the model and the level on the button as plain words, without a mark or an arrow', () => {
     renderPanel({ reasoning: reasoning(['none', 'low', 'medium', 'high']) });
     const button = screen.getByRole('button', {
       name: `${CODE_COPY.modelControl}: alpha-one, ${LOCAL_CODE_COPY.reasoningEffort}: medium`,
     });
-    const bars = button.querySelector('[data-effort-count]');
-    expect(bars).toHaveAttribute('data-effort-count', '3');
-    expect(bars).toHaveAttribute('data-effort-filled', '2');
+    expect(button).toHaveTextContent(/^alpha-onemedium$/);
+    expect(button.querySelector('svg')).toBeNull();
   });
 
   it('says a model takes no level instead of offering one', async () => {

@@ -38,6 +38,7 @@ import {
   newSessionLabel,
   type LocalSessionMarker,
 } from '../local-code';
+import { CodeRailProject } from './CodeRailProject';
 import { NeedsYouRows } from './CodeRailNeedsYou';
 import { CodeRailRow } from './CodeRailRow';
 import frame from '../CloudCodePage.module.css';
@@ -532,24 +533,16 @@ export function LocalSessionsSection({
 
       {unavailable === null &&
         folders.map((folder) => (
-          <div key={folder.rootId} role="group" aria-label={folder.name}>
-            <div className={styles['folder']}>
-              <span className={styles['headingText']}>{folder.name}</span>
-              {folder.startsSessions && (
-                <span className={styles['tools']}>
-                  <button
-                    type="button"
-                    className={styles['iconButton']}
-                    aria-label={newSessionLabel(folder.name)}
-                    title={newSessionLabel(folder.name)}
-                    onClick={() => onNewSession(folder.rootId)}
-                  >
-                    <Plus size={GROUP_GLYPH_SIZE} aria-hidden="true" />
-                  </button>
-                </span>
-              )}
-            </div>
-
+          <CodeRailProject
+            key={folder.rootId}
+            name={folder.name}
+            {...(folder.startsSessions
+              ? {
+                  newLabel: newSessionLabel(folder.name),
+                  onNew: () => onNewSession(folder.rootId),
+                }
+              : {})}
+          >
             {folder.groups.map((group) => (
               <FolderNotices
                 key={group.rootId}
@@ -565,7 +558,7 @@ export function LocalSessionsSection({
             ))}
 
             {folder.rows.map(sessionRow)}
-          </div>
+          </CodeRailProject>
         ))}
 
       {noFolders && (

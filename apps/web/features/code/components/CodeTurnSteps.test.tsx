@@ -219,11 +219,9 @@ describe('CodeTranscriptBody undo', () => {
     ];
   }
   const base = {
-    approvals: [],
     busy: false,
     busySince: null,
     verbose: false,
-    onDecideApproval: vi.fn(),
   };
 
   it('names the turn to undo, and warns on the earlier turn that a later one changed the file', async () => {
@@ -265,11 +263,9 @@ describe('CodeTranscriptBody', () => {
   ];
   const base = {
     items,
-    approvals: [],
     busy: false,
     busySince: null,
     verbose: false,
-    onDecideApproval: vi.fn(),
   };
 
   it('links a file the turn wrote in the reply and ends the turn with the change chip', async () => {

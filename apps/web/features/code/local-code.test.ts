@@ -227,7 +227,7 @@ describe('local code surface', () => {
         retryable: false,
       }),
     ).toBe(
-      'No Anthropic key on this computer. Run `agi login anthropic` in a terminal, then start a new session.',
+      'No Anthropic key on this computer. Run `agi login anthropic` in a terminal, then start a new chat.',
     );
   });
 
@@ -399,7 +399,7 @@ describe('local code surface', () => {
   });
 
   it('names the folder in the new-session action', () => {
-    expect(newSessionLabel('qa-project')).toBe('New session in qa-project');
+    expect(newSessionLabel('qa-project')).toBe('New chat in qa-project');
   });
 
   it('shows a stored transcript with no stop reason on any reply', () => {
@@ -577,7 +577,7 @@ describe('local code surface', () => {
 
     expect(items.at(-1)).toMatchObject({
       kind: 'reply',
-      text: 'No Anthropic key on this computer. Run `agi login anthropic` in a terminal, then start a new session.',
+      text: 'No Anthropic key on this computer. Run `agi login anthropic` in a terminal, then start a new chat.',
       stopReason: 'error',
     });
   });
@@ -902,8 +902,9 @@ describe('why an approval is on screen', () => {
     reversible: null,
   };
 
-  it('has words for every reason the CLI can give', () => {
+  it('has words for every reason the CLI can give but the permission a person chose', () => {
     for (const askReason of DEVELOPER_APPROVAL_ASK_REASONS) {
+      if (askReason === 'permission_mode') continue;
       const [reason] = localApprovalFacts(
         { ...approval, askReason, agentMode: 'ask' },
         '/work/orders-api',
@@ -912,9 +913,18 @@ describe('why an approval is on screen', () => {
     }
   });
 
+  it('does not explain a question by the permission the person chose', () => {
+    expect(
+      localApprovalFacts(
+        { ...approval, askReason: 'permission_mode', agentMode: 'ask' },
+        '/work/orders-api',
+      ),
+    ).toEqual(['The chat works in orders-api.']);
+  });
+
   it('does not say a change stays in the folder, only where the session works', () => {
     expect(localApprovalFacts(approval, 'C:\\work\\orders-api\\')).toEqual([
-      'The session works in orders-api.',
+      'The chat works in orders-api.',
     ]);
   });
 

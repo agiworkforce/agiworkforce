@@ -68,11 +68,10 @@ test('an existing chat keeps the resting composer on one line', async ({ page })
       };
     });
 
-    expect(
-      geometry.cardHeight,
-      `${viewport.name} composer should stay within the 48–52px parity band`,
-    ).toBeGreaterThanOrEqual(48);
-    expect(geometry.cardHeight).toBeLessThanOrEqual(52);
+    expect(geometry.cardHeight, `${viewport.name}: one row of 32px in a box of 44px`).toBeCloseTo(
+      44,
+      0,
+    );
     expect(geometry.rowHeight).toBeLessThanOrEqual(38);
     expect(geometry.rowScrollWidth).toBeLessThanOrEqual(geometry.rowClientWidth + 1);
     expect(Math.max(...geometry.bottoms) - Math.min(...geometry.bottoms)).toBeLessThanOrEqual(1);
@@ -113,7 +112,7 @@ const FOOTER_VIEWPORTS = [
   { width: 1280, height: 800 },
 ] as const;
 
-test('the footer row is inset to the card content, keeps its words down to 320 and never wraps', async ({
+test('the row under the box starts and ends on the text column and never wraps', async ({
   page,
 }) => {
   await signIn(page);
@@ -124,40 +123,24 @@ test('the footer row is inset to the card content, keeps its words down to 320 a
 
     const edges = await page.evaluate(() => {
       const box = (node: Element | null) => node?.getBoundingClientRect() ?? null;
-      const iconOf = (node: Element | null) => node?.querySelector('svg') ?? null;
       const shown = (node: Element | null | undefined) =>
         node ? node.getBoundingClientRect().width > 0 : false;
       const card = document.querySelector('#chat-composer');
       const footer = document.querySelector('.chat-composer-footer');
-      const plus = card?.querySelector('.chat-composer-card-controls button') ?? null;
       const project = footer?.querySelector('[data-testid="composer-project-tab"] button') ?? null;
       const approvals = footer?.querySelector('[data-testid="composer-approval-mode"]') ?? null;
-      const send = card?.querySelector('.chat-composer-send button:last-child') ?? null;
-      const model = card?.querySelector('button[aria-label$=", change model"]') ?? null;
-      const effort = card?.querySelector('button[aria-label^="Reasoning effort"]') ?? null;
-      const cardBox = box(card ?? null);
-      const inside = (node: Element | null) => {
-        const nodeBox = box(node);
-        return (
-          !nodeBox ||
-          !cardBox ||
-          (nodeBox.left >= cardBox.left - 1 &&
-            nodeBox.right <= cardBox.right + 1 &&
-            nodeBox.top >= cardBox.top - 1 &&
-            nodeBox.bottom <= cardBox.bottom + 1)
-        );
-      };
-      const chevrons = approvals?.querySelectorAll('svg');
+      const approvalsShown = approvals?.querySelector('span')?.getClientRects().length
+        ? approvals.querySelector('span')
+        : (approvals?.querySelector('svg') ?? null);
+      const model = footer?.querySelector('button[aria-label$=", change model"]') ?? null;
       return {
-        plusIconLeft: box(iconOf(plus))?.left ?? NaN,
-        projectIconLeft: box(iconOf(project))?.left ?? NaN,
-        chevronRight: box(chevrons ? (chevrons[chevrons.length - 1] ?? null) : null)?.right ?? NaN,
-        sendRight: box(send)?.right ?? NaN,
+        fromLeft:
+          (box(project?.querySelector('svg') ?? null)?.left ?? NaN) - (box(card)?.left ?? NaN),
+        fromRight: (box(card)?.right ?? NaN) - (box(approvalsShown)?.right ?? NaN),
         projectLabelShown: shown(project?.querySelector('span')),
-        approvalsLabelShown: shown(approvals?.querySelector('span')),
-        modelInside: inside(model),
-        effortInside: inside(effort),
-        footerHeight: box(footer ?? null)?.height ?? NaN,
+        modelShown: shown(model?.querySelector('span')),
+        modelInBox: Boolean(card?.querySelector('button[aria-label$=", change model"]')),
+        footerHeight: box(footer)?.height ?? NaN,
         footerOverflow: (footer?.scrollWidth ?? 0) - (footer?.clientWidth ?? 0),
         cardOverflow: (card?.scrollWidth ?? 0) - (card?.clientWidth ?? 0),
         pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -165,19 +148,14 @@ test('the footer row is inset to the card content, keeps its words down to 320 a
     });
     const at = `${viewport.width}px`;
 
-    expect(Math.abs(edges.projectIconLeft - edges.plusIconLeft), at).toBeLessThanOrEqual(1);
-    expect(Math.abs(edges.chevronRight - edges.sendRight), at).toBeLessThanOrEqual(1);
-    expect(edges.modelInside, `${at} model picker stays in the composer`).toBe(true);
-    expect(edges.effortInside, `${at} effort picker stays in the composer`).toBe(true);
-    expect(edges.footerHeight, `${at} footer stays one row`).toBeLessThanOrEqual(44);
+    expect(Math.abs(edges.fromLeft - 16), at).toBeLessThanOrEqual(1);
+    expect(Math.abs(edges.fromRight - 16), at).toBeLessThanOrEqual(1);
+    expect(edges.modelInBox, `${at} no model in the box`).toBe(false);
+    expect(edges.modelShown, `${at} the model keeps its name`).toBe(true);
+    expect(edges.projectLabelShown, `${at} Project keeps its word`).toBe(true);
+    expect(edges.footerHeight, `${at} one row`).toBeLessThanOrEqual(44);
     expect(edges.footerOverflow).toBeLessThanOrEqual(1);
     expect(edges.cardOverflow).toBeLessThanOrEqual(1);
     expect(edges.pageOverflow).toBeLessThanOrEqual(0);
-    expect(edges.projectLabelShown, `${at} Project keeps its word`).toBe(true);
-    if (viewport.width <= 320) {
-      expect(edges.approvalsLabelShown, `${at} approvals shows its symbol only`).toBe(false);
-    } else {
-      expect(edges.approvalsLabelShown, `${at} approvals keeps its word`).toBe(true);
-    }
   }
 });

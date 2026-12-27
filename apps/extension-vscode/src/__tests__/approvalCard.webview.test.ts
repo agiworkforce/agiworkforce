@@ -629,7 +629,7 @@ describe('approval card', () => {
 
     expect(card()).toBeNull();
     expect(document.querySelector('.approval-menu')).toBeNull();
-    expect(outcome()).toBe(`${TOOL_APPROVAL_ACTION_LABELS.allowed} for this chat`);
+    expect(outcome()).toBe(`${TOOL_APPROVAL_ACTION_LABELS.allowed} in this chat`);
     expect(document.querySelector('.approval-note')?.previousElementSibling).toBe(
       document.querySelector('.tool-call'),
     );

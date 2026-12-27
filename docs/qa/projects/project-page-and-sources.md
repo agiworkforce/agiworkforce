@@ -24,7 +24,6 @@ The page of a project: header, chats, the Sources tab with "Create from your sou
 - `panel:web/project-artifacts-panel`
 - `panel:web/project-work-panel`
 - `panel:web/project-load-error`
-- `sheet:web/project-sources-panel`
 - `panel:web/notebook-panel`
 - `panel:web/notebook-cell-view`
 
@@ -370,9 +369,9 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 1. Set up GATE-NORMAL and BROWSER-ONLINE.
 2. Delete the chats made here and the project "QA Page".
 
-## Flow PROJPAGE-04: The other tabs and the sources panel beside a chat
+## Flow PROJPAGE-04: The other tabs and the project's files beside a chat
 
-Covers: `panel:web/project-artifacts-panel`, `panel:web/project-work-panel`, `panel:web/project-load-error`, `sheet:web/project-sources-panel`
+Covers: `panel:web/project-artifacts-panel`, `panel:web/project-work-panel`, `panel:web/project-load-error`
 
 First run: to confirm
 
@@ -391,44 +390,45 @@ First run: to confirm
 | 3 | Click the tab "Scheduled" | "Scheduled", "Recurring tasks that run with QA Page’s instructions and files in scope.", "Sort by Next run", "New task in this project", a box "Search scheduled tasks...", "No scheduled tasks in this project yet", "Create your first scheduled task" and ideas to start from | 20 s |
 | 4 | Click the tab "Chats" | The chat | 5 s |
 | 5 | Click the chat | The chat opens | 10 s |
-| 6 | Click the folder button at the top right (tip "Project sources", read aloud "Open project sources") | A panel at the right titled "QA Page sources" with an x and the sources list, empty: "Give AGI more context" | 10 s |
-| 7 | Click the x of the panel (read aloud "Close project sources") | The panel closes | 3 s |
+| 6 | Click "Open side panel" at the top right | The start page of the panel with "Files" | 5 s |
+| 7 | Click "Files" | A tab "Files" with "Files made" and "Files of QA Page" with the sources list, empty: "Give AGI more context" | 10 s |
+| 8 | Click the x of the tab ("Close Files") | The panel closes | 3 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 8 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 9 | Loading | Click the folder button (tip "Project sources") | The panel with "Loading..." and then "Give AGI more context" | 30 s |
-| 10 | Loading | Click the x of the panel | The panel closes | 3 s |
-| 11 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 12 | Repeated press | Rapid-click the folder button (tip "Project sources") | One panel, open after five presses | 5 s |
-| 13 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
-| 14 | Session ends while idle | Wait 90 s | The sign-in page still stands | 95 s |
-| 15 | Session ends while idle | Reload | "Your session expired." with "Sign in again", or the sign-in page | 30 s |
-| 16 | Session ends while idle | Set up SIGN-IN premium | You are signed in | 30 s |
-| 17 | Session ends mid-action | Set up OPEN-PAGE-PROJECT | The page of "QA Page" | 15 s |
-| 18 | Session ends mid-action | Click the chat | The chat opens | 10 s |
-| 19 | Session ends mid-action | Click the folder button (tip "Project sources") | The panel is open | 5 s |
-| 20 | Session ends mid-action | Set up SESSION-END | The first tab shows sign-in or still the chat; write which | 30 s |
-| 21 | Session ends mid-action | Set up SIGN-IN premium | You are signed in | 30 s |
-| 22 | Input limits | Not applicable: these tabs and this panel have no field of their own; the search box of sources is checked in flow PROJPAGE-02. | - | - |
-| 23 | Empty | Set up MAKE-PAGE-PROJECT | A second, new project "QA Page" | 15 s |
-| 24 | Empty | Click the tab "Artifacts" | "No artifacts yet" and "Documents, diagrams and code that chats in QA Page produce will collect here." | 10 s |
-| 25 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 26 | Error | Click the tab "Tasks" | "Something went wrong on our side. Try again shortly." with "Retry" | 20 s |
-| 27 | Error | Click the tab "Artifacts" | "This project’s artifacts could not be loaded.", with "Retry" | 20 s |
-| 28 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 29 | Error | Click "Retry" | "No artifacts yet" | 20 s |
-| 30 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
-| 31 | Offline | Click the tab "Artifacts" | "This project’s artifacts could not be loaded." | 20 s |
-| 32 | Offline | Click the tab "Tasks" | "You appear to be offline. Check your connection." | 20 s |
-| 33 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" in the Network tab | 5 s |
-| 34 | Refresh | Reload | The page opens on "Chats", not on the tab you left | 20 s |
+| 9 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 10 | Loading | Press Command Shift A | The tab "Files" opens; under "Files of QA Page" "Loading..." and then "Give AGI more context" | 30 s |
+| 11 | Loading | Click the x of the tab | The panel closes | 3 s |
+| 12 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 13 | Repeated press | Rapid-click the last button at the top right | One panel, open after five presses | 5 s |
+| 14 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 15 | Session ends while idle | Wait 90 s | The sign-in page still stands | 95 s |
+| 16 | Session ends while idle | Reload | "Your session expired." with "Sign in again", or the sign-in page | 30 s |
+| 17 | Session ends while idle | Set up SIGN-IN premium | You are signed in | 30 s |
+| 18 | Session ends mid-action | Set up OPEN-PAGE-PROJECT | The page of "QA Page" | 15 s |
+| 19 | Session ends mid-action | Click the chat | The chat opens | 10 s |
+| 20 | Session ends mid-action | Press Command Shift A | The tab "Files" is open | 5 s |
+| 21 | Session ends mid-action | Set up SESSION-END | The first tab shows sign-in or still the chat; write which | 30 s |
+| 22 | Session ends mid-action | Set up SIGN-IN premium | You are signed in | 30 s |
+| 23 | Input limits | Not applicable: these tabs and this panel have no field of their own; the search box of sources is checked in flow PROJPAGE-02. | - | - |
+| 24 | Empty | Set up MAKE-PAGE-PROJECT | A second, new project "QA Page" | 15 s |
+| 25 | Empty | Click the tab "Artifacts" | "No artifacts yet" and "Documents, diagrams and code that chats in QA Page produce will collect here." | 10 s |
+| 26 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 27 | Error | Click the tab "Tasks" | "Something went wrong on our side. Try again shortly." with "Retry" | 20 s |
+| 28 | Error | Click the tab "Artifacts" | "This project’s artifacts could not be loaded.", with "Retry" | 20 s |
+| 29 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 30 | Error | Click "Retry" | "No artifacts yet" | 20 s |
+| 31 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
+| 32 | Offline | Click the tab "Artifacts" | "This project’s artifacts could not be loaded." | 20 s |
+| 33 | Offline | Click the tab "Tasks" | "You appear to be offline. Check your connection." | 20 s |
+| 34 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" in the Network tab | 5 s |
+| 35 | Refresh | Reload | The page opens on "Chats", not on the tab you left | 20 s |
 
 ### Pass
 
-Every tab said what it holds or that it holds nothing, and the sources panel opened and closed.
+Every tab said what it holds or that it holds nothing, and the files beside the chat opened and closed.
 
 ### Fail
 
