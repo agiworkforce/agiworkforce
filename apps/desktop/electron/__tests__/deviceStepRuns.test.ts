@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -316,6 +316,63 @@ describe('a step the app before this one had taken on', () => {
     const said = await message();
     expect(said).toContain('it is not known whether it finished');
     expect(said).not.toContain('still be running');
+  });
+
+  it('may still run after a later quit, which ended only what that app had started', async () => {
+    void runDeviceStep(command, never);
+    crash();
+    void runDeviceStep({ ...command, stepId: 'run:2' }, never);
+    closeWorkRecord();
+    expect(onDisk()).toEqual({ 'run:1': 'working', 'run:2': 'stopped' });
+    crash();
+    expect(await message()).toContain('"sleep 180" was running, so that command may still be');
+  });
+
+  // llm-guardrail-allow: a folder that takes no new file is a POSIX mode, which root ignores
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'is on disk as begun although the folder took no new file since its question opened',
+    async () => {
+      const answers = openDialogs();
+      let begun = false;
+      void runDeviceStep(command, async () => {
+        await askNativeQuestion(null, subject, options);
+        begun = true;
+        return never();
+      });
+      await vi.waitFor(() => expect(answers).toHaveLength(1));
+      chmodSync(folder, 0o555);
+      try {
+        answers[0]!(1);
+        await vi.waitFor(() => expect(begun).toBe(true));
+      } finally {
+        chmodSync(folder, 0o755);
+      }
+      expect(onDisk()).toEqual({ 'run:1': 'working' });
+      crash();
+      expect(await message()).toContain('may still be running');
+    },
+  );
+
+  it('does not start when the disk would go on saying that it waits for its answer', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const answers = openDialogs();
+    const run = runDeviceStep(command, async () => {
+      await askNativeQuestion(null, subject, options);
+      return work();
+    });
+    const refused = expect(run).rejects.toThrow(
+      'The app could not save on this computer that this step starts, so it did not start. Check whether the disk is full, then ask for it again.',
+    );
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
+    const unblock = blockStoreFile(file);
+    answers[0]!(1);
+    await refused;
+    expect(deviceStepsAsking()).toEqual([]);
+    unblock();
+    warn.mockRestore();
+    expect(onDisk()).toEqual({ 'run:1': 'asking' });
+    crash();
+    expect(await message()).toContain('so it did not start');
   });
 
   it('that had ended is not done again, and one that keeps a program running says so', async () => {

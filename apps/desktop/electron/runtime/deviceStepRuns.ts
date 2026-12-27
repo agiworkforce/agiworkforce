@@ -4,6 +4,7 @@ import {
   runtimeFailure,
   type DesktopRuntimeResponse,
 } from '@agiworkforce/local-runtime-contract';
+import { StoreWriteError } from './atomicStoreFile';
 import { shownValue } from './dialogText';
 import { forgetWork, noteWork, recordedWork, resetWorkRecord, type WorkStage } from './workRecord';
 
@@ -81,6 +82,15 @@ export class AccountLeft extends Error {
 export class DeviceStepEnded extends Error {
   constructor() {
     super('This step was stopped before it finished.');
+  }
+}
+
+/** The disk still says that the step waits for its answer, and would go on saying so after a crash. */
+class StepNotRecorded extends StoreWriteError {
+  constructor() {
+    super(
+      'The app could not save on this computer that this step starts, so it did not start. Check whether the disk is full, then ask for it again.',
+    );
   }
 }
 
@@ -214,8 +224,10 @@ export function deviceStepsAsking(): string[] {
   return [...running].filter(([, { questions }]) => questions > 0).map(([stepId]) => stepId);
 }
 
-function noteStage(run: DeviceStepRun, stage: WorkStage): void {
-  if (run.recorded && recordedWork(run.stepId) !== undefined) noteWork(run.stepId, stage);
+/** False when the disk still holds an earlier stage of the step. */
+function noteStage(run: DeviceStepRun, stage: WorkStage): boolean {
+  if (!run.recorded || recordedWork(run.stepId) === undefined) return true;
+  return noteWork(run.stepId, stage);
 }
 
 /** Holds the step this call is part of as asking until `question` is answered. */
@@ -225,16 +237,23 @@ export async function whileDeviceStepAsks<T>(question: Promise<T>): Promise<T> {
   run.questions += 1;
   if (run.questions === 1) noteStage(run, 'asking');
   announce();
+  let answer: T;
+  let mayStart = true;
   try {
-    return await question;
+    answer = await question;
   } finally {
     // No timer runs while the computer sleeps, so an answer may come after the step's time.
     if (Date.now() - run.startedAtMs >= STEP_TTL_MS) run.stopping.abort();
     run.questions -= 1;
     // Before the answer is acted on: from here on a crash may leave something done.
-    if (run.questions === 0 && !run.stopping.signal.aborted) noteStage(run, 'working');
+    if (run.questions === 0 && !run.stopping.signal.aborted) {
+      mayStart = noteStage(run, 'working');
+      if (!mayStart) noteStage(run, 'asking');
+    }
     announce();
   }
+  if (!mayStart) throw new StepNotRecorded();
+  return answer;
 }
 
 export interface OpenQuestion<T> {

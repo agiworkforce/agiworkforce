@@ -134,8 +134,13 @@ First run: to confirm
 | 78 | Refresh | Run `pkill -KILL -x Electron` | The program is gone as in a crash | 5 s |
 | 79 | Refresh | Set up DESK-START | The program opens that chat again. No question about `sleep 170` comes again. The step has ended and names the command: the app closed unexpectedly while it was running, so it may still be running, and it was not started again | 60 s |
 | 80 | Refresh | Run `pgrep -fl 'sleep 170'` | One line or none, never two. End it with `pkill -f 'sleep 170'` | 5 s |
-| 81 | Refresh | Click "Remove" beside "desk" | "Remove access to desk?" that says nothing on disk changes, with "Remove access" and "Cancel" | 5 s |
-| 82 | Refresh | Click "Remove access" | "No folders approved yet. AGI reads an approved folder only when you ask." | 5 s |
+| 81 | Refresh | Type `Run sleep 175 in desk` in the same chat | The words are in the box. BLOCKED with the test model | 5 s |
+| 82 | Refresh | Press Return | The question "Run sleep in this folder?", after your yes to the folder when that is asked first. Leave it open | 40 s |
+| 83 | Refresh | Run `chmod 400 ~/agi-qa-desktop/device-work.json; chmod 500 ~/agi-qa-desktop` | Terminal is ready. The program cannot note now how far a step got | 2 s |
+| 84 | Refresh | Click "Run once" | The chat says that the command did not start: "The app could not save on this computer that this step starts, so it did not start. Check whether the disk is full, then ask for it again." `pgrep -fl 'sleep 175'` gives no line | 40 s |
+| 85 | Refresh | Run `chmod 700 ~/agi-qa-desktop; chmod 600 ~/agi-qa-desktop/device-work.json` | Terminal is ready | 2 s |
+| 86 | Refresh | Click "Remove" beside "desk" | "Remove access to desk?" that says nothing on disk changes, with "Remove access" and "Cancel" | 5 s |
+| 87 | Refresh | Click "Remove access" | "No folders approved yet. AGI reads an approved folder only when you ask." | 5 s |
 
 ### Pass
 

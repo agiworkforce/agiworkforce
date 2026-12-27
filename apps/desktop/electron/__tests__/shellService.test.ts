@@ -27,7 +27,7 @@ import {
   type ShellStreamChunk,
 } from '../runtime/shellService';
 import { AccountLeft } from '../runtime/deviceStepRuns';
-import { openWorkRecord, resetWorkRecord } from '../runtime/workRecord';
+import { closeWorkRecord, openWorkRecord, resetWorkRecord } from '../runtime/workRecord';
 import { detectShellSandbox, type ShellSandbox } from '../runtime/shellSandbox';
 
 let sandbox: string;
@@ -605,6 +605,10 @@ describe('process tree', () => {
       await expect(stopBackgroundCommand(runId, root.id)).rejects.toThrow(
         'it may still be running',
       );
+
+      closeWorkRecord();
+      openWorkRecord(file);
+      await expect(read()).rejects.toThrow('it may still be running');
     } finally {
       resetWorkRecord();
     }

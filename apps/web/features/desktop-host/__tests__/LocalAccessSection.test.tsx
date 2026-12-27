@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   DesktopRuntimeError,
+  type DesktopRuntimeEvent,
   type HostBridge,
   type PermissionDecision,
   type ShellPolicy,
@@ -88,6 +89,8 @@ const screenRefused: PermissionDecision = {
   decidedAtMs: 2,
 };
 
+let hostEvent: ((event: DesktopRuntimeEvent) => void) | null = null;
+
 function installHost() {
   window.agiHost = {
     ...hostBridgeStub(),
@@ -99,7 +102,12 @@ function installHost() {
     }),
     onDeepLink: () => () => undefined,
     onVoiceHotkey: () => () => undefined,
-    onRuntimeEvent: () => () => undefined,
+    onRuntimeEvent: (listener) => {
+      hostEvent = listener;
+      return () => {
+        hostEvent = null;
+      };
+    },
     openExternal: async () => undefined,
     notify: async () => undefined,
     checkForUpdate: async () => ({
@@ -256,6 +264,57 @@ describe('LocalAccessSection', () => {
     readDesktopPermissions.mockResolvedValue({ ...reviewOf([runsAgentInRoot]), saved: true });
     workspaceChanged?.();
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  it('follows what becomes of the answers while it is open, on focus and when one changes', async () => {
+    render(<LocalAccessSection />);
+    expect(await screen.findByText('/Users/me/project, Always allowed')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    readDesktopPermissions.mockResolvedValue({ ...reviewOf([screenRefused]), saved: false });
+    act(() =>
+      hostEvent?.({
+        kind: 'permission-changed',
+        capability: 'computer.use',
+        scope: { kind: 'global' },
+      }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be saved');
+    expect(screen.queryByText('/Users/me/project, Always allowed')).not.toBeInTheDocument();
+
+    readDesktopPermissions.mockResolvedValue({ ...reviewOf([screenRefused]), saved: true });
+    act(() => void window.dispatchEvent(new Event('focus')));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  it('keeps why a permission was not withdrawn when the answers are read again', async () => {
+    const user = userEvent.setup();
+    const focus = async () => {
+      const before = readDesktopPermissions.mock.calls.length;
+      await act(async () => void window.dispatchEvent(new Event('focus')));
+      expect(readDesktopPermissions.mock.calls.length).toBeGreaterThan(before);
+    };
+    const withdraw = () => screen.findByRole('button', { name: /^Withdraw/ });
+    readDesktopPermissions.mockResolvedValue({ ...reviewOf([runsAgentInRoot]), saved: true });
+    revokePermission.mockRejectedValue(new Error('gone'));
+    render(<LocalAccessSection />);
+
+    await user.click(await withdraw());
+    expect(await screen.findByRole('alert')).toHaveTextContent('was not withdrawn');
+    await focus();
+    expect(screen.getByRole('alert')).toHaveTextContent('was not withdrawn');
+
+    // Withdrawn for now, but not saved: said once, and gone with the save.
+    readDesktopPermissions.mockResolvedValue({ ...reviewOf([runsAgentInRoot]), saved: false });
+    revokePermission.mockRejectedValue(
+      new DesktopRuntimeError({ code: 'io-error', message: 'It was withdrawn for now.' }),
+    );
+    await user.click(await withdraw());
+    await focus();
+    expect(screen.getByRole('alert').textContent).toBe('It was withdrawn for now.');
+    readDesktopPermissions.mockResolvedValue({ ...reviewOf([runsAgentInRoot]), saved: true });
+    await focus();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('withdraws one permission and rereads the list', async () => {

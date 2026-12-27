@@ -140,6 +140,12 @@ function messageFor(error: unknown, fallback: string): string | null {
   return fallback;
 }
 
+interface WithdrawFailure {
+  message: string;
+  /** The withdrawal holds in the app and only its save failed, so a later save settles it. */
+  unsaved: boolean;
+}
+
 function LocalModelsPanel() {
   const localHost = useLocalModeHost();
   return localHost ? <LocalModeModelsPanel /> : null;
@@ -266,7 +272,10 @@ export function LocalAccessSection() {
   const [permissions, setPermissions] = useState<ReviewedPermission[] | null | undefined>(
     undefined,
   );
-  const [permissionError, setPermissionError] = useState<string | null>(null);
+  const [readError, setReadError] = useState<string | null>(null);
+  const [answersSaved, setAnswersSaved] = useState(true);
+  // Kept apart from the reading, which happens again on focus and would take the reason away.
+  const [withdrawError, setWithdrawError] = useState<WithdrawFailure | null>(null);
   const [commandError, setCommandError] = useState<string | null>(null);
   const { confirm, dialog: confirmDialog } = useConfirmAction();
 
@@ -274,14 +283,16 @@ export function LocalAccessSection() {
     try {
       const review = await readDesktopPermissions();
       setPermissions(review.decisions);
-      setPermissionError(review.saved === false ? ANSWERS_NOT_SAVED : null);
+      setReadError(null);
+      setAnswersSaved(review.saved !== false);
+      if (review.saved === true) setWithdrawError((shown) => (shown?.unsaved ? null : shown));
     } catch (cause) {
       if (cause instanceof DesktopRuntimeError && cause.code === 'unknown-command') {
         setPermissions(null);
         return;
       }
-      setPermissions([]);
-      setPermissionError(messageFor(cause, PERMISSIONS_LOAD_FAILED));
+      setPermissions((shown) => shown ?? []);
+      setReadError(messageFor(cause, PERMISSIONS_LOAD_FAILED));
     }
   }, []);
 
@@ -309,13 +320,30 @@ export function LocalAccessSection() {
     return onWorkspaceChanged(() => void refresh());
   }, [host, refresh]);
 
+  useEffect(() => {
+    if (!host) return undefined;
+    const readAgain = () => void refreshPermissions();
+    window.addEventListener('focus', readAgain);
+    const unsubscribe = host.onRuntimeEvent((event) => {
+      if (event.kind === 'permission-changed') readAgain();
+    });
+    return () => {
+      window.removeEventListener('focus', readAgain);
+      unsubscribe();
+    };
+  }, [host, refreshPermissions]);
+
   const onWithdraw = useCallback(
     async (decision: PermissionDecision) => {
       try {
         await revokePermission(decision.capability, decision.scope);
+        setWithdrawError(null);
         await refreshPermissions();
       } catch (cause) {
-        setPermissionError(messageFor(cause, PERMISSION_REVOKE_FAILED));
+        // It says itself that the permission is withdrawn for now, which the fallback would deny.
+        const unsaved = cause instanceof DesktopRuntimeError && cause.code === 'io-error';
+        const message = unsaved ? cause.message : messageFor(cause, PERMISSION_REVOKE_FAILED);
+        setWithdrawError(message === null ? null : { message, unsaved });
       }
     },
     [refreshPermissions],
@@ -396,6 +424,11 @@ export function LocalAccessSection() {
   );
 
   if (!host) return null;
+
+  const notSaved = answersSaved || withdrawError?.unsaved ? null : ANSWERS_NOT_SAVED;
+  const permissionError =
+    [withdrawError?.message, notSaved, readError].filter((message) => message != null).join(' ') ||
+    null;
 
   const worktreeRoot =
     permissions === undefined
