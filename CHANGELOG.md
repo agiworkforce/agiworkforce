@@ -172,6 +172,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - When a log out takes long, your unsent words leave the page at once and "Logging you out…" stays until the next page is there.
 - "We could not log you out" goes away when you have logged out in another tab.
 - When the inactivity limit could not be saved, your choice stays selected and can be saved again.
+- "Add a passkey" says that no passkey was added when you close the question or the device cannot make one, instead of asking you to review your passkeys.
 
 ## [Unreleased, chat history, research and artifacts], 2026-12-26
 
