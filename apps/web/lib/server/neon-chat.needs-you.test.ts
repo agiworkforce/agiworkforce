@@ -26,11 +26,18 @@ describe('whether a chat needs the person', () => {
 
   it('stops when a later message or a later turn has taken its place, a council aside', () => {
     expect(sql).toContain(
-      "m.role = 'user' and m.deleted_at is null and m.created_at > k.created_at",
+      "newer.role = 'user' and newer.deleted_at is null and newer.created_at > asking.created_at",
     );
     expect(sql).toContain(
       "later.created_at > k.created_at and not starts_with(later.request_id, 'council:')",
     );
+  });
+
+  it('dates a later message from the answer that asks, not from the request', () => {
+    expect(sql).toContain(
+      "asking.role = 'assistant' and ( asking.id::text = k.request ->> 'assistant_message_id' or asking.metadata -> 'cloudAgentRun' ->> 'runId' = r.id::text )",
+    );
+    expect(sql).not.toContain('newer.created_at > k.created_at');
   });
 
   it('keeps a paused run, which waits for the person however long it takes', () => {

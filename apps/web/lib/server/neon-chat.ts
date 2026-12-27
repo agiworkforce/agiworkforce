@@ -73,8 +73,10 @@ export const CONVERSATION_WORK_MODE_SELECT = `(
  * A run that asked is still asking only while its open request can be answered:
  * the request has not run out of time, and nothing newer in the chat has taken
  * its place. The run itself keeps its waiting state after either, so the state
- * alone would mark the chat for good. Turns of one chat follow one another; a
- * council runs beside them and replaces none.
+ * alone would mark the chat for good. A message is newer when it stands after the
+ * answer that asks, never when it is only stored after the request: the phone can
+ * save a turn's own question once that turn has paused. Turns of one chat follow
+ * one another; a council runs beside them and replaces none.
  */
 export const CONVERSATION_NEEDS_YOU_SELECT = `exists (
       select 1
@@ -97,11 +99,17 @@ export const CONVERSATION_NEEDS_YOU_SELECT = `exists (
                       end
                   and not exists (
                     select 1
-                      from web_messages m
-                     where m.conversation_id = r.conversation_id
-                       and m.role = 'user'
-                       and m.deleted_at is null
-                       and m.created_at > k.created_at
+                      from web_messages asking
+                      join web_messages newer on newer.conversation_id = asking.conversation_id
+                     where asking.conversation_id = r.conversation_id
+                       and asking.role = 'assistant'
+                       and (
+                         asking.id::text = k.request ->> 'assistant_message_id'
+                         or asking.metadata -> 'cloudAgentRun' ->> 'runId' = r.id::text
+                       )
+                       and newer.role = 'user'
+                       and newer.deleted_at is null
+                       and newer.created_at > asking.created_at
                   )
                   and not exists (
                     select 1
