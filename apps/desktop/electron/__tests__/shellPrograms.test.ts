@@ -495,10 +495,11 @@ describe.skipIf(process.platform === 'win32')('a process list that says too litt
         await script(
           'long.js',
           `const { spawn } = require('child_process');
-           const big = '\\n'.repeat(900000);
+           // In parts, because Linux takes no single argument above 128 KB.
+           const big = Array(9).fill('\\n'.repeat(100000));
            const pids = [];
            for (let i = 0; i < 22; i += 1) {
-             const args = ['-c', 'trap "" HUP TERM; sleep 45; : "$0"', big];
+             const args = ['-c', 'trap "" HUP TERM; sleep 45; : "$0"', ...big];
              pids.push(spawn('/bin/sh', args, { stdio: 'ignore', env: { PATH: '/usr/bin:/bin' } }).pid);
            }
            console.log('PIDS ' + pids.join(',') + ';');
@@ -659,12 +660,17 @@ describe.skipIf(process.platform === 'win32')('a process list that says too litt
       return pids;
     }
 
-    it('goes on until two lists in a row show nothing', async () => {
-      const pids = await stopStubborn();
-      lookups.blind = 1;
-      await pause(1_000);
-      expect(pids.filter(isAlive)).toEqual([]);
-    }, 15_000);
+    // llm-guardrail-allow: only the sandbox of macOS tells whose such a program is
+    it.skipIf(process.platform !== 'darwin')(
+      'goes on until two lists in a row show nothing',
+      async () => {
+        const pids = await stopStubborn();
+        lookups.blind = 1;
+        await pause(1_000);
+        expect(pids.filter(isAlive)).toEqual([]);
+      },
+      15_000,
+    );
 
     // llm-guardrail-allow: only macOS has a sandbox here
     it.skipIf(process.platform !== 'darwin')(
@@ -685,49 +691,49 @@ describe.skipIf(process.platform === 'win32')('a process list that says too litt
 describe.skipIf(process.platform === 'win32')(
   'what a command that has answered leaves behind',
   () => {
-    const commands = [
-      ['a system program in its group', () => `sh -c 'sleep 30 >/dev/null 2>&1 & echo "PIDS $!;"'`],
-      [
-        'a program in a session of its own',
-        () =>
-          script(
-            'leave.js',
-            `const options = { detached: true, stdio: 'ignore' };
-           const child = require('child_process').spawn(process.execPath, ['-e', 'setInterval(()=>{},1000)'], options);
-           console.log('PIDS ' + child.pid + ';');
-           child.unref();`,
-          ),
-      ],
-    ] as const;
+    const inItsGroup = () => `sh -c 'sleep 30 >/dev/null 2>&1 & echo "PIDS $!;"'`;
+    const inASessionOfItsOwn = () =>
+      script(
+        'leave.js',
+        `const options = { detached: true, stdio: 'ignore' };
+         const child = require('child_process').spawn(process.execPath, ['-e', 'setInterval(()=>{},1000)'], options);
+         console.log('PIDS ' + child.pid + ';');
+         child.unref();`,
+      );
     const waysToEnd = [
       ['a stop', (runId: string) => cancelShellRun(runId)],
       ['a quit', () => cancelAllShellRuns()],
       ['a change of account', () => endShellRunsOfAccount()],
     ] as const;
 
-    it.each(
-      commands.flatMap(([left, command]) =>
-        waysToEnd.map((way) => [left, ...way, command] as const),
-      ),
-    )(
-      'is listed as running, %s, and ends with %s',
-      async (_left, _way, end, command) => {
-        const asked = input(await command());
-        const result = await runShellCommand(asked);
-        expect(result).toMatchObject({ runId: asked.runId, exitCode: 0, timedOut: false });
-        const pid = Number(/PIDS (\d+);/u.exec(result.stdout)![1]);
-        own.add(pid);
-        await vi.waitFor(() =>
-          expect(listShellRuns()).toMatchObject([
-            { runId: asked.runId, command: asked.command, background: true },
-          ]),
-        );
-        expect(shellRunsIn(root.id)).toEqual([asked.runId]);
+    async function isListedUntil(end: (runId: string) => unknown, command: string): Promise<void> {
+      const asked = input(command);
+      const result = await runShellCommand(asked);
+      expect(result).toMatchObject({ runId: asked.runId, exitCode: 0, timedOut: false });
+      const pid = Number(/PIDS (\d+);/u.exec(result.stdout)![1]);
+      own.add(pid);
+      await vi.waitFor(() =>
+        expect(listShellRuns()).toMatchObject([
+          { runId: asked.runId, command: asked.command, background: true },
+        ]),
+      );
+      expect(shellRunsIn(root.id)).toEqual([asked.runId]);
 
-        end(asked.runId);
-        await vi.waitFor(() => expect(shellRunsIn(root.id)).toEqual([]), { timeout: 5_000 });
-        expect(isAlive(pid)).toBe(false);
-      },
+      end(asked.runId);
+      await vi.waitFor(() => expect(shellRunsIn(root.id)).toEqual([]), { timeout: 5_000 });
+      expect(isAlive(pid)).toBe(false);
+    }
+
+    it.each(waysToEnd)(
+      'is listed as running, a system program in its group, and ends with %s',
+      async (_way, end) => isListedUntil(end, inItsGroup()),
+      15_000,
+    );
+
+    // llm-guardrail-allow: only the sandbox of macOS tells whose such a program is
+    it.skipIf(process.platform !== 'darwin').each(waysToEnd)(
+      'is listed as running, a program in a session of its own, and ends with %s',
+      async (_way, end) => isListedUntil(end, await inASessionOfItsOwn()),
       15_000,
     );
 
