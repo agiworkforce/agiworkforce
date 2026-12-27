@@ -99,6 +99,13 @@ const SkillAttemptsSchema = z
   )
   .refine((value) => Object.keys(value).length <= MAX_SKILL_ATTEMPT_CONNECTORS);
 
+/**
+ * Where the one page repair of a turn stands. It decides who pays for a step, so it is state and
+ * never read from the thread: a person can type the words the repair is asked for with.
+ */
+const PageRepairStageSchema = z.enum(['due', 'running', 'answered']);
+export type PageRepairStage = z.infer<typeof PageRepairStageSchema>;
+
 /** Skill loads and reads attempted on each connector this turn. */
 export type ServerSkillAttempts = Record<string, { load: number; read: number }>;
 
@@ -111,6 +118,7 @@ export const TurnTrustSnapshotSchema = z.object({
    * before a steer message, and a count read from the transcript would fall.
    */
   serverSkillAttempts: SkillAttemptsSchema.optional(),
+  pageRepair: PageRepairStageSchema.optional(),
 });
 
 export type TurnTrustSnapshot = z.infer<typeof TurnTrustSnapshotSchema>;
@@ -133,6 +141,7 @@ export function parseTurnTrustSnapshot(raw: unknown): TurnTrustSnapshot | null {
     ...(parsed.data.serverSkillAttempts
       ? { serverSkillAttempts: parsed.data.serverSkillAttempts }
       : {}),
+    ...(parsed.data.pageRepair ? { pageRepair: parsed.data.pageRepair } : {}),
   };
 }
 
@@ -265,6 +274,9 @@ export interface TurnTrust {
   /** The skill attempts this turn has made on each connector, restored ones included. */
   serverSkillAttempts(): ServerSkillAttempts;
   noteServerSkillAttempts(connectorId: string, counts: { load: number; read: number }): void;
+  /** The turn's page repair; undefined while none was asked for. */
+  readonly pageRepair: PageRepairStage | undefined;
+  notePageRepair(stage: PageRepairStage): void;
   snapshot(): TurnTrustSnapshot;
 }
 
@@ -294,6 +306,7 @@ export function createTurnTrust(
   const skillAttempts: ServerSkillAttempts = { ...(restored?.serverSkillAttempts ?? {}) };
   const knownUrls = new Set<string>([...shownUrls, ...searchUrls]);
   const event = processed.untrustedEventPresent === true;
+  let pageRepair = restored?.pageRepair;
 
   function markUntrusted(): void {
     untrusted = true;
@@ -348,6 +361,12 @@ export function createTurnTrust(
       }
       skillAttempts[connectorId] = { load: counts.load, read: counts.read };
     },
+    get pageRepair() {
+      return pageRepair;
+    },
+    notePageRepair(stage) {
+      pageRepair = stage;
+    },
     snapshot() {
       return {
         untrusted,
@@ -356,6 +375,7 @@ export function createTurnTrust(
         ...(Object.keys(skillAttempts).length > 0
           ? { serverSkillAttempts: { ...skillAttempts } }
           : {}),
+        ...(pageRepair ? { pageRepair } : {}),
       };
     },
   };

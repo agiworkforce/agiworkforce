@@ -510,6 +510,7 @@ import {
   dispatchProviderForSelectedRoute,
 } from '@/lib/services/aggregator-routing';
 import type { AuthGateSuccess } from './auth-gate';
+import type { ReplacingQuestion } from './replaced-turn';
 import { requestCancelledResponse } from './request-cancelled';
 import { resolveAuthenticatedSurface } from './request-surface';
 import {
@@ -753,6 +754,7 @@ import { offeredConnectorIds } from '@/lib/connectors/offered-connectors';
 import { moderateManagedPrompt } from '@/lib/moderation';
 import { timePhase } from '@/lib/observability/phase-timer';
 import { assertCapabilityAvailable, readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
+import { COUNCIL_REQUEST_PREFIX, isCouncilRequestId } from '@/lib/council/run-id';
 import { closedCouncilCapabilities } from '@/lib/feature-flags/council-gate';
 import { upgradeOfferOpenFor } from '@/lib/server/billing-waitlist-access';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
@@ -2418,6 +2420,8 @@ export type ProcessedRequest = {
   /** The custom agent this conversation runs as, already checked usable for this turn. */
   agentTurn?: AgentTurnConfig | null;
   toolExecutionObserved?: boolean;
+  /** Present while the turn this one replaces still stands: see `replaced-turn.ts`. */
+  replacingQuestion?: ReplacingQuestion;
   /** The provider step under way repairs a page at our cost, so nothing of it is charged. */
   pageRepairAbsorbed?: boolean;
   requestedModel: string;
@@ -2647,9 +2651,11 @@ type ProcessSuccess = {
    * Present when the question replaces an earlier turn. It saves the question
    * and deletes that turn for good, so the caller runs it once nothing can
    * refuse the turn any more. On a refusal the caller gives the hold back. A
-   * reader that is gone refuses it, unless the turn goes on without its reader.
+   * reader that is gone refuses it. A turn with a run takes `questionToReplace`
+   * along instead and saves it once its answer has begun.
    */
-  commitReplacedTurn?: (turn?: { outlivesReader: boolean }) => Promise<ReplacedTurnRefusal | null>;
+  commitReplacedTurn?: () => Promise<ReplacedTurnRefusal | null>;
+  questionToReplace?: ReplacingQuestion;
   /**
    * Takes the question this request added out of the chat again, for a turn refused because
    * another one began meanwhile. Says whether it is gone.
@@ -4866,6 +4872,14 @@ async function processAdmittedRequest(
       idempotencyHeader === null && resolveAuthenticatedSurface(request, auth) === 'api'
         ? `agi.chat.api.${randomUUID()}`
         : parseManagedUsageIdempotencyKey(idempotencyHeader);
+    // A run named so is read as a council's, which another answer may run beside.
+    if (isCouncilRequestId(requestId)) {
+      throw new ManagedUsageRequestError(
+        `Idempotency-Key must not begin with "${COUNCIL_REQUEST_PREFIX}".`,
+        400,
+        'invalid_idempotency_key',
+      );
+    }
   } catch (error) {
     if (error instanceof ManagedUsageRequestError) {
       return { ok: false, response: await managedUsageErrorResponse(error, subscription, null) };
@@ -5740,10 +5754,21 @@ async function processAdmittedRequest(
   const conversationIsTemporary = ownership.isTemporary;
   const conversationProjectId = ownership.projectId;
   let questionInserted = false;
+  const savedQuestion =
+    chatRequest.user_message && !conversationIsTemporary && chatRequest.conversation_id
+      ? {
+          id: chatRequest.user_message.id,
+          content: latestUserPrompt,
+          metadata: chatRequest.user_message.metadata,
+          ...(chatRequest.user_message.parent_id !== undefined
+            ? { parentId: chatRequest.user_message.parent_id }
+            : {}),
+          ...(chatRequest.user_message.continues ? { continues: true as const } : {}),
+        }
+      : null;
+  const replacesMessageIds = chatRequest.user_message?.replaces_message_ids ?? [];
   const saveQuestion = async (): Promise<ProcessFailure | null> => {
-    if (!chatRequest.user_message || conversationIsTemporary || !chatRequest.conversation_id) {
-      return null;
-    }
+    if (!savedQuestion || !chatRequest.conversation_id) return null;
     try {
       const scoped = await scopedDbPromise;
       const saved = await persistConversationMessage({
@@ -5754,17 +5779,9 @@ async function processAdmittedRequest(
           organizationId: scoped.organizationId,
         },
         message: {
-          id: chatRequest.user_message.id,
           role: 'user',
-          content: latestUserPrompt,
-          metadata: chatRequest.user_message.metadata,
-          ...(chatRequest.user_message.parent_id !== undefined
-            ? { parentId: chatRequest.user_message.parent_id }
-            : {}),
-          ...(chatRequest.user_message.continues ? { continues: true } : {}),
-          ...(chatRequest.user_message.replaces_message_ids?.length
-            ? { replacesMessageIds: chatRequest.user_message.replaces_message_ids }
-            : {}),
+          ...savedQuestion,
+          ...(replacesMessageIds.length > 0 ? { replacesMessageIds } : {}),
         },
       });
       questionInserted = saved?.inserted === true;
@@ -5789,7 +5806,7 @@ async function processAdmittedRequest(
       };
     }
   };
-  const replacesEarlierTurn = Boolean(chatRequest.user_message?.replaces_message_ids?.length);
+  const replacesEarlierTurn = replacesMessageIds.length > 0;
   let withdrawQuestion: (() => Promise<boolean>) | undefined;
   const questionId = chatRequest.user_message?.id;
   if (questionId && chatRequest.conversation_id && !conversationIsTemporary) {
@@ -9219,10 +9236,8 @@ async function processAdmittedRequest(
     maxTokens = llmRequest.max_tokens;
   }
 
-  const commitReplacedTurn = async ({
-    outlivesReader = false,
-  } = {}): Promise<ReplacedTurnRefusal | null> => {
-    if (request.signal.aborted && !outlivesReader) {
+  const commitReplacedTurn = async (): Promise<ReplacedTurnRefusal | null> => {
+    if (request.signal.aborted) {
       await researchRun?.release();
       return {
         response: requestCancelledResponse(),
@@ -9296,6 +9311,9 @@ async function processAdmittedRequest(
   return {
     ok: true,
     ...(replacesEarlierTurn ? { commitReplacedTurn } : {}),
+    ...(replacesEarlierTurn && savedQuestion
+      ? { questionToReplace: { ...savedQuestion, replacesMessageIds } }
+      : {}),
     ...(withdrawQuestion ? { withdrawQuestion } : {}),
     requestId,
     chatSurface,

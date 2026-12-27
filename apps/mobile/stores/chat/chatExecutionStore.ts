@@ -289,7 +289,7 @@ import {
 } from '@/src/features/model-picker/freeQuotaCatalogue';
 import type { Attachment } from '@/src/features/chat/components/AttachmentPreview';
 import type { ChatMessage as LocalLlmMessage } from '@agiworkforce/local-llm';
-import { getConversationMessageStore } from './conversationRepository';
+import { getConversationMessageStore, workspaceOfChat } from './conversationRepository';
 import { persistedAttachmentMetadata } from './messageAttachments';
 import { ensureLocalSystemPrompt } from './localSystemPrompt';
 import { useChatCloudMessageStore } from './chatCloudMessageStore';
@@ -1079,14 +1079,19 @@ export function clearCloudExecutionState(): void {
   });
 }
 
-export function stopEveryCloudStream(): string[] {
+export interface StoppedCloudRun {
+  runId: string;
+  organizationId?: string | null;
+}
+
+export function stopEveryCloudStream(): StoppedCloudRun[] {
   const completedAtMs = Date.now();
-  const stoppedRunIds: string[] = [];
+  const stoppedRuns: StoppedCloudRun[] = [];
   for (const conversationId of Array.from(cloudStreamingConversations)) {
     cloudStreamingConversations.delete(conversationId);
     streamingConversations.delete(conversationId);
     const run = activeCloudRuns.get(conversationId);
-    if (run) stoppedRunIds.push(run.runId);
+    if (run) stoppedRuns.push({ runId: run.runId, ...workspaceOfChat(conversationId) });
     activeCloudRuns.delete(conversationId);
     deferredSends.delete(conversationId);
     thinkingStartTimes.delete(conversationId);
@@ -1114,7 +1119,7 @@ export function stopEveryCloudStream(): string[] {
     ...streamingFlags(),
     ...(streamingConversations.size === 0 ? { streamingContent: '', streamingReasoning: '' } : {}),
   });
-  return stoppedRunIds;
+  return stoppedRuns;
 }
 
 const FAILURE_FIELDS = [
@@ -2050,13 +2055,6 @@ function moveLeafOffRemovedRow(
 }
 
 /** A turn is answered in the workspace its chat belongs to, whichever one is selected by then. */
-function workspaceOfChat(conversationId: string): { organizationId?: string | null } {
-  const organizationId = getConversationMessageStore(conversationId)
-    .getState()
-    .conversations.find((candidate) => candidate.id === conversationId)?.organizationId;
-  return organizationId === undefined ? {} : { organizationId };
-}
-
 /**
  * Writes the row a branch hangs off through the messages route rather than the
  * sync push, because only that route stamps a linear history into a tree and

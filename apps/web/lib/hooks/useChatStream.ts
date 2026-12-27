@@ -209,7 +209,9 @@ import {
 } from '@/lib/chat-fallback-reason';
 import {
   IN_FLIGHT_TURN_RECHECK_MS,
+  IN_FLIGHT_TURN_STALL_DEADLINE_MS,
   TRANSCRIPT_REREAD_EVENT,
+  TURN_MAY_RUN_EVENT,
   announceInFlightTurnSettled,
   askWhetherTurnIsRunning,
   shouldAskWhetherTurnIsRunning,
@@ -5226,7 +5228,7 @@ export function useChatStream(
     let stopped = false;
     let announcedSettled = false;
     let asking = false;
-    const readForRuns = new Set<string>();
+    const readForRuns = new Map<string, number>();
 
     const ask = async (): Promise<void> => {
       if (asking) return;
@@ -5299,18 +5301,24 @@ export function useChatStream(
       } else if (!activeRunsRef.current.get(conversationId as string)?.assistantMessageId) {
         activeRunsRef.current.delete(conversationId as string);
       }
-      // Another tab asked what is being answered, and this page has not read it. A chat that is
-      // loading is not read again, so it is read before it is shown as answering.
+      // What is being answered is not on this page: another tab asked it, or it replaces an
+      // earlier turn and is saved only once the answer begins. A chat that is loading is not read
+      // again, so it is read before it is shown as answering, for as long as an answer may take to
+      // begin.
+      const readAt = runId ? readForRuns.get(runId) : undefined;
       if (
         verdict === 'running' &&
         runId &&
         recovery.assistantMessageId &&
-        !readForRuns.has(runId) &&
+        (readAt === undefined ||
+          Date.now() - (recovery.startedAtMs ?? 0) < IN_FLIGHT_TURN_STALL_DEADLINE_MS) &&
         !holdsRow(conversationId as string, recovery.assistantMessageId) &&
         !questionOfRun(conversationId as string, runId)
       ) {
-        readForRuns.add(runId);
-        announceInFlightTurnSettled(conversationId as string);
+        if (readAt === undefined || Date.now() - readAt >= IN_FLIGHT_TURN_RECHECK_MS) {
+          readForRuns.set(runId, Date.now());
+          announceInFlightTurnSettled(conversationId as string);
+        }
         timer = setTimeout(() => void ask(), IN_FLIGHT_TURN_RECHECK_MS);
         return;
       }
@@ -5402,11 +5410,18 @@ export function useChatStream(
       const { conversationId } = (event as CustomEvent<InFlightTurnSettledDetail>).detail;
       if (conversationId === useChatStore.getState().activeConversationId) void ask();
     };
+    const askAfterReload = (event: Event): void => {
+      const { conversationId } = (event as CustomEvent<InFlightTurnSettledDetail>).detail;
+      runningElsewhereRef.current.add(conversationId);
+      askAfterReread(event);
+    };
     window.addEventListener(TRANSCRIPT_REREAD_EVENT, askAfterReread);
+    window.addEventListener(TURN_MAY_RUN_EVENT, askAfterReload);
     void ask();
     return () => {
       stopped = true;
       window.removeEventListener(TRANSCRIPT_REREAD_EVENT, askAfterReread);
+      window.removeEventListener(TURN_MAY_RUN_EVENT, askAfterReload);
       controller.abort();
       if (timer) clearTimeout(timer);
       if (!adopted) {

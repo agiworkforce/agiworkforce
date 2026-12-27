@@ -607,7 +607,7 @@ export async function cancelMobileCloudSend({
   );
 }
 
-interface WorkspaceBoundRequest {
+export interface WorkspaceBoundRequest {
   /** The chat's workspace, sent as a header; absent when the server has not said which it is. */
   organizationId?: string | null;
 }

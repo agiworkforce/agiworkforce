@@ -56,6 +56,9 @@ jest.mock('@/src/features/tasks/service', () => ({
   listCloudRuns: jest.fn(),
   pauseCloudRun: jest.fn(),
 }));
+jest.mock('@/src/features/team/service', () => ({
+  fetchWorkspaceOverview: jest.fn(),
+}));
 jest.mock('@/src/features/siri/askIntentToken', () => ({
   isAskFromSiriEnabled: jest.fn(),
   forgetAskFromSiriOnDevice: jest.fn(),
@@ -144,6 +147,7 @@ import {
   revokeForgottenAskFromSiri,
 } from '@/src/features/siri/askIntentToken';
 import { listCloudRuns, pauseCloudRun } from '@/src/features/tasks/service';
+import { fetchWorkspaceOverview } from '@/src/features/team/service';
 import { endLiveVoiceSessions } from '@/src/features/voice/hooks/useLiveVoiceSession';
 import '@/src/i18n';
 import { showToast } from '@/src/shared/components/Toast';
@@ -160,6 +164,7 @@ const mockFetchSchedulePage = fetchSchedulePage as jest.Mock;
 const mockToggleSchedule = toggleSchedule as jest.Mock;
 const mockListCloudRuns = listCloudRuns as jest.Mock;
 const mockPauseCloudRun = pauseCloudRun as jest.Mock;
+const mockFetchWorkspaces = fetchWorkspaceOverview as jest.Mock;
 const mockSiriEnabled = isAskFromSiriEnabled as jest.Mock;
 const mockForgetSiri = forgetAskFromSiriOnDevice as jest.Mock;
 const mockRevokeSiri = revokeForgottenAskFromSiri as jest.Mock;
@@ -208,7 +213,7 @@ function turnOffAndConfirm(): void {
 
 async function flush(): Promise<void> {
   await act(async () => {
-    for (let i = 0; i < 5; i += 1) await Promise.resolve();
+    for (let i = 0; i < 20; i += 1) await Promise.resolve();
   });
 }
 
@@ -225,6 +230,7 @@ beforeEach(() => {
   mockToggleSchedule.mockReset().mockResolvedValue(undefined);
   mockListCloudRuns.mockReset().mockResolvedValue({ runs: [], nextCursor: null });
   mockPauseCloudRun.mockReset().mockResolvedValue(undefined);
+  mockFetchWorkspaces.mockReset().mockResolvedValue({ workspaces: [] });
   mockSiriEnabled.mockReset().mockReturnValue(false);
   mockForgetSiri.mockReset().mockImplementation(async () => {
     mockSiriEnabled.mockReturnValue(false);
@@ -565,6 +571,7 @@ describe('where the switch is on the Privacy page', () => {
 
 describe('turning the switch off', () => {
   const WITHDRAWAL_CONTROL = { withdrawalControl: true };
+  const PERSONAL_WORKSPACE = { ...WITHDRAWAL_CONTROL, organizationId: null };
   let uninstallDoor: () => void;
 
   beforeEach(() => {
@@ -629,18 +636,18 @@ describe('turning the switch off', () => {
 
     await renderAndTurnOff();
 
-    expect(mockFetchSchedulePage).toHaveBeenCalledWith(0, WITHDRAWAL_CONTROL);
-    expect(mockToggleSchedule.mock.calls).toEqual([['brief', false, WITHDRAWAL_CONTROL]]);
+    expect(mockFetchSchedulePage).toHaveBeenCalledWith(0, PERSONAL_WORKSPACE);
+    expect(mockToggleSchedule.mock.calls).toEqual([['brief', false, PERSONAL_WORKSPACE]]);
     expect(mockListCloudRuns).toHaveBeenLastCalledWith(
       expect.objectContaining({
         cursor: 'next',
         states: expect.arrayContaining(['running']),
-        ...WITHDRAWAL_CONTROL,
+        ...PERSONAL_WORKSPACE,
       }),
     );
     expect(mockPauseCloudRun.mock.calls).toEqual([
-      ['run-1', undefined, WITHDRAWAL_CONTROL],
-      ['run-2', undefined, WITHDRAWAL_CONTROL],
+      ['run-1', undefined, PERSONAL_WORKSPACE],
+      ['run-2', undefined, PERSONAL_WORKSPACE],
     ]);
     expect(seen).toEqual([
       ['pause schedule brief', false, true],
@@ -665,12 +672,12 @@ describe('turning the switch off', () => {
     await renderAndTurnOff();
 
     expect(mockFetchSchedulePage.mock.calls).toEqual([
-      [0, WITHDRAWAL_CONTROL],
-      [MANAGED_CLOUD_SCHEDULES_MAX_PAGE_SIZE, WITHDRAWAL_CONTROL],
+      [0, PERSONAL_WORKSPACE],
+      [MANAGED_CLOUD_SCHEDULES_MAX_PAGE_SIZE, PERSONAL_WORKSPACE],
     ]);
     expect(mockToggleSchedule.mock.calls).toEqual([
-      ['schedule-0', false, WITHDRAWAL_CONTROL],
-      ['oldest', false, WITHDRAWAL_CONTROL],
+      ['schedule-0', false, PERSONAL_WORKSPACE],
+      ['oldest', false, PERSONAL_WORKSPACE],
     ]);
     expect(mockShowToast).toHaveBeenCalledWith(standingCloudWorkPausedMessage(2, 0));
   });
@@ -740,8 +747,8 @@ describe('turning the switch off', () => {
 
     await renderAndTurnOff();
 
-    expect(mockToggleSchedule).toHaveBeenCalledWith('brief', false, WITHDRAWAL_CONTROL);
-    expect(mockPauseCloudRun).toHaveBeenCalledWith('run-1', undefined, WITHDRAWAL_CONTROL);
+    expect(mockToggleSchedule).toHaveBeenCalledWith('brief', false, PERSONAL_WORKSPACE);
+    expect(mockPauseCloudRun).toHaveBeenCalledWith('run-1', undefined, PERSONAL_WORKSPACE);
     expect(hasCurrentCloudProviderConsent()).toBe(false);
     expect(mockShowToast).toHaveBeenCalledTimes(1);
     expect(mockShowToast).toHaveBeenCalledWith(standingCloudWorkPausedMessage(1, 1));
@@ -941,7 +948,10 @@ describe('turning the switch off', () => {
   });
 
   it('pauses the runs this device was driving for a wipe, through the withdrawal controls, and lists nothing', async () => {
-    mockStopEveryCloudStream.mockReturnValue(['run-1', 'run-2']);
+    mockStopEveryCloudStream.mockReturnValue([
+      { runId: 'run-1' },
+      { runId: 'run-2', organizationId: 'org-1' },
+    ]);
 
     await act(async () => {
       await withdrawSharingWithProviders('this-device');
@@ -949,7 +959,10 @@ describe('turning the switch off', () => {
 
     expect(mockPauseCloudRun).toHaveBeenCalledTimes(2);
     expect(mockPauseCloudRun).toHaveBeenCalledWith('run-1', undefined, WITHDRAWAL_CONTROL);
-    expect(mockPauseCloudRun).toHaveBeenCalledWith('run-2', undefined, WITHDRAWAL_CONTROL);
+    expect(mockPauseCloudRun).toHaveBeenCalledWith('run-2', undefined, {
+      ...WITHDRAWAL_CONTROL,
+      organizationId: 'org-1',
+    });
     expect(mockListCloudRuns).not.toHaveBeenCalled();
     expect(mockFetchSchedulePage).not.toHaveBeenCalled();
     expect(mockToggleSchedule).not.toHaveBeenCalled();
@@ -957,7 +970,7 @@ describe('turning the switch off', () => {
   });
 
   it('pauses those runs before the permission record is removed', async () => {
-    mockStopEveryCloudStream.mockReturnValue(['run-1']);
+    mockStopEveryCloudStream.mockReturnValue([{ runId: 'run-1' }]);
     const seen: boolean[] = [];
     mockPauseCloudRun.mockImplementation(async () => {
       seen.push(mockStorage.has(CLOUD_PROVIDER_CONSENT_WITHDRAWAL_KEY));
@@ -971,7 +984,7 @@ describe('turning the switch off', () => {
   });
 
   it('still finishes a wipe when a run this device was driving could not be paused', async () => {
-    mockStopEveryCloudStream.mockReturnValue(['run-1']);
+    mockStopEveryCloudStream.mockReturnValue([{ runId: 'run-1' }]);
     mockPauseCloudRun.mockRejectedValue(new Error('offline'));
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 
@@ -986,8 +999,48 @@ describe('turning the switch off', () => {
     expect(mockShowToast).not.toHaveBeenCalled();
   });
 
+  it('pauses the schedules and tasks of every workspace the account is in', async () => {
+    mockFetchWorkspaces.mockResolvedValue({ workspaces: [{ id: 'org-1' }] });
+    mockFetchSchedulePage.mockImplementation(async (_offset, { organizationId }) => [
+      { id: `schedule-of-${organizationId}`, isActive: true },
+    ]);
+    mockListCloudRuns.mockImplementation(async ({ organizationId }) => ({
+      runs: [{ id: `run-of-${organizationId}` }],
+      nextCursor: null,
+    }));
+
+    await renderAndTurnOff();
+
+    expect(mockFetchWorkspaces).toHaveBeenCalledWith(undefined, undefined, WITHDRAWAL_CONTROL);
+    for (const organizationId of [null, 'org-1']) {
+      const control = { ...WITHDRAWAL_CONTROL, organizationId };
+      expect(mockToggleSchedule).toHaveBeenCalledWith(
+        `schedule-of-${organizationId}`,
+        false,
+        control,
+      );
+      expect(mockPauseCloudRun).toHaveBeenCalledWith(
+        `run-of-${organizationId}`,
+        undefined,
+        control,
+      );
+    }
+    expect(mockShowToast).toHaveBeenCalledWith(standingCloudWorkPausedMessage(2, 2));
+  });
+
+  it('pauses what it can reach, and says so, when the workspaces cannot be read', async () => {
+    mockFetchWorkspaces.mockRejectedValue(new Error('offline'));
+    mockFetchSchedulePage.mockResolvedValue([{ id: 'brief', isActive: true }]);
+
+    await renderAndTurnOff();
+
+    expect(mockToggleSchedule).toHaveBeenCalledWith('brief', false, WITHDRAWAL_CONTROL);
+    expect(mockShowToast).toHaveBeenCalledWith(STANDING_CLOUD_WORK_NOT_STOPPED);
+    expect(hasCurrentCloudProviderConsent()).toBe(false);
+  });
+
   it('leaves the runs to the account-wide list when the switch is turned off', async () => {
-    mockStopEveryCloudStream.mockReturnValue(['run-1']);
+    mockStopEveryCloudStream.mockReturnValue([{ runId: 'run-1' }]);
 
     await renderAndTurnOff();
 

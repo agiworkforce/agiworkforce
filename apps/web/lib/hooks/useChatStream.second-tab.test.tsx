@@ -10,7 +10,12 @@ import {
 import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
-import { IN_FLIGHT_TURN_SETTLED_EVENT, announceTranscriptReread } from './inFlightTurnRecovery';
+import {
+  IN_FLIGHT_TURN_RECHECK_MS,
+  IN_FLIGHT_TURN_SETTLED_EVENT,
+  announceTranscriptReread,
+  announceTurnMayRun,
+} from './inFlightTurnRecovery';
 import { useChatStream } from './useChatStream';
 
 const toastError = vi.hoisted(() => vi.fn());
@@ -430,6 +435,37 @@ describe('an answer that is being asked again', () => {
     await vi.waitFor(() => expect(shown()).toEqual([Q1, A1, Q2, NEW]));
     page.unmount();
     window.removeEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, reread);
+  });
+
+  it('is found after a reload that came before the answer had begun', async () => {
+    vi.useFakeTimers({ now: Date.parse(run.createdAt) + 1_000, shouldAdvanceTime: true });
+    open(LINE);
+    const sent = serveRun();
+    const reread = vi.fn();
+    window.addEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, reread);
+    const page = renderHook(() => useChatStream());
+    try {
+      await act(async () => undefined);
+      expect(asksAfterRuns(sent)).toBe(0);
+
+      await act(async () => announceTurnMayRun(CHAT.id));
+      await vi.waitFor(() => expect(reread).toHaveBeenCalledOnce());
+      // The chat still holds the earlier turn, and is not read in a circle for it.
+      await act(async () => announceTranscriptReread(CHAT.id));
+      expect(reread).toHaveBeenCalledOnce();
+      await act(() => vi.advanceTimersByTimeAsync(IN_FLIGHT_TURN_RECHECK_MS));
+      await vi.waitFor(() => expect(reread).toHaveBeenCalledTimes(2));
+
+      await act(async () => {
+        open([asked(row(Q2, 'user', 2))]);
+        announceTranscriptReread(CHAT.id);
+      });
+      await vi.waitFor(() => expect(shown()).toEqual([Q2, NEW]));
+    } finally {
+      page.unmount();
+      window.removeEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, reread);
+      vi.useRealTimers();
+    }
   });
 });
 

@@ -88,7 +88,6 @@ import {
 } from '@/lib/deadline-policy';
 import { getRun } from 'workflow/api';
 import {
-  assertWorkAdmitted,
   CloudAgentWorkflowUncertainStartError,
   handOverStalledCloudAgentWorkflow,
   startCloudAgentWorkflowExecution,
@@ -141,6 +140,7 @@ import {
   type RefusedQuestion,
 } from './lib/conversation-run-conflict';
 import { admitConversationTurn, admitRunlessTurn } from './lib/conversation-turn-admission';
+import { giveUpEarlierTurn, untilEarlierTurnGivenUp } from './lib/replaced-turn';
 import { requestCancelledResponse } from './lib/request-cancelled';
 import {
   hostedToolRunsUnasked,
@@ -648,7 +648,7 @@ async function dispatchChatCompletions(
   if (!processResult.ok) return processResult.response;
   markTurnTiming(TURN_TIMING_SEGMENT.prepare);
 
-  const { commitReplacedTurn, withdrawQuestion, ...processed } = processResult;
+  const { commitReplacedTurn, questionToReplace, withdrawQuestion, ...processed } = processResult;
   let replacementPending = commitReplacedTurn !== undefined;
   const requestDb = (await scopedDbPromise).db;
   /** For a turn another one got ahead of: takes its question out again where it can. */
@@ -674,10 +674,7 @@ async function dispatchChatCompletions(
   }): Promise<NextResponse | null> => {
     if (!commitReplacedTurn || !replacementPending) return null;
     replacementPending = false;
-    const refusal = await commitReplacedTurn({
-      outlivesReader:
-        started !== undefined && !processed.researchMode && readerCanComeBack(processed),
-    });
+    const refusal = await commitReplacedTurn();
     if (!refusal) {
       const { conversationId, userMessageId: questionId } = processed;
       if (started && conversationId && questionId) {
@@ -698,6 +695,24 @@ async function dispatchChatCompletions(
       await refundFailedReservation(userId, processed, 'request_failure', refusal.errorClass);
     }
     return refusal.response;
+  };
+  /**
+   * The reply of a run. The browser takes one it can read for the end of the earlier turn, so a
+   * turn that replaces one answers once that is so, and otherwise with what ended it.
+   */
+  const runReply = async (
+    stream: ReadableStream<Uint8Array>,
+    headers: Record<string, string>,
+  ): Promise<NextResponse> => {
+    if (!questionToReplace) return new NextResponse(withSseHeartbeat(stream), { headers });
+    const reply = await untilEarlierTurnGivenUp(stream);
+    if ('stream' in reply) return new NextResponse(withSseHeartbeat(reply.stream), { headers });
+    if (reply.ended === 'cancelled') return requestCancelledResponse();
+    const { code, message, retryable } = reply.ended;
+    return NextResponse.json(
+      { error: { message, type: 'server_error', code, retryable } },
+      { status: 502, headers: { ...getSecurityHeaders(), 'x-should-retry': 'false' } },
+    );
   };
   /**
    * Closes a run nobody waits for before the model is asked. A page that can come back to its run
@@ -1301,6 +1316,7 @@ async function dispatchChatCompletions(
       );
       if (startedRun instanceof NextResponse) return startedRun;
       const { run, db: runDb } = startedRun;
+      if (questionToReplace) processed.replacingQuestion = questionToReplace;
       markTurnTiming(TURN_TIMING_SEGMENT.runStart);
 
       const baseAgentHeaders = (): Record<string, string> => {
@@ -1360,12 +1376,8 @@ async function dispatchChatCompletions(
       if (durableTurnsEnabled && !durableBreakerOpen) {
         let agentTurnKeptBy: { workflowRunId: string } | null = null;
         try {
-          if (replacementPending) await assertWorkAdmitted({ userId, processed });
-          const unstarted =
-            (await closeStoppedRun(startedRun)) ??
-            (await replaceEarlierTurn(startedRun)) ??
-            (await closeStoppedRun(startedRun));
-          if (unstarted) return unstarted;
+          const stopped = await closeStoppedRun(startedRun);
+          if (stopped) return stopped;
           const workflow = await timePhase(CHAT_TURN_PHASE.durableStart, () =>
             startCloudAgentWorkflowExecution({
               db: runDb,
@@ -1425,9 +1437,7 @@ async function dispatchChatCompletions(
             workflowRunId: workflow.workflowRunId,
             requestId: processed.requestId,
           });
-          return new NextResponse(withSseHeartbeat(bounded), {
-            headers: durableHeaders,
-          });
+          return await runReply(bounded, durableHeaders);
         } catch (error) {
           if (error instanceof CloudAgentCapabilityRefusedError) {
             await closeRefusedAgentRun(userId, processed, run.id, runDb, 'capability_unavailable');
@@ -1468,11 +1478,8 @@ async function dispatchChatCompletions(
         }
       }
 
-      const unstarted =
-        (await closeStoppedRun(startedRun)) ??
-        (await replaceEarlierTurn(startedRun)) ??
-        (await closeStoppedRun(startedRun));
-      if (unstarted) return unstarted;
+      const stopped = await closeStoppedRun(startedRun);
+      if (stopped) return stopped;
 
       // Approval mode:
       //   - Built-in platform tools only: 'auto', E2B tools run in an isolated sandbox,
@@ -1552,8 +1559,28 @@ async function dispatchChatCompletions(
             return attempt;
           },
         },
-        isCancellationRequested: () =>
-          isCloudAgentRunCancellationRequested(runDb, { userId, runId: run.id }),
+        isCancellationRequested: async () => {
+          const requested = await isCloudAgentRunCancellationRequested(runDb, {
+            userId,
+            runId: run.id,
+          });
+          if (requested) toolLoopCancellation.abort();
+          return requested;
+        },
+        ...(processed.replacingQuestion
+          ? {
+              giveUpEarlierTurn: async () => {
+                const ended = await giveUpEarlierTurn({
+                  db: runDb,
+                  userId,
+                  runId: run.id,
+                  processed,
+                });
+                if (ended) toolLoopCancellation.abort();
+                return ended;
+              },
+            }
+          : {}),
         takeSteerMessages: () =>
           takeCloudAgentRunSteers(runDb, {
             userId,
@@ -1720,7 +1747,7 @@ async function dispatchChatCompletions(
       const streamHeaders = baseAgentHeaders();
       streamHeaders['X-AGI-Tool-Loop'] = 'active';
 
-      return new NextResponse(withSseHeartbeat(agentStream), { headers: streamHeaders });
+      return runReply(agentStream, streamHeaders);
     }
 
     // The turn without tools that nothing can follow: a temporary chat, one that replaces an

@@ -592,6 +592,7 @@ import type { McpContextSelection } from '@/features/connectors/lib/mcp-context-
 import {
   IN_FLIGHT_TURN_SETTLED_EVENT,
   announceTranscriptReread,
+  announceTurnMayRun,
   type InFlightTurnSettledDetail,
 } from '@/lib/hooks/inFlightTurnRecovery';
 
@@ -2193,13 +2194,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           : (state.messagesByConversation[conversationId] ?? []).filter(({ id }) =>
               isMessageHeld(id),
             );
-      parkUnsentWords(
+      const unsent = takeUnsentQuestions(
         conversationId,
-        takeUnsentQuestions(
-          conversationId,
-          (question) => isMessageHeld(question.id) || isQuestionSent(question, held),
-        ),
+        (question) => isMessageHeld(question.id) || isQuestionSent(question, held),
       );
+      parkUnsentWords(conversationId, unsent);
+      if (conversationId !== null && unsent.length > 0) announceTurnMayRun(conversationId);
       return true;
     };
     if (!takeBack() || conversationId === null) return;

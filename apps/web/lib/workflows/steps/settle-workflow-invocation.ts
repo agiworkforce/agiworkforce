@@ -28,6 +28,7 @@ import {
   type PersistedTurnStreamError,
 } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
 import { recordStoppedRunAssistantTurn } from '@/app/api/llm/v1/chat/completions/lib/stopped-run-turn';
+import { earlierTurnStands } from '@/app/api/llm/v1/chat/completions/lib/replaced-turn';
 import { failureIsUncharged } from '@/app/api/llm/v1/chat/completions/lib/turn-charge';
 import { unfinishedStepCopy } from '@/app/api/llm/v1/chat/completions/lib/upstream-error-copy';
 import {
@@ -697,23 +698,26 @@ export async function settleWorkflowInvocation(
   });
 
   const settlement = await resolveSettlement(db, input, outcome);
+  const earlierTurnKept = await earlierTurnStands(db, input.processed);
 
   const research = await settledResearch(db, input, costMicrousd);
 
-  await persistWorkflowAssistantTurn(
-    db,
-    input,
-    servingRequest,
-    outcome,
-    usage,
-    settlement,
-    research,
-    {
-      stopped: safetyStop.safetyStopped === true,
-      declined,
-      sentenceShown: safetyStop.declinedSentenceShown !== false,
-    },
-  );
+  if (!earlierTurnKept) {
+    await persistWorkflowAssistantTurn(
+      db,
+      input,
+      servingRequest,
+      outcome,
+      usage,
+      settlement,
+      research,
+      {
+        stopped: safetyStop.safetyStopped === true,
+        declined,
+        sentenceShown: safetyStop.declinedSentenceShown !== false,
+      },
+    );
+  }
 
   // A prompt the provider's safety layer refused starts no auto-memory call.
   if (!declined) {
@@ -742,7 +746,7 @@ export async function settleWorkflowInvocation(
     });
   }
 
-  if (outcome === 'cancelled') {
+  if (outcome === 'cancelled' && !earlierTurnKept) {
     const processed = input.processed as ProcessedRequest;
     await recordStoppedRunAssistantTurn({
       userId: input.userId,

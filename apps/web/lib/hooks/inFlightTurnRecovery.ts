@@ -48,6 +48,20 @@ export function announceTranscriptReread(conversationId: string): void {
 }
 
 /**
+ * Fired on window when an earlier load of this page sent a message the chat does not hold. Its
+ * answer can be on its way all the same: a message that replaces an earlier turn is saved only
+ * once the answer begins.
+ */
+export const TURN_MAY_RUN_EVENT = 'agi:turn-may-run';
+
+export function announceTurnMayRun(conversationId: string): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent<InFlightTurnSettledDetail>(TURN_MAY_RUN_EVENT, { detail: { conversationId } }),
+  );
+}
+
+/**
  * How long an active run row may sit untouched before the client stops
  * believing it. The durable transport bounds its own silence at this deadline,
  * so a row quieter than that has no executor left to move it: the function

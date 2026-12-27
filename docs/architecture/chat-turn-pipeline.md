@@ -68,7 +68,8 @@ Each phase below is named in `CHAT_TURN_PHASE` and timed on the `chat.turn` span
 ### 2. Preparing the request (`processRequest`)
 
 1. **Identity of the turn.** The `Idempotency-Key` header names the turn; an API call without one
-   gets a generated key. An API call that failed can be sent again with the same key and body: each attempt
+   gets a generated key. A key that begins with `council:` is refused, because that name marks the run of a
+   council, which another answer may run beside. An API call that failed can be sent again with the same key and body: each attempt
    is booked under a name of its own (`managedUsageAttemptKey` in
    `apps/web/lib/services/managed-usage-request-service.ts`; on main, not deployed). The body is
    size-capped, parsed and validated.
@@ -130,12 +131,20 @@ hold is released as failed (`releaseUnownedReservation`).
 
 **Replacing and continuing a turn.** Implemented on main, not deployed.
 
-- **A message that replaces an earlier turn.** `processRequest` hands the save to the route as
-  `commitReplacedTurn`, and the route calls it once nothing can refuse the turn any more: before the first
-  model call of a turn with a run, after the provider's first chunk of a plain stream, and after the
-  whole answer when nothing is streamed (`replaceEarlierTurn` in `route.ts`). It writes the new question and
-  deletes the earlier turn in one transaction. A turn that is refused before that leaves the earlier one as it
-  was, and a failed save gives the hold back.
+- **A message that replaces an earlier turn.** Its question is saved, and the earlier turn deleted for good,
+  in one transaction and only once the new answer has begun. Until then a Stop, a refusal or a failure leaves
+  the earlier turn as it was, and nothing of the new one is stored. A failed save gives the hold back.
+  - **Without a run**, the route saves it after the provider's first chunk of a plain stream, and after the
+    whole answer when nothing is streamed (`replaceEarlierTurn` in `route.ts`). Deep Research still saves it
+    before its first model call (`WEB-RESEARCH-STOP-LOSES-EARLIER-TURN-01`).
+  - **With a run**, the question travels with the request (`replacingQuestion`) and the tool loop saves it
+    before the first thinking, word, plan or tool call goes out, or before a pause is stored
+    (`giveUpEarlierTurn` in `lib/replaced-turn.ts`). It reads a recorded Stop first. Both transports do so,
+    and a step that runs again finds it done. The browser takes a reply it can read for the end of the
+    earlier turn, so the route answers only then (`untilEarlierTurnGivenUp`): with the stream, with 499 after
+    a Stop, or with 502 and the reason the turn ended for.
+  - A page reloaded before that finds the earlier turn. It asks for a running answer because an earlier load
+    left an unsent message, and reads the chat again until the question is there (`TURN_MAY_RUN_EVENT`).
 - **Continue.** The stream carries only the new part. The server reads the saved answer
   (`readContinuedAssistantContent` in `apps/web/lib/server/assistant-content-edits.ts`) and stores both parts
   joined, also when the turn stops for an approval and goes on later. A part that ends without a word never
@@ -180,7 +189,11 @@ hold is released as failed (`releaseUnownedReservation`).
      covers one step at full length, so the repair runs in what the answer left of it. From the moment a repair
      is due the answer is whole: whatever ends the repair (no room left, an empty reply, a provider that fails
      or breaks off, the time of the run) ends the turn as finished and charged, with the notice that the page
-     does not run (`endUnfinishedStep` in `lib/tool-loop.ts`). The repair itself is never charged, on either
+     does not run (`endUnfinishedStep` in `lib/tool-loop.ts`). The same goes for a repair the safety layer
+     stops or that runs out of room in the middle, and a code block it leaves open is closed before the
+     notice. That a step is our repair is state of the turn (`pageRepair` in `turn-trust-context.ts`, saved
+     with each checkpoint) and never read from a message, since a person can type the same words. A message or
+     tool result that joins the step makes it an ordinary one. The repair itself is never charged, on either
      transport: a paid turn books it as an absorbed row, a Free turn beside its charge when it settles, and the
      operation ledger of the durable run leaves it out of the bill. `answersWithoutTools` keeps its
      billing that of a plain stream: a failure of the provider is not charged and its cost is booked as
@@ -368,6 +381,8 @@ vocabulary and does not invent its own (`pnpm check:stream-protocol`). The behav
   run back.
 - `WEB-STOP-WITHOUT-RUN-ON-VERCEL-01`: on Vercel a Stop in a temporary chat or in a turn that replaces an
   earlier one leaves the provider call running.
+- `WEB-RESEARCH-STOP-LOSES-EARLIER-TURN-01`: a Deep Research that replaces an earlier turn gives that turn up
+  before its first model call, so a Stop right after it began does not bring the turn back.
 - `WEB-CHAT-PIPELINE-IMPORT-CYCLE-01`: `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` and `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts` import
   each other through attachment hydration.
 
