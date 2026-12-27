@@ -157,7 +157,7 @@ First run: to confirm
 
 - Start: a new chat, signed in as `premium`, gate on Normal. Web search or a tool must be offered; else BLOCKED.
 - State: tool approvals on "Ask for changes" (flow 1, steps 1 and 2 of that flow); no running tasks.
-- Anchors: the panel icon at the top right of a chat (read aloud "Open Chat details", or "Open Task details"); step rows above an answer.
+- Anchors: the button with lines at the top right of a chat (tip "Overview"); step rows above an answer.
 
 ### Steps
 

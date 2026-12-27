@@ -6,6 +6,7 @@ import { useBillingStore } from '@shared/stores/web-auth-store';
 import { HomeActiveTasks, HOME_ACTIVE_VISIBLE_LIMIT } from '../HomeActiveTasks';
 
 type ReactI18nextModule = typeof import('react-i18next');
+type CloudTasksClientModule = typeof import('@/features/tasks/services/cloud-tasks-client');
 
 const mocks = vi.hoisted(() => ({
   listRuns: vi.fn(),
@@ -30,7 +31,8 @@ vi.mock('react-i18next', async (importOriginal) => {
   return { ...(await importOriginal<ReactI18nextModule>()), useTranslation: () => ({ t }) };
 });
 
-vi.mock('@/features/tasks/services/cloud-tasks-client', () => ({
+vi.mock('@/features/tasks/services/cloud-tasks-client', async (importOriginal) => ({
+  ...(await importOriginal<CloudTasksClientModule>()),
   createWebCloudTasksClient: () => ({ listRuns: mocks.listRuns }),
 }));
 

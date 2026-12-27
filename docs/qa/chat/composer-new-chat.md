@@ -358,7 +358,7 @@ Small words at the end of a line, each in its state: "Checking" while the plan l
 | 43 | Session ends while idle | Look | No message box and no "Ask first" of the account | 3 s |
 | 44 | Session ends while idle | Wait 70 seconds | The sign-in page still stands | 75 s |
 | 45 | Session ends while idle | Look | No list and no notice about tool approvals | 10 s |
-| 46 | Session ends while idle | Set up SIGN-IN premium | A new chat, "Tool approvals: Ask" | 15 s |
+| 46 | Session ends while idle | Set up SIGN-IN premium | A new chat, "Ask first" | 15 s |
 | 47 | Session ends mid-action | Type `Half a thought` | The words are in the box of the new chat | 1 s |
 | 48 | Session ends mid-action | Click the plus | The menu is open over the text | 2 s |
 | 49 | Session ends mid-action | Set up SESSION-END | The first tab loses your name and chats or shows a sign-in page, without "Your session ended. Sign in again to continue.", because you logged out yourself | 10 s |

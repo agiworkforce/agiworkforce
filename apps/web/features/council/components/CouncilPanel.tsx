@@ -1,6 +1,7 @@
 'use client';
 
-import type { CouncilRun } from '@agiworkforce/cloud-contracts';
+import type { CouncilOutcome, CouncilRun } from '@agiworkforce/cloud-contracts';
+import type { TerminalLifecycleStatus } from '@agiworkforce/types';
 import {
   Button,
   Skeleton,
@@ -41,21 +42,23 @@ const VIEW: Readonly<Record<CouncilPanelView, (props: { run: CouncilRun }) => Re
   usage: CouncilUsageView,
 };
 
+const OUTCOME: Readonly<
+  Record<Extract<CouncilOutcome, TerminalLifecycleStatus> | 'partial', Copy>
+> = {
+  completed: ['council.panel.completed', 'Finished'],
+  partial: ['council.panel.partial', 'Finished with gaps'],
+  failed: ['council.panel.failed', 'Could not finish'],
+  cancelled: ['council.panel.stopped', 'Stopped'],
+};
+
 function CouncilStatus({ run }: { run: CouncilRun }) {
   const { t } = useUiTranslation('chat');
   const seconds = useCouncilClock(run);
-  const word =
-    run.outcome === 'completed'
-      ? t('council.panel.completed', 'Finished')
-      : run.outcome === 'partial'
-        ? t('council.panel.partial', 'Finished with gaps')
-        : run.outcome === 'failed'
-          ? t('council.panel.failed', 'Could not finish')
-          : run.outcome === 'cancelled'
-            ? t('council.panel.stopped', 'Stopped')
-            : run.hold
-              ? t('council.panel.paused', 'Paused')
-              : say(t, STAGE_ACTIVITY[run.stage]);
+  const word = run.outcome
+    ? say(t, OUTCOME[run.outcome])
+    : run.hold
+      ? t('council.panel.paused', 'Paused')
+      : say(t, STAGE_ACTIVITY[run.stage]);
   return (
     <span className="flex min-w-0 gap-2 text-sm text-[var(--chat-text-secondary)]">
       <span className="truncate">{word}</span>

@@ -1940,14 +1940,14 @@
           "reach": {
             "via": "import",
             "entry": "apps/web/features/council/components/CouncilPanel.tsx",
-            "mount": "apps/web/features/chat/pages/WebChatPage.tsx"
+            "mount": "apps/web/features/chat/components/side-panel/ChatSidePanel.tsx"
           }
         },
         "desktop": {
           "reach": {
             "via": "import",
             "entry": "apps/web/features/council/components/CouncilPanel.tsx",
-            "mount": "apps/web/features/chat/pages/WebChatPage.tsx"
+            "mount": "apps/web/features/chat/components/side-panel/ChatSidePanel.tsx"
           }
         },
         "mobile": {

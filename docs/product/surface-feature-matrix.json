@@ -3231,7 +3231,7 @@
           "state": "present",
           "via": "import",
           "entry": "apps/web/features/council/components/CouncilPanel.tsx",
-          "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
+          "mount": "apps/web/features/chat/components/side-panel/ChatSidePanel.tsx",
           "ledger": {
             "items": 10,
             "done": 7,
@@ -3246,7 +3246,7 @@
           "state": "present",
           "via": "import",
           "entry": "apps/web/features/council/components/CouncilPanel.tsx",
-          "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
+          "mount": "apps/web/features/chat/components/side-panel/ChatSidePanel.tsx",
           "ledger": {
             "items": 10,
             "done": 7,

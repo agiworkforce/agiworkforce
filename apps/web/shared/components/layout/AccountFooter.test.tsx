@@ -5,9 +5,12 @@ import { DropdownMenuItem } from '@agiworkforce/ui';
 import { NotificationsMenuItem } from '@/features/notifications/components/NotificationBell';
 import { AccountFooter, AccountFooterProvider, useAccountFooter } from './AccountFooter';
 
+type IdentityClientModule = typeof import('@/lib/identity/client');
+
 const feed = vi.hoisted(() => ({ unreadCount: 3, refresh: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock('@/lib/identity/client', () => ({
+vi.mock('@/lib/identity/client', async (importOriginal) => ({
+  ...(await importOriginal<IdentityClientModule>()),
   useSession: () => ({ isLoaded: true, isSignedIn: true, userId: 'user-a' }),
 }));
 vi.mock('@/features/notifications/hooks/use-notification-feed', () => ({

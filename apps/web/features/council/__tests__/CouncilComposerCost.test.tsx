@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { CouncilComposerCost } from '../components/CouncilComposerCost';
@@ -39,5 +39,5 @@ it('says what the council usually uses and where it stops, before the message is
     denseChars: 200,
     projectId: PROJECT,
   });
-  expect(onLimit).toHaveBeenLastCalledWith(reply.estimate.suggestedLimit);
+  await waitFor(() => expect(onLimit).toHaveBeenLastCalledWith(reply.estimate.suggestedLimit));
 });

@@ -12,13 +12,17 @@ import { useSidePanelStore } from './side-panel-store';
 import { useDropMissingFiles, useSidePanel, type SidePanelControls } from './use-side-panel';
 
 type PreviewModule = typeof import('../artifacts/ArtifactPreview');
+type ResearchModule = typeof import('../research/ResearchPanel');
 vi.mock('../artifacts/ArtifactPreview', async (importOriginal) => ({
   ...(await importOriginal<PreviewModule>()),
   ArtifactPreview: ({ artifact }: { artifact: { title?: string } }) => (
     <div data-testid="artifact-preview">{artifact.title}</div>
   ),
 }));
-vi.mock('../research/ResearchPanel', () => ({ ResearchPanel: () => <p>research page</p> }));
+vi.mock('../research/ResearchPanel', async (importOriginal) => ({
+  ...(await importOriginal<ResearchModule>()),
+  ResearchPanel: () => <p>research page</p>,
+}));
 vi.mock('@/features/council/components/CouncilPanel', () => ({
   CouncilPanel: () => <p>council page</p>,
 }));
