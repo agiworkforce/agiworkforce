@@ -32,8 +32,10 @@ import {
   END_HAS_TURNS_BELOW_SQL,
   mendThread,
   newestDescendants,
+  readAsMended,
   resolveUnrecordedLeaves,
   THREAD_HAS_GAPS_SQL,
+  withMendedParent,
 } from './messages/lib/message-thread';
 import { isConfiguredManagedModelRoute } from '@/lib/server/model-catalogue';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
@@ -187,9 +189,14 @@ async function handleGetConversation(request: NextRequest, context: RouteContext
   try {
     const recordedLeafId = conversation.active_leaf_message_id ?? null;
     const [messages, countRows, continuation, shownEnds] = await Promise.all([
-      db.query<ChatMessageRow>(
+      db.query<ChatMessageRow & { parent_deleted?: boolean }>(
         `
-          select id, parent_id, role, content, model, provider, input_tokens, output_tokens, created_at, metadata
+          select id, parent_id, role, content, model, provider, input_tokens, output_tokens, created_at, metadata,
+            exists (
+              select 1
+                from public.web_messages gone
+               where gone.id = web_messages.parent_id and gone.deleted_at is not null
+            ) as parent_deleted
           from web_messages
           where conversation_id = $1
             and deleted_at is null
@@ -221,7 +228,11 @@ async function handleGetConversation(request: NextRequest, context: RouteContext
           : new Map<string, string>(),
     ]);
 
-    const shownEndId = shownEnds.get(id);
+    const unmended =
+      versionedConversation.thread_has_gaps || messages.some((message) => message.parent_deleted)
+        ? await readAsMended(db, id, recordedLeafId)
+        : null;
+    const shownEndId = unmended ? unmended.endId : shownEnds.get(id);
     const total = parseInt(countRows[0]?.total ?? '0', 10);
     const hasMore = offset + messages.length < total;
 
@@ -229,12 +240,15 @@ async function handleGetConversation(request: NextRequest, context: RouteContext
       conversation: {
         ...conversation,
         ...(continuation ?? {}),
-        ...(shownEndId ? { active_leaf_message_id: shownEndId } : {}),
+        ...(shownEndId === undefined ? {} : { active_leaf_message_id: shownEndId }),
       },
       messages: withIsoTimestamps(
         withoutStoredCitationMarkup(
-          messages.map((message) =>
-            withObjectMessageMetadata(message, { userId, conversationId: id }),
+          messages.map(({ parent_deleted: _gap, ...message }) =>
+            withObjectMessageMetadata(withMendedParent(message, unmended), {
+              userId,
+              conversationId: id,
+            }),
           ),
         ),
       ).map((message) => ManagedCloudMessageWireSchema.parse(withClientMessageRole(message))),

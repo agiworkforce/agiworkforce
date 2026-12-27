@@ -244,13 +244,16 @@ describe('Q-8 · the Chrome debugger sentence matches the extension permissions 
     );
   });
 
-  it('claims the same two grants cover reading the page, because one gate serves all of them', () => {
+  it('claims the same approvals cover reading the page, because one gate serves all of them', () => {
     const GATE = readExtension('src/features/browser-tools/tabAuthority.ts');
     const SITE_POLICY = readExtension('src/features/site-policy/store.ts');
     expect(GATE).toContain('assertSiteAccess(url, capability');
     expect(SITE_POLICY).toContain('SITE_ALLOWLIST_STORAGE_KEY');
     expect(SITE_POLICY).toContain('evaluateSitePolicy(await loadSitePolicyInput()');
-    expect(GATE).toContain('hasBrowserControlConsent(authorized.origin)');
+    expect(GATE).toContain(
+      'hasBrowserControlConsent(authorized.origin, undefined, undefined, run.task)',
+    );
+    expect(GATE).toContain('hasBrowserControlHostPermission(authorized.origin)');
     for (const caller of [
       'src/features/browser-tools/pageWatch.ts',
       'src/features/browser-tools/downloads.ts',
@@ -260,7 +263,7 @@ describe('Q-8 · the Chrome debugger sentence matches the extension permissions 
       );
     }
     expect(AUP_PROSE).toContain(
-      "reads that page's console messages and the requests it makes, and downloads a file when you ask for one, under those same two grants",
+      "reads that page's console messages and the requests it makes, and downloads a file when you ask for one, under those same approvals and no others",
     );
   });
 
@@ -287,8 +290,14 @@ describe('Q-8 · the Chrome debugger sentence matches the extension permissions 
 
   it('does not let the allowlist alone read as the grant, because a second consent gates the run', () => {
     expect(BACKGROUND).toContain('is not on the site allowlist');
-    expect(BACKGROUND).toContain('hasBrowserControlConsent(cuOrigin)');
+    expect(BACKGROUND).toMatch(/hasBrowserControlConsent\(\s*cuOrigin,/);
     expect(AUP_PROSE).toContain('separately grant browser control to');
+    expect(AUP_PROSE).toContain('or a site you allow for one task when the extension asks');
+    expect(BACKGROUND).toContain('taskSiteGrants.sitesOf(task)');
+    expect(AUP_PROSE).toContain('every website if you approved all of them');
+    expect(readExtension('src/features/computer-use/browserControlConsent.ts')).toContain(
+      'allSitesApprovalCovers',
+    );
     expect(AUP_PROSE).not.toMatch(/debugger on sites you add to your allowlist\./);
   });
 });

@@ -193,12 +193,10 @@ DESKTOP-ELECTRON-TESTS-UNTYPECHECKED-01 (Medium): Electron test files are never 
 | Installed Electron builds fall back to command mode on the interactive workspace terminal protocol | [requirement] DESKTOP-ELECTRON-WORKSPACE-TERMINAL-WIRE-01 (the row records isolated acceptance of the interactive path) |
 | Credential files such as `.env` in an approved folder refused only by name and only by the app's own file commands | [requirement] DESKTOP-WORKSPACE-CREDENTIAL-READS-01 |
 | Remote-control messages are signed, not encrypted; the relay can read them | [requirement] DESKTOP-REMOTE-CONTROL-RELAY-READS-PAYLOADS-01 |
-| Quit, restart and clear-cache prompts ignore a running computer-use run; Stop Agents omits hosted tasks | [requirement] DESKTOP-ACTIVE-TASK-QUIT-CONFIRMATION-01, DESKTOP-STOP-ALL-OMITS-HOSTED-TASKS-01 |
 | Remote Control phone pairing offered in Settings while the shipped phone app hides the control | [requirement] DESKTOP-PHONE-PAIRING-SETTINGS-01 |
-| Possible missing right-click menu (Copy, Paste, Look Up) | [unknown] DESKTOP-NATIVE-CONTEXT-MENU-01 (verify) |
 | System dictation is unwired in the retained renderer; the public app has Quick Write on macOS (`apps/desktop/electron/quickWrite/`, [F049-10](../20-features/049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md)) | [requirement] DESKTOP-SYSTEM-DICTATION-UNWIRED-01; [code] |
 | Code tab behind Claude's desktop app: panes side by side, task panel, browser sign-in import, agent in browser pane, simulator tap and type | [requirement] `audit/flows/desktop-code-tab-parity-2026-11-13.md` |
-| Browser pane sets no rule for page-started downloads; simulator pane screen not seen in a built app | [requirement] same file |
+| Browser pane save question for page-started downloads (`paneDownloads.ts`) and the simulator pane screen not seen in a built app | [requirement] same file |
 | Linux and Windows integration thin; computer use pointer steps missing on Linux | [requirement] DESKTOP-LINUX-PLATFORM-GAP-01, DESKTOP-COMPUTER-USE-POINTER-HIT-TEST-01 |
 | GPUI: accessibility acceptance open (DESKTOP-GPUI-ACCESSIBILITY-01, High), Windows private storage and ConPTY, native end-to-end acceptance pending | [requirement] `apps/desktop/README.md`; `docs/architecture/desktop.md`; `audit/plan/desktop-gpui-migration.md` |
 | Package id named for the trust mode (`com.agiworkforce.desktop.cloud`); name rename done, id kept | [code] `electron-builder.yml`; D-2026-09-15-04 derived note |

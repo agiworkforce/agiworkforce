@@ -315,10 +315,20 @@ export const DEVICE_STEP_DEFINITIONS: Readonly<Record<DeviceStepTool, DeviceStep
 };
 
 /**
- * What a hosted page asks of the device outside a step: which steps a cloud
- * turn may be offered here, and an end to screen control.
+ * Ends one step by its id: its open question closes, its command stops, and the
+ * answer kept for a page that asks for the step again is dropped.
  */
-export const DEVICE_HOST_COMMANDS = ['device_host_declaration', 'computer_stop'] as const;
+export const DEVICE_STEP_END_COMMAND = 'device_step_end';
+
+/**
+ * What a hosted page asks of the device outside a step: which steps a cloud
+ * turn may be offered here, an end to screen control, and an end to a step.
+ */
+export const DEVICE_HOST_COMMANDS = [
+  'device_host_declaration',
+  'computer_stop',
+  DEVICE_STEP_END_COMMAND,
+] as const;
 
 export type DeviceHostCommand = (typeof DEVICE_HOST_COMMANDS)[number];
 
@@ -332,6 +342,39 @@ export function deviceStepCommand(tool: DeviceStepTool): string {
 
 export function deviceStepScope(tool: DeviceStepTool): DeviceStepScope {
   return DEVICE_STEP_DEFINITIONS[tool].scope;
+}
+
+const MAX_DEVICE_STEP_ID_LENGTH = 400;
+
+/**
+ * The name a page gives a step it carries out, the same for every page that
+ * shows the turn: the run and the call. The shell runs a step of one id once.
+ */
+export function deviceStepId(runId: string, toolCallId: string): string {
+  return `${runId}:${toolCallId}`;
+}
+
+export function isDeviceStepId(value: unknown): value is string {
+  return typeof value === 'string' && value !== '' && value.length <= MAX_DEVICE_STEP_ID_LENGTH;
+}
+
+const REPEATABLE_DEVICE_STEPS: ReadonlySet<string> = new Set<DeviceStepTool>([
+  'device_read_file',
+  'device_list_folder',
+  'device_find_files',
+  'device_search_text',
+  'device_screenshot',
+  'device_zoom',
+  'device_wait',
+  'device_browser_read_page',
+  'device_browser_screenshot',
+  'device_browser_console',
+  'device_browser_network',
+]);
+
+/** Whether carrying the step out a second time changes nothing the first time did not. */
+export function isRepeatableDeviceStep(name: string): boolean {
+  return REPEATABLE_DEVICE_STEPS.has(name);
 }
 
 export function deviceStepBrowserCommand(tool: DeviceStepTool): BrowserCommand | null {

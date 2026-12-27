@@ -2038,7 +2038,7 @@
    "type": "feature",
    "title": "Menus",
    "path": "20-features/008-basic-interactive-elements/F008-10-menus.md",
-   "words": 2160,
+   "words": 2181,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2738,7 +2738,7 @@
    "type": "feature",
    "title": "Drag, drop and paste into the composer",
    "path": "20-features/014-attachment-intake-components/F014-02-drag-drop-and-paste-into-the-composer.md",
-   "words": 2922,
+   "words": 2927,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2768,7 +2768,7 @@
    "type": "feature",
    "title": "Screenshot and window capture",
    "path": "20-features/014-attachment-intake-components/F014-05-screenshot-and-window-capture.md",
-   "words": 2541,
+   "words": 2576,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9298,7 +9298,7 @@
    "type": "feature",
    "title": "App window and lifecycle",
    "path": "20-features/070-desktop-application/F070-01-app-window-and-lifecycle.md",
-   "words": 3287,
+   "words": 3315,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9308,7 +9308,7 @@
    "type": "feature",
    "title": "Menu bar, Dock and tray icon",
    "path": "20-features/070-desktop-application/F070-02-menu-bar-dock-and-tray-icon.md",
-   "words": 2805,
+   "words": 2834,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9318,7 +9318,7 @@
    "type": "feature",
    "title": "Global shortcuts",
    "path": "20-features/070-desktop-application/F070-03-global-shortcuts.md",
-   "words": 2710,
+   "words": 2783,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9338,7 +9338,7 @@
    "type": "feature",
    "title": "Screen capture and computer use",
    "path": "20-features/070-desktop-application/F070-05-screen-capture-and-computer-use.md",
-   "words": 3328,
+   "words": 3437,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9418,7 +9418,7 @@
    "type": "area",
    "title": "Desktop application",
    "path": "20-features/070-desktop-application/README.md",
-   "words": 1720,
+   "words": 1734,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13528,7 +13528,7 @@
    "type": "feature",
    "title": "Menu-bar quick menu (desktop)",
    "path": "20-features/109-optional-native-and-ambient-extensions/F109-01-menu-bar-quick-menu-desktop.md",
-   "words": 2884,
+   "words": 2892,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13538,7 +13538,7 @@
    "type": "feature",
    "title": "Screen and window capture to chat (desktop shortcuts)",
    "path": "20-features/109-optional-native-and-ambient-extensions/F109-02-screen-and-window-capture-to-chat-desktop-shortcut.md",
-   "words": 2630,
+   "words": 2701,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13838,7 +13838,7 @@
    "type": "surface",
    "title": "desktop app",
    "path": "30-surfaces/desktop.md",
-   "words": 5449,
+   "words": 5416,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 742, 2026-12-26"

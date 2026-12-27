@@ -137,6 +137,27 @@ describe('useChatStream managed server selections', () => {
     expect(request.connector_tools_enabled).toBe(false);
   });
 
+  it('says that another device asked for the turn only when one did', async () => {
+    const { result } = renderHook(() => useChatStream());
+    const sent = async (askedRemotely?: boolean) => {
+      vi.mocked(fetch).mockClear();
+      vi.mocked(fetch).mockResolvedValue(completedStream());
+      await act(async () => {
+        await result.current.sendMessage('Read my notes', {
+          conversationId: CONVERSATION_ID,
+          ...(askedRemotely === undefined ? {} : { askedRemotely }),
+        });
+      });
+      const call = vi
+        .mocked(fetch)
+        .mock.calls.find(([url]) => String(url).includes('/api/llm/v1/chat/completions'));
+      return JSON.parse(String(call?.[1]?.body)) as Record<string, unknown>;
+    };
+
+    expect(await sent(true)).toMatchObject({ asked_remotely: true });
+    expect(await sent()).not.toHaveProperty('asked_remotely');
+  });
+
   it('omits disabled_connector_ids when nothing is disabled', async () => {
     const { result } = renderHook(() => useChatStream());
 

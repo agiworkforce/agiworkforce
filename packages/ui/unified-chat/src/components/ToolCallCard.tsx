@@ -57,6 +57,19 @@ export type ToolCallStatus =
   | 'awaiting_device'
   | 'cancelled';
 
+/** Why nothing waits for a device any more though its step never ended. */
+export type DeviceWaitOver = 'expired' | 'superseded';
+
+export function deviceWaitOverText(
+  deviceName: string | undefined,
+  reason: DeviceWaitOver = 'expired',
+): string {
+  const device = deviceName ?? 'your desktop';
+  return reason === 'superseded'
+    ? `A newer message came before ${device} finished this step. Ask again on that device.`
+    : `This step waited too long for ${device}. Ask again on that device.`;
+}
+
 export interface ToolCallCardProps {
   id: string;
   name: string;
@@ -70,7 +83,7 @@ export interface ToolCallCardProps {
    * is the whole point on every surface that is not it: the user has to know
    * where to go, and a bare spinner does not say.
    */
-  deviceStep?: { deviceName: string; onThisDevice: boolean };
+  deviceStep?: { deviceName: string; onThisDevice: boolean; waitOver?: DeviceWaitOver };
   args?: Record<string, unknown>;
   commandText?: string;
   showParameters?: boolean;
@@ -376,7 +389,7 @@ const ToolCallCardComponent = ({
           <div className="flex items-center gap-2 p-2 rounded-compact">
             <AlertCircle className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
             <p className="flex-1 text-xs text-muted-foreground">
-              {`This step waited too long for ${deviceStep?.deviceName ?? 'your desktop'}. Ask again on that device.`}
+              {deviceWaitOverText(deviceStep?.deviceName, deviceStep?.waitOver)}
             </p>
           </div>
         )}

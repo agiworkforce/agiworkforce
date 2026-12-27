@@ -2,7 +2,10 @@
  * Remote Control and device pairing run through the signaling relay, which is
  * always-on paid infrastructure. They ship as Coming soon (decision E31) and
  * every entry point and the server refuse until the founder turns them on by
- * changing this state.
+ * changing this state. Before that, a task sent from a phone has to be seen
+ * refused on a computer whose remote work is switched off: it runs in the
+ * computer's own window, and only `asked_remotely` on its chat request tells the
+ * two apart (docs/architecture/remote-control.md).
  *
  * @module remote-control-release
  */

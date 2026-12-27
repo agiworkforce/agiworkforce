@@ -267,7 +267,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Press Command Shift 2 while Screen Recording is not allowed | A message "AGI Desktop needs permission to capture your screen." with the place in System Settings and "OK", or the question of macOS itself. BLOCKED when it is allowed already | 10 s |
 | 2 | Set up DESK-LINK `agiworkforce-cloud://settings/desktop` | "General desktop settings". There is no message box here | 20 s |
-| 3 | Press Command Shift 2 | A notification "Screenshot copied to clipboard" with words that the image was not attached | 10 s |
+| 3 | Press Command Shift 1 with a Finder window behind AGI Desktop | A notification "Screenshot copied to clipboard" with words that the image was not attached | 10 s |
 | 4 | Press Command N | A new chat | 15 s |
 | 5 | Press Option Shift V | macOS asks for the microphone the first time; a person allows it. Then a strip with moving bars replaces the row of the message box | 15 s |
 | 6 | Say "test" | The bars move | 3 s |

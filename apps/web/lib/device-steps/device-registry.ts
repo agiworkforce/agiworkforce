@@ -22,6 +22,7 @@ import { enqueueJob } from '@/lib/jobs/job-service';
 import { logger } from '@/lib/logger';
 import { getIdentityProvider } from '@/lib/server/identity';
 import { SESSION_STATUS_ACTIVE } from '@/lib/server/session-status';
+import type { DeviceStepOrigin } from './device-step-origin';
 
 /**
  * What the device registry says about the machine a step would be sent to.
@@ -57,9 +58,6 @@ interface RegistrationRow {
   live_credential: boolean | null;
 }
 
-// The surface is optional because an install id identifies one install on its
-// own: a step may be handed to whichever surface registered it, not only the
-// desktop shell that happens to declare itself in a chat request header.
 const LIVE_CREDENTIAL = `
          case
            when r.credential_family_id is null then null
@@ -140,6 +138,39 @@ function settledByRow(row: CredentialEvidence): boolean | null {
   if (row.credential_family_id !== null) return row.live_credential === true;
   if (row.identity_session_id === null) return false;
   return null;
+}
+
+const RECORDED_SIGN_IN = `
+  select r.credential_family_id, r.identity_session_id,${LIVE_CREDENTIAL}
+    from device_registrations r
+   where r.user_id = $1
+     and r.surface = $2
+     and r.install_id = $3
+   limit 1`;
+
+export interface RecordedSignIn {
+  credentialFamilyId: string | null;
+  identitySessionId: string | null;
+  live: boolean;
+}
+
+/** The sign-in an install is registered with, and whether it is still live. */
+export async function readRecordedSignIn(
+  db: DatabaseAdapter,
+  install: { userId: string; surface: DeviceSurface; installId: string },
+  sessions: IdentitySessionCheck = identitySessionCheck(),
+): Promise<RecordedSignIn | null> {
+  const [row] = await db.query<CredentialEvidence>(RECORDED_SIGN_IN, [
+    install.userId,
+    install.surface,
+    install.installId,
+  ]);
+  if (!row) return null;
+  return {
+    credentialFamilyId: row.credential_family_id,
+    identitySessionId: row.identity_session_id,
+    live: await isAuthenticated(row, install.userId, sessions),
+  };
 }
 
 async function isAuthenticated(
@@ -230,8 +261,10 @@ export async function pairedDevicesSignedIn(
  * Unlinking is the other control and it is a bigger one: it ends the
  * credential, so the device has to be paired again. This leaves the device
  * signed in and merely withdrawn from remote work, which every durable run
- * re-reads before each invocation, so a run already in flight loses the
- * device's tools at its next step rather than finishing the work.
+ * re-reads before each invocation, so a run another device asked for loses the
+ * device's tools at its next step rather than finishing the work. A run the
+ * person started in the device's own window is not remote work and carries on;
+ * cancelling that run or unlinking the device is what stops it.
  */
 export async function stopRemoteWorkOnDevice(
   db: DatabaseAdapter,
@@ -468,10 +501,16 @@ function stepsStayOnThePhone(declaration: DesktopHostDeclaration): boolean {
  * `withdrawn` is for a device this account can no longer prove it owns or that
  * has switched remote work off; `wait` is for one that is merely asleep, which
  * is a pause, never a failure.
+ *
+ * Work asked for in the device's own window is not remote work, so the remote
+ * work switch is left out for it. Everything else still holds. A request that
+ * could not be matched to the device's sign-in gets no such pass, and is told
+ * that reason instead of the switch.
  */
-export function clearDeviceForRemoteSteps(
+export function clearDeviceForSteps(
   declaration: DesktopHostDeclaration,
   device: RegisteredDevice | null,
+  origin: DeviceStepOrigin = 'remote',
 ): DeviceStepClearance {
   if (!device) {
     return {
@@ -485,10 +524,13 @@ export function clearDeviceForRemoteSteps(
       reason: `The credential "${declaration.deviceName}" registered with has been revoked, so no step was sent to it.`,
     };
   }
-  if (!device.remoteEnabled && !stepsStayOnThePhone(declaration)) {
+  if (!device.remoteEnabled && origin !== 'this_device' && !stepsStayOnThePhone(declaration)) {
     return {
       decision: 'withdrawn',
-      reason: `"${declaration.deviceName}" has remote work switched off, so no step was sent to it.`,
+      reason:
+        origin === 'unconfirmed'
+          ? `"${declaration.deviceName}" has not finished signing in, so no step was sent to it. Send the message again in a minute. If that does not help, unlink it under Devices in Settings, and it registers again.`
+          : `"${declaration.deviceName}" has remote work switched off, so no step was sent to it.`,
     };
   }
   const refused = refusedCapability(declaration, device.capabilities);

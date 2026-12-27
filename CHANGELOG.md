@@ -25,6 +25,42 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 - Quick Write replaces "Dictate into the app you are using" and its floating bar. It can do more than that setting did, so it stays off until you turn it on.
 
+## [Unreleased, AGI Desktop], 2026-12-26
+
+### Added
+
+- Right-click works in the main window, Quick Ask and the browser pane, with editing, spelling, link and image actions.
+- Screenshot to Chat lets you drag an area, click a window or take the whole display on a Mac. The picture goes to Quick Ask when that is where you started, and your clipboard is left alone.
+- Workspace administrators can turn off Local files and commands, so chats in the desktop app no longer read or change files or run commands in folders a member chose.
+
+### Changed
+
+- Stop Agents, in the menu bar and with its keys, also stops chats, Work tasks and cloud coding turns, in every window and also when you left, reloaded or closed their page. It says what it stopped, and never ends a run that another window or your phone started.
+- Quitting, updating or clearing the cache asks first while computer use or a local command is running. The question comes to the front, and computer use waits for your answer.
+- A page in the browser pane can no longer save a file without asking you where to put it. The question says who asks and where the file comes from.
+- Taking a screenshot while an agent uses your computer pauses the agent and gives your clipboard back first.
+- Stopping remote work on a device says that work started on the device itself carries on, and how to stop it.
+
+### Fixed
+
+- Pressing Stop just as a reply asks to run a command or write a file on your computer reliably prevents it, and Stop also ends a step that was under way before the window was reloaded.
+- Signing out or switching accounts ends the steps chats are carrying out on your computer, closes their open questions and drops their results. A question nobody answers closes by itself after 15 minutes.
+- When a chat reads a file or runs a command on your computer, it stays at work until the answer is there. It says what it waits for, has a working Stop that also closes the open question and ends the command, and no longer claims that the model gave no response. A message you send meanwhile waits for its turn.
+- Reloading the window during such a step, or opening the chat in another one, goes on with the same question or command and does not ask or run it twice. Opening an old chat never runs a step whose time was over.
+- A chat that waits for another of your computers names it and goes on when that computer has answered. After 15 minutes without an answer it says so.
+- A reply that waits for your approval or your answer no longer offers a rating or follow-up questions.
+- A chat can read files and run commands in a folder you opened on this computer again, also in the first chat after signing in, and answers that did not need your computer no longer say that they continue without it.
+- The browser pane no longer stays on top of Settings or a chat after you leave Code from the menu or with its keys.
+- Find in page keeps every letter you type.
+- An answer you stopped is no longer announced as finished, and a finished chat is no longer counted as working after a reload.
+- The row of chat tabs stays when you start a new chat or reload the window.
+- Cancelling a screenshot leaves the app you were in at the front and takes no picture from your clipboard.
+- Pictures and text sent from Chrome go only into the app's own chat page.
+
+### Security
+
+- Another session of your account can no longer take over your computer's registration while the computer is signed in. If the app lost its sign-in without signing out, unlink the computer under Devices in Settings and it registers again.
+
 ## [Unreleased, local models and long tasks in the CLI and VS Code], 2026-12-26
 
 ### Changed
@@ -140,6 +176,10 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Fixed
 
+- Continuing a long shared chat keeps its messages in order, and a question sent right after stays last.
+- A chat that lost a message in its middle shows all its earlier turns, on the web and on the phone, also while something else is being saved to it.
+- Live voice and a new chat started with a summary know every turn the chat shows, also after a question was sent again and got no answer.
+- In a chat with versions, a spoken answer stays under the question it answers when you type a message meanwhile.
 - Asking for a new answer no longer hides the old one and everything after it when the connection drops before the new answer arrives. Chats already cut short this way show all of their messages again.
 - In a chat with more than one version, a question you send from one device while another is still being answered stays in the conversation, after that answer.
 - After part of a voice conversation could not be saved, the messages you type next are sent and saved.

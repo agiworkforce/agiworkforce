@@ -567,7 +567,7 @@
       "minBackendVersion": "API_CONTRACT_VERSION",
       "gates": {
         "entitlement": "developer_surfaces",
-        "policy": null,
+        "policy": "filesystem",
         "permission": null,
         "trustBoundary": "device",
         "rolloutFlag": null

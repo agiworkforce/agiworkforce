@@ -25,7 +25,7 @@ vi.mock('electron', () => ({
   ),
 }));
 
-const { followDownloadChoice } = await import('../appDownloads');
+const { askWhereToSave, followDownloadChoice } = await import('../appDownloads');
 
 class FakeDownload extends EventEmitter {
   savePath = '';
@@ -37,6 +37,7 @@ class FakeDownload extends EventEmitter {
     super();
   }
   getFilename = () => this.name;
+  getURL = () => `blob:https://agiworkforce.com/${this.name}`;
   getInitiatorOrigin = () => this.initiator;
   setSavePath = (file: string) => {
     this.savePath = file;
@@ -110,6 +111,12 @@ describe('downloads from the app windows', () => {
 
   it('asks for a file a person chose to save as, which no page started', () => {
     expect(start('cat.png', '').savePath).toBe('');
+  });
+
+  it('asks once for a picture saved with Save Image As, also when the page starts it', () => {
+    askWhereToSave('blob:https://agiworkforce.com/chart.png');
+    expect(start('chart.png').savePath).toBe('');
+    expect(start('chart.png').savePath).toBe(path.join(downloads, 'chart.png'));
   });
 
   it('says where the file went and shows it when that is clicked', () => {

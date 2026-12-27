@@ -52,6 +52,26 @@ function searchToolEntry(): Record<string, unknown> {
   };
 }
 
+describe('taskDockSummary status', () => {
+  it('says that a paused run waits for a device while the device has a step of it', () => {
+    const step = {
+      kind: 'tool',
+      id: 'tool-step',
+      toolCallId: 'call-step',
+      name: 'device_run_command',
+      category: 'other',
+      summary: 'Run make in folder',
+      status: 'awaiting-device',
+      startedAtMs: 1_000,
+    };
+    const statusOf = (entries: unknown[]) =>
+      buildTaskDockSummary({ messages: [activityMessage(entries, 'paused')], artifacts: [] })
+        .status;
+    expect(statusOf([step])).toBe('awaiting-device');
+    expect(statusOf([{ ...step, status: 'completed' }])).toBe('paused');
+  });
+});
+
 describe('taskDockSummary sources', () => {
   it('groups a tool call sources under its query with host and favicon', () => {
     const summary = buildTaskDockSummary({

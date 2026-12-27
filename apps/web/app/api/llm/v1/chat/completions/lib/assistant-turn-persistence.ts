@@ -48,6 +48,7 @@ import {
   HOLDS_UNBRANCHED_THREAD_SQL,
   lockConversationThread,
   messageExists,
+  nextMessageTimeSql,
   resolveAnsweredParentId,
   resolveThreadEnd,
   setActiveLeaf,
@@ -107,10 +108,11 @@ const FINISHED_TURN_PRIOR_METADATA_SQL = `(case when ${INCOMING_TURN_METADATA_SQ
 // in INSERT_MESSAGE_SQL: lineage is decided once, by the insert that created
 // the row. A retry re-asserts the payload, never the tree.
 const insertAssistantTurnSql = (conversationFilter: string): string => `insert into web_messages
-         (id, conversation_id, role, content, model, provider, input_tokens, output_tokens, metadata, parent_id)
+         (id, conversation_id, role, content, model, provider, input_tokens, output_tokens, metadata, parent_id, created_at)
        select $1::uuid, c.id, 'assistant', $3::text, $4::text, $5::text,
               $6::integer, $7::integer,
-              $8::jsonb - '${ASSISTANT_CONTENT_EDIT_METADATA_KEY}', $11::uuid
+              $8::jsonb - '${ASSISTANT_CONTENT_EDIT_METADATA_KEY}', $11::uuid,
+              ${nextMessageTimeSql('c.id')}
          from public.web_conversations c
         where c.id = $2::uuid
           and c.user_id = $9

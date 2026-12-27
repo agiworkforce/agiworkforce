@@ -46,6 +46,8 @@ import { IMAGE_MODELS } from '@features/chat/lib/imageGenerationOptions';
 import { IMAGE_GENERATION_FUNCTION_LIMIT_MS } from '@/lib/deadline-policy';
 import { payloadCeilingBytes } from '@/lib/payload-ceiling';
 import { getAuthToken } from '@shared/lib/get-auth-token';
+import { emitAppCommand } from '@shared/lib/app-commands';
+import { reportedRunningTurns } from '@shared/lib/running-turns';
 import {
   cancelImageGenerations,
   IMAGE_GENERATION_CANCELLED_CODE,
@@ -826,6 +828,27 @@ describe('useMediaGeneration', () => {
         expect(cancelImageGenerations('fixture-auth-scope')).toBe(false);
       },
     );
+
+    it('tells the desktop shell of a running image and ends it when the shell says Stop', async () => {
+      const auth = deferred<string | null>();
+      const enteredAuth = deferred<void>();
+      vi.mocked(getAuthToken).mockImplementationOnce(() => {
+        enteredAuth.resolve();
+        return auth.promise;
+      });
+      const { result } = renderHook(() => useMediaGeneration());
+      const settled = result.current
+        .generateImage('stopped from the shell', { cancelScope: 'shell-stop-scope' })
+        .catch((error: unknown) => error);
+      await enteredAuth.promise;
+      expect(reportedRunningTurns()).toEqual(['shell-stop-scope']);
+
+      emitAppCommand('stop-running-turns');
+      auth.resolve('late-auth-token');
+
+      expect(await settled).toMatchObject({ code: IMAGE_GENERATION_CANCELLED_CODE });
+      expect(reportedRunningTurns()).toEqual([]);
+    });
 
     it('keeps a successful paid image body delivered after Stop in the same session', async () => {
       const body = deferred<unknown>();

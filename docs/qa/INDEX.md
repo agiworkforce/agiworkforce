@@ -8,7 +8,7 @@ Last updated: 2026-12-27
 
 Written by `node scripts/qa/write-index.mjs` from `scripts/qa/modules.json` and the code. Change those, not this file. How to run a file is in [README.md](README.md), how to write one in [TEMPLATE.md](TEMPLATE.md).
 
-161 files cover 3093 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
+161 files cover 3095 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
 
 ## Smoke path, 20 minutes
 
@@ -154,15 +154,15 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [messages/emails.md](messages/emails.md) | Emails a person or the operator receives | second | `free`, `premium`, `team` | needs sign-in | 34 | 22 | `apps/web/lib/services`, `apps/web/lib/server/incident` and 7 more | 5 flows, 0 confirmed |
 | [messages/error-pages-and-dialogs.md](messages/error-pages-and-dialogs.md) | Error pages, confirm question, not found, shared building blocks | second | `none`, `free` | here | 8 | 12 | `packages/ui/ui/src/primitives`, `apps/web/shared/components` and 1 more | 4 flows, 0 confirmed |
 
-## Writer 6: 28 files, 880 parts, 1398 labels
+## Writer 6: 28 files, 882 parts, 1396 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [desktop/first-start-sign-in-and-updates.md](desktop/first-start-sign-in-and-updates.md) | Install, first start, sign in, updates, crash and offline screens | first | `lane-desktop` | Mac | 29 | 55 | `apps/desktop/electron`, `apps/web/features/desktop-host/components` and 1 more | 6 flows, 0 confirmed |
+| [desktop/first-start-sign-in-and-updates.md](desktop/first-start-sign-in-and-updates.md) | Install, first start, sign in, updates, crash and offline screens | first | `lane-desktop` | Mac | 30 | 52 | `apps/desktop/electron`, `apps/web/features/desktop-host/components` and 1 more | 6 flows, 0 confirmed |
 | [desktop/menus-tray-and-shortcuts.md](desktop/menus-tray-and-shortcuts.md) | Menu bar, tray, Dock menu, global and menu shortcuts | first | `lane-desktop` | Mac | 44 | 134 | `apps/desktop/electron`, `packages/contracts/local-runtime/src` | 4 flows, 0 confirmed |
-| [desktop/windows-tabs-and-panes.md](desktop/windows-tabs-and-panes.md) | Windows, tabs, find, side chat, browser pane, preview, quick ask | first | `lane-desktop` | Mac | 20 | 52 | `apps/web/features/desktop-host/components`, `apps/desktop/electron` and 3 more | 5 flows, 0 confirmed |
+| [desktop/windows-tabs-and-panes.md](desktop/windows-tabs-and-panes.md) | Windows, tabs, find, side chat, browser pane, preview, quick ask | first | `lane-desktop` | Mac | 20 | 53 | `apps/web/features/desktop-host/components`, `apps/desktop/electron` and 3 more | 5 flows, 0 confirmed |
 | [desktop/desktop-settings.md](desktop/desktop-settings.md) | Desktop settings: general, computer use, browser, storage, MCP | first | `lane-desktop` | Mac | 14 | 69 | `apps/web/features/desktop-host/components`, `apps/web/features/settings/lib` | 6 flows, 0 confirmed |
-| [desktop/permissions-computer-use-and-dialogs.md](desktop/permissions-computer-use-and-dialogs.md) | Native questions, computer use, folders, terminal, dictation, pairing | first | `lane-desktop` | Mac | 45 | 108 | `apps/desktop/electron/runtime`, `apps/desktop/electron` and 4 more | 5 flows, 0 confirmed |
+| [desktop/permissions-computer-use-and-dialogs.md](desktop/permissions-computer-use-and-dialogs.md) | Native questions, computer use, folders, terminal, dictation, pairing | first | `lane-desktop` | Mac | 46 | 108 | `apps/desktop/electron/runtime`, `apps/desktop/electron` and 4 more | 5 flows, 0 confirmed |
 | [desktop/quick-write.md](desktop/quick-write.md) | Quick Write: turn on, dictate, write and change text in any app | first | `lane-desktop` | Mac | 8 | 37 | `apps/web/features/desktop-host/components`, `apps/desktop/electron` and 2 more | 4 flows, 0 confirmed |
 | [desktop/quick-write-answers-windows-apps-and-keys.md](desktop/quick-write-answers-windows-apps-and-keys.md) | Quick Write: answers, reading windows, refused apps and keys | first | `lane-desktop` | Mac | 2 | 7 | `apps/web/features/desktop-host/components`, `apps/desktop/electron` | 4 flows, 0 confirmed |
 | [desktop/quick-write-list-and-paste-last.md](desktop/quick-write-list-and-paste-last.md) | Quick Write: the saved list, and pasting the last text again | first | `lane-desktop` | Mac | 3 | 14 | `apps/web/features/desktop-host/components`, `apps/desktop/electron/quickWrite` and 1 more | 2 flows, 0 confirmed |

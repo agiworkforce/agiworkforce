@@ -150,7 +150,6 @@ export async function persistConversationMessage(input: {
           ...insertParams(null),
           scope.userId,
           scope.organizationId,
-          0,
         ]);
         if (inLine) return inLine;
       }

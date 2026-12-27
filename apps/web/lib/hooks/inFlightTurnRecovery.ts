@@ -104,6 +104,15 @@ function isAlive(run: InFlightRunLiveness, stallDeadlineMs: number): boolean {
   return run.staleForMs < stallDeadlineMs;
 }
 
+/** Whether our servers do anything for the run now: neither ended, dead nor waiting for the person. */
+export function isRunWorking(run: InFlightRunLiveness): boolean {
+  return (
+    !TERMINAL_AGENT_TASK_STATES.has(run.state as CloudAgentRun['state']) &&
+    !WAITING_STATES.has(run.state) &&
+    isAlive(run, IN_FLIGHT_TURN_STALL_DEADLINE_MS)
+  );
+}
+
 export function readInFlightTurnVerdict(
   runs: readonly InFlightRunLiveness[],
   stallDeadlineMs: number = IN_FLIGHT_TURN_STALL_DEADLINE_MS,

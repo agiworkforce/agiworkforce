@@ -943,8 +943,10 @@ function applyAgentEvent(
       next.taskId = event.taskId;
       next.taskState = event.state;
       next.status = deriveRunOutcome(agentActivityStatusForTaskState(event.state), next.entries);
-      if (isAgentActivityTerminal(next.status)) next.completedAtMs = envelope.emittedAtMs;
-      else delete next.completedAtMs;
+      if (isAgentActivityTerminal(next.status)) {
+        next.completedAtMs = envelope.emittedAtMs;
+        next.entries = withoutDeviceWaits(next.entries, envelope.emittedAtMs);
+      } else delete next.completedAtMs;
       return next;
 
     case 'error':
@@ -1124,6 +1126,20 @@ function applyAgentEvent(
   }
 }
 
+/** A run that is over waits for no device, so a step no device answered is closed with it. */
+function withoutDeviceWaits(
+  entries: AgentActivityEntry[],
+  completedAtMs: number,
+): AgentActivityEntry[] {
+  if (!entries.some((entry) => entry.kind === 'tool' && entry.status === 'awaiting-device'))
+    return entries;
+  return entries.map((entry) =>
+    entry.kind === 'tool' && entry.status === 'awaiting-device'
+      ? { ...entry, status: 'cancelled' as const, completedAtMs }
+      : entry,
+  );
+}
+
 export function finishAgentActivityLocally(
   current: AgentActivityState,
   options: FinishAgentActivityLocallyOptions,
@@ -1156,7 +1172,8 @@ export function finishAgentActivityLocally(
       entry.kind === 'tool' &&
       (entry.status === 'pending' ||
         entry.status === 'running' ||
-        entry.status === 'awaiting-approval')
+        entry.status === 'awaiting-approval' ||
+        entry.status === 'awaiting-device')
     ) {
       return {
         ...entry,

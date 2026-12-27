@@ -20,6 +20,8 @@ import type {
 } from '@agiworkforce/cloud-contracts';
 import type { ImageGenerationStage } from '@/features/chat/lib/media-turn';
 import type { PaywallRecoveryAction } from '@/features/chat/types/message-metadata';
+import { onAppCommand } from '@shared/lib/app-commands';
+import { reportRunningTurns } from '@shared/lib/running-turns';
 import { useMediaStore } from '@shared/stores/media-store';
 import {
   generateVideo as startVideoGeneration,
@@ -261,6 +263,24 @@ function cancelledImageMessage(outcome: string | null, requestStarted: boolean):
     return IMAGE_GENERATION_CANCEL_TOO_LATE_MESSAGE;
   }
   return IMAGE_GENERATION_CANCEL_UNCONFIRMED_MESSAGE;
+}
+
+let releaseStopCommand: (() => void) | null = null;
+
+function publishImageTurns(): void {
+  const scopes = new Set<string>();
+  for (const { scope } of activeImageGenerations.values()) if (scope !== null) scopes.add(scope);
+  reportRunningTurns('images', [...scopes]);
+  if (scopes.size === 0) {
+    releaseStopCommand?.();
+    releaseStopCommand = null;
+    return;
+  }
+  releaseStopCommand ??= onAppCommand('stop-running-turns', () => {
+    for (const { scope } of [...activeImageGenerations.values()]) {
+      if (scope !== null) cancelImageGenerations(scope);
+    }
+  });
 }
 
 export function cancelImageGenerations(scope: string): boolean {
@@ -695,6 +715,7 @@ export function useMediaGeneration() {
         requestStarted: false,
       };
       activeImageGenerations.set(jobId, active);
+      publishImageTurns();
 
       const dispatchAuthority = createRequestAuthority(
         authority.session,
@@ -819,6 +840,7 @@ export function useMediaGeneration() {
       } finally {
         if (deadlineTimer !== undefined) clearTimeout(deadlineTimer);
         activeImageGenerations.delete(jobId);
+        publishImageTurns();
         retireStaleJobs();
       }
     },

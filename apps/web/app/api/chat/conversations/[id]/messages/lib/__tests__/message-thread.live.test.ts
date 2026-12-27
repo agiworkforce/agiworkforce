@@ -23,8 +23,13 @@ type GenerateTitleModule = typeof import('../generate-title');
 type IndexArtifactsModule = typeof import('../index-artifacts');
 type NeonDbModule = typeof import('@/lib/server/neon-db');
 type ClaimedScopeModule = typeof import('@/lib/server/claimed-user-scope-db');
+type CompactionModule = typeof import('@/app/api/llm/v1/chat/completions/lib/context-compaction');
 
-const scope = vi.hoisted(() => ({ db: null as DatabaseAdapter | null, userId: '' }));
+const scope = vi.hoisted(() => ({
+  db: null as DatabaseAdapter | null,
+  userId: '',
+  summarized: [] as string[],
+}));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
@@ -80,6 +85,15 @@ vi.mock('../index-artifacts', async (importOriginal) => ({
   ...(await importOriginal<IndexArtifactsModule>()),
   scheduleArtifactIndexing: vi.fn(),
 }));
+vi.mock('@/app/api/llm/v1/chat/completions/lib/context-compaction', async (importOriginal) => ({
+  ...(await importOriginal<CompactionModule>()),
+  summarizeConversationForContinuation: vi.fn(
+    async ({ spanMessages }: { spanMessages: Array<{ content: unknown }> }) => {
+      scope.summarized = spanMessages.map((message) => String(message.content));
+      return { summary: 'summary', completed: async () => {}, absorb: async () => {} };
+    },
+  ),
+}));
 vi.mock('../resolve-source-urls', () => ({
   resolveSavedMessageSourceUrls: async (metadata: Record<string, unknown>) => metadata,
 }));
@@ -93,6 +107,9 @@ const { persistAssistantTurn } =
 const { GET: PULL, POST: PUSH } = await import('@/app/api/chat/sync/route');
 const { postAgentThreadCard } = await import('@/lib/agents/agent-thread-cards');
 const { createAgent, getOrCreateAgentThread } = await import('@/lib/services/custom-agent-service');
+const { POST: CONTINUE } = await import('../../../continuations/route');
+const { loadLiveVoiceContext } =
+  await import('@/app/api/voice/live/sessions/lib/live-voice-context');
 
 const liveDatabaseUrl = process.env['AGI_LIVE_DATABASE_URL'] ?? '';
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -165,8 +182,8 @@ async function untilBlocked(): Promise<void> {
   });
 }
 
-async function pulled() {
-  const pull = await PULL(new NextRequest('https://agiworkforce.com/api/chat/sync?since=0'));
+async function pulled(since = '0') {
+  const pull = await PULL(new NextRequest(`https://agiworkforce.com/api/chat/sync?since=${since}`));
   return ChatSyncPullResponseSchema.parse(await pull.json());
 }
 
@@ -201,12 +218,16 @@ interface Chat {
   answer: (name: string, question: string) => Promise<void>;
   /** The visible path the page read gives, and the same path from a sync pull. */
   shown: () => Promise<{ page: string[]; pull: string[] }>;
+  /** What a live voice call and a new chat with a summary are told of the chat. */
+  told: () => Promise<{ voice: string[]; summary: string[] }>;
+  /** Syncs as a phone does, from where it stopped, and gives the path it then shows. */
+  phone: () => () => Promise<string[]>;
   /** Runs `other` once, right after the next read that matches: another device writing in between. */
   between: (read: RegExp, other: () => Promise<void>) => void;
   /** Deletes the whole chat, as the person does from the list. */
   removeChat: () => Promise<void>;
-  /** Reads the page that starts at `offset`, and nothing else. */
-  readPage: (offset: number) => Promise<number>;
+  /** Reads the page that starts at `offset`, and nothing else, as `name<-parent`. */
+  readPage: (offset: number) => Promise<string[]>;
 }
 
 /** What every surface shows of the rows and the end it was sent. */
@@ -463,6 +484,39 @@ async function runChat(
         ),
       };
     },
+    told: async () => {
+      const voice = await loadLiveVoiceContext(scope.db ?? connection, {
+        userId: scope.userId,
+        conversationId,
+        memoryEnabled: false,
+      });
+      const response = await CONTINUE(
+        new NextRequest('https://agiworkforce.com/continuations', {
+          method: 'POST',
+          body: JSON.stringify({ id: randomUUID() }),
+        }),
+        { params: Promise.resolve({ id: conversationId }) },
+      );
+      expect(response.status).toBe(201);
+      return { voice: voice.turns.map((turn) => turn.content), summary: scope.summarized };
+    },
+    phone: () => {
+      const held = new Map<string, Awaited<ReturnType<typeof pulled>>['messages'][number]>();
+      let cursor = '0';
+      let end: string | null | undefined;
+      return async () => {
+        const pull = await pulled(cursor);
+        cursor = pull.cursor;
+        for (const row of pull.messages) held.set(row.id, row);
+        const conversation = pull.conversations.find((row) => row.id === conversationId);
+        if (conversation) end = conversation.active_leaf_message_id;
+        const rows = [...held.values()].filter((row) => row.deleted_at === null);
+        return pathOf(
+          rows.sort((left, right) => (left.created_at < right.created_at ? -1 : 1)),
+          end,
+        ).map((known) => nameOf(known) ?? '');
+      };
+    },
     between: (read, other) => {
       pause = { read, other };
     },
@@ -471,12 +525,16 @@ async function runChat(
         conversationId,
       ]);
     },
-    readPage: async (offset) =>
-      (
-        await GET(new NextRequest(`https://agiworkforce.com/chat?offset=${offset}`), {
-          params: Promise.resolve({ id: conversationId }),
-        })
-      ).status,
+    readPage: async (offset) => {
+      const response = await GET(
+        new NextRequest(`https://agiworkforce.com/chat?offset=${offset}`),
+        { params: Promise.resolve({ id: conversationId }) },
+      );
+      const { messages } = (await response.json()) as {
+        messages: Array<{ id: string; parent_id: string | null }>;
+      };
+      return messages.map((row) => `${nameOf(row.id)}<-${nameOf(row.parent_id)}`);
+    },
   });
 }
 
@@ -964,6 +1022,24 @@ describe.skipIf(!live)('a message saved again', () => {
     });
   });
 
+  it('is told whole to a live voice call and to the summary of a new chat', async () => {
+    await withChat(LINE, 'a3', async (chat) => {
+      await askQ2Again(chat);
+      expect(await chat.told()).toEqual({ voice: WHOLE, summary: WHOLE });
+    });
+    await withChat(LINE, null, async (chat) => {
+      expect(await chat.told()).toEqual({ voice: WHOLE, summary: WHOLE });
+    });
+    const inLine: SeedRow[] = [...SIRI, ['q2', 'user', null], ['a2', 'assistant', null]];
+    await withChat(inLine, null, async (chat) => {
+      const whole = ['q1', 'a1', 'q2', 'a2'];
+      expect(await chat.told()).toEqual({ voice: whole, summary: whole });
+    });
+    await withChat(LEAFLESS_VERSIONS, null, async (chat) => {
+      expect(await chat.told()).toEqual({ voice: ['q1b', 'a1b'], summary: ['q1b', 'a1b'] });
+    });
+  });
+
   it.each<[string, (chat: Chat) => Promise<unknown>]>([
     ['a single save', (chat) => chat.send('q4', 'user')],
     ['a bulk save', (chat) => chat.bulk([{ name: 'q4', role: 'user' }])],
@@ -1073,41 +1149,78 @@ describe.skipIf(!live)('a chat an older sync push deleted a message from', () =>
     });
   });
 
-  it('is looked over for gaps with its first page only', async () => {
+  it('is mended with its first page only, and has no gap on a later one', async () => {
     await withChat(MIDDLE_DELETED, 'a2', async (chat) => {
-      expect(await chat.readPage(1)).toBe(200);
+      expect(await chat.readPage(1)).toEqual(['q2<-q1', 'a2<-q2']);
       expect(await chat.tree()).toContain(`q2<-a1`);
-      expect(await chat.readPage(0)).toBe(200);
+      expect(await chat.readPage(0)).toEqual(['q1<-null', 'q2<-q1', 'a2<-q2']);
       expect(await chat.tree()).toContain('q2<-q1');
     });
   });
 
-  it('is read as it stands while another connection holds it', async () => {
-    await withCommittedChat(END_DELETED, 'a2', async (chat) => {
-      await database!.transaction(async (tx) => {
-        await tx.query('select id from public.web_conversations where id = $1 for update', [
-          chat.conversationId,
-        ]);
-        const started = performance.now();
-        expect(await chat.shown()).toEqual({ page: ['q1', 'a1', 'q2'], pull: ['q1', 'a1', 'q2'] });
-        expect(performance.now() - started).toBeLessThan(1_500);
-      });
-    });
-  });
+  /** Every shape such a chat has, with the turns a reader is shown of it. */
+  const BROKEN: Array<[string, SeedRow[], string | null, string[]]> = [
+    ['its end', END_DELETED, 'a2', ['q1', 'a1', 'q2']],
+    ['its middle', MIDDLE_DELETED, 'a2', ['q1', 'q2', 'a2']],
+    ['its middle, with no recorded end', MIDDLE_DELETED, null, ['q1', 'q2', 'a2']],
+    ['its middle, with the end left above it', MIDDLE_DELETED, 'q1', ['q1', 'q2', 'a2']],
+    [
+      'two messages in a row and its end',
+      [
+        ['q1', 'user', null],
+        ['a1', 'assistant', 'q1', { deleted: true }],
+        ['q2', 'user', 'a1', { deleted: true }],
+        ['a2', 'assistant', 'q2'],
+        ['q3', 'user', 'a2', { deleted: true }],
+      ],
+      'q3',
+      ['q1', 'a2'],
+    ],
+    [
+      'its end, when the turns before it name no parent',
+      [...LINEAR, ['q3', 'user', 'a2', { deleted: true }]],
+      'q3',
+      ['q1', 'a1', 'q2', 'a2'],
+    ],
+  ];
 
-  it('is read as it stands from a database that takes no writes', async () => {
-    const readOnly = new URL(liveDatabaseUrl);
-    readOnly.searchParams.set('options', '-c default_transaction_read_only=on');
-    const replica = new PostgresDatabaseAdapter({ connectionString: readOnly.toString() });
-    try {
-      await withCommittedChat(END_DELETED, 'a2', async (chat) => {
-        scope.db = replica;
-        expect(await chat.shown()).toEqual({ page: ['q1', 'a1', 'q2'], pull: ['q1', 'a1', 'q2'] });
+  it.each(BROKEN)(
+    'is shown whole while another connection holds it, without %s',
+    async (_gap, rows, leaf, whole) => {
+      await withCommittedChat(rows, leaf, async (chat) => {
+        const sync = chat.phone();
+        await database!.transaction(async (tx) => {
+          await tx.query('select id from public.web_conversations where id = $1 for update', [
+            chat.conversationId,
+          ]);
+          const started = performance.now();
+          expect(await chat.shown()).toEqual({ page: whole, pull: whole });
+          expect(performance.now() - started).toBeLessThan(1_500);
+          expect(await sync()).toEqual(whole);
+        });
+        expect(await sync()).toEqual(whole);
+        expect((await chat.shown()).page).toEqual(whole);
+        expect(await sync()).toEqual(whole);
       });
-    } finally {
-      await replica.dispose();
-    }
-  });
+    },
+  );
+
+  it.each(BROKEN)(
+    'is shown whole from a database that takes no writes, without %s',
+    async (_gap, rows, leaf, whole) => {
+      const readOnly = new URL(liveDatabaseUrl);
+      readOnly.searchParams.set('options', '-c default_transaction_read_only=on');
+      const replica = new PostgresDatabaseAdapter({ connectionString: readOnly.toString() });
+      try {
+        await withCommittedChat(rows, leaf, async (chat) => {
+          scope.db = replica;
+          expect(await chat.shown()).toEqual({ page: whole, pull: whole });
+        });
+      } finally {
+        await replica.dispose();
+      }
+    },
+  );
 
   it('ends on a message that is still there once the rest is deleted', async () => {
     await withChat(MIDDLE_DELETED, 'a2', async (chat) => {
@@ -1328,5 +1441,78 @@ describe.skipIf(!live)('two connections writing one chat', () => {
       await database!.execute('delete from public.web_conversations where user_id = $1', [userId]);
       await database!.execute('delete from public.profiles where id = $1', [userId]);
     }
+  });
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('a spoken answer saved after a message typed meanwhile', () => {
+  it.each([
+    ['before', ['spokenA', 'typedA']],
+    ['after', ['typedA', 'spokenA']],
+  ])('hides nothing when it is saved %s the typed answer', async (_when, answers) => {
+    await withChat(TWO_ANSWERS, 'a1b', async (chat) => {
+      await chat.send('spokenQ', 'user', { parentId: chat.id('a1b') });
+      await chat.send('typed', 'user', { parentId: chat.id('spokenQ') });
+      for (const name of answers) {
+        const question = name === 'typedA' ? 'typed' : 'spokenQ';
+        await chat.send(name, 'assistant', { parentId: chat.id(question) });
+      }
+      const whole = ['q1', 'a1b', 'spokenQ', 'spokenA', 'typed', 'typedA'];
+      expect(await chat.shown()).toEqual({ page: whole, pull: whole });
+    });
+  });
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('messages saved right after a bulk save', () => {
+  // One transaction has one now(), so here every save comes before the times of the last are over.
+  const batch = (from: number) =>
+    Array.from({ length: 20 }, (_, index) => ({
+      name: `m${from + index}`,
+      role: index % 2 === 0 ? ('user' as const) : ('assistant' as const),
+    }));
+  const COPIED = [...batch(0), ...batch(20), ...batch(40)].map(({ name }) => name);
+  const copy = async (chat: Chat) => {
+    for (const from of [0, 20, 40]) await chat.bulk(batch(from));
+  };
+
+  it('stand in the order they were sent, before and after the chat gets versions', async () => {
+    await withChat([], null, async (chat) => {
+      await copy(chat);
+      expect((await chat.shown()).page).toEqual(COPIED);
+      await chat.send('next', 'user', { parentId: chat.id('m59') });
+      expect((await chat.shown()).page).toEqual([...COPIED, 'next']);
+    });
+  });
+
+  const ask = (chat: Chat) => chat.send('q', 'user');
+  const pushed = (chat: Chat, name: string, role: string) =>
+    chat.push([{ id: chat.id(name), role, content: name, baseVersion: '0' }]);
+  it.each<[string, (chat: Chat) => Promise<unknown>, (chat: Chat) => Promise<unknown>]>([
+    ['a page', ask, (chat) => chat.send('a', 'assistant')],
+    ['the server', ask, (chat) => chat.answer('a', 'q')],
+    ['a phone', (chat) => pushed(chat, 'q', 'user'), (chat) => pushed(chat, 'a', 'assistant')],
+  ])('keep a question and its answer last, saved by %s', async (_way, question, answer) => {
+    await withChat([], null, async (chat) => {
+      await copy(chat);
+      await question(chat);
+      await answer(chat);
+      expect((await chat.shown()).page).toEqual([...COPIED, 'q', 'a']);
+    });
+  });
+
+  it('keep a question last after a push of several messages', async () => {
+    await withChat([], null, async (chat) => {
+      await chat.push(
+        batch(0).map(({ name, role }) => ({
+          id: chat.id(name),
+          role,
+          content: name,
+          baseVersion: '0',
+        })),
+      );
+      await ask(chat);
+      expect((await chat.shown()).page).toEqual([...COPIED.slice(0, 20), 'q']);
+    });
   });
 });

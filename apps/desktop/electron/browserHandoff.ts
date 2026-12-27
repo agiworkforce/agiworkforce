@@ -1,11 +1,11 @@
-import { type BrowserWindow, clipboard } from 'electron';
+import type { BrowserWindow } from 'electron';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import type { BrowserChatHandoff } from './browser/bridgeServer';
 import { focusPageComposer } from './composerFocus';
-import { putCaptureOnClipboard, takeCaptureBackFromClipboard } from './screenshot';
+import { pastePicture } from './composerPicture';
+import { showsTrustedPage } from './permissionPolicy';
 
 const COMPOSER_SETTLE_MS = 250;
-const CLIPBOARD_RESTORE_MS = 1000;
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -17,17 +17,6 @@ function selectionDraft(text: string, url: string): string {
     .map((line) => `> ${line}`)
     .join('\n');
   return `${quoted}\n\nSource: ${url}\n\n`;
-}
-
-async function pasteImage(win: BrowserWindow, png: Buffer): Promise<void> {
-  const priorText = await clipboard.readText();
-  const captureFingerprint = await putCaptureOnClipboard(png);
-  try {
-    win.webContents.paste();
-    await delay(CLIPBOARD_RESTORE_MS);
-  } finally {
-    await takeCaptureBackFromClipboard(priorText, captureFingerprint);
-  }
 }
 
 export async function deliverBrowserHandoff(
@@ -42,7 +31,8 @@ export async function deliverBrowserHandoff(
   win.focus();
   win.webContents.focus();
   await delay(COMPOSER_SETTLE_MS);
-  if (win.isDestroyed() || !(await focusPageComposer(win))) {
+  const showsChat = (): boolean => !win.isDestroyed() && showsTrustedPage(win.webContents);
+  if (!showsChat() || !(await focusPageComposer(win)) || !showsChat()) {
     throw new Error(
       `No chat is open in ${PRODUCT_NAMES.desktop}. Open a chat there, then try again.`,
     );
@@ -51,5 +41,9 @@ export async function deliverBrowserHandoff(
     await win.webContents.insertText(selectionDraft(handoff.text, handoff.url));
     return;
   }
-  await pasteImage(win, handoff.png);
+  if (!(await pastePicture(win, handoff.png))) {
+    throw new Error(
+      `The chat open in ${PRODUCT_NAMES.desktop} did not take the picture. Check that it accepts files, then try again.`,
+    );
+  }
 }

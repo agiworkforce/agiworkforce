@@ -513,6 +513,11 @@
           "date": "2026-10-08",
           "digest": "3122797df2b4651e",
           "note": "Editorial, recorded 2026-11-27. Label change in commit 067db666ad (2026-11-26): the Tool Approvals setting the product called Skip approvals is now named Run actions without asking, the label web, mobile and the extensions share. The Tool approvals row quotes the new name. No rule, permission or enforcement changes, so the date does not move."
+        },
+        {
+          "date": "2026-10-08",
+          "digest": "122419473680b0e1",
+          "note": "Factual correction, recorded 2026-12-26. The sentence on browser control said that the Chrome extension acts only on sites a person both added to the list and separately granted. It now names all three ways in which a person approves a site: the list together with that grant, the approval for every website, and a site allowed for one task when the extension asks (apps/extension/src/features/computer-use/taskSiteGrants.ts, browserControlConsent.ts). What a user may and may not do is unchanged, so the date does not move. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },

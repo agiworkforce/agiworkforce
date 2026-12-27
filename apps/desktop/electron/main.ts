@@ -20,6 +20,7 @@ import {
   session,
   shell,
   systemPreferences,
+  type WebContents,
 } from 'electron';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
@@ -71,6 +72,7 @@ import {
   type HostCommand,
   type HostPane,
   isHostPane,
+  readHostRunningTurns,
   type HostPreferences,
   type HostPreferencesState,
   type HostRestartOutcome,
@@ -94,6 +96,7 @@ import {
   runBrowserCommand,
   windowAnswersUserInput,
 } from './runtime/dispatcher';
+import { endAllDeviceSteps } from './runtime/deviceStepRuns';
 import { activeShellRunCount, cancelAllShellRuns } from './runtime/shellService';
 import {
   answerDeveloperApproval,
@@ -156,6 +159,9 @@ import {
   computerUseStatus,
   configureComputerUse,
   handBackComputerUse,
+  closeScreenToAgents,
+  holdScreenWhileAsking,
+  lendScreen,
   shutDownComputerUse,
   stopComputerUse,
   takeOverComputerUse,
@@ -185,6 +191,8 @@ import {
   type LiveWork,
 } from './quitGuard';
 import { followDownloadChoice } from './appDownloads';
+import { HOSTED_STOP_WAIT_MS, createHostedTurns } from './hostedTurns';
+import { stopReport, type StopOutcome } from './stopReport';
 import { installAppMenu, installDockMenu } from './appMenu';
 import {
   browserSignInState,
@@ -257,6 +265,7 @@ import {
   configureQuickAskBridge,
   configureQuickAskHandoff,
   destroyQuickAsk,
+  quickAskPanel,
   toggleQuickAsk,
   warmUpQuickAsk,
 } from './quickAsk';
@@ -288,6 +297,7 @@ import { dictateNewChat, toggleGlobalDictation } from './voiceDictation';
 import {
   NO_PUBLIC_PAGE_BOUNCE,
   applyRemoteWindowPolicy,
+  attachAppContextMenu,
   decideCommittedPage,
   deepLinkReceiverFor,
   isSignedInProductPage,
@@ -447,7 +457,7 @@ function installedMacArchitecture(): DesktopCloudMacArchitecture {
 }
 
 const QUICK_ASK_WARMUP_MS = 5000;
-const UPDATE_RESTART_TIMEOUT_MS = 60_000;
+const QUIT_TIMEOUT_MS = 60_000;
 
 const HELP_PATH = '/help';
 const WHATS_NEW_PATH = '/changelog';
@@ -738,6 +748,15 @@ function registerIpcHandlers(): void {
     installMenu();
   });
 
+  ipcMain.on(ELECTRON_IPC_CHANNELS.runningTurns, (event, turns: unknown) => {
+    if (!isTrustedSender(event)) return;
+    const reported = readHostRunningTurns(turns);
+    if (!reported) return;
+    const { sender } = event;
+    if (!hostedTurns.heardFrom(sender.id)) forgetTurnsWhenPageGoes(sender);
+    hostedTurns.report(sender.id, reported);
+  });
+
   ipcMain.handle(ELECTRON_IPC_CHANNELS.hostPreferences, async (event, patch) => {
     if (!isTrustedSender(event)) throw new Error('Untrusted bridge caller.');
     if (patch === null || patch === undefined) return hostPreferencesState();
@@ -840,6 +859,8 @@ function resumeAfterBrowserSignIn(): void {
  */
 function followSignedInState(signedIn: boolean, account: string | null): void {
   if (!signedIn) {
+    // An account without an email has no fingerprint, so its sign-out is no change of account.
+    endAllDeviceSteps();
     for (const entry of liveWindows()) {
       if (isSignedInProductPage(entry.win.webContents.getURL(), CLOUD_APP_ORIGIN)) {
         signInScreens.show(entry.win);
@@ -1068,6 +1089,7 @@ function adoptReportedAccount(account: string | null): void {
   signedInAccount = account;
   patchShellWindowState(adoptAccount(readShellWindowState(), account));
   if (!changed) return;
+  endAllDeviceSteps();
   if (remoteControlActive()) stopRemoteControl();
 
   const plan = planSignOut(openWindows());
@@ -1273,6 +1295,8 @@ function createShellWindow(options: { primary: boolean; route?: string | null })
     },
   });
 
+  attachAppContextMenu(win);
+
   const entryRoute = options.primary ? restore.route : (options.route ?? null);
   const entry: ShellWindowEntry = {
     win,
@@ -1318,6 +1342,7 @@ function createShellWindow(options: { primary: boolean; route?: string | null })
       event.preventDefault();
       return;
     }
+    closingNow?.giveUp();
     quitConfirmed = false;
     appQuitting = false;
     restartAfterQuit = false;
@@ -1330,6 +1355,10 @@ function createShellWindow(options: { primary: boolean; route?: string | null })
   // In outlive quitting the app.
   win.webContents.on('did-finish-load', () => {
     if (!win.isDestroyed()) applyZoomLevelToPage(win.webContents, getPreferences().zoomLevel);
+  });
+
+  win.on('focus', () => {
+    lastUsedWindowId = win.id;
   });
 
   win.on('closed', () => {
@@ -1648,6 +1677,19 @@ function frontShellWindow(): BrowserWindow | null {
   return focused && shellWindows.has(focused.id) ? focused : null;
 }
 
+let lastUsedWindowId: number | null = null;
+
+/**
+ * The window whose chat a capture belongs to: the one in front, and with
+ * another app in front the one the person was in last.
+ */
+function windowInUse(): BrowserWindow | null {
+  const front = frontShellWindow();
+  if (front) return front;
+  const last = lastUsedWindowId === null ? undefined : shellWindows.get(lastUsedWindowId)?.win;
+  return last && !last.isDestroyed() && last.isVisible() ? last : mainWindow;
+}
+
 function setFrontWindowOnTop(onTop: boolean): void {
   frontShellWindow()?.setAlwaysOnTop(onTop, 'floating');
   installMenu();
@@ -1924,6 +1966,30 @@ const agentNotifier = createAgentNotifier({
   },
 });
 
+const STOP_RUNNING_TURNS: HostCommand = 'stop-running-turns';
+
+const hostedTurns = createHostedTurns({
+  onChanged: () => syncTray(),
+  stopPage: (pageId) => {
+    const page = hostedPages().find(({ id }) => id === pageId);
+    page?.send(ELECTRON_IPC_CHANNELS.hostCommand, STOP_RUNNING_TURNS);
+  },
+});
+
+/** What a page said it has working is true only while that page is there. */
+function forgetTurnsWhenPageGoes(page: WebContents): void {
+  const pageId = page.id;
+  const forget = (): void => {
+    page.off('did-navigate', forget);
+    page.off('render-process-gone', forget);
+    page.off('destroyed', forget);
+    hostedTurns.forget(pageId);
+  };
+  page.on('did-navigate', forget);
+  page.on('render-process-gone', forget);
+  page.on('destroyed', forget);
+}
+
 function trayActivity(): TrayActivity {
   const activity = agentNotifier.activity();
   return {
@@ -1938,6 +2004,7 @@ function trayActivity(): TrayActivity {
       label: `Coding in ${sessionFolderName(turn.rootId)}`,
     })),
     agiCodeTurns: agiCodeWork.turns(),
+    hostedTurns: hostedTurns.running().length,
     screenTakenOver: computerUsePhase() === 'paused',
     computerUseGranted: computerUseGranted(),
   };
@@ -1949,6 +2016,9 @@ function liveWorkWith(agiCodeTurns: number | null): LiveWork {
     agiCodeTurns,
     shellRuns: activeShellRunCount(),
     agentTurns: agentNotifier.activity().runningTurns.length,
+    screenControl: computerUsePhase(),
+    hostedTurns: hostedTurns.running().length,
+    hostedOnThisComputer: hostedTurns.onThisComputer().length,
     remoteControl: { status: remote.status, phoneName: remote.phoneName },
   };
 }
@@ -1957,10 +2027,46 @@ async function liveWork(): Promise<LiveWork> {
   return liveWorkWith(await agiCodeRunningTurns());
 }
 
+/** Computer use takes no step while the question is open, and none after a yes. */
 async function askGuardPrompt(prompt: GuardPrompt): Promise<boolean> {
   const parent = frontWindow();
-  const result = await showNativeMessage(parent, prompt);
-  return result.response === GUARD_CONFIRM_INDEX;
+  return holdScreenWhileAsking(parent, async () => {
+    const { response } = await showNativeMessage(parent, prompt);
+    if (response !== GUARD_CONFIRM_INDEX) return false;
+    takeOverComputerUse();
+    return true;
+  });
+}
+
+interface Closing {
+  /** The app quits next, so its windows may close. Still here after a minute, it did not. */
+  quit: () => void;
+  giveUp: () => void;
+}
+
+let closingNow: Closing | null = null;
+
+/** Starts the way from a yes to the end of the app, on which no agent takes the screen again. */
+function beginClosing(): Closing {
+  const openScreen = closeScreenToAgents();
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const closing: Closing = {
+    quit: () => {
+      quitConfirmed = true;
+      timeout = setTimeout(closing.giveUp, QUIT_TIMEOUT_MS);
+      timeout.unref?.();
+    },
+    giveUp: () => {
+      clearTimeout(timeout);
+      if (closingNow === closing) closingNow = null;
+      quitConfirmed = false;
+      restartAfterQuit = false;
+      discardAgreed.clear();
+      openScreen();
+    },
+  };
+  closingNow = closing;
+  return closing;
 }
 
 /**
@@ -1981,22 +2087,51 @@ function stopAgents(): number {
   return turns.length;
 }
 
+/** Every page of the app that can hold a working chat, in front or not. */
+function hostedPages(): WebContents[] {
+  return [...liveWindows().map((entry) => entry.win), quickAskPanel()]
+    .filter((win): win is BrowserWindow => win !== null)
+    .map((win) => win.webContents)
+    .filter(showsTrustedPage);
+}
+
+/**
+ * Asks each page to press its own Stop, which ends the work on our servers too,
+ * and says what became of it. The command goes to pages that report nothing as
+ * well: a turn may have started since. A page that is being replaced cannot act
+ * on it any more, so the page that takes its turns over is told again.
+ */
+async function stopHostedTurns(): Promise<
+  Pick<StopOutcome, 'hostedTurns' | 'unconfirmedTurns' | 'uncheckedWindows'>
+> {
+  const pages = hostedPages();
+  const running = hostedTurns.beginStop();
+  for (const page of pages) page.send(ELECTRON_IPC_CHANNELS.hostCommand, STOP_RUNNING_TURNS);
+  const silent = pages
+    .filter(
+      (page) =>
+        !hostedTurns.heardFrom(page.id) && isSignedInProductPage(page.getURL(), CLOUD_APP_ORIGIN),
+    )
+    .map((page) => page.id);
+  const left = await hostedTurns.settled(running, HOSTED_STOP_WAIT_MS);
+  // A page that was still loading has often reported by now.
+  const uncheckedWindows = silent.filter((pageId) => !hostedTurns.heardFrom(pageId)).length;
+  return {
+    hostedTurns: running.length - left.length,
+    unconfirmedTurns: left.length,
+    uncheckedWindows,
+  };
+}
+
+async function stopEverything(): Promise<StopOutcome> {
+  const turns = stopAgents();
+  const [hosted, agiCode] = await Promise.all([stopHostedTurns(), stopAgiCodeTurns()]);
+  return { ...hosted, turns: turns + agiCode, screenHeld: computerUsePhase() === 'paused' };
+}
+
 async function stopAgentsFromShortcut(): Promise<void> {
-  const stopped = stopAgents() + (await stopAgiCodeTurns());
-  if (!Notification.isSupported()) return;
-  const screenHeld = computerUsePhase() === 'paused';
-  createNativeNotification({
-    title:
-      stopped > 0 ? 'Agents stopped' : screenHeld ? 'Screen control is yours' : 'Nothing to stop',
-    body: [
-      stopped === 0
-        ? 'No agent turn was running.'
-        : `Stopped ${stopped} running ${stopped === 1 ? 'turn' : 'turns'}.`,
-      ...(screenHeld
-        ? ['Agents cannot control the screen until you choose Hand Back Screen Control.']
-        : []),
-    ].join(' '),
-  }).show();
+  const outcome = await stopEverything();
+  if (Notification.isSupported()) createNativeNotification(stopReport(outcome)).show();
 }
 
 /** Returns how many turns AGI Code had running; an unknown number counts as one. */
@@ -2010,8 +2145,9 @@ async function stopAgiCodeTurns(): Promise<number> {
 async function confirmStopAll(): Promise<void> {
   const prompt = stopAgentsPrompt(await liveWork());
   if (!prompt || !(await askGuardPrompt(prompt))) return;
-  stopAgents();
-  await stopAgiCodeTurns();
+  const outcome = await stopEverything();
+  if (outcome.unconfirmedTurns + outcome.uncheckedWindows === 0) return;
+  if (Notification.isSupported()) createNativeNotification(stopReport(outcome)).show();
 }
 
 const COMPUTER_COMMAND_PREFIX = 'computer_';
@@ -2042,13 +2178,15 @@ function refreshTrayForComputerUse(): void {
  * own window, the Stop Agents shortcut being the other. The preference that
  * hides it is set from the settings page, which is a website, so it is
  * honoured only while there is nothing to stop: with an agent turn running,
- * here or in AGI Code, or the agent allowed to use the screen, the item stays.
+ * here or in AGI Code, a chat or task working in a window, or the agent allowed
+ * to use the screen, the item stays.
  */
 function trayNeeded(): boolean {
   return (
     getPreferences().showInMenuBar ||
     computerUseGranted() ||
     agentNotifier.activity().runningTurns.length > 0 ||
+    hostedTurns.running().length > 0 ||
     agiCodeWork.turns() !== 0
   );
 }
@@ -2124,8 +2262,12 @@ const garnishHandlers = {
   onNewChat: openNewChat,
   onNewChatWindow: () => void newChatFromShortcut(),
   onQuickAsk: () => toggleQuickAsk(),
-  onScreenshot: () => void captureToChat(mainWindow),
-  onWindowShot: () => void captureWindowToChat(mainWindow, () => frontWindowIdOutside(process.pid)),
+  onScreenshot: () => {
+    const chat = windowInUse();
+    void lendScreen(() => captureToChat(chat));
+  },
+  onWindowShot: () =>
+    void captureWindowToChat(windowInUse(), () => frontWindowIdOutside(process.pid)),
   onVoice: () => void dictateFromShortcut(),
   onVoiceNewChat: () => void dictateNewChat(mainWindow, showNewChat),
   onPasteLast: () => quickWrite?.pasteLast(),
@@ -2599,18 +2741,23 @@ function openSupport(): void {
  * the session.
  */
 async function clearCacheAndRestart(): Promise<void> {
-  const choice = await showNativeMessage(frontShellWindow() ?? mainWindow, {
-    type: 'question',
-    buttons: ['Cancel', 'Clear and Restart'],
-    defaultId: 0,
-    cancelId: 0,
-    title: 'Clear the cache and restart?',
-    message: `${PRODUCT_NAMES.desktop} deletes the files it downloaded, then restarts.`,
-    detail:
-      'You stay signed in, and your chats, settings and folder permissions are kept. The first load after the restart is slower while the app downloads its files again.',
-    noLink: true,
+  const parent = frontWindow();
+  const confirmed = await holdScreenWhileAsking(parent, async () => {
+    const choice = await showNativeMessage(parent, {
+      type: 'question',
+      buttons: ['Cancel', 'Clear and Restart'],
+      defaultId: 0,
+      cancelId: 0,
+      title: 'Clear the cache and restart?',
+      message: `${PRODUCT_NAMES.desktop} deletes the files it downloaded, then restarts.`,
+      detail:
+        'You stay signed in, and your chats, settings and folder permissions are kept. The first load after the restart is slower while the app downloads its files again.',
+      noLink: true,
+    });
+    return choice.response === 1 && (await mayEndEverything());
   });
-  if (choice.response !== 1 || !(await mayEndEverything())) return;
+  if (!confirmed) return;
+  const closing = beginClosing();
 
   const cloudSession = session.fromPartition(REMOTE_SESSION_PARTITION);
   try {
@@ -2620,6 +2767,7 @@ async function clearCacheAndRestart(): Promise<void> {
       cloudSession.clearStorageData({ storages: ['shadercache', 'cachestorage'] }),
     ]);
   } catch (error) {
+    closing.giveUp();
     console.warn('[troubleshooting] clearing the cache failed:', error);
     await showNativeMessage(frontShellWindow() ?? mainWindow, {
       type: 'warning',
@@ -2630,10 +2778,7 @@ async function clearCacheAndRestart(): Promise<void> {
     }).catch(() => undefined);
     return;
   }
-  quitConfirmed = true;
-  setTimeout(() => {
-    quitConfirmed = false;
-  }, UPDATE_RESTART_TIMEOUT_MS).unref?.();
+  closing.quit();
   restartAfterQuit = true;
   app.quit();
 }
@@ -2790,15 +2935,13 @@ async function cloudUpdateAvailability(): Promise<DesktopCloudUpdateAvailability
 async function restartToUpdate(): Promise<HostRestartOutcome> {
   if (downloadedUpdate() === null) return 'not-ready';
   if (!(await mayEndEverything())) return 'deferred';
-  await stopAgiCode();
-  quitConfirmed = true;
-  setTimeout(() => {
-    quitConfirmed = false;
-  }, UPDATE_RESTART_TIMEOUT_MS).unref?.();
+  const closing = beginClosing();
   try {
+    await stopAgiCode();
+    closing.quit();
     installDownloadedUpdate();
   } catch (error) {
-    quitConfirmed = false;
+    closing.giveUp();
     throw error;
   }
   return 'restarting';
@@ -3031,7 +3174,9 @@ if (!hasSingleInstanceLock) {
         }
       },
     });
-    configureDevicePrompts((open) => sendRuntimeEvent({ kind: 'device-prompt-changed', open }));
+    configureDevicePrompts((open, stepIds) =>
+      sendRuntimeEvent({ kind: 'device-prompt-changed', open, stepIds }),
+    );
     const codeSessionActivity = createCodeSessionActivity({
       sessionTitle: async (rootId, threadId) =>
         (await readDeveloperSession(rootId, threadId)).session.title.slice(
@@ -3119,7 +3264,14 @@ if (!hasSingleInstanceLock) {
   /** Answers whether the app may quit now, after AGI Code closed its threads and database. */
   const settleQuit = async (): Promise<boolean> => {
     if (!(await mayEndEverything())) return false;
-    await stopAgiCode();
+    const closing = beginClosing();
+    try {
+      await stopAgiCode();
+    } catch (error) {
+      closing.giveUp();
+      throw error;
+    }
+    closing.quit();
     return true;
   };
 
@@ -3137,7 +3289,6 @@ if (!hasSingleInstanceLock) {
     void settleQuit()
       .then((quits) => {
         if (quits) {
-          quitConfirmed = true;
           app.quit();
           return;
         }

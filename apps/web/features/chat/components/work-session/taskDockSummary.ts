@@ -10,6 +10,7 @@ import {
   collectMessageResearchSources,
   dedupeResearchSources,
 } from '@agiworkforce/unified-chat/message-sources';
+import { settledActivityStatus } from '@agiworkforce/unified-chat/activity-status';
 import { safeExternalHref } from '@agiworkforce/unified-chat/citation-markers';
 import { sourceDisplayHost, sourceFaviconUrl } from '../../utils/research-sources';
 import { humanizeToolName } from '../messages/ToolTimeline';
@@ -385,7 +386,10 @@ export function buildTaskDockSummary({
 
     const messageActivity = message.metadata?.agentActivity;
     if (messageActivity) {
-      status = messageActivity.status;
+      status =
+        settledActivityStatus(messageActivity) === 'awaiting-device'
+          ? 'awaiting-device'
+          : messageActivity.status;
       activity = messageActivity;
       for (const entry of messageActivity.entries) {
         if (entry.kind === 'progress' && entry.progressId === AGIWORK_GOAL_PROGRESS_ID) {

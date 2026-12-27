@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { isImeComposingKey } from '@agiworkforce/ui/ime-composition';
 import { ChevronDown, ChevronUp, X } from '@agiworkforce/icons';
 import { onAppCommand } from '@shared/lib/app-commands';
-import { applyPageFindSelection, pageFindOccurrences } from '../lib/page-find';
+import { markPageFindMatch, pageFindOccurrences } from '../lib/page-find';
 
 const FIELD_CLASS =
   'h-9 min-w-0 flex-1 rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
@@ -59,7 +59,7 @@ export function PageFindBar() {
 
   useEffect(() => {
     if (!open) {
-      applyPageFindSelection(undefined);
+      markPageFindMatch(undefined);
       return;
     }
     const bar = document.querySelector('[data-page-find-bar]');
@@ -68,7 +68,7 @@ export function PageFindBar() {
       matches.length === 0 ? -1 : ((index % matches.length) + matches.length) % matches.length;
     setCount(matches.length);
     setPosition(chosen);
-    applyPageFindSelection(chosen < 0 ? undefined : matches[chosen]);
+    markPageFindMatch(chosen < 0 ? undefined : matches[chosen]);
   }, [open, query, index]);
 
   if (!open) return null;

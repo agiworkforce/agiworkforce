@@ -30,7 +30,7 @@ describe('the name of a tool as people read it', () => {
   });
 
   it('names a connected app and what it was asked to do', () => {
-    expect(readableToolName('mcp__github__create_issue')).toBe('GitHub · Create Issue');
+    expect(readableToolName('mcp__github__create_issue')).toBe('Create Issue in GitHub');
   });
 
   it('spells out a tool nobody wrote a name for', () => {

@@ -18,6 +18,19 @@ const MAX_SAME_NAME = 1_000;
 /** Lower case, because the usual disk of a Mac takes two spellings for one file. */
 const beingWritten = new Set<string>();
 
+/** Addresses of pictures somebody is saving with Save Image As, until each download starts. */
+const chosenToSave = new Set<string>();
+const MOST_CHOSEN = 20;
+
+/**
+ * Save Image As asks for a place whatever the setting says. A picture a page
+ * made itself is downloaded by that page, so only its address tells it apart.
+ */
+export function askWhereToSave(url: string): void {
+  if (chosenToSave.size >= MOST_CHOSEN) chosenToSave.clear();
+  chosenToSave.add(url);
+}
+
 function isTaken(file: string): boolean {
   if (beingWritten.has(file.toLowerCase())) return true;
   try {
@@ -81,8 +94,9 @@ function reportEnd(item: DownloadItem, file: string): void {
  */
 export function followDownloadChoice(session: Session, choice: () => DownloadChoice): void {
   session.on('will-download', (_event, item) => {
+    const wasChosen = chosenToSave.delete(item.getURL());
     const { ask, folder } = choice();
-    if (ask || item.getInitiatorOrigin() === '') return;
+    if (ask || wasChosen || item.getInitiatorOrigin() === '') return;
     const target = folder === '' ? app.getPath('downloads') : folder;
     const file = canSaveIn(target) ? freePath(target, item.getFilename()) : null;
     if (file === null) return;

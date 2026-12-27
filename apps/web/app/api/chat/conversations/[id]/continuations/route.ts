@@ -40,6 +40,7 @@ import {
   conversationContinuationSchemaReady,
   type StoredPathMessage,
 } from '@/app/api/llm/v1/chat/completions/lib/conversation-continuation';
+import { readShownEnd, RECORDED_LEAF_SQL } from '../messages/lib/message-thread';
 
 export const runtime = 'nodejs';
 
@@ -249,7 +250,7 @@ async function handleCreate(request: NextRequest, context: RouteContext): Promis
   const [source] = await db.query<SourceRow>(
     `select conversation.id, conversation.organization_id, conversation.title,
             conversation.model, conversation.selected_route_id, conversation.project_id,
-            conversation.is_temporary, conversation.active_leaf_message_id,
+            conversation.is_temporary, ${RECORDED_LEAF_SQL},
             conversation.instructions, conversation.google_user_data_at,
             conversation.continuation_summary
        from web_conversations conversation
@@ -294,7 +295,10 @@ async function handleCreate(request: NextRequest, context: RouteContext): Promis
     [source.id, CONTINUATION_SOURCE_MESSAGE_LIMIT],
   );
   const draft = parsed.data.draft?.trim() ? parsed.data.draft : null;
-  const pathMessages = activePathMessages(newestFirst, source.active_leaf_message_id);
+  const pathMessages = activePathMessages(
+    newestFirst,
+    await readShownEnd(db, source.id, source.active_leaf_message_id),
+  );
   // Refused turns are already left out of the path. A client that stores the
   // refused message with no error reply leaves it last; it travels as the new
   // chat's draft, so it is not also summarised.

@@ -166,6 +166,10 @@ let clipboardHolder: { child: ChildProcessWithoutNullStreams; fallback: Clipboar
   null;
 /** Settles once a stopped helper has exited, and so has put the clipboard back. */
 let helperRetired: Promise<void> = Promise.resolve();
+/** Settles once the clipboard of a helper that died holding it is back from the copy kept here. */
+let fallbackPutBack: Promise<void> = Promise.resolve();
+/** Settles once the helper answered the last request to put the clipboard back. */
+let clipboardRestored: Promise<unknown> = Promise.resolve();
 
 function settleAllPending(error: Error): void {
   const waiting = pending;
@@ -210,7 +214,7 @@ function startHelper(): ChildProcessWithoutNullStreams | ComputerUseUnsupported 
       const { fallback } = clipboardHolder;
       clipboardHolder = null;
       // The helper exits 0 only after putting the clipboard back.
-      if (code !== 0 || signal !== null) void putBackFallback(fallback);
+      if (code !== 0 || signal !== null) fallbackPutBack = putBackFallback(fallback);
     }
   });
   child.on('error', (error) => {
@@ -255,6 +259,13 @@ export function stopComputerUseHelper(): void {
   discardHelper('The input helper was stopped.');
 }
 
+/** Waits until a stopped helper presses nothing more and a clipboard on its way back is there. */
+export async function computerUseHelperGone(): Promise<void> {
+  await clipboardRestored;
+  await helperRetired;
+  await fallbackPutBack;
+}
+
 async function putBackFallback(fallback: ClipboardFallback): Promise<void> {
   const entries: Record<string, string | Blob> = {};
   if (fallback.text !== '') entries['text/plain'] = fallback.text;
@@ -282,7 +293,7 @@ export async function setClipboardAside(): Promise<void> {
   if (clipboardAside) return;
   clipboardAside = true;
   try {
-    await helperRetired;
+    await computerUseHelperGone();
     const [text, png] = await Promise.all([clipboard.readText(), readImagePng()]);
     if (!clipboardAside) return;
     await sendToHelper({ action: 'clipboardAside' });
@@ -305,7 +316,9 @@ export async function restoreClipboard(): Promise<void> {
   clipboardAside = false;
   const holder = clipboardHolder;
   if (!helper || helper.exitCode !== null) return;
-  await sendToHelper({ action: 'clipboardRestore' });
+  const restored = sendToHelper({ action: 'clipboardRestore' });
+  clipboardRestored = restored.catch(() => undefined);
+  await restored;
   if (clipboardHolder === holder) clipboardHolder = null;
 }
 
