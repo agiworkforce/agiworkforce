@@ -194,3 +194,41 @@ describe('messages waiting in the queue', () => {
     expect(drafts.readQueued('conv-1')).toEqual([waiting]);
   });
 });
+
+describe('a message the server has not been seen to hold', () => {
+  const lost = { id: 'q1', text: 'lost send?' };
+
+  it('stays when the box is emptied or filled, and follows a reload', () => {
+    const storage = memoryStorage();
+    const drafts = createComposerDraftStorage(storage, 'before', []);
+    drafts.write('conv-1', 'lost send?');
+    drafts.writeUnsent('conv-1', [lost]);
+    drafts.clear('conv-1');
+    expect(drafts.read('conv-1')).toBe('');
+    drafts.write('conv-1', 'the next one');
+    drafts.writeAttachments('conv-1', []);
+    drafts.writeQueued('conv-1', []);
+
+    const reloaded = createComposerDraftStorage(storage, 'after', ['before'], true);
+    expect(reloaded.readUnsent('conv-1')).toEqual([lost]);
+    expect(reloaded.read('conv-1')).toBe('the next one');
+  });
+
+  it('leaves nothing behind once it is taken away', () => {
+    const storage = memoryStorage();
+    const drafts = createComposerDraftStorage(storage, 'owner', []);
+    drafts.writeUnsent('conv-1', [lost]);
+    drafts.writeUnsent('conv-1', []);
+    expect(draftKeys(storage)).toEqual([]);
+  });
+
+  it('is shown to the account that wrote it and to no other', () => {
+    const storage = memoryStorage();
+    const as = (id: string) => ({ author: () => id, reader: () => id });
+    createComposerDraftStorage(storage, 'one', [], false, as('user-1')).writeUnsent('conv-1', [
+      lost,
+    ]);
+    const other = createComposerDraftStorage(storage, 'two', ['one'], true, as('user-2'));
+    expect(other.readUnsent('conv-1')).toEqual([]);
+  });
+});

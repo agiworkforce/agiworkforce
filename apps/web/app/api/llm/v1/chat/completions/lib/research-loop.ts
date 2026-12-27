@@ -382,7 +382,8 @@ export interface ResearchLoopOptions {
   toolApprovalPolicy?: ToolApprovalPolicy;
   connectorPermissions?: ConnectorToolPermissions;
   isPauseRequested?: () => Promise<boolean>;
-  hasCreditForNextRound?: () => Promise<boolean>;
+  /** What the account is short of for another round and its report; null when it can pay. */
+  nextRoundShortfall?: () => Promise<'plan' | 'credits' | null>;
   takeSteerMessages?: () => Promise<readonly ToolLoopSteerMessage[]>;
   guidance?: string;
   sources?: ResearchSourceRequest;
@@ -2454,16 +2455,15 @@ export async function* runResearchLoop(
     yield encoder.encode(sseDone());
   }
 
-  async function creditCoversNextRound(): Promise<boolean> {
-    if (!options.hasCreditForNextRound) return true;
+  async function readNextRoundShortfall(): Promise<'plan' | 'credits' | null> {
     try {
-      return await options.hasCreditForNextRound();
+      return (await options.nextRoundShortfall?.()) ?? null;
     } catch (error) {
       logger.warn(
         { requestId: processed.requestId, error: error instanceof Error ? error.message : error },
-        '[research-loop] the credit balance could not be read; the run continues',
+        '[research-loop] what the account has left could not be read; the run continues',
       );
-      return true;
+      return null;
     }
   }
 
@@ -3824,8 +3824,9 @@ export async function* runResearchLoop(
           return;
         }
         if (yield* pauseIfRequested()) return;
-        if (round > firstRound && !(await creditCoversNextRound())) {
-          cutShortReason = 'the credits left would not cover another round of searching';
+        const shortfall = round > firstRound ? await readNextRoundShortfall() : null;
+        if (shortfall) {
+          cutShortReason = `the ${shortfall === 'credits' ? 'credits' : 'usage'} left would not cover another round of searching`;
           break;
         }
         yield* applySteers(true);

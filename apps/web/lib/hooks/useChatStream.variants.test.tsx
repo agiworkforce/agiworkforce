@@ -355,8 +355,9 @@ describe('useChatStream, variant-aware context assembly', () => {
         });
       });
 
+      // The answer names its question, and the server keeps it in the line behind that one.
       const assistantWrite = messageWrites(captured).find((body) => body['role'] === 'assistant');
-      expect(assistantWrite?.['parentId']).toBeUndefined();
+      expect(assistantWrite?.['parentId']).toBe(USER_ONE);
       expect(useChatStore.getState().activeLeafByConversation[CONVERSATION.id] ?? null).toBeNull();
     });
 
@@ -832,7 +833,7 @@ describe('useChatStream, variant-aware context assembly', () => {
   });
 
   describe('a conversation nobody has branched', () => {
-    it('names no parent on either write, so the server keeps its fast path', async () => {
+    it('names no parent for the question, and the question for its answer', async () => {
       useChatStore.setState({
         conversations: [CONVERSATION],
         activeConversationId: CONVERSATION.id,
@@ -850,7 +851,14 @@ describe('useChatStream, variant-aware context assembly', () => {
         await result.current.sendMessage('second', { conversationId: CONVERSATION.id });
       });
 
-      expect(messageWrites(captured).every((body) => body['parentId'] === undefined)).toBe(true);
+      const question = userAdmission(captured);
+      expect(question).toBeDefined();
+      expect(question).not.toHaveProperty('parent_id');
+      expect(question).not.toHaveProperty('continues');
+      const answers = messageWrites(captured).filter((body) => body['role'] === 'assistant');
+      expect(answers.length).toBeGreaterThan(0);
+      expect(answers.every((body) => body['parentId'] === question?.['id'])).toBe(true);
+      expect(useChatStore.getState().activeLeafByConversation[CONVERSATION.id] ?? null).toBeNull();
       expect(promptContents(captured)).toEqual(['first', 'reply', 'second']);
     });
   });

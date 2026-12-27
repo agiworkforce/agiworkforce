@@ -255,6 +255,10 @@ import WebChatPage from '../WebChatPage';
 
 const workspaceFixture = createWebChatWorkspaceFixture();
 import { useChatStore } from '@shared/stores/web-chat-store';
+import { TRANSCRIPT_REREAD_EVENT } from '@/lib/hooks/inFlightTurnRecovery';
+import { __resetComposerDraftStorageForTests } from '../../components/Composer/composer-draft-storage';
+import { __resetSavedCopiesForTests, noteMessageHeld } from '../../lib/cached-transcript';
+import { __resetUnsentQuestionsForTests, keepUnsentQuestion } from '../../lib/unsent-questions';
 
 function cacheConversation(): void {
   useChatStore.getState().reset();
@@ -324,5 +328,61 @@ describe('WebChatPage opening a chat it already holds', () => {
     );
     expect(mocks.refreshOpenConversation).toHaveBeenCalledTimes(1);
     expect(mocks.loadConversation).not.toHaveBeenCalled();
+  });
+
+  it('reads it again at every return to the tab, once for each', async () => {
+    cacheConversation();
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    await waitFor(() => expect(mocks.refreshOpenConversation).toHaveBeenCalledTimes(1));
+    const clock = vi.spyOn(Date, 'now');
+    const comeBack = (at: number) => {
+      clock.mockReturnValue(at);
+      window.dispatchEvent(new Event('focus'));
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    const start = Date.parse('2026-12-26T10:00:00.000Z');
+
+    comeBack(start);
+    expect(mocks.refreshOpenConversation).toHaveBeenCalledTimes(2);
+    comeBack(start + 5_000);
+    expect(mocks.refreshOpenConversation).toHaveBeenCalledTimes(3);
+    clock.mockRestore();
+  });
+
+  it('says so once it was read, for a turn of another tab to be followed', async () => {
+    const read = vi.fn();
+    window.addEventListener(TRANSCRIPT_REREAD_EVENT, read);
+    cacheConversation();
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    await waitFor(() => expect(read).toHaveBeenCalled());
+    expect((read.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({
+      conversationId: CONVERSATION_ID,
+    });
+    window.removeEventListener(TRANSCRIPT_REREAD_EVENT, read);
+  });
+
+  it('gives back the words an earlier load of the page sent and the server never got', async () => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    __resetComposerDraftStorageForTests();
+    __resetUnsentQuestionsForTests();
+    __resetSavedCopiesForTests();
+    const lost = '00000000-0000-4000-8000-0000000009c1';
+    const arrived = '00000000-0000-4000-8000-0000000009c2';
+    keepUnsentQuestion(CONVERSATION_ID, { id: lost, text: 'lost send?' });
+    keepUnsentQuestion(CONVERSATION_ID, { id: arrived, text: 'only its reply was lost' });
+    __resetUnsentQuestionsForTests();
+    __resetComposerDraftStorageForTests();
+    cacheConversation();
+    mocks.refreshOpenConversation.mockImplementationOnce(async () => {
+      noteMessageHeld(arrived);
+      return true;
+    });
+
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await waitFor(() =>
+      expect(useChatStore.getState().getDraftContent(CONVERSATION_ID)).toBe('lost send?'),
+    );
   });
 });

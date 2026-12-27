@@ -255,7 +255,7 @@ First run: to confirm
 | 14 | Click "Start" | "Searching the web", then "Writing report"; the running card has "Steer" and "Pause" ("Pause this research after the current step"); with "My files" added as a source a step "Search your files", and under it "Nothing matched in your files that are ready to search" or "Your files could not be searched" when none was read; a search that failed says "The search failed, so this was not researched" | 120 s |
 | 15 | Type `focus on prices` in "Guidance for the rest of this research", which "Steer" opens | The words stand in the field | 2 s |
 | 16 | Click "Send" | "Sending…", then "Your guidance is applied when the current step finishes…", a step "Your guidance" | 20 s |
-| 17 | Click "Pause" | "Pausing…" then "Research paused" with "Resume" ("Resume this research from where it stopped") | 60 s |
+| 17 | Click "Pause", which is greyed out until the guidance has been taken up | "Pausing…" then "Research paused" with "Resume" ("Resume this research from where it stopped") | 60 s |
 | 18 | Click "Resume" | "Resuming…", then searching again | 30 s |
 | 19 | Wait until "Research complete" | A card for the report | 600 s |
 | 20 | Click the report | A view with "Sources", "Contents", and buttons "Run again", "Open as artifact", "Save to library", "Save to project", "Download", "Full screen", "Close" | 10 s |

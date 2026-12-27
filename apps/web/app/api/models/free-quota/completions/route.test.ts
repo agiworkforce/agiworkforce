@@ -183,6 +183,7 @@ vi.mock(
 );
 vi.mock('@/app/api/chat/conversations/[id]/messages/lib/persist-message', () => ({
   persistConversationMessage: mocks.persistUser,
+  withdrawConversationQuestion: vi.fn(async () => true),
 }));
 vi.mock('@/app/api/llm/v1/chat/completions/lib/secret-handling-gate', async (importOriginal) => ({
   ...(await importOriginal<ScanModule13>()),

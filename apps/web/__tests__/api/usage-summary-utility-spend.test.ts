@@ -34,6 +34,7 @@ vi.mock('@/lib/services/effective-subscription-service', async () => {
 });
 
 vi.mock('@/lib/server/spendable-credits', () => ({
+  spendShortfall: vi.fn(async () => null),
   getSpendableCredits: async () => ({
     availableCents: 2_000,
     overageEnabled: false,

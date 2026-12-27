@@ -31,11 +31,18 @@ export interface StoredQueuedMessage {
   held?: boolean;
 }
 
+/** A message that left the box and that the server has not been seen to hold. */
+export interface StoredUnsentQuestion {
+  id: string;
+  text: string;
+}
+
 interface StoredDraftContent {
   text: string;
   /** Files only this tab held: a reload cannot bring them back, so it names them instead. */
   attachments: readonly string[];
   queued: readonly StoredQueuedMessage[];
+  unsent: readonly StoredUnsentQuestion[];
 }
 
 interface DraftOrigin {
@@ -52,6 +59,7 @@ interface StoredDraftRecord extends DraftOrigin {
   text: string;
   attachments?: string[];
   queued?: StoredQueuedMessage[];
+  unsent?: StoredUnsentQuestion[];
   updatedAt?: number;
 }
 
@@ -74,18 +82,39 @@ function isStoredQueuedMessage(value: unknown): value is StoredQueuedMessage {
   );
 }
 
+function isStoredUnsentQuestion(value: unknown): value is StoredUnsentQuestion {
+  if (!value || typeof value !== 'object') return false;
+  const { id, text } = value as Record<string, unknown>;
+  return typeof id === 'string' && typeof text === 'string';
+}
+
 function contentOf(record: StoredDraftRecord | null): StoredDraftContent {
   const queued: unknown = record?.queued;
+  const unsent: unknown = record?.unsent;
   return {
     text: record?.text ?? '',
     attachments: attachmentNamesOf(record),
     queued: Array.isArray(queued) ? queued.filter(isStoredQueuedMessage) : [],
+    unsent: Array.isArray(unsent) ? unsent.filter(isStoredUnsentQuestion) : [],
   };
 }
 
+function isEmptyContent(content: StoredDraftContent): boolean {
+  return (
+    !content.text &&
+    content.attachments.length === 0 &&
+    content.queued.length === 0 &&
+    content.unsent.length === 0
+  );
+}
+
 function isEmptyRecord(record: StoredDraftRecord): boolean {
-  const content = contentOf(record);
-  return !content.text && content.attachments.length === 0 && content.queued.length === 0;
+  return isEmptyContent(contentOf(record));
+}
+
+/** Each entry once, in order. */
+function byId<Entry extends { id: string }>(entries: readonly Entry[]): Entry[] {
+  return [...new Map(entries.map((entry) => [entry.id, entry] as const)).values()];
 }
 
 interface DocumentOwnerState {
@@ -153,7 +182,7 @@ function readRecord(storage: Storage, key: string, version: number): StoredDraft
 function writeRecord(
   storage: Storage,
   key: string,
-  { text, attachments, queued }: StoredDraftContent,
+  { text, attachments, queued, unsent }: StoredDraftContent,
   origin: DraftOrigin & { id?: string },
 ): boolean {
   try {
@@ -164,6 +193,7 @@ function writeRecord(
         text,
         ...(attachments.length > 0 ? { attachments } : {}),
         ...(queued.length > 0 ? { queued } : {}),
+        ...(unsent.length > 0 ? { unsent } : {}),
         ...origin,
         updatedAt: Date.now(),
       }),
@@ -306,9 +336,9 @@ export function createComposerDraftStorage(
     for (const previousOwnerId of previousOwnerIds) {
       const previous = recordAt(draftStorageKey(previousOwnerId, conversationId));
       if (previous) {
-        const content = { ...contentOf(previous), queued: [] };
+        const content = { ...contentOf(previous), queued: [], unsent: [] };
         writeRecord(storage, currentKey, content, originOf(previous));
-        return { ...previous, queued: [] };
+        return { ...previous, queued: [], unsent: [] };
       }
     }
     const legacyKey = `${DRAFT_STORAGE_PREFIX}:v${LEGACY_DRAFT_RECORD_VERSION}:${draftScope(conversationId)}`;
@@ -327,13 +357,11 @@ export function createComposerDraftStorage(
     if (!returned?.id || own?.tookIn === returned.id) return own;
     const mine = contentOf(own);
     const back = contentOf(returned);
-    const waiting = new Map(
-      [...back.queued, ...mine.queued].map((message) => [message.id, message] as const),
-    );
     const content: StoredDraftContent = {
       text: joinTexts([back.text, mine.text]),
       attachments: [...new Set([...back.attachments, ...mine.attachments])],
-      queued: [...waiting.values()],
+      queued: byId([...back.queued, ...mine.queued]),
+      unsent: byId([...back.unsent, ...mine.unsent]),
     };
     const origin = { ...authored(), tookIn: returned.id };
     writeRecord(storage, draftStorageKey(ownerId, conversationId), content, origin);
@@ -349,13 +377,14 @@ export function createComposerDraftStorage(
     const returned = returnedRecord(conversationId);
     if (key === null || !returned?.id) return;
     const back = contentOf(returned);
-    const stillWaiting = new Set(left.queued.map((message) => message.id));
+    const stillWaiting = new Set([...left.queued, ...left.unsent].map((message) => message.id));
     const content: StoredDraftContent = {
       text: left.text.trim() ? back.text : '',
       attachments: left.text.trim() || left.attachments.length > 0 ? back.attachments : [],
       queued: back.queued.filter((message) => stillWaiting.has(message.id)),
+      unsent: back.unsent.filter((message) => stillWaiting.has(message.id)),
     };
-    if (!content.text && content.attachments.length === 0 && content.queued.length === 0) {
+    if (isEmptyContent(content)) {
       removeKey(storage, key);
     } else if (JSON.stringify(content) !== JSON.stringify(back)) {
       writeRecord(storage, key, content, { ...originOf(returned), id: returned.id });
@@ -400,10 +429,11 @@ export function createComposerDraftStorage(
   };
   const forgetCopy = ({ key, text }: { key: string; text: string }): void => {
     const record = recordAt(key);
-    const { text: kept, queued } = contentOf(record);
+    const { text: kept, queued, unsent } = contentOf(record);
     if (kept.trim() !== text) return;
-    if (queued.length === 0) removeKey(storage, key);
-    else writeRecord(storage, key, { text: '', attachments: [], queued }, originOf(record));
+    const content = { text: '', attachments: [], queued, unsent };
+    if (isEmptyContent(content)) removeKey(storage, key);
+    else writeRecord(storage, key, content, originOf(record));
   };
   const settleCopies = (conversationId: string | null, before: string, after: string): void => {
     if (conversationId === null || before === after) return;
@@ -428,7 +458,7 @@ export function createComposerDraftStorage(
     const content = { ...contentOf(current), ...change };
     settleReturned(conversationId, content);
     settleCopies(conversationId, contentOf(current).text, content.text);
-    if (content.text.trim() || content.attachments.length > 0 || content.queued.length > 0) {
+    if (!isEmptyContent({ ...content, text: content.text.trim() })) {
       return writeRecord(
         storage,
         draftStorageKey(ownerId, conversationId),
@@ -452,6 +482,15 @@ export function createComposerDraftStorage(
     queued: readonly StoredQueuedMessage[],
   ): boolean => store(conversationId, { queued });
 
+  const readUnsent = (conversationId: string | null): StoredUnsentQuestion[] => [
+    ...contentOf(currentRecord(conversationId)).unsent,
+  ];
+
+  const writeUnsent = (
+    conversationId: string | null,
+    unsent: readonly StoredUnsentQuestion[],
+  ): boolean => store(conversationId, { unsent });
+
   const readAttachments = (conversationId: string | null): string[] =>
     attachmentNamesOf(currentRecord(conversationId));
 
@@ -473,8 +512,8 @@ export function createComposerDraftStorage(
     conversationId: string | null,
     attachments: readonly string[],
   ): boolean => {
-    const { text, queued } = contentOf(currentRecord(conversationId));
-    if (text.trim() || attachments.length > 0 || queued.length > 0) {
+    const { text, queued, unsent } = contentOf(currentRecord(conversationId));
+    if (!isEmptyContent({ text: text.trim(), attachments, queued, unsent })) {
       return store(conversationId, { attachments });
     }
     if (inheritable(conversationId)) {
@@ -496,13 +535,15 @@ export function createComposerDraftStorage(
     writeAttachments,
     readQueued,
     writeQueued,
-    // The draft goes; messages still waiting for their turn were never part of it.
+    readUnsent,
+    writeUnsent,
+    // The draft goes; messages that already left the box were never part of it.
     clear: (conversationId: string | null): void => {
-      const { text, queued } = contentOf(currentRecord(conversationId));
-      settleReturned(conversationId, { text: '', attachments: [], queued });
+      const { text, queued, unsent } = contentOf(currentRecord(conversationId));
+      settleReturned(conversationId, { text: '', attachments: [], queued, unsent });
       settleCopies(conversationId, text, '');
       remove(conversationId);
-      if (queued.length > 0) store(conversationId, { queued });
+      if (queued.length > 0 || unsent.length > 0) store(conversationId, { queued, unsent });
     },
     /** Words typed before the account was known are that account's once it is. */
     signOwn: (): void => {
@@ -614,6 +655,17 @@ export function writePersistedQueue(
   return currentStorage()?.writeQueued(conversationId, queued) ?? false;
 }
 
+export function readPersistedUnsent(conversationId: string | null): StoredUnsentQuestion[] {
+  return currentStorage()?.readUnsent(conversationId) ?? [];
+}
+
+export function writePersistedUnsent(
+  conversationId: string | null,
+  unsent: readonly StoredUnsentQuestion[],
+): boolean {
+  return currentStorage()?.writeUnsent(conversationId, unsent) ?? false;
+}
+
 export function clearPersistedDraft(conversationId: string | null): void {
   currentStorage()?.clear(conversationId);
 }
@@ -672,6 +724,7 @@ export function adoptKeptDrafts(
       text: joinTexts(parts.map((part) => part.text)),
       attachments: [...new Set(parts.flatMap((part) => part.attachments))],
       queued: [...queued.values()],
+      unsent: byId(parts.flatMap((part) => part.unsent)),
     };
     if (!writeRecord(storage, key, content, { accountId, id: returnedId(content) })) {
       throw new Error('kept drafts did not fit in the browser storage');

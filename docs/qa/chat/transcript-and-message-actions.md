@@ -256,10 +256,10 @@ First run: to confirm
 | 18 | Click "Save to project" | The line says "Saving to project…" | 5 s |
 | 19 | Wait | A toast "Saved to " and the project's name; no list of projects opens. The project's sources then show "Answer from" the chat's title and a short code; a second answer saved from the same chat is a second source | 10 s |
 | 20 | Open "More" | "Run this on a schedule" is on screen | 5 s |
-| 21 | Click "Run this on a schedule" | A schedule form with this request filled in. Close it without saving | 5 s |
+| 21 | Click "Run this on a schedule" | The Scheduled page with a dialog "New task", its "Task name" and "Task instructions" filled in with this request. Close it without saving | 5 s |
 | 22 | Open "More" | "Save as skill" is on screen | 5 s |
 | 23 | Click "Save as skill" | No form: "Turn the work we just finished in this chat into a reusable skill I can use again." is sent as your next message | 15 s |
-| 24 | Click "Branch conversation from here" | "Creating branch…", then a new chat that ends at this answer; the first chat is unchanged | 15 s |
+| 24 | Click "Branch conversation from here" | "Creating branch…", then a toast "Conversation branch created" and a new chat, its name ending in "(branch)", that ends at this answer; the first chat keeps its messages, and both show "1/2" or "2/2" with "Previous branch" and "Next branch" above that answer | 15 s |
 
 A line "Previous chats this answer used" appears when the answer drew on earlier chats; each link reads "Open the source conversation" with its title and date, and opens that chat. BLOCKED on the test model. "Sources" (read aloud "Show sources") is there when the answer has sources.
 

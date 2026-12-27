@@ -457,7 +457,11 @@ import {
 } from '@/lib/server/managed-cloud-routing/admission';
 import { assessSemanticResponseBudget } from '@/lib/services/model-rollout/semantic-response-assessment-service';
 import { persistRoutingDecision } from '@/lib/services/model-rollout/routing-decision-trace-service';
-import { persistConversationMessage } from '@/app/api/chat/conversations/[id]/messages/lib/persist-message';
+import {
+  persistConversationMessage,
+  withdrawConversationQuestion,
+} from '@/app/api/chat/conversations/[id]/messages/lib/persist-message';
+import { conversationRunConflict, readChatBeforeQuestion } from './conversation-run-conflict';
 import { fillEmptyAssistantTurns } from '@/features/chat/lib/assistant-history-turn';
 import {
   productArtifactConnectors,
@@ -1049,6 +1053,8 @@ export const ChatCompletionRequestSchema = z
         id: z.string().uuid(),
         metadata: ManagedCloudMessageMetadataSchema.optional().default({}),
         parent_id: z.string().uuid().nullable().optional(),
+        // `parent_id` is the last message the page shows, not the place of an edit.
+        continues: z.literal(true).optional(),
         replaces_message_ids: z
           .array(z.string().uuid())
           .max(MANAGED_CLOUD_CHAT_MAX_MESSAGE_PAGE_SIZE)
@@ -2631,6 +2637,11 @@ type ProcessSuccess = {
    * refuse the turn any more. On a refusal the caller gives the hold back.
    */
   commitReplacedTurn?: () => Promise<ReplacedTurnRefusal | null>;
+  /**
+   * Takes the question this request added out of the chat again, for a turn refused because
+   * another one began meanwhile. Says whether it is gone.
+   */
+  withdrawQuestion?: () => Promise<boolean>;
 } & ProcessedRequest;
 export type ProcessResult = ProcessSuccess | ProcessFailure;
 
@@ -5715,13 +5726,14 @@ async function processAdmittedRequest(
 
   const conversationIsTemporary = ownership.isTemporary;
   const conversationProjectId = ownership.projectId;
+  let questionInserted = false;
   const saveQuestion = async (): Promise<ProcessFailure | null> => {
     if (!chatRequest.user_message || conversationIsTemporary || !chatRequest.conversation_id) {
       return null;
     }
     try {
       const scoped = await scopedDbPromise;
-      await persistConversationMessage({
+      const saved = await persistConversationMessage({
         db: scoped.db,
         scope: {
           conversationId: chatRequest.conversation_id,
@@ -5736,11 +5748,13 @@ async function processAdmittedRequest(
           ...(chatRequest.user_message.parent_id !== undefined
             ? { parentId: chatRequest.user_message.parent_id }
             : {}),
+          ...(chatRequest.user_message.continues ? { continues: true } : {}),
           ...(chatRequest.user_message.replaces_message_ids?.length
             ? { replacesMessageIds: chatRequest.user_message.replaces_message_ids }
             : {}),
         },
       });
+      questionInserted = saved?.inserted === true;
       return null;
     } catch (error) {
       logger.error(
@@ -5763,9 +5777,32 @@ async function processAdmittedRequest(
     }
   };
   const replacesEarlierTurn = Boolean(chatRequest.user_message?.replaces_message_ids?.length);
-  if (!replacesEarlierTurn) {
-    const unsaved = await saveQuestion();
-    if (unsaved) return unsaved;
+  let withdrawQuestion: (() => Promise<boolean>) | undefined;
+  const questionId = chatRequest.user_message?.id;
+  if (questionId && chatRequest.conversation_id && !conversationIsTemporary) {
+    const conversationId = chatRequest.conversation_id;
+    const { db, organizationId } = await scopedDbPromise;
+    const refused = await readChatBeforeQuestion(db, {
+      userId,
+      conversationId,
+      requestId,
+      questionId,
+    });
+    if (refused) {
+      return { ok: false, response: conversationRunConflict(refused.activeRun, refused.question) };
+    }
+    if (!replacesEarlierTurn) {
+      const unsaved = await saveQuestion();
+      if (unsaved) return unsaved;
+      if (questionInserted) {
+        withdrawQuestion = () =>
+          withdrawConversationQuestion({
+            db,
+            scope: { conversationId, userId, organizationId },
+            messageId: questionId,
+          });
+      }
+    }
   }
   const projectInstructionBlock =
     ownership.projectBlocks.find((block) => block.layer === 'project')?.text ?? null;
@@ -9228,6 +9265,7 @@ async function processAdmittedRequest(
   return {
     ok: true,
     ...(replacesEarlierTurn ? { commitReplacedTurn } : {}),
+    ...(withdrawQuestion ? { withdrawQuestion } : {}),
     requestId,
     chatSurface,
     ...(deviceHost ? { deviceHost } : {}),

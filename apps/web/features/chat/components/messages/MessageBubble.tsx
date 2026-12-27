@@ -198,30 +198,25 @@ import {
 } from '@agiworkforce/client-runtime';
 
 import { MESSAGE_CONTENT_PENDING_ATTRIBUTE } from './message-content-pending';
+import { loadMarkdownContent, loadStreamingMarkdownContent } from './TranscriptMarkdown';
 
-const MarkdownContent = dynamic(
-  () => import('@agiworkforce/unified-chat').then((mod) => mod.MarkdownContent),
-  {
-    loading: () => (
-      <div
-        {...{ [MESSAGE_CONTENT_PENDING_ATTRIBUTE]: '' }}
-        className="h-4 w-32 animate-pulse rounded-compact bg-muted"
-      />
-    ),
-  },
-);
+const MarkdownContent = dynamic(loadMarkdownContent, {
+  loading: () => (
+    <div
+      {...{ [MESSAGE_CONTENT_PENDING_ATTRIBUTE]: '' }}
+      className="h-4 w-32 animate-pulse rounded-compact bg-muted"
+    />
+  ),
+});
 
-const StreamingMarkdownContent = dynamic(
-  () => import('@agiworkforce/unified-chat').then((mod) => mod.StreamingMarkdownContent),
-  {
-    loading: () => (
-      <div
-        {...{ [MESSAGE_CONTENT_PENDING_ATTRIBUTE]: '' }}
-        className="h-4 w-32 animate-pulse rounded-compact bg-muted"
-      />
-    ),
-  },
-);
+const StreamingMarkdownContent = dynamic(loadStreamingMarkdownContent, {
+  loading: () => (
+    <div
+      {...{ [MESSAGE_CONTENT_PENDING_ATTRIBUTE]: '' }}
+      className="h-4 w-32 animate-pulse rounded-compact bg-muted"
+    />
+  ),
+});
 
 import type { ArtifactData } from '../artifacts/ArtifactPreview';
 import { InlineArtifactCards } from '../artifacts/InlineArtifactCards';

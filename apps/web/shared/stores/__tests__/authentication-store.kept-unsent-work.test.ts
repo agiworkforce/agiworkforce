@@ -1001,6 +1001,44 @@ describe('what the sign-in screen may say of a session that is over', () => {
     expect(await said()).toBe(false);
   });
 
+  describe('with several tabs open when it is ended elsewhere', () => {
+    /** Tells every open page what another one took out of the browser. */
+    const tellOthers = (key: string, newValue: string | null) =>
+      window.dispatchEvent(
+        new StorageEvent('storage', { key, newValue, storageArea: localStorage }),
+      );
+
+    it('is told in a tab whose sign-in screen opens after another tab has cleaned up', async () => {
+      const tab = await openPage();
+      const first = await openPage();
+      await first.noticesTheEnd();
+      expect(tab.kept.holdsAccountOfEndedSession()).toBe(false);
+
+      tellOthers('agi.cache-scope', null);
+
+      expect(tab.sessionNote.takeSessionEndedWhileShown()).toBe(true);
+    });
+
+    it('is not told when that other tab is where the person logged out', async () => {
+      const tab = await openPage();
+      const first = await openPage();
+      await first.inTab(() => first.auth.getState().logout());
+
+      tellOthers('agi.logging-out', JSON.stringify({ accountId: 'user-1', at: Date.now() }));
+      tellOthers('agi.cache-scope', null);
+
+      expect(tab.sessionNote.takeSessionEndedWhileShown()).toBe(false);
+    });
+
+    it('is told when the server says so before the cookies are gone', async () => {
+      const tab = await openPage();
+      document.cookie = '__session=; Max-Age=0; path=/';
+      await tab.inTab(() => tab.auth.getState().resyncSession());
+      expect(tab.auth.getState().user).toBeNull();
+      expect(tab.sessionNote.takeSessionEndedWhileShown()).toBe(true);
+    });
+  });
+
   describe('in a tab whose person logged out in another one', () => {
     /** Logs out in a second tab, clean-up included. The first tab hears of it when `heard` runs. */
     const twoTabs = async () => {

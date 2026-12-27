@@ -472,6 +472,11 @@ function recordOtherTabWrite(event: StorageEvent): void {
     if (otherTabScopeAccount?.account !== account) {
       otherTabScopeAccount = { account, since: otherTabWriteCount };
     }
+    // Another tab found the session over and cleaned up. This one looks at once: the sign-in
+    // screen can open here before the next look at the cookies, and then nothing stored says
+    // any more that an account was shown.
+    if (event.newValue === null && clerkSessionEnded())
+      void useAuthStore.getState().resyncSession();
   }
 }
 
@@ -1125,6 +1130,12 @@ function queueAccountCacheWork(work: () => Promise<void>, failure: string): Prom
 let _endedSessionSweepOwed = false;
 let _endedUserWasShown = false;
 
+/** Before the account leaves the page: whether this page showed one that nobody logged out here. */
+function noteShownUserLosesSession(): void {
+  const shownUserId = useAuthStore.getState().user?.id;
+  _endedUserWasShown ||= shownUserId !== undefined && !isBeingLoggedOut(shownUserId);
+}
+
 /**
  * The shared storage is wiped only by the first tab to see the change, the one
  * that still finds the leaving account recorded. A tab that sees it later would
@@ -1337,7 +1348,13 @@ async function applyResolution(
     const droppedLeftovers = takeUnfinishedCleanup(null);
     if (droppedLeftovers) await cleanupAllStores();
     if (epoch !== _accountEpoch) return;
-    if (settled) clearStaleAuthStorage();
+    if (settled) {
+      clearStaleAuthStorage();
+      // The server ended the session of the account on show; its cookies can go a moment later.
+      noteShownUserLosesSession();
+      if (_endedUserWasShown) noteSessionEndedWhileShown();
+      _endedUserWasShown = false;
+    }
     const keptUser = settled || droppedLeftovers ? null : get().user;
     const unconfirmed = !settled && keptUser === null && hasClerkSessionCookie();
     if (settled) stopSessionChecks();
@@ -1579,8 +1596,7 @@ export const useAuthStore = create<AuthState>()(
             get().user !== null ||
             recordedScopeNamesAnAccount(readRecordedCacheScope());
           const ended = clerkSessionEnded();
-          const shownUserId = get().user?.id;
-          _endedUserWasShown ||= shownUserId !== undefined && !isBeingLoggedOut(shownUserId);
+          noteShownUserLosesSession();
           if (get().user) void retireAccountMutationsNow();
           clearSessionResolution();
           retireAccountEpoch();
