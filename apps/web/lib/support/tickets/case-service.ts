@@ -838,17 +838,18 @@ async function takeHandler(
   row: CaseLockRow,
   staffUserId: string,
   messages: SupportStaffMessageView[],
+  to: Exclude<SupportHandler, 'ai'> = 'human',
 ): Promise<void> {
-  if (row.handler === 'human') return;
+  if (row.handler === to) return;
   const changed = await setConversationHandler(tx, {
     conversationId: row.handoff_session_id,
-    to: 'human',
+    to,
     changedBy: staffUserId,
   });
   if (changed.event) messages.push({ ...changed.event, authorUserId: null });
   await recordCaseEvent(tx, row.id, { kind: 'staff', userId: staffUserId }, 'handler_changed', {
     from: row.handler,
-    to: 'human',
+    to,
   });
 }
 
@@ -1136,10 +1137,31 @@ export async function updateCase(
     }
   }
 
+  // Giving a case the assistant holds to a person, or setting it to a status that says support
+  // has it, tells the customer so. Support then has the conversation too: the assistant stops.
+  const givenToPerson = after.assignee !== undefined && assigneeAfter !== null;
+  const supportTakes =
+    row.handler === 'ai' &&
+    !FINISHED.includes(statusAfter) &&
+    (givenToPerson || statusAfter !== row.status);
+  if (supportTakes) {
+    const waitsForPerson = statusAfter === 'open' && !givenToPerson;
+    await takeHandler(
+      tx,
+      row,
+      input.staffUserId,
+      messages,
+      waitsForPerson ? 'human_requested' : 'human',
+    );
+  }
+
   // A status the case already had says nothing new about who owes the next message: one the
   // assistant holds owes the customer nothing until support takes it back.
   const waitingAfter =
-    statusAfter === row.status && row.waiting_on === 'none' ? 'none' : waitingOnFor(statusAfter);
+    statusAfter === row.status && row.waiting_on === 'none' && !supportTakes
+      ? 'none'
+      : waitingOnFor(statusAfter);
+  if (supportTakes && statusAfter === row.status) set('waiting_on', waitingAfter);
   if (waitingAfter !== 'support') {
     sets.push('response_due_at = null');
   } else if (row.waiting_on !== 'support') {

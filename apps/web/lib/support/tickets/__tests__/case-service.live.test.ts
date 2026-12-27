@@ -697,6 +697,82 @@ describe.skipIf(!connectionString)(
       ).rejects.toBeInstanceOf(cases.PersonOnlyCaseError);
     });
 
+    describe('a case the assistant holds, once a specialist says support has it', () => {
+      /** Given back to the assistant, then resolved, with what the test changes next. */
+      async function heldByAssistant(status?: 'resolved') {
+        const { cases } = await modules();
+        const conversationId = await newConversation();
+        const { ticketId } = await openCase(conversationId);
+        await db.transaction(async (tx) =>
+          cases.returnCaseToAssistant(tx, {
+            ticketId,
+            staffUserId: STAFF,
+            expectedVersion: await version(ticketId),
+          }),
+        );
+        const change = (patch: Record<string, unknown>) =>
+          db.transaction(async (tx) =>
+            cases.updateCase(tx, {
+              ticketId,
+              staffUserId: STAFF,
+              patch: { expectedVersion: await version(ticketId), ...patch },
+            }),
+          );
+        if (status) await change({ status });
+        expect(await caseState(ticketId)).toMatchObject({ handler: 'ai' });
+        return { conversationId, ticketId, change };
+      }
+      const assistantClaims = async (conversationId: string) => {
+        const { conversation } = await modules();
+        await customerSays(conversationId, 'Is a person there?');
+        return conversation.claimAssistantTurn(db, conversationId);
+      };
+
+      it('stops the assistant and owes a reply when it is assigned to a person', async () => {
+        const { conversationId, ticketId, change } = await heldByAssistant();
+        const { messages } = await change({ assigneeUserId: OTHER_STAFF });
+        expect(await caseState(ticketId)).toMatchObject({
+          handler: 'human',
+          waiting_on: 'support',
+          due: true,
+        });
+        expect(messages.map((message) => message.eventType)).toEqual([
+          'case_assigned',
+          'handler_changed',
+        ]);
+        expect(await assistantClaims(conversationId)).toBeNull();
+      });
+
+      it('goes back to waiting for a specialist when a finished one is opened again', async () => {
+        const { conversationId, ticketId, change } = await heldByAssistant('resolved');
+        await change({ status: 'open' });
+        expect(await caseState(ticketId)).toMatchObject({
+          status: 'open',
+          handler: 'human_requested',
+          waiting_on: 'support',
+          due: true,
+        });
+        expect(await assistantClaims(conversationId)).toBeNull();
+      });
+
+      it.each(['in_progress', 'awaiting_customer'] as const)(
+        'is with a person once its status says %s',
+        async (status) => {
+          const { ticketId, change } = await heldByAssistant('resolved');
+          await change({ status });
+          expect(await caseState(ticketId)).toMatchObject({ status, handler: 'human' });
+        },
+      );
+
+      it('stays with the assistant for a change that says nothing about who has it', async () => {
+        const { ticketId, change } = await heldByAssistant();
+        await change({ priority: 'high', category: 'technical' });
+        await change({ status: 'resolved' });
+        await change({ assigneeUserId: STAFF });
+        expect(await caseState(ticketId)).toMatchObject({ handler: 'ai', waiting_on: 'none' });
+      });
+    });
+
     it('ends links minted before a reopen, whether the customer or staff reopens', async () => {
       const { cases } = await modules();
       const conversationId = await newConversation();

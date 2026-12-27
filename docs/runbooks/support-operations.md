@@ -629,7 +629,9 @@ shows the live counts. `/operator/support` (the retired live-wait queue) redirec
 - Access recovery and account appeals never go back to the assistant: the requester may not be the
   account holder, and the assistant acts with the account's tools.
 - Status and assignee changes ask for confirmation, because each posts a line in the customer's
-  conversation and some send an email.
+  conversation and some send an email. On a case the assistant holds, assigning it to a person or
+  setting it to Open, In progress or Awaiting customer also takes the conversation from the
+  assistant, with a new deadline while support owes the reply.
 
 ## 14. What the customer is promised
 
