@@ -391,6 +391,7 @@ requireIncludes('.github/workflows/ci.yml', 'image: pgvector/pgvector:pg16');
 requireIncludes('.github/workflows/ci.yml', 'pnpm db:migrate -- apply --target ci');
 requireIncludes('.github/workflows/ci.yml', 'pnpm db:migrate -- verify');
 requireIncludes('.github/workflows/ci.yml', 'pnpm db:rls-probe -- --target ci');
+requireIncludes('.github/workflows/ci.yml', 'pnpm db:hold-probe -- --target ci');
 requireIncludes('.github/workflows/ci.yml', 'node scripts/production-deploy-scope.mjs');
 requireCiLanesWired();
 requireMergeQueueCoveredByCi();

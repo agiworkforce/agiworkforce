@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { CheckContext } from '../src/check-programs.ts';
 import { MOST_TESTS, relatedTests } from '../src/related-tests.ts';
-import { openSandbox } from '../src/sandbox.ts';
+import { unsandboxed } from '../src/sandbox.ts';
 import { runTests } from '../src/tests.ts';
 import { createWorkspace } from '../src/workspace.ts';
 
@@ -24,7 +24,7 @@ async function contextWith(
   from: string,
 ): Promise<CheckContext> {
   const world = await createWorld(files);
-  const { config, source, root, git } = await world.runner();
+  const { source, root, git } = await world.runner();
   const workspace = await createWorkspace(root, 'task', git, never);
   const place = join(workspace.tree, 'node_modules', program);
   mkdirSync(dirname(place), { recursive: true });
@@ -32,7 +32,7 @@ async function contextWith(
   return {
     workspace,
     // The programs live in this repository, which a sandbox may hide, so there is none here.
-    sandbox: await openSandbox(config, { ...source, PATH: '/nonexistent' }, root, never),
+    sandbox: unsandboxed(source),
     signal: never,
     has: () => Promise.resolve(false),
   };
