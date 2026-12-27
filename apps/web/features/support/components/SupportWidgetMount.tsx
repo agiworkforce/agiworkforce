@@ -90,7 +90,7 @@ function SupportWidget({
   const narrow = useMediaQuery(MESSENGER_SHEET_QUERY);
   const coarsePointer = useMediaQuery(COARSE_QUERY);
   const viewportHeight = useVisualViewportHeight(open && narrow);
-  const signedIn = useSupportSignedIn(open);
+  const { signedIn, recheck } = useSupportSignedIn(open);
   // An email link's token opens one conversation only; any other stays the owner's.
   const [access, setAccess] = useState<{ conversationId: string; token: string } | null>(null);
   const accessToken =
@@ -199,6 +199,7 @@ function SupportWidget({
           narrow={narrow}
           coarsePointer={coarsePointer}
           signedIn={signedIn}
+          onSignInDoubted={recheck}
           surface={signedIn === true ? 'app' : 'marketing'}
           accessToken={accessToken}
           linkMode={accessToken !== null}

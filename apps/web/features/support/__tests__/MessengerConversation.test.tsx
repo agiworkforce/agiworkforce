@@ -294,6 +294,27 @@ describe('MessengerConversation', () => {
     expect(discard).toHaveBeenCalledWith('failed-1');
   });
 
+  it('keeps words that were not sent in sight when the conversation is gone, and promises no answer', () => {
+    renderConversation(
+      thread({
+        conversation: null,
+        messages: [],
+        load: 'missing',
+        outgoing: [
+          {
+            clientMessageId: 'failed-1',
+            body: 'Hello?',
+            status: 'failed',
+            failure: { kind: 'not_found' },
+          },
+        ],
+      }),
+    );
+    const failed = screen.getByText('Hello?').closest('li') as HTMLElement;
+    expect(within(failed).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(screen.queryByText(/answers right away/u)).not.toBeInTheDocument();
+  });
+
   it('shows the writing state only while the server says the assistant is answering', () => {
     const { rerender } = renderConversation(
       thread({ assistantPending: true, conversation: conversation({ handler: 'ai', case: null }) }),
@@ -422,13 +443,37 @@ describe('MessengerConversation', () => {
       if (!combination.assigned) {
         expect(line).not.toMatch(/Maya/u);
         expect(line).toBe(
-          combination.handler === 'human'
-            ? 'A person from the support team is handling it.'
-            : 'Waiting for a person from the support team.',
+          combination.customerStatus === 'waiting_for_you'
+            ? view.statusDetail
+            : combination.handler === 'human'
+              ? 'A person from the support team is handling it.'
+              : 'Waiting for a person from the support team.',
         );
       } else {
         expect(line).toContain('Maya from the support team');
       }
+    });
+
+    it('asks for the reply it waits for, when no specialist has the case any more', () => {
+      const waiting = 'The support team needs something from you.';
+      renderConversation(
+        thread({
+          conversation: conversation({
+            handler: 'human_requested',
+            case: {
+              ...base,
+              customerStatus: 'waiting_for_you',
+              statusLabel: 'Waiting for your reply',
+              statusDetail: waiting,
+              assigned: false,
+              assigneeDisplayName: null,
+            },
+          }),
+        }),
+      );
+      expect(screen.getByText(waiting)).toBeVisible();
+      expect(screen.queryByText(/Waiting for a person/u)).not.toBeInTheDocument();
+      expect(screen.getByPlaceholderText('Reply to the support team')).toBeInTheDocument();
     });
 
     it('renders that line in the banner above the thread', () => {

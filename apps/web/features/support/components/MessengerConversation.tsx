@@ -16,6 +16,7 @@ import { describeSupportFailure, type SupportRequestFailure } from '../lib/conve
 import type { SupportStepUpRunner } from '../lib/support-client';
 import { MessengerComposer, type MessengerComposerHandle } from './MessengerComposer';
 import { MessengerHumanRequest } from './MessengerHumanRequest';
+import { MessengerMissing } from './MessengerMissing';
 import { MessengerResolution } from './MessengerResolution';
 import { ASSISTANT_NAME, MessengerMessage, type MessageHandlers } from './MessengerMessage';
 import styles from './Messenger.module.css';
@@ -50,6 +51,9 @@ export function caseDetailFor(handler: SupportHandler, caseView: SupportCaseView
   if (caseView.customerStatus === 'resolved' || caseView.customerStatus === 'closed') {
     return caseView.statusDetail;
   }
+  if (handler !== 'ai' && caseView.customerStatus === 'waiting_for_you' && !caseView.assigned) {
+    return caseView.statusDetail;
+  }
   const name = caseView.assigned ? caseView.assigneeDisplayName : null;
   switch (handler) {
     case 'ai':
@@ -75,6 +79,7 @@ const STICK_TO_END_PX = 96;
 
 export function MessengerConversation({
   thread,
+  conversationId = null,
   signedIn,
   startWithRequest = false,
   initialCategory = null,
@@ -85,6 +90,8 @@ export function MessengerConversation({
 }: {
   linkMode?: boolean;
   thread: SupportThread;
+  /** The conversation asked for, which the thread may not have. */
+  conversationId?: string | null;
   signedIn: boolean | null;
   withStepUp: SupportStepUpRunner | null;
   /** Open on the request-a-person form (the home's Talk to a person). */
@@ -131,6 +138,18 @@ export function MessengerConversation({
     pinnedRef.current = true;
     setShowJump(false);
   }, []);
+
+  const addedRef = useRef(false);
+  const { reload } = thread;
+  const onAdded = useCallback(() => {
+    addedRef.current = true;
+    reload();
+  }, [reload]);
+  useEffect(() => {
+    if (!addedRef.current || load !== 'ready') return;
+    addedRef.current = false;
+    composerRef.current?.focus();
+  }, [load]);
 
   const lastSeq = messages.at(-1)?.seq ?? 0;
   // A send turning into a failure grows its row (the reason and its controls).
@@ -214,7 +233,7 @@ export function MessengerConversation({
   const placeholder =
     handler === 'ai'
       ? 'Ask a question'
-      : handler === 'human'
+      : handler === 'human' || caseView?.customerStatus === 'waiting_for_you'
         ? 'Reply to the support team'
         : 'Add anything else for the specialist';
 
@@ -270,18 +289,12 @@ export function MessengerConversation({
           </div>
         ) : null}
         {load === 'missing' ? (
-          <div className={styles['notice']} role="alert">
-            <p>
-              {linkMode
-                ? 'This link has expired. Sign in, or start a new conversation.'
-                : describeSupportFailure({ kind: 'not_found' })}
-            </p>
-            {signedIn === true ? null : (
-              <a className={styles['textButton']} href="/login">
-                Sign in to see your conversations
-              </a>
-            )}
-          </div>
+          <MessengerMissing
+            conversationId={conversationId}
+            signedIn={signedIn}
+            linkMode={linkMode}
+            onAdded={onAdded}
+          />
         ) : null}
         {load === 'error' && thread.loadFailure ? (
           <div className={styles['notice']} role="alert">
@@ -292,7 +305,7 @@ export function MessengerConversation({
           </div>
         ) : null}
 
-        {load === 'ready' || messages.length > 0 ? (
+        {load === 'ready' || messages.length > 0 || (load === 'missing' && outgoing.length > 0) ? (
           <div
             className={styles['threadLog']}
             role="log"
@@ -300,9 +313,11 @@ export function MessengerConversation({
             aria-live="polite"
           >
             <ol className={styles['thread']}>
-              <li className={`${styles['systemNote']} ${styles['threadStart']}`}>
-                {`The ${ASSISTANT_NAME} answers right away. Ask for a person at any point.`}
-              </li>
+              {load === 'missing' ? null : (
+                <li className={`${styles['systemNote']} ${styles['threadStart']}`}>
+                  {`The ${ASSISTANT_NAME} answers right away. Ask for a person at any point.`}
+                </li>
+              )}
               {messages.map((message) => (
                 <MessengerMessage key={message.seq} message={message} handlers={handlers} />
               ))}
@@ -423,7 +438,7 @@ export function MessengerConversation({
           onSend={thread.send}
           placeholder={placeholder}
           toolbar={toolbar}
-          draftKey={conversation?.id ?? 'new'}
+          draftKey={conversation?.id ?? conversationId ?? 'new'}
         />
       )}
     </>

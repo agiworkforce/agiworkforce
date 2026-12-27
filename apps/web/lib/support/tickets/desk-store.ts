@@ -48,7 +48,7 @@ import {
   RECENT_SORT_KEY,
   WORK_SORT_KEY,
 } from './desk-views';
-import { deskViaSql, openingViaJoinSql } from './case-words';
+import { accountOpenedSql, deskViaSql } from './case-words';
 import { readHandover } from './handover';
 import { entitledPlanLabels } from './customer-plans';
 
@@ -139,8 +139,8 @@ const CASE_SELECT = `
   t.id, s.reference_id, t.handoff_session_id, t.subject, t.user_id,
   p.display_name as customer_display_name,
   coalesce(nullif(t.email, ''), s.contact_email, p.email) as email, p.email as account_email,
-  (t.user_id is null or s.id is null or (s.owner_user_id is not null and opening.via is null))
-    as is_sender,
+  (t.user_id is null or s.id is null
+    or (s.owner_user_id is not null and ${accountOpenedSql('t', 's.id')})) as is_sender,
   coalesce(t.product_surface, s.product_surface) as product_surface, t.category, t.priority,
   t.status, t.waiting_on, s.handler,
   t.assigned_to_user_id,
@@ -165,7 +165,6 @@ const CASE_FROM = `
      where m.session_id = t.handoff_session_id and m.author = 'user'
      order by m.seq desc limit 1
   ) lm on true
-  ${openingViaJoinSql('t.handoff_session_id', 'opening')}
   left join lateral (
     select r.id, r.assessed_refund_cents, r.charge_amount_cents, r.charge_currency, r.status
       from public.billing_refund_requests r
@@ -767,7 +766,7 @@ export async function listStaffConversations(
     `select s.id, s.reference_id, s.title, s.handler, s.status, s.owner_user_id as user_id,
             p.display_name as customer_display_name, coalesce(s.contact_email, p.email) as email,
             p.email as account_email,
-            (s.owner_user_id is null or opening.via is null) as is_sender,
+            (s.owner_user_id is null or ${accountOpenedSql('t', 's.id')}) as is_sender,
             t.id as ticket_id, lm.body as last_body, lm.author as last_author, lm.via as last_via,
             s.last_activity_at, s.message_seq,
             to_char(s.last_activity_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as sort_key
@@ -780,7 +779,6 @@ export async function listStaffConversations(
           where m.session_id = s.id and m.kind = 'message'
           order by m.seq desc limit 1
        ) lm on true
-       ${openingViaJoinSql('s.id', 'opening')}
       where ${CONVERSATION_STATE_SQL[input.state]}
         and ($1::text is null or s.handler = $1)
         and ($3::timestamptz is null

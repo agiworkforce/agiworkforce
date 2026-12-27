@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-27
 
 The inbox of support cases, a case with its conversation, replies and notes, every support conversation, reports and feedback, account actions, refund decisions, the review list and the metrics. The customer side is in `support/messenger.md`. Act only on cases the test accounts opened.
 
@@ -154,8 +154,8 @@ First run: to confirm
 | 4 | Click "Mark open" | The status list reads "Open" | 20 s |
 | 5 | Choose yourself in "Assignee" | "Assign this case to" your name "?" | 5 s |
 | 6 | Click "Assign" | Your name shows | 20 s |
-| 7 | Choose "Unassigned" in "Assignee" | "Unassign this case?" | 5 s |
-| 8 | Click "Unassign" | "Unassigned"; a person who left support reads with "(no longer on support)" | 20 s |
+| 7 | Choose "Unassigned" in "Assignee" | "Unassign this case?" with "The customer sees that their case is waiting for a specialist again."; on a case the assistant answers it starts "The assistant stops answering", and on one that is resolved, closed or waiting for the customer it ends "The customer is not told." | 5 s |
+| 8 | Click "Unassign" | "Unassigned", "Waiting for a person" beside the reference and a deadline; the customer's conversation says once that it waits for a specialist, and the assistant does not answer there. On a case that is resolved or waiting for the customer their conversation gets no new line, and after their next message the line under the status there says "Waiting for a person from the support team.", never that a person is handling it; a person who left support reads with "(no longer on support)" | 20 s |
 | 9 | Choose another line in "Priority" | It is saved with no question, and "History" has a new line | 20 s |
 | 10 | Choose another line in "Category" | It is saved with no question | 20 s |
 | 11 | Click "Open the account" | The Accounts tab of the console with that customer | 30 s |
