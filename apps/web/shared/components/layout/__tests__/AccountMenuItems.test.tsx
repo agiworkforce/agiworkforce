@@ -89,6 +89,7 @@ describe('the account menu download of the desktop app', () => {
             email="ada@example.com"
             onManageWorkspace={vi.fn()}
             onOpenSettings={vi.fn()}
+            onPrepareSettings={vi.fn()}
             onOpenHelp={vi.fn()}
             onOpenFeedback={vi.fn()}
             onOpenKeyboardShortcuts={vi.fn()}
@@ -135,6 +136,7 @@ describe('the account menu Usage action', () => {
           <AccountMenuItems
             onManageWorkspace={vi.fn()}
             onOpenSettings={openSettings}
+            onPrepareSettings={vi.fn()}
             onOpenHelp={vi.fn()}
             onOpenFeedback={vi.fn()}
             onOpenKeyboardShortcuts={vi.fn()}

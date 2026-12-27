@@ -203,7 +203,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - The menu on a project card always shows all its actions, projects sort by the time they were really changed, and archived projects no longer show in the sidebar on the projects, library and tasks pages.
 - Settings opens at once on a slow connection, keeps its title and close button in view, and no longer passes the arrow keys and Return on to the chats behind it.
 - When the server cannot be reached, the memory settings say so instead of saying that your workspace has memory off.
-- On a normal connection Settings opens once, without an empty window flashing before it.
+- On a normal connection Settings opens once from the account menu, in a chat too, without an empty window flashing before it.
 - A question about a project's own sources, files or notes that asks to cite the source is answered from them instead of ordering a web search.
 - On a phone, the invoices and the credit history in Settings show every line in full, without scrolling sideways.
 - When the server cannot be reached, Capabilities no longer says that your workspace does not allow skipping approvals.

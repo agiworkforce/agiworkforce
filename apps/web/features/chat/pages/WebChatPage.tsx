@@ -1816,7 +1816,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   const user = resolveChatAccountUser(canonicalUser, compatibilityUser, clerkAccountUser);
   const subscription = useBillingStore((s) => s.subscription);
   // Skills, Plugins, and Connectors live in the Settings modal (single home).
-  const { openSettings } = useSettingsModal();
+  const { openSettings, prepareSettings } = useSettingsModal();
 
   const {
     projects: storeProjects,
@@ -8109,6 +8109,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         setMobileNavOpen(false);
         openSettings(section);
       }}
+      onPrepareSettings={prepareSettings}
       onOpenHelp={() => {
         setMobileNavOpen(false);
         openGetHelp(() => router.push('/help'));
