@@ -3507,6 +3507,93 @@ describe('CloudCodePage', () => {
     expect(screen.getByRole('heading', { name: 'New name' })).toBeInTheDocument();
   });
 
+  async function renameTo(user: ReturnType<typeof userEvent.setup>, title: string) {
+    await user.click(await screen.findByRole('button', { name: 'Chat actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+    const field = await screen.findByRole('textbox', { name: 'Chat title' });
+    await user.clear(field);
+    await user.type(field, `${title}{Enter}`);
+  }
+
+  it('shows a name given elsewhere after a rename here while it follows the session', async () => {
+    const user = userEvent.setup();
+    let stored: CloudCodeSession = { ...session, state: 'running' };
+    const api = createApi({
+      list: vi.fn(async () => ({ availability, sessions: [stored], runtimes: [] })),
+      get: vi.fn(async () => ({ session: stored, terminalEntries: [], turns: [] })),
+      rename: vi.fn(async (_sessionId, title) => (stored = { ...stored, title })),
+    });
+    render(<CloudCodePage api={api} sessionId={session.id} />);
+    await screen.findByRole('heading', { name: session.title });
+    await renameTo(user, 'Named here');
+    await waitFor(() => expect(stored.title).toBe('Named here'));
+
+    stored = { ...stored, title: 'Named elsewhere' };
+    expect(
+      await screen.findByRole('heading', { name: 'Named elsewhere' }, { timeout: 6000 }),
+    ).toBeInTheDocument();
+  }, 15_000);
+
+  it('keeps an archived session archived when the rename before it is answered last', async () => {
+    const user = userEvent.setup();
+    const renamed = Promise.withResolvers<CloudCodeSession>();
+    const api = createApi({
+      list: vi.fn(async () => ({ availability, sessions: [session], runtimes: [] })),
+      rename: vi.fn(() => renamed.promise),
+      setArchived: vi.fn(async () => ({
+        ...session,
+        title: 'New name',
+        archivedAt: '2026-07-30T13:00:00.000Z',
+      })),
+    });
+    render(<CloudCodePage api={api} />);
+    await openSession(user, session.title);
+    await renameTo(user, 'New name');
+    await user.click(await screen.findByRole('button', { name: 'Chat actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Archive' }));
+    await waitFor(() => expect(api.setArchived).toHaveBeenCalled());
+    await act(async () => renamed.resolve({ ...session, title: 'New name' }));
+
+    expect(screen.getByRole('heading', { name: 'New name' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Chat actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'Unarchive' })).toBeInTheDocument();
+  });
+
+  it('keeps a name given in a pane over a list that was asked for before it', async () => {
+    const user = userEvent.setup();
+    const beside = { ...session, id: '22222222-2222-4222-8222-222222222222', title: 'Beside' };
+    const listed = { availability, sessions: [session, beside], runtimes: [] };
+    const late = Promise.withResolvers<typeof listed>();
+    const list = vi.fn<CloudCodeApi['list']>(async () => listed);
+    const rename = vi.fn(async (_sessionId: string, title: string) => ({ ...beside, title }));
+    const get = vi.fn<CloudCodeApi['get']>(async (id) => ({
+      session: id === beside.id ? beside : session,
+      terminalEntries: [],
+      turns: [],
+    }));
+    render(<CloudCodePage api={createApi({ list, rename, get })} sessionId={session.id} />);
+    await user.keyboard('{Meta>}');
+    await user.click(await screen.findByRole('button', { name: 'Beside' }));
+    await user.keyboard('{/Meta}');
+    const pane = within(await screen.findByRole('region', { name: 'Chat pane' }));
+    await pane.findByRole('heading', { name: 'Beside' });
+
+    list.mockReturnValue(late.promise);
+    await user.click(screen.getByRole('button', { name: 'Filter chats' }));
+    await user.click((await screen.findAllByRole('menuitemradio', { name: 'All' }))[0]!);
+    await waitFor(() => expect(list).toHaveBeenCalledWith('all', expect.anything()));
+    await user.click(await pane.findByRole('button', { name: 'Chat actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+    const field = await screen.findByRole('textbox', { name: 'Chat title' });
+    await user.clear(field);
+    await user.type(field, 'Named in the pane{Enter}');
+    await waitFor(() => expect(rename).toHaveBeenCalled());
+    await act(async () => late.resolve(listed));
+
+    expect(await screen.findByRole('button', { name: 'Named in the pane' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Beside' })).toBeNull();
+  });
+
   describe('with two quick renames', () => {
     const inMinute = (title: string, at: number): CloudCodeSession => ({
       ...session,
@@ -3545,6 +3632,13 @@ describe('CloudCodePage', () => {
         answer();
       });
     const heading = (name: string) => screen.getByRole('heading', { name });
+
+    it('keeps the later name when neither moved the last use and the earlier is answered last', async () => {
+      const { first, second } = await renameTwice();
+      await settle(() => second.resolve({ ...session, title: 'Second name' }));
+      await settle(() => first.resolve({ ...session, title: 'First name' }));
+      expect(heading('Second name')).toBeInTheDocument();
+    });
 
     it('goes back to the name the server has when both are refused', async () => {
       const { first, second } = await renameTwice();

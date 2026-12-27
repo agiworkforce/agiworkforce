@@ -37,4 +37,41 @@ describe('changes that leave the last use of a row as it was', () => {
     expect(rows.read(row('Old'), askedBefore).title).toBe('New');
     expect(rows.read(row('Named elsewhere'), rows.mark()).title).toBe('Named elsewhere');
   });
+
+  it('without a version, orders the answers to changes by when they were sent', () => {
+    const rows = createChangedRows<Row>();
+    const name = rows.send('one', 'New', 'Old');
+    const renameAsked = rows.mark();
+    const pinAsked = rows.mark();
+
+    rows.answer(row('New', undefined, true), pinAsked);
+    rows.settle(name);
+    expect(rows.answer(row('New'), renameAsked)).toMatchObject({ title: 'New', pinned: true });
+    expect(rows.answer(row('New'), rows.mark())).toMatchObject({ pinned: false });
+  });
+
+  it('without a version, keeps the change over a read that was sent after it but missed it', () => {
+    const rows = createChangedRows<Row>();
+    const name = rows.send('one', 'New', 'Old');
+    const renameAsked = rows.mark();
+    const readAsked = rows.mark();
+    const lateAsked = rows.mark();
+
+    expect(rows.read(row('Old'), readAsked).title).toBe('New');
+    rows.settle(name);
+    expect(rows.answer(row('New'), renameAsked).title).toBe('New');
+    expect(rows.read(row('Old'), lateAsked).title).toBe('New');
+  });
+
+  it('without a version, keeps the later of two reads of a row nobody changed here', () => {
+    const rows = createChangedRows<Row>();
+    const first = rows.mark();
+    const second = rows.mark();
+
+    expect(rows.read(row('Named elsewhere'), second).title).toBe('Named elsewhere');
+    expect(rows.read(row('Old'), first).title).toBe('Named elsewhere');
+    expect(rows.read({ ...row('Old'), updatedAt: '2026-07-17T00:00:00.000Z' }, first).title).toBe(
+      'Old',
+    );
+  });
 });
