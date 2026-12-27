@@ -74,7 +74,7 @@
     {
       "id": "outside:macos/accessibility-permission",
       "what": "macOS System Settings, Privacy & Security, Accessibility",
-      "reachedFrom": "AGI Desktop: computer use, dictation into other apps"
+      "reachedFrom": "AGI Desktop: computer use, Quick Write"
     },
     {
       "id": "outside:macos/microphone-permission",

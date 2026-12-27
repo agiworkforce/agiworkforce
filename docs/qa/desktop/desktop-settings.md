@@ -60,7 +60,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look at the first rows | "Run on startup" off, then seven rows for keys: "Quick Ask shortcut" ⌥⇧Space, "New chat shortcut" ⌥⇧N, "Screenshot to chat shortcut" ⌘⇧2, "Window to chat shortcut" ⌘⇧1, "Voice shortcut" ⌥⇧V, "Dictate new chat shortcut" with "No shortcut", "Stop agents shortcut" ⌥⌘. | 5 s |
+| 1 | Look at the first rows | "Run on startup" off, then eight rows for keys: "Quick Ask shortcut" ⌥⇧Space, "New chat shortcut" ⌥⇧N, "Screenshot to chat shortcut" ⌘⇧2, "Window to chat shortcut" ⌘⇧1, "Voice shortcut" ⌥⇧V, "Dictate new chat shortcut" and "Paste last Quick Write shortcut" with "No shortcut", "Stop agents shortcut" ⌥⌘. | 5 s |
 | 2 | Click the switch "Run on startup" | A question of the program "Open AGI Desktop each time you log in to this computer?" with "Cancel" and "Open at login" | 5 s |
 | 3 | Click "Open at login" | The switch is on. macOS may tell about a new login item. When macOS wants you to allow it first, the switch goes back and a red line at the top says to turn on AGI Desktop in System Settings, General, Login Items | 5 s |
 | 4 | Look at the first menu after the Apple symbol | "Launch at Login" has a tick | 3 s |
