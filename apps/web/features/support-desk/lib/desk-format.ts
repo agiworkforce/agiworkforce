@@ -172,6 +172,12 @@ const EVENT_LABEL: Readonly<Record<string, string>> = {
   sla_breached: 'Response deadline passed',
 };
 
+/** The same lines when it was not somebody signed in to the account. */
+const NOT_THE_CUSTOMER_LABEL: Readonly<Record<string, string>> = {
+  case_escalated_again: 'Asked for a person again',
+  customer_replied: 'Reply received',
+};
+
 const ACTOR_LABEL: Readonly<Record<Exclude<SupportCaseEvent['actorKind'], 'customer'>, string>> = {
   ai: 'Assistant',
   staff: 'Support',
@@ -184,16 +190,16 @@ export function caseEventText(
   opened: { isSender: boolean; visitor: boolean },
 ): { label: string; actor: string } {
   const label = EVENT_LABEL[event.eventType] ?? event.eventType.replace(/_/g, ' ');
-  if (event.actor) return { label, actor: event.actor.displayName };
-  if (event.actorKind !== 'customer') return { label, actor: ACTOR_LABEL[event.actorKind] };
+  const notTheCustomer = NOT_THE_CUSTOMER_LABEL[event.eventType] ?? label;
+  if (event.actor) return { label: notTheCustomer, actor: event.actor.displayName };
+  if (event.actorKind !== 'customer') {
+    return { label: notTheCustomer, actor: ACTOR_LABEL[event.actorKind] };
+  }
   const unproven =
     typeof event.detail['via'] === 'string' ||
     (event.eventType === 'case_opened' && !opened.isSender);
   return {
-    label:
-      event.eventType === 'customer_replied' && (unproven || opened.visitor)
-        ? 'Reply received'
-        : label,
+    label: unproven || opened.visitor ? notTheCustomer : label,
     actor: unproven ? 'Someone not signed in' : writerName(null, opened.visitor),
   };
 }

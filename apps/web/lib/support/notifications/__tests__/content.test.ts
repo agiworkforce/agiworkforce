@@ -65,7 +65,7 @@ describe('staff alert emails', () => {
     },
   );
 
-  it('does not call whoever writes on a recovery or an appeal a customer', () => {
+  it('does not call a visitor, or whoever writes on a recovery or an appeal, a customer', () => {
     const alert = (unprovenRequester: boolean) =>
       buildStaffAlertEmail({
         event: 'staff_customer_waiting',
@@ -76,6 +76,8 @@ describe('staff alert emails', () => {
         unprovenRequester,
       });
     expect(alert(false).subject).toMatch(/Customer waiting/);
-    for (const part of Object.values(alert(true))) expect(part).not.toMatch(/customer/i);
+    for (const part of Object.values(alert(true))) {
+      expect(part).not.toMatch(/customer|recovery|appeal/i);
+    }
   });
 });

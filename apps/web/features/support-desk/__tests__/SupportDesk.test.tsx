@@ -477,11 +477,24 @@ describe('SupportDesk', () => {
     });
   });
 
-  it('keeps the customer’s own words apart from what the assistant found', async () => {
+  it.each([
+    'Duplicate charge',
+    "Refund requested for a plan payment (Charged twice). Customer's words: I was charged twice",
+    'The provider reported the refund for a plan payment as failed; the request is pending again and needs a person.',
+  ])('says what a case is about without naming who wrote it: %s', async (issue) => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.startsWith('/api/support/staff/tickets?')
+        ? json(INBOX)
+        : json({
+            ...DETAIL,
+            case: { ...DETAIL.case, handover: { ...DETAIL.case.handover, issue } },
+          }),
+    );
     renderDesk();
     const section = await screen.findByRole('region', { name: 'Assistant investigation' });
-    const heading = within(section).getByRole('heading', { name: 'What the customer wrote' });
-    expect(heading.nextSibling?.textContent).toBe('Duplicate charge');
+    const heading = within(section).getByRole('heading', { name: 'What it is about' });
+    expect(heading.nextSibling?.textContent).toBe(issue);
+    expect(within(section).queryByText(/customer wrote/i)).toBeNull();
   });
 
   it('calls a visitor without an account a visitor', async () => {
@@ -494,6 +507,7 @@ describe('SupportDesk', () => {
     const thread = await screen.findByRole('log', { name: 'Conversation with the customer' });
     expect(within(thread).getByText(/^Visitor,/)).toBeTruthy();
     expect(await screen.findByText(/^Visitor wrote/)).toBeTruthy();
+    expect(screen.queryByText(/customer wrote/i)).toBeNull();
   });
 
   it('shows what the report behind a case carried, with its screenshot and the way back', async () => {

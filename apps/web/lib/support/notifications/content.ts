@@ -84,10 +84,10 @@ export function buildCustomerEmail(input: {
   };
 }
 
-/** Whoever writes on a recovery or an appeal may not be the customer the case names. */
+/** A visitor has no account, and whoever writes on a recovery or an appeal may not own it. */
 const UNPROVEN_WAITING = {
   subject: 'Reply waiting',
-  line: 'A message on an access recovery or appeal case is waiting for a reply.',
+  line: 'A message on a support case is waiting for a reply.',
 };
 
 const STAFF_LINE: Readonly<Record<StaffNotificationEvent, string>> = {

@@ -69,7 +69,7 @@ First run: to confirm
 | 21 | Type `qa-tag` in "Add a tag" | "Add" is ready | 3 s |
 | 22 | Click "Add" | The tag "qa-tag" with an x | 10 s |
 | 23 | Click the x (read as "Remove tag qa-tag") | The tag is gone | 10 s |
-| 24 | Look at the right side | "Report" on a case opened from a report (flow 4), "Customer", "Actions", "Assistant investigation" ("No handover was written for this case." or the handover, with the words of the customer under "What the customer wrote"), "Refunds", "Internal notes", "Tags", "History" | 5 s |
+| 24 | Look at the right side | "Report" on a case opened from a report (flow 4), "Customer", "Actions", "Assistant investigation" ("No handover was written for this case." or the handover, with "What it is about" when it says more than the title), "Refunds", "Internal notes", "Tags", "History" | 5 s |
 | 25 | Look for "Diagnostics the customer shared" | A line that opens when the customer shared them, else absent | 3 s |
 | 26 | Click "Return to assistant" | "Give this conversation back to the assistant?" | 5 s |
 | 27 | Click "Return to assistant" in the question | "Assistant answering" | 20 s |

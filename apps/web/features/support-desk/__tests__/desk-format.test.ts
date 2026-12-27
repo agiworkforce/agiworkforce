@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatDuration, slaState } from '../lib/desk-format';
+import { caseEventText, formatDuration, slaState } from '../lib/desk-format';
 
 const NOW = Date.parse('2026-12-14T16:00:00.000Z');
 
@@ -42,6 +42,43 @@ describe('slaState', () => {
         NOW,
       ).kind,
     ).toBe('none');
+  });
+});
+
+describe('caseEventText', () => {
+  const askedAgain = (
+    actorKind: 'customer' | 'ai' | 'staff' | 'system',
+    detail: Record<string, unknown> = {},
+  ) => ({
+    id: 'e1',
+    actorKind,
+    actor: actorKind === 'staff' ? { userId: 'u1', displayName: 'Sam' } : null,
+    eventType: 'case_escalated_again',
+    detail,
+    createdAt: '2026-12-14T16:00:00.000Z',
+  });
+  const signedIn = { isSender: true, visitor: false };
+
+  it('says the customer asked for a person again when the account did', () => {
+    expect(caseEventText(askedAgain('customer'), signedIn)).toEqual({
+      label: 'Customer asked for a person again',
+      actor: 'Customer',
+    });
+  });
+
+  it.each([
+    ['a visitor', askedAgain('customer'), { isSender: true, visitor: true }, 'Visitor'],
+    [
+      'somebody not signed in',
+      askedAgain('customer', { via: 'access_link' }),
+      signedIn,
+      'Someone not signed in',
+    ],
+    ['the assistant', askedAgain('ai'), signedIn, 'Assistant'],
+    ['a failed refund', askedAgain('system'), signedIn, 'System'],
+    ['a specialist', askedAgain('staff'), signedIn, 'Sam'],
+  ])('names no customer when it was %s', (_who, event, opened, actor) => {
+    expect(caseEventText(event, opened)).toEqual({ label: 'Asked for a person again', actor });
   });
 });
 

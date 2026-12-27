@@ -54,9 +54,9 @@ export function DeskCasePanel({
   const { case: deskCase, customer } = detail;
   const handover = deskCase.handover;
   // A form gives its title as the issue, which stands above the conversation already.
-  const customerWrote = handover.issue === deskCase.title ? '' : handover.issue;
+  const issue = handover.issue === deskCase.title ? '' : handover.issue;
   const hasHandover =
-    customerWrote.length > 0 ||
+    issue.length > 0 ||
     handover.findings.length > 0 ||
     handover.stepsTried.length > 0 ||
     handover.actionsTaken.length > 0 ||
@@ -166,10 +166,11 @@ export function DeskCasePanel({
         </h3>
         {hasHandover ? (
           <div className="flex flex-col gap-2">
-            {customerWrote ? (
+            {issue ? (
               <div>
-                <h4 className="text-xs text-muted-foreground">What the customer wrote</h4>
-                <p className="whitespace-pre-wrap break-words">{customerWrote}</p>
+                {/* The customer, a visitor, the assistant or the server may have written it. */}
+                <h4 className="text-xs text-muted-foreground">What it is about</h4>
+                <p className="whitespace-pre-wrap break-words">{issue}</p>
               </div>
             ) : null}
             {handover.findings.length > 0 ? (
