@@ -26,6 +26,7 @@ export interface LocalApprovalCardProps {
   allDecisions: boolean;
   /** Why the last answer to this request was not sent, if it was not. */
   error?: string | null;
+  onWrite?: (() => void) | undefined;
   onDecide: (approval: LocalApproval, decision: DeveloperApprovalDecision) => Promise<void>;
 }
 
@@ -48,6 +49,7 @@ export function LocalApprovalCard({
   waiting,
   allDecisions,
   error = null,
+  onWrite,
   onDecide,
 }: LocalApprovalCardProps) {
   // An allow can wait on a native dialog for as long as the person takes, so
@@ -121,11 +123,11 @@ export function LocalApprovalCard({
             ...choice(decision),
             id: decision,
             hint: localApprovalDecisionHint(approval, decision),
-            refuses: !developerApprovalAllows(decision),
           }))}
         status={confirmingHere ? LOCAL_CODE_COPY.approvalConfirmHere : null}
         error={error}
         waiting={waiting}
+        onWrite={onWrite}
         testId="local-approval"
       />
       {dialog}

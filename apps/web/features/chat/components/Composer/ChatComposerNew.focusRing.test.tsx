@@ -71,6 +71,35 @@ describe('composer focus ring', () => {
   });
 });
 
+describe('the focus the box takes on its own', () => {
+  function arriveWithFocusIn(role: string) {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    render(
+      <div role={role}>
+        <button type="button">Held</button>
+      </div>,
+    );
+    screen.getByRole('button', { name: 'Held' }).focus();
+    render(<ChatComposerNew onSend={vi.fn()} />);
+  }
+
+  it('is not taken from a person at work in the side panel', () => {
+    arriveWithFocusIn('complementary');
+    expect(screen.getByRole('button', { name: 'Held' })).toHaveFocus();
+    vi.unstubAllGlobals();
+  });
+
+  it('is taken from a row of the list that opened the chat', () => {
+    arriveWithFocusIn('navigation');
+    expect(screen.getByRole('textbox')).toHaveFocus();
+    vi.unstubAllGlobals();
+  });
+});
+
 type ReadonlyIdentityModule = typeof import('@/lib/identity/useSessionSnapshot');
 
 vi.mock('@/lib/identity/useSessionSnapshot', async (importOriginal) => {

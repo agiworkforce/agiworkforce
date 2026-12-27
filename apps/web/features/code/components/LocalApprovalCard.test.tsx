@@ -116,11 +116,11 @@ describe('LocalApprovalCard answers', () => {
 
   it('keeps two answers on the card and explains the rest in the menu', async () => {
     const onDecide = renderCard(0, { proposedCommandPrefix: ['pnpm', 'build'] });
-    expect(screen.queryByRole('button', { name: 'Allow for this session' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Allow for this chat' })).toBeNull();
 
     const user = await openMenu();
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
-      expect.stringMatching(/^Allow for this session.*any that starts with it/),
+      expect.stringMatching(/^Allow for this chat.*any that starts with it/),
       expect.stringMatching(/^Always allow.*starts with "pnpm build".*in every folder/),
       expect.stringMatching(/^Deny and stop.*ends the turn/),
     ]);
@@ -146,11 +146,10 @@ describe('LocalApprovalCard answers', () => {
 describe('LocalApprovalCard words', () => {
   const card = () => screen.getByTestId('local-approval');
 
-  it('says why it asks when the CLI said so', () => {
+  it('leaves the permission word to the row under the message box', () => {
     renderCard(0, { askReason: 'permission_mode', agentMode: 'ask', riskLevel: 'medium' });
-    expect(card()).toHaveTextContent(
-      'Asks because permissions are set to Ask first. Runs in orders-api.',
-    );
+    expect(card()).toHaveTextContent('Runs in orders-api.');
+    expect(card()).not.toHaveTextContent('Ask first');
     expect(card()).not.toHaveTextContent(/risk/i);
   });
 
@@ -160,10 +159,27 @@ describe('LocalApprovalCard words', () => {
     expect(card()).toHaveTextContent('Runs in orders-api. Cannot be undone.');
   });
 
-  it('gives the mode as a fact, not as the reason, when only the mode is known', () => {
-    renderCard(0, { agentMode: 'auto' });
-    expect(card()).toHaveTextContent('Permissions are set to Edit and run.');
-    expect(card()).not.toHaveTextContent('Asks because');
+  it('says why it asks when the CLI said so', () => {
+    renderCard(0, { askReason: 'outside_folder', agentMode: 'auto' });
+    expect(card()).toHaveTextContent("Asks because it reaches files outside the chat's folder.");
+  });
+
+  it('brings the message box back from the other answers', async () => {
+    const user = userEvent.setup();
+    const onWrite = vi.fn();
+    render(
+      <LocalApprovalCard
+        approval={approval}
+        folder="/work/orders-api"
+        waiting={0}
+        allDecisions={false}
+        onDecide={vi.fn(async () => {})}
+        onWrite={onWrite}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'More answers' }));
+    await user.click(await screen.findByRole('menuitem', { name: LOCAL_CODE_COPY.approvalWrite }));
+    expect(onWrite).toHaveBeenCalledOnce();
   });
 
   it.each([
@@ -214,7 +230,7 @@ describe('LocalApprovalCard while an answer is on its way', () => {
     expect(screen.getByRole('button', { name: 'Allow once' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Deny' })).toBeEnabled();
     await user.click(screen.getByRole('button', { name: 'More answers' }));
-    expect(await screen.findByRole('menuitem', { name: /Allow for this session/ })).toHaveAttribute(
+    expect(await screen.findByRole('menuitem', { name: /Allow for this chat/ })).toHaveAttribute(
       'aria-disabled',
       'true',
     );
@@ -261,7 +277,7 @@ describe('CloudApprovalCard', () => {
     render(<CloudApprovalCard approval={asked} waiting={0} busy={false} onDecide={onDecide} />);
     expect(screen.getByTestId('cloud-approval')).toHaveTextContent(asked.reason);
     expect(screen.queryByRole('button', { name: 'More answers' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Allow once' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
     fireEvent.click(screen.getByRole('button', { name: 'Deny' }));
     expect(onDecide.mock.calls).toEqual([
       [asked, 'approve'],

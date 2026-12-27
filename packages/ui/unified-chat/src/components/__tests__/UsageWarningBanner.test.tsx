@@ -75,11 +75,15 @@ describe('UsageWarningBanner', () => {
     expect(screen.queryByLabelText('Dismiss usage warning')).toBeNull();
   });
 
-  it('gives the dismiss button a 44 px target on touch screens', () => {
-    render(<UsageWarningBanner warning={warning} onDismiss={() => {}} />);
-    const dismiss = screen.getByRole('button', { name: 'Dismiss usage warning' });
-    expect(dismiss.className).toContain('pointer-coarse:after:-inset-2.5');
-    expect(dismiss.className).toContain('relative');
+  it('gives both ways to dismiss it a 44 px height on touch screens', () => {
+    const { rerender } = render(<UsageWarningBanner warning={warning} onDismiss={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Dismiss usage warning' }).className).toContain(
+      'pointer-coarse:min-h-11',
+    );
+    rerender(<UsageWarningBanner warning={warning} onUpgrade={() => {}} onDismiss={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Not now' }).className).toContain(
+      'pointer-coarse:min-h-11',
+    );
   });
 
   it('dismisses when the host can', () => {
@@ -117,19 +121,15 @@ describe('UsageWarningBanner', () => {
       />,
     );
     const note = screen.getByText('Now using extra usage, 999.8 credits left');
-    expect(note.className).toContain('line-clamp-2');
-    expect(note.className).not.toContain('truncate');
+    expect(note.tagName).toBe('P');
+    expect(note.className).not.toMatch(/truncate|line-clamp/);
   });
 
-  it('keeps the headline to one line at the body-small size, with the full text on hover', () => {
+  it('says the whole headline, wrapping rather than cut off', () => {
     render(<UsageWarningBanner warning={warning} onUpgrade={() => {}} onDismiss={() => {}} />);
     const headline = screen.getByText('75% used this week');
-    expect(headline.className).toContain('text-[length:var(--type-body-small-size)]');
-    expect(headline.className).toContain('truncate');
-    expect(headline.className).not.toContain('line-clamp');
-    expect(headline.className).not.toContain('text-xs');
-    expect(headline.getAttribute('title')).toBe('75% used this week');
-    expect(headline.parentElement?.className).toContain('min-w-0');
+    expect(headline.className).toContain('wrap-anywhere');
+    expect(headline.className).not.toMatch(/truncate|line-clamp/);
   });
 
   it('keeps the reset label on its own line under the headline', () => {
@@ -138,20 +138,16 @@ describe('UsageWarningBanner', () => {
       Date.parse('2026-08-05T09:00:00.000Z'),
     );
     render(<UsageWarningBanner warning={withReset} />);
-    const headline = screen.getByText('80% used this week');
     const reset = screen.getByText('Resets in 3 hours');
     expect(reset.tagName).toBe('P');
-    expect(reset.parentElement).toBe(headline.parentElement);
-    expect(headline.nextElementSibling).toBe(reset);
+    expect(screen.getByText('80% used this week').nextElementSibling?.contains(reset)).toBe(true);
   });
 
-  it('grows the actions to a 44 px height on touch screens inside the bar', () => {
-    render(<UsageWarningBanner warning={warning} onUpgrade={() => {}} onDismiss={() => {}} />);
-    const upgrade = screen.getByRole('button', { name: 'Get more usage' });
-    expect(upgrade.className).toContain('pointer-coarse:min-h-11');
-    expect(upgrade.className).not.toContain('after:-inset-y');
-    const dismiss = screen.getByRole('button', { name: 'Dismiss usage warning' });
-    expect(dismiss.className).toContain('pointer-coarse:h-11');
+  it('grows the way forward to a 44 px height on touch screens', () => {
+    render(<UsageWarningBanner warning={warning} onUpgrade={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Get more usage' }).className).toContain(
+      'pointer-coarse:min-h-11',
+    );
   });
 
   it('shows a Free account no share, only the Upgrade action', () => {
@@ -205,7 +201,7 @@ describe('UsageWarningBanner', () => {
   it('stands alone as one fully rounded box when no card hosts it', () => {
     const { container } = render(<UsageWarningBanner warning={warning} />);
     const banner = container.firstElementChild as HTMLElement;
-    expect(banner.className).toContain('rounded-xl');
-    expect(banner.className).not.toContain('rounded-t-xl');
+    expect(banner.className).toContain('rounded-[var(--corner-bubble)]');
+    expect(banner.className).not.toContain('rounded-t-');
   });
 });

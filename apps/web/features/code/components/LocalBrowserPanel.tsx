@@ -1,54 +1,18 @@
 'use client';
 
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from 'react';
+import { useId, type FormEvent, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Globe, RefreshCw, X } from '@agiworkforce/icons';
-import {
-  CLOSED_BROWSER_PANE,
-  browserPaneAddress,
-  type BrowserPaneBounds,
-  type BrowserPaneState,
-} from '@agiworkforce/local-runtime-contract';
-import {
-  hideBrowserPane,
-  navigateBrowserPane,
-  onBrowserPaneState,
-  openBrowserPane,
-  placeOf,
-  setBrowserPaneBounds,
-  stepBrowserPane,
-  useNativeViewPlace,
-} from '@/features/desktop-host';
-import { toUserMessage } from '@/lib/user-error-message';
+import { useBrowserPane, type BrowserPaneRequest } from '@/features/desktop-host';
 import { LOCAL_CODE_COPY } from '../local-code';
 import styles from '../CloudCodePage.module.css';
 
 const GLYPH_SIZE = 15;
 
-export interface LocalBrowserPanelProps {
-  /** A page to open, such as the address a running command is serving. */
-  address: string | null;
-  /** Changes each time the same address is asked for again. */
-  addressKey: number;
+export interface LocalBrowserPanelProps extends BrowserPaneRequest {
   visible?: boolean;
   onClose: () => void;
   toolSwitcher?: ReactNode;
 }
-
-const PLACE_HANDLERS = {
-  place: (bounds: BrowserPaneBounds, returning: boolean) => {
-    const placed = returning ? openBrowserPane(bounds, null) : setBrowserPaneBounds(bounds);
-    void placed.catch(() => undefined);
-  },
-  conceal: () => void hideBrowserPane().catch(() => undefined),
-};
 
 export function LocalBrowserPanel({
   address,
@@ -58,59 +22,17 @@ export function LocalBrowserPanel({
   toolSwitcher,
 }: LocalBrowserPanelProps) {
   const inputId = useId();
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const openedAddress = useRef<{ address: string | null; key: number } | null>(null);
-  const [state, setState] = useState<BrowserPaneState>(CLOSED_BROWSER_PANE);
-  const [draft, setDraft] = useState<string | null>(null);
-  const [lastAsked, setLastAsked] = useState<string | null>(address);
-  const [error, setError] = useState<string | null>(null);
-
-  const run = useCallback(async (work: () => Promise<BrowserPaneState>) => {
-    try {
-      const next = await work();
-      setState(next);
-      setError(null);
-    } catch (cause: unknown) {
-      setError(toUserMessage(cause, LOCAL_CODE_COPY.browserFailed));
-    }
-  }, []);
-
-  useEffect(() => onBrowserPaneState(setState), []);
-
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    if (!viewport || !visible) return undefined;
-    const opened = openedAddress.current;
-    const changed = opened === null || opened.key !== addressKey || opened.address !== address;
-    openedAddress.current = { address, key: addressKey };
-    void run(() => openBrowserPane(placeOf(viewport), changed ? address : null));
-    if (changed && address) {
-      setDraft(null);
-      setLastAsked(address);
-    }
-    return undefined;
-  }, [address, addressKey, run, visible]);
-
-  useNativeViewPlace(viewportRef, visible, PLACE_HANDLERS);
-
-  const shownAddress = draft ?? state.url ?? address ?? '';
+  const pane = useBrowserPane({
+    address,
+    addressKey,
+    visible,
+    words: { failed: LOCAL_CODE_COPY.browserFailed, invalid: LOCAL_CODE_COPY.browserInvalid },
+  });
+  const { error, lastAsked, shownAddress, state, step, viewportRef } = pane;
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const url = browserPaneAddress(shownAddress);
-    if (!url) {
-      setError(LOCAL_CODE_COPY.browserInvalid);
-      return;
-    }
-    setDraft(null);
-    setLastAsked(url);
-    void run(() => navigateBrowserPane(url));
+    pane.submit();
   };
-  const step = (direction: Parameters<typeof stepBrowserPane>[0]) => {
-    setDraft(null);
-    void run(() => stepBrowserPane(direction));
-  };
-
-  const showEmpty = state.url === null && state.refusedHost === null;
 
   return (
     <aside
@@ -164,7 +86,7 @@ export function LocalBrowserPanel({
               className={styles['textInput']}
               placeholder={LOCAL_CODE_COPY.browserAddressPlaceholder}
               value={shownAddress}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) => pane.type(event.target.value)}
             />
           </form>
         </div>
@@ -186,7 +108,7 @@ export function LocalBrowserPanel({
         </p>
       )}
       <div ref={viewportRef} className="relative min-h-0 flex-1">
-        {showEmpty && (
+        {pane.empty && (
           <div className={styles['changesEmpty']}>
             <Globe size={24} aria-hidden="true" />
             <p className="font-medium">{LOCAL_CODE_COPY.browserEmptyTitle}</p>
@@ -197,11 +119,7 @@ export function LocalBrowserPanel({
           <div className={styles['changesEmpty']} role="status">
             <p>{LOCAL_CODE_COPY.browserRefused(state.refusedHost)}</p>
             {lastAsked && (
-              <button
-                type="button"
-                className={styles['secondaryButton']}
-                onClick={() => void run(() => navigateBrowserPane(lastAsked))}
-              >
+              <button type="button" className={styles['secondaryButton']} onClick={pane.tryAgain}>
                 {LOCAL_CODE_COPY.browserTryAgain}
               </button>
             )}

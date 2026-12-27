@@ -27,7 +27,7 @@ beforeEach(() => {
 });
 
 async function openMemory(api: ReturnType<typeof fakeApi>) {
-  render(<AgentThreadPanel agentId={AGENT.id} onClose={vi.fn()} api={api} />);
+  render(<AgentThreadPanel agentId={AGENT.id} api={api} />);
   await userEvent.click(screen.getByRole('tab', { name: 'Memory' }));
 }
 
@@ -101,7 +101,7 @@ describe('the Activity tab of an agent thread panel', () => {
         updatedAt: '2026-11-30T09:00:00.000Z',
       },
     ]);
-    render(<AgentThreadPanel agentId={AGENT.id} onClose={vi.fn()} api={fakeApi({ runs })} />);
+    render(<AgentThreadPanel agentId={AGENT.id} api={fakeApi({ runs })} />);
     await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
     await act(async () => void (await vi.advanceTimersByTimeAsync(20_000)));
     const watched = runs.mock.calls.length;
@@ -141,7 +141,7 @@ describe('the Activity tab of an agent thread panel', () => {
         runOf('0190a000-0000-7000-8000-0000000000e1', 'Remember that I prefer metric units'),
       ]),
     });
-    render(<AgentThreadPanel agentId={AGENT.id} onClose={vi.fn()} api={api} />);
+    render(<AgentThreadPanel agentId={AGENT.id} api={api} />);
 
     expect(await screen.findByText('Which units do I prefer?')).toBeTruthy();
     expect(screen.getByText('Remember that I prefer metric units')).toBeTruthy();

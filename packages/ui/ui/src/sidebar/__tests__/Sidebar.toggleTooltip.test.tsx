@@ -1,12 +1,9 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  Sidebar,
-  TOGGLE_SIDEBAR_SHORTCUT,
-  toggleSidebarAriaKeyShortcuts,
-  toggleSidebarShortcutLabel,
-} from '../Sidebar';
+import { toggleSidebarAriaKeyShortcuts, toggleSidebarShortcutLabel } from '../SidebarHead';
+import { Sidebar } from '../Sidebar';
+import { TOGGLE_SIDEBAR_SHORTCUT } from '../searchShortcut';
 
 afterEach(() => {
   cleanup();
@@ -28,8 +25,8 @@ function renderSidebar(collapsed: boolean) {
   );
 }
 
-async function hoverToggle() {
-  const toggle = screen.getByRole('button', { name: 'Toggle sidebar' });
+async function hoverToggle(name: string) {
+  const toggle = screen.getByRole('button', { name });
   fireEvent.pointerEnter(toggle);
   fireEvent.pointerMove(toggle);
   return { toggle, tooltip: await screen.findByRole('tooltip') };
@@ -37,22 +34,22 @@ async function hoverToggle() {
 
 describe('sidebar toggle names its shortcut', () => {
   it.each([
-    ['expanded', false],
-    ['collapsed rail', true],
-  ])('shows the label and the chord in the %s tooltip', async (_name, collapsed) => {
+    ['Close list', false],
+    ['Open list', true],
+  ])('shows the chord beside %s', async (label, collapsed) => {
     renderSidebar(collapsed);
 
-    const { toggle, tooltip } = await hoverToggle();
+    const { toggle, tooltip } = await hoverToggle(label);
 
-    expect(tooltip.textContent).toContain('Toggle sidebar');
+    expect(tooltip.textContent).toContain(label);
     expect(tooltip.textContent).toContain(toggleSidebarShortcutLabel());
     expect(toggle.getAttribute('aria-keyshortcuts')).toBe(toggleSidebarAriaKeyShortcuts());
   });
 
-  it('opens the expanded tooltip on keyboard focus too', async () => {
+  it('opens it on keyboard focus too', async () => {
     renderSidebar(false);
 
-    fireEvent.focus(screen.getByRole('button', { name: 'Toggle sidebar' }));
+    act(() => screen.getByRole('button', { name: 'Close list' }).focus());
 
     const tooltip = await screen.findByRole('tooltip');
     expect(within(tooltip).getByText(toggleSidebarShortcutLabel())).toBeTruthy();
@@ -67,7 +64,7 @@ describe('sidebar toggle names its shortcut', () => {
     expect(toggleSidebarAriaKeyShortcuts(null)).toBe('Meta+B Control+B');
   });
 
-  it('gives the other rail buttons no shortcut badge', async () => {
+  it('gives New chat of the folded list no shortcut badge', async () => {
     renderSidebar(true);
 
     const newChat = screen.getByRole('button', { name: 'New chat' });

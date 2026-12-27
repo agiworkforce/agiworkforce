@@ -30,9 +30,10 @@ interface EnhancedExportDialogProps {
   onOpenChange: (open: boolean) => void;
   session: ChatSession | null;
   messages: ChatMessage[];
+  initialFormat?: ExportFormat;
 }
 
-type ExportFormat = 'markdown' | 'json' | 'html' | 'pdf' | 'docx';
+export type ExportFormat = 'markdown' | 'json' | 'html' | 'pdf' | 'docx';
 
 const EXPORT_FORMATS: Array<{
   id: ExportFormat;
@@ -89,8 +90,9 @@ function EnhancedExportDialogImpl({
   onOpenChange,
   session,
   messages,
+  initialFormat = 'markdown',
 }: EnhancedExportDialogProps) {
-  const [selectedFormat, setSelectedFormat] = useState<ExportFormat>('markdown');
+  const [selectedFormat, setSelectedFormat] = useState<ExportFormat>(initialFormat);
   const [includeMetadata, setIncludeMetadata] = useState(true);
   const [includeTimestamps, setIncludeTimestamps] = useState(true);
   const [isExporting, setIsExporting] = useState(false);

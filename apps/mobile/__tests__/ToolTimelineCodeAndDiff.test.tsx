@@ -347,7 +347,7 @@ describe('executed code and approvals in the canonical activity timeline', () =>
       />,
     );
     expect(view.getByText('Minor action')).toBeTruthy();
-    expect(view.getByLabelText('Allow for this chat: Create an issue')).toBeTruthy();
+    expect(view.getByLabelText('Allow in this chat: Create an issue')).toBeTruthy();
   });
 
   it('turns a retryable error into a Retry control only when the screen can retry', () => {

@@ -55,7 +55,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - See 'To: a@x.com' before an email goes out.
 - Read the exact shell command in the CLI overlay.
 - Review a file diff on the card.
-- Read 'Critical risk' and be offered only Allow once and Allow for this chat.
+- Read 'Critical risk' and be offered only Allow once and Allow in this chat.
 
 ## 2. User experience
 
@@ -81,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 1. 1. An approval appears.
 2. 2. Read the risk and stakes.
 3. 3. Open Raw JSON or the diff if needed.
-4. 4. For a destructive tool pressing Allow for this chat or Always allow opens a confirm dialog naming the consequence (tool-approval-presentation.ts:88-115).
+4. 4. For a destructive tool pressing Allow in this chat or Always allow opens a confirm dialog naming the consequence (tool-approval-presentation.ts:88-115).
 5. 5. Choose Allow once or Deny.
 
 **What the person sees and gets**
@@ -103,7 +103,7 @@ From reading the code. Not a test result.
 - Server review attaches risk tier, destructive flag and offered scopes to each approval request (tool-loop.ts:4113-4127, connector-tool-session-grants.ts:272-287); risk tier is derived from action class and reversibility (tool-metadata.ts:933-939).
 - An unreviewed call is treated as high risk, destructive and once only (tool-approval-presentation.ts:8-14).
 - Critical tools never offer Always allow; destructive ones need a second confirmation (connector-tool-session-grants.ts:282, ToolApprovalCard.tsx:60-72).
-- The plain card shows a stronger red warning with TOOL_APPROVAL_HIGH_RISK_NOTICE and hides 'Allow for this chat' only when the server marks the call high risk, which the server does for the egress escalation (ToolCallCard.tsx:290, :422; tool-loop.ts:7836-7842; tool-approval-policy.ts:38).
+- The plain card shows a stronger red warning with TOOL_APPROVAL_HIGH_RISK_NOTICE and hides 'Allow in this chat' only when the server marks the call high risk, which the server does for the egress escalation (ToolCallCard.tsx:290, :422; tool-loop.ts:7836-7842; tool-approval-policy.ts:38).
 - File edits and code show as a diff or highlighted code (ToolCallCard.tsx:299, :466).
 - CLI risk level and reversibility are computed per request kind and shown; Allow All excludes high-risk (approval_broker.rs:99-196).
 - Electron high-risk capabilities get a warning dialog and no permanent grant (permissionManager.ts:360-382, capabilities.ts:66-73).
@@ -144,7 +144,7 @@ From reading the code. Not a test result.
 3. A shell command shows the full command text.
 4. A file edit shows a diff with additions and deletions.
 5. A critical tool does not offer Always allow.
-6. A destructive tool asks a second question before Allow for this chat or Always allow.
+6. A destructive tool asks a second question before Allow in this chat or Always allow.
 7. A tool with no parameters shows 'No parameters'.
 8. A value with more than six entries shows 'and N more'.
 

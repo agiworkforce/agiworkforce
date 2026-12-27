@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {
   Archive,
   ArchiveRestore,
-  ChevronDown,
+  MoreHorizontal,
   LibraryBig,
   Link2,
   Pencil,
@@ -31,7 +31,6 @@ import { SECURITY_SCAN_COPY } from '@/features/security-scan/copy';
 import { CODE_COPY, CODE_ROUTES } from '../code-surface';
 import styles from '../CloudCodePage.module.css';
 
-const GLYPH_SIZE = 15;
 const MENU_GLYPH_SIZE = 14;
 
 export interface CodeSessionMenuProps {
@@ -76,7 +75,7 @@ export function CodeSessionMenu({
           aria-label={CODE_COPY.sessionMenu}
           title={CODE_COPY.sessionMenu}
         >
-          <ChevronDown size={GLYPH_SIZE} aria-hidden="true" />
+          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">

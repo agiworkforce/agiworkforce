@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import { signIn } from './qa-capability-harness';
 
 const ROUTES = (
@@ -93,16 +93,15 @@ test.describe('coarse-pointer primary controls', () => {
     await page.getByRole('textbox', { name: 'Message input' }).fill('touch target probe');
     const composerControl = page.getByRole('button', { name: 'Send message', exact: true });
     await expect(composerControl).toBeVisible();
-    const composerBox = await composerControl.boundingBox();
-    expect(composerBox?.width).toBeGreaterThanOrEqual(44);
-    expect(composerBox?.height).toBeGreaterThanOrEqual(44);
+    const composerArea = await touchArea(composerControl);
+    expect(composerArea.width).toBeGreaterThanOrEqual(44);
+    expect(composerArea.height).toBeGreaterThanOrEqual(44);
 
     const modelControl = page.getByRole('button', { name: 'Change model' });
     await expect(modelControl).toBeVisible();
-    const modelBox = await modelControl.boundingBox();
-    expect(modelBox?.height).toBeGreaterThanOrEqual(44);
+    expect((await touchArea(modelControl)).height).toBeGreaterThanOrEqual(44);
 
-    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await page.getByRole('button', { name: 'Open list' }).click();
     const drawer = page.getByTestId('chat-mobile-nav-drawer');
     const sidebarRow = drawer.locator('[data-sidebar-session-index]').first();
     await expect(
@@ -118,3 +117,21 @@ test.describe('coarse-pointer primary controls', () => {
     expect(sidebarBox?.height).toBeGreaterThanOrEqual(44);
   });
 });
+
+/** What answers a finger, with the invisible margin a small control has around it. */
+function touchArea(control: Locator): Promise<{ width: number; height: number }> {
+  return control.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const answers = (atX: number, atY: number) =>
+      element.contains(document.elementFromPoint(atX, atY));
+    const reach = (stepX: number, stepY: number) => {
+      let distance = 0;
+      while (distance < 200 && answers(x + stepX * (distance + 1), y + stepY * (distance + 1)))
+        distance += 1;
+      return distance;
+    };
+    return { width: reach(-1, 0) + reach(1, 0) + 1, height: reach(0, -1) + reach(0, 1) + 1 };
+  });
+}

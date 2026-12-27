@@ -32,9 +32,8 @@ describe('MessageBubbleSkeleton', () => {
 
   it('occupies the same column as .message-inner', () => {
     const { container } = render(<MessageBubbleSkeleton />);
-    const column = container.querySelector('.mx-auto.flex.max-w-3xl');
+    const column = container.querySelector('.message-inner');
     expect(column).toBeInTheDocument();
-    expect(column).toHaveClass('px-gutter-compact');
   });
 
   it('applies flex-row-reverse for user messages', () => {
@@ -115,7 +114,7 @@ describe('ChatLoadingState', () => {
 
   it('renders at least one assistant-aligned skeleton', () => {
     const { container } = render(<ChatLoadingState count={4} />);
-    const allMessages = container.querySelectorAll('.mx-auto.flex.max-w-3xl');
+    const allMessages = container.querySelectorAll('.message-inner');
     const assistantMessages = Array.from(allMessages).filter(
       (el) => !el.classList.contains('flex-row-reverse'),
     );
@@ -124,7 +123,7 @@ describe('ChatLoadingState', () => {
 
   it('alternates user (index % 2 === 0) and assistant (index % 2 === 1) messages', () => {
     const { container } = render(<ChatLoadingState count={4} />);
-    const allMessages = container.querySelectorAll('.mx-auto.flex.max-w-3xl');
+    const allMessages = container.querySelectorAll('.message-inner');
     expect(allMessages[0]!.classList.contains('flex-row-reverse')).toBe(true);
     expect(allMessages[1]!.classList.contains('flex-row-reverse')).toBe(false);
     expect(allMessages[2]!.classList.contains('flex-row-reverse')).toBe(true);

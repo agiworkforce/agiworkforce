@@ -312,10 +312,6 @@
     }
   },
   "agiWork": {
-    "home": {
-      "active": "Active",
-      "clearActive": "Clear active"
-    },
     "dispatch": {
       "title": "Dispatch",
       "subtitle": "Send tasks from your phone, run them on this Mac. Outputs land in Live artifacts.",

@@ -1,6 +1,5 @@
 import { BookOpen, Clock3, FilePlus2 } from 'lucide-react';
 import { BrandedGreeting, useChatStore } from '@agiworkforce/unified-chat';
-import { selectUser, useUnifiedAuthStore } from '../../stores/auth';
 import { FirstRunChecklist, type FirstRunChecklistItem } from './FirstRunChecklist';
 
 interface EmptyChatProps {
@@ -36,7 +35,6 @@ export function EmptyChat({
   hasConnectedTools = false,
 }: EmptyChatProps) {
   const appendDraftContent = useChatStore((state) => state.appendDraftContent);
-  const user = useUnifiedAuthStore(selectUser);
   const blockedOnLocalModel = Boolean(onSetUpLocalModel) && needsLocalModelSetup;
 
   const checklistItems: FirstRunChecklistItem[] = [];
@@ -71,11 +69,7 @@ export function EmptyChat({
 
   return (
     <div className="flex w-full flex-col items-center justify-center gap-7 px-gutter-compact pb-6 sm:px-gutter-regular">
-      <BrandedGreeting
-        userName={user?.name ?? null}
-        workspaceLabel={workspaceLabel}
-        onSelectWorkspace={onSelectWorkspace}
-      />
+      <BrandedGreeting workspaceLabel={workspaceLabel} onSelectWorkspace={onSelectWorkspace} />
 
       <FirstRunChecklist items={checklistItems} />
 

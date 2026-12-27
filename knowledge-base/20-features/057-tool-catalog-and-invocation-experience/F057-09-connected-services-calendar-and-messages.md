@@ -72,7 +72,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Approval card buttons 'Allow', 'Allow for this chat', 'Deny' (packages/contracts/types/src/tool-approval-policy.ts:23-31; packages/ui/unified-chat/src/components/ToolCallCard.tsx:405-435).
+- Approval card buttons 'Allow', 'Allow in this chat', 'Deny' (packages/contracts/types/src/tool-approval-policy.ts:23-31; packages/ui/unified-chat/src/components/ToolCallCard.tsx:405-435).
 - Per-tool permission levels in the Tool permissions dialog.
 - CLI overlay 'Tool Approval' (apps/cli/src/tui/widgets/approval_overlay.rs:568).
 

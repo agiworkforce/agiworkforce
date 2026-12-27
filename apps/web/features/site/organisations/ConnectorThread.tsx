@@ -12,7 +12,6 @@ import styles from './connector-thread.module.css';
 type Choice = 'deny' | 'allow';
 
 const APP = 'Linear';
-const STEP = `Create issue in ${APP}`;
 const REQUEST = { title: 'Export stops after the first page', priority: 'High' } as const;
 const CHOICES: readonly Choice[] = ['deny', 'allow'];
 const ENDINGS: Record<Choice, string> = {
@@ -21,7 +20,7 @@ const ENDINGS: Record<Choice, string> = {
 };
 
 /** A chat that has read from an app and wants to write to it. It waits for whoever is reading. */
-export function ConnectorThread({ reason }: { reason: string }) {
+export function ConnectorThread() {
   const [choice, setChoice] = useState<Choice | null>(null);
 
   return (
@@ -36,7 +35,7 @@ export function ConnectorThread({ reason }: { reason: string }) {
           <p>There is no issue for it yet. I will create one once you approve the step below.</p>
           <div role="status">
             {choice === null ? (
-              <SceneWaitingStep label={STEP} />
+              <SceneWaitingStep />
             ) : (
               <p className={styles['ending']} key={choice}>
                 {ENDINGS[choice]}{' '}
@@ -50,8 +49,7 @@ export function ConnectorThread({ reason }: { reason: string }) {
       </div>
       {choice === null ? (
         <SceneQuestion
-          label={STEP}
-          reason={reason}
+          question={`Create this issue in ${APP}?`}
           change={REQUEST}
           answers={CHOICES.map((option) => (
             <button

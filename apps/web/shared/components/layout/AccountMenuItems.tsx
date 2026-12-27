@@ -36,6 +36,7 @@ import {
 import { useDesktopHost } from '@/features/desktop-host/lib/host';
 import { isReleased, surfaceCta } from '@/lib/surface-status';
 import { confirmLogout } from '@shared/components/layout/LogoutConfirmation';
+import { NotificationsMenuItem } from '@/features/notifications/components/NotificationBell';
 import { WorkspaceMenuItems } from '@/features/workspaces/components/WorkspaceMenuItems';
 
 export interface AccountMenuItemsProps {
@@ -53,8 +54,8 @@ export interface AccountMenuItemsProps {
 }
 
 /**
- * The one account menu, shared by WebChatPage's and WebAppShell's expanded
- * footer and collapsed-rail triggers alike: the single place its contents and
+ * The one account menu, shared by the foot of WebChatPage's and WebAppShell's
+ * lists: the single place its contents and
  * order are decided.
  *
  * The three legal-reachability links are unconditional: a signed-in user never
@@ -89,6 +90,7 @@ export function AccountMenuItems({
           <DropdownMenuSeparator />
         </>
       )}
+      <NotificationsMenuItem />
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <LayoutList className="me-2 h-4 w-4" />

@@ -27,6 +27,7 @@ What the program itself draws before and around the web page: the start, the sig
 - `native-dialog:desktop/main-offer-apps-folder-move`
 - `notification:desktop/main-announce-update-ready`
 - `panel:web/desktop-update-notice`
+- `panel:web/desktop-update-ready-row`
 - `native-dialog:desktop/main-leaves-unsaved-page`
 
 ## Set up for this file
@@ -319,7 +320,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow DESK-PACKAGE-01: Needs more than this Mac
 
-Covers: `outside:macos/gatekeeper-first-open`, `native-dialog:desktop/main-offer-apps-folder-move`, `notification:desktop/main-announce-update-ready`, `panel:web/desktop-update-notice`
+Covers: `outside:macos/gatekeeper-first-open`, `native-dialog:desktop/main-offer-apps-folder-move`, `notification:desktop/main-announce-update-ready`, `panel:web/desktop-update-notice`, `panel:web/desktop-update-ready-row`
 
 First run: to confirm
 
@@ -337,11 +338,11 @@ First run: to confirm
 | 2 | Look | BLOCKED: from outside "Applications" the program asks once "Move AGI Desktop to Applications?" with "It keeps itself up to date from there.", "Move to Applications" and "Not now" | 10 s |
 | 3 | Click "Not now" | BLOCKED: the program works on, and never asks again | 5 s |
 | 4 | Wait for a newer version to be loaded | BLOCKED: a notification "AGI Desktop update ready" with "Version" and its number "is downloaded. Restart AGI Desktop to finish updating." and the button "Relaunch to update" | 600 s |
-| 5 | Look at the top of the window | BLOCKED: a bar "AGI Desktop 1.0.1 is ready to install" with "Restart to finish updating.", "Relaunch to update" and "Later". When only an installer exists it reads "is available" with "Download installer" and "Later" | 10 s |
-| 6 | Click "Later" | BLOCKED: the bar goes; in Settings the row still says "is ready. Restart Desktop to finish updating." with "Relaunch to update" | 5 s |
+| 5 | Look at the foot of the sidebar | BLOCKED: above your name a row "Update ready" with "Restart". Only on a page without a sidebar, as the sign-in page, a bar "AGI Desktop 1.0.1 is ready to install" stands at the top with "Relaunch to update" and "Later". When only an installer exists the bar reads "is available" with "Download installer" and "Later" | 30 s |
+| 6 | Click "Later" | BLOCKED: where the bar was, it goes; in Settings the row still says "is ready. Restart Desktop to finish updating." with "Relaunch to update" | 5 s |
 | 7 | Choose "Check for Updates…" in the first menu | BLOCKED: "AGI Desktop 1.0.1 is ready to install." with "Relaunch to update" and "Later". While it loads: "An update for AGI Desktop is downloading." On a personal hotspot or in Low Data Mode: "It is not downloading, because this network is in Low Data Mode or is a personal hotspot.", and the row in Settings says "It waits for another network" When that failed: "AGI Desktop 1.0.1 could not be downloaded." with "Download Installer" and "Later" | 20 s |
-| 8 | Click "Relaunch to update" | BLOCKED: with work running, the question "Quitting stops the work running on this computer."; after yes the program restarts in the new version, at the same page | 120 s |
-| 9 | Look on Windows | BLOCKED, needs a Windows PC: the window has the system's own title bar, "Settings", "Launch at Login" and Exit are in the menu "File", "Check for Updates" is in "Help", and the program does not update itself | 10 s |
+| 8 | Click "Restart" in the sidebar | BLOCKED: with work running, the question "Quitting stops the work running on this computer."; after yes the program restarts in the new version, at the same page | 120 s |
+| 9 | Look on Windows | BLOCKED, needs a Windows PC: the window has no title bar of its own: its three buttons stand at the right end of the first row, back and forward behind the sidebar button, empty places in the row move the window, and the menu opens with Alt; "Settings", "Launch at Login" and Exit are in the menu "File", "Check for Updates" is in "Help", and the program does not update itself | 10 s |
 | 10 | Look on Linux | BLOCKED, needs a Linux PC: the same places as on Windows; closing the last window keeps the program in the tray, or ends it when there is no tray | 10 s |
 
 ### Edge cases

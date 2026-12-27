@@ -10,24 +10,24 @@ Every [cloud session](/docs/code/cloud-sessions) runs in its own isolated enviro
 
 The default environment has no extra agent and comes with Python 3, Node.js, git, curl, build tools and the GitHub CLI.
 
-You can choose others from the session's options:
+You can choose others with **Edit environment**, under the word **Cloud** below the message box:
 
-- **Coding agents** come with a coding agent's own command-line tool already installed.
-- **Environments** are plain images that you and the agent drive with commands.
+- **Other agents** come with a coding agent's own command-line tool already installed.
+- **AGI, with other tools** lists plain images that you and the agent drive with commands.
 
 Each choice shows its processors and memory. A coding agent whose provider has no key set up for your account shows "needs your own API key". Paste your key for that session in **Your API key for this agent**. It is kept in that session's environment and not saved to your account.
 
 ## Network access
 
-| Level         | What commands can reach                                                                             |
-| ------------- | --------------------------------------------------------------------------------------------------- |
-| Isolated      | Nothing on the internet except {{NAME.company}}, which the environment may call.                    |
-| Trusted hosts | Code hosts and package registries only, such as GitHub, npm and PyPI. Needed to clone a repository. |
-| Full internet | Any host. You must confirm that you understand this before the session starts.                      |
+| Level           | What commands can reach                                                                             |
+| --------------- | --------------------------------------------------------------------------------------------------- |
+| No internet     | Nothing on the internet except {{NAME.company}}, which the environment may call.                    |
+| Code sites only | Code hosts and package registries only, such as GitHub, npm and PyPI. Needed to clone a repository. |
+| Full internet   | Any host. You must confirm that you understand this before the session starts.                      |
 
-Choosing a repository raises the level to at least Trusted hosts, because cloning needs it.
+Choosing a repository raises the level to at least Code sites only, because cloning needs it.
 
-**Extra allowed hosts** adds up to 10 more hosts on top of the level you chose, such as `api.example.com`. Name each host in full: a wildcard is refused.
+**More websites AGI may open** adds up to 10 more websites on top of the level you chose, such as `api.example.com`. Write each address in full: a wildcard is refused.
 
 With Full internet, commands can also reach {{NAME.company}}'s public website, and the environment receives no {{NAME.company}} credentials.
 

@@ -137,7 +137,7 @@ export function MarkdownTable({ children }: { children?: React.ReactNode }) {
     <div className="group/table relative mt-1 mb-3">
       <div
         data-markdown-table-actions=""
-        className="flex justify-end pointer-events-none opacity-0 transition-opacity group-focus-within/table:pointer-events-auto group-focus-within/table:opacity-100 group-hover/table:pointer-events-auto group-hover/table:opacity-100 [@media(hover:none)]:pointer-events-auto motion-reduce:transition-none [@media(hover:none)]:opacity-100"
+        className="flex justify-end rounded-md bg-[var(--chat-bg)] [@media(hover:hover)]:absolute [@media(hover:hover)]:bottom-full [@media(hover:hover)]:end-0 [@media(hover:hover)]:z-[var(--z-content-sticky)] pointer-events-none opacity-0 transition-opacity group-focus-within/table:pointer-events-auto group-focus-within/table:opacity-100 group-hover/table:pointer-events-auto group-hover/table:opacity-100 [@media(hover:none)]:pointer-events-auto motion-reduce:transition-none [@media(hover:none)]:opacity-100"
       >
         <TableActions onCopy={handleCopy} onDownload={handleDownload} copyState={copyState}>
           <Button

@@ -76,7 +76,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Status words from the timeline: 'Running: <tool>', '<n> tool calls failed', 'You denied <n> tool calls', 'Tool calls queued', 'Tool run complete' (ToolTimeline.tsx:555-583).
 - Card sections 'Request', 'Response', 'Error' and 'No parameters' (ToolCallCard.tsx:480-520).
 - Controls 'Cancel' and 'Copy' (ToolCallCard.tsx:549-565); live elapsed time while running (ToolCallCard.tsx:275-282).
-- Approval buttons 'Allow', 'Allow for this chat', 'Deny'; expired approvals show 'Resend' (ToolCallCard.tsx:371-435).
+- Approval buttons 'Allow', 'Allow in this chat', 'Deny'; expired approvals show 'Resend' (ToolCallCard.tsx:371-435).
 - Retry: 'Try again' on the failed turn (apps/web/features/chat/components/messages/ChatMessageList.tsx:1959).
 
 **Journey**

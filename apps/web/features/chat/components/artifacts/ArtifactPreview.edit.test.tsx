@@ -89,6 +89,7 @@ describe('ArtifactPreview · manual source editing', () => {
     fireEvent.click(screen.getByTestId('artifact-cancel-source-edit'));
 
     expect(screen.queryByTestId('artifact-source-editor')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Source' })).toHaveFocus();
     expect(storedArtifact()?.content).toBe('<p>original</p>');
     expect(useArtifactsStore.getState().getArtifactVersions(ARTIFACT_ID)).toHaveLength(1);
 

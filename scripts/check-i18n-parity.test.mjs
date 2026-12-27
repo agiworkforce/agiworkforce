@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
-import { compareLocales, flattenKeys } from './check-i18n-parity.mjs';
+import { compareLocales, findUnknownKeys, flattenKeys } from './check-i18n-parity.mjs';
 import { makeTempDir } from './lib/test-temp-dir.mjs';
 
 function fixture(files) {
@@ -44,4 +44,19 @@ test('names missing keys, extra keys, absent namespaces and unparsable files', (
   assert.ok(findings.some((line) => line.startsWith('fr/common.json: extra maybe')));
   assert.ok(findings.includes('fr/chat.json: namespace missing'));
   assert.ok(findings.some((line) => line.startsWith('de/chat.json: ')));
+});
+
+test('names a text an app asks for that no locale file holds', () => {
+  const dir = fixture({
+    'en/chat.json': { sidebar: { projects: 'Projects', items_one: 'One', items_other: 'More' } },
+  });
+  const { count, findings } = findUnknownKeys(dir, [
+    [
+      'drawer.tsx',
+      "t('chat:sidebar.projects'); t(folded ? 'chat:sidebar.expandProjects' : \"chat:sidebar.items\")",
+    ],
+    ['scopes.ts', "const scopes = ['chat:write', 'chat:sidebar'];"],
+  ]);
+  assert.equal(count, 3);
+  assert.deepEqual(findings, ['drawer.tsx: chat:sidebar.expandProjects is in no locale file']);
 });

@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Message } from '@shared/stores/web-chat-store';
 import type { Artifact } from '../../stores/artifacts-store';
-import {
-  buildTaskDockSummary,
-  connectorDisplayName,
-  hasWorkSession,
-  skillDisplayName,
-  taskDockRunKey,
-} from './taskDockSummary';
+import { buildTaskDockSummary, connectorDisplayName, skillDisplayName } from './taskDockSummary';
 
 const TURN_ID = 'assistant-1';
 
@@ -247,27 +241,6 @@ describe('taskDockSummary outputs and run identity', () => {
     const summary = buildTaskDockSummary({ messages: [], artifacts: [artifact, edited] });
     expect(summary.outputs).toHaveLength(1);
     expect(summary.outputs[0]?.artifactId).toBe('artifact-2');
-  });
-
-  it('keys the run by the newest turn that reported activity', () => {
-    expect(taskDockRunKey('conv-1', [activityMessage([])])).toBe(`conv-1:${TURN_ID}`);
-    expect(taskDockRunKey('conv-1', [])).toBeNull();
-    expect(taskDockRunKey(null, [activityMessage([])])).toBeNull();
-  });
-
-  it('recognises a work session from a persisted turn', () => {
-    expect(hasWorkSession([])).toBe(false);
-    expect(hasWorkSession([activityMessage([])])).toBe(true);
-    expect(
-      hasWorkSession([
-        {
-          id: 'plain',
-          role: 'user',
-          content: 'Hello',
-          createdAt: '2026-09-05T12:00:00.000Z',
-        } as unknown as Message,
-      ]),
-    ).toBe(false);
   });
 });
 

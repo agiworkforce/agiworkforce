@@ -247,5 +247,10 @@
     "usageRemainingValue": "剩余用量，{{value}}",
     "usageRemainingChecking": "剩余用量，正在检查…",
     "usageRemainingUnavailable": "剩余用量，不可用"
-  }
+  },
+  "navNotifications": "通知",
+  "navNotificationsNew": "通知，{{number}} 条新通知",
+  "navAccountMenuFor": "{{name}} 的账户菜单",
+  "navUpdateReady": "更新已就绪",
+  "navUpdateRestart": "重新启动"
 }

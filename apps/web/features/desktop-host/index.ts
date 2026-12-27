@@ -188,6 +188,11 @@ export {
   takeSimulatorScreenshot,
 } from './lib/simulator-client';
 export { downloadInWindow } from './lib/in-window-download';
+export {
+  useBrowserPane,
+  type BrowserPaneControls,
+  type BrowserPaneRequest,
+} from './hooks/use-browser-pane';
 export { useDesktopDeepLinks } from './hooks/use-desktop-deep-links';
 export { useDesktopExternalLinks } from './hooks/use-desktop-external-links';
 export { useHomeHref } from './hooks/use-home-href';
@@ -212,6 +217,7 @@ export { DesktopHistoryControls } from './components/DesktopHistoryControls';
 export { DesktopTitleStrip } from './components/DesktopTitleStrip';
 export { DesktopUpdateRow } from './components/DesktopUpdateRow';
 export { DesktopUpdateNotice } from './components/DesktopUpdateNotice';
+export { DesktopUpdateReadyRow } from './components/DesktopUpdateReadyRow';
 export { LocalAccessSection } from './components/LocalAccessSection';
 export { LocalCommandDialog, type LocalCommandDialogProps } from './components/LocalCommandDialog';
 export {

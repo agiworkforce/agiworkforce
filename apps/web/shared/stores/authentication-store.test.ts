@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vite
 import { cleanupAllStores, useAuthStore } from './authentication-store';
 import type { AuthUser } from '@shared/services/authentication-manager';
 
+type EndSessionModule = typeof import('@/lib/identity/end-session');
+
 const logoutStoreMocks = vi.hoisted(() => ({
   invalidateModelFavourites: vi.fn(),
   layoutReset: vi.fn(),
@@ -14,6 +16,12 @@ vi.mock('@shared/services/authentication-manager', () => ({
     logout: vi.fn(),
     isSessionSuperseded: vi.fn(() => false),
   },
+}));
+
+// It waits for the identity client of the page and would outlive the page of these tests.
+vi.mock('@/lib/identity/end-session', async (importOriginal) => ({
+  ...(await importOriginal<EndSessionModule>()),
+  putNotificationsBack: vi.fn(async () => undefined),
 }));
 
 vi.mock('@shared/lib/logger', () => ({

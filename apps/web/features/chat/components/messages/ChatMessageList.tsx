@@ -2321,7 +2321,7 @@ const ChatMessageListComponent = ({
     () => (
       <>
         {showLengthNotice && lastMessage && (
-          <div className="mx-auto w-full max-w-3xl px-gutter-compact pt-1">
+          <div className="chat-column pt-1">
             <TranscriptNotice
               tone="neutral"
               icon={CircleAlert}
@@ -2336,7 +2336,7 @@ const ChatMessageListComponent = ({
         )}
 
         {showContinue && !showLengthNotice && lastMessage && (
-          <div className="mx-auto w-full max-w-3xl px-gutter-compact pt-1">
+          <div className="chat-column pt-1">
             <button
               type="button"
               onClick={() => onContinue?.(lastMessage.id)}
@@ -2349,7 +2349,7 @@ const ChatMessageListComponent = ({
         )}
 
         {showStoppedNotice && lastMessage && (
-          <div className="mx-auto w-full max-w-3xl px-gutter-compact pt-1">
+          <div className="chat-column pt-1">
             <TranscriptNotice
               tone="neutral"
               icon={Square}
@@ -2368,7 +2368,7 @@ const ChatMessageListComponent = ({
         )}
 
         {showRefusalNotice && lastMessage && (
-          <div className="mx-auto w-full max-w-3xl px-gutter-compact pt-1">
+          <div className="chat-column pt-1">
             <TranscriptNotice
               icon={ShieldAlert}
               message={translateUi('errors', 'turn.safetyStopped', SAFETY_STOPPED_NOTE)}
@@ -2404,10 +2404,7 @@ const ChatMessageListComponent = ({
         </AnimatePresence>
 
         {showFollowUps && followUpsRevealed && lastMessage && !followUpsPending && (
-          <div
-            className="mx-auto w-full max-w-3xl px-gutter-compact"
-            data-testid="follow-up-suggestions-shell"
-          >
+          <div className="chat-column" data-testid="follow-up-suggestions-shell">
             <FollowUpSuggestions
               lastAssistantContent={lastMessage.content}
               lastUserContent={lastUserContent}

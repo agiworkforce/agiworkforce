@@ -247,7 +247,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/features/chat/components/artifacts/InlineArtifactCards.test.tsx`: Card naming, Open then Hide, kind and extension line, published line, three-card cap with one row for the rest
 - `apps/web/e2e/artifact-card-panel.spec.ts`: Browser flow: HTML artifact streams as a creating row, opens in the panel and leaves a card; panel stays closed on phone width with no sideways scroll
 - `apps/web/features/chat/components/artifacts/ArtifactsPanel.test.tsx`: Streaming view, hand-off to the saved artifact, other conversation's stream hidden, sync status, fallback to first artifact
-- `apps/web/features/chat/components/artifacts/ArtifactsPanel.mobileSheet.test.tsx`: Modal sheet on a phone viewport, docked with resize handle on wide, reopen on the selected artifact
+- `apps/web/features/chat/components/side-panel/SidePanel.test.tsx`: Modal sheet on a phone viewport, docked with resize handle on wide, reopen on the selected artifact
 - `apps/mobile/__tests__/InlineArtifactCardGeneratedFile.test.tsx`: Mobile card for generated pictures and files, share action
 - `apps/mobile/__tests__/InlineArtifactCardDeck.test.tsx`: Mobile card for decks [inferred from file name; not opened]
 - `apps/mobile/__tests__/LibraryArtifactOpen.test.tsx`: Opening an artifact from the library into the viewer

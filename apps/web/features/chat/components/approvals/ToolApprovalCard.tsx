@@ -1,11 +1,10 @@
 'use client';
 
-import { useMemo } from 'react';
-import { ChevronRight } from 'lucide-react';
 import {
   APPROVAL_BOX_CLASS,
   ApprovalAnswers,
   useConfirmAction,
+  useUiTranslation,
   type ApprovalFurtherAnswer,
 } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
@@ -18,7 +17,6 @@ import {
   TOOL_APPROVAL_TASK_SCOPE_LABEL,
   toolApprovalTaskScopeConfirmation,
   effectiveToolApprovalReview,
-  toolApprovalRawParameters,
   cloudComputerApprovalNotice,
   toolApprovalScopeConfirmation,
   type ToolApprovalRequestContext,
@@ -33,14 +31,14 @@ import {
 } from './ToolApprovalActionDetails';
 import type { ToolApprovalDecision } from '@/lib/hooks/useChatStream';
 
-const EXPIRY_FORMAT = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
+const EXPIRY_SHOWN_WITHIN_MS = 60 * 60 * 1000;
+const EXPIRY_FORMAT = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
 
 export interface ToolApprovalCardProps {
   toolCallId: string;
   label: string;
+  /** The question itself, when the action can be asked in plain words. */
+  question?: string;
   /** Connector and tool named apart, for the "Always allow" confirmation. */
   connectorName?: string;
   toolLabel?: string;
@@ -64,6 +62,7 @@ export interface ToolApprovalCardProps {
 export function ToolApprovalCard({
   toolCallId,
   label,
+  question = `${label}?`,
   connectorName,
   toolLabel,
   parameters,
@@ -78,17 +77,18 @@ export function ToolApprovalCard({
   className,
 }: ToolApprovalCardProps) {
   const effective = effectiveToolApprovalReview(review);
+  const { t } = useUiTranslation('chat');
   const { confirm, dialog } = useConfirmAction();
-  const raw = useMemo(() => toolApprovalRawParameters(parameters), [parameters]);
   const expiresAt = request?.expiresAt ? new Date(request.expiresAt) : null;
-  const expired = expiresAt !== null && expiresAt.getTime() <= Date.now();
+  const timeLeft = expiresAt ? expiresAt.getTime() - Date.now() : Infinity;
+  const expired = timeLeft <= 0;
   const closed = decided || expired;
 
   const decide = (decision: ToolApprovalDecision) => onDecide(toolCallId, decision);
 
   const allowForTask = () => {
     if (!effective.destructive) return decide(TOOL_APPROVAL_TASK_DECISION);
-    const confirmation = toolApprovalTaskScopeConfirmation(label);
+    const confirmation = toolApprovalTaskScopeConfirmation(label, t);
     confirm({
       title: confirmation.title,
       description: confirmation.message,
@@ -100,10 +100,15 @@ export function ToolApprovalCard({
 
   const allow = (scope: ToolApprovalScope) => {
     if (scope !== 'once' && effective.destructive) {
-      const confirmation = toolApprovalScopeConfirmation(scope, label, {
-        ...(connectorName ? { connectorName } : {}),
-        ...(toolLabel ? { toolLabel } : {}),
-      });
+      const confirmation = toolApprovalScopeConfirmation(
+        scope,
+        label,
+        {
+          ...(connectorName ? { connectorName } : {}),
+          ...(toolLabel ? { toolLabel } : {}),
+        },
+        t,
+      );
       confirm({
         title: confirmation.title,
         description: confirmation.message,
@@ -120,8 +125,14 @@ export function ToolApprovalCard({
     .filter((scope): scope is Exclude<ToolApprovalScope, 'once'> => scope !== 'once')
     .map((scope) => ({
       id: scope,
-      label: TOOL_APPROVAL_SCOPE_LABELS[scope],
-      hint: scope === 'session' ? TOOL_APPROVAL_SESSION_SCOPE_NOTE : undefined,
+      label: t(
+        scope === 'session' ? 'approval.forChat' : 'approval.always',
+        TOOL_APPROVAL_SCOPE_LABELS[scope],
+      ),
+      hint:
+        scope === 'session'
+          ? t('approval.forChatHint', TOOL_APPROVAL_SESSION_SCOPE_NOTE)
+          : undefined,
       disabled: closed,
       onChoose: () => allow(scope),
     }));
@@ -129,7 +140,7 @@ export function ToolApprovalCard({
     ? [
         {
           id: 'task',
-          label: TOOL_APPROVAL_TASK_SCOPE_LABEL,
+          label: t('approval.forTask', TOOL_APPROVAL_TASK_SCOPE_LABEL),
           disabled: closed,
           onChoose: allowForTask,
         },
@@ -138,66 +149,58 @@ export function ToolApprovalCard({
 
   return (
     <section
-      aria-label={`Approve ${label}`}
+      aria-label={t('approval.approve', 'Approve {{label}}', { label })}
       className={cn(
         APPROVAL_BOX_CLASS,
-        'flex max-h-[min(32rem,58dvh)] flex-col overflow-y-auto p-0',
+        'flex max-h-[60dvh] flex-col overflow-y-auto p-0',
         className,
       )}
     >
-      <div className="shrink-0 px-4 pb-3 pt-3.5">
+      <div className="shrink-0 px-4 pb-2 pt-3.5">
         <div className="flex items-baseline gap-3">
-          <p className="min-w-0 flex-1 break-words text-base font-semibold">{`${label}?`}</p>
+          <p className="min-w-0 flex-1 break-words text-[15px] font-semibold leading-6">
+            {question}
+          </p>
           {position ? <span className="shrink-0 text-muted-foreground">{position}</span> : null}
         </div>
         <ToolApprovalFacts request={request} destructive={effective.destructive} />
         {notice ? <p className="mt-1 text-muted-foreground">{notice}</p> : null}
         {request?.cloudComputer ? (
           <p className="mt-2 break-words text-foreground">
-            {cloudComputerApprovalNotice(request.cloudComputer)}
+            {cloudComputerApprovalNotice(request.cloudComputer, t)}
           </p>
         ) : null}
       </div>
 
-      <ToolApprovalChange label={label} className="min-h-16 flex-auto">
+      <ToolApprovalChange label={label} className="min-h-12 flex-auto">
         <ToolApprovalActionDetails parameters={parameters} />
-        {raw ? (
-          <details className="group/raw mt-3">
-            <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-compact text-muted-foreground marker:hidden hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-              All details
-              <ChevronRight
-                className="h-3.5 w-3.5 shrink-0 group-open/raw:rotate-90 rtl:rotate-180 rtl:group-open/raw:rotate-90"
-                aria-hidden="true"
-              />
-            </summary>
-            <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words font-mono leading-relaxed text-[color:var(--chat-code-text)]">
-              {raw}
-            </pre>
-          </details>
-        ) : null}
-        {expiresAt && !expired ? (
+        {expiresAt && !expired && timeLeft <= EXPIRY_SHOWN_WITHIN_MS ? (
           <p className="mt-3 text-muted-foreground">
-            {`Expires ${EXPIRY_FORMAT.format(expiresAt)}`}
+            {t('approval.expires', 'Expires {{time}}', { time: EXPIRY_FORMAT.format(expiresAt) })}
           </p>
         ) : null}
       </ToolApprovalChange>
 
-      <div className="sticky bottom-0 shrink-0 bg-card px-4 py-3">
+      <div className="sticky bottom-0 shrink-0 bg-card px-4 pb-4 pt-3">
         {problem ? (
           <p role="alert" className="mb-3 text-warning-text">
             {problem}
           </p>
         ) : null}
-        {expired ? <p className="mb-3 text-muted-foreground">{TOOL_APPROVAL_EXPIRED}</p> : null}
+        {expired ? (
+          <p className="mb-3 text-muted-foreground">
+            {t('approval.expired', TOOL_APPROVAL_EXPIRED)}
+          </p>
+        ) : null}
         <ApprovalAnswers
-          aria-label={`Decision for ${label}`}
+          aria-label={t('approval.decisionFor', 'Decision for {{label}}', { label })}
           allow={{
-            label: TOOL_APPROVAL_ACTION_LABELS.allow,
+            label: t('approval.allow', TOOL_APPROVAL_ACTION_LABELS.allow),
             disabled: closed,
             onChoose: () => allow('once'),
           }}
           deny={{
-            label: TOOL_APPROVAL_ACTION_LABELS.deny,
+            label: t('approval.deny', TOOL_APPROVAL_ACTION_LABELS.deny),
             disabled: closed,
             onChoose: () => decide('rejected'),
           }}

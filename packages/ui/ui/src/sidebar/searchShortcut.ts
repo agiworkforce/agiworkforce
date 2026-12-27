@@ -7,6 +7,14 @@ export const OPEN_SEARCH_SHORTCUT = {
   shift: true,
 } as const;
 
+// Not Cmd/Ctrl+N: the browser keeps that one for a new window.
+export const NEW_CHAT_SHORTCUT = {
+  key: 'O',
+  ctrl: true,
+  meta: true,
+  shift: true,
+} as const;
+
 export const TOGGLE_SIDEBAR_SHORTCUT = {
   key: 'B',
   ctrl: true,

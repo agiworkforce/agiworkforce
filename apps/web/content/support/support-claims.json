@@ -336,7 +336,7 @@
       "doc": "tool-approvals",
       "section": "The account-wide default",
       "kind": "prose",
-      "sentence": "When a connected app's tool asks, choose **Allow for this conversation** to stop it asking in this chat, or **Always allow** to stop it asking anywhere.",
+      "sentence": "When a connected app's tool asks, choose **Allow in this chat** to stop it asking in this chat, or **Always allow** to stop it asking anywhere.",
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts#decisionTimeConnectorLevel",
         "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts#withSessionGrants"
@@ -479,6 +479,24 @@
           "kind": "test",
           "file": "apps/web/features/connectors/components/__tests__/ToolPermissionsPanel.test.tsx",
           "name": "revokes on the server once the reset is confirmed"
+        }
+      ]
+    },
+    {
+      "id": "approvals-chat-allowance-ends-with-reset",
+      "doc": "tool-approvals",
+      "section": "Per-tool permissions",
+      "kind": "prose",
+      "sentence": "What you allow in one chat lasts until you delete that chat or use **Reset all to default** for its connector.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants.ts#revokeConnectorSessionGrants",
+        "apps/web/app/api/connectors/permissions/route.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants.test.ts",
+          "name": "binds only connector and normalized tool for $tool"
         }
       ]
     },
@@ -4099,7 +4117,7 @@
         {
           "kind": "test",
           "file": "apps/web/features/chat/components/messages/MessageBubble.test.tsx",
-          "name": "creates a branch from the persistent action row, not the overflow menu"
+          "name": "creates a branch from the three dots, not from an icon of its own"
         },
         {
           "kind": "test",
@@ -8259,25 +8277,20 @@
       ]
     },
     {
-      "id": "agi-work-plain-chat-dock-is-chat-details",
+      "id": "agi-work-overview-only-a-task-says-so",
       "doc": "agi-work",
       "section": "Watching a session",
       "kind": "prose",
-      "sentence": "A plain chat gets the same dock titled **Chat details**, listing the files created in that chat, and does not claim to be a task.",
+      "sentence": "Every chat has the same **Overview**, and only a chat that ran a task says so.",
       "implementation": [
-        "apps/web/features/chat/lib/agi-work.ts#CHAT_DOCK_PANEL_LABEL",
-        "apps/web/features/chat/components/work-session/WorkSessionPanel.tsx"
+        "apps/web/features/chat/components/work-session/WorkSessionPanel.tsx",
+        "apps/web/features/chat/components/side-panel/Overview.tsx"
       ],
       "proof": [
         {
-          "kind": "copy",
-          "file": "apps/web/features/chat/lib/agi-work.ts",
-          "text": "export const CHAT_DOCK_PANEL_LABEL = 'Chat details';"
-        },
-        {
-          "kind": "copy",
-          "file": "apps/web/features/chat/components/work-session/WorkSessionPanel.tsx",
-          "text": "const panelLabel = agiWork ? TASK_DOCK_PANEL_LABEL : CHAT_DOCK_PANEL_LABEL;"
+          "kind": "test",
+          "file": "apps/web/features/chat/components/work-session/WorkSessionPanel.title.test.tsx",
+          "name": "never calls it a task"
         }
       ]
     },
@@ -8670,7 +8683,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/chat/components/UnavailableModelNotice.tsx",
-          "text": "Use {successorName}"
+          "text": "Use ${successorName}"
         },
         {
           "kind": "copy",

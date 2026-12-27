@@ -164,7 +164,7 @@ From reading the code. Not a test result.
 | config | FEATURES | `apps/mobile/lib/v1FeatureFlags.ts` | Mobile feature flags, billing false |
 | component | showHelpMenu | `apps/extension-vscode/src/features/help/helpMenu.ts` | VS Code help menu |
 | component | upgrade-btn | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | VS Code Upgrade button in the usage banner |
-| test | header upgrade pill test | `apps/web/features/chat/pages/__tests__/WebChatPage.header-upgrade-pill.test.tsx` | Upgrade pill |
+| test | header upgrade pill test | `apps/web/features/chat/pages/__tests__/WebChatPage.header.test.tsx` | Upgrade pill |
 
 ## 6. Execution and data flow
 
@@ -219,7 +219,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/features/chat/__tests__/account-menu-shortcut-hint.test.ts`: Shortcut hint in the menu
 - `apps/web/shared/components/layout/WebAppShell.test.tsx`: Shell
 - `apps/web/shared/components/layout/__tests__/EmbeddedAccountView.test.tsx`: Account view
-- `apps/web/features/chat/pages/__tests__/WebChatPage.header-upgrade-pill.test.tsx`: Upgrade pill in chat
+- `apps/web/features/chat/pages/__tests__/WebChatPage.header.test.tsx`: Upgrade pill in chat
 - `packages/contracts/types/src/__tests__/billing-catalog.test.ts`: Upgrade path logic
 
 **Test scenarios**

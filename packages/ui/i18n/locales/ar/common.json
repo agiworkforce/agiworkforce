@@ -363,5 +363,10 @@
     "usageRemainingValue": "الاستخدام المتبقي، {{value}}",
     "usageRemainingChecking": "الاستخدام المتبقي، جارٍ التحقق…",
     "usageRemainingUnavailable": "الاستخدام المتبقي، غير متاح"
-  }
+  },
+  "navNotifications": "الإشعارات",
+  "navNotificationsNew": "الإشعارات، {{number}} جديدة",
+  "navAccountMenuFor": "قائمة الحساب لـ {{name}}",
+  "navUpdateReady": "التحديث جاهز",
+  "navUpdateRestart": "إعادة التشغيل"
 }

@@ -17,7 +17,7 @@ const COMPOSER_EDITOR_PLACEHOLDER_CLASS = 'composer-editor__placeholder';
 const SHIFT_TOLERANCE_PX = 1;
 const TYPE_DELAY_MS = 5;
 const TYPED_TEXT_TIMEOUT_MS = 15_000;
-const CHAT_DOCK_LABEL = 'Chat details';
+const OVERVIEW_LABEL = 'Overview';
 const CONVERSATION_START_FAILURE = 'Could not start the conversation.';
 const START_RETRY_ATTEMPTS = 5;
 const START_RETRY_PAUSE_MS = 5_000;
@@ -370,7 +370,7 @@ test.describe('chat run recovery', () => {
     await composer.press('Enter');
     await page.waitForTimeout(SETTLE_MS);
 
-    await expect(page.getByTestId('composer-queued-chip')).toBeVisible();
+    await expect(page.getByTestId('queued-followup')).toBeVisible();
     await shoot(page, 'a7-queued-chip');
 
     await mock.finish();
@@ -386,19 +386,19 @@ test.describe('chat run recovery', () => {
     await mock.finish();
     await page.waitForTimeout(SETTLE_MS);
 
-    const dock = page.getByRole('complementary', { name: CHAT_DOCK_LABEL });
+    const dock = page.getByRole('complementary', { name: OVERVIEW_LABEL });
     if (!(await dock.isVisible().catch(() => false))) {
       await page
-        .getByRole('button', { name: `Open ${CHAT_DOCK_LABEL}` })
+        .getByRole('button', { name: new RegExp(`^${OVERVIEW_LABEL}`) })
         .first()
         .click();
     }
-    await expect(page.getByRole('complementary', { name: CHAT_DOCK_LABEL })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: OVERVIEW_LABEL })).toBeVisible();
     await expect(dock.getByText('Progress', { exact: true })).toBeVisible();
     await expect(dock.getByText('Sources', { exact: true })).toBeVisible();
-    await expect(page.getByText('Task details')).toHaveCount(0);
-    await expect(dock.getByText('Outputs', { exact: true })).toHaveCount(0);
-    await expect(dock.getByText('Context', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('About this task')).toHaveCount(0);
+    await expect(dock.getByText('Files made', { exact: true })).toHaveCount(0);
+    await expect(dock.getByText('Connections', { exact: true })).toHaveCount(0);
 
     await shoot(page, 'a5-chat-dock');
   });

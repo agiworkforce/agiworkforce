@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  GREETING_BAND_GROUP,
   greetingFirstName,
   greetingHeadline,
   greetingTimeBand,
@@ -24,12 +23,6 @@ describe('greeting time bands', () => {
     [3, 'lateNight'],
   ] as const)('hour %i falls in the %s band', (hour, band) => {
     expect(greetingTimeBand(hour)).toBe(band);
-  });
-
-  it('collapses the six bands onto the three localized groups', () => {
-    expect(GREETING_BAND_GROUP.earlyMorning).toBe('morning');
-    expect(GREETING_BAND_GROUP.night).toBe('evening');
-    expect(GREETING_BAND_GROUP.lateNight).toBe('evening');
   });
 });
 

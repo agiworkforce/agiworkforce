@@ -5,6 +5,7 @@ import {
 } from './runtime/localRoutineService';
 import {
   BrowserWindow,
+  Menu,
   Notification,
   app,
   clipboard,
@@ -309,7 +310,14 @@ import {
   planPublicPageReturn,
   type PublicPageBounce,
 } from './windowPolicy';
-import { pageBackgroundColor, paintWindows, titleBarChrome } from './windowChrome';
+import {
+  altKeyWatcher,
+  pageBackgroundColor,
+  paintWindowButtons,
+  paintWindows,
+  titleBarChrome,
+  titleStripHeight,
+} from './windowChrome';
 import {
   NEW_CHAT_ROUTE,
   accountFingerprint,
@@ -1054,6 +1062,12 @@ function installRendererRecovery(win: BrowserWindow, entryUrl: string): void {
 
 function paintWindowsForTheme(): void {
   paintWindows(BrowserWindow.getAllWindows(), nativeTheme.shouldUseDarkColors);
+  if (process.platform === 'win32') {
+    paintWindowButtons(
+      [...shellWindows.values()].map(({ win }) => win),
+      nativeTheme.shouldUseDarkColors,
+    );
+  }
   followLookInAgiCode();
 }
 
@@ -1282,7 +1296,7 @@ function createShellWindow(options: { primary: boolean; route?: string | null })
     minHeight: MIN_WINDOW_HEIGHT,
     show: false,
     backgroundColor: pageBackgroundColor(nativeTheme.shouldUseDarkColors),
-    ...titleBarChrome(process.platform),
+    ...titleBarChrome(process.platform, nativeTheme.shouldUseDarkColors),
     webPreferences: {
       contextIsolation: true,
       sandbox: true,
@@ -1322,6 +1336,12 @@ function createShellWindow(options: { primary: boolean; route?: string | null })
   };
   shellWindows.set(win.id, entry);
   followFullScreen(win);
+  if (process.platform === 'win32') {
+    const watchAlt = altKeyWatcher(() =>
+      Menu.getApplicationMenu()?.popup({ window: win, x: 0, y: titleStripHeight() }),
+    );
+    win.webContents.on('before-input-event', (_event, input) => watchAlt(input));
+  }
 
   // `windowState.ts` keeps one frame per display arrangement, so the primary is
   // the only window that writes it. Letting every window write would leave the

@@ -11,7 +11,6 @@ import {
   Brain,
   BookOpen,
   Check,
-  ChevronDown,
   ChevronRight,
   Copy,
   EyeOff,
@@ -22,6 +21,7 @@ import {
   Globe,
   ImagePlus,
   LibraryBig,
+  ListChecks,
   Lock,
   Monitor,
   MonitorPlay,
@@ -37,10 +37,6 @@ import {
 } from '@agiworkforce/icons';
 import {
   DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuTrigger,
   Spinner,
   Tooltip,
@@ -104,6 +100,8 @@ import {
   type InstalledPlugin,
 } from '@features/chat/services/installed-plugins';
 import { AnchoredComposerMenu } from './AnchoredComposerMenu';
+import { BOX_ROW_ITEM_CLASS } from './message-box';
+import { PermissionMenuContent } from './PermissionMenu';
 import {
   EXIT_INCOGNITO_LABEL,
   TEMPORARY_CHAT_END_LABEL,
@@ -127,6 +125,7 @@ import {
   isToolApprovalPolicy,
   toolApprovalPolicyOption,
   type ToolApprovalPolicy,
+  type ToolApprovalPolicyOption,
   type ToolApprovalPreferences,
 } from '@shared/types/toolApprovalPolicy';
 
@@ -1605,19 +1604,41 @@ function ChatMenu(props: MenuProps) {
 }
 
 const APPROVAL_MODE_MENU_LABEL = 'Tool approvals';
-const APPROVAL_MODE_SCOPE_NOTE = 'Applies to every chat and session on this account.';
+const APPROVAL_MODE_SCOPE_NOTE = 'Applies to every chat on this account.';
 const APPROVAL_MODE_SAVE_FAILED = 'Could not change tool approvals. Try again.';
 const AUTONOMOUS_APPROVAL_POLICY: ToolApprovalPolicy = 'autonomous';
+const PLAN_ROW = 'plan';
 
 interface ApprovalModeState {
   policy: ToolApprovalPolicy;
   autonomyAllowed: boolean;
 }
 
-export function ComposerApprovalModeControl({ disabled = false }: { disabled?: boolean }) {
-  const [state, setState] = useState<ApprovalModeState | null>(null);
+const UNREAD_APPROVAL_STATE: ApprovalModeState = {
+  policy: DEFAULT_TOOL_APPROVAL_POLICY,
+  autonomyAllowed: false,
+};
+
+/** A way to work that belongs to this chat alone, offered below the account's choices. */
+export interface ComposerPlanChoice {
+  on: boolean;
+  label: string;
+  hint: string;
+  onChange: (on: boolean) => void;
+}
+
+export function ComposerApprovalModeControl({
+  disabled = false,
+  plan,
+}: {
+  disabled?: boolean;
+  plan?: ComposerPlanChoice | undefined;
+}) {
+  const { t } = useUiTranslation('chat');
+  const [readState, setState] = useState<ApprovalModeState | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const state = readState ?? (loadFailed && plan ? UNREAD_APPROVAL_STATE : null);
 
   useEffect(() => {
     let cancelled = false;
@@ -1651,26 +1672,36 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
         });
       } catch {
         setState((current) => (current ? { ...current, policy: previous } : current));
-        toast.error(APPROVAL_MODE_SAVE_FAILED);
+        toast.error(t('approvalMode.saveFailed', APPROVAL_MODE_SAVE_FAILED));
       } finally {
         setSaving(false);
       }
     },
-    [state],
+    [state, t],
   );
 
   // The control now sits in the footer in Chat too (R3-9); a policy it cannot
   // read, as for a signed-out visitor, shows no control rather than throwing.
-  if (loadFailed || (state && !isToolApprovalPolicy(state.policy))) return null;
+  if ((loadFailed && !plan) || (state && !isToolApprovalPolicy(state.policy))) return null;
 
   const appliedPolicy =
     state && (state.policy !== AUTONOMOUS_APPROVAL_POLICY || state.autonomyAllowed)
       ? state.policy
       : DEFAULT_TOOL_APPROVAL_POLICY;
-  const applied = state ? toolApprovalPolicyOption(appliedPolicy) : null;
+  const inWords = ({ policy, shortLabel, label, hint }: ToolApprovalPolicyOption) => ({
+    policy,
+    shortLabel: t(`approvalMode.${policy}.short`, shortLabel),
+    label: t(`approvalMode.${policy}.label`, label),
+    hint: t(`approvalMode.${policy}.hint`, hint),
+  });
+  const planning = plan?.on === true;
+  const applied = state && !planning ? inWords(toolApprovalPolicyOption(appliedPolicy)) : null;
+  const word = planning ? plan.label : applied?.shortLabel;
+  const Glyph = planning ? ListChecks : ShieldCheck;
   const options = TOOL_APPROVAL_POLICY_OPTIONS.filter(
     (option) => option.policy !== AUTONOMOUS_APPROVAL_POLICY || state?.autonomyAllowed === true,
-  );
+  ).map(inWords);
+  const menuLabel = t('approvalMode.title', APPROVAL_MODE_MENU_LABEL);
 
   return (
     <DropdownMenu>
@@ -1682,48 +1713,48 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
           aria-busy={state === null || saving}
           aria-label={
             applied
-              ? `${APPROVAL_MODE_MENU_LABEL}: ${applied.shortLabel}, ${applied.label}`
-              : APPROVAL_MODE_MENU_LABEL
+              ? `${menuLabel}: ${applied.shortLabel}, ${applied.label}`
+              : planning
+                ? `${menuLabel}: ${plan.label}`
+                : menuLabel
           }
-          title={applied?.hint}
-          className={cn(
-            'flex h-8 min-h-0 shrink-0 items-center gap-1 rounded-md px-[var(--chat-composer-control-pad-x)] text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-9 sm:text-sm pointer-coarse:min-h-11',
-            (disabled || state === null) && 'cursor-not-allowed opacity-50',
-          )}
+          title={planning ? plan.hint : applied?.hint}
+          className={BOX_ROW_ITEM_CLASS}
         >
           {state === null || saving ? (
-            <Spinner size="sm" />
+            <span
+              className="h-3 w-3 shrink-0 animate-spin rounded-full border-[1.5px] border-border border-t-foreground"
+              aria-hidden="true"
+            />
           ) : (
-            <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <Glyph
+              className="hidden h-4 w-4 shrink-0 @max-[32.5rem]/composer:block"
+              aria-hidden="true"
+            />
           )}
-          {applied && (
-            <span className="whitespace-nowrap @max-xs/composer:hidden">
-              {`${APPROVAL_MODE_MENU_LABEL}: ${applied.shortLabel}`}
-            </span>
-          )}
-          <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {word && <span className="whitespace-nowrap @max-[32.5rem]/composer:hidden">{word}</span>}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" side="top" className="w-72">
-        <DropdownMenuLabel>{APPROVAL_MODE_MENU_LABEL}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={appliedPolicy}
-          onValueChange={(value) => {
-            if (!isToolApprovalPolicy(value) || value === appliedPolicy) return;
-            void persist(value);
-          }}
-        >
-          {options.map((option) => (
-            <DropdownMenuRadioItem key={option.policy} value={option.policy} disabled={saving}>
-              <span className="flex min-w-0 flex-col">
-                <span className="text-sm text-foreground">{option.shortLabel}</span>
-                <span className="text-xs text-muted-foreground">{option.hint}</span>
-              </span>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <p className="px-2 pb-1.5 pt-1 text-xs text-muted-foreground">{APPROVAL_MODE_SCOPE_NOTE}</p>
-      </DropdownMenuContent>
+      <PermissionMenuContent<ToolApprovalPolicy | typeof PLAN_ROW>
+        heading={menuLabel}
+        rows={options.map((option) => ({
+          value: option.policy,
+          label: option.shortLabel,
+          hint: option.hint,
+        }))}
+        moreRows={plan ? [{ value: PLAN_ROW, label: plan.label, hint: plan.hint }] : []}
+        value={planning ? PLAN_ROW : appliedPolicy}
+        note={t('approvalMode.scope', APPROVAL_MODE_SCOPE_NOTE)}
+        disabled={saving}
+        onChange={(value) => {
+          if (value === PLAN_ROW) {
+            plan?.onChange(true);
+            return;
+          }
+          if (planning) plan?.onChange(false);
+          if (value !== appliedPolicy) void persist(value);
+        }}
+      />
     </DropdownMenu>
   );
 }

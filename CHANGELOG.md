@@ -2,9 +2,34 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased, Chat frame], 2026-12-27
+
+### Added
+
+- Overview shows the files a chat made, its sources, connections and progress in one column. You can fold and reorder its parts.
+- Side chats work on the web too, and open beside the chat as a tab.
+- The chat's title menu has Copy link, Mark as unread and Pin, with one letter for each action while it is open.
+- Escape stops an answer from anywhere on the chat page.
+
+### Changed
+
+- The button that folds the list is always the first thing in the window. A folded list leaves only that button and New chat, so the chat gets the whole width.
+- Files, research, side chats, councils and the browser of the desktop app are tabs of one side panel with one button.
+- The message box is one quiet row in a chat, and the same box in Home and in Code. Model, effort and permission stand in words under it.
+- The start page asks one question and shows unfinished work. A notice no longer moves the message box while you type.
+- A permission question asks in plain words, shows the whole email or change, and has Deny and Allow at the message box.
+- Notifications moved into your account menu at the foot of the list. Approvals you gave are in Settings, Capabilities, Approval history.
+- Code on the web says where a chat works and whether it can reach the internet in plain words.
+- The list stays in its place, and where you scrolled it, while the next page loads and when you switch between Home and Code.
+
+### Fixed
+
+- On a phone, a notice moves up with the message box when the keyboard opens, and closing the list no longer opens a hint about a keyboard shortcut.
+- Without a connection the start page says so once and no longer offers a Retry that cannot work.
 
 ## [Unreleased, Quick Write in AGI Desktop], 2026-12-26
 

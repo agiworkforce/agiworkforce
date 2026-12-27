@@ -697,16 +697,6 @@ export { selectArtifacts, selectActiveArtifact, selectArtifactById } from './sto
 export { BrandedGreeting } from './components/BrandedGreeting';
 export type { BrandedGreetingProps } from './components/BrandedGreeting';
 export {
-  GREETING_BAND_GROUP,
-  GREETING_TIME_BANDS,
-  greetingFirstName,
-  greetingHeadline,
-  greetingTimeBand,
-  greetingVariantIndex,
-  resolveGreetingHeadline,
-} from '@agiworkforce/utils/greeting';
-export type { GreetingGroup, GreetingTimeBand } from '@agiworkforce/utils/greeting';
-export {
   CHAT_SHORTCUTS,
   COMPOSER_FOLLOW_UP_INVERT_SHORTCUT,
   findShortcut,

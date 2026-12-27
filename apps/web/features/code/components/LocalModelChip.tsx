@@ -3,7 +3,7 @@
 import type { DeveloperSessionTrustMode } from '@agiworkforce/types/protocol';
 import { useModelFavourites } from '@features/chat/lib/use-model-favourites';
 import { helpArticlePath } from '@/lib/support/help-paths';
-import { localModelRows, modelMaker } from '../code-models';
+import { localModelRows } from '../code-models';
 import {
   LOCAL_CODE_COPY,
   LOCAL_MODELS_HELP_ARTICLE,
@@ -62,10 +62,7 @@ export function LocalModelChip({
         setupCount: localModelSetupCount,
       })}
       selectedId={selected}
-      current={{
-        label: localModelLabel(selected) ?? LOCAL_CODE_COPY.chooseModel,
-        maker: modelMaker(selected).maker,
-      }}
+      current={localModelLabel(selected) ?? LOCAL_CODE_COPY.chooseModel}
       favourites={favouriteModelIds}
       onToggleFavourite={toggleFavourite}
       onSelect={onSelect}

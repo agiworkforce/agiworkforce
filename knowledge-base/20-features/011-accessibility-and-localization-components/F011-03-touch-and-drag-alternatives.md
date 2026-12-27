@@ -158,7 +158,7 @@ From reading the code. Not a test result.
 | component | ToolCallCard | `packages/ui/unified-chat/src/components/ToolCallCard.tsx` | Cancel and Copy actions revealed on touch; 44px targets (lines 535-566). |
 | component | ComposerPlusMenu | `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx` | Attach by choosing a file (lines 38,177-180,326). |
 | component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Receives dropped files (lines 472,818,2437). |
-| component | SidePanelResizeHandle | `apps/web/features/chat/components/SidePanelResizeHandle.tsx` | Pointer and keyboard resize. |
+| component | SidePanelResizeHandle | `apps/web/features/chat/components/side-panel/SidePanelResizeHandle.tsx` | Pointer and keyboard resize. |
 | component | ArtifactsPanel | `apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx` | Artifacts panel cited by the brief for S11.11; alternative unverified. |
 | component | Desktop Sidebar | `apps/desktop/src/features/v3/Sidebar.tsx` | Keyboard resizable sidebar (test at Sidebar.layoutA11y.test.tsx:188). |
 | component | VS Code webview drop and plus menu | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | Drop zone (7708-7724) and menu path (3198-3215). |

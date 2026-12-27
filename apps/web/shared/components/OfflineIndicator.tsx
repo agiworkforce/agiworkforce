@@ -69,33 +69,8 @@ export function OfflineIndicator({ className = '', alwaysShow = false }: Offline
   const severity = getStatusSeverity();
   const message = getStatusMessage();
 
-  const bgColor = {
-    success: 'bg-muted',
-    info: 'bg-muted',
-    warning: 'bg-muted',
-    error: 'bg-muted',
-  }[severity];
-
-  const borderColor = {
-    success: 'border-border',
-    info: 'border-border',
-    warning: 'border-border',
-    error: 'border-border',
-  }[severity];
-
-  const textColor = {
-    success: 'text-success-text',
-    info: 'text-info-text',
-    warning: 'text-warning-text',
-    error: 'text-danger-text',
-  }[severity];
-
-  const iconColor = {
-    success: 'text-success-text',
-    info: 'text-info-text',
-    warning: 'text-warning-text',
-    error: 'text-danger-text',
-  }[severity];
+  const textColor = severity === 'error' ? 'text-danger-text' : 'text-foreground';
+  const iconColor = severity === 'error' ? 'text-danger-text' : 'text-muted-foreground';
 
   const getIcon = () => {
     switch (state.state) {
@@ -138,7 +113,7 @@ export function OfflineIndicator({ className = '', alwaysShow = false }: Offline
           className={`
           px-4 py-3 rounded-lg border
           flex items-center justify-between gap-3
-          ${bgColor} ${borderColor} ${textColor}
+          bg-muted border-border ${textColor}
           transition-colors duration-quick ease-standard
         `}
         >

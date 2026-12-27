@@ -112,6 +112,7 @@ function appRows(): string[] {
       navItems={buildAppNavItems({ pathname: '/chat', navigate: noop })}
     />,
   );
+  for (const keys of container.querySelectorAll('kbd')) keys.remove();
   const labels = Array.from(container.querySelectorAll('button'), (row) => row.textContent ?? '');
   const more = labels.indexOf(englishResources.chat.sidebar.navMore);
   return labels.slice(0, more + 1).filter((label) => label !== '');
@@ -131,10 +132,13 @@ describe('Web and Desktop share the real app shell', () => {
     expect(rows).toEqual(appRows());
     expect(container.querySelectorAll('.agi-app-navrow[data-active]')).toHaveLength(0);
     expect(container.querySelectorAll('.agi-app-session[data-active]')).toHaveLength(1);
-    expect(container.querySelector('.agi-app-section')?.textContent).toBe('RecentsView all');
+    expect(container.querySelector('.agi-app-section')?.textContent).toBe('Recents');
+    expect(container.querySelector('.agi-app-chats')?.lastElementChild?.textContent).toBe(
+      'View all',
+    );
     expect(icons(container, '.agi-app-surfaces')).toEqual(['house', 'code-xml']);
     expect(container.querySelector('.agi-app-brand .lucide-bell')).toBeNull();
-    expect(container.querySelector('.agi-app-person .lucide-bell')).not.toBeNull();
+    expect(container.querySelector('.agi-app-person .lucide-bell')).toBeNull();
     expect(container.querySelector('.agi-app-side kbd')).toBeNull();
   });
 
@@ -149,10 +153,11 @@ describe('Web and Desktop share the real app shell', () => {
     );
     expect(composer?.querySelector('.agi-app-seg')).toBeNull();
     expect(composer?.textContent).not.toContain('Style');
-    expect(composer?.querySelector('.agi-app-model')?.textContent).toBe('Auto');
-    expect(composer?.querySelector('.agi-app-model svg')).not.toBeNull();
-    expect(composer?.querySelector('.agi-app-composer-controls')?.lastElementChild).toHaveClass(
-      'agi-app-send',
+    expect(composer).toHaveAttribute('data-rest', 'true');
+    expect(icons(container, '.agi-app-composer')).toEqual(['plus', 'mic', 'audio-lines']);
+    expect(composer?.querySelector('.agi-app-model')).toBeNull();
+    expect(container.querySelector('.agi-app-under')?.textContent).toBe(
+      `${englishResources.chat.composer.mistakes}AutoAsk first`,
     );
     expect(container.textContent).not.toMatch(/Enter to send|Best \(auto\)|Served by/u);
   });
@@ -215,9 +220,9 @@ describe('cloud-only surfaces never show a Local or own-key route', () => {
     const root = render(make()).container;
     const main = root.querySelector('.agi-app-main[data-view="new-chat"]');
     expect(main?.querySelector('.agi-app-greeting')?.textContent).toBe(
-      GREETING_TIME_BANDS.afternoon.variants[0],
+      englishResources.chat.start.heading,
     );
-    expect(main?.querySelector('.agi-app-composer .agi-app-model')?.textContent).toContain('Auto');
+    expect(main?.querySelector('.agi-app-under')?.textContent).toBe('ProjectAutoAsk first');
     expect(main?.querySelector('.agi-app-thread')).toBeNull();
     expect(root.querySelector('.agi-app-session[data-active]')).toBeNull();
   });

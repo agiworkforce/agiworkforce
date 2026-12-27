@@ -4,6 +4,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 const COMPOSER_DIR = join(import.meta.dirname, '..');
+const SHARED_CLASSES_FILE = 'message-box.ts';
 const PRODUCTION_FILES = readdirSync(COMPOSER_DIR)
   .filter((file) => file.endsWith('.tsx') && !file.includes('.test.'))
   .sort();
@@ -88,6 +89,14 @@ describe('composer icon contract', () => {
 
   it('renders composer glyphs at 16px or 20px', () => {
     const violations: string[] = [];
+    const sharedConstants = classConstants(
+      ts.createSourceFile(
+        SHARED_CLASSES_FILE,
+        readFileSync(join(COMPOSER_DIR, SHARED_CLASSES_FILE), 'utf8'),
+        ts.ScriptTarget.Latest,
+        true,
+      ),
+    );
     for (const file of PRODUCTION_FILES) {
       if (DECORATIVE_FILES.has(file)) continue;
       const source = readFileSync(join(COMPOSER_DIR, file), 'utf8');
@@ -99,7 +108,7 @@ describe('composer icon contract', () => {
         ts.ScriptKind.TSX,
       );
       const imported = iconImports(sourceFile);
-      const constants = classConstants(sourceFile);
+      const constants = new Map([...sharedConstants, ...classConstants(sourceFile)]);
 
       function visit(node: ts.Node): void {
         if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) {

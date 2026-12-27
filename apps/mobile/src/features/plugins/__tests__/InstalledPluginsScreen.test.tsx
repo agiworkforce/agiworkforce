@@ -146,7 +146,7 @@ describe('added plugins', () => {
       pathname: '/(app)/plugins/[id]',
       params: { id: 'zeta' },
     });
-    expect(getByRole('button', { name: 'Permissions. Ask' })).toBeTruthy();
+    expect(getByRole('button', { name: 'Permissions. Ask first' })).toBeTruthy();
     expect(
       getByText(`Choose when ${PRODUCT_COPYRIGHT_NAME} asks before a plugin acts.`),
     ).toBeTruthy();
@@ -381,7 +381,7 @@ describe('added plugins', () => {
       expect(permissions.props.numberOfLines).toBeUndefined();
       expect(permissions.props.maxFontSizeMultiplier).toBe(ROW_LABEL_TEXT_SCALE_LIMIT);
       const column = getByTestId('settings-row-text-Permissions');
-      expect(within(column).getByText('Ask')).toBeTruthy();
+      expect(within(column).getByText('Ask first')).toBeTruthy();
       expect(within(column).getByText('Permissions')).toBeTruthy();
     } finally {
       setTextScale(startingScale);

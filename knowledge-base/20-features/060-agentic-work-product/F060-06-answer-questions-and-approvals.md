@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop chat: clarify card with 'Send answers' (apps/web/features/chat/components/messages/cards/ClarifyCard.tsx:204-209); tool approval card in the message (apps/web/features/chat/components/approvals/ToolApprovalCard.tsx, buttons labelled by TOOL_APPROVAL_ACTION_LABELS: Allow, Allow once, Allow for this chat, Always allow, Deny, Approve; packages/contracts/types/src/tool-approval-policy.ts:22-33).
+- Web and Desktop chat: clarify card with 'Send answers' (apps/web/features/chat/components/messages/cards/ClarifyCard.tsx:204-209); tool approval card in the message (apps/web/features/chat/components/approvals/ToolApprovalCard.tsx, buttons labelled by TOOL_APPROVAL_ACTION_LABELS: Allow, Allow once, Allow in this chat, Always allow, Deny, Approve; packages/contracts/types/src/tool-approval-policy.ts:22-33).
 - Web Tasks page: card titled 'Waiting for your approval' with 'Approve' and 'Deny' and a guidance box 'Add guidance to steer this run (optional)' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:887-925); the 'Needs you' filter lists runs waiting (TasksPage.tsx:603).
 - Mobile run detail sheet: 'Waiting for your approval' with 'Approve this task' and 'Deny this task'; connector input form with 'Send answer'; device wait 'Waiting for <device>' (apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:398-440; CloudRunInputForm.tsx:50). Mobile chat shows clarify cards (apps/mobile/src/features/chat/utils/clarifyCard.ts).
 - Chrome: clarify card in the side panel (apps/extension/src/features/side-panel/interactiveCards.ts:424-450) and approvals through the free-trial client (freeTrialClient.ts handles x_tool_approval_request).
@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Clarify card: options, 'Other' text, skip, 'Send answers', dismiss.
-- Approval card: Approve/Deny (Tasks, mobile), scope choices Allow once, Allow for this chat, Always allow (chat card), guidance text up to 4,000 characters.
+- Approval card: Approve/Deny (Tasks, mobile), scope choices Allow once, Allow in this chat, Always allow (chat card), guidance text up to 4,000 characters.
 - Policy choices: 'Ask before every action', 'Run read-only actions without asking', and an autonomous option labelled 'Skip' (tool-approval-policy.ts:44-60).
 
 **Journey**

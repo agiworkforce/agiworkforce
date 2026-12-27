@@ -384,3 +384,17 @@ describe('the free trial limit across an account change', () => {
     expect(useFreeTrialStore.getState().limitReached).toBe(false);
   });
 });
+
+describe('the side panel across an account change', () => {
+  it('forgets the side chats and drafts of the previous account', async () => {
+    const { useSidePanelStore } =
+      await import('@/features/chat/components/side-panel/side-panel-store');
+    useSidePanelStore.getState().rememberSideChat('conversation-of-a', 'side-chat-of-a');
+    useSidePanelStore.getState().setSideDraft('conversation-of-a', 'words of a');
+
+    await cleanupAllStores();
+
+    const { sideChats, sideDrafts } = useSidePanelStore.getState();
+    expect({ sideChats, sideDrafts }).toEqual({ sideChats: {}, sideDrafts: {} });
+  });
+});

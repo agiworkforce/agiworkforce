@@ -34,18 +34,6 @@ vi.mock('@features/connectors/hooks/use-connectors', () => ({
   }),
 }));
 
-/**
- * M11, extended by the composer parity wave. The resting composer measured
- * ~130px at 390px against ChatGPT's ~87px, and every contributing value was a
- * single unconditional class: `p-2`/`py-3` of column padding, `gap-2` between
- * the rows, a 52px input row and a 44px mic that set the control row's height
- * on its own.
- *
- * The parity wave then merged the textbox and the control row into one
- * flex-nowrap line (plus, textbox, right cluster), so the budget is
- * 2 (border) + 12 (p-1.5) + 36 (one row) = 50px at rest.
- * A browser re-measure is the proof; these are the class states it measures.
- */
 function box(): HTMLElement {
   const node = document.querySelector('#chat-composer');
   if (!node) throw new Error('the composer box did not render');
@@ -63,67 +51,29 @@ describe('composer mobile density', () => {
     expect(globalCss).not.toMatch(/\.chat-composer-(?:row|field|leading-end)\s*\{/);
   });
 
-  it('keeps the chat card on one compact inset at every width', () => {
-    render(<ChatComposerNew onSend={vi.fn()} />);
-
-    expect(column()).toHaveClass('px-[var(--chat-composer-pad-x)]', 'py-1.5', 'gap-1.5');
-    expect(column()).not.toHaveClass('sm:py-space-3', 'sm:gap-2');
-  });
-
-  it('keeps the empty-state surface on the same mobile step', () => {
-    render(<ChatComposerNew onSend={vi.fn()} emptyState />);
-
-    expect(column()).toHaveClass('px-[var(--chat-composer-pad-x)]', 'py-1.5', 'sm:py-space-3');
-  });
-
-  it('defines the card side padding once, so plus stands at one place before and in a chat', () => {
-    const css = readFileSync(path.resolve(process.cwd(), 'app/globals.css'), 'utf8');
-    expect(css).toMatch(/\.chat-composer-container \{[^}]*--chat-composer-pad-x: 0\.375rem;/);
-    expect(css.match(/--chat-composer-pad-x:/g)).toHaveLength(1);
-  });
-
-  it('keeps the chat row at 36px and reserves 40px for the home textbox', () => {
+  it('keeps plus at one place before and in a chat, one row of 32px inside 44', () => {
     const view = render(<ChatComposerNew onSend={vi.fn()} />);
-    const row = () => screen.getByRole('textbox').parentElement as HTMLElement;
-
-    expect(row()).toHaveClass('min-h-[36px]', 'sm:min-h-[36px]');
+    expect(column()).toHaveClass('px-[5px]', 'pt-[5px]', 'pb-[5px]');
+    const field = () => screen.getByRole('textbox').parentElement as HTMLElement;
+    expect(field()).toHaveClass('min-h-8');
 
     view.rerender(<ChatComposerNew onSend={vi.fn()} emptyState />);
-    expect(row()).toHaveClass('min-h-[36px]', 'sm:min-h-[40px]');
+    expect(column()).toHaveClass('px-[5px]', 'pt-3', 'pb-[5px]');
+    expect(field()).toHaveClass('min-h-8');
   });
 
-  it('pins the empty textarea to the mobile resting height, not the desktop one', () => {
-    // jsdom reports no media match, which is the desktop branch, the same one
-    // the first-paint test in ChatComposerNew.test.tsx measures. Pin the mobile
-    // branch explicitly so the JS height and the classes cannot drift apart.
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(() => ({ matches: true })),
-    );
-
+  it('pins the empty field to one row on every screen', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
-
-    expect(screen.getByRole('textbox')).toHaveStyle({ height: '36px' });
-    vi.unstubAllGlobals();
+    expect(screen.getByRole('textbox')).toHaveStyle({ height: '32px' });
   });
 
-  it('keeps each mobile control within the 32px active-chat row, mic included', () => {
+  it('keeps plus and the microphone at 32px on every screen', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
-
-    // The mic was 44px and set the row's height by itself; the "+" beside it
-    // was 36px. Both now match below sm and keep their old size above it.
-    expect(screen.getByRole('button', { name: /Add attachments and tools/ })).toHaveClass(
-      'h-8',
-      'w-8',
-      'sm:h-9',
-      'sm:w-9',
-    );
-    expect(screen.getByRole('button', { name: /voice|dictat|microphone/i })).toHaveClass(
-      'h-8',
-      'w-8',
-      'sm:h-9',
-      'sm:w-9',
-    );
+    for (const name of [/Add attachments and tools/, /voice|dictat|microphone/i]) {
+      const control = screen.getByRole('button', { name });
+      expect(control).toHaveClass('h-8', 'w-8', 'min-h-0');
+      expect(control.className).not.toMatch(/sm:h-/);
+    }
   });
 });
 

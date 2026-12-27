@@ -65,6 +65,20 @@ export function readUnion(source, name) {
   return [...match[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
 }
 
+const WIDEST_READING_COLUMN_REM = 48;
+
+function hasReadingMeasure(column, globals) {
+  if (/\bmax-w-(?:xs|sm|md|lg|xl|[23]xl|reading)\b/.test(column)) return true;
+  const fallback = /\bmax-width:[^;]*var\(--chat-column-width,\s*([\d.]+)rem\)/.exec(column)?.[1];
+  const widths = [...globals.matchAll(/--chat-column-width:\s*([^;]+);/g)].map((match) =>
+    /^[\d.]+rem$/.test(match[1].trim()) ? parseFloat(match[1]) : Infinity,
+  );
+  return (
+    fallback !== undefined &&
+    [parseFloat(fallback), ...widths].every((width) => width <= WIDEST_READING_COLUMN_REM)
+  );
+}
+
 /**
  * The reading measure, the mono family and the text-size control: three claims
  * that make long answers, code and tables readable rather than merely present.
@@ -78,7 +92,7 @@ export function readingSystemFailures(repoRoot) {
 
   // The rule every message row is laid out in. A measure anywhere else in the file proves nothing.
   const column = /\.message-inner\s*\{([^}]*)\}/.exec(globals)?.[1] ?? '';
-  if (!/\bmax-w-(?:xs|sm|md|lg|xl|[23]xl|reading)\b/.test(column)) {
+  if (!hasReadingMeasure(column, globals)) {
     failures.push(
       `${GLOBALS_PATH}: the chat's reading column (.message-inner) declares no width limit, so a long answer runs the full window width`,
     );

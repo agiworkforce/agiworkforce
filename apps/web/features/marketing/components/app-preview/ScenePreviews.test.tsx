@@ -14,11 +14,10 @@ import {
 import {
   ManagedCloudProjectUpdateRequestSchema,
   managedCloudProjectPath,
-  toolApprovalReasonText,
+  sayToolApprovalInEnglish,
 } from '@agiworkforce/cloud-contracts';
 import {
   DEFAULT_RESEARCH_DELIVERABLE,
-  getToolDisplayLabel,
   interactionMode,
   MANAGED_MEMORY_MAX_CONTENT_CHARS,
   MANAGED_MEMORY_MAX_PAGE_SIZE,
@@ -44,6 +43,7 @@ import {
   parseResearchPlanEvent,
   RESEARCH_PLAN_AUTOSTART_SECONDS,
 } from '@/features/chat/utils/research-plan';
+import { approvalWords } from '@/features/chat/components/approvals/approval-words';
 import { ProjectSettingsDialog } from '@/features/projects/components/ProjectSettingsDialog';
 import { WORKSPACE_CONSOLE_SECTIONS } from '@/features/workspace-console/console-sections';
 import { workspaceIdentityHint } from '@/features/workspace-console/identity-hint';
@@ -52,7 +52,6 @@ import { e2bExecutionToolDefs, WRITE_FILE_TOOL } from '@/lib/e2b/execution-tools
 import { CLI_LOCAL_RUNTIMES } from '@/lib/marketing-constants';
 import { APP_NAV_DESTINATIONS } from '@/shared/components/layout/app-nav-items';
 import { PREVIEW_GEOMETRY, WEB_COMPOSER_PLACEHOLDER } from './AppPreviews';
-import { greetingHeadline } from '@agiworkforce/utils/greeting';
 import {
   APPROVAL_SCENE_REQUEST,
   ApprovalScenePreview,
@@ -296,7 +295,8 @@ describe('scenes inside the chat shell reuse the real sidebar and composer', () 
     const { container } = render(make());
     expect(texts(container, '.agi-app-navrow')).toEqual(rows);
     expect(container.querySelector('.agi-app-wordmark')).toBeNull();
-    expect(container.querySelector('.agi-app-brand .agi-app-mark')).not.toBeNull();
+    expect(text(container, '.agi-app-brand')).toBe('AGI');
+    expect(container.querySelector('.agi-app-brand .agi-app-mark')).toBeNull();
   });
 
   it('marks Projects as the open destination on the project page only', () => {
@@ -311,10 +311,10 @@ describe('scenes inside the chat shell reuse the real sidebar and composer', () 
   it.each(scenes.filter(([scene]) => !/^(console|approval)/u.test(scene)))(
     '%s composer keeps the real control order',
     (_scene, make) => {
-      const composer = render(make()).container.querySelector('.agi-app-composer');
-      expect(composer?.querySelector('.agi-app-seg')).toBeNull();
-      expect(text(composer as HTMLElement, '.agi-app-model')).toBe('Auto');
-      expect(composer?.querySelector('.agi-app-model svg')).not.toBeNull();
+      const box = render(make()).container.querySelector('.agi-app-box') as HTMLElement;
+      expect(box.querySelector('.agi-app-seg')).toBeNull();
+      expect(box.querySelector('.agi-app-composer .agi-app-model')).toBeNull();
+      expect(text(box, '.agi-app-under .agi-app-model')).toBe('Auto');
     },
   );
 });
@@ -615,12 +615,12 @@ describe('tool approval in chat', () => {
   const container = draw(<ApprovalScenePreview />);
 
   it('asks where the message box is, with the change, Deny and Allow, and the rest behind one button', () => {
-    expect(text(container, '.agi-scene-waiting')).toBe('Needs approval: Write File');
+    expect(text(container, '.agi-scene-waiting')).toBe('Waiting for your answer');
     expect(container.querySelector('.agi-app-composer')).toBeNull();
-    expect(text(container, '.agi-scene-question-title')).toBe('Write File?');
-    expect(text(container, '.agi-scene-question-head > .agi-app-quiet')).toBe(
-      toolApprovalReasonText('approval_level'),
+    expect(text(container, '.agi-scene-question-title')).toBe(
+      approvalWords(WRITE_FILE_TOOL, sayToolApprovalInEnglish).question,
     );
+    expect(container.querySelector('.agi-scene-question-head > .agi-app-quiet')).toBeNull();
     expect(texts(container, '.agi-scene-question-change dt')).toEqual(['path', 'content']);
     expect(texts(container, '.agi-scene-question-answers .agi-scene-btn')).toEqual([
       TOOL_APPROVAL_ACTION_LABELS.deny,
@@ -637,19 +637,19 @@ describe('tool approval in chat', () => {
 
   it('the docked question still ships what the scene shows', () => {
     expectSource('apps/web/features/chat/components/messages/ToolTimeline.tsx', [
-      '`Needs approval: ${stepLabel(waitingStep)}`',
+      "translateUi('chat', 'question.waiting', 'Waiting for your answer')",
     ]);
     expectSource('apps/web/features/chat/components/approvals/ToolApprovalCard.tsx', [
-      '{`${label}?`}',
+      'question = `${label}?`,',
       '<ToolApprovalFacts',
       '<ToolApprovalChange',
       '<ApprovalAnswers',
-      'label: TOOL_APPROVAL_ACTION_LABELS.allow,',
-      'label: TOOL_APPROVAL_ACTION_LABELS.deny,',
+      "label: t('approval.allow', TOOL_APPROVAL_ACTION_LABELS.allow),",
+      "label: t('approval.deny', TOOL_APPROVAL_ACTION_LABELS.deny),",
     ]);
     expectSource('packages/contracts/types/src/tool-approval-policy.ts', [
       "allow: 'Allow',",
-      "allowForChat: 'Allow for this chat',",
+      "allowForChat: 'Allow in this chat',",
       "deny: 'Deny',",
     ]);
     expectSource('apps/web/lib/e2b/execution-tool-names.ts', [
@@ -899,7 +899,7 @@ describe('composer', () => {
     expect(attachments.querySelector('.agi-scene-slash')).toBeNull();
     const wrap = attachments.querySelector('.agi-scene-composer');
     expect(wrap?.firstElementChild).toHaveClass('agi-scene-attachments');
-    expect(wrap?.lastElementChild).toHaveClass('agi-app-composer');
+    expect(wrap?.lastElementChild).toHaveClass('agi-app-box');
   });
 
   it('the composer still ships what the scenes show', () => {
@@ -987,11 +987,8 @@ describe('artifact example follows the canonical derivation', () => {
       expect(texts(root, '.agi-scene-card-title')).toEqual(
         derived.map((artifact) => artifact.title),
       );
-      const several = derived.length > 1;
       expect(root.querySelector('.agi-scene-ghost')).toBeNull();
-      expect(texts(root, '.agi-scene-file-tab')).toEqual(
-        several ? derived.map((artifact) => artifact.title) : [],
-      );
+      expect(texts(root, '.agi-scene-file-tab')).toEqual(derived.map((artifact) => artifact.title));
       const open = one(derived.slice(0, 1), 'open artifact');
       expect(open.type).toBe('html');
       const page = new DOMParser().parseFromString(open.content, 'text/html');
@@ -1068,7 +1065,7 @@ describe('artifact example follows the canonical derivation', () => {
 });
 
 describe('approval example is a pending request the real tool accepts', () => {
-  it('matches the file-write argument schema and the canonical display label', () => {
+  it('matches the file-write argument schema and the question the chat asks', () => {
     const root = draw(<ApprovalScenePreview />);
     const fields = texts(root, '.agi-scene-question-change dt');
     const values = texts(root, '.agi-scene-question-change dd');
@@ -1086,7 +1083,7 @@ describe('approval example is a pending request the real tool accepts', () => {
     expect(Object.keys(args).sort()).toEqual(required.toSorted());
     for (const key of required) expect(typeof args[key]).toBe(properties[key]?.type);
     expect(text(root, '.agi-scene-question-title')).toBe(
-      `${getToolDisplayLabel(WRITE_FILE_TOOL).displayName}?`,
+      approvalWords(WRITE_FILE_TOOL, sayToolApprovalInEnglish).question,
     );
   });
 
@@ -1097,7 +1094,7 @@ describe('approval example is a pending request the real tool accepts', () => {
       TOOL_APPROVAL_ACTION_LABELS.allow,
       '',
     ]);
-    expect(texts(root, '.agi-scene-waiting')).toEqual(['Needs approval: Write File']);
+    expect(texts(root, '.agi-scene-waiting')).toEqual(['Waiting for your answer']);
     expect(text(root, '.agi-app-url')).toBe('agiworkforce.com/chat');
     expect(root.textContent).not.toMatch(
       /Plan · \d|\d+(?:\.\d+)? s|\+\d|Nothing on this list|Network|git push|pull request|Always/u,
@@ -2406,7 +2403,7 @@ describe('the /web close-up and research steps are scaled pictures of the produc
       'agi-app-greeting',
       'agi-scene-composer',
     ]);
-    expect(text(root, '.agi-app-greeting')).toBe(greetingHeadline('afternoon', 0));
+    expect(text(root, '.agi-app-greeting')).toBe(englishResources.chat.start.heading);
     expect(root.querySelector('.agi-app-placeholder')).toBeNull();
   });
 
@@ -2431,7 +2428,7 @@ describe('the /web close-up and research steps are scaled pictures of the produc
     const illustration = draw(<ResearchPlanStepPreview />);
     assertIllustratedSteps(illustration, steps);
     assertOwnerLabels(illustration, nativeApprovalMarkup(steps));
-    expect(illustration.textContent).not.toMatch(/Allow once|Allow for this chat|Low risk/u);
+    expect(illustration.textContent).not.toMatch(/Allow once|Allow in this chat|Low risk/u);
   });
 
   it('reads the finished run with the native completion label and counts', () => {
@@ -2493,7 +2490,7 @@ describe('every web scene composer shows what the web chat renders in that state
     const main = requiredNode(root, '.agi-app-main[data-view="new-chat"]');
     expect(Array.from(main.children, (child) => child.className)).toEqual([
       'agi-app-greeting',
-      'agi-app-composer',
+      'agi-app-box',
     ]);
     expect(text(root, '.agi-app-placeholder')).toBe(englishResources.chat.placeholderEmpty);
   });
@@ -2504,7 +2501,9 @@ describe('every web scene composer shows what the web chat renders in that state
   ] as const)('the %s scene sits in a conversation that is not answering', (_name, make) => {
     const root = draw(make());
     expect(root.querySelector('.agi-app-stop')).toBeNull();
-    expect(root.querySelector('.agi-app-send .lucide-audio-lines')).not.toBeNull();
+    expect(
+      root.querySelector('.agi-app-composer .lucide-audio-lines, .agi-app-send[data-send]'),
+    ).not.toBeNull();
     for (const shown of texts(root, '.agi-app-placeholder'))
       expect(shown).toBe(englishResources.chat.placeholder);
   });
@@ -2523,7 +2522,7 @@ describe('every web scene composer shows what the web chat renders in that state
     expectSource('apps/web/features/chat/components/Composer/ChatComposerNew.tsx', [
       `const TURN_ACTIVE_PLACEHOLDER = '${WEB_COMPOSER_PLACEHOLDER.turnActive}';`,
       'const isTurnActive = isLoading || isGenerating;',
-      "isTurnActive && !imageMode && !videoMode ? agentRedirect ? `Tell ${agentRedirect.agentName} what to change` : followUpBehavior === 'steer' ? TURN_STEERED_PLACEHOLDER : TURN_ACTIVE_PLACEHOLDER",
+      "isTurnActive && !imageMode && !videoMode ? agentRedirect ? tUi('composer.tellAgent', 'Tell {{name}} what to change', { name: agentRedirect.agentName, }) : followUpBehavior === 'steer' ? tUi('composer.addMessage', TURN_STEERED_PLACEHOLDER) : tUi('composer.waitsUntilDone', TURN_ACTIVE_PLACEHOLDER)",
     ]);
     expectSource('apps/web/features/chat/pages/WebChatPage.tsx', [
       'isGenerating={isStreaming || imageTurnActive}',
@@ -2534,9 +2533,9 @@ describe('every web scene composer shows what the web chat renders in that state
     ]);
     expectSource('apps/web/features/chat/components/Composer/SendButton.tsx', [
       "if (mode === 'stop') {",
-      'aria-label="Stop the current response"',
+      "aria-label={label ?? t('composer.stopCurrentResponse', 'Stop the current response')}",
       '<Square className="h-4 w-4" fill="currentColor" aria-hidden="true" />',
-      'rounded-md bg-foreground text-background',
+      "'bg-foreground text-background hover:bg-foreground/90'",
     ]);
     expectSource('apps/web/features/chat/components/messages/MessageBubble.tsx', [
       'const awaitingApproval = hasPendingMessageApproval(message);',

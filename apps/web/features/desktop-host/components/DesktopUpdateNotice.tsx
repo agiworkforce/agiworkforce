@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HostBridge, HostUpdateAvailability } from '@agiworkforce/local-runtime-contract';
 import { getItem, setItem } from '@shared/utils/localStorage';
+import { useReadyUpdate } from '../lib/ready-update';
 import { installUpdate, type UpdateInstallFeedback } from '../lib/update-install';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
@@ -99,12 +100,29 @@ export function DesktopUpdateNotice({ host }: { host: HostBridge }) {
     };
   }, [host]);
 
-  const install = async (restart: boolean) => {
-    setFeedback(null);
-    setFeedback(await installUpdate(host, restart));
-  };
+  const install = useCallback(
+    async (restart: boolean) => {
+      setFeedback(null);
+      setFeedback(await installUpdate(host, restart));
+    },
+    [host],
+  );
 
   const canRestart = host.restartToUpdate !== undefined;
+  const restartIsReady = ready !== null && canRestart;
+  const shownInList = useReadyUpdate((state) => state.rows > 0) && restartIsReady;
+
+  useEffect(() => {
+    if (!restartIsReady) return undefined;
+    useReadyUpdate.setState({ restart: () => void install(true) });
+    return () => useReadyUpdate.setState({ restart: null, feedback: null });
+  }, [install, restartIsReady]);
+
+  useEffect(() => {
+    if (restartIsReady) useReadyUpdate.setState({ feedback });
+  }, [feedback, restartIsReady]);
+
+  if (shownInList) return null;
 
   if (ready) {
     return (

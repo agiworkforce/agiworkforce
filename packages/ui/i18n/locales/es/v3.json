@@ -310,10 +310,6 @@
     }
   },
   "agiWork": {
-    "home": {
-      "active": "Activo",
-      "clearActive": "Limpiar activo"
-    },
     "dispatch": {
       "title": "Despacho",
       "subtitle": "Envía tareas desde tu teléfono, ejecútalas en este Mac. Los resultados aparecen en Artefactos en vivo.",

@@ -179,7 +179,8 @@ for (const fixture of CHAT_RENDERING_FIXTURES.filter(
       ).toBeVisible();
     }
     if (fixture.id === 'citations') {
-      const sources = page.getByRole('button', { name: 'Show sources', exact: true });
+      await page.getByRole('button', { name: 'More message actions' }).last().click();
+      const sources = page.getByRole('menuitem', { name: 'Show sources', exact: true });
       await expect(sources).toBeVisible();
       await sources.click();
       const panel = page.getByLabel('Research panel', { exact: true });

@@ -74,7 +74,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Connect button, chat step rows, approval prompt (Allow once / Allow for this chat / Always allow / Deny). [code] (tool-approval-policy.ts:26-37)
+- Connect button, chat step rows, approval prompt (Allow once / Allow in this chat / Always allow / Deny). [code] (tool-approval-policy.ts:26-37)
 - Google Drive picker for project sources. [code] (app/api/connectors/google-drive/picker/route.ts)
 
 **Journey**

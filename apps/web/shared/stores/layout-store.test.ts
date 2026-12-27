@@ -18,18 +18,6 @@ describe('Layout Store', () => {
     expect(useUIStore.getState().sidebarCollapsed).toBe(false);
   });
 
-  it('opens the task dock for a run and keeps it closed once the user closes it', () => {
-    const runKey = 'conv-1:turn-1';
-    useUIStore.getState().setTaskDockRunKey(runKey);
-    useUIStore.getState().setTaskDockOpen(true);
-    expect(useUIStore.getState().taskDockOpen).toBe(true);
-    expect(useUIStore.getState().taskDockRunKey).toBe(runKey);
-
-    useUIStore.getState().setTaskDockOpen(false);
-    expect(useUIStore.getState().taskDockOpen).toBe(false);
-    expect(useUIStore.getState().taskDockRunKey).toBe(runKey);
-  });
-
   it('keeps the width of the list between its two ends, folded or not', () => {
     expect(useUIStore.getState().sidebarWidth).toBe(272);
     useUIStore.getState().setSidebarWidth(330.4);
@@ -41,11 +29,6 @@ describe('Layout Store', () => {
     expect(useUIStore.getState().sidebarWidth).toBe(400);
     useUIStore.getState().reset();
     expect(useUIStore.getState().sidebarWidth).toBe(272);
-  });
-
-  it('starts with the task dock closed and no run recorded', () => {
-    expect(useUIStore.getState().taskDockOpen).toBe(false);
-    expect(useUIStore.getState().taskDockRunKey).toBeNull();
   });
 
   it('reset returns the store to its initial state on sign-out', () => {
@@ -61,12 +44,8 @@ describe('Layout Store', () => {
       'reset',
       'setSidebarCollapsed',
       'setSidebarWidth',
-      'setTaskDockOpen',
-      'setTaskDockRunKey',
       'sidebarCollapsed',
       'sidebarWidth',
-      'taskDockOpen',
-      'taskDockRunKey',
     ]);
   });
 });
@@ -98,12 +77,8 @@ describe('Layout Store, persisted v1 blobs', () => {
       'reset',
       'setSidebarCollapsed',
       'setSidebarWidth',
-      'setTaskDockOpen',
-      'setTaskDockRunKey',
       'sidebarCollapsed',
       'sidebarWidth',
-      'taskDockOpen',
-      'taskDockRunKey',
     ]);
     // The autonomy disclosure is owed once per session, so a persisted blob
     // must never come back with it already dismissed.

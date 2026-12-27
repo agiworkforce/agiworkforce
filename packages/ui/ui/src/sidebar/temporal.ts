@@ -9,15 +9,12 @@ const AGO_UNITS: ReadonlyArray<[Intl.RelativeTimeFormatUnit, number]> = [
   ['minute', 1],
 ];
 
-/** How long ago a chat was used, short enough for its row, in the reader's language. */
-export function compactAgo(date: Date, now: number = Date.now(), locale?: string): string {
+/** How long ago a chat was used, in the reader's language. */
+export function timeAgo(date: Date, now: number = Date.now(), locale?: string): string {
   const minutes = Math.max(0, Math.floor((now - date.getTime()) / MINUTE_MS));
   const [unit, size] = AGO_UNITS.find(([, each]) => minutes >= each) ?? ['minute', 1];
   const numeric = minutes === 0 ? 'auto' : 'always';
-  return new Intl.RelativeTimeFormat(locale, { numeric, style: 'narrow' }).format(
-    -Math.floor(minutes / size),
-    unit,
-  );
+  return new Intl.RelativeTimeFormat(locale, { numeric }).format(-Math.floor(minutes / size), unit);
 }
 
 export function toSafeDate(raw: Date | string | undefined): Date {

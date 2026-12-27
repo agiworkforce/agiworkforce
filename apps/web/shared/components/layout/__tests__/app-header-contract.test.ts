@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 const webRoot = process.cwd();
 const SOURCE_ROOTS = ['app', 'features', 'shared'];
 const MARKER = 'data-app-header';
-const HEADER_HEIGHT = 'h-12';
+const HEADER_HEIGHT = 'h-11';
 const OUT_OF_FLOW = new Set(['fixed', 'absolute', 'sticky']);
 const SCROLLS = /^overflow(-y)?-(auto|scroll)$/;
 
@@ -156,14 +156,11 @@ const allTokens = (tokens: ClassTokens) => [...tokens.always, ...tokens.sometime
 describe('every app header is one fixed row above the content it heads', () => {
   it('finds each shell header by the marker the desktop drag region already relies on', () => {
     expect(rows.map((site) => site.file).sort()).toEqual(
-      expect.arrayContaining([
-        'features/chat/pages/WebChatPage.tsx',
-        'shared/components/layout/WebAppShell.tsx',
-      ]),
+      expect.arrayContaining(['features/chat/pages/WebChatPage.tsx']),
     );
   });
 
-  it('gives every header row the same 48px height in every state', () => {
+  it('gives every header row the same 44px height in every state', () => {
     const offenders = rows.filter(
       (site) =>
         !site.tokens.always.includes(HEADER_HEIGHT) ||
@@ -176,20 +173,20 @@ describe('every app header is one fixed row above the content it heads', () => {
     expect(offenders.map(label)).toEqual([]);
   });
 
-  it('starts every shell header at the same inline padding on a phone, so the navigation button does not move between screens', () => {
-    const phoneStart = (site: HeaderSite): string | undefined => {
-      const tokens = site.tokens.always;
-      const pick = (prefix: string) =>
-        tokens.find((token) => token.startsWith(`${prefix}ps-`)) ??
-        tokens.find((token) => token.startsWith(`${prefix}px-`));
-      return (pick('max-md:') ?? pick(''))?.replace(/^max-md:/, '').replace(/^p[sx]-/, '');
-    };
-    const shells = rows.filter((site) =>
-      ['features/chat/pages/WebChatPage.tsx', 'shared/components/layout/WebAppShell.tsx'].includes(
-        site.file,
-      ),
-    );
-    expect(new Set(shells.map(phoneStart))).toEqual(new Set(['2']));
+  it('starts a header behind the buttons of a folded list by one rule for every page', () => {
+    const css = readFileSync(resolve(webRoot, 'app/globals.css'), 'utf8');
+    const rule = css.match(
+      /\[data-sidebar-folded\] ~ \* \[data-window-edge\],[^{]*\{([^}]*)\}/,
+    )?.[1];
+    expect(rule).toContain('padding-inline-start: var(--agi-window-folded-title);');
+    expect(css).toContain('[data-folded-list] ~ * [data-window-edge]');
+    for (const [name, width] of [
+      ['--agi-window-fold-left', '10px'],
+      ['--agi-window-history-width', '0px'],
+    ]) {
+      expect(css).toMatch(new RegExp(`:root \\{[^}]*${name}: ${width};`));
+    }
+    expect(css).toMatch(/\[data-host-navigation\] \{\s*--agi-window-history-width: 64px;/);
   });
 
   it('keeps every header row in the flow, so it can never be painted over anchored content', () => {

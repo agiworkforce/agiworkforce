@@ -92,8 +92,15 @@ describe('SendButton · stop mode', () => {
     const { container } = renderButton({ mode: 'stop', onClick: vi.fn() });
     const btn = container.querySelector('button');
     expect(btn?.className).toContain('rounded-md');
-    expect(btn?.className).toContain('sm:h-9 sm:w-9');
+    expect(btn).toHaveClass('h-7', 'w-7');
     expect(container.querySelector('svg')).not.toBeNull();
+  });
+
+  it('gives way to Send beside it, in the weaker colour', () => {
+    renderButton({ mode: 'stop', quiet: true, onClick: vi.fn() });
+    const btn = screen.getByRole('button', { name: 'Stop the current response' });
+    expect(btn).toHaveClass('bg-muted');
+    expect(btn).not.toHaveClass('bg-foreground');
   });
 
   it('has title "Stop generation"', () => {
@@ -159,16 +166,16 @@ describe('SendButton · button type', () => {
     },
   );
 
-  it('gives the Send update control a 44px coarse-pointer height', () => {
-    renderButton({ mode: 'queue', hasContent: true, onClick: vi.fn() });
-    expect(screen.getByRole('button')).toHaveClass('pointer-coarse:h-11');
-  });
-
-  it.each(['send', 'stop'] as const)(
-    'expands the %s control to a 44px coarse-pointer target',
+  it.each(['send', 'stop', 'queue'] as const)(
+    'keeps the %s control 28px and widens its touch area to 44px',
     (mode) => {
       renderButton({ mode, hasContent: true, onClick: vi.fn() });
-      expect(screen.getByRole('button')).toHaveClass('pointer-coarse:h-11', 'pointer-coarse:w-11');
+      expect(screen.getByRole('button')).toHaveClass(
+        'h-7',
+        'w-7',
+        'min-h-0',
+        'pointer-coarse:after:-inset-2',
+      );
     },
   );
 });
