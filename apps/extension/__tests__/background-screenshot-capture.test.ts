@@ -101,6 +101,7 @@ const harness = vi.hoisted(() => {
       ),
       captureVisibleTab,
       sendMessage: vi.fn(() => Promise.resolve()),
+      onCreated: event(),
       onRemoved: event(),
       onUpdated: event(),
       onActivated: event(),

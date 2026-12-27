@@ -233,7 +233,6 @@ describe('page context is never silently missing', () => {
     expect(helper).toContain('capture.reason !== PAGE_CONTEXT_DENIED_REASON');
     expect(helper).toContain("scope: SiteGrantScope = 'read'");
     expect(helper).toContain('requestBrowserSiteAccess(streamId, scope)');
-    expect(helper).toContain('await access.release?.()');
   });
 
   it('refuses a context-requiring slash command rather than answering about nothing', () => {

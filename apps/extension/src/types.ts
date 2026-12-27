@@ -376,6 +376,13 @@ export interface ManagedCloudAuthChangedMessage extends BaseMessage {
   previousOwner: ManagedCloudOwner;
 }
 
+export interface ManagedCloudAuthChangedResponse {
+  success: boolean;
+  /** False when the autofill profile of the account that left is still on this device. */
+  profileCleared?: boolean;
+  error?: string;
+}
+
 export interface ReconnectNativeMessage extends BaseMessage {
   type: 'RECONNECT_NATIVE';
 }
@@ -542,19 +549,27 @@ export interface ResolveChatToolsMessage extends BaseMessage {
 export interface GrantSiteOnceMessage extends BaseMessage {
   type: 'GRANT_SITE_ONCE';
   grantId: string;
+  /** The chat reply the person allowed the site for: the only task that may use it. */
+  taskId: string;
+  clientInstanceId: string;
   origin: string;
+  tabId: number;
+  use: 'read' | 'act';
   hostPermissionAdded: boolean;
 }
 
+/** Ends what one task was allowed, or everything allowed in one side panel. */
 export interface RevokeSiteOnceMessage extends BaseMessage {
   type: 'REVOKE_SITE_ONCE';
-  grantId: string;
+  taskId?: string;
+  clientInstanceId?: string;
 }
 
 export interface CheckSiteOnceMessage extends Omit<BaseMessage, 'type'> {
   type: 'CHECK_SITE_ONCE';
-  grantId: string;
+  taskId: string;
   origin: string;
+  use: 'read' | 'act';
 }
 
 /** Asks the worker where a tab's page was loaded from, before a task relies on the one approval. */
@@ -1120,6 +1135,8 @@ export interface FillApplicationContactMessage {
   documentId?: string;
   profile: JobApplicationProfile;
   replaceExisting?: boolean;
+  /** The chat reply that fills, so a site allowed for it counts. */
+  taskId?: string;
   owner: ManagedCloudOwner;
 }
 
@@ -1134,6 +1151,8 @@ export interface FillObservedFormMessage extends Omit<BaseMessage, 'type'> {
   confirmedIdentifiers?: string[];
   /** Name the plan's fields by their visible labels and fill nothing. */
   describeOnly?: boolean;
+  /** The chat reply that fills, so a site allowed for it counts. */
+  taskId?: string;
   owner: ManagedCloudOwner;
 }
 
@@ -1217,7 +1236,7 @@ export interface StartComputerUseMessage {
 export interface CancelComputerUseMessage extends BaseMessage {
   type: 'CANCEL_COMPUTER_USE';
   runId?: string;
-  reason?: 'account_changed' | 'panel_closed' | 'user_cleared' | 'user_stopped';
+  reason?: 'account_changed' | 'panel_closed' | 'task_silent' | 'user_cleared' | 'user_stopped';
   windowId?: number;
 }
 

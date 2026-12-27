@@ -6,6 +6,34 @@ Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, browser tasks in Chrome], 2026-12-26
+
+### Added
+
+- A browser task in Chrome can carry long work through: after 100 steps it pauses, keeps what it did and goes on when you choose Continue. Before, it stopped with an error after 20 steps.
+- It reads and finds things anywhere on a long page, follows a link that opens in a new tab, and waits for a slow result or a slow save.
+
+### Changed
+
+- A site you allow for one task belongs to that chat's task only, until the answer is finished, you stop it or you close its panel, also when another window has a panel open and when the task takes longer than 30 minutes. Other chats, the in-page assistant, shortcuts and the paired desktop app cannot use it, and switching between chats no longer ends it. The card says so.
+- Going to a bank or a private site for the first time shows one card that names that site and says that AGI will not ask again for it. If you say no, AGI stays where it is and does not ask again in that task. On such a site you already allowed it no longer asks at every reload, step back or new page.
+- A task can ask you for a file on any site it may work on, including one allowed only for that task. You still choose every file yourself.
+- If one step fails, a browser task stops there and looks at the page again before it goes on. When AGI Cloud is busy or your connection drops, it waits and tries again without repeating anything it did on the page.
+- Browser tasks tick through checkboxes and other choices more than twice as fast on a page that keeps still.
+- The question before you log out of the Chrome extension says what is removed (your autofill profile, unsent reports, Desktop pairing and approval for all websites) and what stays on this computer (your chats, shortcuts, schedules and choices for single sites). Your running tasks stop.
+- Logging out of the Chrome extension ends your session first and removes things only after that is confirmed. If it cannot be confirmed, nothing changes, the extension says so and you can try again.
+
+### Fixed
+
+- A browser task ends with a clear sentence when a page stops responding, and one that did nothing for 15 minutes says so instead of saying that you stopped it. A task that waits for a free slot keeps waiting.
+- Fields that format what is typed, such as phone numbers, no longer interrupt a browser task.
+- A browser task that reads a page's console or requests says when nothing was recorded, and records errors that happen while a page reloads.
+- Pressing Stop twice quickly no longer sends the draft you were writing.
+- A task that stops because you switched accounts says so.
+- What belonged to one account in the Chrome extension is gone before the next account can use it, however the first one left: here, on the website, from another device or while the browser was closed. That covers the approval for websites, tasks, Desktop pairing, unfinished recordings, the autofill profile and project names.
+- A lost connection or a fault in the sign-in service is no longer taken for a log out, so nothing is removed because of it.
+- A scheduled recording of an account that is logged out shows no notification and is not listed for the next account. It works again when its own account is back.
+
 ## [Unreleased, logging out, limits and busy providers], 2026-12-26
 
 ### Changed

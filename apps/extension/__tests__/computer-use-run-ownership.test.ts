@@ -262,7 +262,7 @@ describe('computer-use cancellation policy', () => {
       /requestedRunId = `cu_run_\$\{crypto\.randomUUID\(\)\}`[\s\S]*setRunState\(true, requestedRunId\)[\s\S]*type: 'AGI_START_COMPUTER_USE',[\s\S]*runId: requestedRunId/,
     );
     expect(backgroundSource).toMatch(
-      /computerUseStarts\.begin\(cuRunId, startGeneration, cuTabId\)[\s\S]*clearPendingComputerUseStart\(cuRunId\)[\s\S]*lease = computerUseRuns\.begin\(\{[\s\S]*runId: cuRunId/,
+      /computerUseStarts\.begin\(cuRunId, startGeneration, cuTabId, siteTask\)[\s\S]*clearPendingComputerUseStart\(cuRunId\)[\s\S]*lease = computerUseRuns\.begin\(\{[\s\S]*runId: cuRunId/,
     );
   });
 });

@@ -84,8 +84,7 @@ const clerkAuthMock = vi.hoisted(() => ({
     } | null> => null,
   ),
   getFreshClerkToken: vi.fn(async (): Promise<string | null> => null),
-  signOutClerk: vi.fn(async (): Promise<void> => undefined),
-  revokeSyncedWebSession: vi.fn(async (): Promise<void> => undefined),
+  endSession: vi.fn(async (): Promise<void> => undefined),
 }));
 
 vi.mock('../src/features/cloud-bridge/clerkAuth', () => clerkAuthMock);
@@ -115,6 +114,11 @@ import {
   type FreeTrialMessage,
   type FreeTrialChunk,
 } from '../src/features/cloud-bridge/freeTrialClient';
+
+const SIGNED_IN = {
+  token: 'token-a',
+  owner: { accountId: 'account-a', authIncarnation: 'session-a' },
+};
 
 async function collectChunks(gen: AsyncGenerator<FreeTrialChunk>): Promise<FreeTrialChunk[]> {
   const chunks: FreeTrialChunk[] = [];
@@ -192,7 +196,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   clerkAuthMock.getFreshClerkAuthContext.mockResolvedValue(null);
   clerkAuthMock.getFreshClerkToken.mockResolvedValue(null);
-  clerkAuthMock.signOutClerk.mockResolvedValue(undefined);
+  clerkAuthMock.endSession.mockResolvedValue(undefined);
   (globalThis as Record<string, unknown>).chrome = chromeMock;
 });
 
@@ -581,98 +585,66 @@ describe('clearAuthToken', () => {
     chromeMock._sessionStore['agi_clerk_session_token'] = 'sess';
     chromeMock._localStore['agi_dev_bearer_token'] = 'dev';
     await clearAuthToken();
-    expect(clerkAuthMock.signOutClerk).not.toHaveBeenCalled();
+    expect(clerkAuthMock.endSession).not.toHaveBeenCalled();
     expect(chromeMock._sessionStore['agi_clerk_session_token']).toBeUndefined();
     expect(chromeMock._localStore['agi_dev_bearer_token']).toBeUndefined();
   });
 
-  it('keeps the saved autofill profile, which only a sign-out the user chose removes', async () => {
-    const profile = {
-      firstName: 'Ada',
-      email: 'ada@example.test',
-      currentCompany: 'Analytical Engines',
-    };
+  it('says nothing to the worker and keeps the profile: the account may already be another', async () => {
+    const profile = { firstName: 'Ada', email: 'ada@example.test' };
     chromeMock._localStore['agi_autofill_profile'] = profile;
-
+    clerkAuthMock.getFreshClerkAuthContext.mockResolvedValueOnce(SIGNED_IN);
     await clearAuthToken();
     expect(chromeMock._localStore['agi_autofill_profile']).toEqual(profile);
-
-    await signOutOfAccount();
-    expect(chromeMock._localStore['agi_autofill_profile']).toBeUndefined();
-  });
-
-  it('tears down the exact local Managed Cloud owner without revoking the synced web session', async () => {
-    clerkAuthMock.getFreshClerkAuthContext.mockResolvedValueOnce({
-      token: 'token-a',
-      owner: { accountId: 'account-a', authIncarnation: 'session-a' },
-    });
-
-    await clearAuthToken();
-
-    expect(chromeMock.runtime.sendMessage).toHaveBeenCalledWith({
-      type: 'MANAGED_CLOUD_AUTH_CHANGED',
-      previousOwner: { accountId: 'account-a', authIncarnation: 'session-a' },
-    });
-    expect(clerkAuthMock.signOutClerk).not.toHaveBeenCalled();
+    expect(chromeMock.runtime.sendMessage).not.toHaveBeenCalled();
+    expect(clerkAuthMock.endSession).not.toHaveBeenCalled();
   });
 });
 
 describe('signOutOfAccount', () => {
-  it('tears down owned work before waiting for synced session revocation', async () => {
-    const owner = { accountId: 'account-a', authIncarnation: 'session-a' };
-    clerkAuthMock.getFreshClerkAuthContext.mockResolvedValueOnce({ token: 'token-a', owner });
-    let finishRevocation!: () => void;
-    const revocation = new Promise<void>((resolve) => {
-      finishRevocation = resolve;
-    });
-    clerkAuthMock.revokeSyncedWebSession.mockReturnValueOnce(revocation);
-    const logout = signOutOfAccount();
-    try {
-      await vi.waitFor(() =>
-        expect(chromeMock.runtime.sendMessage).toHaveBeenCalledWith({
-          type: 'MANAGED_CLOUD_AUTH_CHANGED',
-          previousOwner: owner,
-        }),
-      );
-      expect(clerkAuthMock.signOutClerk).not.toHaveBeenCalled();
-      expect(clerkAuthMock.revokeSyncedWebSession).toHaveBeenCalledWith({
-        token: 'token-a',
-        owner,
+  it('ends the session, then stops the work, and only then has the worker clear', async () => {
+    const order: string[] = [];
+    clerkAuthMock.getFreshClerkAuthContext.mockResolvedValueOnce(SIGNED_IN);
+    clerkAuthMock.endSession.mockImplementationOnce(async () => void order.push('ended'));
+    chromeMock.runtime.sendMessage.mockImplementationOnce(async (message: unknown) => {
+      order.push('cleared');
+      expect(message).toEqual({
+        type: 'MANAGED_CLOUD_AUTH_CHANGED',
+        previousOwner: SIGNED_IN.owner,
       });
-    } finally {
-      finishRevocation();
-      await logout;
-    }
-    expect(chromeMock.runtime.sendMessage).toHaveBeenCalledOnce();
-    expect(clerkAuthMock.signOutClerk).toHaveBeenCalledOnce();
-  });
-
-  it('still clears local authentication when synced revocation fails', async () => {
-    clerkAuthMock.revokeSyncedWebSession.mockRejectedValueOnce(new Error('Network unavailable'));
-    chromeMock._sessionStore['agi_clerk_session_token'] = 'session-token';
-    chromeMock._localStore['agi_dev_bearer_token'] = 'development-token';
-    await expect(signOutOfAccount()).resolves.toEqual({
-      webSessionEnded: false,
-      profileCleared: true,
+      return { success: true, profileCleared: true } as never;
     });
-    expect(chromeMock.runtime.sendMessage).toHaveBeenCalledBefore(
-      clerkAuthMock.revokeSyncedWebSession,
-    );
-    expect(chromeMock._sessionStore['agi_clerk_session_token']).toBeUndefined();
-    expect(chromeMock._localStore['agi_dev_bearer_token']).toBeUndefined();
-    expect(clerkAuthMock.signOutClerk).toHaveBeenCalledOnce();
+    await expect(
+      signOutOfAccount(SIGNED_IN.owner, async () => void order.push('stopped')),
+    ).resolves.toEqual({ profileCleared: true });
+    expect(order).toEqual(['ended', 'stopped', 'cleared']);
+    expect(clerkAuthMock.endSession).toHaveBeenCalledExactlyOnceWith(SIGNED_IN);
   });
 
-  it('reports a failed profile removal without blocking session cleanup', async () => {
-    chromeMock._localStore['agi_autofill_profile'] = { email: 'ada@example.test' };
+  it.each([
+    [
+      'the session was not ended',
+      () => clerkAuthMock.endSession.mockRejectedValueOnce(new Error()),
+    ],
+    [
+      'the sign-in cannot be read',
+      () => clerkAuthMock.getFreshClerkAuthContext.mockRejectedValueOnce(new Error('offline')),
+    ],
+  ])('clears nothing when %s', async (_case, arrange) => {
+    clerkAuthMock.getFreshClerkAuthContext.mockResolvedValue(SIGNED_IN);
+    arrange();
     chromeMock._sessionStore['agi_clerk_session_token'] = 'session-token';
-    chromeMock.storage.local.remove.mockImplementationOnce(async () => undefined);
-    chromeMock.storage.local.remove.mockRejectedValueOnce(new Error('Storage unavailable'));
-    const result = await signOutOfAccount();
-    expect(result).toEqual({ webSessionEnded: true, profileCleared: false });
-    expect(chromeMock._localStore['agi_autofill_profile']).toEqual({ email: 'ada@example.test' });
-    expect(chromeMock._sessionStore['agi_clerk_session_token']).toBeUndefined();
-    expect(clerkAuthMock.signOutClerk).toHaveBeenCalledOnce();
+    const stop = vi.fn();
+    await expect(signOutOfAccount(SIGNED_IN.owner, stop)).rejects.toThrow();
+    expect(stop).not.toHaveBeenCalled();
+    expect(chromeMock.runtime.sendMessage).not.toHaveBeenCalled();
+    expect(chromeMock._sessionStore['agi_clerk_session_token']).toBe('session-token');
+  });
+
+  it('says that the profile stayed when the worker did not confirm its removal', async () => {
+    clerkAuthMock.getFreshClerkAuthContext.mockResolvedValueOnce(SIGNED_IN);
+    chromeMock.runtime.sendMessage.mockRejectedValueOnce(new Error('No receiver'));
+    await expect(signOutOfAccount(SIGNED_IN.owner)).resolves.toEqual({ profileCleared: false });
   });
 });
 
@@ -705,7 +677,7 @@ describe('streamFreeChat, auth and quota errors', () => {
     expect(chunks).toHaveLength(1);
     expect(chunks[0]).toMatchObject({ type: 'error', code: 'auth_required' });
     expect(chromeMock._sessionStore['agi_clerk_session_token']).toBe('bad-token');
-    expect(clerkAuthMock.signOutClerk).not.toHaveBeenCalled();
+    expect(clerkAuthMock.endSession).not.toHaveBeenCalled();
   });
 
   it('yields quota_exceeded on 403 with the server usage-budget code', async () => {

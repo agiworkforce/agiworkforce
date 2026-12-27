@@ -196,11 +196,12 @@ async function postOutbox(
  */
 export function flushAutomationAuditOutbox(fetchImpl: typeof fetch = fetch): Promise<boolean> {
   flushing ??= (async () => {
-    const queued = await readOutbox();
-    if (queued.length === 0) return true;
+    if ((await readOutbox()).length === 0) return true;
     const credential = await getManagedCloudAuthContext().catch(() => null);
     if (!credential) return false;
-    const batch = queued
+    // Read again after the account: reading it drops the receipts of an account that has left. A run
+    // that settles later still adds one, so each is also sent only for the account that made it.
+    const batch = (await readOutbox())
       .filter((report) => report.ownerAccountId === credential.owner.accountId)
       .slice(0, AUTOMATION_AUDIT_BATCH_SIZE);
     if (batch.length === 0) return true;
@@ -213,6 +214,15 @@ export function flushAutomationAuditOutbox(fetchImpl: typeof fetch = fetch): Pro
     flushing = null;
   });
   return flushing;
+}
+
+/** The account whose tasks these describe has left, and no other may be named for them. */
+export function discardAutomationAuditOutbox(): Promise<void> {
+  const removal = outboxMutation.then(() =>
+    chrome.storage.local.remove([AUTOMATION_AUDIT_OUTBOX_KEY]),
+  );
+  outboxMutation = removal.catch(() => undefined);
+  return removal;
 }
 
 export function resetAutomationAuditFlushForTests(): void {

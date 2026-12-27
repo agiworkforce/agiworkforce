@@ -257,7 +257,7 @@ First run: seen in part 2026-12-25 (the signed-out cards)
 | 9 | Click "Sign in" under "Account" | "Opening…", a local sign-in tab, and the button reads "Check sign-in" | 5 s |
 | 10 | Set up SIGN-IN lane-chrome, in that tab | "Signed in to AGI Cloud." | 30 s |
 | 11 | Switch to the settings tab | The same page | 2 s |
-| 12 | Click "Check sign-in" | "Checking…" then a "Log out" row with "Sign out of AGI in this browser. This also signs you out of the AGI web app, and removes your saved autofill profile and unsent reports from this device." | 10 s |
+| 12 | Click "Check sign-in" | "Checking…" then a "Log out" row with "Sign out of AGI in this browser and in the AGI web app. Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer." | 10 s |
 | 13 | Click "Open" beside "Plan and usage" | The usage page of the local site in a new tab | 10 s |
 | 14 | Close that tab | Settings | 2 s |
 | 15 | Click "Open" beside "Memory" | The memory settings of the local site | 10 s |
@@ -267,8 +267,8 @@ First run: seen in part 2026-12-25 (the signed-out cards)
 | 19 | Click "Save profile" | "Saved" for two seconds | 5 s |
 | 20 | Click "Delete profile" | "Click again to delete" and "Click again to erase every saved profile field from this device. It cannot be recovered." | 2 s |
 | 21 | Click "Click again to delete" | "Deleted from this device" and the fields are empty | 5 s |
-| 22 | Click "Log out" | "Yes, log out", "Cancel" and "Log out of AGI here and on the web app? Your saved autofill profile and any report you have not sent are removed from this device." | 2 s |
-| 23 | Click "Cancel" | "Log out" again. A log out that fails would read "Could not log out. Try again." | 2 s |
+| 22 | Click "Log out" | "Yes, log out", "Cancel" and "Log out of AGI here and on the web app? Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer." | 2 s |
+| 23 | Click "Cancel" | "Log out" again; nothing was ended or removed | 2 s |
 | 24 | Look | A "Computer Use, Cloud Auth" box with "Paste Clerk JWT here…" is only in a development build; this build has none | 2 s |
 
 ### Edge cases
@@ -278,7 +278,7 @@ First run: seen in part 2026-12-25 (the signed-out cards)
 | 25 | Loading | Reload | "Checking your account…" first, then the row | 10 s |
 | 26 | Repeated press | Click "Log out" | "Yes, log out" | 2 s |
 | 27 | Repeated press | Rapid-click "Yes, log out" | "Logging out…" once, then the "Sign in" row | 20 s |
-| 28 | Session ends while idle | Look | An open page keeps its old "Log out" row until a reload | 3 s |
+| 28 | Session ends while idle | Look | The page follows a log out on the web by itself, without a reload; step 45 checks it | 3 s |
 | 29 | Session ends mid-action | Reload | The "Sign in" row | 15 s |
 | 30 | Session ends mid-action | Set up SIGN-IN lane-chrome | Signed in | 30 s |
 | 31 | Input limits | Click "Autofill profile (optional)" | It opens | 3 s |
@@ -286,37 +286,36 @@ First run: seen in part 2026-12-25 (the signed-out cards)
 | 33 | Input limits | Click "Save profile" | "Saved" shows beside the button | 5 s |
 | 34 | Empty | Reload | After "Delete profile" was pressed twice, every field is empty | 15 s |
 | 35 | Error | Set up GATE-FAILING | "Network gate: Server errors" | 2 s |
-| 36 | Error | Click "Yes, log out" after "Log out" | "Signed out here. The web session could not be ended." or a plain signed-out row; write which | 30 s |
+| 36 | Error | Click "Yes, log out" after "Log out" | The "Sign in" row: only our server fails here, and the sign-in service still confirms the log out | 30 s |
 | 37 | Error | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
-| 38 | Offline | Set up BROWSER-OFFLINE | Chrome is offline | 5 s |
-| 39 | Offline | Click "Save profile" | "Saved"; the profile stays on this computer | 5 s |
-| 40 | Offline | Set up BROWSER-ONLINE | Chrome is online | 5 s |
-| 41 | Refresh | Reload | The switches and the saved fields are as before | 10 s |
-| 42 | Session ends while idle | Set up SIGN-IN lane-chrome | Signed in; the saved profile now belongs to this account | 30 s |
-| 43 | Session ends while idle | Set up SESSION-END | Signed out on the web | 15 s |
-| 44 | Session ends while idle | Reload | The "Sign in" row | 15 s |
-| 45 | Session ends while idle | Click "Autofill profile (optional)" | The fields are empty and the section says "Your saved profile is hidden while you are signed out. Sign in to the same account, then reload this page to see it." | 5 s |
-| 46 | Session ends while idle | Type `Al` in "First name" | The word is in the box | 2 s |
-| 47 | Session ends while idle | Click "Save profile" | "Click again to replace" and "Click again to replace the hidden profile with these fields. It cannot be recovered."; nothing is saved | 3 s |
-| 48 | Session ends while idle | Wait | "Save profile" again after four seconds | 6 s |
-| 49 | Session ends while idle | Set up SIGN-IN lane-chrome | Signed in | 30 s |
-| 50 | Refresh | Reload | The saved profile fields are back | 15 s |
-| 51 | Session ends while idle | Set up SESSION-END | Signed out on the web | 15 s |
-| 52 | Session ends while idle | Set up SIGN-IN free | Signed in as another account; the panel shows the card that asks to work on websites again | 30 s |
-| 53 | Refresh | Reload | The profile fields are empty, and stay empty when `lane-chrome` signs in again | 15 s |
-| 54 | Session ends while idle | Set up SESSION-END | Signed out on the web | 15 s |
-| 55 | Session ends while idle | Set up SIGN-IN lane-chrome | Signed in | 30 s |
-| 56 | Refresh | Click the cloud chats switch | "Managed Cloud chats stay in this browser only." | 3 s |
-| 57 | Refresh | Open the panel and a chat that is already in the web app | The chat | 10 s |
-| 58 | Refresh | Type `Say hello` | The words are in the box | 2 s |
-| 59 | Refresh | Press Return | The answer shows in the panel; the same chat in the web app gets neither the question nor the answer | 30 s |
-| 60 | Error | Open a panel chat that is in a project | The chat | 10 s |
-| 61 | Error | Type `Say hello` | The words are in the box | 2 s |
-| 62 | Error | Press Return | "This chat is in a project, and projects need chats saved to your account. Turn on "Save Managed Cloud chats to my account" in settings, or start a chat outside the project." | 10 s |
+| 38 | Offline | Set up SIGN-IN lane-chrome | Signed in; the "Log out" row shows | 30 s |
+| 39 | Offline | Set up BROWSER-OFFLINE | Chrome is offline | 5 s |
+| 40 | Offline | Click "Yes, log out" after "Log out" | "Could not log out. Try again." on the button and "AGI could not confirm the log out, so nothing here was changed. Check your connection, then try again."; the account, the pairing and the approval for all websites are still there | 30 s |
+| 41 | Offline | Type `Ada` in "First name" | The word is in the box | 2 s |
+| 42 | Offline | Click "Save profile" | "Saved"; the profile stays on this computer | 5 s |
+| 43 | Offline | Set up BROWSER-ONLINE | Chrome is online | 5 s |
+| 44 | Refresh | Reload | The "Log out" row, the switches and the saved fields are as before | 10 s |
+| 45 | Session ends while idle | Set up SESSION-END | Without a reload this page shows the "Sign in" row and the profile fields are empty | 15 s |
+| 46 | Session ends while idle | Set up SIGN-IN lane-chrome | Signed in; the panel shows the card that asks to work on websites again | 30 s |
+| 47 | Refresh | Reload | The profile fields are empty: what is removed when an account leaves does not come back for the same account | 15 s |
+| 48 | Session ends while idle | Type `Ada` in "First name" | The word is in the box | 2 s |
+| 49 | Session ends while idle | Click "Save profile" | "Saved" shows beside the button | 5 s |
+| 50 | Session ends while idle | Set up SESSION-END | Signed out on the web | 15 s |
+| 51 | Session ends while idle | Set up SIGN-IN free | Signed in as another account; the panel shows the card that asks to work on websites again | 30 s |
+| 52 | Refresh | Reload | The profile fields are empty, and the chats and recorded shortcuts of `lane-chrome` are not listed | 15 s |
+| 53 | Session ends while idle | Set up SESSION-END | Signed out on the web | 15 s |
+| 54 | Session ends while idle | Set up SIGN-IN lane-chrome | Signed in; its chats and recorded shortcuts are listed again | 30 s |
+| 55 | Refresh | Click the cloud chats switch | "Managed Cloud chats stay in this browser only." | 3 s |
+| 56 | Refresh | Open the panel and a chat that is already in the web app | The chat | 10 s |
+| 57 | Refresh | Type `Say hello` | The words are in the box | 2 s |
+| 58 | Refresh | Press Return | The answer shows in the panel; the same chat in the web app gets neither the question nor the answer | 30 s |
+| 59 | Error | Open a panel chat that is in a project | The chat | 10 s |
+| 60 | Error | Type `Say hello` | The words are in the box | 2 s |
+| 61 | Error | Press Return | "This chat is in a project, and projects need chats saved to your account. Turn on "Save Managed Cloud chats to my account" in settings, or start a chat outside the project." | 10 s |
 
 ### Pass
 
-Switches keep their state, the profile is saved and deleted only after two presses, and logging out asks first.
+Switches keep their state, the profile is saved and deleted only after two presses, and logging out asks first, says what is removed and what stays, and changes nothing when it cannot be confirmed.
 
 ### Fail
 
@@ -435,8 +434,8 @@ First run: to confirm
 | --- | --- | --- | --- | --- |
 | 4 | Loading | Look | The button reads "Pairing…" while it waits | 3 s |
 | 5 | Repeated press | Look | "Confirm Code" is greyed while the code is checked | 2 s |
-| 6 | Session ends while idle | Look | Pairing belongs to this computer and does not end | 2 s |
-| 7 | Session ends mid-action | Look | A sign-out does not unpair | 2 s |
+| 6 | Session ends while idle | Look | The pairing belongs to the account that made it. It ends with a log out on the web too, also while this page is closed | 2 s |
+| 7 | Session ends mid-action | Look | A log out unpairs, and the page asks to pair again; one that could not be confirmed keeps the pairing | 2 s |
 | 8 | Input limits | Look | The code box takes at most 12 characters | 2 s |
 | 9 | Empty | Look | With no code shown there is no box | 2 s |
 | 10 | Error | Look | A wrong code shows the reason in red | 2 s |

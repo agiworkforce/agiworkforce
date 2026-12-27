@@ -1,5 +1,5 @@
 import { normalizeApprovedSiteOrigin } from '../options/site-allowlist';
-import { hasOneTimeSiteGrant } from './oneTimeSiteGrants';
+import { taskSiteGrants } from './taskSiteGrants';
 import { readUserSiteAllowlist } from '../site-policy/store';
 import {
   ACCOUNT_ORIGIN_REFUSAL,
@@ -132,10 +132,12 @@ export async function hasBrowserControlConsent(
   origin: string,
   storage: BrowserControlConsentStorage = chromeStorage(),
   permissions: BrowserControlPermissions = chromePermissions(),
+  /** The task that asks, or undefined for none: a site allowed for another task never counts. */
+  task: string | undefined,
 ): Promise<boolean> {
   const normalized = normalizeApprovedSiteOrigin(origin);
   if (!normalized || isExtensionAccountOrigin(normalized)) return false;
-  if (!hasOneTimeSiteGrant(normalized)) {
+  if (!taskSiteGrants.covers(task, normalized)) {
     const granted = await readBrowserControlConsent(storage);
     if (!granted.includes(normalized) && !(await allSitesApprovalCovers(normalized, storage)))
       return false;
@@ -270,7 +272,8 @@ export async function removeAllSitesPermission(
 export async function originApprovedForBrowserControl(
   origin: string,
   readAllowlist: () => Promise<string[]> = readUserSiteAllowlist,
-  consent: (origin: string) => Promise<boolean> = hasBrowserControlConsent,
+  consent: (origin: string) => Promise<boolean> = (value) =>
+    hasBrowserControlConsent(value, undefined, undefined, undefined),
   allSites: (origin: string) => Promise<boolean> = (value) =>
     allSitesApprovalCovers(value).catch(() => false),
 ): Promise<boolean> {
@@ -280,6 +283,23 @@ export async function originApprovedForBrowserControl(
     allSites(origin),
   ]);
   return (allowlist.includes(origin) || everywhere) && controlled;
+}
+
+/**
+ * The same question for one task: a grant for it stands in for the browser-control record, never for
+ * the approved-sites list.
+ */
+export function originApprovedForTask(
+  origin: string,
+  task: string | undefined,
+  allSites?: (origin: string) => Promise<boolean>,
+): Promise<boolean> {
+  return originApprovedForBrowserControl(
+    origin,
+    readUserSiteAllowlist,
+    (site) => hasBrowserControlConsent(site, undefined, undefined, task),
+    allSites,
+  );
 }
 
 export async function grantBrowserControlConsent(

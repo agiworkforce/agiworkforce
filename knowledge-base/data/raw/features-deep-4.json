@@ -5602,7 +5602,7 @@
                 "Errors: 'Unable to load active sessions.', 'Active sessions took too long to load. Please try again.', 'Unable to revoke this session.' (AccountSection.tsx:319-363).",
                 "Partial failure: 502 'Ended X of Y sessions, try again to finish.' (sessions/route.ts:230).",
                 "CLI message 'Logged out from 1 provider.' plus a warning when AGI Cloud did not confirm (cli/src/app_server/account.rs:662-679).",
-                "Chrome: 'Signed out here. The web session could not be ended.' variants (options.ts:1718-1727)."
+                "Chrome: 'AGI could not confirm the log out, so nothing here was changed. Check your connection, then try again.' (apps/extension/src/features/options/logout-control.ts)."
               ],
               "settings": [
                 "Session timeout (web 'Security' form; phone cycle 15, 30, 60, 120, 480 minutes; default 60) (account-security/service.ts:17-20; SecuritySection.tsx:189-215)."
@@ -107722,7 +107722,7 @@
               ],
               "settings": [
                 "Chrome permission mode stored under agi_cu_ask_before_acting; default Auto (askBeforeActing.ts:3-11).",
-                "Chrome per-site allowlist and one-time grants (oneTimeSiteGrants.ts; browserControlConsent.ts)."
+                "Chrome per-site allowlist and sites allowed for one task (taskSiteGrants.ts; browserControlConsent.ts)."
               ]
             },
             "current_implementation": {
