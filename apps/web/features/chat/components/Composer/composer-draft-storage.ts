@@ -36,6 +36,8 @@ export interface StoredQueuedMessage {
 export interface StoredUnsentQuestion {
   id: string;
   text: string;
+  /** Since when a draft waits here, by the server's clock. Absent for a message, which its id finds. */
+  since?: number;
 }
 
 interface StoredDraftContent {
@@ -92,8 +94,12 @@ function isStoredQueuedMessage(value: unknown): value is StoredQueuedMessage {
 
 function isStoredUnsentQuestion(value: unknown): value is StoredUnsentQuestion {
   if (!value || typeof value !== 'object') return false;
-  const { id, text } = value as Record<string, unknown>;
-  return typeof id === 'string' && typeof text === 'string';
+  const { id, text, since } = value as Record<string, unknown>;
+  return (
+    typeof id === 'string' &&
+    typeof text === 'string' &&
+    (since === undefined || typeof since === 'number')
+  );
 }
 
 function contentOf(record: StoredDraftRecord | null): StoredDraftContent {
@@ -165,6 +171,8 @@ export interface NewerDraft {
   draft: string;
   /** The other one, when the person has not seen it leave; '' otherwise. */
   other: string;
+  /** How long ago the other one was written, by the clock that dated it; null when that is unknown. */
+  otherAgeMs: number | null;
 }
 
 /** Each text once, in order, leaving out one that a later text already contains. */
@@ -210,6 +218,7 @@ function writeRecord(
   key: string,
   { text, attachments, queued, unsent }: StoredDraftContent,
   origin: DraftOrigin & { id?: string },
+  updatedAt = Date.now(),
 ): boolean {
   try {
     storage.setItem(
@@ -221,7 +230,7 @@ function writeRecord(
         ...(queued.length > 0 ? { queued } : {}),
         ...(unsent.length > 0 ? { unsent } : {}),
         ...origin,
-        updatedAt: Date.now(),
+        updatedAt,
       }),
     );
     return true;
@@ -428,7 +437,8 @@ export function createComposerDraftStorage(
     if (isEmptyContent(content)) {
       removeKey(storage, key);
     } else if (JSON.stringify(content) !== JSON.stringify(back)) {
-      writeRecord(storage, key, content, { ...originOf(returned), id: returned.id });
+      const origin = { ...originOf(returned), id: returned.id };
+      writeRecord(storage, key, content, origin, returned.updatedAt);
     }
   };
 
@@ -474,7 +484,7 @@ export function createComposerDraftStorage(
     if (kept.trim() !== text) return;
     const content = { text: '', attachments: [], queued, unsent };
     if (isEmptyContent(content)) removeKey(storage, key);
-    else writeRecord(storage, key, content, originOf(record));
+    else writeRecord(storage, key, content, originOf(record), record?.updatedAt);
   };
   const settleCopies = (conversationId: string | null, before: string, after: string): void => {
     if (conversationId === null || before === after) return;
@@ -564,7 +574,7 @@ export function createComposerDraftStorage(
           if (!writeUnsent(conversationId, unsent)) return answered(false);
           const rest = { ...theirs, unsent: [] };
           if (isEmptyContent(rest)) removeKey(storage, key);
-          else writeRecord(storage, key, rest, originOf(record));
+          else writeRecord(storage, key, rest, originOf(record), record?.updatedAt);
           answered(true);
           return untilPageCloses;
         })
@@ -657,20 +667,19 @@ export function createComposerDraftStorage(
       const here = contentOf(record).text;
       const theirs = serverDraft.trim();
       const over = record?.over;
-      if (!here.trim()) return { draft: serverDraft, other: '' };
-      if (here.trim() === theirs || over?.includes(textFingerprint(theirs))) {
-        return { draft: here, other: '' };
-      }
+      const only = (draft: string): NewerDraft => ({ draft, other: '', otherAgeMs: null });
+      if (!here.trim()) return only(serverDraft);
+      if (here.trim() === theirs || over?.includes(textFingerprint(theirs))) return only(here);
       // The server held exactly these words, and what replaced them was written over them.
       const wasReplaced = over?.length === 1 && over[0] === textFingerprint(here.trim());
-      if (wasReplaced) return { draft: serverDraft, other: '' };
+      if (wasReplaced) return only(serverDraft);
       const { writtenAt } = originOf(record);
-      const isNewer =
-        writtenAt !== undefined &&
-        serverDraftAgeMs !== null &&
-        Date.now() - writtenAt < serverDraftAgeMs;
-      const [draft, other] = isNewer ? [here, serverDraft] : [serverDraft, here];
-      return { draft, other: draft.includes(other.trim()) ? '' : other };
+      const ageHere = writtenAt === undefined ? null : Date.now() - writtenAt;
+      const isNewer = ageHere !== null && serverDraftAgeMs !== null && ageHere < serverDraftAgeMs;
+      const [draft, other, otherAgeMs] = isNewer
+        ? [here, serverDraft, serverDraftAgeMs]
+        : [serverDraft, here, ageHere];
+      return draft.includes(other.trim()) ? only(draft) : { draft, other, otherAgeMs };
     },
     readAttachments,
     writeAttachments,
@@ -785,6 +794,7 @@ export function readNewerDraft(
     currentStorage()?.newerOf(conversationId, serverDraft, serverDraftAgeMs) ?? {
       draft: serverDraft,
       other: '',
+      otherAgeMs: null,
     }
   );
 }

@@ -131,7 +131,7 @@ function open(rows: Message[], leafId: string | null = null, chat = CHAT): void 
 function afterReload(conversationId: string | null = CHAT.id): string[] {
   __resetUnsentQuestionsForTests();
   __resetComposerDraftStorageForTests();
-  return takeUnsentQuestions(conversationId, () => false);
+  return takeUnsentQuestions(conversationId, () => false).map(({ text }) => text);
 }
 
 beforeEach(() => {
@@ -617,7 +617,9 @@ describe('the words of a message the server never got', () => {
     });
     await sending;
     expect(afterReload(null)).toEqual([]);
-    expect(takeUnsentQuestions(CHAT.id, () => false)).toEqual(['my first long question']);
+    expect(takeUnsentQuestions(CHAT.id, () => false)).toMatchObject([
+      { text: 'my first long question' },
+    ]);
   });
 
   it('are gone once the server answers, or holds the message', async () => {

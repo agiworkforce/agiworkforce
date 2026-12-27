@@ -138,7 +138,7 @@ describe('words that wait while the next ones are being written', () => {
     __resetComposerDraftStorageForTests();
     return {
       draft: readPersistedDraft(CONVERSATION_ID),
-      unsent: takeUnsentQuestions(CONVERSATION_ID, () => false),
+      unsent: takeUnsentQuestions(CONVERSATION_ID, () => false).map(({ text }) => text),
     };
   };
   const refuseWhileTyping = (...refused: string[]) => {
@@ -239,7 +239,7 @@ describe('words that wait while the next ones are being written', () => {
     expect(screen.getByTestId('unsent-waiting')).toHaveTextContent(OUTGOING);
     __resetUnsentQuestionsForTests();
     __resetComposerDraftStorageForTests();
-    expect(takeUnsentQuestions(null, () => false)).toEqual([OUTGOING]);
+    expect(takeUnsentQuestions(null, () => false)).toMatchObject([{ text: OUTGOING }]);
   });
 });
 

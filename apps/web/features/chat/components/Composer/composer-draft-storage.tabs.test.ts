@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { UNSENT_WORK_KEPT_DAYS } from '@agiworkforce/cloud-contracts/account-security';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createComposerDraftStorage } from './composer-draft-storage';
 
 function memoryStorage(): Storage {
@@ -316,6 +317,52 @@ describe('words that wait in a tab that is closed', () => {
     const { tab } = browser();
     tab('before', 'account-1').writeUnsent(null, [WORDS]);
     expect(tab('after', 'account-1', ['before']).readUnsent(null)).toEqual([WORDS]);
+  });
+
+  describe('leave the rest of its record', () => {
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const KEY = 'agi-composer-draft:v2:closing:conv-1';
+    const later = (days: number) => vi.setSystemTime(Date.now() + days * DAY_MS);
+
+    beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'] }));
+    afterEach(() => void vi.useRealTimers());
+
+    const closed = async (draft: string) => {
+      const { storage, tab, close } = browser();
+      const closing = tab('closing', 'account-1');
+      closing.write('conv-1', draft);
+      closing.writeUnsent('conv-1', [WORDS]);
+      await Promise.resolve();
+      close('closing');
+      return { storage, tab };
+    };
+
+    it('to go on the day it would have gone without them', async () => {
+      const { storage, tab } = await closed('next words');
+
+      later(UNSENT_WORK_KEPT_DAYS - 1);
+      expect(await tab('next', 'account-1').claimUnsentOfClosedPages('conv-1')).toBe(true);
+      expect(storage.getItem(KEY)).toContain('next words');
+
+      later(2);
+      tab('later', 'account-1');
+      expect(storage.getItem(KEY)).toBeNull();
+    });
+
+    it('to go on that day too when only its draft was sent elsewhere', async () => {
+      const { storage, tab } = await closed('next words');
+
+      later(UNSENT_WORK_KEPT_DAYS - 1);
+      const next = tab('next', 'account-1');
+      next.write('conv-1', 'next words');
+      next.clear('conv-1');
+      expect(storage.getItem(KEY)).toContain(WORDS.text);
+      expect(storage.getItem(KEY)).not.toContain('next words');
+
+      later(2);
+      tab('later', 'account-1');
+      expect(storage.getItem(KEY)).toBeNull();
+    });
   });
 
   it('are nobody else’s, and not those of another chat', async () => {
