@@ -1,6 +1,7 @@
 import type { BrowserWindow, MessageBoxOptions, MessageBoxReturnValue } from 'electron';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { showDevicePrompt } from './devicePrompts';
+import { shareQuestion, type OpenQuestion } from './deviceStepRuns';
 
 /**
  * A native question is raised because a page, an agent or a phone asked for
@@ -42,7 +43,7 @@ export const DECLINED_QUIET_MS = 60_000;
 export const GROUP_DECLINES_BEFORE_QUIET = 3;
 const REMEMBERED_LIMIT = 500;
 
-const open = new Map<string, Promise<NativeAnswer>>();
+const open = new Map<string, OpenQuestion<NativeAnswer>>();
 const declinedKeys = new Map<string, number>();
 const declinedGroups = new Map<string, number[]>();
 
@@ -90,20 +91,15 @@ export function askNativeQuestion(
   const notAsked = (why: QuestionNotAsked): Promise<NativeAnswer> =>
     Promise.resolve({ response: cancelOf(options), checkboxChecked: false, notAsked: why });
   const key = keyOf(subject);
-  const waiting = open.get(key);
-  if (waiting) return waiting;
-  if (quiet(subject, Date.now())) return notAsked('cancelled-recently');
-  if (open.size >= OPEN_QUESTION_LIMIT) return notAsked('too-many-open');
-  const asked = showDevicePrompt(window, options)
-    .then((result): NativeAnswer => {
-      if (result.response === cancelOf(options)) noteDeclined(subject, Date.now());
-      return result;
-    })
-    .finally(() => {
-      open.delete(key);
-    });
-  open.set(key, asked);
-  return asked;
+  if (!open.has(key)) {
+    if (quiet(subject, Date.now())) return notAsked('cancelled-recently');
+    if (open.size >= OPEN_QUESTION_LIMIT) return notAsked('too-many-open');
+  }
+  return shareQuestion(open, key, async (signal): Promise<NativeAnswer> => {
+    const result = await showDevicePrompt(window, signal ? { ...options, signal } : options);
+    if (result.response === cancelOf(options)) noteDeclined(subject, Date.now());
+    return result;
+  });
 }
 
 export function resetNativeQuestions(): void {

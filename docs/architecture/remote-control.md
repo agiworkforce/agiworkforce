@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Desktop and mobile surface maintainers
-Last updated: 2026-12-02
+Last updated: 2026-12-26
 
 How a phone drives a coding session on the desktop, or in a VS Code window, the user is
 signed in on.
@@ -20,6 +20,27 @@ computer, the desktop panel, the VS Code command, the mobile screens) says so an
 and the server refuses `/api/pair/initiate`, `/api/pair/claim` and the relay's
 `/api/pair/standing` recheck with 403 and `remote_control_coming_soon`, so a live pairing ends.
 Listing, renaming, unlinking and stopping remote work on a device keep working.
+
+Work a person asks for in AGI Desktop's own window, such as reading a file in a chat, is not remote
+work: `remote_enabled` on the device registration does not apply to it, and stopping remote work does
+not stop it; cancelling the run or unlinking the device does. The server tells the two apart by two
+things, never by the header that names the device:
+
+- The sign-in of the request has to be the one the named device is registered with
+  (`requestComesFromDevice` in `apps/web/lib/device-steps/requesting-device.ts`). The heartbeat does
+  not hand a desktop's registration to another sign-in while the recorded one is live; unlinking the
+  device is the way out when that sign-in was lost without being signed out.
+- The request must not say it was asked for elsewhere. A task sent from a phone runs in the desktop's
+  own window under the desktop's own sign-in, so the dispatch runner sends `asked_remotely` with it.
+  The mark can only narrow access, and it is saved in the checkpoint, so an approval, an answer or a
+  device step that resumes the turn keeps it.
+
+Changing `REMOTE_CONTROL_RELEASE_STATE` to released requires seeing a dispatched task refused on a
+computer whose remote work is switched off.
+
+A device the run has to leave out is named in the chat only when a step for it was asked for. A
+workspace administrator can turn these steps off with Local files and commands, Computer use and
+Browser, whatever the state of Remote Control.
 
 ## What it is, and what it is not
 

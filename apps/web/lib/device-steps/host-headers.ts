@@ -5,7 +5,7 @@ import {
   encodeDesktopHostDeclaration,
   offeredDeviceStepTools,
 } from '@agiworkforce/local-runtime-contract';
-import { readDeviceHostDeclaration } from '@/features/desktop-host';
+import { readDeviceHostDeclaration, waitForDesktopRegistration } from '@/features/desktop-host';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import type { ManagedChatSurface } from '@agiworkforce/utils/managed-chat-idempotency';
 
@@ -46,6 +46,7 @@ export async function readChatHostContext(
   if (offeredDeviceStepTools(declaration).length === 0) {
     return { surface: 'desktop', headers: {}, deviceId: declaration.deviceId };
   }
+  await waitForDesktopRegistration();
   return {
     surface: 'desktop',
     headers: { [DEVICE_HOST_HEADER]: encodeDesktopHostDeclaration(declaration) },

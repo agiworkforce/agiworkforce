@@ -419,6 +419,50 @@ describe('runCloudAgentTurn transport selection', () => {
     expect(workflowMocks.runToolLoop).not.toHaveBeenCalled();
   });
 
+  it('leaves the device out of an inline turn a phone sent while remote work is off', async () => {
+    workflowMocks.start.mockRejectedValue(new Error('platform down'));
+    workflowMocks.buildInput.mockReturnValue({ version: 1 });
+    const deviceHost = {
+      deviceId: 'install-abcdefgh',
+      deviceName: 'Work MacBook',
+      platform: 'darwin',
+      appVersion: '1.4.0',
+      capabilities: ['filesystem.read'],
+      roots: [{ id: 'root-1', name: 'Documents', path: '/Users/a/Documents' }],
+    };
+    const inlineTurn = async (deviceStepOrigin: 'remote' | 'this_device') => {
+      workflowMocks.runToolLoop.mockClear();
+      vi.mocked((db as { query: ReturnType<typeof vi.fn> }).query).mockResolvedValue([
+        {
+          device_id: '0190a000-0000-7000-8000-0000000000aa',
+          surface: 'desktop',
+          name: 'Work MacBook',
+          last_seen_at: new Date().toISOString(),
+          remote_enabled: false,
+          browser_available: false,
+          computer_use_available: false,
+          local_models_available: false,
+          local_mcp_available: false,
+          credential_family_id: 'family-1',
+          identity_session_id: null,
+          live_credential: true,
+        },
+      ]);
+      const processed = turnInput().processed as unknown as Record<string, unknown>;
+      await runCloudAgentTurn(
+        turnInput({
+          processed: { ...processed, chatSurface: 'desktop', deviceHost, deviceStepOrigin },
+        }),
+      );
+      return workflowMocks.runToolLoop.mock.calls[0]![0] as Record<string, unknown>;
+    };
+
+    const dispatched = await inlineTurn('remote');
+    expect(dispatched['deviceHost']).toBeUndefined();
+    expect(dispatched['deviceWithdrawal']).toMatchObject({ deviceName: 'Work MacBook' });
+    expect((await inlineTurn('this_device'))['deviceHost']).toEqual(deviceHost);
+  });
+
   it('serves the turn inline when the durable stream never opens', async () => {
     const cancel = vi.fn();
     workflowMocks.start.mockResolvedValue({

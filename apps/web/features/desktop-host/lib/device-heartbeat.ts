@@ -7,7 +7,11 @@ import {
   deviceOperatingSystem,
   type DeviceHeartbeatRequest,
 } from '@agiworkforce/cloud-contracts';
-import type { DeviceRegistryProfile, HostBridge } from '@agiworkforce/local-runtime-contract';
+import {
+  getHostBridge,
+  type DeviceRegistryProfile,
+  type HostBridge,
+} from '@agiworkforce/local-runtime-contract';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { readDeviceHostDeclaration } from './device-steps';
 import { readDeviceRegistryProfile } from './runtime-client';
@@ -55,6 +59,57 @@ export function buildDesktopHeartbeat(
   };
   const parsed = DeviceHeartbeatRequestSchema.safeParse(candidate);
   return parsed.success ? parsed.data : null;
+}
+
+/** Whether the server has this computer under the current sign-in, as far as this page knows. */
+let registered = false;
+let beating: Promise<boolean> | null = null;
+let signInCount = 0;
+
+/** A new sign-in, or none: what the server confirmed for the last one no longer counts. */
+export function forgetDesktopRegistration(): void {
+  signInCount += 1;
+  registered = false;
+  beating = null;
+}
+
+/** One heartbeat at a time; a caller that finds one under way shares its answer. */
+export function beatDesktopHeart(
+  host: Pick<HostBridge, 'shell' | 'platform' | 'appVersion'>,
+): Promise<boolean> {
+  if (beating) return beating;
+  const signIn = signInCount;
+  const beat = sendDesktopHeartbeat(host)
+    .catch(() => false)
+    .then((accepted) => {
+      if (signIn === signInCount) {
+        registered ||= accepted;
+        beating = null;
+      }
+      return accepted;
+    });
+  beating = beat;
+  return beat;
+}
+
+const REGISTRATION_WAIT_MS = 3_000;
+
+/**
+ * Waits, briefly, until the server knows this computer under the current
+ * sign-in. A chat that arrives before that is not recognised as asked for here,
+ * and its steps are refused. A server that does not answer holds no chat up.
+ */
+export async function waitForDesktopRegistration(): Promise<void> {
+  const host = getHostBridge();
+  if (!host || registered) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    beatDesktopHeart(host),
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, REGISTRATION_WAIT_MS);
+    }),
+  ]);
+  clearTimeout(timer);
 }
 
 export async function sendDesktopHeartbeat(

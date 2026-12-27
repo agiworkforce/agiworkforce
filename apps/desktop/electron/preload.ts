@@ -24,6 +24,7 @@ import {
   type HostNavigationState,
   type HostPane,
   type HostPaneState,
+  type HostRunningTurns,
   type HostPreferences,
   type HostPreferencesState,
   type HostRestartOutcome,
@@ -121,6 +122,7 @@ const hostBridge: HostBridge = {
   shell: ELECTRON_HOST_SHELL,
   appVersion: argValue('--agi-app-version='),
   browserSignIn: { cancellation: true },
+  deviceSteps: { rejoin: true },
   navigation,
   zoom,
   fullScreen,
@@ -159,6 +161,10 @@ const hostBridge: HostBridge = {
 
   setPaneState(pane: HostPane, state: HostPaneState): void {
     ipcRenderer.send(ELECTRON_IPC_CHANNELS.paneState, pane, state);
+  },
+
+  setRunningTurns(turns: HostRunningTurns): void {
+    ipcRenderer.send(ELECTRON_IPC_CHANNELS.runningTurns, turns);
   },
 
   onHostCommand(callback: (command: HostCommand) => void): () => void {

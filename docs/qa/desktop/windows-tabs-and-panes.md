@@ -20,6 +20,7 @@ How the windows of the program behave: two at once, the row of tabs, find, the s
 - `panel:web/panel-window`
 - `window:desktop/browser-pane-open-browser-pane`
 - `native-dialog:desktop/browser-pane-ask-to-allow`
+- `notification:desktop/pane-downloads-notify`
 - `window:desktop/preview-window-create-preview`
 - `panel:web/background-activity-section`
 - `panel:web/continue-on-desktop`
@@ -30,6 +31,7 @@ How the windows of the program behave: two at once, the row of tabs, find, the s
 - `native-dialog:desktop/main-confirm-turn-off-agi-code`
 - `native-dialog:desktop/quit-guard-quit-prompt`
 - `native-dialog:desktop/quit-guard-stop-agents-prompt`
+- `notification:desktop/main-confirm-stop-all`
 - `native-dialog:desktop/quit-guard-withdraw-folder-prompt`
 
 ## Set up for this file
@@ -198,7 +200,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow DESK-PANEL-01: Panels, pages and steps in windows of their own
 
-Covers: `panel:web/panel-window`, `window:desktop/browser-pane-open-browser-pane`, `native-dialog:desktop/browser-pane-ask-to-allow`, `window:desktop/preview-window-create-preview`, `panel:web/background-activity-section`, `panel:web/continue-on-desktop`, `panel:web/browser-handoff-notice`
+Covers: `panel:web/panel-window`, `window:desktop/browser-pane-open-browser-pane`, `native-dialog:desktop/browser-pane-ask-to-allow`, `notification:desktop/pane-downloads-notify`, `window:desktop/preview-window-create-preview`, `panel:web/background-activity-section`, `panel:web/continue-on-desktop`, `panel:web/browser-handoff-notice`
 
 First run: to confirm
 
@@ -222,38 +224,47 @@ First run: to confirm
 | 8 | Type `example.com` in "Web address" | The words are in the box | 2 s |
 | 9 | Press Return | A question of the program "Open example.com in the browser pane?" with "Cancel" and "Allow example.com" | 5 s |
 | 10 | Click "Cancel" | The question is gone and the page is not shown; the panel says "example.com isn't allowed in the browser pane." | 3 s |
-| 11 | Press Command , (comma) | The Settings window | 15 s |
-| 12 | Click "General" under "Desktop app" | "General desktop settings" | 5 s |
-| 13 | Scroll to "Running on this Mac" | A line "CLI in agi-qa-code" with "Waiting for the next request in this folder" and "Stop" | 5 s |
-| 14 | Click "Stop" on that line | The line goes; without other work "Nothing is running in the background." | 10 s |
-| 15 | Look for a preview window | BLOCKED: a window titled "Preview" opens only in a program without the browser pane; here a page of a running command opens in the panel | 2 s |
-| 16 | Open `http://localhost:3000/code` in Chrome, signed in as `lane-desktop` | The Code page of the web | 20 s |
-| 17 | Click "More" in its left column | "Work with local code" with a small screen | 3 s |
-| 18 | Hover "Work with local code" | The name of this Mac and "is online", or "is offline; open Desktop on it first". With no Desktop known the line leads to the download page. Write which | 3 s |
-| 19 | Click "Work with local code" | Chrome asks to open the app; after yes AGI Desktop is in front on the Code page. In a run from the repository macOS may not know the link: then BLOCKED | 20 s |
-| 20 | Look at a step that leaves for the browser | As `free`, with a Stripe test key: choosing Premium opens Stripe in the browser and the window keeps a bar "Continue in your browser" with "Checkout opened in your browser. Pay there, then come back: this window reads your plan again when you return.", "Check again" and "Done". "Check again" reads "Checking" for a moment, "Done" takes the bar away. Pay nothing | 30 s |
+| 11 | Run `mkdir -p ~/agi-qa-files && cd ~/agi-qa-files && zip -q qa-report.zip /etc/hosts && python3 -m http.server 8123 --bind 127.0.0.1` in Terminal 9 | "Serving HTTP on 127.0.0.1 port 8123" | 5 s |
+| 12 | Type `localhost:8123` in "Web address" of the browser pane | The words are in the box | 2 s |
+| 13 | Press Return | "Directory listing for /" with `qa-report.zip` | 5 s |
+| 14 | Click `qa-report.zip` in the pane | The save panel of macOS with "localhost:8123 wants to save a file on this computer.", under it "File name: qa-report.zip", "Cancel" and "Save" | 5 s |
+| 15 | Click "Cancel" | The panel is gone, and Downloads in Finder has no `qa-report.zip` and no half file | 5 s |
+| 16 | Click `qa-report.zip` in the pane | The same save panel | 5 s |
+| 17 | Click "Save" | A notification "Download saved" with "It was saved where you chose." and "File name: qa-report.zip", and the file is where you saved it | 10 s |
+| 18 | Right-click `qa-report.zip` in the pane | "Open Link in Browser", "Copy Link" and what the Mac adds for marked text. Nothing that names AGI | 3 s |
+| 19 | Choose "Open Link in Browser" in that menu | The browser opens the same address; the pane stays | 10 s |
+| 20 | Press Command , (comma) | The Settings window | 15 s |
+| 21 | Click "General" under "Desktop app" | "General desktop settings" | 5 s |
+| 22 | Scroll to "Running on this Mac" | A line "CLI in agi-qa-code" with "Waiting for the next request in this folder" and "Stop" | 5 s |
+| 23 | Click "Stop" on that line | The line goes; without other work "Nothing is running in the background." | 10 s |
+| 24 | Look for a preview window | BLOCKED: a window titled "Preview" opens only in a program without the browser pane; here a page of a running command opens in the panel | 2 s |
+| 25 | Open `http://localhost:3000/code` in Chrome, signed in as `lane-desktop` | The Code page of the web | 20 s |
+| 26 | Click "More" in its left column | "Work with local code" with a small screen | 3 s |
+| 27 | Hover "Work with local code" | The name of this Mac and "is online", or "is offline; open Desktop on it first". With no Desktop known the line leads to the download page. Write which | 3 s |
+| 28 | Click "Work with local code" | Chrome asks to open the app; after yes AGI Desktop is in front on the Code page. In a run from the repository macOS may not know the link: then BLOCKED | 20 s |
+| 29 | Look at a step that leaves for the browser | As `free`, with a Stripe test key: choosing Premium opens Stripe in the browser and the window keeps a bar "Continue in your browser" with "Checkout opened in your browser. Pay there, then come back: this window reads your plan again when you return.", "Check again" and "Done". "Check again" reads "Checking" for a moment, "Done" takes the bar away. Pay nothing | 30 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 21 | Loading | Click "General" under "Desktop app" | A turning ring under "Running on this Mac" until the list is known, never "Nothing is running in the background." first | 5 s |
-| 22 | Repeated press | Rapid-click "Open Chat details in a new window" | One small window | 5 s |
-| 23 | Session ends while idle | Set up SESSION-REVOKED with the small window open | The window shows the page or "Sign in to AGI" | 75 s |
-| 24 | Session ends while idle | Reload | "Sign in to AGI", and the small window is closed | 20 s |
-| 25 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
-| 26 | Input limits | Type `not a site` in "Web address" of the browser pane | The words are in the box | 2 s |
-| 27 | Input limits | Press Return | "Enter a web address such as example.com." | 5 s |
-| 28 | Empty | Look at "Running on this Mac" after a fresh start | "Nothing is running in the background.", or "Chrome bridge" when Chrome is paired | 5 s |
-| 29 | Error | Close the small window with its red button | The panel can be opened in the page again | 5 s |
-| 30 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 31 | Offline | Click "Open Chat details in a new window" | The small window opens from what the page holds | 5 s |
-| 32 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 33 | Refresh | Reload with the small window open | The small window closes; the panel opens again in the page when you ask for it | 10 s |
+| 30 | Loading | Click "General" under "Desktop app" | A turning ring under "Running on this Mac" until the list is known, never "Nothing is running in the background." first | 5 s |
+| 31 | Repeated press | Rapid-click "Open Chat details in a new window" | One small window | 5 s |
+| 32 | Session ends while idle | Set up SESSION-REVOKED with the small window open | The window shows the page or "Sign in to AGI" | 75 s |
+| 33 | Session ends while idle | Reload | "Sign in to AGI", and the small window is closed | 20 s |
+| 34 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
+| 35 | Input limits | Type `not a site` in "Web address" of the browser pane | The words are in the box | 2 s |
+| 36 | Input limits | Press Return | "Enter a web address such as example.com." | 5 s |
+| 37 | Empty | Look at "Running on this Mac" after a fresh start | "Nothing is running in the background.", or "Chrome bridge" when Chrome is paired | 5 s |
+| 38 | Error | Close the small window with its red button | The panel can be opened in the page again | 5 s |
+| 39 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 40 | Offline | Click "Open Chat details in a new window" | The small window opens from what the page holds | 5 s |
+| 41 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 42 | Refresh | Reload with the small window open | The small window closes; the panel opens again in the page when you ask for it | 10 s |
 
 ### Pass
 
-A panel lived in one place at a time, no site opened in the pane without a yes, and what runs could be seen and stopped.
+A panel lived in one place at a time, no site opened in the pane and no file was saved from it without a yes, and what runs could be seen and stopped.
 
 ### Fail
 
@@ -262,6 +273,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 ### Reset
 
 1. Set up GATE-NORMAL, close the panels, remove `example.com` from the lists in Settings if it is there.
+2. Press Control C in Terminal 9 and put `~/agi-qa-files` and the saved `qa-report.zip` in the Trash.
 
 ## Flow DESK-CODE-01: AGI Code inside the Code tab
 
@@ -376,7 +388,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow DESK-QUIT-01: Quit and stop while work runs
 
-Covers: `native-dialog:desktop/quit-guard-quit-prompt`, `native-dialog:desktop/quit-guard-stop-agents-prompt`, `native-dialog:desktop/quit-guard-withdraw-folder-prompt`
+Covers: `native-dialog:desktop/quit-guard-quit-prompt`, `native-dialog:desktop/quit-guard-stop-agents-prompt`, `notification:desktop/main-confirm-stop-all`, `native-dialog:desktop/quit-guard-withdraw-folder-prompt`
 
 First run: to confirm
 
@@ -404,43 +416,51 @@ First run: to confirm
 | 12 | Press Return | Lines appear | 20 s |
 | 13 | Choose "Stop All Agents…" in the AGI symbol | "This stops every agent working on this computer." with "1 coding agent turn still running", "1 AGI Code turn still running", that AGI Code itself stops too and keeps its threads, "Cancel" and "Stop All" | 5 s |
 | 14 | Click "Stop All" | The lines stop, and AGI Code is stopped too | 15 s |
-| 15 | Press Command N | A new chat | 15 s |
-| 16 | Click the plus ("Add attachments and tools") | The menu | 3 s |
-| 17 | Click "Run a local command" | The dialog "Run a local command" with "agi-qa-code" | 5 s |
-| 18 | Type `sleep 120` in "Command" | The words are there | 2 s |
-| 19 | Press Return | The question of the program about `sleep` with "Run once" | 5 s |
-| 20 | Click "Run once" | "Running…" and a button "Stop" | 5 s |
-| 21 | Press Command Q | "1 local command still running" in the question | 5 s |
-| 22 | Click "Cancel" | The command goes on | 3 s |
-| 23 | Look at the Settings of a folder with work in it | In a second window: Settings, "Capabilities", "Local access", "Remove" beside `agi-qa-code`, then "Remove access" asks "Withdrawing this stops what is running in agi-qa-code." with "Cancel" and "Withdraw and Stop". "Cancel" there keeps the folder and the command | 20 s |
+| 15 | Type `QA long` in a chat | The words are in the box | 2 s |
+| 16 | Press Return | The answer is written line by line | 20 s |
+| 17 | Choose "Stop All Agents…" in the AGI symbol | "This stops every agent working on this computer, and every chat and task working in its windows." with "1 chat or task still working", "Cancel" and "Stop All" | 5 s |
+| 18 | Click "Stop All" | The answer stops where it is. A notification comes only when something did not confirm that it stopped: "Still stopping" or "Check your chats". Write which | 10 s |
+| 19 | Press Command N | A new chat | 15 s |
+| 20 | Click the plus ("Add attachments and tools") | The menu | 3 s |
+| 21 | Click "Run a local command" | The dialog "Run a local command" with "agi-qa-code" | 5 s |
+| 22 | Type `sleep 120` in "Command" | The words are there | 2 s |
+| 23 | Press Return | The question of the program about `sleep` with "Run once" | 5 s |
+| 24 | Click "Run once" | "Running…" and a button "Stop" | 5 s |
+| 25 | Press Command Q | "1 local command still running" in the question | 5 s |
+| 26 | Click "Cancel" | The command goes on | 3 s |
+| 27 | Look at the Settings of a folder with work in it | In a second window: Settings, "Capabilities", "Local access", "Remove" beside `agi-qa-code`, then "Remove access" asks "Withdrawing this stops what is running in agi-qa-code." with "Cancel" and "Withdraw and Stop". "Cancel" there keeps the folder and the command | 20 s |
+| 28 | Set up DESK-TOOL `QA tool device_wait {"ms":10000}` with "Any app" on and macOS permissions as in flow DESK-PERM-02 | The bar "AGI is using your computer", after your yes to the questions | 60 s |
+| 29 | Press Command Q | "Quitting stops the work running on this computer." with "Computer use is controlling your screen" or, because a key was pressed, "Computer use is waiting for you to hand back the screen", and that computer use gives up the screen in the middle of its task | 5 s |
+| 30 | Click "Cancel" | The bar is still there, with "Hand back" when the run paused | 3 s |
+| 31 | Click "Stop" in the bar | The bar is gone | 5 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 24 | Loading | Run `pkill -STOP -f fake-agi-code-server` with AGI Code open | Terminal is ready. AGI Code does not answer now | 2 s |
-| 25 | Loading | Press Command Q | Within 3 seconds the question with "AGI Code may still be working": no answer counts as work | 5 s |
-| 26 | Loading | Click "Cancel" | The program goes on | 3 s |
-| 27 | Loading | Run `pkill -CONT -f fake-agi-code-server` | Terminal is ready | 2 s |
-| 28 | Repeated press | Press Command Q three times quickly | One question | 5 s |
-| 29 | Repeated press | Press Return | The question closes and nothing stopped: "Cancel" is the choice a key takes | 3 s |
-| 30 | Session ends while idle | Set up SESSION-REVOKED | The window shows its page or "Sign in to AGI" | 75 s |
-| 31 | Session ends while idle | Press Command Q | The same question: the work is on this Mac, whoever is signed in | 5 s |
-| 32 | Session ends mid-action | Click "Cancel" | The program goes on | 3 s |
-| 33 | Session ends mid-action | Look | Signing in again is not needed to stop work | 2 s |
-| 34 | Input limits | Look | The question has no field | 2 s |
-| 35 | Empty | Set up CODE-STAND-IN `idle` | The program is open | 40 s |
-| 36 | Empty | Press Command Q | The program ends without a question | 12 s |
-| 37 | Error | Set up CODE-STAND-IN `working` | The program is open | 40 s |
-| 38 | Error | Click "Code" in the sidebar | AGI Code | 30 s |
-| 39 | Error | Run `pkill -KILL -x Electron` | The program is gone as in a crash. Terminal 8 is ready | 5 s |
-| 40 | Error | Run `pgrep -fl fake-agi-code-server` | No line: AGI Code ended with the program and does not run on | 15 s |
-| 41 | Offline | Set up DESK-START | The program opens at its page, with a normal Code tab | 40 s |
-| 42 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 43 | Offline | Press Command Q with AGI Code open | The question as before | 5 s |
-| 44 | Refresh | Click "Quit and Stop All" | The program is gone within 15 seconds | 20 s |
-| 45 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 46 | Refresh | Set up DESK-START | The program opens without an old question, and nothing that was stopped goes on by itself | 40 s |
+| 32 | Loading | Run `pkill -STOP -f fake-agi-code-server` with AGI Code open | Terminal is ready. AGI Code does not answer now | 2 s |
+| 33 | Loading | Press Command Q | Within 3 seconds the question with "AGI Code may still be working": no answer counts as work | 5 s |
+| 34 | Loading | Click "Cancel" | The program goes on | 3 s |
+| 35 | Loading | Run `pkill -CONT -f fake-agi-code-server` | Terminal is ready | 2 s |
+| 36 | Repeated press | Press Command Q three times quickly | One question | 5 s |
+| 37 | Repeated press | Press Return | The question closes and nothing stopped: "Cancel" is the choice a key takes | 3 s |
+| 38 | Session ends while idle | Set up SESSION-REVOKED | The window shows its page or "Sign in to AGI" | 75 s |
+| 39 | Session ends while idle | Press Command Q | The same question: the work is on this Mac, whoever is signed in | 5 s |
+| 40 | Session ends mid-action | Click "Cancel" | The program goes on | 3 s |
+| 41 | Session ends mid-action | Look | Signing in again is not needed to stop work | 2 s |
+| 42 | Input limits | Look | The question has no field | 2 s |
+| 43 | Empty | Set up CODE-STAND-IN `idle` | The program is open | 40 s |
+| 44 | Empty | Press Command Q | The program ends without a question | 12 s |
+| 45 | Error | Set up CODE-STAND-IN `working` | The program is open | 40 s |
+| 46 | Error | Click "Code" in the sidebar | AGI Code | 30 s |
+| 47 | Error | Run `pkill -KILL -x Electron` | The program is gone as in a crash. Terminal 8 is ready | 5 s |
+| 48 | Error | Run `pgrep -fl fake-agi-code-server` | No line: AGI Code ended with the program and does not run on | 15 s |
+| 49 | Offline | Set up DESK-START | The program opens at its page, with a normal Code tab | 40 s |
+| 50 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 51 | Offline | Press Command Q with AGI Code open | The question as before | 5 s |
+| 52 | Refresh | Click "Quit and Stop All" | The program is gone within 15 seconds | 20 s |
+| 53 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 54 | Refresh | Set up DESK-START | The program opens without an old question, and nothing that was stopped goes on by itself | 40 s |
 
 ### Pass
 

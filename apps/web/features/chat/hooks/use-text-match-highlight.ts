@@ -5,6 +5,8 @@ import './text-match-highlight.css';
 
 export const FIND_MATCH_HIGHLIGHT = 'agi-find-match';
 export const JUMP_MATCH_HIGHLIGHT = 'agi-jump-match';
+/** The match the desktop's Find in page is on. */
+export const PAGE_FIND_HIGHLIGHT = 'agi-page-find-match';
 
 const MESSAGE_SELECTOR = '[data-message-id]';
 const UNSEARCHED_ANCESTORS =
@@ -42,7 +44,7 @@ function positionAt(
   return null;
 }
 
-function highlightRegistry(): HighlightRegistry | null {
+export function highlightRegistry(): HighlightRegistry | null {
   if (typeof CSS === 'undefined' || typeof Highlight === 'undefined') return null;
   return (CSS as { highlights?: HighlightRegistry }).highlights ?? null;
 }

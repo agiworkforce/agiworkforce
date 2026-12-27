@@ -435,6 +435,72 @@ describe('runToolLoop, device step boundary', () => {
     expect(onDeviceCheckpoint).not.toHaveBeenCalled();
   });
 
+  it('refuses a step for a withdrawn device with the reason, and asks nobody to allow it', async () => {
+    const withdrawn = {
+      ...makeProcessed(false),
+      deviceWithdrawal: {
+        deviceId: 'device-abc',
+        deviceName: 'Work MacBook',
+        reason: '"Work MacBook" has remote work switched off, so no step was sent to it.',
+      },
+    } as unknown as ProcessedRequest;
+    mockBuildToolLoopStream.mockResolvedValueOnce(
+      deviceCallStream({ rootId: 'root-1', path: 'notes.md' }),
+    );
+    mockBuildToolLoopStream.mockResolvedValueOnce(
+      sseStreamFrom([chunk({ content: 'Remote work is off.' }, 'stop')]),
+    );
+    const onApprovalCheckpoint = vi.fn(async () => undefined);
+    const toolExecutor = vi.fn();
+
+    const events = agentEvents(
+      await drain(
+        runToolLoop(withdrawn, {
+          approvalMode: 'manual',
+          onApprovalCheckpoint,
+          toolExecutor,
+          eventSessionId: 'session-1',
+          eventTurnId: 'turn-1',
+        }),
+      ),
+    ).map((envelope) => envelope.event);
+
+    expect(onApprovalCheckpoint).not.toHaveBeenCalled();
+    expect(toolExecutor).not.toHaveBeenCalled();
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'progress-update',
+        progressId: 'device-clearance:turn-1:device-abc',
+        summary: 'Continuing without Work MacBook',
+        status: 'failed',
+      }),
+    );
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'tool-execution-end',
+        isError: true,
+        output: expect.stringContaining('has remote work switched off'),
+      }),
+    );
+  });
+
+  it('says nothing about a withdrawn device in an answer that needed no step on it', async () => {
+    const withdrawn = {
+      ...makeProcessed(false),
+      deviceWithdrawal: { deviceId: 'device-abc', deviceName: 'Work MacBook', reason: 'Off.' },
+    } as unknown as ProcessedRequest;
+    mockBuildToolLoopStream.mockResolvedValueOnce(
+      sseStreamFrom([chunk({ content: 'Hibiscus' }, 'stop')]),
+    );
+
+    const output = await drain(
+      runToolLoop(withdrawn, { eventSessionId: 'session-1', eventTurnId: 'turn-1' }),
+    );
+
+    expect(output).toContain('Hibiscus');
+    expect(output).not.toContain('Continuing without');
+  });
+
   it('folds a returned device result into the thread and carries on', async () => {
     const processed = makeProcessed(true);
     processed.llmRequest.messages = [

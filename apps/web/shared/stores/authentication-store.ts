@@ -99,6 +99,7 @@ const MODULE_ACCOUNT_CLEANUP_METHODS = new Set([
   'forgetSupportMessengerAccount',
   'forgetManagedUsageAccount',
   'forgetFreeModelPromotionAccount',
+  'invalidateChatTabs',
 ]);
 
 /**
@@ -122,6 +123,7 @@ const MODULE_ACCOUNT_RESOLVED_METHODS = new Set(['readManagedUsageForAccount']);
 const MODULE_WORKSPACE_CLEANUP_METHODS = new Set([
   'invalidateConnectorsCache',
   'invalidateConnectorCapabilityCatalog',
+  'invalidateChatTabs',
 ]);
 
 /**
@@ -223,6 +225,7 @@ const USER_SCOPED_STORE_MODULES: ReadonlyArray<{ label: string; load: () => Prom
     load: () => import('@/features/chat/stores/reported-responses-store'),
   },
   { label: 'last-picked-model', load: () => import('@/features/chat/lib/last-picked-model') },
+  { label: 'chat-tab-strip', load: () => import('@/features/desktop-host/lib/chat-tab-strip') },
 ];
 
 const WORKSPACE_SCOPED_STORE_LABELS = new Set([
@@ -232,6 +235,7 @@ const WORKSPACE_SCOPED_STORE_LABELS = new Set([
   'connectors-cache',
   'connector-capabilities-cache',
   'unread-conversations-store',
+  'chat-tab-strip',
 ]);
 
 const WORKSPACE_SCOPED_STORE_MODULES = USER_SCOPED_STORE_MODULES.filter(({ label }) =>

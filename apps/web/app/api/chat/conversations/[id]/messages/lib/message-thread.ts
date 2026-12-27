@@ -6,6 +6,9 @@ import {
   MANAGED_CLOUD_MESSAGE_SUBTREE_PARAM,
   MANAGED_CLOUD_MESSAGE_SUBTREE_VALUE,
   SIRI_MESSAGE_SOURCE,
+  deepestDescendant,
+  readsInLine,
+  threadEnd,
 } from '@agiworkforce/cloud-contracts';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
@@ -72,17 +75,31 @@ export const HOLDS_UNBRANCHED_THREAD_SQL = `
           for update of c`;
 
 /**
- * {@link INSERT_MESSAGE_SQL} for a chat that has never branched, followed by its owner,
- * its workspace and the place of the message among those saved with it; no row when it
- * has versions. Without parents the time alone orders the messages, and one transaction
- * has one `now()`.
+ * The time to store on a new message: now, and later than every message the conversation
+ * already holds. Without parents the time alone orders them, readers tell it apart by the
+ * millisecond, and one transaction has one `now()`, so the messages of one save are
+ * stamped ahead of the clock and the next save can come before that time has passed.
+ *
+ * `conversationId` is an SQL expression.
+ */
+export function nextMessageTimeSql(conversationId: string): string {
+  return `greatest(now(), (
+           select max(held.created_at) + interval '1 millisecond'
+             from public.web_messages as held
+            where held.conversation_id = ${conversationId}
+         ))`;
+}
+
+/**
+ * {@link INSERT_MESSAGE_SQL} for a chat that has never branched, followed by its owner
+ * and its workspace; no row when it has versions.
  */
 export const INSERT_UNBRANCHED_MESSAGE_SQL = `
   insert into web_messages
     (id, conversation_id, role, content, model, metadata, parent_id, created_at)
   select coalesce($1::uuid, gen_random_uuid()), c.id, $3::text, $4::text, $5::text,
          $6::jsonb - '${ASSISTANT_CONTENT_EDIT_METADATA_KEY}', $7::uuid,
-         now() + $10::integer * interval '1 millisecond'
+         ${nextMessageTimeSql('c.id')}
     from public.web_conversations c
    where c.id = $2::uuid
           and c.user_id = $8
@@ -363,7 +380,7 @@ export const THREAD_HAS_GAPS_SQL = `(
          )
        ) as thread_has_gaps`;
 
-/** The longest a read waits for a writer before it shows a broken thread as it stands. */
+/** The longest a read waits for a writer before it reads a broken thread unmended. */
 const MEND_LOCK_TIMEOUT = '250ms';
 
 /**
@@ -372,7 +389,8 @@ const MEND_LOCK_TIMEOUT = '250ms';
  * a mended thread has no gaps to find.
  *
  * The read does not depend on it. A chat deleted meanwhile, one another writer holds,
- * or a database that takes no writes leaves the rows to be read as they are.
+ * or a database that takes no writes keeps its gaps, and {@link readAsMended} then says
+ * what the reader is shown.
  */
 export async function mendThread(db: DatabaseAdapter, scope: ThreadScope): Promise<void> {
   try {
@@ -389,6 +407,75 @@ export async function mendThread(db: DatabaseAdapter, scope: ThreadScope): Promi
       'A thread with a gap was read without being mended',
     );
   }
+}
+
+export interface MendedThread {
+  /** The parent of every live message whose own parent was deleted. */
+  parents: ReadonlyMap<string, string | null>;
+  /** Where the chat ends for a reader; null when every message of it is on the path. */
+  endId: string | null;
+}
+
+/**
+ * What {@link mendThread} would have made of a thread that still has its gaps, for the
+ * read that could not mend it. A phone never asks again for the rows it was sent, so
+ * rows sent with a gap would keep it there after the chat itself was mended.
+ */
+export async function readAsMended(
+  db: DatabaseAdapter,
+  conversationId: string,
+  activeLeafMessageId: string | null,
+): Promise<MendedThread> {
+  const rows = await db.query<{
+    id: string;
+    parent_id: string | null;
+    role: string;
+    source: unknown;
+    deleted: boolean;
+  }>(
+    `select id::text as id, parent_id::text as parent_id, role, metadata -> 'source' as source,
+            deleted_at is not null as deleted
+       from web_messages
+      where conversation_id = $1
+      order by created_at, id`,
+    [conversationId],
+  );
+  const stored = new Map(rows.map((row) => [row.id, row]));
+  const nearestLive = (parentId: string | null): string | null => {
+    let id = parentId;
+    for (let depth = 0; id !== null && depth < MAX_THREAD_WALK_DEPTH; depth += 1) {
+      const row = stored.get(id);
+      if (!row?.deleted) return id;
+      id = row.parent_id;
+    }
+    return null;
+  };
+
+  const parents = new Map<string, string | null>();
+  const live = rows.flatMap((row, place) => {
+    if (row.deleted) return [];
+    const parentId = nearestLive(row.parent_id);
+    if (parentId !== row.parent_id) parents.set(row.id, parentId);
+    // The place keeps the order of the database, which is finer than a millisecond.
+    const createdAt = String(place).padStart(10, '0');
+    return [{ id: row.id, parentId, role: row.role, createdAt, metadata: { source: row.source } }];
+  });
+  const endId =
+    activeLeafMessageId !== null && stored.get(activeLeafMessageId)?.deleted === false
+      ? deepestDescendant(live, activeLeafMessageId)
+      : readsInLine(live, null)
+        ? null
+        : threadEnd(live, null);
+  return { parents, endId };
+}
+
+/** A row as a reader is sent it, hung from where {@link readAsMended} says. */
+export function withMendedParent<Row extends { id: string; parent_id?: string | null }>(
+  row: Row,
+  thread: MendedThread | null | undefined,
+): Row {
+  const parentId = thread?.parents.get(row.id);
+  return parentId === undefined ? row : { ...row, parent_id: parentId };
 }
 
 /**
@@ -811,6 +898,24 @@ async function newestDescendant(
 ): Promise<string> {
   const [endId] = (await newestDescendants(tx, new Map([[conversationId, messageId]]))).values();
   return endId ?? messageId;
+}
+
+/**
+ * Where a reader is shown the end of a chat, from the end it records: the newest turn
+ * below it, or without one what {@link resolveUnrecordedLeaves} finds. Null when the
+ * turns stand in a line, so that every message is on the path. The recorded end is read
+ * with {@link RECORDED_LEAF_SQL}.
+ */
+export async function readShownEnd(
+  db: DatabaseAdapter,
+  conversationId: string,
+  activeLeafMessageId: string | null,
+): Promise<string | null> {
+  if (activeLeafMessageId !== null) {
+    return newestDescendant(db, conversationId, activeLeafMessageId);
+  }
+  const leaves = await resolveUnrecordedLeaves(db, [conversationId]);
+  return leaves.get(conversationId) ?? null;
 }
 
 /** {@link newestDescendant} for one message in each of several conversations. */

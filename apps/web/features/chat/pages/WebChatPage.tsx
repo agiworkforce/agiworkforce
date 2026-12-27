@@ -85,6 +85,7 @@ import {
   InteractiveCardResumeProvider,
   isInputTurnLive,
   saveMessageToDb,
+  shownParentId,
 } from '@/lib/hooks/useChatStream';
 import { noteMessageUnsent } from '../lib/cached-transcript';
 import { interactiveCardNeedsResume } from '@agiworkforce/cloud-contracts';
@@ -142,6 +143,7 @@ import {
   imageGenerationFailureMetadata,
   imageRegenerationPendingMetadata,
   mergeImageGenerationMetadata,
+  saveUnderParent,
 } from '../lib/imageGenerationPersistence';
 import { addMediaAnswer, mediaRowParent } from '../lib/media-request-rows';
 import { CHAT_MESSAGE_PERSISTENCE_TIMEOUT_MS } from '@shared/config/network';
@@ -7733,15 +7735,20 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         );
       }
       if (!turn.final) return;
-      saveMessageToDb(
-        conversationId,
-        {
-          id: turn.turnId,
-          role: turn.role,
-          content: written,
-          ...(hasMetadata ? { metadata } : {}),
-        },
-        mediaPersistenceToken(authority),
+      saveUnderParent(
+        () => shownParentId(conversationId, turn.turnId),
+        (parent) =>
+          saveMessageToDb(
+            conversationId,
+            {
+              id: turn.turnId,
+              role: turn.role,
+              content: written,
+              ...(hasMetadata ? { metadata } : {}),
+              ...parent,
+            },
+            mediaPersistenceToken(authority),
+          ),
       ).catch((error: unknown) => {
         if (!authority.isCurrent()) return;
         console.warn('[voice] Could not save a voice turn to history:', error);

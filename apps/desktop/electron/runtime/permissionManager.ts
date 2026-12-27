@@ -24,6 +24,7 @@ import {
   normalizeGrantDuration,
 } from './permissionCore';
 import { showDevicePrompt } from './devicePrompts';
+import { shareQuestion, type OpenQuestion } from './deviceStepRuns';
 import { systemPermissionStatuses } from './systemPermissions';
 
 const TARGET_SHOWN = { head: 240, tail: 120 };
@@ -324,7 +325,7 @@ export interface PermissionQuestion {
 
 const NEVER_ALLOW_LABEL = 'Never allow';
 
-const asking = new Map<string, Promise<PermissionState>>();
+const asking = new Map<string, OpenQuestion<PermissionState>>();
 
 /**
  * Asks once and records the answer, returning the stored state rather than a
@@ -342,14 +343,9 @@ export function requestPermission(
   const existing = getPermissionState(capability, scope);
   if (existing !== 'prompt') return Promise.resolve(existing);
 
-  const key = permissionKey(capability, scope);
-  const open = asking.get(key);
-  if (open) return open;
-  const asked = ask(window, capability, scope, reason, question).finally(() => {
-    asking.delete(key);
-  });
-  asking.set(key, asked);
-  return asked;
+  return shareQuestion(asking, permissionKey(capability, scope), (signal) =>
+    ask(window, capability, scope, reason, question, signal),
+  );
 }
 
 async function ask(
@@ -358,6 +354,7 @@ async function ask(
   scope: PermissionScope,
   reason: string,
   question: PermissionQuestion,
+  signal: AbortSignal | undefined,
 ): Promise<PermissionState> {
   const highRisk = isHighRiskCapability(capability);
   const neverAllow = highRisk && question.offerNeverAllow === true;
@@ -385,7 +382,7 @@ async function ask(
     noLink: true,
   };
 
-  const result = await showDevicePrompt(window, options);
+  const result = await showDevicePrompt(window, signal ? { ...options, signal } : options);
 
   // Only the button that was pressed decides, by its place in `buttons`. Any
   // other answer, such as a dialog that closed without one, grants nothing.
