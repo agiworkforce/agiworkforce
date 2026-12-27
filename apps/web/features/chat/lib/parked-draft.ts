@@ -41,6 +41,29 @@ export function parkUnsentWords(
   else state.setDraftContent(content, conversationId);
 }
 
+/** What another tab or device last had as the draft of a chat whose box here holds other words. */
+const draftElsewhere = new Map<string, string>();
+
+/**
+ * Keeps a draft written elsewhere above a box that holds other words. Read again further on, the
+ * same draft takes the place of the shorter one that waits there.
+ */
+export function parkDraftFromElsewhere(conversationId: string, draft: WordsGoingBack): void {
+  const state = useChatStore.getState();
+  const inBox = state.getDraftContent(conversationId);
+  const earlier = draftElsewhere.get(conversationId);
+  const waiting = selectDeferredUnsentDraft(conversationId)(state);
+  draftElsewhere.set(conversationId, draft.text);
+  if (inBox.includes(draft.text)) return;
+  if (earlier && draft.text.startsWith(earlier) && holdsWords(waiting, earlier)) {
+    dropWordsGoingBack(conversationId, earlier);
+    state.clearDeferredUnsentDraft(conversationId);
+    const rest = withoutWords(waiting, earlier);
+    if (rest) state.deferUnsentDraft(rest, conversationId);
+  }
+  parkUnsentWords(conversationId, [draft]);
+}
+
 /** The person does not want the words that wait above the box of this chat. */
 export function dropUnsentDraft(conversationId: string | null): void {
   const state = useChatStore.getState();

@@ -644,6 +644,9 @@ export function createComposerDraftStorage(
   return {
     read,
     write,
+    /** Whether the server's copy is one this page neither read before nor saved. */
+    isNewsOnServer: (conversationId: string, serverDraft: string): boolean =>
+      !serverCopies.get(conversationId)?.includes(textFingerprint(serverDraft.trim())),
     /** The server's copy of this draft was read into the box or saved from it. */
     noteOnServer: (conversationId: string, text: string): void =>
       noteServerCopies(conversationId, [textFingerprint(text.trim())]),
@@ -797,6 +800,11 @@ export function readNewerDraft(
       otherAgeMs: null,
     }
   );
+}
+
+/** Whether another tab or device wrote the server's draft since this page last knew it. */
+export function isNewsOnServer(conversationId: string, serverDraft: string): boolean {
+  return currentStorage()?.isNewsOnServer(conversationId, serverDraft) ?? false;
 }
 
 export function noteDraftOnServer(conversationId: string, text: string): void {

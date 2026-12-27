@@ -14,6 +14,7 @@ import { MessageSearch } from './MessageSearch';
 import { matchingGroupIndexes, type RenderedTextCache } from '../../lib/message-search';
 import { FREE_QUOTA_EXHAUSTED_CODE } from '@/features/models/lib/free-quota-types';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import Link from 'next/link';
 import {
   List,
   useDynamicRowHeight,
@@ -112,6 +113,7 @@ import {
 } from '../../lib/turn-error-notice';
 import { isBehindModalLayer } from '@agiworkforce/ui';
 import { translateUi } from '@agiworkforce/ui/translate';
+import { conversationHref } from '@shared/components/layout/sidebar-session-actions';
 import {
   conversationSwitched,
   latestTurnMinHeight,
@@ -2195,6 +2197,8 @@ const ChatMessageListComponent = ({
 
   const lastTurnFailureActions = useMemo<React.ReactNode>(() => {
     if ((!showStreamErrorNotice && !showTurnFailureRow) || !lastMessage) return null;
+    const { runningChat } = (lastMessage.metadata ?? {}) as Pick<MessageMetadata, 'runningChat'>;
+    const runningChatId = runningChat?.conversationId;
     return (
       <>
         {streamErrorNeedsModelSwitch(lastMessage) &&
@@ -2212,6 +2216,11 @@ const ChatMessageListComponent = ({
               {SWITCH_MODEL_ACTION_LABEL}
             </button>
           )}
+        {runningChatId && (
+          <Link href={conversationHref(runningChatId)} className={TURN_NOTICE_LINK_CLASS}>
+            {translateUi('errors', 'turn.openRunningChat', 'Open that chat')}
+          </Link>
+        )}
         {!streamErrorRetriesTheSameWay(lastMessage) && (
           <button
             type="button"

@@ -86,17 +86,21 @@ function currentDraftSession(session: SessionAuthority): DraftSession | null {
   return draftSession;
 }
 
+/** False for a revision older than the one this page knows, as an answer overtaken by a save has. */
 export function observeConversationDraftRevision(
   conversationId: string,
   draftUpdatedAt: string | null | undefined,
   session: SessionAuthority,
-): void {
-  if (draftUpdatedAt === undefined) return;
+): boolean {
+  if (draftUpdatedAt === undefined) return false;
   const owner = currentDraftSession(session);
-  if (!owner) return;
+  if (!owner) return false;
   const observed = owner.revisions.get(conversationId);
-  if (observed && (!draftUpdatedAt || Date.parse(draftUpdatedAt) < Date.parse(observed))) return;
+  if (observed && (!draftUpdatedAt || Date.parse(draftUpdatedAt) < Date.parse(observed))) {
+    return false;
+  }
   owner.revisions.set(conversationId, draftUpdatedAt);
+  return true;
 }
 
 export function adoptConversationDraftRevision(

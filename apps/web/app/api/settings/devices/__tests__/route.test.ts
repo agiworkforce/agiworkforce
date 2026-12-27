@@ -31,7 +31,7 @@ const {
   mockExecute: vi.fn(async () => 1),
   mockTransaction: vi.fn(),
   mockAudit: vi.fn(async () => {}),
-  mockListUserSessions: vi.fn(async () => ({
+  mockListUserSessions: vi.fn(async (_userId: string, _page: { offset: number }) => ({
     sessions: [] as Array<Record<string, unknown>>,
     totalCount: 0,
   })),
@@ -495,6 +495,21 @@ describe('the device registry', () => {
 
       expect(devices.map((device) => device['hasLiveCredential'])).toEqual([true, false]);
       expect(mockListUserSessions).toHaveBeenCalledTimes(1);
+    });
+
+    it('is signed out also when the account has more sign-ins than one page', async () => {
+      const many = Array.from({ length: 140 }, (_, index) => session(`sess_${index}`));
+      mockListUserSessions.mockImplementation(async (_userId, { offset }) => ({
+        sessions: many.slice(offset, offset + 100),
+        totalCount: many.length,
+      }));
+
+      const { devices } = await list([
+        sessionOnly({ identity_session_id: 'sess_120' }),
+        sessionOnly({ device_id: OTHER_ID, identity_session_id: 'sess_ended' }),
+      ]);
+
+      expect(devices.map((device) => device['hasLiveCredential'])).toEqual([true, false]);
     });
 
     it('stays unknown when the provider cannot be read or did not list every session', async () => {

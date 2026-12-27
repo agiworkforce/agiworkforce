@@ -1,17 +1,45 @@
 import 'server-only';
 
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { managedTurnSlotMember, noteTurnRead } from '@/lib/managed-turn-slots';
 import { acquireManagedTurnSlot, type ManagedTurnSlotResult } from '@/lib/rate-limit';
+import { CONCURRENT_TURN_LIMIT_CODE, type RunningChatWire } from '@agiworkforce/cloud-contracts';
 import { getSecurityHeaders } from '@/lib/cors';
 import { logger } from '@/lib/logger';
+
+/** A chat of the person's that is being answered, for a refusal to name and to link. */
+export interface RunningChat {
+  conversationId: string;
+  title: string | null;
+}
+
+const STOP_ANY = 'Stop a running response or wait for it to finish, then send this message again.';
+const STOP_IN_NAMED_CHAT = 'Stop it there or wait for it to finish, then send this message again.';
+const NAMED_CHAT_TITLE_CHARS = 80;
+
+function namedChat(running: RunningChat): string {
+  const title = running.title?.trim();
+  if (!title) return 'in another chat';
+  const characters = Array.from(title);
+  return `in “${
+    characters.length > NAMED_CHAT_TITLE_CHARS
+      ? `${characters.slice(0, NAMED_CHAT_TITLE_CHARS).join('').trimEnd()}…`
+      : title
+  }”`;
+}
 
 /**
  * The plan's concurrent-turn ceiling is already occupied.
  *
  * Actionable rather than generic: the user's own other turns are the cause and
- * stopping one is the immediate fix, so say that and name the ceiling.
+ * stopping one is the immediate fix, so say that, name the ceiling, and name the
+ * chat that is running where it can be opened.
  */
-export function managedTurnSlotExhaustedResponse(slot: ManagedTurnSlotResult): NextResponse {
+export function managedTurnSlotExhaustedResponse(
+  slot: ManagedTurnSlotResult,
+  running?: RunningChat | null,
+): NextResponse {
   const limit = slot.limit ?? 0;
   const headers: Record<string, string> = { ...getSecurityHeaders() };
   if (slot.limit !== null) headers['X-AGI-Concurrent-Turn-Limit'] = String(slot.limit);
@@ -36,12 +64,20 @@ export function managedTurnSlotExhaustedResponse(slot: ManagedTurnSlotResult): N
       error: {
         message:
           limit > 0
-            ? `Your plan allows ${limit} response${limit === 1 ? '' : 's'} at a time and ${limit === 1 ? 'one is' : 'all of them are'} already running. Stop a running response or wait for it to finish, then send this message again. Upgrading raises this limit.`
+            ? `Your plan allows ${limit} response${limit === 1 ? '' : 's'} at a time and ${limit === 1 ? 'one is' : 'all of them are'} already running${running ? `, ${limit === 1 ? '' : 'one of them '}${namedChat(running)}` : ''}. ${running ? STOP_IN_NAMED_CHAT : STOP_ANY} Upgrading raises this limit.`
             : 'Your plan does not include concurrent managed responses. Upgrade to send this message.',
         type: 'rate_limit_error',
-        code: 'concurrent_turn_limit_reached',
+        code: CONCURRENT_TURN_LIMIT_CODE,
         concurrent_turn_limit: slot.limit,
         active_turns: slot.active,
+        ...(running
+          ? {
+              running_chat: {
+                conversation_id: running.conversationId,
+                title: running.title,
+              } satisfies RunningChatWire,
+            }
+          : {}),
       },
     },
     { status: 429, headers },
@@ -70,6 +106,7 @@ function isEventStreamResponse(response: NextResponse | Response): boolean {
 function attachTurnSlotToStream(
   response: NextResponse | Response,
   release: () => Promise<void>,
+  onReaderLeft: () => Promise<void>,
 ): Response {
   const body = response.body;
   if (!body) {
@@ -79,10 +116,9 @@ function attachTurnSlotToStream(
   const passthrough = new TransformStream<Uint8Array, Uint8Array>();
   void body
     .pipeTo(passthrough.writable)
-    .catch(() => {
-      // Client aborts and upstream failures are already reported by the
-      // stream's own settlement hooks; this pipe only owns the slot.
-    })
+    // Client aborts and upstream failures are already reported by the
+    // stream's own settlement hooks; this pipe only owns the slot.
+    .catch(onReaderLeft)
     .finally(() => {
       void release();
     });
@@ -106,14 +142,33 @@ export interface ManagedTurnSlotHold {
   holdUntil: (settled: Promise<unknown>) => void;
 }
 
+export interface ManagedTurnCaller {
+  userId: string;
+  planTier: string;
+  /** The turn's request id or its run id, by which a cancel finds this turn's place. */
+  turnKey?: string | undefined;
+}
+
+/** The run a request resumes, read from a copy of its body; the handler judges the body itself. */
+export async function resumedTurnKey(request: Request): Promise<string | undefined> {
+  const body: unknown = await request
+    .clone()
+    .json()
+    .catch(() => null);
+  const runId = z.uuid().safeParse((body as { run_id?: unknown } | null)?.run_id);
+  return runId.success ? runId.data : undefined;
+}
+
 export async function withManagedTurnSlot(
-  caller: { userId: string; planTier: string },
+  caller: ManagedTurnCaller,
   dispatch: (hold: ManagedTurnSlotHold) => Promise<NextResponse | Response>,
+  /** Answers in place of the plan's refusal when it can say more about what is running. */
+  refuse?: (slot: ManagedTurnSlotResult) => Promise<NextResponse | null>,
 ): Promise<NextResponse | Response> {
   const turnSlot = await acquireManagedTurnSlot({
     userId: caller.userId,
     planTier: caller.planTier,
-    turnId: crypto.randomUUID(),
+    turnId: managedTurnSlotMember(caller.turnKey),
   });
 
   if (!turnSlot.admitted) {
@@ -126,7 +181,17 @@ export async function withManagedTurnSlot(
       },
       'Concurrent-turn ceiling reached; rejecting turn',
     );
-    return managedTurnSlotExhaustedResponse(turnSlot);
+    const refusal =
+      turnSlot.denial === 'ceiling-reached' && refuse
+        ? await refuse(turnSlot).catch((error: unknown) => {
+            logger.warn(
+              { error, userId: caller.userId },
+              'What holds the plan’s place could not be read; refusing without naming it',
+            );
+            return null;
+          })
+        : null;
+    return refusal ?? managedTurnSlotExhaustedResponse(turnSlot);
   }
 
   const slot = turnSlot.slot;
@@ -152,7 +217,9 @@ export async function withManagedTurnSlot(
     if (isEventStreamResponse(response)) {
       // Flag set only AFTER the pipe is installed, so a throw while wrapping
       // still falls through to the `finally` release below.
-      const owned = attachTurnSlotToStream(response, release);
+      const owned = attachTurnSlotToStream(response, release, async () => {
+        if (caller.turnKey) await noteTurnRead(caller.userId, caller.turnKey);
+      });
       streamOwnsSlot = true;
       return owned;
     }

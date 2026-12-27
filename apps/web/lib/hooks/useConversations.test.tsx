@@ -8,11 +8,16 @@ import {
   MANAGED_CLOUD_ORGANIZATION_HEADER,
   managedCloudConversationPath,
 } from '@agiworkforce/cloud-contracts';
+import { __resetComposerDraftStorageForTests } from '@/features/chat/components/Composer/composer-draft-storage';
 import { DEFAULT_RESEARCH_DELIVERABLE, getModelsForTierAndSurface } from '@agiworkforce/types';
 import { buildProposedTurnResearch } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-research';
 import type { ProposedResearchPlan } from '@/app/api/llm/v1/chat/completions/lib/research-loop';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
-import { useChatStore, type Conversation } from '@shared/stores/web-chat-store';
+import {
+  selectDeferredUnsentDraft,
+  useChatStore,
+  type Conversation,
+} from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import {
   clearPendingDraftClear,
@@ -1011,6 +1016,73 @@ describe('useConversations.loadConversation pagination races', () => {
     expect(useChatStore.getState().getDraftContent(DEEP_LINK_CONVERSATION.id)).toBe(
       'newer text in this tab',
     );
+  });
+
+  describe('a draft another tab saved while this box holds other words', () => {
+    const at = (second: number) => `2026-09-23T00:00:0${second}.000Z`;
+    beforeEach(() => {
+      window.localStorage.clear();
+      __resetComposerDraftStorageForTests();
+    });
+    const waiting = () =>
+      selectDeferredUnsentDraft(DEEP_LINK_CONVERSATION.id)(useChatStore.getState());
+
+    /** The chat as the server has it, read again each time the page comes back to it. */
+    async function openWith(first: { draft: string; at: string }) {
+      let served = first;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) =>
+          String(input).includes(DEEP_LINK_CONVERSATION.id)
+            ? new Response(
+                JSON.stringify({
+                  conversation: {
+                    ...DEEP_LINK_CONVERSATION,
+                    draft: served.draft,
+                    draft_updated_at: served.at,
+                  },
+                  messages: [],
+                  total: 0,
+                  hasMore: false,
+                }),
+                { status: 200 },
+              )
+            : conversationListResponse([WIRE_CONVERSATION]),
+        ),
+      );
+      const { result } = renderHook(() => useConversations());
+      await act(async () => {
+        await result.current.loadConversation(DEEP_LINK_CONVERSATION.id);
+      });
+      return async (next: { draft: string; at: string }) => {
+        served = next;
+        await act(async () => {
+          await result.current.refreshOpenConversation(DEEP_LINK_CONVERSATION.id);
+        });
+      };
+    }
+
+    it('waits above the box, once, and keeps up with what is typed there', async () => {
+      const comeBack = await openWith({ draft: 'alpha', at: at(0) });
+      useChatStore.getState().setDraftContent('gamma', DEEP_LINK_CONVERSATION.id);
+
+      await comeBack({ draft: 'beta', at: at(1) });
+      expect(waiting()).toBe('beta');
+      await comeBack({ draft: 'beta', at: at(1) });
+      expect(waiting()).toBe('beta');
+      await comeBack({ draft: 'beta and more', at: at(2) });
+      expect(waiting()).toBe('beta and more');
+      expect(useChatStore.getState().getDraftContent(DEEP_LINK_CONVERSATION.id)).toBe('gamma');
+    });
+
+    it('is not made of what this page saved or read itself', async () => {
+      const comeBack = await openWith({ draft: 'alpha', at: at(1) });
+      useChatStore.getState().setDraftContent('gamma', DEEP_LINK_CONVERSATION.id);
+
+      await comeBack({ draft: 'alpha', at: at(1) });
+      await comeBack({ draft: 'an answer older than that', at: at(0) });
+      expect(waiting()).toBe('');
+    });
   });
 
   it('upserts a deep-linked detail after the first sidebar page has loaded', async () => {

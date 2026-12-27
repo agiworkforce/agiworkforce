@@ -357,6 +357,7 @@ import {
   readPersistedDraft,
 } from '../../components/Composer/composer-draft-storage';
 import * as navigationModule from 'next/navigation';
+import { toast } from 'sonner';
 import WebChatPage from '../WebChatPage';
 import { selectDeferredUnsentDraft, useChatStore } from '@shared/stores/web-chat-store';
 import { useProjectStore } from '@features/projects';
@@ -918,6 +919,48 @@ describe('New chat from an open chat, then typing at once', () => {
         expect(mocks.delivered).toEqual([{ content: TYPED, conversationId: CONVERSATION_ID }]),
       );
       expectTheNewChat('');
+    });
+
+    describe('left for another chat while its files are on their way', () => {
+      const goTo = (href: string) => act(async () => nextRouter.setState?.(routeFor(href)));
+
+      it.each([
+        { from: 'a saved chat', back: `/chat/${CONVERSATION_ID}`, away: '/chat' },
+        { from: 'a new chat', back: '/chat', away: `/chat/${SECOND_CONVERSATION_ID}` },
+      ])('gives the words and files back to $from, and says so', async ({ back, away }) => {
+        const notice = vi.spyOn(toast, 'info');
+        if (away === '/chat') {
+          render(<NextAppRouter />, { wrapper: PublicComposer });
+          await waitFor(() => expect(document.querySelector('textarea')).not.toBeNull());
+          await sendHere(TYPED, [NOTES()]);
+        } else {
+          await sendFirst(TYPED, [NOTES()]);
+        }
+
+        await goTo(away);
+        expect(notice).toHaveBeenCalledOnce();
+        expect(notice.mock.calls[0]![0]).toMatch(/left(New)?ChatUnsent/);
+        await act(async () => uploads[0]?.done());
+        expect(mocks.sendMessage).not.toHaveBeenCalled();
+
+        await goTo(back);
+        await waitFor(() => expect(composer().value).toBe(TYPED));
+        expect((await screen.findAllByText(/notes\.txt/)).length).toBeGreaterThan(0);
+        notice.mockRestore();
+      });
+
+      it('leaves nothing behind of a temporary chat', async () => {
+        render(<NextAppRouter />, { wrapper: PublicComposer });
+        await waitFor(() => expect(document.querySelector('textarea')).not.toBeNull());
+        press('New chat');
+        act(() => useChatStore.getState().setPendingTemporaryChat(true));
+        await sendHere(TYPED, [NOTES()]);
+
+        await goTo(`/chat/${SECOND_CONVERSATION_ID}`);
+        await goTo('/chat');
+        expect(composer().value).toBe('');
+        expect(screen.queryByText(/notes\.txt/)).toBeNull();
+      });
     });
 
     it('opens the new chat of a project at once, and sends what is written there into it', async () => {

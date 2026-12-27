@@ -218,7 +218,7 @@ First run: to confirm
 | 45 | Input limits | Tap "Cancel" | The box closes and the file stays | 3 s |
 | 46 | Empty | Set up PHONE-SEND `QA empty` | An answer with no words; write which way to try again it offers | 30 s |
 | 47 | Error | Set up GATE-FAILING | The gate’s page says "Network gate: Server errors" | 10 s |
-| 48 | Error | Set up PHONE-SEND `QA short` | Under your message "The network gate answered instead of the server." with "Try again"; a bar "Reply failed" with "Switch model" and an x can stand above the box (other failures: "Retry sending message" or "Sign in" on the bar) | 40 s |
+| 48 | Error | Set up PHONE-SEND `QA short` | Under your message "The network gate answered instead of the server." with "Try again"; a bar "Reply failed" with "Switch model" and an x can stand above the box (other failures: "Retry sending message" or "Sign in" on the bar; on Free, while another chat is being answered, "one is already running, in" its name, with "Open that chat", where the answer can be stopped) | 40 s |
 | 49 | Error | Tap the x ("Dismiss error") if the bar shows | The bar goes and the failed answer stays | 3 s |
 | 50 | Error | Set up GATE-NORMAL | The gate’s page says "Network gate: Normal" | 5 s |
 | 51 | Error | Tap "Try again" | "Short answer from the test model." replaces the failure | 30 s |
@@ -463,7 +463,7 @@ First run: to confirm
 | 8 | Session ends mid-action | Tap "Send" with the server failing | "Report could not be sent. Email it instead." with "Email support instead" | 20 s |
 | 9 | Input limits | Tap a format under "Export" of a saved chat that holds no message | "Nothing to Export" with "This conversation has no messages yet." | 8 s |
 | 10 | Empty | Open a chat that no longer exists | "This chat is not available" | 10 s |
-| 11 | Error | Look for "Switch model" or "Dismiss" after the server changes models | A notice with "Dismiss model substitution notice", or "Retry Switch model"; a chat with no model offers "Choose model" ("Choose a model") and "Dismiss" | 8 s |
+| 11 | Error | Look for "Switch model" or "Dismiss" after the server changes models | A notice with "Dismiss model substitution notice", or a line with those of "Retry Open that chat Switch model" that help; a chat with no model offers "Choose model" ("Choose a model") and "Dismiss" | 8 s |
 | 12 | Error | Look for failed media: a picture or video that could not be made or saved | "Generated image was not saved. Retry image generation.", "Retry video generation" a card ending "Tap to try again." or "Image shown for this session only. It was not saved to your library." | 10 s |
 | 13 | Offline | Set up PHONE-SEND `QA short` with the whole network off on a real phone | "You're offline, viewing cached conversations" at the top; the message is marked "queued" ("Message queued offline"), and if it can never go "failed to send" ("Message failed to send") with "Retry" ("Retry sending this message") | 30 s |
 | 14 | Offline | Look at a sent picture that was removed from the Library | The picture is read "Attached image:" its name ", unavailable"; a tool row is read "View details:" and its name | 10 s |

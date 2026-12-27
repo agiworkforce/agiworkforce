@@ -10,6 +10,7 @@ import {
   CONVERSATION_WORK_MODE_SELECT,
   type ChatConversationRow,
 } from '@/lib/server/neon-chat';
+import { CONVERSATION_ANSWERING_SELECT } from '@/lib/server/conversation-answering';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { LIKE_ESCAPE_CLAUSE, containsLikePattern } from '@/lib/server/sql-like-pattern';
 import { restorableScopeSql } from '@/lib/resources/lifecycle-sql';
@@ -129,7 +130,8 @@ async function handleGetConversations(request: NextRequest) {
               (case when pinned then '1' else '0' end)
                 || to_char(updated_at at time zone 'utc', ${PAGE_SORT_KEY_FORMAT}) as ${PAGE_SORT_COLUMN},
               ${CONVERSATION_WORK_MODE_SELECT},
-              ${CONVERSATION_NEEDS_YOU_SELECT}
+              ${CONVERSATION_NEEDS_YOU_SELECT},
+              ${CONVERSATION_ANSWERING_SELECT}
             from web_conversations
             where ${where.join(' and ')}
           ) conversations

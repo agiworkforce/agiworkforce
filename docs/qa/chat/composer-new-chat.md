@@ -183,7 +183,7 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 16 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 17 | Loading | Drag `notes.txt` onto the message box | The card shows a turning ring until the upload is done; the arrow is greyed out or a press waits: "Your files are still uploading. Send once they finish." | 20 s |
+| 17 | Loading | Drag `notes.txt` onto the message box | The card shows a turning ring until the upload is done; the arrow is greyed out or a press waits: "Your files are still uploading. Send once they finish." When you send while they upload and open another chat, a notice says "Your message was not sent because you left while its files were uploading." with "Open", and the words and the files are back in the box they came from | 20 s |
 | 18 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 19 | Repeated press | Type `QA files` | The words are in the box | 1 s |
 | 20 | Repeated press | Rapid-click the arrow ("Send message") | One message with one "notes.txt", one numbered line in Terminal 1 | 20 s |

@@ -1,4 +1,9 @@
 import {
+  CONCURRENT_TURN_LIMIT_CODE,
+  RESEARCH_PLAN_CANCELLED_CODE,
+  RESEARCH_PLAN_REPLACED_CODE,
+} from '@agiworkforce/cloud-contracts';
+import {
   LOWEST_PAID_PLAN_TIER,
   CONTEXT_WINDOW_FULL_CODE,
   classifyManagedQuotaErrorCode,
@@ -98,6 +103,10 @@ export class ApiHttpError extends Error {
 export const CLOUD_SIGN_IN_MESSAGE = 'Sign in to AGI Cloud to continue.';
 
 const NO_MODEL_SWITCH_CODES = new Set([
+  // Another answer of the account, or what became of the plan, is in the way of any model.
+  CONCURRENT_TURN_LIMIT_CODE,
+  RESEARCH_PLAN_CANCELLED_CODE,
+  RESEARCH_PLAN_REPLACED_CODE,
   'auth_required',
   'request_cancelled',
   'max_output_tokens_exceeded',

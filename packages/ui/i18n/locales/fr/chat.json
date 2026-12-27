@@ -318,7 +318,10 @@
       "feedbackWaiting": "Commentaires en attente d’envoi",
       "removeScreenshot": "Retirer la capture d’écran",
       "planAndAbove": "{{plan}} et supérieurs"
-    }
+    },
+    "leftChatUnsent": "Votre message n'a pas été envoyé, car vous êtes parti pendant l'envoi de ses fichiers. Le texte et les fichiers sont de retour dans la zone de message de cette discussion.",
+    "leftNewChatUnsent": "Votre message n'a pas été envoyé, car vous êtes parti pendant l'envoi de ses fichiers. Le texte et les fichiers sont de retour dans la zone de message d'une nouvelle discussion.",
+    "openLeftChat": "Ouvrir"
   },
   "bubble": {
     "assistantSaid": "AGI a dit :",
@@ -389,7 +392,8 @@
     "searching": "Recherche sur le web",
     "sourceMany": "{{n}} sources",
     "sourceOne": "{{n}} source",
-    "synthesizing": "Rédaction du rapport"
+    "synthesizing": "Rédaction du rapport",
+    "planNotCancelled": "Le plan n'a pas pu être annulé. Vérifiez votre connexion et réessayez."
   },
   "stats": {
     "billableTotal": "Total facturable",

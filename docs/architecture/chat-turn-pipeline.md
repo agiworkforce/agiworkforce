@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 One Managed Cloud chat turn, from the request to the streamed answer, the stored messages and the
 settled usage. The route is `POST /api/llm/v1/chat/completions` in `apps/web`, an
@@ -60,7 +60,12 @@ Each phase below is named in `CHAT_TURN_PHASE` and timed on the `chat.turn` span
    continues as Free with a notice rather than being refused. The limits themselves are in
    `docs/standards/api-rate-limits.md`.
 2. **Turn slot.** `withManagedTurnSlot` holds one of the plan's concurrent turn slots for the life
-   of the response and releases it when the stream ends.
+   of the response and releases it when the stream ends. The slot is held under the turn's request id, or its
+   run id for a run that goes on, so a cancel gives it back at once (`releaseManagedTurnSlotsOf` in
+   `apps/web/lib/managed-turn-slots.ts`). When no slot is free, an answer that runs in the same chat is what
+   refuses the message, with 409; otherwise the 429 names a running chat in its sentence and in
+   `error.running_chat` (`refusalNamingRunningAnswer` in `lib/turn-place-refusal.ts`), and web, desktop and
+   phone lead there.
 3. **Workspace gates.** The managed-compute kill switch, then in parallel the workspace model and
    provider policy, the workspace spend cap and the workspace controls. All run before anything is
    reserved, so a refused turn spends nothing.
@@ -178,7 +183,11 @@ hold is released as failed (`releaseUnownedReservation`).
    - **Deep Research**: a bounded plan, search and cited-synthesis loop (`apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts`).
      When the person chose their files as a source, the plan and the report say if they matched nothing,
      could not be searched, or were left out in a temporary chat (`ResearchFileOutcome` in
-     `research-sources.ts`; on main, not deployed).
+     `research-sources.ts`; on main, not deployed). A plan waits in its message for Start or Cancel. Cancel is
+     saved first (`PATCH` on the message), no later save takes it back, and `processRequest` refuses to start a
+     plan that was cancelled, started or replaced, before anything is counted (`researchPlanStartRefusal` in
+     `apps/web/app/api/chat/conversations/[id]/messages/lib/research-plan-decision.ts`). Only the page that
+     asked for a plan counts down to its start.
    - **Tool turn**: when the routed model takes tools and the turn has any, the tool loop runs every
      call through the tool-call gate and streams through `buildManagedAgentStream`. Pauses for
      approval, input or a device are checkpointed to the run.
@@ -199,6 +208,12 @@ hold is released as failed (`releaseUnownedReservation`).
      billing that of a plain stream: a failure of the provider is not charged and its cost is booked as
      absorbed, estimated when the provider sent no count. A stop by our own limit is charged for what was
      delivered (`failureIsUncharged` in `lib/turn-charge.ts`). On main, not deployed.
+     A chat answer that nobody reads ends sooner when it falls silent, because it takes one of the plan's
+     answers: after the time a turn of that model may take to its first word, 40 seconds for one that does not
+     reason long, and after the longest gap a tool call may leave when it has tools (`unreadSilenceMs` in
+     `lib/provider-deadlines.ts`, watched in `apps/web/lib/services/cloud-agent-run-cancellation.ts`). It is
+     unread once its stream was given up and no page has asked for new events since. A task and a research run
+     are left to work alone.
    - **Plain stream**: `buildAdapterStreamResponse` over the provider adapter, for what nothing can follow: a
      temporary chat, the API and the other surfaces. Also for a turn that replaces an earlier one in a chat
      without versions, because the earlier turn is given up only once the provider answers. It is refused while
@@ -383,6 +398,8 @@ vocabulary and does not invent its own (`pnpm check:stream-protocol`). The behav
   earlier one leaves the provider call running.
 - `WEB-RESEARCH-STOP-LOSES-EARLIER-TURN-01`: a Deep Research that replaces an earlier turn gives that turn up
   before its first model call, so a Stop right after it began does not bring the turn back.
+- `WEB-UNREAD-ANSWER-ON-VERCEL-01`: on Vercel a silent answer whose page was closed keeps the plan's place
+  until its time limit.
 - `WEB-CHAT-PIPELINE-IMPORT-CYCLE-01`: `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` and `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts` import
   each other through attachment hydration.
 

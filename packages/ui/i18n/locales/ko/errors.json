@@ -302,7 +302,8 @@
       "minutes_other": "약 {{count}}분",
       "hours_one": "약 {{count}}시간",
       "hours_other": "약 {{count}}시간"
-    }
+    },
+    "openRunningChat": "해당 채팅 열기"
   },
   "friendly": {
     "pageOutdated": {

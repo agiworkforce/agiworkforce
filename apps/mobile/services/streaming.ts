@@ -640,6 +640,8 @@ interface InitialStreamRequest extends WorkspaceBoundRequest {
     deliverable?: ResearchDeliverableSpec;
     guidance?: string;
     run_id?: string;
+    plan_message_id?: string;
+    restarts_cancelled_plan?: true;
   };
   research_sources?: {
     files?: true;

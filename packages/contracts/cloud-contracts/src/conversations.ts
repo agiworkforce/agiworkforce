@@ -139,6 +139,8 @@ export const ManagedCloudConversationWireSchema = z.object({
   // and a later turn switched to Chat must not erase it.
   work_mode: CloudAgentWorkModeSchema.nullable().optional(),
   needs_you: z.boolean().optional(),
+  /** An answer is being written in the chat now. Sent with a list, not with one chat. */
+  answering: z.boolean().optional(),
   /** The unsent composer text, so another device finds the message in progress. */
   draft: z.string().nullable().optional(),
   draft_updated_at: z.string().nullable().optional(),
@@ -462,6 +464,7 @@ export interface ManagedCloudConversation {
   activeLeafMessageId?: string | null;
   workMode?: CloudAgentWorkMode;
   needsYou?: boolean;
+  isAnswering?: boolean;
   continuedFrom?: { conversationId: string | null; title: string | null } | null;
   continuationSummary?: string | null;
   createdAt: string;
@@ -502,6 +505,7 @@ export function normalizeManagedCloudConversation(
       : {}),
     ...(wire.work_mode ? { workMode: wire.work_mode } : {}),
     ...(wire.needs_you ? { needsYou: true } : {}),
+    ...(wire.answering ? { isAnswering: true } : {}),
     ...(wire.continued_from !== undefined
       ? {
           continuedFrom: wire.continued_from

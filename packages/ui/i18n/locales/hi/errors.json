@@ -330,7 +330,8 @@
       "minutes_other": "लगभग {{count}} मिनट",
       "hours_one": "लगभग {{count}} घंटा",
       "hours_other": "लगभग {{count}} घंटे"
-    }
+    },
+    "openRunningChat": "वह चैट खोलें"
   },
   "friendly": {
     "pageOutdated": {

@@ -347,7 +347,8 @@
       "hours_few": "примерно {{count}} часа",
       "hours_many": "примерно {{count}} часов",
       "hours_other": "примерно {{count}} часа"
-    }
+    },
+    "openRunningChat": "Открыть этот чат"
   },
   "friendly": {
     "pageOutdated": {

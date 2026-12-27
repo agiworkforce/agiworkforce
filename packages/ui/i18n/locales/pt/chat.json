@@ -318,7 +318,10 @@
       "feedbackWaiting": "Comentários aguardando envio",
       "removeScreenshot": "Remover a captura de tela",
       "planAndAbove": "{{plan}} e superiores"
-    }
+    },
+    "leftChatUnsent": "Sua mensagem não foi enviada porque você saiu enquanto os arquivos eram enviados. O texto e os arquivos voltaram para a caixa de mensagem desse chat.",
+    "leftNewChatUnsent": "Sua mensagem não foi enviada porque você saiu enquanto os arquivos eram enviados. O texto e os arquivos voltaram para a caixa de mensagem de um novo chat.",
+    "openLeftChat": "Abrir"
   },
   "bubble": {
     "assistantSaid": "AGI disse:",
@@ -389,7 +392,8 @@
     "searching": "Pesquisando na web",
     "sourceMany": "{{n}} fontes",
     "sourceOne": "{{n}} fonte",
-    "synthesizing": "Redigindo o relatório"
+    "synthesizing": "Redigindo o relatório",
+    "planNotCancelled": "Não foi possível cancelar o plano. Verifique sua conexão e tente novamente."
   },
   "stats": {
     "billableTotal": "Total faturável",

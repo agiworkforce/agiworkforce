@@ -156,7 +156,7 @@ export function ChatsAndTasksList() {
         isTask:
           conversation.workMode === AGI_WORK_MODE ||
           workModeByConversation[conversation.id] === AGI_WORK_MODE,
-        isRunning: running.has(conversation.id),
+        isRunning: running.has(conversation.id) || conversation.isAnswering === true,
         needsYou: conversation.needsYou === true,
         isUnread: isUnread(conversation.id),
       }))

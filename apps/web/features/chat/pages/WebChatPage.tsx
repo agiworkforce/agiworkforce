@@ -100,6 +100,7 @@ import { claimUnsentOfClosedPages } from '../components/Composer/composer-draft-
 import {
   forgetUnsentQuestion,
   isQuestionSent,
+  keepUnsentQuestion,
   noteCorrectedQuestion,
   takeUnsentQuestions,
 } from '../lib/unsent-questions';
@@ -138,6 +139,7 @@ import {
   LOWEST_PAID_PLAN_TIER,
   extraUsageCreditsOf,
   isAutoModeModelId,
+  isCancelledResearchPlan,
   paywallLimitHeadline,
   SAFETY_DECLINED_ANSWER,
   selectUsageWarning,
@@ -406,6 +408,8 @@ import {
 import { toSidebarSessions } from '@shared/components/layout/sidebar-session-rows';
 import { AccountFooter } from '@shared/components/layout/AccountFooter';
 import { useFailedConversationIds } from '@shared/components/layout/use-failed-conversations';
+import { leaveFilesFor, takeFilesLeftFor } from '../lib/files-left-behind';
+import { useRunningConversationIds } from '@shared/components/layout/use-running-conversations';
 import { useIsWorkspaceAdmin } from '@shared/hooks/use-workspace-admin';
 import {
   useDisabledWorkspaceFeatures,
@@ -493,6 +497,11 @@ import {
   researchReplayConfirmation,
   researchResumeSources,
 } from '../utils/research-plan';
+import {
+  cancelSavedResearchPlan,
+  forgetResearchPlanAsked,
+  forgetResearchPlansOf,
+} from '../lib/research-plan-decision';
 import { researchFollowUp } from '../utils/research-follow-up';
 import {
   notifyJobComplete,
@@ -1289,12 +1298,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   const { getToken, isLoaded: authLoaded, userId } = useSession();
   const captureSessionSnapshot = useSessionSnapshot();
   const prestreamAuthoritiesRef = useRef(new Set<RequestAuthority>());
+  /** Gives back each message whose files are still being sent, for when this page goes away. */
+  const giveBackUnsentRef = useRef(new Set<() => void>());
   const sendPageGenerationRef = useRef<object>({});
   useEffect(() => {
     const authorities = prestreamAuthoritiesRef.current;
+    const unsent = giveBackUnsentRef.current;
     const generation = {};
     sendPageGenerationRef.current = generation;
     return () => {
+      for (const giveBack of unsent) giveBack();
+      unsent.clear();
       sendPageGenerationRef.current = {};
       for (const authority of authorities) authority.retire();
       authorities.clear();
@@ -1551,6 +1565,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     AttachmentUploadAttempt[]
   >([]);
   const handleRestoredAttachmentsConsumed = useCallback(() => setRestoredAttachments(null), []);
+  useEffect(() => {
+    if (!authLoaded) return;
+    const files = takeFilesLeftFor(displayedConversationId ?? null);
+    if (files.length > 0) setRestoredAttachments(files);
+  }, [authLoaded, displayedConversationId]);
   const attachmentUploadControllersRef = useRef(new Map<string, AbortController>());
   const [keptAttachments, setKeptAttachments] = useState<KeptAttachment[]>([]);
   const keptAttachmentsRef = useRef(keptAttachments);
@@ -3020,6 +3039,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           (useChatStore.getState().messagesByConversation[targetConversationId] ?? []).some(
             (m) => m.id === resolvedUserMessageId,
           );
+        forgetWordsWhileUploading();
         if (!survived && keepsWords) {
           parkUnsentDraft(targetConversationId, content);
           if (
@@ -3034,6 +3054,45 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         }
         return false;
       };
+      let wordsKeptAs: string | null = null;
+      const forgetWordsWhileUploading = () => {
+        if (wordsKeptAs !== null) forgetUnsentQuestion(wordsKeptAs);
+        wordsKeptAs = null;
+      };
+      // Leaving the page ends the upload, and the message with it: its words and files go back to
+      // the box they came from. A temporary chat ends when it is left, and leaves nothing behind.
+      const giveBackOnLeaving = (conversationId: string | null, temporary: boolean) => () => {
+        if (!authority?.isCurrent()) return;
+        forgetWordsWhileUploading();
+        if (temporary) return;
+        const { session: owner } = authority;
+        const back =
+          conversationId === null ? surfaceRootHref : surfaceConversationHref(conversationId);
+        // The box of the page that goes writes down that it is empty, so the words come after that.
+        queueMicrotask(() => {
+          if (!owner.isCurrent()) return;
+          parkUnsentDraft(conversationId, content);
+          leaveFilesFor(conversationId, options.attachments ?? [], owner);
+          toast.info(
+            conversationId === null
+              ? t(
+                  'chat:composer.leftNewChatUnsent',
+                  'Your message was not sent because you left while its files were uploading. The words and files are back in the message box of a new chat.',
+                )
+              : t(
+                  'chat:composer.leftChatUnsent',
+                  'Your message was not sent because you left while its files were uploading. The words and files are back in the message box of that chat.',
+                ),
+            {
+              action: {
+                label: t('chat:composer.openLeftChat', 'Open'),
+                onClick: () => router.push(back),
+              },
+            },
+          );
+        });
+      };
+      let giveBack: (() => void) | null = null;
       const returnHeldBackFiles = () => {
         if (!uploadAttemptId) return;
         const held = heldBackFilesRef.current.get(uploadAttemptId);
@@ -3171,6 +3230,14 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             }
           : undefined;
 
+        if (options.attachments?.length && !localModelTurn) {
+          giveBack = giveBackOnLeaving(existingConvId, conversationIsTemporary);
+          giveBackUnsentRef.current.add(giveBack);
+          if (!conversationIsTemporary) {
+            wordsKeptAs = resolvedUserMessageId;
+            keepUnsentQuestion(existingConvId, { id: resolvedUserMessageId, text: content });
+          }
+        }
         const resolvedAttachments = options.attachments?.length
           ? await uploadChatAttachments(
               options.attachments,
@@ -3279,6 +3346,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         const doSend = (replacing?: ReplacingTurn) => {
           authority?.assertCurrent();
           handedOff = true;
+          if (giveBack) giveBackUnsentRef.current.delete(giveBack);
+          forgetWordsWhileUploading();
           if (authority) prestreamAuthoritiesRef.current.delete(authority);
           if (options.meta?.council) {
             return startCouncil(options.meta.council, replacing);
@@ -3394,6 +3463,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         releaseSendWindow();
         releaseUploadController();
         returnHeldBackFiles();
+        if (giveBack) giveBackUnsentRef.current.delete(giveBack);
         if (authority) prestreamAuthoritiesRef.current.delete(authority);
         if (!handedOff) authority?.retire();
       }
@@ -3419,8 +3489,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       showKeptAttachments,
       keepCopiesAsRows,
       changeKeptAttachments,
+      router,
       runExplicitMemoryCommand,
       savedConversationIdOf,
+      surfaceRootHref,
       t,
     ],
   );
@@ -7080,6 +7152,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     if (displayedConversationId) handleDeleteSession(displayedConversationId);
   }, [displayedConversationId, handleDeleteSession]);
 
+  useEffect(() => {
+    if (!displayedConversationId) return;
+    return () => forgetResearchPlansOf(displayedConversationId);
+  }, [displayedConversationId]);
+
   const [retryingResearchMessageId, setRetryingResearchMessageId] = useState<string | null>(null);
   const handleRetryResearch = useCallback(
     async (id: string, guidance?: string): Promise<boolean> => {
@@ -7141,6 +7218,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 ...(research.runConfig ? { deliverable: research.runConfig.deliverable } : {}),
                 ...(guidance ? { guidance } : {}),
                 ...(research.runId ? { runId: research.runId } : {}),
+                ...(isCancelledResearchPlan(research)
+                  ? { planMessageId: id, restartsCancelledPlan: true }
+                  : {}),
               },
               ...(research.runConfig ? { researchSources: research.runConfig.sources } : {}),
               ...replacing,
@@ -7321,6 +7401,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     };
   }, [conversationProject, conversationTitle]);
 
+  /** The server keeps this chat's answers: not in a temporary, a local or an own-key chat. */
+  const serverKeepsAnswers =
+    displayedConversation?.isTemporary !== true &&
+    !conversationHoldsLocalTurns(displayedMessages) &&
+    !displayedMessages.some(
+      (message) =>
+        message.metadata?.privacyMode === 'byok' ||
+        message.metadata?.providerMode === 'DirectByok' ||
+        message.metadata?.providerMode === 'Local',
+    );
+
   /** Saves what a shown answer carries after a change made here, in a chat the server keeps. */
   const saveAnswerMetadata = useCallback(
     async (
@@ -7328,19 +7419,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       metadata: MessageMetadata,
       onFailure: (error: unknown) => void,
     ): Promise<void> => {
-      if (
-        !displayedConversationId ||
-        displayedConversation?.isTemporary === true ||
-        conversationHoldsLocalTurns(displayedMessages) ||
-        displayedMessages.some(
-          (message) =>
-            message.metadata?.privacyMode === 'byok' ||
-            message.metadata?.providerMode === 'DirectByok' ||
-            message.metadata?.providerMode === 'Local',
-        )
-      ) {
-        return;
-      }
+      if (!displayedConversationId || !serverKeepsAnswers) return;
       const session = captureSessionSnapshot();
       const authority = session ? createRequestAuthority(session) : null;
       try {
@@ -7364,7 +7443,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         authority?.retire();
       }
     },
-    [captureSessionSnapshot, displayedConversation, displayedConversationId, displayedMessages],
+    [captureSessionSnapshot, displayedConversationId, serverKeepsAnswers],
   );
 
   const runOfferedResearch = useCallback(
@@ -7483,11 +7562,37 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       if (!research || research.phase !== 'awaiting_approval') return;
 
       if (decision === 'cancel') {
-        setResearchState(
-          id,
-          { ...research, phase: 'interrupted', label: 'Plan cancelled' },
-          displayedConversationId,
-        );
+        forgetResearchPlanAsked(id);
+        const cancelled = { ...research, phase: 'interrupted' as const, label: 'Plan cancelled' };
+        if (!serverKeepsAnswers) {
+          setResearchState(id, cancelled, displayedConversationId);
+          return;
+        }
+        setRetryingResearchMessageId(id);
+        try {
+          const authToken = await getToken();
+          if (!authToken) throw new Error('Sign in again to cancel this plan.');
+          const saved = await cancelSavedResearchPlan({
+            conversationId: displayedConversationId,
+            messageId: id,
+            authToken,
+          });
+          setResearchState(id, { ...cancelled, ...saved }, displayedConversationId);
+        } catch (error) {
+          toast.error(
+            toUserMessage(
+              error,
+              t(
+                'chat:research.planNotCancelled',
+                'The plan could not be cancelled. Check your connection and try again.',
+              ),
+            ),
+            { id: `message-action:${id}` },
+          );
+          void refreshOpenConversation(displayedConversationId);
+        } finally {
+          setRetryingResearchMessageId(null);
+        }
         return;
       }
 
@@ -7529,6 +7634,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 steps: [],
                 approvedSteps: [],
                 guidance: options?.answers ?? '',
+                planMessageId: id,
                 ...(research.runId ? { runId: research.runId } : {}),
               },
               ...replacing,
@@ -7576,6 +7682,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               approvedSteps: approved,
               ...(options?.deliverable ? { deliverable: options.deliverable } : {}),
               ...(options?.answers ? { guidance: options.answers } : {}),
+              planMessageId: id,
               ...(research.runId ? { runId: research.runId } : {}),
             },
             ...(options &&
@@ -7607,10 +7714,14 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       handleOpenUpgradeDialog,
       isStreaming,
       isTrialExhausted,
+      getToken,
+      refreshOpenConversation,
       sendMessage,
       sendReplacingMessages,
+      serverKeepsAnswers,
       setChatError,
       setResearchState,
+      t,
     ],
   );
 
@@ -8375,12 +8486,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       />
     ) : null;
 
-  const loadingConversationIds = useChatStore((s) => s.loadingConversationIds);
-  const streamingConversationIds = useChatStore((s) => s.streamingConversationIds);
-  const runningConversationIds = useMemo(
-    () => new Set([...loadingConversationIds, ...streamingConversationIds]),
-    [loadingConversationIds, streamingConversationIds],
-  );
+  const runningConversationIds = useRunningConversationIds();
   const inputWaiting = displayedMessages.some(
     (message) =>
       message.metadata?.tools?.some((tool) => tool.status === 'awaiting_input') &&

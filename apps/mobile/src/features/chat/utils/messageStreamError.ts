@@ -1,3 +1,4 @@
+import type { RunningChatReference } from '@agiworkforce/cloud-contracts';
 import { classifyManagedQuotaErrorCode, formatUsageResetIn } from '@agiworkforce/types';
 import {
   freeUsageLimitMessage,
@@ -24,6 +25,8 @@ export interface StreamFailure {
   requestId?: string;
   /** When a spent allowance comes back (`error.resets_at`); the notice words it when it renders. */
   resetsAt?: string;
+  /** On a refusal because another answer runs: the chat to open and stop it in. */
+  runningChat?: RunningChatReference;
   /** `error.context_window` of a `context_window_full` refusal, kept so the card survives a reload. */
   contextWindow?: { continue_with_summary: boolean; show_upgrade_cta: boolean };
 }
@@ -235,4 +238,14 @@ export function isUsageLimitStreamFailure(
 ): boolean {
   const block = classifyManagedQuotaErrorCode(getMessageStreamErrorCode(message));
   return block !== null && block.showResetTime && !block.suggestStandardModel;
+}
+
+/** The chat a refusal named as the one that is running, for a way there. */
+export function runningChatOf(
+  message: MessageStreamErrorLike | undefined | null,
+): RunningChatReference | undefined {
+  const streamError = (message?.metadata as StreamErrorLikeMetadata | undefined)?.streamError;
+  if (!streamError || typeof streamError !== 'object') return undefined;
+  const conversationId = (streamError as Partial<StreamFailure>).runningChat?.conversationId;
+  return typeof conversationId === 'string' && conversationId ? { conversationId } : undefined;
 }

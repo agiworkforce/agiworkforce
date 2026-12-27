@@ -4,10 +4,18 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/cors', () => ({ getSecurityHeaders: () => ({}) }));
 vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/rate-limit', () => ({ acquireManagedTurnSlot: vi.fn() }));
+vi.mock('@/lib/managed-turn-slots', async (importOriginal) => ({
+  ...(await importOriginal<ManagedTurnSlotsModule>()),
+  managedTurnSlotMember: (turnKey?: string) => turnKey ?? 'unnamed',
+  noteTurnRead: vi.fn(async () => undefined),
+}));
 
 import { acquireManagedTurnSlot } from '@/lib/rate-limit';
+import { noteTurnRead } from '@/lib/managed-turn-slots';
 import { managedTurnSlotExhaustedResponse, withManagedTurnSlot } from './turn-slot';
 import type { ManagedTurnSlotResult } from '@/lib/rate-limit';
+
+type ManagedTurnSlotsModule = typeof import('@/lib/managed-turn-slots');
 
 function denial(overrides: Partial<ManagedTurnSlotResult> = {}): ManagedTurnSlotResult {
   return { admitted: false, limit: 3, active: 3, slot: null, ...overrides };
@@ -98,5 +106,64 @@ describe('a detached resume keeps its slot until the server finishes it', () => 
     await new Promise((resolve) => setTimeout(resolve, 0));
     const third = await detached();
     expect(third.status).toBe(200);
+  });
+});
+
+describe('a refusal that knows what is running', () => {
+  const CHAT = '0190a000-0000-4000-8000-0000000000c1';
+
+  it('names the running chat and says where it can be stopped', async () => {
+    const response = managedTurnSlotExhaustedResponse(denial({ limit: 1, active: 1 }), {
+      conversationId: CHAT,
+      title: 'Tea prices',
+    });
+    const { error } = await response.json();
+    expect(error.message).toContain('one is already running, in “Tea prices”. Stop it there');
+    expect(error.running_chat).toEqual({ conversation_id: CHAT, title: 'Tea prices' });
+  });
+
+  it('asks for a fuller answer only when the plan is what refuses', async () => {
+    const refuse = vi.fn(async () => null);
+    const caller = { userId: 'user-1', planTier: 'free' };
+    const dispatch = vi.fn();
+    vi.mocked(acquireManagedTurnSlot).mockResolvedValue(
+      denial({ limit: 1, active: 1, denial: 'ceiling-reached' }),
+    );
+    expect((await withManagedTurnSlot(caller, dispatch, refuse)).status).toBe(429);
+    expect(refuse).toHaveBeenCalledOnce();
+
+    refuse.mockRejectedValueOnce(new Error('the database is away'));
+    expect((await withManagedTurnSlot(caller, dispatch, refuse)).status).toBe(429);
+
+    vi.mocked(acquireManagedTurnSlot).mockResolvedValue(
+      denial({ limit: null, denial: 'limiter-unavailable' }),
+    );
+    expect((await withManagedTurnSlot(caller, dispatch, refuse)).status).toBe(503);
+    expect(refuse).toHaveBeenCalledTimes(2);
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+});
+
+describe('the reader of an answer', () => {
+  it('is noted as gone when the stream is given up, and not when it ends', async () => {
+    vi.mocked(acquireManagedTurnSlot).mockResolvedValue({
+      admitted: true,
+      limit: 1,
+      active: 1,
+      slot: { release: async () => undefined },
+    });
+    const caller = { userId: 'user-1', planTier: 'free', turnKey: 'turn-1' };
+    const answer = (body: ReadableStream<Uint8Array> | string) =>
+      withManagedTurnSlot(
+        caller,
+        async () => new Response(body, { headers: { 'content-type': 'text/event-stream' } }),
+      );
+
+    await (await answer('data: [DONE]\n\n')).text();
+    expect(noteTurnRead).not.toHaveBeenCalled();
+
+    const left = await answer(new ReadableStream<Uint8Array>());
+    await left.body?.cancel();
+    await vi.waitFor(() => expect(noteTurnRead).toHaveBeenCalledWith('user-1', 'turn-1'));
   });
 });

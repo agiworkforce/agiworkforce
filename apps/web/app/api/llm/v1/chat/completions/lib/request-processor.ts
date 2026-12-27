@@ -462,6 +462,7 @@ import {
   persistConversationMessage,
   withdrawConversationQuestion,
 } from '@/app/api/chat/conversations/[id]/messages/lib/persist-message';
+import { researchPlanStartRefusal } from '@/app/api/chat/conversations/[id]/messages/lib/research-plan-decision';
 import { conversationRunConflict, readChatBeforeQuestion } from './conversation-run-conflict';
 import { fillEmptyAssistantTurns } from '@/features/chat/lib/assistant-history-turn';
 import {
@@ -1008,6 +1009,10 @@ export const ChatCompletionRequestSchema = z
         guidance: z.string().trim().min(1).max(RESEARCH_GUIDANCE_MAX_CHARS).optional(),
         /** The id the run's last plan event carried; anything else is counted as a new run. */
         run_id: z.string().trim().max(64).optional(),
+        /** The message that holds the plan this starts; the plan must still be there. */
+        plan_message_id: z.uuid().optional(),
+        /** The person pressed Start again on a plan they see as cancelled. */
+        restarts_cancelled_plan: z.literal(true).optional(),
       })
       .optional(),
     code_execution: z.boolean().optional(),
@@ -5806,6 +5811,26 @@ async function processAdmittedRequest(
       };
     }
   };
+  if (chatRequest.research_resume && chatRequest.conversation_id && !conversationIsTemporary) {
+    const { db, organizationId } = await scopedDbPromise;
+    const refusal = await researchPlanStartRefusal(db, {
+      userId,
+      organizationId,
+      conversationId: chatRequest.conversation_id,
+      planMessageId: chatRequest.research_resume.plan_message_id,
+      runId: chatRequest.research_resume.run_id,
+      restartsCancelled: chatRequest.research_resume.restarts_cancelled_plan === true,
+    });
+    if (refusal) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { error: { ...refusal, type: 'invalid_request_error' } },
+          { status: 409 },
+        ),
+      };
+    }
+  }
   const replacesEarlierTurn = replacesMessageIds.length > 0;
   let withdrawQuestion: (() => Promise<boolean>) | undefined;
   const questionId = chatRequest.user_message?.id;

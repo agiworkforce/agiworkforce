@@ -27,6 +27,7 @@ import {
   scopeConnectorPermissionsToTurn,
 } from '@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions';
 import { managedConversationGrantScope } from '@/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants';
+import { unreadSilenceMs } from '@/app/api/llm/v1/chat/completions/lib/provider-deadlines';
 import {
   runResearchLoop,
   usageOfFailedResearchTurn,
@@ -1116,6 +1117,19 @@ async function runRestoredInvocation(
         runId: input.runId,
         controller: cancellation,
         isStopRequested: stopRequested,
+        // A task and a research run are left to work alone; a chat answer has a reader or none.
+        ...(research || processed.chatRequest.work_mode === 'agiwork'
+          ? {}
+          : {
+              unread: {
+                requestId: processed.requestId,
+                silenceMs: unreadSilenceMs({
+                  model: processed.llmRequest.model,
+                  effort: processed.llmRequest.effort,
+                  usesTools: processed.answersWithoutTools !== true,
+                }),
+              },
+            }),
       }),
       DURABLE_STEP_LIVENESS_INTERVAL_MS,
     )) {

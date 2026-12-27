@@ -196,7 +196,7 @@ describe('POST /api/chat/sync and metadata that is not an object', () => {
       /where kept\.key in \('research', 'searchResults', 'citations', 'researchOffer', 'connectorOffer'\)\s*\), '\{\}'::jsonb\)\s*\|\| \(\(select case jsonb_typeof\(candidate\.value\)/,
     );
     expect(sql).toContain(
-      "where kept.key in ('outsideContent', 'toolInvocations', 'council', 'answeringRunId')",
+      "where kept.key in ('outsideContent', 'toolInvocations', 'council', 'answeringRunId', 'researchPlanCancelled')",
     );
   });
 

@@ -94,7 +94,11 @@ import {
   type MessageToolEntry,
 } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
-import { ASSISTANT_CONTENT_CHANGED_REASON } from '@agiworkforce/cloud-contracts';
+import {
+  ASSISTANT_CONTENT_CHANGED_REASON,
+  readRunningChat,
+  type RunningChatReference,
+} from '@agiworkforce/cloud-contracts';
 import { useFastModeAllowanceStore } from '@shared/stores/fast-mode-allowance-store';
 import { readSelectedLocalModel } from '@features/desktop-host';
 import {
@@ -271,6 +275,7 @@ import {
   researchAfterRunEnded,
   researchFromRunEvent,
 } from '@/features/chat/utils/research-plan';
+import { noteResearchPlanAsked } from '@/features/chat/lib/research-plan-decision';
 import {
   parseResearchPlanQuestions,
   parseResearchRunConfig,
@@ -422,6 +427,10 @@ interface SendMessageOptions {
     guidance?: string;
     /** The id the run's last plan event carried; without it the server counts a new run. */
     runId?: string;
+    /** The message of the plan this starts. The server refuses one that is no longer there. */
+    planMessageId?: string;
+    /** The person's Start again on a plan that was cancelled. */
+    restartsCancelledPlan?: boolean;
   };
   workMode?: CloudWorkModeRequest;
   agiWorkGoal?: AgiWorkGoalInput;
@@ -530,6 +539,8 @@ class ChatApiError extends Error {
   questionSaved: boolean;
   /** The turn that runs answers this very question. */
   questionBeingAnswered: boolean;
+  /** On a refusal because the plan's answers are taken: a chat that takes one. */
+  runningChat: RunningChatReference | undefined;
 
   constructor(
     message: string,
@@ -544,6 +555,7 @@ class ChatApiError extends Error {
       alternativeModel?: string;
       questionSaved?: boolean;
       questionBeingAnswered?: boolean;
+      runningChat?: RunningChatReference;
     } = {},
   ) {
     super(message);
@@ -558,6 +570,7 @@ class ChatApiError extends Error {
     this.alternativeModel = options.alternativeModel;
     this.questionSaved = options.questionSaved === true;
     this.questionBeingAnswered = options.questionBeingAnswered === true;
+    this.runningChat = options.runningChat;
   }
 }
 
@@ -725,6 +738,7 @@ function readChatApiErrorPayload(
   alternativeModel?: string;
   questionSaved?: boolean;
   questionBeingAnswered?: boolean;
+  runningChat?: RunningChatReference;
 } {
   if (!payload || typeof payload !== 'object') {
     return { message: fallbackMessage };
@@ -748,6 +762,7 @@ function readChatApiErrorPayload(
     const retryAt = readRetryAt(errorBody['retry_at']);
     const freeLimit = readFreeLimit(errorBody['free_limit']);
     const alternativeModel = readString(errorBody['alternative_model']);
+    const runningChat = readRunningChat(errorBody);
     return {
       message: nestedMessage ?? topLevelMessage ?? fallbackMessage,
       code: nestedCode ?? topLevelCode,
@@ -758,6 +773,7 @@ function readChatApiErrorPayload(
       ...(alternativeModel ? { alternativeModel } : {}),
       ...(errorBody['question_saved'] === true ? { questionSaved: true } : {}),
       ...(errorBody['question_being_answered'] === true ? { questionBeingAnswered: true } : {}),
+      ...(runningChat ? { runningChat } : {}),
     };
   }
 
@@ -779,6 +795,7 @@ async function chatApiErrorFromResponse(
     alternativeModel,
     questionSaved,
     questionBeingAnswered,
+    runningChat,
   } = readChatApiErrorPayload(errorData, fallbackMessage);
   return new ChatApiError(message, {
     code,
@@ -791,6 +808,7 @@ async function chatApiErrorFromResponse(
     ...(alternativeModel ? { alternativeModel } : {}),
     ...(questionSaved ? { questionSaved } : {}),
     ...(questionBeingAnswered ? { questionBeingAnswered } : {}),
+    ...(runningChat ? { runningChat } : {}),
   });
 }
 
@@ -4300,6 +4318,9 @@ async function consumeStreamLeg(ctx: ConsumeStreamContext): Promise<StreamOutcom
               phase === 'complete' ||
               phase === 'error'
             ) {
+              if (phase === 'awaiting_approval') {
+                noteResearchPlanAsked(assistantMessageId, conversationId);
+              }
               currentResearch = {
                 ...currentResearch,
                 phase,
@@ -6046,6 +6067,13 @@ export function useChatStream(
                         ? { guidance: options.researchResume.guidance }
                         : {}),
                       ...researchRunIdField(options.researchResume, options.replacesMessageIds),
+                      // Sent again after an empty reply, the plan has already given way to it.
+                      ...(options.researchResume.planMessageId && !retriedEmptyTurn
+                        ? { plan_message_id: options.researchResume.planMessageId }
+                        : {}),
+                      ...(options.researchResume.restartsCancelledPlan
+                        ? { restarts_cancelled_plan: true as const }
+                        : {}),
                     }
                   : undefined,
               code_execution: options.codeExecution || undefined,
@@ -8120,6 +8148,9 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
         isExecutingCode: false,
         isSearching: false,
         ...(errorCode ? { errorCode } : {}),
+        ...(error instanceof ChatApiError && error.runningChat
+          ? { runningChat: error.runningChat }
+          : {}),
         ...(currentActivity
           ? {
               agentActivity: finishAgentActivityLocally(currentActivity, {

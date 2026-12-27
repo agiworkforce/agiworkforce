@@ -710,7 +710,7 @@ Used in: `app/chat/agents/[id]/edit/page.tsx`, `app/chat/agents/[id]/page.tsx`, 
 
 Shown on: 35 pages (10 account, 25 chat).
 
-Built from: `AccountFooter`, `AccountFooterProvider`, `AccountMenuItems`, `ComposerFeedbackDialog`, `CreateProjectDialog`, `DesktopUpdateReadyRow`, `GlobalSearchDialog`, `KeyboardShortcutsDialog` and 8 more; the hooks `useAgentNavPins`, `useAuthStore`, `useBillingStore`, `useBoundedWait`, `useChatStore`, `useConfirmAction` and 22 more; the package `next/navigation`.
+Built from: `AccountFooter`, `AccountFooterProvider`, `AccountMenuItems`, `ComposerFeedbackDialog`, `CreateProjectDialog`, `DesktopUpdateReadyRow`, `GlobalSearchDialog`, `KeyboardShortcutsDialog` and 8 more; the hooks `useAgentNavPins`, `useAuthStore`, `useBillingStore`, `useBoundedWait`, `useChatStore`, `useConfirmAction` and 23 more; the package `next/navigation`.
 
 Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [implementation.md](../../../docs/architecture/web-frontend/implementation.md), [overview.md](../../../docs/architecture/web-frontend/overview.md), [pages-account-work.md](../../../docs/architecture/web-frontend/pages-account-work.md), [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md).
 

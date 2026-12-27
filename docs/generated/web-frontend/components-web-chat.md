@@ -4293,7 +4293,7 @@ Used in: `features/chat/components/WebChatRoot.tsx`.
 
 Shown on: 25 chat pages, such as `/chat`, `/chat/[sessionId]`.
 
-Built from: `AccountFooter`, `AccountMenuItems`, `AgentThreadHeader`, `AgentThreadIntro`, `AgentThreadTakeOver`, `AgiWorkAutonomyNotice`, `AnswerUiFollowUpProvider`, `ApprovalDockProvider` and 58 more; the hooks `useAgentForThread`, `useAgentNavPins`, `useAgentTurnPresence`, `useApprovalDockState`, `useArtifactCloudSync`, `useAuthStore` and 77 more; the package `next/navigation`.
+Built from: `AccountFooter`, `AccountMenuItems`, `AgentThreadHeader`, `AgentThreadIntro`, `AgentThreadTakeOver`, `AgiWorkAutonomyNotice`, `AnswerUiFollowUpProvider`, `ApprovalDockProvider` and 58 more; the hooks `useAgentForThread`, `useAgentNavPins`, `useAgentTurnPresence`, `useApprovalDockState`, `useArtifactCloudSync`, `useAuthStore` and 78 more; the package `next/navigation`.
 
 Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [coverage.md](../../../docs/architecture/web-frontend/coverage.md), [implementation.md](../../../docs/architecture/web-frontend/implementation.md), [overview.md](../../../docs/architecture/web-frontend/overview.md), [pages-chat-message-box.md](../../../docs/architecture/web-frontend/pages-chat-message-box.md), [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md).
 

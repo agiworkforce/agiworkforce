@@ -64,6 +64,8 @@ const DERIVED_WIRE_FIELDS = Object.freeze({
       "read from the conversation's first agent run, so a later turn in Chat cannot erase the mode a task started in",
     needs_you:
       "true while one of the conversation's agent runs waits on the person (awaiting input, awaiting approval or paused), read from cloud_agent_runs so it clears the moment the run moves on",
+    answering:
+      'true while an answer is being written in the chat, read from cloud_agent_runs with each list so it clears when the run ends or is stopped',
     continued_from:
       'resolved on each read from continued_from_conversation_id and the original chat, so it reads null once the original is deleted or the reader cannot see it',
   }),

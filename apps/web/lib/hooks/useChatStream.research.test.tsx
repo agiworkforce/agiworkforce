@@ -22,6 +22,7 @@ import {
   collectMessageResearchSources,
 } from '@agiworkforce/unified-chat/message-sources';
 
+import { isResearchPlanAskedHere } from '@/features/chat/lib/research-plan-decision';
 import { useChatStream } from './useChatStream';
 import { useChatStore } from '@shared/stores/web-chat-store';
 
@@ -653,6 +654,7 @@ describe('useChatStream research retry request', () => {
     });
 
     expect(assistantMessage()?.metadata?.research?.phase).toBe('awaiting_approval');
+    expect(isResearchPlanAskedHere(assistantMessage()?.id)).toBe(true);
   });
 
   it('sends the approved plan back as research_resume.approved_steps', async () => {
@@ -668,6 +670,8 @@ describe('useChatStream research retry request', () => {
           approvedSteps: [
             { id: 'plan-1', type: 'search', description: 'alpha', status: 'pending' },
           ],
+          planMessageId: 'plan-message',
+          restartsCancelledPlan: true,
         },
       });
     });
@@ -675,6 +679,8 @@ describe('useChatStream research retry request', () => {
     expect(completionBodies()[0]?.['research_resume']).toEqual({
       sources: [],
       steps: [],
+      plan_message_id: 'plan-message',
+      restarts_cancelled_plan: true,
       approved_steps: [{ id: 'plan-1', type: 'search', description: 'alpha', status: 'pending' }],
     });
   });
