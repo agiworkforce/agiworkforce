@@ -260,8 +260,9 @@ export async function sweepOrganizationRetention(
   }
 
   const retentionDays = policy.retention_days;
-  // Retention runs from updated_at: a conversation somebody is still working in
-  // has not been dormant, and deleting it would read as data loss.
+  // Retention runs from updated_at, the last use: a conversation somebody is still
+  // working in has not been dormant, and deleting it would read as data loss. A new
+  // name, a pin or a move is no use of it and starts no new window.
   const cutoff = new Date(now.getTime() - retentionDays * 24 * 60 * 60 * 1000).toISOString();
 
   const base = {

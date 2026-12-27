@@ -815,7 +815,7 @@ async function handlePush(request: NextRequest) {
                    model = case when incoming.has_model then incoming.model else existing.model end,
                    project_id = case when incoming.has_project_id then incoming.project_id else existing.project_id end,
                    pinned = case when incoming.has_pinned then incoming.pinned else existing.pinned end,
-                   updated_at = now(),
+                   updated_at = case when incoming.should_delete then now() else existing.updated_at end,
                    deleted_at = case when incoming.should_delete then now() else null end
               from input as incoming
              where existing.id = incoming.id

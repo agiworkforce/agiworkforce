@@ -391,6 +391,9 @@ function fromWire(wire: ManagedCloudConversationWire): Conversation {
       : {}),
     createdAt: conversation.createdAt,
     updatedAt: conversation.updatedAt,
+    ...(conversation.serverVersion !== undefined
+      ? { serverVersion: conversation.serverVersion }
+      : {}),
   };
 }
 

@@ -231,7 +231,7 @@ describe('GET /api/chat/conversations/[id], mocked offset SQL contract', () => {
 
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({
-          conversation,
+          conversation: { ...conversation, server_version: '42' },
           messages,
           total: 3,
           hasMore: pageIndex === 0,
@@ -347,23 +347,16 @@ describe('PUT /api/chat/conversations/[id], active leaf', () => {
     expect(statementMatching(CONVERSATION_UPDATE)).toBeUndefined();
   });
 
-  it('leaves the timestamp alone when the only change is which variant is being read', async () => {
-    givenDatabase([
-      { match: LEAF_CHECK, rows: [{ id: LEAF_ID }] },
-      { match: CONVERSATION_UPDATE, rows: [legacyConversation] },
-    ]);
-
-    await PUT(putLeaf({ activeLeafMessageId: LEAF_ID }), context);
-    expect(statementMatching(CONVERSATION_UPDATE)?.[1]?.[17]).toBe(true);
-
-    vi.clearAllMocks();
-    givenDatabase([
-      { match: LEAF_CHECK, rows: [{ id: LEAF_ID }] },
-      { match: CONVERSATION_UPDATE, rows: [legacyConversation] },
-    ]);
-
-    await PUT(putLeaf({ activeLeafMessageId: LEAF_ID, pinned: true }), context);
-    expect(statementMatching(CONVERSATION_UPDATE)?.[1]?.[17]).toBe(false);
+  it('leaves the last use alone, whatever is changed', async () => {
+    for (const change of [{ activeLeafMessageId: LEAF_ID }, { pinned: true }, { title: 'New' }]) {
+      vi.clearAllMocks();
+      givenDatabase([
+        { match: LEAF_CHECK, rows: [{ id: LEAF_ID }] },
+        { match: CONVERSATION_UPDATE, rows: [legacyConversation] },
+      ]);
+      await PUT(putLeaf(change), context);
+      expect(statementMatching(CONVERSATION_UPDATE)?.[0]).not.toMatch(/updated_at\s*=/);
+    }
   });
 
   it('does not look a leaf up when the request never mentions one', async () => {
@@ -374,7 +367,6 @@ describe('PUT /api/chat/conversations/[id], active leaf', () => {
     expect(response.status).toBe(200);
     expect(statementMatching(LEAF_CHECK)).toBeUndefined();
     expect(statementMatching(CONVERSATION_UPDATE)?.[1]?.[15]).toBe(false);
-    expect(statementMatching(CONVERSATION_UPDATE)?.[1]?.[17]).toBe(false);
   });
 
   it('returns a conversation to its linear reading when the leaf is explicitly null', async () => {

@@ -210,6 +210,30 @@ describe('clean local aliases of one cloud chat', () => {
     });
   });
 
+  it('keeps the newest version when an older list with the same last use answers later', async () => {
+    writeAliases([alias('alias-c')]);
+    const refresh = (title: string, archived: boolean, serverVersion: string) =>
+      importManagedCloudConversationHistory(
+        OWNER,
+        null,
+        [{ conversation: { ...remoteConversation(archived), title, serverVersion } }],
+        () => true,
+        () => false,
+      );
+    await refresh('Renamed', true, '12');
+    await refresh('Shared chat', false, '11');
+    expect(await getConversation(OWNER, 'alias-c')).toMatchObject({
+      title: 'Renamed',
+      archived: true,
+    });
+
+    await refresh('Named again', false, '13');
+    expect(await getConversation(OWNER, 'alias-c')).toMatchObject({
+      title: 'Named again',
+      archived: false,
+    });
+  });
+
   it('does not archive an alias bound to another organization', async () => {
     writeAliases([
       alias('alias-c'),

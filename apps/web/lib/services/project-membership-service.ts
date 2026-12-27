@@ -42,7 +42,7 @@ export async function replaceProjectConversationMembership(
 
   await db.execute(
     `update web_conversations
-        set project_id = null, updated_at = now()
+        set project_id = null
       where user_id = $1
         and project_id = $2
         and organization_id is not distinct from $4::uuid
@@ -54,7 +54,7 @@ export async function replaceProjectConversationMembership(
   if (conversationIds.length > 0) {
     await db.execute(
       `update web_conversations
-          set project_id = $2, updated_at = now()
+          set project_id = $2
         where user_id = $1
           and organization_id is not distinct from $4::uuid
           and deleted_at is null

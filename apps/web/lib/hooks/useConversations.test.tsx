@@ -130,7 +130,9 @@ function deferredBody(status = 200) {
   return { response, resolve };
 }
 
-function conversationListResponse(conversations: (typeof WIRE_CONVERSATION)[] = []) {
+type WireRow = typeof WIRE_CONVERSATION & { server_version?: string };
+
+function conversationListResponse(conversations: WireRow[] = []) {
   return new Response(JSON.stringify({ conversations, hasMore: false, nextOffset: 0 }), {
     status: 200,
   });
@@ -667,7 +669,7 @@ describe('useConversations.updateConversation with a new name', () => {
   const shownTitle = () =>
     useChatStore.getState().conversations.find((conversation) => conversation.id === id)?.title;
   const minute = (at: number) => `2026-07-16T00:0${at}:00.000Z`;
-  const saved = (title: string, at = 0, changes: Partial<typeof WIRE_CONVERSATION> = {}) =>
+  const saved = (title: string, at = 0, changes: Partial<WireRow> = {}) =>
     new Response(
       JSON.stringify({
         conversation: { ...WIRE_CONVERSATION, title, updated_at: minute(at), ...changes },
@@ -828,6 +830,26 @@ describe('useConversations.updateConversation with a new name', () => {
     expect(useChatStore.getState().conversations).toEqual([
       expect.objectContaining({ id, title: 'Trip to Rome', isPinned: true, updatedAt: minute(2) }),
     ]);
+  });
+
+  it('keeps a new name that left the last use as it was over a list read before it', async () => {
+    const { result, update } = await renderList();
+    const list = deferredResponse();
+    const answerRenames = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((input, init) =>
+      init?.method === 'PUT' ? answerRenames(input, init) : list.promise,
+    );
+    let read!: Promise<void>;
+    act(() => {
+      read = result.current.list.fetchConversations();
+    });
+    const rename = await update({ title: 'Trip to Rome' });
+    await rename(saved('Trip to Rome', 0, { server_version: '8' }));
+    list.resolve(conversationListResponse([{ ...WIRE_CONVERSATION, server_version: '7' }]));
+    await act(async () => {
+      await read;
+    });
+    expect(shownTitle()).toBe('Trip to Rome');
   });
 
   it('shows the later of two names when the earlier one is answered last', async () => {

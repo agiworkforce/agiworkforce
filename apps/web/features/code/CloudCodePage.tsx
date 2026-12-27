@@ -520,6 +520,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     [resetSelectionWork],
   );
   const renderedSelectionRevision = selectionRevision.current;
+  const [changedSessions] = useState(() => createChangedRows<CloudCodeSession>());
   const captureView = useCallback(
     (includeDraft = false) => {
       const accountCurrent = capture();
@@ -531,6 +532,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       const isCurrent = () =>
         isSelected() && (!includeDraft || draftAtStart === draftRevision.current);
       return {
+        askedAt: changedSessions.mark(),
         accountCurrent,
         isCurrent,
         isSelected,
@@ -547,7 +549,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         },
       };
     },
-    [capture, renderedSelectionRevision, sessionId, setSelectedId],
+    [capture, changedSessions, renderedSelectionRevision, sessionId, setSelectedId],
   );
   const captureViewRef = useRef(captureView);
   captureViewRef.current = captureView;
@@ -661,11 +663,12 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     setCommitNotice(null);
   }, [sessionId, setSelectedId]);
 
-  const [changedSessions] = useState(() => createChangedRows<CloudCodeSession>());
   const replaceSession = useCallback(
-    (answered: CloudCodeSession, owner: ReturnType<typeof captureView>) => {
+    (answered: CloudCodeSession, owner: ReturnType<typeof captureView>, isChange = false) => {
       if (!owner.accountCurrent()) return;
-      const next = changedSessions.read(answered);
+      const next = isChange
+        ? changedSessions.answer(answered)
+        : changedSessions.read(answered, owner.askedAt);
       setSessions((current) => {
         const exists = current.some((session) => session.id === next.id);
         const updated = exists
@@ -708,6 +711,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       if (status !== statusFilterRef.current) return;
       const accountCurrent = capture();
       const request = ++listRevision.current;
+      const askedAt = changedSessions.mark();
       const current = () =>
         accountCurrent() &&
         !signal?.aborted &&
@@ -721,7 +725,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         if (!current()) return;
         setAvailability(body.availability);
         setRuntimes(body.runtimes);
-        const listed = body.sessions.map(changedSessions.read);
+        const listed = body.sessions.map((session) => changedSessions.read(session, askedAt));
         // A session opened by its URL can sit outside the listed filter (archived, closed, past
         // the page); dropping it here would turn the open session back into the start screen.
         setSessions((current) => {
@@ -2077,7 +2081,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     try {
       const renamed = await api.rename(session.id, next);
       changedSessions.settle(sent);
-      replaceSession(renamed, owner);
+      replaceSession(renamed, owner, true);
     } catch (renameError) {
       const title = changedSessions.settle(sent);
       if (title !== undefined && owner.accountCurrent()) showTitle(title);
@@ -2099,7 +2103,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
             setSessions((current) => current.filter((entry) => entry.id !== session.id));
           return;
         }
-        replaceSession(updated, owner);
+        replaceSession(updated, owner, true);
       } catch (archiveError) {
         if (!owner.isCurrent()) return;
         setError(friendlyError(archiveError));
@@ -2114,7 +2118,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       if (!session) return;
       const owner = captureView();
       if (!owner.isCurrent()) return;
-      replaceSession(await api.setSharing(session.id, visibility), owner);
+      replaceSession(await api.setSharing(session.id, visibility), owner, true);
     },
     [api, captureView, replaceSession, selectedSession],
   );

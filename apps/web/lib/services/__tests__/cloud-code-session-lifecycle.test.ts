@@ -95,6 +95,7 @@ describe('renaming a Code session', () => {
     const update = queries.find((call) => /set title/.test(call.sql));
     expect(update?.sql).toContain('user_id = $3');
     expect(update?.params).toEqual([SESSION_ID, 'Renamed', 'user-1', null]);
+    expect(update?.sql).not.toContain('updated_at');
   });
 
   it('refuses an empty title and one past the ceiling', async () => {
@@ -130,6 +131,7 @@ describe('archiving a Code session', () => {
     const archive = queries.find((call) => /set archived_at/.test(call.sql));
     expect(archive?.sql).toContain('case when $2 then now() else null end');
     expect(archive?.params?.[1]).toBe(true);
+    expect(archive?.sql).not.toContain('updated_at');
 
     queries = [];
     await setCloudCodeSessionArchived(

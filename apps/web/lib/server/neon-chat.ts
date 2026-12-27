@@ -36,6 +36,7 @@ export type ChatConversationRow = {
   instructions?: string | null;
   created_at: string;
   updated_at: string;
+  server_version?: string;
   deleted_at?: string | null;
 };
 

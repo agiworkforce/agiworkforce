@@ -3667,7 +3667,7 @@ export async function renameCloudCodeSession(
   const scoped = ownerSql(owner, 3);
   const rows = await db.query<SessionRow>(
     `update cloud_code_sessions
-        set title = $2, updated_at = now()
+        set title = $2
       where id = $1 and ${scoped.clause}
       returning *`,
     [sessionId, title, ...scoped.params],
@@ -3714,7 +3714,7 @@ export async function replaceProvisionalCloudCodeSessionTitle(
   const scoped = ownerSql(owner, 4);
   const rows = await db.query<{ id: string }>(
     `update cloud_code_sessions
-        set title = $2, updated_at = now()
+        set title = $2
       where id = $1 and title = $3 and ${scoped.clause}
       returning id`,
     [sessionId, generated, session.title, ...scoped.params],
@@ -3748,7 +3748,7 @@ export async function setCloudCodeSessionArchived(
   const scoped = ownerSql(owner, 3);
   const rows = await db.query<SessionRow>(
     `update cloud_code_sessions
-        set archived_at = case when $2 then now() else null end, updated_at = now()
+        set archived_at = case when $2 then now() else null end
       where id = $1 and ${scoped.clause}
       returning *`,
     [sessionId, archived, ...scoped.params],
