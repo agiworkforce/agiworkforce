@@ -337,6 +337,7 @@ import { useChatStore } from '@shared/stores/web-chat-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { probeNodeIdentity } from './nodeIdentityProbe';
+import { noteRouterMove } from '@shared/lib/router-move';
 
 const RouteContext = (
   navigationModule as unknown as {
@@ -573,6 +574,37 @@ describe('New chat from an open chat, then typing at once', () => {
     expect(window.location.pathname).toBe(`/chat/${NEW_CONVERSATION_ID}`);
     expect(useChatStore.getState().activeConversationId).toBe(NEW_CONVERSATION_ID);
   });
+
+  it.each([
+    ['stays on the new chat opened since', true, '/chat', null],
+    [
+      'gives the chat its address while it is still shown',
+      false,
+      `/chat/${NEW_CONVERSATION_ID}`,
+      NEW_CONVERSATION_ID,
+    ],
+  ])(
+    'when a click on another page never arrives, %s',
+    async (_name, opensNewChat, address, shownId) => {
+      render(<NextAppRouter />, { wrapper: PublicComposer });
+      await waitFor(() => expect(document.querySelector('textarea')).not.toBeNull());
+      newChatThenTypeAndSend();
+      await waitFor(() => expect(mocks.createConversation).toHaveBeenCalledTimes(1));
+      noteRouterMove('/chat/projects');
+      await act(async () => createConversationResponds());
+      await waitFor(() => expect(mocks.delivered).toHaveLength(1));
+      expect(window.location.pathname).toBe('/chat');
+
+      if (opensNewChat) fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+      const givenUpAt = Date.now() + 31_000;
+      const clock = vi.spyOn(Date, 'now').mockImplementation(() => givenUpAt);
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 250)));
+      clock.mockRestore();
+
+      expect(window.location.pathname).toBe(address);
+      expect(useChatStore.getState().activeConversationId).toBe(shownId);
+    },
+  );
 
   async function askForPictureThenType(): Promise<Element> {
     render(<NextAppRouter />, { wrapper: PublicComposer });

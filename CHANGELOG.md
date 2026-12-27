@@ -29,6 +29,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 ### Fixed
 
 - On a phone, a notice moves up with the message box when the keyboard opens, and closing the list no longer opens a hint about a keyboard shortcut.
+- A new chat that was saved while the next page was still opening is there when you go back, instead of an empty new chat. A chat you left with New chat no longer comes back by itself when a page never opens.
+- A chat sent at once from a link that fills the message box keeps its own address, so a reload shows it again.
 - Without a connection the start page says so once and no longer offers a Retry that cannot work.
 
 ## [Unreleased, Council], 2026-12-26

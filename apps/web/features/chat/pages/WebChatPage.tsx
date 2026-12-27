@@ -3101,7 +3101,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 // transcript and the composer stay the same mounted nodes.
                 const savedHref = surfaceConversationHref(c.id);
                 sendPagePaths.add(savedHref);
-                adoptConversationUrl(savedHref);
+                adoptConversationUrl(savedHref, () => displayedConversationIdRef.current === c.id);
               }
               return c.id;
             }
@@ -3988,7 +3988,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         adoptPendingComposerToggles(savedId);
         if (!urlConversationId) setBareChatSessionId(savedId);
       });
-      if (shown) adoptConversationUrl(surfaceConversationHref(savedId));
+      if (!shown) return;
+      adoptConversationUrl(
+        surfaceConversationHref(savedId),
+        () => displayedConversationIdRef.current === savedId,
+      );
     },
     [adoptPendingComposerToggles, surfaceConversationHref, urlConversationId],
   );
@@ -7989,7 +7993,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       bindConversation(created.id);
       adoptPendingComposerToggles(created.id);
       if (!urlConversationId) setBareChatSessionId(created.id);
-      adoptConversationUrl(surfaceConversationHref(created.id));
+      adoptConversationUrl(
+        surfaceConversationHref(created.id),
+        () => displayedConversationIdRef.current === created.id,
+      );
       return created.id;
     },
     [
@@ -8008,7 +8015,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     (conversationId: string) => {
       setBareChatSessionId(null);
       setActiveConversation(null);
-      adoptConversationUrl(surfaceRootHref);
+      adoptConversationUrl(
+        surfaceRootHref,
+        () => (displayedConversationIdRef.current ?? conversationId) === conversationId,
+      );
       void deleteConversation(conversationId);
     },
     [deleteConversation, setActiveConversation, surfaceRootHref],

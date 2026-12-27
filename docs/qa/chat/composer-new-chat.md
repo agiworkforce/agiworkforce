@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 The message box on the page of a new chat: write, send, stop, attach files, choose the model, use the tools menu. Queued messages, long pastes, dictation, picture and video modes are in `chat/composer-drafts-queue-and-files.md`.
 
@@ -108,6 +108,8 @@ First run: to confirm
 | 57 | Offline | Set up BROWSER-ONLINE | The arrow is dark again and "Kept while offline" is still there, not sent by itself | 5 s |
 | 58 | Refresh | Reload | "Kept while offline" is in the box again and nothing was sent | 10 s |
 | 59 | Refresh | Clear the message box | The box is empty | 1 s |
+| 60 | Refresh | Open `http://localhost:3000/chat?q=QA%20short` | "QA short" is in the box, and `?q=` has gone from the address | 10 s |
+| 61 | Refresh | Press Return | The answer, and the address ends in a long code after `/chat/`, also when you press Return before `?q=` has gone | 10 s |
 
 ### Pass
 
