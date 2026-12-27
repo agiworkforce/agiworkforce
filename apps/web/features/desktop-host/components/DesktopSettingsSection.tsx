@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import {
   DEFAULT_SESSION_COMPLETION_ALERTS,
   HOST_AGENT_NOTIFICATION_KINDS,

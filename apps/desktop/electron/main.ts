@@ -1317,6 +1317,9 @@ function createShellWindow(options: { primary: boolean; route?: string | null })
         if (!win.isDestroyed()) signInScreens.request(win, url);
       });
     },
+    onProductPage: (route) => {
+      setImmediate(() => createShellWindow({ primary: false, route }));
+    },
   });
 
   attachAppContextMenu(win);

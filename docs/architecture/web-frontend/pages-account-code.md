@@ -134,37 +134,34 @@ pull request; "Dismiss" asks too. Without a repository the page says what is mis
 
 ## Narrow windows
 
-- Below 900 px the list is a drawer. At 900 px and less the changes panel stands under the transcript in place of beside it. Below 640 px the greeting is 24 px in place of 28. Seen, except
-  for the changes panel.
+- Below 900 px the list is a drawer, and the changes panel stands under the transcript in place of beside it. List and button follow one rule, the shell's own (`useShellLayout`), so at
+  every width one of the two is there (Read). Below 640 px the greeting is 24 px in place of 28. Seen, except for the changes panel.
 - The transcript never becomes narrower than 380 px beside a panel.
 - Buttons and rows grow to 44 px for a finger, and what appears on hover is always shown on a touch screen.
-- Reduced motion takes the turning arrows away.
+- With reduced motion the ring beside the live line fades slowly in place of turning (Read).
 
 ## Keyboard
 
-| Keys                                                 | Does                                                                                                                   | Known               |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| Command K, Command Shift F, Command B, Command slash | Command menu, search, the list, the list of keys, as on every page with the list                                       | Seen                |
-| Command Shift O                                      | A new chat on Home, not a new Code chat: it leaves Code                                                                | Seen                |
-| Enter; Shift Enter                                   | Sends; a new line. While a task runs, Enter keeps the words until it is done                                           | Read                |
-| Command Enter                                        | On the start page: starts the task in the background and stays                                                         | Read                |
-| Escape                                               | Stops the running task while the caret is in the box. It does not bring the caret into the box, as it does in the chat | Seen for the second |
-| Command Enter; Escape                                | On a permission question: Allow; Deny. Not while the person is typing, and not in the first moment                     | Read                |
-| Tab in an empty box                                  | Takes the suggested next step into the box                                                                             | Read                |
-| Up, Down, Enter, Escape                              | In the menu of `/` commands. In the model panel a digit picks a row and a letter goes to the search                    | Read                |
-| Control and backtick                                 | Shows or hides the terminal of the open chat (`code-terminal-toggle` in the registry, `useShowTerminal`)               | Read                |
+| Keys                                                 | Does                                                                                                                            | Known               |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Command K, Command Shift F, Command B, Command slash | Command menu, search, the list, the list of keys, as on every page with the list                                                | Seen                |
+| Command Shift O                                      | A new Code chat, like **New chat** in the list, which shows these keys. For a person whose plan has no Code: a new chat on Home | Read                |
+| Enter; Shift Enter                                   | Sends; a new line. While a task runs, Enter keeps the words until it is done                                                    | Read                |
+| Command Enter                                        | On the start page: starts the task in the background and stays                                                                  | Read                |
+| Escape                                               | Stops the running task while the caret is in the box. It does not bring the caret into the box, as it does in the chat          | Seen for the second |
+| Command Enter; Escape                                | On a permission question: Allow; Deny. Not while the person is typing, and not in the first moment                              | Read                |
+| Tab in an empty box                                  | Takes the suggested next step into the box                                                                                      | Read                |
+| Up, Down, Enter, Escape                              | In the menu of `/` commands. In the model panel a digit picks a row and a letter goes to the search                             | Read                |
+| Control and backtick                                 | Shows or hides the terminal of the open chat (`code-terminal-toggle` in the registry, `useShowTerminal`)                        | Read                |
 
 ## Known limits
 
-- **At exactly 900 px the list is gone and its button too.** `CloudCodePage.module.css` hides the list with `max-width: 900px`, while the shell opens it from 900
-  (`SHELL_LIST_MIN_WIDTH`). One pixel more or less, and the list or its button is there. Seen.
-- **The keys for a new chat leave Code.** Command Shift O opens a new chat on Home, while **New chat** in the list of Code starts a Code chat and shows these very keys (`newChatShortcutLabel` in `CodeRail`). Seen.
 - **Two words for one thing.** The Code tab calls its work a chat everywhere, and the security scan calls it a session ("Back to session", "Open this session on a
   GitHub repository"). Read.
 - **Deleting files that were not pushed is not announced beforehand.** The panel states the limit, but nothing warns a person before the time is over
   (`WEB-CODE-IDLE-WORK-DELETED-24H-01`).
 - **Saved environments and turns that outlive the page** are partly built; see the state table in [agi-code.md](../agi-code.md#state-of-each-2026-12-26).
-- **`CloudCodePage` holds nearly the whole tab in one file**, cloud and local together. Read its regions before you change it.
+- **`CloudCodePage` holds nearly the whole tab in one file**, cloud and local together (`WEB-FOUR-LARGE-FILES-01`). Read its regions before you change it.
 
 ## Developer previews
 

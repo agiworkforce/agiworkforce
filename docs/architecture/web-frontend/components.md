@@ -52,7 +52,7 @@ so.
 
 The button of the signed-in app. **Kinds:** `default` (filled with the ink; one for each place), `secondary` (grey), `outline`, `ghost`
 (no ground until the pointer is on it), `link`, `destructive`. **Sizes:** 40, `sm` 36, `xs` 28, `lg` 44, `icon` 40 square. **States:**
-the ground changes under the pointer and when pressed, and the button shrinks to 98 percent; disabled is half as strong and cannot be
+the ground changes under the pointer and when pressed, and the button shrinks to 98 percent; under a finger it answers in at least 44 by 44, whatever its size (Read); disabled is half as strong and cannot be
 pressed; `isLoading` disables it and tells a screen reader to wait, but draws no spinner, so put a `Spinner` before the word yourself.
 **Access:** a ring for the keyboard; a button without words needs an `aria-label`, or it is read as "Button". An icon and a word already
 have a gap of 8, so an icon takes no margin of its own (`button-icon-gap.test.ts`). With `asChild` a link looks like a button. Used
@@ -125,7 +125,7 @@ strong. The error sentence is yours to write, in red, under the field. Used in e
 `packages/ui/ui/src/primitives/SearchInput.tsx`
 
 The one search field of the app, with the glass inside. **Sizes:** 40 and 32. `aria-label` is required by its type. It must not get classes of its own
-(`signed-in-look.test.ts`); place it with `containerClassName`. Used on projects, library, schedules, sites, chats and tasks, plugins, memory, the lists of shortcuts and settings. Seen.
+(`signed-in-look.test.ts`); place it with `containerClassName`. Under a finger the area around it puts the caret into it (Read). Used on projects, library, schedules, sites, chats and tasks, plugins, memory, the lists of shortcuts and settings. Seen.
 
 **Not:** `PanelSearch`, a filled field for the side panel only, and not `type="search"` by hand on a page.
 
@@ -142,7 +142,7 @@ Used in settings, the workspace, schedules, the founder console. Seen.
 
 `packages/ui/ui/src/primitives/Switch.tsx`
 
-On or off, at once, without a Save button. 44 by 24. On is the ink; off has an edge that can be seen on white and on black
+On or off, at once, without a Save button. 44 by 24, and 44 by 44 to press with a finger (Read). On is the ink; off has an edge that can be seen on white and on black
 (`--switch-off-*`). **Access:** `role="switch"`, Space changes it, the name comes from its row or an `aria-label`. Used in settings, schedules, the desktop
 settings, agents. Seen.
 
@@ -160,7 +160,7 @@ between radio buttons. Used in the forms of agents, schedules, sites, connectors
 `packages/ui/ui/src/primitives/Slider.tsx`
 
 A value on a line, with optional marks. The thumb speaks the value in words (`valueLabel`). It has two uses: the effort of a model in the model
-menu, where it is a thick bar with a lighter blue, and one in the shared chat.
+menu, where it is a thick bar filled with the accent, and one in the shared chat.
 
 ### ChipInput
 
@@ -336,7 +336,8 @@ ink. Without buttons it has a small close mark; with them, closing is the button
 `apps/web/shared/components/ProductNotice.tsx`, `ProductNoticeHost.tsx`
 
 Notices about the service itself: an incident, a release, a second factor the workspace asks for. They are the same card with a long text folded to two lines.
-The host says where they stand: above the message box in the chat (`atTheBox`), in a band of their own in other pages (`inFlow`).
+The host says where they stand: above the message box in the chat (`atTheBox`), in a band of their own in other pages (`inFlow`). A page on its way, or a chat whose messages have not arrived, says
+`waiting`, and a page the server sent keeps them out of sight until its host is taken over (`HOST_ON_ITS_WAY`), so they appear once and in their place. Seen.
 
 ### SonnerToaster
 
@@ -368,8 +369,10 @@ Four signs of waiting. `RouteLoading` is the `loading.tsx` of a page; it appears
 content whose shape is known. `Spinner` is our mark with a moving light, in 16, 24, 32 and 48, with a hidden "Loading...". `RunningRing` is a small ring beside words
 that say what runs; it is hidden from a screen reader because the words say it.
 
-**Not:** `animate-spin` by hand: it says nothing to a screen reader. **Fault:** with reduced motion the ring of `RunningRing` stands
-still, although `globals.css` means to slow it ([responsive-and-accessibility.md](responsive-and-accessibility.md#known-limits)).
+With reduced motion the mark and the ring fade slowly in place of turning (Read, [responsive-and-accessibility.md](responsive-and-accessibility.md#motion)). Something else that
+waits takes `data-waiting` to do the same.
+
+**Not:** `animate-spin` by hand: it says nothing to a screen reader.
 
 ### Progress
 
@@ -459,18 +462,18 @@ The list of Home: first row, New chat, Search, places, then Pinned, Projects and
 The person can fold a section, move it, change the width, sort chats in one list or by project, and pin a place out of More. **States:** loading (five grey lines), failed with
 Retry, empty, archived chats, folded, as a sheet. Rendered by `WebAppShell` and `WebChatPage`. Seen.
 
-### SidebarTopRow, FoldedListRow, SidebarRow and SidebarUsage
+### SidebarTopRow, FoldedListRow, SidebarPageRow, SidebarRow and SidebarUsage
 
 `packages/ui/ui/src/sidebar/SidebarHead.tsx`, `Sidebar.tsx`
 
-The parts a second list is built from, as Code does: the first row with fold, name and Home and Code; what stays when the list is folded; one line with an icon, a word and its
-shortcut on hover; the ring that shows how much of the plan is used. Take them instead of copying a row's classes. Seen.
+The parts a second list is built from, as Code does: the first row with fold, name and Home and Code; what stays when the list is folded; a line that leads to a page, which is a link (Read); one line with an icon, a word and its
+shortcut on hover, for an action; the ring that shows how much of the plan is used. Take them instead of copying a row's classes. Seen.
 
 ### SessionItem
 
 `packages/ui/ui/src/sidebar/SessionItem.tsx`
 
-One chat in the list. It is a real link, so it can open in a new tab. The menu renames it in place, and so does a double click on the chat that is open. **States:** open (grey fill), unread (bold), Needs you, running
+One chat in the list. It is a real link, so it can open in a new tab. The menu renames it in place, and so does a double click on any chat: the field and its words outlive the page change that the first click starts, also when that page moves the rows (Seen). **States:** open (grey fill), unread (bold), Needs you, running
 (a ring), failed. The eye sees one of them, the name says all. The menu button appears on hover, on focus, and always on touch. Seen.
 
 ### AccountFooter and AccountMenuItems
@@ -485,7 +488,10 @@ new. On the Free plan Upgrade stands beside it. While the account loads, two gre
 `apps/web/shared/components/layout/WebAppShell.tsx`
 
 The frame of every signed-in page that is not a chat: the list, the notices, `main`, the search, feedback and shortcuts windows. A new page wraps its content in it and starts with
-`PageFrame`. `rail={false}` for a page with a left column of its own. The chat page builds the same frame itself (`WebChatPage`). Seen.
+`PageFrame`. `rail={false}` for a page with a left column of its own, which then says what the keys for a new chat and for the list do (`onNewChat`, `onToggleSidebar`, Read). The chat page builds the same frame itself (`WebChatPage`). Seen.
+
+A frame the server draws holds the list in both its forms, because the server knows neither the window nor whether this browser folded the list: `ServedListRow` beside the open list, and rules in
+`globals.css` that show one of them until `useShellLayout()` has measured. A new frame of this kind needs both (`ServedList.test.tsx` names those that have it). Seen.
 
 ## The side panel
 
@@ -547,7 +553,8 @@ activity.
 
 `apps/web/features/chat/components/ThinkingBlock.tsx`
 
-"Thought for 12 seconds", which opens to the text of the thinking. It closes by itself when the answer starts, unless you opened it. Its name for a screen reader is "Expand reasoning", without the time.
+"Thought for 12 seconds", which opens to the text of the thinking. It closes by itself when the answer starts, unless you opened it. A screen reader reads the words of the line, and whether it is open or
+closed (`aria-expanded`).
 
 ### MarkdownContent and StreamingMarkdownContent
 
@@ -579,14 +586,14 @@ A diagram from text, in the colours of the theme. **States:** waiting, drawing, 
 
 `packages/ui/unified-chat/src/components/markdown/CitationChip.tsx`, `SourceFaviconStack.tsx`
 
-A source inside a sentence, with the site's sign and short name, "+2" for more. Hover or focus shows title, site, date and a piece of the text; with one source a press opens it. `SourceFaviconStack` is a row of at
+A source inside a sentence, with the site's sign and short name, "+2" for more. The sign comes from our own server (`siteFaviconSrc`), so nobody else learns what was read. Hover or focus shows title, site, date and a piece of the text; with one source a press opens it. `SourceFaviconStack` is a row of at
 most four site signs beside a search step. It is decoration, hidden from a screen reader; the words of the step give the number.
 
 ### ArtifactCard and InlineArtifactCards
 
 `apps/web/features/chat/components/artifacts/ArtifactCard.tsx`, `InlineArtifactCards.tsx`
 
-A file an answer made: icon, name and one line about its kind. The whole row opens it in the side panel; download stands at its end. Several files share one frame. **Not:** `GeneratedFileCard` of the shared chat, which also shows whether a file is still being made; the web uses it only inside a file's
+A file an answer made: icon, name and one line about its kind, in a box with 12 px corners and one hairline like any other card. The whole row opens it in the side panel; download stands at its end. Several files share one frame. **Not:** `GeneratedFileCard` of the shared chat, which also shows whether a file is still being made; the web uses it only inside a file's
 preview.
 
 ### VariantPager
@@ -620,7 +627,8 @@ A plain box with a hairline, 12 px corners and parts for title, text and actions
 
 `apps/web/features/settings/components/SettingsPreferenceRow.tsx`
 
-One setting: its name, one line of explanation, and the control at the right. On a phone the control goes under the words, except a switch, which stays beside them. Rows stand in `SETTINGS_ROWS_CLASS`, divided by
+One setting: its name, one line of explanation, and the control at the right. The name comes from `SETTINGS_ROWS` (`features/settings/lib/settings-rows.ts`) through `settingsRowName`, or through
+`SettingName` where the page around it is marked as English; the search of the window reads the same list, and a test fails for a name that is not in it (Read). On a phone the control goes under the words, except a switch, which stays beside them. Rows stand in `SETTINGS_ROWS_CLASS`, divided by
 hairlines. Seen.
 
 ### DirectoryPanel, DirectoryGrid and DirectoryCard
@@ -636,7 +644,7 @@ The store of connectors, skills and plugins: search, sources, filters, cards, an
 
 `packages/ui/ui/src/AgiMark.tsx`
 
-Our symbol. `spinning` lets a light run along its ribbon; reduced motion stops it. Hidden from a screen reader unless it gets an `ariaLabel`. Seen.
+Our symbol. `spinning` lets a light run along its ribbon; with reduced motion the whole mark fades slowly instead (Read). Hidden from a screen reader unless it gets an `ariaLabel`. Seen.
 
 ### ProviderMark, CompanyMark, ConnectorLogo and AppMark
 
@@ -644,8 +652,9 @@ Our symbol. `spinning` lets a light run along its ribbon; reduced motion stops i
 `apps/web/features/site/components/AppMark.tsx`
 
 Logos of others. `ProviderMark` (a model maker, in the app) takes the ink of the words and draws nothing for a maker it does not know. `CompanyMark` (the same on the site) has the
-maker's colour, and a first letter when there is no official mark. `ConnectorLogo` (a connected app) and `AppMark` (the same on the site) have the app's colour. The name always stands
-beside a logo; none is ever drawn by hand.
+maker's colour, and a first letter when there is no official mark. `ConnectorLogo` (a connected app) and `AppMark` (the same on the site) have the app's colour. `ConnectorLogo` draws only marks of the repository and shows the first letters
+of an app it does not know. The name always stands
+beside a logo; none is ever drawn by hand or loaded from another company (`pnpm check:connector-logos`).
 **Not:** `apps/web/features/auth/ProviderMark.tsx`, the three sign-in buttons only.
 
 ## Parts of the public site
@@ -678,8 +687,7 @@ The search of the site, Ctrl or Cmd with K. It finds pages, and the last line se
 `apps/web/features/site/components/Box.tsx`
 
 One thing the product has: a real piece of the interface that fades out, then its name with a full stop and one softer sentence. With an address the whole box is the link and its name carries the ring. `whole` shows the
-piece to its end. The piece is hidden from a screen reader, so the words must say everything. Boxes of a group have different widths. **Fault:** a linked box ends in an empty white disc that once held an arrow
-([design-system.md](design-system.md#site-and-app-reaching-into-each-other)). Seen.
+piece to its end. The piece is hidden from a screen reader, so the words must say everything. Boxes of a group have different widths. Seen.
 
 ### Window and the product previews
 

@@ -35,13 +35,13 @@ menu becomes one box, "Administration" with the name of the page, that unfolds i
 
 What the server decides before anything is drawn (`WorkspaceConsoleLayout`, `WorkspaceConsoleShell`):
 
-| The person                               | Sees                                                                                                                  | Known |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----- |
-| In the personal account                  | "No workspace selected", with "Go to Team settings"                                                                   | Seen  |
-| A member whose role opens no page        | "You do not administer this workspace", the role in quotes, "Back to chat"                                            | Read  |
-| An owner or admin                        | All pages                                                                                                             | Read  |
-| A custom role                            | Only the pages its permissions open (`consolePagesFor`); `/workspace` sends them to the first one                     | Read  |
-| Anybody, while membership cannot be read | "Workspace administration is temporarily unavailable", which says that it is a fault on our side and not a lost right | Read  |
+| The person                               | Sees                                                                                                                  | Known                              |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| In the personal account                  | "No workspace selected", with "Open workspace settings"                                                               | Seen; the words of the button Read |
+| A member whose role opens no page        | "You do not administer this workspace", the role in quotes, "Back to chat"                                            | Read                               |
+| An owner or admin                        | All pages                                                                                                             | Read                               |
+| A custom role                            | Only the pages its permissions open (`consolePagesFor`); `/workspace` sends them to the first one                     | Read                               |
+| Anybody, while membership cannot be read | "Workspace administration is temporarily unavailable", which says that it is a fault on our side and not a lost right | Read                               |
 
 The menu has four groups, by the question an administrator arrives with (`WORKSPACE_CONSOLE_SECTIONS`).
 
@@ -139,12 +139,8 @@ What a customer sees of the same case is the messenger, opened from Settings, He
 
 ## Known limits
 
-- **"Skip to main content" leads nowhere on some console pages.** The first link of every page points at `#main-content`, and the main part of these has no such
-  id: `/admin`, `/admin/refunds`, `/admin/plugins`, `/admin/releases`, `/admin/workspace-deletion` and the workspace console. The other pages under `/admin` have it. Seen; for the workspace
-  pages behind the first screen, Read (`WorkspaceConsoleShell`).
 - **The tabs of `/admin` are read as tabs and do not behave as tabs**: the arrow keys do not move between them, and nothing connects a tab with its panel (`OperatorDashboardPage`). Seen and Read.
 - **The support desk has no `h1` below 1024 px**, because its title stands in the column that is hidden there. Seen at 768 and 390.
-- **"Go to Team settings"** names an entry that Settings calls Workspace. Seen.
 - **`/admin/directory-sync` shows its forms to a person who may not use them**, under the sentence that refuses. Seen.
 - **Sign-on for a workspace is not released.** The Identity page and [administration.md](../administration.md) say so.
 

@@ -166,7 +166,8 @@ the button of the side panel. Measured at the same place on Home, Library and Co
 
 Destinations are defined once, in `APP_NAV_DESTINATIONS` in
 `apps/web/shared/components/layout/app-nav-items.ts`. The command menu and the settings switch that hides
-rows read the same list.
+rows read the same list. Every row that leads to a page is a link (`RowLink`), so it can be opened in a new tab
+like a chat. Read.
 
 What a person can change: pin a row of More to the main list, hide a destination (Settings, General),
 drag Pinned, Projects and Recents into another order or move a heading with Alt and an arrow key, show
@@ -177,10 +178,12 @@ in this browser. The hidden rows follow the account.
 A chat row says one thing at its end: that it needs the person, that it runs, or that it failed. An unread chat
 is bold. Its menu holds Share, Rename, Pin, Mark as unread, Move to project, Archive and Delete. The menu
 of a project holds Share project, Rename project, Project settings, Project home, Pin project and Delete
-project. Read; the rules of each are in [`pages-chat.md`](pages-chat.md).
+project. Rename project and Project settings open one window over the page the person is on, the same on every page
+(`useProjectSettingsWindow`). Seen; the rules of each are in [`pages-chat.md`](pages-chat.md).
 
 **Folded.** Nothing of the list stays but its button and New chat (D-2026-12-27-02). A dot on the button
-says that a chat waits. Command B (Control B) folds and unfolds.
+says that a chat waits. Command B (Control B) folds and unfolds, also while the caret is in the message
+box (`firesInEditable` in `shortcutRegistry.ts`). Seen.
 
 **Narrow windows.** From 900 pixels the list stands beside the page. Below that, and on a phone turned on
 its side, the button opens it as a sheet over the page, 280 wide
@@ -208,18 +211,18 @@ At the foot of the list, on Home and on Code. One component decides its content:
 `apps/web/shared/components/layout/AccountMenuItems.tsx`. The entries and their second levels were seen;
 Upgrade, Log out and the change of a workspace were not used.
 
-| Entry           | Leads to                                                                                                                                 |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| The email       | Not a link                                                                                                                               |
-| Notifications   | A small list over the row. An entry opens what it names. A dot on the person's initial says that something is new                        |
-| Workspace       | A second level: Personal and each workspace of the person, and Manage workspaces (Settings, Workspace). Switching reloads the app (Read) |
-| Settings        | The settings window, General                                                                                                             |
-| Usage           | The settings window, Usage                                                                                                               |
-| Get help        | A second level: Get help (the support messenger, or `/help` where it is switched off), Email support, Send feedback, Keyboard shortcuts  |
-| Upgrade         | A window with the plans. Hidden when nothing is left to buy (`hasSelfServeUpgradePath`)                                                  |
-| Get AGI Desktop | Only once AGI Desktop is released, and never inside it. Not shown today (Read)                                                           |
-| Learn more      | How we use your data `/data-use`, Privacy & your data rights `/privacy/requests`, Terms & policies `/legal`, each in a new tab           |
-| Log out         | Logs out. If work would be lost, it asks first and names it                                                                              |
+| Entry           | Leads to                                                                                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The email       | Not a link                                                                                                                                                                                        |
+| Notifications   | A small list over the row. An entry opens what it names. A dot on the person's initial says that something is new                                                                                 |
+| Workspace       | A second level: Personal and each workspace of the person, and Manage workspaces (Settings, Workspace). Switching reloads the app (Read)                                                          |
+| Settings        | The settings window, General                                                                                                                                                                      |
+| Usage           | The settings window, Usage                                                                                                                                                                        |
+| Get help        | A second level: Get help (the support messenger, or `/help` where it is switched off), Email support, Send feedback, Keyboard shortcuts                                                           |
+| Upgrade         | A window with the plans. Hidden when nothing is left to buy (`hasSelfServeUpgradePath`). For a plan that an organization, an app store or we look after it opens Settings, Billing instead (Read) |
+| Get AGI Desktop | Only once AGI Desktop is released, and never inside it. Not shown today (Read)                                                                                                                    |
+| Learn more      | How we use your data `/data-use`, Privacy & your data rights `/privacy/requests`, Terms & policies `/legal`, each in a new tab                                                                    |
+| Log out         | Logs out. If work would be lost, it asks first and names it                                                                                                                                       |
 
 ## Settings
 
@@ -280,7 +283,8 @@ There are two boxes in the signed-in app, and they answer different needs.
 | Result opens | The chat at the message, with the words marked                                                              | The page or the action                                                                                                                                              |
 | File         | `apps/web/features/chat/components/dialogs/GlobalSearchDialog.tsx`                                          | `apps/web/shared/components/CommandPalette/CommandPalette.tsx`                                                                                                      |
 
-Seen. The other keys are listed in the app under Get help, Keyboard shortcuts, from
+Seen. The words of the command menu follow the chosen language, and beside "Switch AI Model" it shows the
+name of the model in use (Seen). The other keys are listed in the app under Get help, Keyboard shortcuts, from
 `packages/ui/unified-chat/src/lib/shortcutRegistry.ts`. In the message box, `/` opens commands of the
 chat such as new, rename, archive, pin, share, model and status
 (`apps/web/features/chat/lib/chat-slash-commands.ts`).
@@ -297,7 +301,7 @@ chat such as new, rename, archive, pin, share, model and status
 | `/chat?settings=<name>`, `/chat#settings/<name>`                                                 | Opens the settings window                                                                                                                                                    | Seen  |
 | `/chat/<id>?share=true`                                                                          | Opens the share window of that chat                                                                                                                                          | Seen  |
 | `/chat/<id>?highlightMessage=<id>&highlightQuery=<words>`                                        | Scrolls to a message and marks the words. This is what a search result opens                                                                                                 | Read  |
-| `/chat/projects?new=1`                                                                           | Opens the window for a new project                                                                                                                                           | Seen  |
+| `/chat/projects?new=1`                                                                           | Projects with its window for a new one                                                                                                                                       | Seen  |
 | `/chat/projects/<id>?share=1`                                                                    | Opens the sharing of that project                                                                                                                                            | Read  |
 | `/chat/library?surface=artifact`, `/chat/library?tab=images`                                     | Library on one kind                                                                                                                                                          | Seen  |
 | `/tasks?run=<id>`                                                                                | One task                                                                                                                                                                     | Read  |
@@ -306,7 +310,7 @@ chat such as new, rename, archive, pin, share, model and status
 | `/invite`, `/r/<code>`                                                                           | An invitation to a workspace; a referral                                                                                                                                     | Read  |
 
 An address that opens a window removes its parameter once it did so, so that going back does not open it again.
-`/chat/projects?new=1` keeps it while the window is open.
+`/chat/projects?new=1` keeps it while the window is open and drops it when the window closes.
 
 ### Addresses that move
 
@@ -353,7 +357,7 @@ From a region where we do not offer the service, every address but a short list 
 
 | Who or what                             | Difference in the navigation                                                                                                                                                                                   | Known                 |
 | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| Free                                    | Upgrade beside the name, no usage ring. Models and features the plan does not hold show a lock that opens the plans                                                                                            | Read                  |
+| Free                                    | Upgrade beside the name, no usage ring. It opens the window with the plans on every page. Models and features the plan does not hold show a lock that opens the plans                                          | Read                  |
 | Premium and above                       | The ring. Upgrade stays in the account menu while a higher plan can be bought                                                                                                                                  | Seen for Premium      |
 | Member of a workspace                   | The workspace in the account menu, and its name on the start page                                                                                                                                              | Read                  |
 | Owner or admin of a workspace           | **Admin** under More; **Workspace administration** in Settings, Workspace, which opens `/workspace`. Whoever holds a permission of the console gets the second as well                                         | Read                  |
@@ -381,7 +385,7 @@ Both start with one row, **Chat**, that leads back.
 
 AGI Desktop shows the same pages, with these differences (Read, `apps/web/features/desktop-host`): back
 and forward stand in the first row in place of the name; the chats the window has opened can be shown as
-tabs; the menu bar gives the same commands (`APP_COMMANDS` in `apps/web/shared/lib/app-commands.ts`); Command N is a new chat; the desktop
+tabs; the menu bar gives the same commands (`APP_COMMANDS` in `apps/web/shared/lib/app-commands.ts`); Command N is a new chat, and in Code a new Code chat; the desktop
 group in settings; public pages, sign-in and links to other sites open in the person's own browser.
 
 The phone app opens help and legal pages and two settings pages (`/settings/account`,
@@ -421,20 +425,7 @@ current one. Seen.
 
 ## Known limits
 
-- **Command B does nothing while the caret is in the message box.** The start page puts the caret there, so
-  the keys shown on the fold button do not work until the person clicks elsewhere. `toggle-sidebar` in
-  `shortcutRegistry.ts` has no `firesInEditable`. Seen.
-- **The destinations of the list are buttons, not links.** Scheduled, Projects, Library and the rows of
-  More cannot be opened in a new tab. Chats can. Seen.
-- **Upgrade beside the name does two things.** For a Free account it opens the plans window on a chat
-  (`WebChatPage.tsx`) and Settings, Billing on every other page (`WebAppShell.tsx`). Read.
-- **Rename project and Project settings differ by page.** On a chat they open the project's settings window;
-  elsewhere they open the project's page. Read.
-- **The empty workspace console names a place that does not exist.** It sends a person to "Team settings";
-  the entry is called Workspace. Seen.
 - **One page has two spellings.** The header says Trust center, the footer Trust centre. Seen.
-- **The command menu is in English only**, and it shows the internal id of the chosen model beside "Switch
-  AI Model". Seen (`auto`).
 
 ## When you change it
 

@@ -37,6 +37,12 @@ export function HeaderCheck() {
 
   const nonces = state.status === 'read' ? [nonceOf(state.first), nonceOf(state.second)] : [];
 
+  // Before the button is pressed nothing is on its way, so the empty places only stand there.
+  const unanswered = {
+    'data-empty': state.status !== 'read' || undefined,
+    'data-waiting': state.status === 'running' || undefined,
+  };
+
   return (
     <div className={styles['check']} aria-busy={state.status === 'running'}>
       <div className={styles['bar']}>
@@ -60,14 +66,14 @@ export function HeaderCheck() {
         {CHECKED_HEADERS.map((name) => (
           <div key={name}>
             <dt>{name}</dt>
-            <dd data-waiting={state.status !== 'read' || undefined}>
+            <dd {...unanswered}>
               {state.status === 'read' ? (state.first[name] ?? 'Not sent by this address') : ''}
             </dd>
           </div>
         ))}
         <div>
           <dt>The nonce, both times</dt>
-          <dd data-waiting={state.status !== 'read' || undefined}>
+          <dd {...unanswered}>
             {state.status === 'read'
               ? nonces[0] && nonces[1]
                 ? `${nonces.join('\n')}\n${nonces[0] === nonces[1] ? 'The same: the claim on /security is wrong.' : 'Different, as /security says.'}`

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { SELECTABLE_LANGUAGES } from '@/app/i18n/index';
 import { SETTINGS_SELECT_CLASS } from './SettingsPreferenceRow';
 import { settingsRowName } from '@/features/settings/lib/settings-rows';

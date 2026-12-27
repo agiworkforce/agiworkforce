@@ -49,7 +49,7 @@ stylesheet, so `packages/ui/design-tokens/src/index.ts` repeats the values for t
 `apps/web/shared/components/__tests__/theme-contrast.test.ts` fails when the two differ.
 
 `apps/web/app/layout.tsx` loads both systems on every page. The site's rules start with `[data-site]`, and the rules of
-`globals.css` that would reach into it exclude `[data-site] *`. Not every one does: see the last section.
+`globals.css` that would reach into it exclude `[data-site] *`. What still crosses the border is in the last section.
 
 The theme is a class and an attribute on `<html>`: `class="dark"` and `data-theme="dark"`, written before the first
 paint by `THEME_INIT_SCRIPT` in `apps/web/shared/components/seo/theme-init-script.ts`. The app reads the class, the site
@@ -125,7 +125,7 @@ Blue appears on these things and, by intent, on no other:
 - the Send button (`SendButton`) and Allow in a permission question (`ApprovalAnswers`);
 - links: any underlined `a` or `button` gets it from one rule in `globals.css`;
 - the keyboard ring, `--focus-ring`;
-- small marks of a current choice.
+- small marks of a current choice, and the filled part of the effort slider in the model menu (`EFFORT_RANGE_CLASS`, Read).
 
 A primary `Button` is not blue. It is filled with the ink. The comment above `--action-primary` in `foundation.css` still says
 that the main button is the blue one; in the app nothing but a developer page reads that token. Read.
@@ -203,7 +203,8 @@ stay, a film still) and belong to those pictures. `--s-light-*` are the three li
 
 `apps/web/app/layout.tsx` loads all of them except OpenDyslexic, which has its own `@font-face` rules in
 `apps/web/app/globals.css`. In the app, joined characters are off (`font-feature-settings` on `body`), so
-that `->` and `!=` look as they were typed. Emoji faces close every stack. Seen for the faces of the app and the site.
+that `->` and `!=` look as they were typed. Only the Mona Sans of the site is asked for before the page needs it; every other face comes when a page
+draws a word in it (`preload: false`; `fonts.test.ts` holds it, Read). Emoji faces close every stack. Seen for the faces of the app and the site.
 
 ### Sizes in the app
 
@@ -248,17 +249,17 @@ most differ only in how fast they grow. Seen for the classes, Read for the rest.
 `--space-1` to `--space-10` run from 4 to 128 px. In practice the app is spaced with Tailwind's steps of 4 px, and only a
 few rules read `--space-*`. What gives the app its rhythm is a small set of row heights. Seen:
 
-| Row                                                   | Height at a mouse                      | On a touch screen               | From                                                                   |
-| ----------------------------------------------------- | -------------------------------------- | ------------------------------- | ---------------------------------------------------------------------- |
-| The first row: list, header, side panel               | 44                                     | 44                              | `h-11`; a desktop window may ask for more (`--agi-window-title-strip`) |
-| A row of the list, of the panel, of a tab bar         | 32                                     | 44                              | `COLUMN_ROW`, `PANEL_ROW_CLASS`, `tabClass`                            |
-| The space between two rows of the list                | 2                                      | 2                               | `gap-0.5`                                                              |
-| The name of a section, and the space above it         | 24 and 20                              | 44 and 20                       | `ListSection`                                                          |
-| A button in the message box                           | 32                                     | 32, with a larger area to press | `MESSAGE_BOX_BUTTON_CLASS`                                             |
-| A word under the message box                          | 28                                     | 44                              | `BOX_ROW_ITEM_CLASS`                                                   |
-| The foot of the list                                  | 48                                     | 56                              | `Sidebar`                                                              |
-| A standard button; the small one; the extra small one | 40; 36; 28                             | 40 at least                     | `buttonVariants`                                                       |
-| A row of settings                                     | 16 above and below, a hairline between |                                 | `SETTINGS_ROWS_CLASS`                                                  |
+| Row                                                   | Height at a mouse                      | On a touch screen                   | From                                                                   |
+| ----------------------------------------------------- | -------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------- |
+| The first row: list, header, side panel               | 44                                     | 44                                  | `h-11`; a desktop window may ask for more (`--agi-window-title-strip`) |
+| A row of the list, of the panel, of a tab bar         | 32                                     | 44                                  | `COLUMN_ROW`, `PANEL_ROW_CLASS`, `tabClass`                            |
+| The space between two rows of the list                | 2                                      | 2                                   | `gap-0.5`                                                              |
+| The name of a section, and the space above it         | 24 and 20                              | 44 and 20                           | `ListSection`                                                          |
+| A button in the message box                           | 32                                     | 32, with a larger area to press     | `MESSAGE_BOX_BUTTON_CLASS`                                             |
+| A word under the message box                          | 28                                     | 44                                  | `BOX_ROW_ITEM_CLASS`                                                   |
+| The foot of the list                                  | 48                                     | 56                                  | `Sidebar`                                                              |
+| A standard button; the small one; the extra small one | 40; 36; 28                             | 40 at least, and 44 to press (Read) | `buttonVariants`                                                       |
+| A row of settings                                     | 16 above and below, a hairline between |                                     | `SETTINGS_ROWS_CLASS`                                                  |
 
 In the list, the icon starts 18 px from the edge and the words 44 px, on every row. A project's chats start at the 44 px line
 too, so the words form one column.
@@ -291,7 +292,8 @@ above. Seen.
 
 - One hairline, 1 px, in the colour of `--border`. `globals.css` gives it to every element, so `border` alone is enough.
 - A field with the caret gets the edge `--rule-strong` and nothing blue. One rule at the end of the field section of
-  `globals.css` does this for every `input`, `textarea` and `select` outside the site, whatever the field asks for.
+  `globals.css` does this for every `input`, `textarea` and `select` outside the site, whatever the field asks for. A field of the site has one edge as well, a
+  firmer line of its own (`--s-line-strong`) and no ring, by one rule in `base.css` of the site (Read).
 - The message box has the hairline and 14 px corners. Reached with Tab it gets a 2 px outline in the ink
   (`.chat-composer-focus` in `chat.css`); clicked or focused by the page it gets none.
 - Buttons, links and rows get the ring. In the app it comes in two drawings, both 2 px in `--focus-ring`: the outline of
@@ -337,9 +339,9 @@ lit top edge of a button. In dark most become an inner ring, because a shadow do
   line and sets 1.5 or 1.75 by hand.
 - Sizes: 16 px beside words and in buttons, 14 px in small buttons, 12 px in badges, 24 px in an empty place.
 - An icon has no colour of its own. It takes the quiet ink at rest and the ink when it is on.
-- Company logos are not icons: `ProviderMark` in `packages/ui/ui/src/ProviderMark.tsx` for model makers, `ConnectorLogo` for
+- Company logos are not icons, and none is loaded from another company's server (`pnpm check:connector-logos`, Read): `ProviderMark` in `packages/ui/ui/src/ProviderMark.tsx` for model makers, `ConnectorLogo` for
   connected apps, `CompanyMark` and `AppMark` on the site. The last three keep the brand's colour, except that a
-  black logo takes the ink; `ProviderMark` is always drawn in the ink.
+  black logo takes the ink; `ProviderMark` is always drawn in the ink. An app without a mark in the repository shows its first letters.
 - Our own mark is `AgiMark`. With `spinning` its ribbon carries a moving light (`agi-mark-shine`, 4.2 seconds a turn).
 
 ## Layers
@@ -369,7 +371,8 @@ in because the page was scrolled; whether every page keeps to it was not checked
 
 Reduced motion is answered twice, for every element at once: `prefers-reduced-motion` and the switch in Settings
 (`data-motion="reduced"`), both in `globals.css`. Animations end at once, transitions are off, page changes happen without
-movement. The words of an answer stop fading in as well (`StreamRevealSpan`). Seen on the start page of the site: the first
+movement. A sign of waiting is the exception: it fades to a third of its strength and back in 2.1 seconds, by one rule in `foundation.css`
+(`wait-fade`) for everything that turns, `AgiMark` included (Read). The words of an answer stop fading in as well (`StreamRevealSpan`). Seen on the start page of the site: the first
 heading's animation goes from 0.9 seconds to none. `pnpm check:ui-motion` keeps both answers in place.
 
 ## The frame of the chat
@@ -427,11 +430,12 @@ The tests are in `apps/web/shared/components/__tests__/`; what each command refu
 with the corner of a window, or a row with a space of its own from Tailwind's steps, passes. `check:ui-typography` and `check:ui-icons` read `apps/web/app`, `apps/web/shared`,
 `packages/ui/ui/src` and the tokens (`SHELL_ROOTS` in `scripts/lib/ui-systems.mjs`), so the feature folders and the shared chat are
 outside them. `signed-in-look.test.ts` skips `site`, `marketing`, `docs`, `auth`, `desktop-host`, `developers` and `models` under
-`apps/web/features` (`OWN_LOOK`), so the developer console and the models pages, which are signed-in screens, are held by none of its rules.
+`apps/web/features` (`OWN_LOOK`), so the developer console and the models pages, which are signed-in screens, are held only by its list of pages that must use
+`PageFrame` and `PageHeader`.
 
 ## Where the product leaves its own system
 
-Found on 2026-12-27 while reading and measuring. Nothing here was changed.
+Found on 2026-12-27 while reading and measuring, and still so.
 
 ### Two owners for one thing
 
@@ -451,17 +455,11 @@ Found on 2026-12-27 while reading and measuring. Nothing here was changed.
 - **Corners.** The standard says 6 or 8 on a control and 12 on a box. Windows have 24, the settings window 16, the menu behind
   the plus button 16 while other menus have 12, and `rounded-xl` (16) is on about 300 elements
   (`git grep -oh -w "rounded-xl" -- 'apps/web/**/*.tsx' 'packages/ui/**/*.tsx' ':!*test*' | wc -l`).
-- **A second blue.** The effort slider in the model menu is filled with `--info`, a lighter blue
-  (`EFFORT_RANGE_CLASS` in `ComposerFooter.tsx`). Read.
 - **Durations.** Most hover changes take Tailwind's 150 ms because the class `transition-colors` names no duration. The cookie
   notice moves in 220 ms, written in its component.
 - **Weights.** 550 is written by hand and belongs to no role.
-- **A blue main button.** `ChatFailureNotice`, shown when a conversation cannot be displayed, draws its own buttons with inline styles,
-  32 high, and fills the first with the accent. Every other main button of the app is ink. Read.
 - **The red button is a red of its own.** `--destructive`, which fills a destructive `Button` and the answer of `useConfirmAction`, is
   `#E11313` in light and `#7F1D1D` in dark, while the fill of a failure (`--danger-fill`) is `#C9252B` in both. Seen.
-- **Page titles.** `/models`, `/models/compare` and `/developers` draw their title at 20 px and 600, and `/code/computer` at 24 px and 600,
-  while every other main page has 28 px at 500 (`PAGE_TITLE_CLASS`). `/upgrade/[plan]` has 28 px at 600. Seen at 1440.
 
 ### Declared and not used by the web
 
@@ -473,17 +471,10 @@ which describe a design that is gone.
 
 ### Site and app reaching into each other
 
-- **A linked box of the site ends in an empty disc.** `Box` and four pages still draw `.s-box-go`, a white circle of 36 px that once
-  held an arrow. The arrow is gone, the circle is not. Seen on the start page, four times.
-- **A ring meant for the app on fields of the site.** The layered rule for `input`, `textarea` and `select` in `globals.css` does not
-  exclude `[data-site]`, so a field of the site without its own shadow gets the app's grey inner line when it has the caret. Seen on
-  the fields of `/contact-sales`: the line of the site and, inside it, the line of the app.
 - **Geist in product pictures.** The product changed to Mona Sans. The large product windows follow
   (`app-preview.css` reads `--chat-font-sans`), but the small drawn pieces on feature, artifact, project and career pages still name
   `--font-geist-sans`.
-- **Fonts nobody needs on a page.** The start page asks the browser to fetch Newsreader twice and JetBrains Mono before anything
-  else, because `layout.tsx` leaves `preload` on for them. Neither draws a word there. `Geist_Mono` is loaded and has no reader. Seen
-  in the `Link` header of `/`.
+- **A face without a reader.** `layout.tsx` declares `Geist_Mono`, and nothing draws in it. Read.
 - **"Sans" in Settings is not the app's face.** Choosing Sans for answers sets Geist, while the default is Mona Sans. Read.
 
 ## Related documents

@@ -67,6 +67,37 @@ describe('the first page of history', () => {
   });
 });
 
+describe('chats that arrive before the projects among them', () => {
+  const pinnedToo: SidebarSession[] = [{ ...loaded[1]!, pinned: true }, loaded[0]!];
+  const projects = [{ id: 'p1', name: 'Launch' }];
+
+  it('wait for them, so no section slides in between and pushes the chats down', () => {
+    const list = { sessions: pinnedToo, onProjectOpen: vi.fn() };
+    const { update } = renderRecents({ ...list, isLoadingProjects: true });
+    expect(skeleton()).toBeTruthy();
+    expect(titles()).toEqual([]);
+    expect(screen.queryByRole('region')).toBeNull();
+
+    update({ ...list, projects, isLoadingProjects: false });
+    expect(skeleton()).toBeNull();
+    expect(screen.getAllByRole('region').map((part) => part.getAttribute('aria-label'))).toEqual([
+      'Pinned',
+      'Projects',
+      'Recents',
+    ]);
+  });
+
+  it('still say behind a folded list that one of them needs the person', () => {
+    renderRecents({
+      sessions: [{ ...loaded[0]!, needsYou: true }],
+      isLoadingProjects: true,
+      collapsed: true,
+      onToggleCollapse: vi.fn(),
+    });
+    expect(screen.getByRole('button', { name: 'Open list, 1 chat needs you' })).toBeTruthy();
+  });
+});
+
 describe('a refresh behind an already drawn list', () => {
   it('keeps the rows on screen instead of swapping them for placeholders', () => {
     const { update } = renderRecents();

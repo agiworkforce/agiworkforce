@@ -17,7 +17,7 @@ Used in: `app/billing/UpgradeMark.tsx`, `app/billing/UpgradeWelcome.tsx`, `app/f
 
 Shown on: every page.
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -781,7 +781,7 @@ Used in: `app/chat/from-share/[token]/ContinueSharedSession.tsx`, `app/chat/live
 
 Shown on: every page.
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -1538,7 +1538,7 @@ Used in: `app/chat/projects/page.tsx`, `features/agents/components/AgentsPage.ts
 
 Shown on: 36 pages (10 account, 26 chat).
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [implementation.md](../../../docs/architecture/web-frontend/implementation.md), [pages-account-work.md](../../../docs/architecture/web-frontend/pages-account-work.md), [pages-chat-other-views.md](../../../docs/architecture/web-frontend/pages-chat-other-views.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md), [implementation.md](../../../docs/architecture/web-frontend/implementation.md), [pages-account-work.md](../../../docs/architecture/web-frontend/pages-account-work.md), [pages-chat-other-views.md](../../../docs/architecture/web-frontend/pages-chat-other-views.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
 
 Props: `React.ComponentPropsWithoutRef<'div'>`.
 
@@ -1550,7 +1550,7 @@ Used in: `app/chat/live-artifacts/LiveArtifactsView.tsx`, `app/chat/projects/pag
 
 Shown on: 39 pages (11 account, 26 chat, 2 public).
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [implementation.md](../../../docs/architecture/web-frontend/implementation.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md), [implementation.md](../../../docs/architecture/web-frontend/implementation.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -1787,7 +1787,7 @@ Used in: `features/chat/components/messages/MessageBubble.tsx`, `features/chat/c
 
 Shown on: 101 pages (66 account, 28 chat, 7 public).
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -1826,7 +1826,7 @@ Used in: `features/chat/components/ChatsAndTasksList.tsx`, `features/chat/compon
 
 Shown on: 100 pages (66 account, 27 chat, 7 public).
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -2500,7 +2500,7 @@ Used in: `features/directory/components/PluginEntryIcon.tsx`, `packages/ui/ui/sr
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [coverage.md](../../../docs/architecture/web-frontend/coverage.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md), [pages-account-work.md](../../../docs/architecture/web-frontend/pages-account-work.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md), [pages-account-work.md](../../../docs/architecture/web-frontend/pages-account-work.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -2520,7 +2520,7 @@ Shown on: 98 pages (66 account, 27 chat, 5 public).
 
 Built from: `AddCustomConnectorForm`, `ConnectorsPanel`, `Dialog`, `DialogClose`, `DialogContent`, `DialogDescription`, `DialogTitle`, `DirectoryPanel` and 6 more; the hooks `useNavScrollEdges`, `useUiTranslation`.
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md), [pages-account-settings.md](../../../docs/architecture/web-frontend/pages-account-settings.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md), [pages-account-settings.md](../../../docs/architecture/web-frontend/pages-account-settings.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -2632,6 +2632,8 @@ Used in: `packages/ui/ui/src/sidebar/SessionItem.tsx`, `packages/ui/ui/src/sideb
 
 Shown on: 35 pages (10 account, 25 chat).
 
+Described in: [information-architecture.md](../../../docs/architecture/web-frontend/information-architecture.md).
+
 | Prop | Type | Default |
 | --- | --- | --- |
 | `href` | `string` | required |
@@ -2662,7 +2664,7 @@ Used in: `packages/ui/ui/src/sidebar/Sidebar.tsx`.
 
 Shown on: 35 pages (10 account, 25 chat).
 
-Built from: `Menu`, `MenuItem`, `MenuSeparator`, `MenuSubmenu`, `ProjectFlyoutIcon`, `RowLink`, `RunningState`, `Tooltip` and 3 more; the hook `useUiTranslation`.
+Built from: `Menu`, `MenuItem`, `MenuSeparator`, `MenuSubmenu`, `ProjectFlyoutIcon`, `RowLink`, `RunningState`, `Tooltip` and 3 more; the hooks `useOpenName`, `useUiTranslation`.
 
 Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md).
 
@@ -2703,6 +2705,7 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 | `activeSessionId` | `string` |  |
 | `projects` | `SidebarProject[]` | `[]` |
 | `isLoading` | `boolean` | `false` |
+| `isLoadingProjects` | `boolean` | `false` |
 | `error` | `string \| null` | `null` |
 | `onRetryLoad` | `() => void` |  |
 | `hasMoreSessions` | `boolean` | `false` |
@@ -2771,6 +2774,8 @@ Shown on: 5 account pages, such as `/code`, `/code/[sessionId]`.
 
 Built from: `RowLink`.
 
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md).
+
 | Prop | Type | Default |
 | --- | --- | --- |
 | `icon` | `SidebarIconComponent` | required |
@@ -2824,9 +2829,9 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 
 What stays of a folded list: the same button in the same place, then New chat.
 
-File: [`SidebarHead.tsx`](../../../packages/ui/ui/src/sidebar/SidebarHead.tsx). Imported by 2 files of the web app and 1 file elsewhere. Tested in `__tests__/SessionItem.renameAcrossPages.test.tsx`.
+File: [`SidebarHead.tsx`](../../../packages/ui/ui/src/sidebar/SidebarHead.tsx). Imported by 3 files of the web app and 1 file elsewhere. Tested in `__tests__/SessionItem.renameAcrossPages.test.tsx`.
 
-Used in: `features/code/CloudCodePage.tsx`, `features/code/components/CodeLoadingFrame.tsx`, `packages/ui/ui/src/sidebar/Sidebar.tsx`.
+Used in: `features/code/CloudCodePage.tsx`, `features/code/components/CodeLoadingFrame.tsx`, `shared/components/layout/ServedListRow.tsx`, `packages/ui/ui/src/sidebar/Sidebar.tsx`.
 
 Shown on: 35 pages (10 account, 25 chat).
 

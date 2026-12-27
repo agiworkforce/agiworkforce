@@ -46,7 +46,7 @@ import {
   useUiTranslation,
 } from '@agiworkforce/ui';
 import { Portal as TooltipPortal } from '@radix-ui/react-tooltip';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { cn } from '@shared/lib/utils';
 import { useActiveStyleName } from './StyleMenu';
 import {

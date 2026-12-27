@@ -19,6 +19,8 @@ Used in: `app/AccountPageProviders.tsx`, `app/ProductRuntimeProviders.tsx`, `app
 
 Shown on: 115 pages (74 account, 28 chat, 13 public).
 
+Built from: the hook `useScriptNonce`.
+
 No props.
 
 ### ScriptNonceProvider
@@ -437,8 +439,6 @@ Shown on: every page.
 
 Built from: the hook `useUiTranslation`.
 
-Described in: [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
-
 | Prop | Type | Default |
 | --- | --- | --- |
 | `links` | `SkipLink[]` |  |
@@ -455,7 +455,7 @@ Used in: `features/chat/pages/WebChatPage.tsx`, `features/code/components/CodeRa
 
 Shown on: 35 pages (10 account, 25 chat).
 
-Built from: the package `react-i18next`.
+Built from: the hook `useTranslation`.
 
 No props.
 
@@ -510,7 +510,7 @@ Used in: `features/chat/pages/WebChatPage.tsx`, `shared/components/layout/WebApp
 
 Shown on: 35 pages (10 account, 25 chat).
 
-Built from: `DropdownMenuItem`, `DropdownMenuLabel`, `DropdownMenuSeparator`, `DropdownMenuSub`, `DropdownMenuSubContent`, `DropdownMenuSubTrigger`, `NotificationsMenuItem`, `WorkspaceMenuItems`; the hook `useDesktopHost`; the package `react-i18next`.
+Built from: `DropdownMenuItem`, `DropdownMenuLabel`, `DropdownMenuSeparator`, `DropdownMenuSub`, `DropdownMenuSubContent`, `DropdownMenuSubTrigger`, `NotificationsMenuItem`, `WorkspaceMenuItems`; the hooks `useDesktopHost`, `useTranslation`.
 
 Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [information-architecture.md](../../../docs/architecture/web-frontend/information-architecture.md).
 
@@ -637,6 +637,22 @@ Built from: the hook `useConfirmAction`.
 
 No props.
 
+### ServedListRow
+
+The folded form of the list beside the open one in the page the server sends.
+
+File: [`ServedListRow.tsx`](../../../apps/web/shared/components/layout/ServedListRow.tsx). Imported by 3 files of the web app. Tested in `__tests__/ServedList.test.tsx`.
+
+Used in: `features/code/CloudCodePage.tsx`, `features/code/components/CodeLoadingFrame.tsx`, `shared/components/layout/WebAppShell.tsx`.
+
+Shown on: 35 pages (10 account, 25 chat).
+
+Built from: `FoldedListRow`; the hook `useScriptNonce`.
+
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
+
+No props.
+
 ### WebAppShell
 
 File: [`WebAppShell.tsx`](../../../apps/web/shared/components/layout/WebAppShell.tsx). Imported by 27 files of the web app. Tested in `WebAppShell.test.tsx`.
@@ -645,9 +661,9 @@ Used in: `app/chat/agents/[id]/edit/page.tsx`, `app/chat/agents/[id]/page.tsx`, 
 
 Shown on: 35 pages (10 account, 25 chat).
 
-Built from: `AccountFooter`, `AccountFooterProvider`, `AccountMenuItems`, `ComposerFeedbackDialog`, `DesktopUpdateReadyRow`, `GlobalSearchDialog`, `KeyboardShortcutsDialog`, `ProductNoticeHost` and 6 more; the hooks `useAgentNavPins`, `useAuthStore`, `useBillingStore`, `useChatStore`, `useConfirmAction`, `useConversations` and 20 more; the packages `next/navigation`, `react-i18next`.
+Built from: `AccountFooter`, `AccountFooterProvider`, `AccountMenuItems`, `ComposerFeedbackDialog`, `CreateProjectDialog`, `DesktopUpdateReadyRow`, `GlobalSearchDialog`, `KeyboardShortcutsDialog` and 8 more; the hooks `useAgentNavPins`, `useAuthStore`, `useBillingStore`, `useBoundedWait`, `useChatStore`, `useConfirmAction` and 22 more; the package `next/navigation`.
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [coverage.md](../../../docs/architecture/web-frontend/coverage.md), [implementation.md](../../../docs/architecture/web-frontend/implementation.md), [information-architecture.md](../../../docs/architecture/web-frontend/information-architecture.md), [overview.md](../../../docs/architecture/web-frontend/overview.md), [pages-account-work.md](../../../docs/architecture/web-frontend/pages-account-work.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [implementation.md](../../../docs/architecture/web-frontend/implementation.md), [overview.md](../../../docs/architecture/web-frontend/overview.md), [pages-account-work.md](../../../docs/architecture/web-frontend/pages-account-work.md), [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |

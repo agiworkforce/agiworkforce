@@ -26,7 +26,7 @@ import {
 } from '@features/chat/lib/default-model-preference';
 import { useThinkingStore, type EffortLevel } from '@shared/stores/thinking-store';
 import { APP_NAV_DESTINATIONS } from '@shared/components/layout/app-nav-items';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { isModelAllowedForTier } from '@shared/config/llm';
 import { useSettingsStore, type FollowUpBehavior } from '@shared/stores/web-settings-store';
 import { CustomCommandsSettings } from '@/features/settings/components/CustomCommandsSettings';

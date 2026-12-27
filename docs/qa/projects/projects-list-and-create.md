@@ -19,7 +19,7 @@ The Projects page: make a project, find it, sort, star, edit, archive and delete
 ## Set up for this file
 
 - **MAKE-PROJECT name.** Open `http://localhost:3000/chat/projects`, click "New project", type the name in "Project name" and click "Create project". The project page opens. Open `http://localhost:3000/chat/projects` again.
-- There is one way to make a project: the window "New project". It opens from "New project" right of the title, from the plus beside "Projects" in the list at the left, from the project menu of the message box and from the address `?new=1`.
+- There is one way to make a project: the window "New project". It opens from "New project" right of the title, from the plus beside "Projects" in the list at the left, from the project menu of the message box and from the address `?new=1`. From the list and from the message box it opens over the page you are on.
 
 ## Flow PROJECTS-01: Make a project
 
@@ -41,8 +41,8 @@ First run: to confirm
 | 2 | Click "New project" | A window "New project": "Project name" with the cursor, "Description" with grey "What are you trying to achieve?", "Start from", and a greyed "Create project" | 3 s |
 | 3 | Look at "Start from" | "Blank" (marked), "Research", "Writing", "Engineering", "Meeting notes" and under them "Start with nothing pre-filled." | 3 s |
 | 4 | Press Escape | The window closes; "No projects yet" still shows | 3 s |
-| 5 | Click the plus beside "Projects" in the list at the left (read aloud "New project") | The same window, and the address ends in "?new=1" | 5 s |
-| 6 | Click the cross (read aloud "Close") | The window closes and the address no longer has "?new=1" | 3 s |
+| 5 | Click the plus beside "Projects" in the list at the left (read aloud "New project") | The same window, over the page you are on; the address does not change | 5 s |
+| 6 | Click the cross (read aloud "Close") | The window closes and you are still on Projects | 3 s |
 | 7 | Click "New project" | The window is back with an empty name box and a greyed "Create project" | 3 s |
 | 8 | Type `QA One` | "QA One" is in the box and "Create project" is no longer grey | 3 s |
 | 9 | Click "Create project" | The project page of "QA One" opens | 15 s |

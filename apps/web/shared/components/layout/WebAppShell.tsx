@@ -18,7 +18,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useHealthSpaceAvailable } from '@/features/health/hooks/use-health-space-available';
 import { usePathname } from 'next/navigation';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { useCurrentUser } from '@/lib/identity/client';
 import {
   Sheet,
@@ -51,6 +51,8 @@ import { buildAppNavItems } from '@shared/components/layout/app-nav-items';
 import { focusDrawerItself } from '@shared/components/layout/drawer-focus';
 import { useNavOverflow } from '@shared/components/layout/use-nav-overflow';
 import { useShellLayout } from '@shared/components/layout/app-shell-layout';
+import { SERVED_OPEN_LIST_CLASS, ServedListRow } from '@shared/components/layout/ServedListRow';
+import { useBoundedWait } from '@shared/hooks/use-bounded-wait';
 import {
   conversationDeleteConfirm,
   conversationHref,
@@ -81,6 +83,7 @@ import { accountInitial, resolveAccountDisplayName } from '@agiworkforce/utils/d
 import { CODE_ROUTES } from '@/features/code/code-surface';
 import { CHATS_AND_TASKS_ROUTE } from '@/features/chat/components/ChatsAndTasksList';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
+import { CreateProjectDialog } from '@/features/chat/components/dialogs/CreateProjectDialog';
 import { GlobalSearchDialog } from '@/features/chat/components/dialogs/GlobalSearchDialog';
 import {
   describeUsageWindow,
@@ -265,7 +268,8 @@ export function WebAppShell({
   } = useConversations();
 
   // ---- Projects ----
-  const { projects: storeProjects } = useManagedCloudProjects();
+  const { projects: storeProjects, status: projectsStatus } = useManagedCloudProjects();
+  const { waits: projectsOnTheirWay } = useBoundedWait(projectsStatus === 'loading');
   const updateProjectInStore = useProjectStore((s) => s.updateProject);
   const removeProjectFromStore = useProjectStore((s) => s.removeProject);
   const setStoreProjects = useProjectStore((s) => s.setProjects);
@@ -455,11 +459,11 @@ export function WebAppShell({
       storeProjects,
     ],
   );
-  // The projects page owns the create dialog, so carry the intent across the
-  // navigation: without ?new=1 this button lands the user on a list and the
-  // "New project" they asked for never opens - the same control opens the
-  // dialog directly when WebChatPage renders the sidebar.
-  const handleProjectCreate = useCallback(() => router.push('/chat/projects?new=1'), [router]);
+  const [createProjectOpen, setCreateProjectOpen] = useState(false);
+  const handleProjectCreate = useCallback(
+    () => openAfterMobileNavClose(() => setCreateProjectOpen(true)),
+    [openAfterMobileNavClose],
+  );
 
   // The collapse control and Cmd/Ctrl+B mean the same thing: with no persistent
   // rail there is nothing to collapse, so both toggle the drawer instead.
@@ -578,6 +582,7 @@ export function WebAppShell({
     // bootstrap interval as loading too, otherwise a signed-in reload briefly
     // claims the account has no conversations.
     isLoading: isAccountLoading || isConversationsLoading,
+    isLoadingProjects: projectsOnTheirWay,
     error: conversationListError,
     onRetryLoad: () => void fetchConversations(),
     hasMoreSessions: hasMoreConversations,
@@ -625,6 +630,7 @@ export function WebAppShell({
       {destructiveConfirmDialog}
       {upgradeDialogs}
       {projectSettingsWindow}
+      <CreateProjectDialog open={createProjectOpen} onOpenChange={setCreateProjectOpen} />
       <GlobalSearchDialog open={searchDialogOpen} onOpenChange={setSearchDialogOpen} />
       <ComposerFeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} hideTrigger />
       <KeyboardShortcutsDialog
@@ -632,9 +638,11 @@ export function WebAppShell({
         onOpenChange={setKeyboardShortcutsOpen}
         shortcuts={KEYBOARD_SHORTCUT_DOCS}
       />
+      {rail && shellLayout.served && <ServedListRow />}
       {rail && (
         <Sidebar
           {...sharedSidebarProps}
+          className={shellLayout.served ? SERVED_OPEN_LIST_CLASS : undefined}
           collapsed={listOverPage || collapsed}
           sheet={listOverPage ? { open: mobileNavOpen, id: LIST_SHEET_ID } : undefined}
           width={sidebarWidth}

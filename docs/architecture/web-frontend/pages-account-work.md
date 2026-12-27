@@ -32,18 +32,15 @@ Seen at 1440, 1024, 768 and 390: none of these pages scrolls sideways, and each 
 
 ### The list
 
-`/chat/projects`, Seen. "Keep related chats, files and instructions together." A sort menu (updated, created, name, starred first), a
-search field and "New project". Below, cards in two columns from 768 px and in one below that: icon in the project's colour, name,
+`/chat/projects`, Seen. "Keep related chats, files and instructions together." A sort menu that starts with "Starred first" (Read) and offers updated, created and name, then "New project" and a
+search field. Below, cards in two columns from 768 px and in one below that: icon in the project's colour, name,
 description, number of chats, last change, a star and three dots with "Share", "Edit details", "Archive" and "Delete". Deleting asks
-first. "Archived" with a number appears at the top once there is one, and shows those instead. Another order than the first one, and the archive, are drawn by
-a second grid that fits a column into each 260 px (`apps/web/app/chat/projects/page.tsx`), so the number of columns can change with the order. A project shared by someone else shows it and has fewer actions.
+first. "Archived" with a number appears at the top once there is one, and shows those instead. Every order and the archive are the same list with the same columns and the same
+search (`ProjectGallery` in `packages/ui/unified-chat`, Read). "Updated (newest)" goes by the date alone. A project shared by someone else shows it and has fewer actions.
 
-**A new project** is made in two ways, both Seen:
-
-- **"New project" on the page** unfolds a form in the page: an icon button, the name, six colours, and "Quick start" with Coding, Writing, Research and Learning
-  (`ProjectGallery` in `packages/ui/unified-chat`).
-- **The plus beside "Projects" in the list, and `?new=1`**, open a window of 416 px: name, description, and "Start from" with five starters (blank, research,
-  writing, engineering, meeting notes) that fill in instructions. The page's own button opens this window too while another order or the archive is shown.
+**A new project** is made in one window of 416 px: name, description, and "Start from" with five starters (blank, research, writing, engineering, meeting notes) that fill
+in instructions (`CreateProjectDialog`, Seen). The button of the page, the plus beside "Projects" in the list, `?new=1` and "New project" in the message box all open it. From the list and from the
+message box it opens over the page the person is on, and closing it leaves them there. Seen.
 
 ### A project
 
@@ -161,6 +158,8 @@ is an old address that opens Settings; with `?section=skills`, `connectors` or `
   connector once connectors are released.
 - **Browse plugins** opens the directory in the same place, with a way back: kinds, search, sort and filter. An entry opens a page with its tools,
   its maker, the address, what AGI does before a call, and the state of the last calls. Seen.
+- **Logos** come from the repository or from our own server, so no other company learns that somebody opened the list. An app without a mark of its own shows its first
+  letters (`ConnectorLogo`; `pnpm check:connector-logos` refuses an address of another company). Read.
 
 What a person must read before connecting stands on that page and not behind a link: unknown tools ask first, a "Deny" is absolute, what a
 connector returns stays in the chat, and disconnecting deletes the saved permissions.
@@ -210,16 +209,10 @@ computer is online, sends a task by text or voice, and follows it. Disconnecting
   "Pin project", and the list at the left has a group "Pinned". It is one value (`starred`). Seen.
 - **Title case remains in the task form and its history**: "When It May Run, And What Happens If It Fails", "Retries After A Failed Run", "What Each
   Run Can Use", "Load More Runs". [product-copy.md](../../standards/product-copy.md) asks for sentence case. Seen and Read.
-- **`/models` does not bend its count**: "1 models from 1 developers". Seen.
-- **The logos of connectors come from other companies' servers.** Opening the list or the directory makes the person's browser ask `www.google.com`,
-  Slack and Wikimedia for pictures (`CONNECTOR_LOGO_URLS` in `packages/ui/ui/src/settings-modal/ConnectorLogo.tsx`), so those companies learn the
-  address of the person. Seen: two requests on opening the list, more in the directory.
+- **The task form is translated in part.** Its labels and choices follow the chosen language; its help texts, checks and errors are English
+  (`WEB-SETTINGS-ENGLISH-TEXT-LANG-01`). Read.
 - **A connector's maker reads as the service itself**: "Connector by Gmail", and "First-party" in the directory for services of other companies.
   Seen.
-- **A project is made in two ways that look different and offer different starters**: the form in the page (four quick starts) and the window
-  (five starters). Which one a person meets depends on the button and on the order of the list. Seen.
-- **Four pages have a title of their own size**: `/models`, `/models/compare` and `/developers` 20 px at 600, `/code/computer` 24 px at 600, while the
-  others have 28 px at 500 ([design-system.md](design-system.md#values-that-break-a-rule-of-the-system)). Seen.
 - **A template makes an agent without a question.** It can be deleted again, but a person who only wanted to look has one. Read.
 - **The page for a task that ended calls the place "Schedules"** (`ProductLinkUnavailable`), while the list says "Scheduled". Read.
 

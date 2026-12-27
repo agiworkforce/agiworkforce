@@ -10,6 +10,7 @@ import { CONNECTORS } from '@/features/connectors/data/connectors';
 import { useConnectors } from '@/features/connectors/hooks/use-connectors';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import { useBillingStore } from '@shared/stores/web-auth-store';
+import { useBoundedWait } from '@shared/hooks/use-bounded-wait';
 import { IMAGE_MODELS } from '../lib/imageGenerationOptions';
 import { useMediaModelAvailability } from './use-media-model-availability';
 
@@ -40,7 +41,10 @@ function readConnectorSuggestionsDismissed(): boolean {
 }
 
 export interface HomeStarterEligibility {
-  /** False until the plan, the connector list and the list of picture models have answered. */
+  /**
+   * False until the plan, the connector list and the list of picture models have answered. When the
+   * last of them takes too long the suggestions come without a picture, and stay that way.
+   */
   settled: boolean;
   isEligible: (requirement: HomeStarterRequirement) => boolean;
 }
@@ -80,14 +84,14 @@ export function useHomeStarterEligibility({
     hasConnectableApp;
   const media = useMediaModelAvailability();
   const mayMakeImages = imageAllowed && hostCanGenerateImage;
+  const images = useBoundedWait(mayMakeImages && media.status === 'loading');
   const imageEligible =
     mayMakeImages &&
+    !images.gaveUp &&
     media.status === 'ready' &&
     IMAGE_MODELS.some((model) => media.admissionFor(model.id)?.state === 'enabled');
   const settled =
-    (billingPolicyReady || billingFailed) &&
-    (connectorsNeedUpgrade || !loading) &&
-    !(mayMakeImages && media.status === 'loading');
+    (billingPolicyReady || billingFailed) && (connectorsNeedUpgrade || !loading) && !images.waits;
 
   const isEligible = useCallback(
     (requirement: HomeStarterRequirement) =>

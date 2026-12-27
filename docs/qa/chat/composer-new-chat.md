@@ -105,9 +105,11 @@ First run: to confirm
 | 54 | Offline | Type `Kept while offline` | The words are in the box | 1 s |
 | 55 | Offline | Set up BROWSER-OFFLINE | The arrow is greyed out and the words stay in the box | 3 s |
 | 56 | Offline | Click the greyed out arrow | Nothing is sent | 2 s |
-| 57 | Offline | Set up BROWSER-ONLINE | The arrow is dark again and "Kept while offline" is still there, not sent by itself | 5 s |
-| 58 | Refresh | Reload | "Kept while offline" is in the box again and nothing was sent | 10 s |
-| 59 | Refresh | Clear the message box | The box is empty | 1 s |
+| 57 | Offline | Click into the box | The caret is behind the words | 1 s |
+| 58 | Offline | Press Return | "You are offline. Your draft is saved here and can be sent after you reconnect." stands between the question and the box; the box and the words stay where they are | 3 s |
+| 59 | Offline | Set up BROWSER-ONLINE | The arrow is dark again and "Kept while offline" is still there, not sent by itself | 5 s |
+| 60 | Refresh | Reload | "Kept while offline" is in the box again and nothing was sent | 10 s |
+| 61 | Refresh | Clear the message box | The box is empty | 1 s |
 
 ### Pass
 

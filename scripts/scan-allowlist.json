@@ -41,7 +41,7 @@
       "expires": "2027-01-31",
       "locations": ["http://127.0.0.1:3000"],
       "otherinfo": "img-src",
-      "reason": "Re-triaged 2026-12-27: img-src still admits https: (apps/web/proxy.ts) for web picture results, account pictures and reader-chosen reply images. Site and connector icons come from our own routes (check:connector-logos). Risk: any https host can be an image source, so loads can leak timing or IP to it; scripts stay nonce-only. Clearing it needs an authenticated, SSRF-hardened image proxy, which does not exist yet."
+      "reason": "Re-triaged 2026-12-27: img-src still admits https: (apps/web/proxy.ts) for web picture results, account pictures, the stock card's company logo (WEB-STOCK-CARD-LOGO-THIRD-PARTY-01) and reader-chosen reply images. Site and connector icons come from our own routes (check:connector-logos). Risk: any https host can be an image source, so loads can leak timing or IP to it; scripts stay nonce-only. Clearing it needs an authenticated, SSRF-hardened image proxy, which does not exist yet."
     },
     {
       "id": "10055-6",

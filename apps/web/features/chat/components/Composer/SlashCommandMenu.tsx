@@ -36,7 +36,7 @@ import type {
   AvailableChatSlashCommand,
   ChatSlashCommandId,
 } from '@features/chat/lib/chat-slash-commands';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import {
   loadInstalledPlugins,

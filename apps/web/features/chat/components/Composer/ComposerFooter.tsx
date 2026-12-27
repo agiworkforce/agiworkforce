@@ -69,7 +69,7 @@ import {
 } from './model-compatibility';
 import { describeFallbackReason } from '@/lib/chat-fallback-reason';
 import { Switch } from '@agiworkforce/ui';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@agiworkforce/ui';
 import { PENDING_CONVERSATION_KEY, useChatStore } from '@shared/stores/web-chat-store';
 import {

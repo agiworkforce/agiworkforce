@@ -77,9 +77,10 @@ window, and how it is known. The generator is `scripts/generate-web-frontend-doc
 
 Every page and behaviour carries one of three words:
 
-- **Seen**: somebody looked at it in the running app on 2026-12-27, a finished build of this code with one example account on Premium, in
+- **Seen**: somebody looked at it in the running app on 2026-12-27, a finished build with one example account on Premium, in
   Chromium. "Seen, simulated" means that the browser was given a made-up reply for one request.
-- **Read**: from the code only.
+- **Read**: from the code only. Most pages were looked at before the faults this set had found were repaired. What a repair changed was looked at again in builds made after it, on the same day, and
+  says Seen where that showed it; otherwise it says Read inside a page that was Seen.
 - **Unverified**: neither, with what would settle it.
 
 No model answered, no payment worked and no real sign-in took place in that build, so what depends on them is Read or Unverified. "Seen" says that a screen was

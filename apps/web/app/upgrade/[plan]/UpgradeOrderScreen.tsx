@@ -16,6 +16,7 @@ import {
   formatCatalogPrice,
   planUsageComparisonLabel,
 } from '@features/billing/lib/plan-display';
+import { billedTierOf } from '@features/billing/lib/held-plan';
 import { isPlanManagedElsewhere } from '@features/billing/lib/subscription-owner-presentation';
 
 const MAX_CAPACITIES: readonly SelfServeIndividualPlanTier[] = ['max', 'ultra'];
@@ -70,7 +71,7 @@ export function UpgradeOrderScreen({ plan }: { plan: SelfServeIndividualPlanTier
         </Link>
         <PageTitle className="mt-4">
           {managedPlan
-            ? `You’re on ${getBillingPlanDisplay(managedPlan.tier).pricing.label}.`
+            ? `You’re on ${getBillingPlanDisplay(billedTierOf(managedPlan)).pricing.label}.`
             : display.pricing.label}
         </PageTitle>
         {selectedUsage && accountKnown && !managedPlan && capacities.length === 0 ? (

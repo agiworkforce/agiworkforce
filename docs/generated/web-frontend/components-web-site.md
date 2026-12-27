@@ -1874,7 +1874,7 @@ Used in: `app/agi-code/page.tsx`, `app/careers/page.tsx`, `app/cli/page.tsx`, `a
 
 Shown on: 13 public pages, such as `/`, `/agi-code`.
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md), [pages-public.md](../../../docs/architecture/web-frontend/pages-public.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [pages-public.md](../../../docs/architecture/web-frontend/pages-public.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -2346,7 +2346,7 @@ Used in: `features/site/developers/cli/ApprovalSession.tsx`.
 
 Shown on: 7 public pages, such as `/agi-code`, `/byok`.
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md), [pages-public.md](../../../docs/architecture/web-frontend/pages-public.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [pages-public.md](../../../docs/architecture/web-frontend/pages-public.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -4442,13 +4442,13 @@ Shown on: 6 public pages, such as `/connectors/mcp-directory/[...id]`, `/contact
 
 Asks this very page for its headers twice, from the visitor's browser, and prints what came back.
 
-File: [`HeaderCheck.tsx`](../../../apps/web/features/site/organisations/HeaderCheck.tsx). Imported by 1 file of the web app. No test imports it.
+File: [`HeaderCheck.tsx`](../../../apps/web/features/site/organisations/HeaderCheck.tsx). Imported by 1 file of the web app. Tested in `HeaderCheck.test.tsx`.
 
 Used in: `app/trust/page.tsx`.
 
 Shown on: `/trust`.
 
-Described in: [pages-public-reading.md](../../../docs/architecture/web-frontend/pages-public-reading.md).
+Described in: [pages-public-reading.md](../../../docs/architecture/web-frontend/pages-public-reading.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
 
 No props.
 
@@ -4770,7 +4770,7 @@ Used in: `features/site/pricing/PlanComparisonTable.tsx`.
 
 Shown on: `/pricing`.
 
-Built from: the package `react-i18next`.
+Built from: the hook `useTranslation`.
 
 | Prop | Type | Default |
 | --- | --- | --- |

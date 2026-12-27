@@ -175,21 +175,16 @@ that also serves customers, so its buttons depend on who looks. How a price is f
 Pricing as on the card. They are absent while the account is checked, while a payment is overdue or checkout is closed, and for every plan that is not an upgrade. Seen as a visitor.
 
 **Following one plan.** From 768 px, pointing at a column or moving the focus into it tints that plan from the card down to the
-last row, and the answers that differ from the plan before it turn bold and blue-marked. Seen: weight 440 becomes 640.
+last row, and the marks of the answers that differ from the plan before it turn blue. Seen. Those answers are in bold at any time and on every device (Read).
 
 **The address can choose.** `#pricing-team-title` opens Team & Enterprise and `?seats=` fills the seat field. Seen with 7.
 
 **On a phone** (below 768 px) the four cards become one: a row of four buttons with name and price picks the plan, and the
-comparison is a list for the picked plan with its button (`PlanComparisonList`). There the differing answers are always bold.
+comparison is a list for the picked plan with its button (`PlanComparisonList`).
 
 **States.** Prices show in dollars first and change to the local currency when the billing service answers
 (`useLocalizedPricing`). The switch between monthly and yearly Team billing appears only when a yearly price is ready; in
 the example it is absent. With checkout closed the notice is Seen: "Checkout is temporarily unavailable."
-
-**Known limits.**
-
-- The sentence above the table says "Answers in bold differ from the plan before it", but on a wide window nothing is bold
-  until a pointer or the focus is on a column. On a touch tablet from 768 px that never happens by itself. Seen.
 
 ## Get started
 
@@ -337,7 +332,6 @@ other scrolls.
 - **The Enterprise dialog is the last public part in the old look.** `WaitlistDialog` is drawn with the
   `[data-design='agi']` styles and the face of the app, while the design standard says those styles serve no public page. Seen:
   480 px wide, corners of 16 px, the app's own font.
-- **`/contact` says there is no Discord, `/beta` asks for a Discord handle.** Seen.
 - **The site search and the sitemap page know the fixed pages only.** Help articles, documentation pages and releases are not in
   them; each has its own search or list.
 - **The first letter of an email needs a mail app.** Contact, sales, careers, press, founder and the bug report end in a

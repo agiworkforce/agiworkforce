@@ -216,17 +216,24 @@ async function measureScreen(
         const style = getComputedStyle(element);
         return style.clipPath === 'none' && style.clip === 'auto';
       };
+      /** Also true for a band from edge to edge whose words move past, cut off by the page itself. */
       const scrollsSideways = (element: Element): boolean => {
-        for (let node: Element | null = element; node; node = node.parentElement) {
+        for (
+          let node: Element | null = element;
+          node && node !== document.body;
+          node = node.parentElement
+        ) {
+          if (node.scrollWidth <= node.clientWidth) continue;
           const overflowX = getComputedStyle(node).overflowX;
-          if (
-            (overflowX === 'auto' || overflowX === 'scroll') &&
-            node.scrollWidth > node.clientWidth
-          )
-            return true;
+          if (overflowX === 'auto' || overflowX === 'scroll') return true;
+          if (overflowX !== 'hidden' && overflowX !== 'clip') continue;
+          const box = node.getBoundingClientRect();
+          if (box.left <= 0 && box.right >= viewportWidth) return true;
         }
         return false;
       };
+      /** A picture of the product on the public site is drawn at a scale of its own, words and buttons alike. */
+      const pictured = (element: Element): boolean => element.closest('.s-window') !== null;
       /** What is left of a text once the box that cuts it off has done so. */
       const cut = (rect: DOMRect, element: Element) => {
         let { left, right } = rect;
@@ -239,8 +246,14 @@ async function measureScreen(
         return { left, right, width: right - left };
       };
       const hitBox = (element: Element) => {
-        const rect = element.getBoundingClientRect();
-        let { left, top, right, bottom } = rect;
+        // An area drawn by a pseudo element is placed on the control or, when that has no place of
+        // its own, on the row around it.
+        let frame = element;
+        while (getComputedStyle(frame).position === 'static' && frame.parentElement)
+          frame = frame.parentElement;
+        const own = element.getBoundingClientRect();
+        const rect = frame.getBoundingClientRect();
+        let { left, top, right, bottom } = own;
         for (const pseudo of ['::before', '::after']) {
           const style = getComputedStyle(element, pseudo);
           if (style.content === 'none' || style.position !== 'absolute') continue;
@@ -295,7 +308,7 @@ async function measureScreen(
       for (let node = textWalker.nextNode(); node; node = textWalker.nextNode()) {
         const parent = node.parentElement;
         if (!parent || !node.textContent?.trim() || !shown(parent)) continue;
-        if (parent.closest('script, style, noscript, option')) continue;
+        if (parent.closest('script, style, noscript, option') || pictured(parent)) continue;
         const size = parseFloat(getComputedStyle(parent).fontSize);
         if (size < rules.minTextPx) report('text-too-small', parent, `${size}px`);
         if (parent.closest('[data-folded-list], [data-app-header]') || scrollsSideways(parent))
@@ -336,7 +349,7 @@ async function measureScreen(
         'button, [role="button"], [role="tab"], [role="switch"], [role="menuitem"], [role="checkbox"], [role="radio"], summary, select, a[href], input[type="checkbox"], input[type="radio"]',
       );
       for (const control of Array.from(controls)) {
-        if (!shown(control)) continue;
+        if (!shown(control) || pictured(control)) continue;
         const inlineLink =
           control.tagName === 'A' && getComputedStyle(control).display === 'inline';
         const untappable =
@@ -517,6 +530,17 @@ async function openScreen(page: Page, screen: string, consentWaitMs: number): Pr
     .catch(() => undefined);
   await page.waitForLoadState('networkidle', { timeout: SETTLE_TIMEOUT_MS }).catch(() => undefined);
   await page.waitForFunction(() => document.fonts.status === 'loaded');
+  // A page on its way says so (`RouteLoading`); what stands there until then is not the screen.
+  await page.waitForFunction(
+    () =>
+      ![...document.querySelectorAll('[role="status"][aria-label]')].some(
+        (sign) =>
+          sign.checkVisibility() &&
+          /^(?:Loading|Opening)\b/.test(sign.getAttribute('aria-label') ?? ''),
+      ),
+    undefined,
+    { timeout: LOAD_TIMEOUT_MS },
+  );
 }
 
 async function plantFaults(page: Page): Promise<void> {

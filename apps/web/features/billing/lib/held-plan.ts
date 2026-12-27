@@ -17,6 +17,14 @@ interface AccountPlan {
   status: string;
 }
 
+/** The plan that is paid for. `tier` is what may be used now, which is Free while a payment is late. */
+export function billedTierOf<Tier extends string>(account: {
+  tier: Tier;
+  billing_tier?: Tier;
+}): Tier {
+  return account.billing_tier ?? account.tier;
+}
+
 /**
  * The plan the account holds, from the usage summary or, when that could not be
  * read, from the account itself. Null means unknown, which is never Free.
@@ -28,7 +36,7 @@ export function heldPlanOf(
   if (billing) return { plan: billing.plan, status: billing.status };
   if (!account) return null;
   return {
-    plan: normalizePlan(account.billing_tier ?? account.tier),
+    plan: normalizePlan(billedTierOf(account)),
     status: normalizeStatus(account.status),
   };
 }

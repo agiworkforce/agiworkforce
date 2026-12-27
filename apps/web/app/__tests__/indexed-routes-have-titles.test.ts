@@ -170,7 +170,8 @@ describe('every page is named', () => {
     expect(unnamed.map((path) => relative(APP_DIR, path))).toEqual([]);
   });
 
-  it('as not found where the page answers that', () => {
+  // A layout that answers it above the page leaves the tab of the not-found page without any title.
+  it('as not found where the page answers that, by the page itself', () => {
     const answersIt = (text: string) => /\bnotFound\(\);/u.test(text);
     const titleOf = (text: string) => /function generateMetadata[\s\S]*?^\}/mu.exec(text)?.[0];
     const titleAnswersIt = (text: string) => {
@@ -184,8 +185,7 @@ describe('every page is named', () => {
       const code = source(path);
       const mayMiss = path.includes('[') || titleOf(code) !== undefined;
       if (!mayMiss || !answersIt(code) || /dynamicParams = false/u.test(code)) return false;
-      const layout = join(dirname(path), 'layout.tsx');
-      return ![code, existsSync(layout) ? source(layout) : ''].some(titleAnswersIt);
+      return !titleAnswersIt(code);
     });
     expect(misnamed.map((path) => relative(APP_DIR, path))).toEqual([]);
   });
@@ -198,7 +198,7 @@ describe('every page is named', () => {
   it('with the name of the site where a layout above already took the pattern away', () => {
     const bare = files('page.tsx').filter(
       (path) =>
-        /^  title: ['"`]/mu.test(source(path)) &&
+        /^ {2}title: ['"`]/mu.test(source(path)) &&
         !source(path).includes('buildMetadata({') &&
         layoutsOf(path).some((layout) => /buildMetadata\(|absolute:/.test(layout)),
     );

@@ -1277,10 +1277,10 @@ body:not(:has([data-site='page'])) [data-cookie-banner] {
 
 .chat-notices > [data-notice-card] ~ *,
 .chat-notices > :has([data-notice-card]) ~ *,
-.chat-composer-container > [data-notice-card='alert'] ~ [data-notice-card],
-.chat-composer-container:has(> [data-notice-card='alert'])
+:is(.chat-composer-container, .chat-limit-notice) > [data-notice-card='alert'] ~ [data-notice-card],
+:is(.chat-composer-container, .chat-limit-notice):has(> [data-notice-card='alert'])
   > [data-notice-card]:not([data-notice-card='alert']),
-.chat-composer-container
+:is(.chat-composer-container, .chat-limit-notice)
   > [data-notice-card]:not([data-notice-card='alert'])
   ~ [data-notice-card]:not([data-notice-card='alert']),
 .chat-reading:has(.chat-composer-container > [data-notice-card='alert']) .chat-notices,
@@ -1300,6 +1300,29 @@ body:not(:has([data-site='page'])) [data-cookie-banner] {
    the app, so it is taken off the page and not painted over. */
 html[data-account-covered] > body > :not([data-account-cover]) {
   display: none !important;
+}
+
+/* The page the server sends holds the list open and folded. Which of the two is seen before the app
+   has measured the window is decided here, with the widths of `resolveShellLayout`. */
+.served-folded-list {
+  display: none;
+}
+html[data-list-folded] .served-folded-list {
+  display: contents;
+}
+html[data-list-folded] .served-open-list {
+  display: none;
+}
+html[style*='--agi-list-width'] .served-open-list {
+  width: var(--agi-list-width, auto) !important;
+}
+@media (width < 900px), (width < 1024px) and (height <= 500px) {
+  .served-folded-list {
+    display: contents;
+  }
+  html .served-open-list {
+    display: none;
+  }
 }
 
 /* ─── Print ─────────────────────────────────────────────────────────────────

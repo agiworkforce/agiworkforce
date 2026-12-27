@@ -2947,6 +2947,8 @@ describe('ChatComposerNew', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Project or folder' }));
       fireEvent.click(screen.getByText('New project'));
       expect(picker.onCreateProject).toHaveBeenCalledTimes(1);
+      // The window that opens now gives the focus back to what held it.
+      expect(screen.getByRole('button', { name: 'Project or folder' })).toHaveFocus();
     });
 
     it('does NOT offer local-folder selection on web (working-directory is a desktop capability)', () => {

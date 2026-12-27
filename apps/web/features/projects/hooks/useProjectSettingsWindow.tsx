@@ -15,7 +15,8 @@ export function useProjectSettingsWindow(): {
   openProjectSettings: (projectId: string) => void;
   projectSettingsWindow: ReactNode;
 } {
-  const { projects, retry } = useManagedCloudProjects();
+  const { projects } = useManagedCloudProjects();
+  const addProject = useProjectStore((state) => state.addProject);
   const updateProject = useProjectStore((state) => state.updateProject);
   const removeProject = useProjectStore((state) => state.removeProject);
   const [projectId, setProjectId] = useState<string | null>(null);
@@ -30,7 +31,7 @@ export function useProjectSettingsWindow(): {
         }}
         project={project}
         onUpdate={updateProject}
-        onDuplicated={retry}
+        onDuplicated={addProject}
         onDelete={(id) => {
           removeProject(id);
           setProjectId(null);

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { FEEDBACK_REPORT_MAX_AGE_DAYS } from '@agiworkforce/cloud-contracts';
 import { Button, useConfirmAction } from '@agiworkforce/ui';
 import { onPageAccount, pageReaderId } from '@shared/stores/page-account';

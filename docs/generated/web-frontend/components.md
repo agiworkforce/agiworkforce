@@ -11,7 +11,7 @@ Every exported React component of the web app and of the two packages it shares 
 | --- | --- | --- | --- |
 | [Components of the shared package ui](components-ui.md) | Small parts with no knowledge of accounts or data, used by the web app and other surfaces, imported from `@agiworkforce/ui`. | 185 | 13 |
 | [Components of the shared package unified-chat](components-unified-chat.md) | The chat as every surface shows it, imported from `@agiworkforce/unified-chat`. They get their data and actions from the surface that uses them. | 128 | 14 |
-| [Shared components of the web app](components-web-shared.md) | Used by more than one area of the web app, imported from `@shared/components`. | 49 | 15 |
+| [Shared components of the web app](components-web-shared.md) | Used by more than one area of the web app, imported from `@shared/components`. | 50 | 16 |
 | [Components of the public site](components-web-site.md) | The public pages, their parts and their scenes. | 307 | 150 |
 | [Components of the chat feature](components-web-chat.md) | What the web app adds around the shared chat. | 228 | 47 |
 | [Components of the other features](components-web-features.md) | Accounts, settings, Code, projects, schedules, the workspace console and the rest, by folder. | 558 | 175 |

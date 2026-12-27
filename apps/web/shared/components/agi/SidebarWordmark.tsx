@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { PRODUCT_COPYRIGHT_NAME } from '@agiworkforce/types';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 
 /** The name in the first row of the list. It opens a new chat. */
 export function SidebarWordmark() {

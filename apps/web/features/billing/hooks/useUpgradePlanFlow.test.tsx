@@ -144,6 +144,18 @@ describe('useUpgradePlanFlow', () => {
     },
   );
 
+  it.each(['past_due', 'paused'])(
+    'opens Billing for a store plan that may not be used while it is %s',
+    (status) => {
+      const plan = { ...FREE, billing_tier: 'premium' as const, status };
+      render(<Harness subscription={{ ...plan, subscription_source: 'google' }} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
+
+      expect(openSettings).toHaveBeenCalledWith('billing');
+      expect(screen.queryByTestId('plan-dialog')).toBeNull();
+    },
+  );
+
   it('sends an account that redeemed an access code straight to checkout', async () => {
     pickPremium('Upgrade to Premium');
 

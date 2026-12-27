@@ -40,7 +40,7 @@ Shown on: 25 chat pages, such as `/chat`, `/chat/[sessionId]`.
 
 Built from: `Button`; the hooks `useFriendlyErrorCopy`, `useRecoveryAction`, `useUiTranslation`.
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md), [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -237,7 +237,7 @@ Used in: `features/chat/pages/WebChatPage.tsx`.
 
 Shown on: 25 chat pages, such as `/chat`, `/chat/[sessionId]`.
 
-Built from: `Button`, `Spinner`; the hooks `useAccountReadFailed`, `useAccountReading`, `useAuthStore`, `useOnlineStatus`, `useRereadAccount`; the package `react-i18next`.
+Built from: `Button`, `Spinner`; the hooks `useAccountReadFailed`, `useAccountReading`, `useAuthStore`, `useOnlineStatus`, `useRereadAccount`, `useTranslation`.
 
 Described in: [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md).
 
@@ -599,7 +599,7 @@ Used in: `app/chat/projects/[id]/page.tsx`, `features/chat/pages/WebChatPage.tsx
 
 Shown on: 25 chat pages, such as `/chat`, `/chat/[sessionId]`.
 
-Built from: `AnchoredComposerMenu`, `AttachmentPreview`, `BrowserToolsDialog`, `ComposerApprovalModeControl`, `ComposerFooter`, `ComposerInput`, `ComposerPlusMenu`, `CouncilComposerCost` and 18 more; the hooks `useAccountResponseStyles`, `useActiveStyleName`, `useAgiWorkAccess`, `useAttachments`, `useBillingStore`, `useBoxYieldsToQuestion` and 34 more; the packages `next/navigation`, `react-i18next`.
+Built from: `AnchoredComposerMenu`, `AttachmentPreview`, `BrowserToolsDialog`, `ComposerApprovalModeControl`, `ComposerFooter`, `ComposerInput`, `ComposerPlusMenu`, `CouncilComposerCost` and 18 more; the hooks `useAccountResponseStyles`, `useActiveStyleName`, `useAgiWorkAccess`, `useAttachments`, `useBillingStore`, `useBoxYieldsToQuestion` and 35 more; the package `next/navigation`.
 
 Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [coverage.md](../../../docs/architecture/web-frontend/coverage.md), [overview.md](../../../docs/architecture/web-frontend/overview.md), [pages-chat-message-box.md](../../../docs/architecture/web-frontend/pages-chat-message-box.md), [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md).
 
@@ -684,9 +684,9 @@ Used in: `features/chat/components/Composer/ChatComposerNew.tsx`, `features/chat
 
 Shown on: 25 chat pages, such as `/chat`, `/chat/[sessionId]`.
 
-Built from: `AutoRow`, `Drawer`, `DrawerContent`, `DrawerTitle`, `FreeQuotaModelSection`, `LocalModelSection`, `ModelCatalogue`, `ModelCompatibilityNotice` and 15 more; the hooks `useBillingStore`, `useChatModelStore`, `useChatStore`, `useFastModeAvailability`, `useFreeLaneUiEnabled`, `useFreeModelSources` and 13 more; the package `react-i18next`.
+Built from: `AutoRow`, `Drawer`, `DrawerContent`, `DrawerTitle`, `FreeQuotaModelSection`, `LocalModelSection`, `ModelCatalogue`, `ModelCompatibilityNotice` and 15 more; the hooks `useBillingStore`, `useChatModelStore`, `useChatStore`, `useFastModeAvailability`, `useFreeLaneUiEnabled`, `useFreeModelSources` and 14 more.
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md), [pages-chat-message-box.md](../../../docs/architecture/web-frontend/pages-chat-message-box.md), [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [pages-chat-message-box.md](../../../docs/architecture/web-frontend/pages-chat-message-box.md), [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -765,7 +765,7 @@ Shown on: 25 chat pages, such as `/chat`, `/chat/[sessionId]`.
 
 Built from: `AnchoredComposerMenu`, `ChatMenu`, `SkillRecorder`; the hook `useSkillRecorderEntry`.
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [coverage.md](../../../docs/architecture/web-frontend/coverage.md), [pages-chat-message-box.md](../../../docs/architecture/web-frontend/pages-chat-message-box.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -1172,7 +1172,7 @@ Used in: `features/chat/components/Composer/ChatComposerNew.tsx`.
 
 Shown on: 25 chat pages, such as `/chat`, `/chat/[sessionId]`.
 
-Built from: `AnchoredComposerMenu`, `SlashCommandList`; the hooks `useCapabilities`, `useSettingsStore`; the package `react-i18next`.
+Built from: `AnchoredComposerMenu`, `SlashCommandList`; the hooks `useCapabilities`, `useSettingsStore`, `useTranslation`.
 
 Described in: [components.md](../../../docs/architecture/web-frontend/components.md).
 
@@ -1196,7 +1196,7 @@ Used in: `features/chat/components/Composer/ChatComposerNew.tsx`.
 
 Shown on: 25 chat pages, such as `/chat`, `/chat/[sessionId]`.
 
-Built from: `AnchoredComposerMenu`; the hooks `useConfirmAction`, `useStyleStore`; the package `react-i18next`.
+Built from: `AnchoredComposerMenu`; the hooks `useConfirmAction`, `useStyleStore`, `useTranslation`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -1214,7 +1214,7 @@ Used in: `features/chat/components/Composer/ChatComposerNew.tsx`.
 
 Shown on: 25 chat pages, such as `/chat`, `/chat/[sessionId]`.
 
-Built from: the package `react-i18next`.
+Built from: the hook `useTranslation`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -1232,7 +1232,7 @@ Used in: `features/chat/components/Composer/ComposerFeedbackDialog.tsx`.
 
 Shown on: 36 pages (11 account, 25 chat).
 
-Built from: `UnsentFeedbackReports`; the hook `useKeptFeedback`; the package `react-i18next`.
+Built from: `UnsentFeedbackReports`; the hooks `useKeptFeedback`, `useTranslation`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -1296,7 +1296,7 @@ Used in: `features/chat/components/Composer/ChatComposerNew.tsx`.
 
 Shown on: 25 chat pages, such as `/chat`, `/chat/[sessionId]`.
 
-Built from: the package `react-i18next`.
+Built from: the hook `useTranslation`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -1332,7 +1332,7 @@ Used in: `features/chat/components/GreetingBanner/GreetingBanner.tsx`.
 
 Shown on: 25 chat pages, such as `/chat`, `/chat/[sessionId]`.
 
-Built from: the hook `useAccountWorkspaces`; the package `react-i18next`.
+Built from: the hooks `useAccountWorkspaces`, `useTranslation`.
 
 Described in: [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md).
 
@@ -1348,7 +1348,7 @@ Used in: `features/chat/pages/WebChatPage.tsx`.
 
 Shown on: 25 chat pages, such as `/chat`, `/chat/[sessionId]`.
 
-Built from: the hooks `useHomeStarterEligibility`, `useSettingsModal`; the package `react-i18next`.
+Built from: the hooks `useBoundedWait`, `useHomeStarterEligibility`, `useSettingsModal`, `useTranslation`.
 
 Described in: [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md).
 
@@ -1726,7 +1726,7 @@ Shown on: 26 pages (1 account, 25 chat).
 
 Built from: `TypeIcon`; the hooks `useArtifactDownload`, `usePublishedSite`.
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [pages-chat-side-panel.md](../../../docs/architecture/web-frontend/pages-chat-side-panel.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -2575,13 +2575,15 @@ Built from: `Button`, `Dialog`, `DialogContent`, `DialogDescription`, `DialogHea
 
 ### CreateProjectDialog
 
-File: [`CreateProjectDialog.tsx`](../../../apps/web/features/chat/components/dialogs/CreateProjectDialog.tsx). Imported by 2 files of the web app. Tested in `CreateProjectDialog.templates.test.tsx`.
+File: [`CreateProjectDialog.tsx`](../../../apps/web/features/chat/components/dialogs/CreateProjectDialog.tsx). Imported by 3 files of the web app. Tested in `CreateProjectDialog.templates.test.tsx`.
 
-Used in: `app/chat/projects/page.tsx`, `features/chat/pages/WebChatPage.tsx`.
+Used in: `app/chat/projects/page.tsx`, `features/chat/pages/WebChatPage.tsx`, `shared/components/layout/WebAppShell.tsx`.
 
-Shown on: 25 chat pages, such as `/chat`, `/chat/[sessionId]`.
+Shown on: 35 pages (10 account, 25 chat).
 
 Built from: `Button`, `Dialog`, `DialogContent`, `DialogDescription`, `DialogHeader`, `DialogTitle`, `Input`, `Label` and 1 more; the hook `useProjectStore`; the package `next/navigation`.
+
+Described in: [pages-account-work.md](../../../docs/architecture/web-frontend/pages-account-work.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -2665,7 +2667,7 @@ Used in: `features/billing/hooks/useUpgradePlanFlow.tsx`.
 
 Shown on: 35 pages (10 account, 25 chat).
 
-Built from: `Dialog`, `DialogContent`, `DialogDescription`, `DialogHeader`, `DialogTitle`, `PlanCardView`, `ServiceNotices`; the hooks `useAuthStore`, `useLocalizedPricing`, `useUpgradeWaitlistStatus`; the package `react-i18next`.
+Built from: `Dialog`, `DialogContent`, `DialogDescription`, `DialogHeader`, `DialogTitle`, `PlanCardView`, `ServiceNotices`; the hooks `useAuthStore`, `useLocalizedPricing`, `useTranslation`, `useUpgradeWaitlistStatus`.
 
 Described in: [pages-account-settings.md](../../../docs/architecture/web-frontend/pages-account-settings.md).
 
@@ -4291,9 +4293,9 @@ Used in: `features/chat/components/WebChatRoot.tsx`.
 
 Shown on: 25 chat pages, such as `/chat`, `/chat/[sessionId]`.
 
-Built from: `AccountFooter`, `AccountMenuItems`, `AgentThreadHeader`, `AgentThreadIntro`, `AgentThreadTakeOver`, `AgiWorkAutonomyNotice`, `AnswerUiFollowUpProvider`, `ApprovalDockProvider` and 58 more; the hooks `useAgentForThread`, `useAgentNavPins`, `useAgentTurnPresence`, `useApprovalDockState`, `useArtifactCloudSync`, `useAuthStore` and 75 more; the packages `next/navigation`, `react-i18next`.
+Built from: `AccountFooter`, `AccountMenuItems`, `AgentThreadHeader`, `AgentThreadIntro`, `AgentThreadTakeOver`, `AgiWorkAutonomyNotice`, `AnswerUiFollowUpProvider`, `ApprovalDockProvider` and 58 more; the hooks `useAgentForThread`, `useAgentNavPins`, `useAgentTurnPresence`, `useApprovalDockState`, `useArtifactCloudSync`, `useAuthStore` and 77 more; the package `next/navigation`.
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [coverage.md](../../../docs/architecture/web-frontend/coverage.md), [implementation.md](../../../docs/architecture/web-frontend/implementation.md), [information-architecture.md](../../../docs/architecture/web-frontend/information-architecture.md), [overview.md](../../../docs/architecture/web-frontend/overview.md), [pages-chat-message-box.md](../../../docs/architecture/web-frontend/pages-chat-message-box.md), [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [coverage.md](../../../docs/architecture/web-frontend/coverage.md), [implementation.md](../../../docs/architecture/web-frontend/implementation.md), [overview.md](../../../docs/architecture/web-frontend/overview.md), [pages-chat-message-box.md](../../../docs/architecture/web-frontend/pages-chat-message-box.md), [pages-chat.md](../../../docs/architecture/web-frontend/pages-chat.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |

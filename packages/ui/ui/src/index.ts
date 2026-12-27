@@ -24,6 +24,7 @@ export {
   type UiTranslatePlural,
   type UiTranslation,
 } from './i18n';
+export { TOUCH_TARGET_CLASS } from './lib/touch-target';
 export { translateUi, translateUiPlural } from './lib/translate';
 export { scrollColumnOf, scrollWithinColumn } from './lib/scroll-within-column';
 export { translateDaysAgo, translateDaysAgoLabel, translateTimeAgo } from './lib/days-ago';

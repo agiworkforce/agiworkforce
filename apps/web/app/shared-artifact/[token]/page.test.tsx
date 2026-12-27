@@ -94,7 +94,20 @@ describe('published artifact cookie admission', () => {
     expect((await Page(props)).type).toBe(UnavailableArtifact);
     expect(mocks.orgArtifact).not.toHaveBeenCalled();
     expect(mocks.invitedArtifact).not.toHaveBeenCalled();
-    expect((await generateMetadata(props)).title).toBe('Published artifact');
+    expect((await generateMetadata(props)).title).toBe('Shared artifact unavailable');
+  });
+
+  it('names the tab after what the page shows, and never after a private artifact', async () => {
+    const titleOf = async (token = TOKEN) =>
+      (await generateMetadata({ params: Promise.resolve({ token }) })).title;
+    expect(await titleOf()).toBe('Shared artifact unavailable');
+    expect(await titleOf('nope')).toBe('Shared artifact unavailable');
+    mocks.inviteOnly.mockResolvedValue(true);
+    expect(await titleOf()).toBe('Published artifact');
+    mocks.inviteOnly.mockResolvedValue(false);
+    mocks.cookieReader.mockResolvedValue({ db: {}, userId: 'member' });
+    mocks.orgArtifact.mockResolvedValue(artifact);
+    expect(await titleOf()).toBe('Published artifact');
   });
 
   it('preserves the invite-only explanation for an unadmitted viewer', async () => {

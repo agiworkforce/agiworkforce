@@ -187,7 +187,7 @@ pages.
 
 **Not found** (`apps/web/app/not-found.tsx`, `LostWindow.tsx`). A drawn window whose address bar shows the address that failed. "That page is not here.", a
 field that finds a page or asks in the chat, up to three pages close to the address when a word of it matches, and seven fixed links. Every family
-page above ends here for an unknown member. Seen, with status 404.
+page above ends here for an unknown member. Seen, with status 404. The tab says "Page not found".
 
 **A page that failed** (`apps/web/app/error.tsx`, `Trouble.tsx`): the mark, what happened, "Try again", a way home, and a reference for support. No menus,
 because this screen has to work when much else does not. If the root itself fails, `global-error.tsx` draws the same with its own styles and fonts.
@@ -205,9 +205,8 @@ Access denied, failed payments, expired sessions and invitations are in [pages-a
 
 ## Known limits
 
-- **The error page says one sentence twice.** "If this keeps happening, contact support." stands in the message and again at the foot
-  (`error.tsx`). Seen.
-- **Not found has no title of its own.** The tab shows the title of the site, "one AI workspace for models from many makers". Seen.
+- **`/security` gives a reason that no longer holds.** It names the icons of connectors among the pictures that may come from any address; they come from our own server now. The words
+  change with the next dated version of the page (`LEGAL-SECURITY-PAGE-CONNECTOR-ICONS-01`). Read.
 - **The sitemap page calls itself complete and is not.** Its description says "Every public page of this site in one list"; it holds 92 fixed
   pages while `/sitemap.xml` has 215 addresses. Help articles, collections, documentation pages and releases are left out. Seen.
 - **One document has several names.** Data processing addendum on its page and "agreement" in the legal index; Model licenses and "Model licences"; Trust

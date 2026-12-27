@@ -27,6 +27,9 @@ Four things decide, and they are independent of each other.
 
 So a small window on a laptop keeps the compact 32 px rows, and a large tablet gets 44 px rows with the list open.
 
+Until the app runs, a page the server sent decides the first line by the style sheet alone, with the same numbers, and reads from this browser whether the list is folded and how wide it is
+(`ServedListRow`). So a phone never shows the list of a wide window first. Seen at 390, 320, 820 and 1440.
+
 ### The breakpoints of the app
 
 | Name in the code            | Condition                                                                              | Effect                                                                        |
@@ -130,19 +133,19 @@ presses to reach the first one. Seen.
 
 ### What the keys do
 
-| Where                                                | Keys                                                                                                                                                                                                             | Seen or Read                |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| Any page with the list                               | Ctrl or Cmd with K opens the command palette, with Shift and F the search, with Shift and O a new chat, with B folds the list, with / shows all shortcuts. On the two consoles, which have no list, only K works | Seen for K, B, F and /      |
-| A chat page                                          | Escape puts the caret into the message box when nothing is open. On Code and on other pages it does not                                                                                                          | Seen                        |
-| The list                                             | Up and Down move through chats, also from the page itself; Home, End; Enter opens; Escape leaves                                                                                                                 | Seen                        |
-| The name of a section in the list or in the overview | Enter folds it; Alt with Up or Down moves the whole section, and the new place is spoken ("Recents, section 2 of 3")                                                                                             | Seen in the list            |
-| An edge that can be dragged                          | It is a `separator`. Left and Right change the width (16 px in the list, 2 percent for the panel), Home and End go to the limits, Enter gives the panel its first width                                          | Seen for the list           |
-| A menu                                               | Up, Down, Home, End; a number picks the line that shows it; Escape closes and returns to the button                                                                                                              | Seen for the approval menu  |
-| A window                                             | Tab stays inside; Escape closes; the focus returns to what opened it, also when that was a line of a menu that is gone (`useFocusReturn`)                                                                        | Seen                        |
-| The tabs of the side panel                           | Left, Right, Home, End change the tab; Delete closes it                                                                                                                                                          | Seen for Delete             |
-| The model menu                                       | Arrow keys between the lines, Escape back to the word under the box                                                                                                                                              | Seen for opening and Escape |
-| A permission question                                | Two buttons in the order Deny, Allow. A press in the first 400 ms answers nothing (`APPROVAL_SETTLE_MS`), so a key already on its way cannot agree to anything; Up, Down, Page keys and Space scroll the content | Read                        |
-| The search of the public site                        | Ctrl or Cmd with K; Up and Down; Enter follows the line; Escape returns                                                                                                                                          | Seen                        |
+| Where                                                | Keys                                                                                                                                                                                                                                                                 | Seen or Read                 |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Any page with the list                               | Ctrl or Cmd with K opens the command palette, with Shift and F the search, with Shift and O a new chat (on Code a new Code chat), with B folds the list, also from inside a field, with / shows all shortcuts. On the two consoles, which have no list, only K works | Seen, but Read for O on Code |
+| A chat page                                          | Escape puts the caret into the message box when nothing is open. On Code and on other pages it does not                                                                                                                                                              | Seen                         |
+| The list                                             | Up and Down move through chats, also from the page itself; Home, End; Enter opens; Escape leaves                                                                                                                                                                     | Seen                         |
+| The name of a section in the list or in the overview | Enter folds it; Alt with Up or Down moves the whole section, and the new place is spoken ("Recents, section 2 of 3")                                                                                                                                                 | Seen in the list             |
+| An edge that can be dragged                          | It is a `separator`. Left and Right change the width (16 px in the list, 2 percent for the panel), Home and End go to the limits, Enter gives the panel its first width                                                                                              | Seen for the list            |
+| A menu                                               | Up, Down, Home, End; a number picks the line that shows it; Escape closes and returns to the button                                                                                                                                                                  | Seen for the approval menu   |
+| A window                                             | Tab stays inside; Escape closes; the focus returns to what opened it, also when that was a line of a menu that is gone (`useFocusReturn`)                                                                                                                            | Seen                         |
+| The tabs of the side panel                           | Left, Right, Home, End change the tab; Delete closes it                                                                                                                                                                                                              | Seen for Delete              |
+| The model menu                                       | Arrow keys between the lines, Escape back to the word under the box                                                                                                                                                                                                  | Seen for opening and Escape  |
+| A permission question                                | Two buttons in the order Deny, Allow. A press in the first 400 ms answers nothing (`APPROVAL_SETTLE_MS`), so a key already on its way cannot agree to anything; Up, Down, Page keys and Space scroll the content                                                     | Read                         |
+| The search of the public site                        | Ctrl or Cmd with K; Up and Down; Enter follows the line; Escape returns                                                                                                                                                                                              | Seen                         |
 
 The registry of the chat's shortcuts is `CHAT_SHORTCUTS` in `packages/ui/unified-chat/src/lib/shortcutRegistry.ts`; the window
 "Keyboard shortcuts" and the settings page list it, and most can be changed there.
@@ -155,6 +158,8 @@ phone, it does. Seen for the panel.
 
 - The ring is 2 px in `--focus-ring` in the app and `--s-mark` on the site, always visible on the keyboard and hidden for the
   pointer. A field shows a stronger edge in grey and no ring. The message box gets a ring in the ink, only when Tab reached it.
+- Every page has a `main` with the id `main-content`, which the skip link leads to, the two consoles and the pages for errors too
+  (`shell-landmarks.test.ts` and `public-landmarks.test.ts` hold it). Read.
 - Two places draw no ring on purpose: `main` after the skip link, and a window that got the focus from the page.
 - After a press that removes its own button (a closed tab, the closed panel), the focus goes to the nearest thing that is left
   (`panel-press.ts`, `useRememberMenuButton`). Seen: closing the last tab puts it on "Open side panel".
@@ -170,7 +175,8 @@ phone, it does. Seen for the panel.
 chat. In the list, sections are `h2` and projects `h3`. In Settings the name of each pane is an `h2`; the page behind the window keeps
 its `h1`. Seen.
 
-**Names.** A control drawn only as an icon has an `aria-label`. The accessibility tree of the browser held no button, link or
+**Names.** A control drawn only as an icon has an `aria-label`. One with words is read by those words, so that voice control can press it by what is on
+the screen: the thinking line and the line of steps say what they show, and `aria-expanded` says whether they are open (Read). The accessibility tree of the browser held no button, link or
 field without a name on `/chat`, `/chat/agents`, `/chat/library`, `/settings`, `/admin`, `/developers`, `/`, `/pricing` and `/download`
 at 390 wide. Seen. Names carry state in words where the eye sees a mark: "Fix the discount, Needs
 you", "Open list, 2 chats need you", "Overview. New file".
@@ -215,27 +221,38 @@ a frame round every control and a thick ring. Read.
 ## Touch
 
 With a coarse pointer `globals.css` gives every `button` at least 40 px of height, and the newer parts of the app ask for 44: rows of
-the list and the panel, tabs, the row under the box, menus of a chat. Small buttons keep their size and get a larger area to press
-through a pseudo element (`PHONE_TOUCH_HIT_AREA_CLASS`, `SendButton`, `Switch`). On a screen that cannot hover, buttons that appear
+the list and the panel, tabs, the row under the box, menus of a chat. On a screen that cannot hover, buttons that appear
 on hover are always there. Every field is 16 px, so that Safari does not zoom in.
 
-Measured at 390 wide, controls under 44 px high (larger press areas counted):
+**One rule for 44 px.** A control keeps its look and answers in an area of at least 44 by 44 px around it, drawn by a pseudo element. It has three
+forms (Read):
 
-| Screen                             | Under 44                                                                                    | Under 24                                                                            |
-| ---------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| The start page of the chat         | none but the field itself                                                                   | none                                                                                |
-| Library, Chats and tasks           | the search field, New, Sort, Recently deleted, Filter (36 or 40)                            | none                                                                                |
-| Settings                           | about sixty: section buttons, switches and buttons at 40, the switches of the sidebar at 34 | none                                                                                |
-| Founder console, developer console | tabs and buttons at 36 to 40                                                                | none                                                                                |
-| Public pages                       | one to six for each page                                                                    | the two consent boxes of the contact field, 18 by 18, inside labels that are larger |
+| Where                                               | What carries it                                                                                                                                                                   |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every `Button` and `Switch` of `@agiworkforce/ui`   | `TOUCH_TARGET_CLASS` in `packages/ui/ui/src/lib/touch-target.ts`. `SearchInput` does the same behind its field                                                                    |
+| Everything inside an element with `data-touch-area` | A rule at the end of `packages/ui/design-tokens/src/chat.css`: buttons, folds and links get the area, lists and text fields get the height. The Settings window has the attribute |
+| Small buttons of the message box                    | An area of their own (`PHONE_TOUCH_HIT_AREA_CLASS`, `SendButton`)                                                                                                                 |
 
-So the app keeps the 24 px of WCAG 2.2 AA everywhere that was measured, and the 44 px of the
-[public site standard](../../standards/public-site-design.md#checks) on the site's own controls, but not in Settings. Seen.
+Measured at 390 wide, controls under 44 px high (larger press areas counted). The two columns with measurements are Seen, from before `Button`, `Switch`, `SearchInput`
+and Settings had that rule; the last column says what the rule leaves, and is Read:
+
+| Screen                             | Under 44                                                         | Under 24                                                                            | With the rule                                                                       |
+| ---------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| The start page of the chat         | none but the field itself                                        | none                                                                                | The same                                                                            |
+| Library, Chats and tasks           | the search field, New, Sort, Recently deleted, Filter (36 or 40) | none                                                                                | Only buttons that are not a `Button`, at 40                                         |
+| Settings                           | about sixty, at 34 to 40                                         | none                                                                                | None among buttons, switches, lists and fields                                      |
+| Founder console, developer console | tabs and buttons at 36 to 40                                     | none                                                                                | Only what draws its own `button`, such as the tabs (`OperatorDashboardPage`), at 40 |
+| Public pages                       | one to six for each page                                         | the two consent boxes of the contact field, 18 by 18, inside labels that are larger | The same                                                                            |
+
+So the app keeps the 24 px of WCAG 2.2 AA everywhere that was measured (Seen), and Settings answers in the 44 px that the
+[public site standard](../../standards/public-site-design.md#checks) asks of the site (Read).
 
 ## Motion
 
 The system setting and the switch in Settings both end every animation and transition at once
-([design-system.md](design-system.md#motion)). On the site scroll scenes are built inside `@supports` and
+([design-system.md](design-system.md#motion)). One thing goes on: what stands for a wait fades slowly in place of turning, because a mark that stands still
+looks hung (`wait-fade` in `packages/ui/design-tokens/src/foundation.css`, for `animate-spin`, a spinning `AgiMark` and `data-waiting`). Set `data-waiting` only while something is on its way, not for a place that is
+empty (`HeaderCheck` on `/trust`). Seen there. On the site scroll scenes are built inside `@supports` and
 `prefers-reduced-motion: no-preference`, so without them a page is a plain sequence (`home-story.module.css`). A product window that
 would play one action when it comes into view shows its end at once (`useSeen`). With reduced motion the start page still had three
 running animations, against 47 without. Which three was not looked up. Seen.
@@ -250,29 +267,19 @@ the right. Seen.
 
 ## Known limits
 
-Found on 2026-12-27. None of them was changed.
+Found on 2026-12-27 and still open.
 
-1. **The skip link leads nowhere on some screens.** `SkipLinks` points to `#main-content`. The workspace console (`WorkspaceConsoleShell`) and five
-   operator pages (`/admin`, and under it `plugins`, `refunds`, `releases` and `workspace-deletion`) have a `main` without that id. After pressing the link the focus is still on it. Seen on `/workspace` and `/admin`.
-2. **Settings on a phone is dense.** About sixty controls are 34 to 40 px high.
-3. **The switch misses its own aim by 4 px.** Its press area is meant to be 44 and measures 40, because the inset starts inside the
-   border (`Switch`, and the same class in `SettingsModal`). Seen.
-4. **Names in English in every language.** "Message input", "Skip to main content", "Back to chat", "Previous response", "Follow-up
-   suggestions" and others are written in the component and not in the catalogue. A Spanish screen reader reads them in English. Read.
-5. **The reasoning line hides its words from voice control.** `ThinkingBlock` shows "Thought for 12 seconds" and is named "Expand
-   reasoning". While it runs, the visible line sits in a live region and changes every second. Read; whether it is spoken was not
-   heard.
-6. **Two shortcuts are in no list.** Ctrl or Cmd with `;` (side chat) and with Shift and B (browser, only in AGI Desktop) live in
+1. **Names in English in every language.** The skip link, the command menu and the labels of the message box follow the chosen language. The names of the
+   buttons in and under an answer ("Copy message", "Previous response", "Follow-up suggestions"), of the file views, and "Back to chat" on the two consoles are written in the
+   component and not in the catalogue. A Spanish screen reader reads them in English. Read.
+2. **The thinking line may speak every second.** While a model thinks, the line of `ThinkingBlock` counts the seconds inside a live region. Whether that is
+   spoken was not heard. Read.
+3. **Two shortcuts are in no list.** Ctrl or Cmd with `;` (side chat) and with Shift and B (browser, only in AGI Desktop) live in
    `side-panel-shortcuts.ts` and not in the registry, so the shortcuts window does not name them and they cannot be changed. Read.
-7. **Fields of the site show two edges with the caret**: the site's own and a grey line inside it that is meant for the app. Seen on
-   `/contact-sales`.
-8. **High contrast does not reach the public site.** Read.
-9. **A turning ring stands still with reduced motion.** The comment in `globals.css` says that a spinner is slowed and not stopped,
-   because a still one looks like a hung screen. The blanket rule above it is `!important`, so `animate-spin` runs once for no time
-   at all. `RunningRing` and a few buttons use it; the words beside them still say what happens. Seen.
-10. **The chat at 400 percent zoom** leaves little room above the box.
-11. **Two patterns for one kind of menu.** The menus behind plus and the model word are `dialog`s with buttons and arrow keys
-    (`AnchoredComposerMenu`), the others are `menu`s. They behave alike and are announced differently. Seen.
+4. **High contrast does not reach the public site.** Read.
+5. **The chat at 400 percent zoom** leaves little room above the box.
+6. **Two patterns for one kind of menu.** The menus behind plus and the model word are `dialog`s with buttons and arrow keys
+   (`AnchoredComposerMenu`), the others are `menu`s. They behave alike and are announced differently. Seen.
 
 What was not tried: a real screen reader, a real phone or tablet, Safari and Firefox, Windows contrast themes, a full journey from
 sign-in to a sent message with the keyboard alone, and any state that needs a model to answer.

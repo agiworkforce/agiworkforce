@@ -54,6 +54,7 @@ import {
   useHomeStarterEligibility,
   useImageGenerationAllowed,
 } from '../use-home-starter-eligibility';
+import { BOUNDED_WAIT_MS } from '@shared/hooks/use-bounded-wait';
 
 const CONNECTABLE_IDS = ['gmail', 'google-calendar', 'google-drive'];
 
@@ -154,6 +155,25 @@ describe('useHomeStarterEligibility', () => {
     const failed = renderEligibility().result.current;
     expect(failed.settled).toBe(true);
     expect(failed.isEligible('imageGeneration')).toBe(false);
+  });
+
+  it('gives a list of picture models that hangs three seconds, then does without for good', () => {
+    vi.useFakeTimers();
+    try {
+      mocks.media = { status: 'loading', enabled: true };
+      const { result, rerender } = renderEligibility();
+      act(() => vi.advanceTimersByTime(BOUNDED_WAIT_MS - 1));
+      expect(result.current.settled).toBe(false);
+      act(() => vi.advanceTimersByTime(1));
+      expect(result.current.settled).toBe(true);
+      expect(result.current.isEligible('imageGeneration')).toBe(false);
+
+      mocks.media = { status: 'ready', enabled: true };
+      rerender();
+      expect(result.current.isEligible('imageGeneration')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('counts Image as ineligible when the billing read failed, and still settles', () => {

@@ -31,15 +31,18 @@ The switch between the shapes is the `roomy` and `cramped` variants in `packages
 - **It closes** with the cross, Escape or the browser's own close of a dialog. A press outside does nothing, so a
   half-filled form is not lost by a slip. Unsaved changes ask first, both on closing and on moving to another entry
   (`UnsavedChanges`, `confirmNavigation`).
-- **Search** looks through the names of the entries, their keywords and the single settings that are listed for it
-  (`WEB_SETTINGS_NAV_FIELDS`). It does not read the page: see [Known limits](#known-limits). A result that names a setting opens its section and scrolls
-  to it. The focus moves onto it only when the setting is one control, such as a switch; for a row of buttons, such as the theme, it stays on the result. Seen.
+- **Search** looks through the names of the entries, their keywords and the name of every single setting. The names stand once, in `SETTINGS_ROWS`
+  (`apps/web/features/settings/lib/settings-rows.ts`): the pages draw their rows with them and the search is built from them, so what stands on a page
+  is found, in the chosen language and in English. `settings-rows-are-searchable.test.ts` fails for a row that is not in the list. Seen for every name in English and for many in Spanish. A result that names a
+  setting opens its section and scrolls to it. The focus moves onto it only when the setting is one control, such as a switch; for a row of buttons, such as
+  the theme, it stays on the result. Seen.
 - **Several sections share an entry.** Account holds Security, General holds Appearance and Keyboard, Billing holds
   Referrals, and so on (`StackedSettingsPane`). Each keeps its own heading, and an address that names one scrolls there
   and keeps it in place while the sections above it load (Seen for Security and Keyboard). Memory is the exception: `/settings/memory` opens Personalization at its top. Referrals and Reflect do something when they open, so they wait
   behind a button.
 - **While its code loads** nothing shows for a moment (`LOADING_WINDOW_DELAY_MS`), then an empty window with a ring takes its place.
-- On a phone the keyboard does not open by itself.
+- On a phone the keyboard does not open by itself. Under a finger every button, switch, list and field of the window answers in an area at least 44 px high
+  ([Touch](responsive-and-accessibility.md#touch), Read).
 
 An account whose age is not confirmed, or was refused, has no product but keeps its data: Account, Security, Privacy and
 Billing open as plain pages with tabs in place of the window (`openAccountPages`, `EmbeddedAccountPage`,
@@ -87,7 +90,8 @@ Seen, except where noted. Files: `AccountSection`, `SecuritySection` and the pan
   set-up is Read.
 - **Sign out after inactivity**, "Never" at the start.
 - **Change password**: current, new, again. Without a password it reads "Set a password" and asks for the identity
-  first. Changing it signs out the other devices.
+  first. The rule is the one of sign-up, at least `AUTH_PASSWORD_MIN_LENGTH` characters and none that is easy to guess or leaked, and the form says it in
+  the same words (`AUTH_PASSWORD_RULE_COPY`, Read). Changing it signs out the other devices.
 - **Log out of all devices**, **Security activity** with a filter and pages, and the switch **Approve sign-in from a device
   code**, which stops new apps and keeps the ones that are signed in.
 
@@ -119,7 +123,8 @@ Three sections in one entry. Seen.
 - **Keyboard**: every shortcut in four groups, App, Composer, Code and Everywhere. The ones under App have a switch. Keys drawn as a button can be changed: press it, then the new keys. Keys the
   browser or the page needs are only shown. "Restore defaults" is on once something changed.
 
-"Display Language" translates menus and prices, and says that settings and answers stay as they are.
+"Display language" translates menus, prices and the names of the settings, and says that explanations stay in English and that chats are not
+touched (Read).
 
 ## Personalization and memory
 
@@ -280,11 +285,14 @@ right door. Seen for the last case.
 - A price that changed in between charges nothing, says so and shows the new one.
 - A plan the account already has, an account that could not be read, and an expired session each have their own sentence; the
   last two say that nothing was charged. The first was Seen.
+- **A plan that an organization, an app store or we look after** cannot be ordered here: in place of the order the page says which plan the person has, who
+  manages it and where to change it (`PlanOwnerNotice`, the same as on `/upgrade`), also while a payment is late or the plan is paused (`billedTierOf`). No capacity, usage or price shows before the account is known. Seen with made-up account answers.
 - An address with an old plan name leads to its new one, a plan that is no longer sold leads to `/upgrade`, and a team plan
   leads to the team part of `/pricing`. All three Seen.
 
 Inside the chat, "Upgrade" opens a window with the plans (`UpgradePlanDialog`) and, for a person who already pays, a second
-one with the exact charge (`UpgradeConfirmDialog`), which also handles a change of seats. A place that has no such window
+one with the exact charge (`UpgradeConfirmDialog`), which also handles a change of seats. For a plan that somebody else looks after it opens
+Billing, which names who does (`useUpgradePlanFlow`). A place that has no such window
 leads to `/pricing` (`openUpgrade` in `apps/web/shared/lib/app-commands.ts`). Read.
 
 **Not open yet.** While paid upgrades are opened in stages, a person without access joins the waitlist or enters a code
@@ -330,23 +338,17 @@ that asks first (`AdsControls`). Read.
 
 ## Known limits
 
-- **Two password rules.** Sign-up asks for a minimum length and refuses leaked passwords; the form in Security also demands a capital
-  letter, a small letter, a number and a sign (`settings-validation.ts`). A password that was accepted at sign-up can be refused
-  as a new one here. Read.
-- **`/upgrade/<higher plan>` offers an order to a person whose plan somebody else pays for.** `/upgrade` tells the same person
-  to contact support, but the order page shows prices, the agreement and the button, and only the server's answer stops it.
-  Seen on the example account; the server's sentence is Unverified there.
 - **The same fact is named twice in Account.** "Change password" is a row of Sign-in methods and a form further down; "Active
   sessions" is a table and, under Security, a link back to it. Seen.
-- **Title case remains** in the API key dialog ("Generate New API Key", "Key Name") and in "Display Language", against
+- **Title case remains** in the API key dialog ("Generate New API Key", "Key Name"), against
   [product-copy.md](../../standards/product-copy.md). Seen and Read.
-- **Most of the text inside Settings is English** whatever the display language. The names of the entries are translated; the row for the language says that the labels are not.
+- **Sentences, buttons and choices inside Settings are English** whatever the display language. The names of the entries and of the settings are
+  translated, and the row for the language says that explanations stay in English. General, Usage, Memory, Workspace and more do not mark their English for a
+  screen reader (`WEB-SETTINGS-ENGLISH-TEXT-LANG-01`). Read.
+- **The search can name a setting that this account does not have**, such as "Organization ID" without an organization, "Auto-reload" without credits or "Invite teammate" for a member who may not
+  invite. The page opens at its top and the setting is not there (`WEB-SETTINGS-SEARCH-CONDITIONAL-ROWS-01`). A switch that the server offers nobody is not found at all (`capability-switches.ts`). Seen.
 - **`/settings/connections` has words for a visitor that no visitor can reach.** The page draws a signed-out explanation, but the
   proxy and the layout of `/settings` send a person without a session away before it. Read, and Seen as a redirect without a cookie.
-- **The heading of a plan's order is set heavier than the title of a main page**: 28 px at weight 600, against 500
-  (`text-display` in `UpgradeOrderScreen`; other titles of their own are in [design-system.md](design-system.md#values-that-break-a-rule-of-the-system)). Seen.
-- **The search in Settings misses most settings.** Lockdown, delete account, export, passkey, shared links, archived, email, display language and model each answer
-  "No matches.", although every one of them is a setting on the screen. Only what `WEB_SETTINGS_NAV_FIELDS` lists, the names of the entries and their keywords are found. Seen.
 
 ## Related documents
 

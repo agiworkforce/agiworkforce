@@ -29,7 +29,7 @@ other products often split:
 | The signed-in app | Chat, projects, library, schedules, agents, Code, settings, the workspace and staff area | `apps/web/app/chat`, `apps/web/app/code`, and the folders beside them |
 | The server        | Every address under `/api`, scheduled jobs, webhooks                                     | `apps/web/app/api`, `apps/web/lib`                                    |
 
-On 2026-12-27 the folder `apps/web/app` held 230 pages, 59 layouts and 715 route handlers. Count them with
+On 2026-12-27 the folder `apps/web/app` held 230 pages, 55 layouts and 715 route handlers. Count them with
 `find apps/web/app -name page.tsx | wc -l`, and the same for `layout.tsx` and `route.ts*`.
 
 Three other surfaces lean on it:
@@ -180,13 +180,13 @@ action that the other does not.
 
 ## What runs on the server and what in the browser
 
-| Part            | Server                                                                              | Browser                                                                                                  |
-| --------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `proxy.ts`      | All of it                                                                           | None                                                                                                     |
-| Public pages    | The text and structure of the page, its metadata and its data                       | Small parts that move or answer: menus, search, the example windows, calculators                         |
-| Sign-in pages   | Which ways of signing in are offered, the redirect target, the checks after sign-in | The forms                                                                                                |
-| Signed-in pages | The checks of the layout, the title, a valid conversation id                        | The screen itself. `WebChatRoot` loads the chat page with `ssr: false`, so its server HTML is a skeleton |
-| Route handlers  | All of it                                                                           | None                                                                                                     |
+| Part            | Server                                                                              | Browser                                                                                                                                     |
+| --------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `proxy.ts`      | All of it                                                                           | None                                                                                                                                        |
+| Public pages    | The text and structure of the page, its metadata and its data                       | Small parts that move or answer: menus, search, the example windows, calculators                                                            |
+| Sign-in pages   | Which ways of signing in are offered, the redirect target, the checks after sign-in | The forms                                                                                                                                   |
+| Signed-in pages | The checks of the layout, the title, a valid conversation id                        | The screen itself. `WebChatRoot` loads the chat page with `ssr: false`, so its server HTML is the frame with the list and a sign of waiting |
+| Route handlers  | All of it                                                                           | None                                                                                                                                        |
 
 Two consequences:
 
@@ -270,9 +270,10 @@ Versions are in `apps/web/package.json` and nowhere else.
 
 ## Known limits
 
-- **Some files are very large.** `apps/web/features/chat/pages/WebChatPage.tsx`,
+- **Four files are very large.** `apps/web/features/chat/pages/WebChatPage.tsx`,
   `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` and
-  `apps/web/lib/hooks/useChatStream.ts` each hold thousands of lines and carry most of the chat. Search
+  `apps/web/lib/hooks/useChatStream.ts` carry most of the chat, and `apps/web/features/code/CloudCodePage.tsx` most of Code. Each holds
+  thousands of lines (`WEB-FOUR-LARGE-FILES-01`). Search
   for the symbol instead of reading them from the top. (`wc -l` gives the current size.)
 - **The checks before an area opens are not the same everywhere.** `apps/web/app/tasks/layout.tsx` does not ask
   for the current terms. The layouts of `/models`, `/developers` and `/upgrade` do not read the session,

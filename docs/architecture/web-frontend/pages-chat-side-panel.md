@@ -47,8 +47,9 @@ view" and "Close side panel" at the right. The close button stands exactly where
 | The agent's name            | The header of a chat with an agent                                                          |
 | **Browser**                 | AGI Desktop only (Read)                                                                     |
 
-A tab is 28 high and at most 184 wide with an icon, a name and an x. A file has one tab, and a new version
-of the file takes its place. Closing the open tab moves to its neighbour, and closing the last one shuts
+A tab is 28 high (36 under a finger) and at most 184 wide with an icon, a name and an x. It keeps its width whether it is on show or not, and under a finger the x answers in 44 by 44 px and
+shows on the open tab only. Seen. A file has one tab, and a new version
+of the file takes its place. A side chat that comes forward because its neighbour was closed does not take the caret. Closing the open tab moves to its neighbour, and closing the last one shuts
 the panel. Each chat remembers its tabs while the page stays open. A reload starts without them, except
 that a file which was open comes back (`useArtifactPanelMemory`).
 
@@ -156,6 +157,10 @@ The menu of the three dots is grouped. Seen for a code file:
 - **Editing.** A document opens in an editor with a toolbar, code in a code editor, slides and study sets in their own
   editors. Saving makes a new version; older versions can be read, compared and restored, never changed.
   A draft that was not saved stays on this device.
+- **Code opened from an answer** is shown here before it is a file: it is not listed under **Files** or in the overview,
+  and nothing of it is saved. The first change, opening its comments or publishing it makes it a file of the chat
+  (`openCodeForEditing` and `keepOpenedCode` in `artifacts-store.ts`). Seen for the first change. The sentence "Saved to your account" stays away while the newest words are only in this browser
+  and while saving fails (`isUnsavedArtifact`). Seen.
 - **Asking for a change.** On a preview a person can mark a part and write what to change. It is sent as a
   message in the chat.
 - **Pages run apart from the site.** A made page is shown in a frame on another address, so its code
@@ -261,9 +266,6 @@ shows no trace of it (`useBrowserTab`). Read; the desktop side is in [`desktop.m
 
 - The tabs of a chat, apart from an open file, are forgotten at a reload; the width of the panel and the order of the overview are kept.
 - The overview lists only the side chats of this visit, although they are kept in the list.
-- An artifact card in an answer has corners of 24 and the stronger border, a file card corners of 12 and
-  the quiet one, so the two look different side by side (`ArtifactCard.tsx`). The rule in
-  `docs/standards/ui-colour-and-interaction.md` is 12 for a box.
 - A file card opens as a tab only when its content is known to the page; otherwise a press opens its address
   in a new browser tab or downloads it.
 - A made table, document or deck was not opened in this review, so their editors are described from the code

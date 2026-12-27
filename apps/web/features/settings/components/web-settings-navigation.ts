@@ -17,6 +17,7 @@ import {
   isWebSettingsSection,
   type WebSettingsPane,
 } from '../lib/web-settings-sections';
+import { isWithheldCapabilitySwitch } from '../lib/capability-switches';
 import { SETTINGS_ROWS, type SettingsRow } from '../lib/settings-rows';
 
 const APPEARANCE_NAV_ITEM: SettingsNavItem = {
@@ -88,7 +89,7 @@ function searchableRows(hosted: boolean): SettingsFieldIndex {
   const index: SettingsFieldIndex = {};
   const rows: [string, SettingsRow][] = Object.entries(SETTINGS_ROWS);
   for (const [id, { section, label, keywords, hosted: hostedRow = false }] of rows) {
-    if (hostedRow !== hosted) continue;
+    if (hostedRow !== hosted || isWithheldCapabilitySwitch(id)) continue;
     (index[section] ??= []).push({ id, label, ...(keywords ? { keywords } : {}) });
   }
   return index;

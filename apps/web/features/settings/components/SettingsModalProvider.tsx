@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { Dialog, DialogContent, DialogTitle, Spinner } from '@agiworkforce/ui';
 
 import { onDemand } from '@shared/components/OnDemand';

@@ -77,7 +77,7 @@ import {
 import { regenerateModelOptions as selectableRegenerateModelOptions } from '../lib/regenerate-model-options';
 import { pickFreePoolModel } from '../lib/eligible-model';
 import { useModelCatalogue } from '../lib/use-model-catalogue';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { useCurrentUser, useSession } from '@/lib/identity/client';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import {
@@ -225,6 +225,7 @@ import { useMediaStore } from '@shared/stores/media-store';
 import { TimeoutPresets } from '@shared/lib/error-utils';
 import { useUIStore } from '@shared/stores/layout-store';
 import { useShellLayout } from '@shared/components/layout/app-shell-layout';
+import { useBoundedWait } from '@shared/hooks/use-bounded-wait';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import {
   LOCAL_MODEL_PROJECT_REFUSAL,
@@ -1759,7 +1760,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   // Skills, Plugins, and Connectors live in the Settings modal (single home).
   const { openSettings, prepareSettings } = useSettingsModal();
 
-  const { projects: storeProjects, isReady: projectsReady } = useManagedCloudProjects();
+  const {
+    projects: storeProjects,
+    isReady: projectsReady,
+    status: projectsStatus,
+  } = useManagedCloudProjects();
+  const { waits: projectsOnTheirWay } = useBoundedWait(projectsStatus === 'loading');
   const updateProjectInStore = useProjectStore((s) => s.updateProject);
   const removeProjectFromStore = useProjectStore((s) => s.removeProject);
   const setStoreProjects = useProjectStore((s) => s.setProjects);
@@ -8385,6 +8391,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     projects: sidebarProjects,
     activeSessionId: displayedConversationId ?? undefined,
     isLoading: isConversationSidebarPending,
+    isLoadingProjects: projectsOnTheirWay,
     error: conversationListError,
     onRetryLoad: () => void fetchConversations(),
     hasMoreSessions: hasMoreConversations,
@@ -8486,7 +8493,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       {!isEmptyChat && contextWindowFullNotice}
       {unavailableModelNotice}
       {usageBanner}
-      <ProductNoticeHost atTheBox />
+      <ProductNoticeHost
+        atTheBox
+        // The notices stand on the message box, which comes with the messages.
+        waiting={isConversationTranscriptPending && !failedConversationLoad}
+      />
       <AgiWorkAutonomyNotice
         active={Boolean(composerToggles?.taskRerun) || isAgiWorkConversation}
         onReviewApprovals={handleReviewApprovals}

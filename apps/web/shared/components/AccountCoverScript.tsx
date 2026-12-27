@@ -9,6 +9,8 @@ export function ScriptNonceProvider({ nonce, children }: { nonce?: string; child
   return <ScriptNonce value={nonce}>{children}</ScriptNonce>;
 }
 
+export const useScriptNonce = () => use(ScriptNonce);
+
 const never = () => () => undefined;
 
 /**
@@ -16,7 +18,7 @@ const never = () => () => undefined;
  * from it. Only the page that arrives from the server needs it, and only there can it run.
  */
 export function AccountCoverScript() {
-  const nonce = use(ScriptNonce);
+  const nonce = useScriptNonce();
   const arrivesFromServer = useSyncExternalStore(
     never,
     () => false,

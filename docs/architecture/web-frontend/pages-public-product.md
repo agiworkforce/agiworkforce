@@ -279,15 +279,10 @@ chat with a prompt; "Skip and start now" ends the questions. States: three grey 
 
 ## Known limits
 
-- **`/mobile` says "coming soon" twice** in one line: "AGI Mobile is coming soon. Coming soon. iPhone and Android, to be announced." Seen.
 - **The projects page moves blocks in with the scroll.** The three groups slide from the sides while they come into view
   (`.gather` in `projects.module.css`). The design standard says that nothing slides in because the reader scrolled to it. Read.
 - **"Marketplace" and "VSIX distribution" stand on one page.** `/vscode-extension` tells people to install from the Marketplace and closes
   with "VSIX distribution". Seen.
-- **Tab titles and headings differ for one page**: the directory is "MCP connector directory" in the tab and "MCP server directory" on the page
-  and in the menus. Seen.
-- **Old titles still stand in the code.** `gallery`, `download`, `api-docs`, `support`, `help` and `use-cases` carry a title and a description in
-  their `layout.tsx` that the page's own replace. A reader of the code can take them for the real ones. Read.
 
 ## Related documents
 

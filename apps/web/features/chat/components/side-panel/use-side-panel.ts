@@ -189,11 +189,11 @@ export function useSidePanel({
   const show = useCallback(() => change((shown) => ({ ...shown, open: true })), [change]);
   const toggle = useCallback(() => change((shown) => ({ ...shown, open: !shown.open })), [change]);
   const openStart = useCallback(
-    () => change((shown) => ({ ...shown, open: true, activeId: null })),
+    () => change(({ tabs }) => ({ open: true, tabs, activeId: null })),
     [change],
   );
   const select = useCallback(
-    (id: string) => change((shown) => ({ ...shown, open: true, activeId: id })),
+    (id: string) => change(({ tabs }) => ({ open: true, tabs, activeId: id })),
     [change],
   );
   const close = useCallback((id: string) => change((shown) => closeTab(shown, id)), [change]);

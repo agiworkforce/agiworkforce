@@ -82,7 +82,7 @@ my tasks**, which makes a copy. Known: the same.
 Known: Seen before the first message. A chat that is not kept: it is not in the list, the search or the
 memory, and its files stay out of the Library.
 
-- **On:** the crossed eye in the first row of a new chat, or **Use incognito** under **More** in the plus menu. All
+- **On:** the crossed eye in the first row of a new chat, or **Temporary chat** under **More** in the plus menu (that name Read). All
   new chats can start so by a setting (`newChatsTemporary`).
 - **While on:** the first row says **Temporary**. A press explains it and holds the switch **Personalized**:
   whether the chat uses the person's profile, instructions and style.

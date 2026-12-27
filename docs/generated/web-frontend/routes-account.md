@@ -496,7 +496,7 @@ One coding task with its steps, answers, changed files and terminal.
   - Open files
   - Share, close, archive or delete the chat
 - **Needs:** The chat has to belong to the person, and its cloud environment has to exist to go on working.
-- **On a narrow window:** At 900 px and less the changes stand under the transcript.
+- **On a narrow window:** Below 900 px the changes stand under the transcript.
 - **Sign-in:** Yes: the proxy and `app/code/layout.tsx` check it.
 - **Also checked:** the account is not refused; the current terms are accepted; the person is confirmed as an adult.
 - **Title:** "Code"
@@ -1085,11 +1085,11 @@ Opens the settings window on the section the address names, such as appearance, 
 - **On a narrow window:** From 768 px a window over the chat with its list at the left; below that the whole screen with the entries in one line at the top.
 - **Sign-in:** Yes: the proxy and `app/settings/layout.tsx` check it.
 - **Also checked:** the current terms are accepted, or, for an account without a decision about its age, nothing: it gets only its data, its deletion and its subscription (`openAccountPages`).
-- **Title:** built for each address by `generateMetadata` in `app/settings/[section]/layout.tsx`
-- **Layouts:** `app/layout.tsx` > `app/settings/layout.tsx` > `app/settings/[section]/layout.tsx`
+- **Title:** built for each address by `generateMetadata` in `app/settings/[section]/page.tsx`
+- **Layouts:** `app/layout.tsx` > `app/settings/layout.tsx`
 - **Boundaries:** loading `app/settings/loading.tsx`; error `app/error.tsx`; not found `app/not-found.tsx`
 - **Built from:** [`SettingsModalRedirect`](../../../apps/web/features/settings/components/SettingsModalRedirect.tsx)
-- **Rendered:** In the browser
+- **Rendered:** On the server
 - **Tests:** beside the page `page.test.tsx`; in a browser, started by hand `qa-04-ui-sweep.spec.ts`, `qa-17-authenticated-contrast.spec.ts`, `settings-deep-links.spec.ts`, `support-messenger-app-entry.spec.ts`
 - **Page file:** [`apps/web/app/settings/[section]/page.tsx`](../../../apps/web/app/settings/[section]/page.tsx)
 - **Known:** Seen
@@ -1722,7 +1722,7 @@ The exact charge for one plan, with the agreement a person has to give before an
   - Enter a promotion code
   - Agree and subscribe
   - Join the waitlist or enter an access code
-- **Needs:** A signed-in account, open paid upgrades or an access code, and the payment provider for the price.
+- **Needs:** A signed-in account, open paid upgrades or an access code, and the payment provider for the price. Someone whose plan another party looks after sees who does and where to change it, and no order.
 - **On a narrow window:** One column at every width; the two capacities stay side by side.
 - **Sign-in:** Yes: the proxy and the page check it.
 - **Title:** built for each address by `generateMetadata` in `app/upgrade/[plan]/page.tsx`

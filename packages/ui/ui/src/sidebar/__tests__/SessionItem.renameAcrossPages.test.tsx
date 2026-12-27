@@ -11,13 +11,19 @@ const session: SidebarSession = {
   updatedAt: new Date().toISOString(),
 };
 
+interface PageProps extends Handlers {
+  page: string;
+  list?: boolean;
+  sessions?: SidebarSession[];
+}
+
 /** Every page brings a list of its own, so another chat is another key here. */
-function Page({ page, list = true, ...props }: { page: string; list?: boolean } & Handlers) {
+function Page({ page, list = true, sessions = [session], ...props }: PageProps) {
   if (!list) return <p>A page without the list</p>;
   return (
     <Sidebar
       key={page}
-      sessions={[session]}
+      sessions={sessions}
       onNewChat={vi.fn()}
       onOpenSearch={vi.fn()}
       onDelete={vi.fn()}
@@ -111,5 +117,75 @@ describe('a double press on a chat that is not open', () => {
     await act(async () => rerender(<Page page="next" {...handlers} />));
     expect(field()).toBeNull();
     expect(handlers.onRename).not.toHaveBeenCalled();
+  });
+
+  it('follows a title that changes elsewhere while nothing is typed, and never writes over it', async () => {
+    const newer = { ...session, title: 'One ledger, named on the phone' };
+    for (const leave of ['the message box', 'Enter', 'a page without the list'] as const) {
+      const handlers = { onSelect: vi.fn(), onRename: vi.fn() };
+      const { rerender, unmount } = doublePress(handlers);
+      await act(async () => rerender(<Page page="chat" sessions={[newer]} {...handlers} />));
+
+      expect(field()!.value).toBe(newer.title);
+      expect([field()!.selectionStart, field()!.selectionEnd]).toEqual([0, newer.title.length]);
+      if (leave === 'the message box') fireEvent.blur(field()!);
+      else if (leave === 'Enter') fireEvent.keyDown(field()!, { key: 'Enter' });
+      else await act(async () => rerender(<Page page="chat" list={false} {...handlers} />));
+
+      expect(field()).toBeNull();
+      expect(handlers.onRename).not.toHaveBeenCalled();
+      unmount();
+    }
+  });
+
+  it('keeps the typed words when the title changes elsewhere', async () => {
+    const handlers = { onSelect: vi.fn(), onRename: vi.fn() };
+    const { rerender } = doublePress(handlers);
+    fireEvent.change(field()!, { target: { value: 'Mine' } });
+    const newer = { ...session, title: 'Named on the phone' };
+    await act(async () => rerender(<Page page="chat" sessions={[newer]} {...handlers} />));
+
+    expect(field()!.value).toBe('Mine');
+    fireEvent.blur(field()!);
+    expect(handlers.onRename).toHaveBeenCalledExactlyOnceWith('s2', 'Mine');
+  });
+});
+
+describe('a double press while the page it opens moves the rows', () => {
+  const below: SidebarSession = { ...session, id: 's3', title: 'Three train routes' };
+  const other = () => screen.getByRole('link', { name: /Three train routes/ });
+  const region = () => document.querySelector<HTMLElement>('[data-sidebar-region="list"]')!;
+
+  async function pressThenMove(under: () => HTMLElement) {
+    const handlers = { onSelect: vi.fn(), onRename: vi.fn() };
+    const sessions = [session, below];
+    const { rerender } = render(<Page page="agents" sessions={sessions} {...handlers} />);
+    fireEvent.click(row(), { detail: 1 });
+    await act(async () => rerender(<Page page="chat" sessions={sessions} {...handlers} />));
+    fireEvent.click(under(), { detail: 2 });
+    fireEvent.doubleClick(under(), { detail: 2 });
+    return handlers;
+  }
+
+  it.each([
+    ['the room below the rows', region],
+    ['another chat', other],
+  ])('names the chat of the first press when the second one meets %s', async (_, under) => {
+    const handlers = await pressThenMove(under);
+
+    expect(field()!.value).toBe(session.title);
+    expect(document.activeElement).toBe(field());
+    expect(screen.queryByRole('link', { name: /One ledger or two/ })).toBeNull();
+    expect(other()).toBeTruthy();
+    expect(handlers.onSelect).toHaveBeenCalledExactlyOnceWith('s2');
+  });
+
+  it('opens each chat that is pressed once', () => {
+    const handlers = { onSelect: vi.fn(), onRename: vi.fn() };
+    render(<Page page="agents" sessions={[session, below]} {...handlers} />);
+    fireEvent.click(row(), { detail: 1 });
+    fireEvent.click(other(), { detail: 1 });
+    expect(handlers.onSelect.mock.calls).toEqual([['s2'], ['s3']]);
+    expect(field()).toBeNull();
   });
 });

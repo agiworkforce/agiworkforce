@@ -1,7 +1,7 @@
 'use client';
 
 import { Check } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { EXCLUDED_CELL, type PlanComparisonCell } from './plan-comparison-cell';
 import styles from './plan-comparison.module.css';
 

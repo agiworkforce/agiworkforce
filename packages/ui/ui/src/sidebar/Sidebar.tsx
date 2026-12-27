@@ -47,7 +47,8 @@ import {
 } from './SidebarSections';
 import { isMenuPanelOpen, Menu, MenuItem } from './Menu';
 import { RowLink } from './RowLink';
-import { SessionItem, type SessionItemHandlers } from './SessionItem';
+import { setOpenName } from './open-name';
+import { CHAT_ROW_ATTRIBUTE, SessionItem, type SessionItemHandlers } from './SessionItem';
 import { newestFirst } from './order';
 import { sectionOrderFrom, type SidebarSectionId } from './section-order';
 import { useShortViewport } from './useShortViewport';
@@ -123,6 +124,8 @@ export interface SidebarProps extends SessionItemHandlers {
   activeSessionId?: string;
   projects?: SidebarProject[];
   isLoading?: boolean;
+  /** Projects stand among the chats, so no row is drawn until both are there and none is pushed down. */
+  isLoadingProjects?: boolean;
   error?: string | null;
   onRetryLoad?: () => void;
 
@@ -229,6 +232,8 @@ function useWidestList(): number {
   return widest;
 }
 
+const NO_SESSIONS: SidebarSession[] = [];
+
 const SELECTED_ROW = 'bg-[var(--chat-surface-selected)] hover:bg-[var(--chat-surface-selected)]';
 
 /** The newest chats Recents lists before the way to all of them. */
@@ -238,6 +243,36 @@ const RECENTS_SHOWN = 20;
 let listScrollTop = 0;
 const restoreListScroll = (list: HTMLDivElement | null) => {
   if (list) list.scrollTop = listScrollTop;
+};
+
+function chatAt(target: EventTarget): string | null {
+  const row = target instanceof Element ? target.closest(`[${CHAT_ROW_ATTRIBUTE}]`) : null;
+  return row?.getAttribute(CHAT_ROW_ATTRIBUTE) ?? null;
+}
+
+/**
+ * The chat under the first press. The page it opens can move the rows before the second press, so a
+ * double press names the chat of its first press and never opens the one that has come in between.
+ */
+let pressedChat: string | null = null;
+const doublePress = {
+  onClickCapture: (event: React.MouseEvent) => {
+    const chat = chatAt(event.target);
+    if (event.detail < 2) pressedChat = chat;
+    else if (pressedChat && chat !== pressedChat) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  },
+  onDoubleClickCapture: (event: React.MouseEvent) => {
+    const named = pressedChat;
+    pressedChat = null;
+    if (!named || chatAt(event.target) === named) return;
+    event.stopPropagation();
+    const rows = event.currentTarget.querySelectorAll(`[${CHAT_ROW_ATTRIBUTE}]`);
+    if ([...rows].some((row) => row.getAttribute(CHAT_ROW_ATTRIBUTE) === named))
+      setOpenName({ id: named, typed: null });
+  },
 };
 
 function shiftedShortcutLabel({ key }: { key: string }, isMac: boolean): string {
@@ -258,10 +293,11 @@ export function openSearchAriaKeyShortcuts(isMac: boolean | null = isApplePlatfo
 
 export function Sidebar(props: SidebarProps) {
   const {
-    sessions,
+    sessions: loadedSessions,
     activeSessionId,
     projects = [],
-    isLoading = false,
+    isLoading: isLoadingSessions = false,
+    isLoadingProjects = false,
     error = null,
     onRetryLoad,
     hasMoreSessions = false,
@@ -317,6 +353,9 @@ export function Sidebar(props: SidebarProps) {
     onMoveToProject,
     onMarkUnread,
   } = props;
+
+  const sessions = isLoadingProjects ? NO_SESSIONS : loadedSessions;
+  const isLoading = isLoadingSessions || isLoadingProjects;
 
   const { t } = useUiTranslation('chat');
   const { t: tCommon } = useUiTranslation('common');
@@ -690,14 +729,22 @@ export function Sidebar(props: SidebarProps) {
     ) : null;
 
   const navRef = useRef<HTMLElement>(null);
-  const foldedByKeyRef = useRef(false);
+  // Folding puts another button in the place of this one, so the keyboard moves on to that one.
+  const foldFocusedRef = useRef(false);
   useLayoutEffect(() => {
-    if (!foldedByKeyRef.current) return;
-    foldedByKeyRef.current = false;
-    navRef.current?.querySelector<HTMLElement>('[data-sidebar-fold]')?.focus();
+    if (foldFocusedRef.current)
+      navRef.current?.querySelector<HTMLElement>('[data-sidebar-fold]')?.focus();
   }, [collapsed]);
+  const foldFocus = {
+    onFocus: (event: React.FocusEvent) => {
+      foldFocusedRef.current = (event.target as Element).matches('[data-sidebar-fold]');
+    },
+    onBlur: () => {
+      foldFocusedRef.current = false;
+    },
+  };
   const handleFold = (event: React.MouseEvent) => {
-    foldedByKeyRef.current = isKeyPress(event);
+    if (!isKeyPress(event)) foldFocusedRef.current = false;
     onToggleCollapse?.();
   };
 
@@ -733,13 +780,14 @@ export function Sidebar(props: SidebarProps) {
       <nav
         ref={navRef}
         aria-label={t('sidebar.navLabel', 'Chat history')}
+        {...foldFocus}
         data-sidebar-folded=""
         className="w-0 shrink-0"
       >
         {onToggleCollapse && (
           <FoldedListRow
             onOpen={handleFold}
-            waiting={chatsWaiting(sessions, activeSessionId)}
+            waiting={chatsWaiting(loadedSessions, activeSessionId)}
             onNewChat={onNewChat}
             expanded={sheet?.open ?? false}
             {...(sheet ? { controls: sheet.id } : {})}
@@ -932,6 +980,7 @@ export function Sidebar(props: SidebarProps) {
     <nav
       ref={navRef}
       aria-label={t('sidebar.navLabel', 'Chat history')}
+      {...foldFocus}
       className={cn(
         // inset-auto is load-bearing: the root is positioned only so its own
         // descendants can anchor to it, and it is never itself offset. Without
@@ -982,6 +1031,7 @@ export function Sidebar(props: SidebarProps) {
         onScroll={(event) => {
           listScrollTop = event.currentTarget.scrollTop;
         }}
+        {...doublePress}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-2 [scrollbar-width:thin]"
       >
         {!isSimpleMode && (directNavItems.length + moreNavItems.length > 0 || archivedRow) && (

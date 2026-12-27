@@ -685,7 +685,7 @@ Shown on: `/admin`.
 
 Built from: `AccountLookupPanel`, `AdsPanel`, `BackgroundJobsPanel`, `Button`, `ContentReportQueuePanel`, `ContentTakedownPanel`, `CopyrightNoticeQueuePanel`, `CostOperationsPanel` and 33 more; the hooks `useConfirmAction`, `useStepUp`.
 
-Described in: [pages-account-consoles.md](../../../docs/architecture/web-frontend/pages-account-consoles.md).
+Described in: [pages-account-consoles.md](../../../docs/architecture/web-frontend/pages-account-consoles.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
 
 No props.
 
@@ -749,7 +749,7 @@ Used in: `app/settings/ads/page.tsx`.
 
 Shown on: `/settings/ads`.
 
-Built from: `Button`, `PageTitle`, `ProductNoticeHost`; the hook `useConfirmAction`; the package `react-i18next`.
+Built from: `Button`, `PageTitle`, `ProductNoticeHost`; the hooks `useConfirmAction`, `useTranslation`.
 
 Described in: [pages-account-settings.md](../../../docs/architecture/web-frontend/pages-account-settings.md).
 
@@ -1931,6 +1931,8 @@ Used in: `app/upgrade/UpgradeChooser.tsx`, `app/upgrade/[plan]/UpgradeOrderScree
 
 Shown on: `/upgrade`, `/upgrade/[plan]`.
 
+Described in: [pages-account-settings.md](../../../docs/architecture/web-frontend/pages-account-settings.md).
+
 | Prop | Type | Default |
 | --- | --- | --- |
 | `plan` | `VisibleBillingOwnership \| null` | required |
@@ -2068,7 +2070,7 @@ Shown on: `/code`, `/code/[sessionId]`.
 
 Built from: `CodeComposerDraftProvider`, `OwnedCloudCodePage`; the hooks `useDefaultRoutingProfile`, `useSession`.
 
-Described in: [coverage.md](../../../docs/architecture/web-frontend/coverage.md), [pages-account-code.md](../../../docs/architecture/web-frontend/pages-account-code.md).
+Described in: [coverage.md](../../../docs/architecture/web-frontend/coverage.md), [overview.md](../../../docs/architecture/web-frontend/overview.md), [pages-account-code.md](../../../docs/architecture/web-frontend/pages-account-code.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -2137,7 +2139,7 @@ Used in: `features/code/CodeTab.tsx`.
 
 Shown on: `/code`, `/code/[sessionId]`.
 
-Built from: `ProductNoticeHost`, `Spinner`, `SurfaceSwitch`, `WebAppShell`; the hooks `useNativeViewPlace`, `useSettingsModal`; the packages `next/navigation`, `react-i18next`.
+Built from: `ProductNoticeHost`, `Spinner`, `SurfaceSwitch`, `WebAppShell`; the hooks `useNativeViewPlace`, `useSettingsModal`, `useTranslation`; the package `next/navigation`.
 
 Described in: [pages-account-code.md](../../../docs/architecture/web-frontend/pages-account-code.md).
 
@@ -2466,7 +2468,7 @@ Used in: `app/code/loading.tsx`.
 
 Shown on: 5 account pages, such as `/code`, `/code/[sessionId]`.
 
-Built from: `CodePageFrame`, `CodeRail`, `FoldedListRow`; the hooks `useAgiCodePresence`, `useDesktopHost`, `useShellLayout`, `useUIStore`; the package `next/navigation`.
+Built from: `CodePageFrame`, `CodeRail`, `FoldedListRow`, `ServedListRow`; the hooks `useAgiCodePresence`, `useDesktopHost`, `useShellLayout`, `useUIStore`; the package `next/navigation`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -2653,9 +2655,9 @@ Used in: `features/code/CloudCodePage.tsx`, `features/code/components/CodeLoadin
 
 Shown on: 5 account pages, such as `/code`, `/code/[sessionId]`.
 
-Built from: `CloudRow`, `CodeCustomizeSidebarModal`, `CodeRailNeedsYou`, `CodeRailProject`, `DesktopUpdateReadyRow`, `FilterMenu`, `MoreMenu`, `SessionSearchField` and 5 more; the hooks `useAccountFooter`, `useApplePlatform`, `useDesktopHost`, `useOpenAgiCode`, `useRailItems`, `useSettingsModal` and 1 more; the packages `next/navigation`, `react-i18next`.
+Built from: `CloudRow`, `CodeCustomizeSidebarModal`, `CodeRailNeedsYou`, `CodeRailProject`, `DesktopUpdateReadyRow`, `FilterMenu`, `MoreMenu`, `SessionSearchField` and 5 more; the hooks `useAccountFooter`, `useApplePlatform`, `useDesktopHost`, `useOpenAgiCode`, `useRailItems`, `useSettingsModal` and 2 more; the package `next/navigation`.
 
-Described in: [information-architecture.md](../../../docs/architecture/web-frontend/information-architecture.md), [pages-account-code.md](../../../docs/architecture/web-frontend/pages-account-code.md).
+Described in: [information-architecture.md](../../../docs/architecture/web-frontend/information-architecture.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -4851,7 +4853,7 @@ Used in: `features/chat/pages/WebChatPage.tsx`, `features/code/components/CodeRa
 
 Shown on: 35 pages (10 account, 25 chat).
 
-Built from: the hook `useReadyUpdate`; the package `react-i18next`.
+Built from: the hooks `useReadyUpdate`, `useTranslation`.
 
 No props.
 
@@ -5794,7 +5796,7 @@ Used in: `app/chat/library/page.tsx`.
 
 Shown on: `/chat/library`.
 
-Built from: `LibrarySignInRequired`, `LibraryView`; the hooks `useBillingStore`, `useSession`; the packages `next/navigation`, `react-i18next`.
+Built from: `LibrarySignInRequired`, `LibraryView`; the hooks `useBillingStore`, `useSession`, `useTranslation`; the package `next/navigation`.
 
 Described in: [pages-chat-other-views.md](../../../docs/architecture/web-frontend/pages-chat-other-views.md).
 
@@ -6794,7 +6796,7 @@ Used in: `app/AppRuntimeMounts.tsx`, `app/settings/SettingsRuntimeProviders.tsx`
 
 Shown on: 96 pages (65 account, 26 chat, 5 public).
 
-Built from: the hooks `useAppTheme`, `useCloudSettingsSyncStatusStore`, `useSession`, `useSettingsStore`; the package `react-i18next`.
+Built from: the hooks `useAppTheme`, `useCloudSettingsSyncStatusStore`, `useSession`, `useSettingsStore`, `useTranslation`.
 
 Described in: [implementation.md](../../../docs/architecture/web-frontend/implementation.md).
 
@@ -6884,7 +6886,7 @@ Used in: `app/settings/account/page.tsx`, `app/settings/security/page.tsx`, `fea
 
 Shown on: 24 pages (21 account, 3 public).
 
-Built from: `PageLink`; the package `react-i18next`.
+Built from: `PageLink`; the hook `useTranslation`.
 
 Described in: [pages-account-settings.md](../../../docs/architecture/web-frontend/pages-account-settings.md).
 
@@ -6927,7 +6929,7 @@ Used in: `features/settings/sections/GeneralSection.tsx`.
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
-Built from: the package `react-i18next`.
+Built from: the hook `useTranslation`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -7105,6 +7107,8 @@ Used in: `features/account-security/components/AdvancedAccountSecurityPanel.tsx`
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md).
+
 | Prop | Type | Default |
 | --- | --- | --- |
 | `id` | `SettingsRowId` | required |
@@ -7279,7 +7283,7 @@ Used in: `features/settings/components/SettingsModalProvider.tsx`.
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
-Built from: `AccountSection`, `AppearanceSection`, `ArchivedChatsSection`, `BillingSection`, `BrowserPaneSettings`, `CapabilitiesSection`, `CapabilityDeniedNotice`, `ComputerUseSettings` and 28 more; the hooks `useCapabilityDecision`, `useConnectorsSettingsAdapter`, `useDesktopHost`, `useSession`, `useSkillsSettingsAdapter`; the packages `next/navigation`, `react-i18next`.
+Built from: `AccountSection`, `AppearanceSection`, `ArchivedChatsSection`, `BillingSection`, `BrowserPaneSettings`, `CapabilitiesSection`, `CapabilityDeniedNotice`, `ComputerUseSettings` and 28 more; the hooks `useCapabilityDecision`, `useConnectorsSettingsAdapter`, `useDesktopHost`, `useSession`, `useSkillsSettingsAdapter`, `useTranslation`; the package `next/navigation`.
 
 Described in: [pages-account-settings.md](../../../docs/architecture/web-frontend/pages-account-settings.md).
 
@@ -7541,7 +7545,7 @@ Used in: `features/settings/components/WebSettingsModal.tsx`.
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
-Built from: `CodeFollowUpModeRow`, `CustomCommandsSettings`, `DefaultModelRow`, `DisplayLanguageRow`, `FieldRow`, `FollowUpBehaviorRow`, `FollowUpSuggestionsRow`, `KeyboardShortcutsRow` and 12 more; the hooks `useBillingStore`, `useCurrentUser`; the package `react-i18next`.
+Built from: `CodeFollowUpModeRow`, `CustomCommandsSettings`, `DefaultModelRow`, `DisplayLanguageRow`, `FieldRow`, `FollowUpBehaviorRow`, `FollowUpSuggestionsRow`, `KeyboardShortcutsRow` and 12 more; the hooks `useBillingStore`, `useCurrentUser`, `useTranslation`.
 
 No props.
 
@@ -8856,7 +8860,7 @@ Shown on: 15 account pages, such as `/workspace`, `/workspace/audit`.
 
 Built from: `BackToChatRow`, `EmptyFrame`, `PrimaryLink`, `WorkspaceConsoleNav`.
 
-Described in: [pages-account-consoles.md](../../../docs/architecture/web-frontend/pages-account-consoles.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
+Described in: [pages-account-consoles.md](../../../docs/architecture/web-frontend/pages-account-consoles.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -9094,7 +9098,7 @@ Used in: `shared/components/layout/AccountMenuItems.tsx`.
 
 Shown on: 35 pages (10 account, 25 chat).
 
-Built from: `DropdownMenuItem`, `DropdownMenuLabel`, `DropdownMenuSeparator`, `Spinner`, `WorkspaceRow`; the hooks `useAccountWorkspaces`, `useSelectWorkspace`, `useWorkspaceSwitchInterruptions`; the package `react-i18next`.
+Built from: `DropdownMenuItem`, `DropdownMenuLabel`, `DropdownMenuSeparator`, `Spinner`, `WorkspaceRow`; the hooks `useAccountWorkspaces`, `useSelectWorkspace`, `useTranslation`, `useWorkspaceSwitchInterruptions`.
 
 | Prop | Type | Default |
 | --- | --- | --- |

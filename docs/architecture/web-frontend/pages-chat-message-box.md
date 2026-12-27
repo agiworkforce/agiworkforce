@@ -51,16 +51,16 @@ and never away from another field, a dialog, a menu or the side panel.
 A menu of 320 px that opens above the box and scrolls when the window is low. Known: Seen for an account
 with a paid plan; the rows of AGI Desktop are Read.
 
-| Row                    | What it does                                                                                               |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **Add photos & files** | The file window. The row names how many files and how large they may be                                    |
-| **Add from library**   | Unfolds to the newest files of the Library and a link to all of them                                       |
-| **Connectors**         | Unfolds to the connected apps, each with a switch for this chat, and **Manage connectors**                 |
-| **Skills**             | Unfolds to the person's own skills, and **Manage skills**                                                  |
-| **Deep Research**      | Arms the next message; a pill with that name stands beside the plus until it is pressed again              |
-| **Council**            | The same, with **Very high cost** at the end of the row ([side panel](pages-chat-side-panel.md#council))   |
-| **Create image**       | The box becomes a form for a picture (below)                                                               |
-| **More**               | Unfolds: **Create video**, **Study**, **Style**, **Output**, **Memory**, **Plugins** and **Use incognito** |
+| Row                    | What it does                                                                                                                 |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Add photos & files** | The file window. The row names how many files and how large they may be                                                      |
+| **Add from library**   | Unfolds to the newest files of the Library and a link to all of them                                                         |
+| **Connectors**         | Unfolds to the connected apps, each with a switch for this chat, and **Manage connectors**                                   |
+| **Skills**             | Unfolds to the person's own skills, and **Manage skills**                                                                    |
+| **Deep Research**      | Arms the next message; a pill with that name stands beside the plus until it is pressed again                                |
+| **Council**            | The same, with **Very high cost** at the end of the row ([side panel](pages-chat-side-panel.md#council))                     |
+| **Create image**       | The box becomes a form for a picture (below)                                                                                 |
+| **More**               | Unfolds: **Create video**, **Study**, **Style**, **Output**, **Memory**, **Plugins** and **Temporary chat** (that name Read) |
 
 Only in AGI Desktop: **Attach from local folder**, **Attach clipboard**, **Run a local command**, **Use the
 browser** and **Use this computer**. Recording a skill appears where the window can record.
@@ -105,7 +105,7 @@ workspace can take **Routine actions** away. If saving fails, the word goes back
 While Council is on, the model word is gone, because the council chooses its models.
 
 **Project**, at the left end of the row on the start page only, opens a search over the projects,
-**Create new project** and **View all projects**. In a chat that place says **AGI can make mistakes.**
+**New project**, which opens the same window as the list, and **View all projects**. In a chat that place says **AGI can make mistakes.**
 
 ## Files
 
@@ -191,7 +191,8 @@ the choices under it, the main one at the right. One that asks nothing has an x 
 
 **Only one notice is on the screen at a time.** One that stops the person (role `alert`) hides the
 others; otherwise the first in the order below wins. The rule is in `apps/web/app/globals.css` at
-`.chat-notices`. On the start page notices take their room from the greeting, so the box does not move.
+`.chat-notices`. On the start page notices take their room from the greeting, so the box does not move: those the box itself raises go there too (`passingNotices` and
+`noticeSlot` in `ChatComposerNew.tsx`). A message from the operator stays out of sight until the page has its place for it, and never jumps. Seen.
 
 | Notice                                                           | Choices                                                                                                                                                                    | Source                                                 |
 | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
@@ -277,8 +278,10 @@ itself.
   notice say so.
 - Memory, connectors and style are set for one chat in the plus menu and for all chats in Settings; the
   menu does not show which of the two is in force, except that memory names Settings when it is off there.
-- The names of the choices in picture and video mode are English in every language: they are written in
-  `ChatComposerNew.tsx` and not in `packages/ui/i18n`. The same holds for most notices about files and models.
+- The labels of the box follow the chosen language, and these parts are English in every language: the rows of the plus
+  menu (the `ROW_LABEL_*` constants in `ComposerPlusMenu.tsx`), the names of the picture styles and shapes
+  (`imageGenerationOptions.ts`), the notices about files and models, and the descriptions of models
+  (`WEB-SETTINGS-ENGLISH-TEXT-LANG-01`). Read.
 
 ## Related documents
 

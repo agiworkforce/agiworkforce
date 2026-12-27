@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { RESPONSE_STYLE_TRAITS } from '@agiworkforce/types';
 import { resources } from '@agiworkforce/i18n/resources';
 
+import { WEB_SETTINGS_NAV_FIELDS } from '../components/web-settings-navigation';
+import { AVAILABLE_CAPABILITY_SWITCHES, CAPABILITY_SWITCHES } from '../lib/capability-switches';
 import { SETTINGS_ROWS } from '../lib/settings-rows';
 
 const WEB = resolve(__dirname, '../../..');
@@ -123,6 +125,16 @@ describe('the search of the settings window', () => {
       (id) => !traits.has(id) && !new RegExp(`['"]${id}['"]`).test(drawn),
     );
     expect(undrawn).toEqual([]);
+  });
+
+  it('finds no switch of Capabilities that the server withholds, as the page draws none', () => {
+    const found = (WEB_SETTINGS_NAV_FIELDS.capabilities ?? []).map(({ id }) => id);
+    const switches = CAPABILITY_SWITCHES.filter((key) => found.includes(key));
+    expect(switches).toEqual(AVAILABLE_CAPABILITY_SWITCHES);
+    const route = readFileSync(resolve(WEB, 'app/api/settings/preferences/route.ts'), 'utf8');
+    expect(route).toMatch(
+      /availableSwitches[^=]*= readsCapabilities\s*\? \[\.\.\.AVAILABLE_CAPABILITY_SWITCHES\]/,
+    );
   });
 
   it('calls a setting on its page what the search calls it, in the language of the reader', () => {

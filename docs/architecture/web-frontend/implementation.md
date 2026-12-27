@@ -72,7 +72,8 @@ appear in the second.
   person for some days (`apps/web/shared/stores/kept-unsent-work.ts`).
 - **Another workspace:** `finalizeWorkspaceSwitch` in
   `apps/web/features/workspaces/lib/workspace-cache-scope.ts` cancels what is under way, clears the
-  stores and the cache of the old workspace and loads the page again.
+  stores and the cache of the old workspace and loads the page again. The person stays on the page, except on one that shows a single thing of the old
+  workspace, which leads to its list (`workspaceSwitchDestination`).
 - **A late answer** for the old account is dropped. `createRequestAuthority` in
   `apps/web/lib/identity/request-authority.ts` binds a request to the session it began under; the query
   client does the same for changes.
@@ -117,14 +118,14 @@ must not act in the wrong one names it in a header (`MANAGED_CLOUD_ORGANIZATION_
 
 ### Headers
 
-| Header                                      | Sent                                 | Why                                                                                                                                        | Added by                                                             |
-| ------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `x-csrf-token`                              | With every change                    | Another site cannot act with the person's cookie. The token comes from `/api/csrf`, is bound to the session and is asked for once and kept | `addCsrfHeaders` in `apps/web/lib/client/csrf.ts`                    |
-| `x-request-id`                              | With every change                    | Names one request in our logs and in a report from a person                                                                                | the same function                                                    |
-| `x-agi-client-version`, `x-agi-api-version` | With every change                    | Tells the server which build and which contract the page was made for, so that it can refuse one that is too old                           | the same function                                                    |
-| `X-AGI-Surface`                             | With a chat turn                     | `web`, or `desktop` in the desktop window. It decides which tools are offered                                                              | `readChatHostContext` in `apps/web/lib/device-steps/host-headers.ts` |
-| `Idempotency-Key`                           | With a chat turn and other paid work | The same turn sent twice is charged and answered once                                                                                      | `createManagedChatIdempotencyKey`                                    |
-| `x-agi-client-capabilities`                 | Where the answer depends on it       | Says what this page can draw                                                                                                               | The caller                                                           |
+| Header                                      | Sent                                        | Why                                                                                                                                        | Added by                                                             |
+| ------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `x-csrf-token`                              | With every change                           | Another site cannot act with the person's cookie. The token comes from `/api/csrf`, is bound to the session and is asked for once and kept | `addCsrfHeaders` in `apps/web/lib/client/csrf.ts`                    |
+| `x-request-id`                              | With every change                           | Names one request in our logs and in a report from a person                                                                                | the same function                                                    |
+| `x-agi-client-version`, `x-agi-api-version` | With every change                           | Tells the server which build and which contract the page was made for, so that it can refuse one that is too old                           | the same function                                                    |
+| `X-AGI-Surface`                             | With a chat turn, and with its continuation | `web`, or `desktop` in the desktop window. It decides which tools are offered                                                              | `readChatHostContext` in `apps/web/lib/device-steps/host-headers.ts` |
+| `Idempotency-Key`                           | With a chat turn and other paid work        | The same turn sent twice is charged and answered once                                                                                      | `createManagedChatIdempotencyKey`                                    |
+| `x-agi-client-capabilities`                 | Where the answer depends on it              | Says what this page can draw                                                                                                               | The caller                                                           |
 
 Take the names from `@agiworkforce/cloud-contracts`. `pnpm check:client-sdk-usage` fails a client that
 writes them by hand.
@@ -229,7 +230,7 @@ what to do. `pnpm check:route-states` counts the ones that lack an answer; the c
 | A read or a change failed      | A sentence in the place, or a short message at the top. Never the text of an exception                                                                                                                                           | `toUserMessage`; `pnpm check:raw-error-to-user`                                                                    |
 | A turn failed                  | One red line in the place of the answer with the reason and Retry. A notice above the message box with Retry when there is no answer row to carry it; a card when a limit was reached ([states of a chat](pages-chat.md#states)) | `apps/web/features/chat/lib/turn-error-notice.ts`                                                                  |
 | The transcript cannot be drawn | The column of the chat says so; the list and the header stay                                                                                                                                                                     | `ChatConversationBoundary` in `WebChatPage.tsx`                                                                    |
-| A page cannot be drawn         | `error.tsx` of the nearest folder: a title, a sentence, Try again, a way home and a reference                                                                                                                                    | `apps/web/app/error.tsx`; its texts come from `getFriendlyError`                                                   |
+| A page cannot be drawn         | `error.tsx` of the nearest folder: a title, a sentence, Try again, a way home and a reference. Where the screen names support itself, the sentence that does so is left out (`suggestsSupport`)                                  | `apps/web/app/error.tsx`; its texts come from `getFriendlyError`                                                   |
 | The root layout failed         | A page with its own styles, because ours did not load                                                                                                                                                                            | `apps/web/app/global-error.tsx`                                                                                    |
 | The site was updated meanwhile | The button says Reload page and not Try again                                                                                                                                                                                    | `useRecoveryAction` in `apps/web/shared/hooks/use-recovery-action.ts`                                              |
 | No connection                  | A box "Offline"; what is cached stays readable                                                                                                                                                                                   | `apps/web/shared/components/OfflineIndicator.tsx`                                                                  |
@@ -248,8 +249,11 @@ key, so that it also works where a key is missing.
   read by a person. The other folders hold texts that no person can choose yet.
 - **Where it happens:** in the browser. The server sends English, and the chosen language takes over right after
   the page is ready (`apps/web/app/i18n/index.ts`). A page in another language can show English for a moment.
-- **What is not translated:** almost all of the public site, the command menu, many settings and many
-  windows of the app write English directly. An area that is English on purpose for now is marked with `ENGLISH_ONLY`
+- **The hook:** `useTranslation` of `@agiworkforce/ui/i18n`, or `useUiTranslation` in a shared package, and never the one of `react-i18next`. It draws the words of the server while React takes the page
+  over; another word in that moment makes React throw the page away and build it again (`ServedWords.test.tsx`). Seen in Spanish.
+- **What is not translated:** almost all of the public site, the sentences, buttons and choices inside Settings, the rows of the plus menu, most names of the buttons
+  in and under an answer, and many windows of the app write English directly (`WEB-SETTINGS-ENGLISH-TEXT-LANG-01`). The command menu, the names of the settings and the labels of the message box and of the task
+  form are translated. An area that is English on purpose for now is marked with `ENGLISH_ONLY`
   (`apps/web/shared/lib/english-only.ts`), so that a screen reader reads it as English.
 - **Right to left:** the direction of the page follows the language. Use logical classes such as `ms-2` and
   `ps-3`, not left and right.
@@ -301,20 +305,21 @@ bad page, not a hole.
    (`packages/contracts/types/src/product-routes.ts`). Without that the proxy lets a visitor through and
    AGI Desktop opens the page in a browser.
 2. **The page file.** Metadata with `appPageMetadata` or a plain title, `robots: { index: false }`, then
-   `WebAppShell` around one component of a feature. No data access in the file.
+   `WebAppShell` around one component of a feature. No data access in the file. A page that can answer "not found" calls `notFound()` in `generateMetadata` too, or the tab
+   shows the wrong title.
 3. **The content.** `PageFrame` and `PageHeader` from `@agiworkforce/ui` give the width, the space above and
    the title. Take the parts from [`components.md`](components.md), the look from
    `docs/standards/ui-colour-and-interaction.md`.
 4. **Waiting and failing.** The folder above already has a `loading.tsx`; add one if yours looks different.
    Give every read its three answers.
-5. **The way in.** Add a row to `APP_NAV_DESTINATIONS` and its prefix to `CHAT_SECTION_PREFIXES`, both in
+5. **The way in.** Add a row to `APP_NAV_DESTINATIONS` in
    `apps/web/shared/components/layout/app-nav-items.ts`, or a link from the page it belongs to. A page nobody
    links to is a page nobody finds. If a workspace may switch it off, name the `feature`.
-6. **The lists beside it.** `STABLE_CHAT_ROUTES` in
-   `apps/web/features/workspaces/lib/workspace-cache-scope.ts`, or a change of workspace sends the person to a
-   new chat; `STATIC_SEGMENTS_BESIDE_PARAMS` and `DYNAMIC_PAGE_ROUTES` in
-   `apps/web/shared/components/layout/analytics-route.ts`; the second list of sections in
-   `apps/web/features/desktop-host/lib/adjacent-chat.ts`.
+6. **The one list of addresses.** `STATIC_SEGMENTS_BESIDE_PARAMS` and `DYNAMIC_PAGE_ROUTES` in
+   `apps/web/shared/components/layout/analytics-route.ts` say which address is a page and which part of it is an id.
+   The list at the left, a change of workspace and the window tabs of AGI Desktop all ask `canonicalRoutePath` there, so a page that is missing under `/chat` is
+   taken for a chat. A page that shows one thing of a workspace, such as one project, also gets a line in `LIST_OF_WORKSPACE_ITEM`
+   (`apps/web/features/workspaces/lib/workspace-cache-scope.ts`): a change of workspace leads from it to its list, and leaves the person on every other page.
 
 ### A public page
 
@@ -333,20 +338,12 @@ bad page, not a hole.
 - Test steps in `docs/qa/` (`pnpm check:qa-coverage`).
 - Run the tests that read the structure: `product-routes-cover-the-app.test.ts`,
   `route-loading-boundaries.test.ts`, `protected-layouts-session-expired.test.ts` and
-  `adult-eligibility-page-gates.test.ts` in `apps/web/__tests__`, and `shell-destinations.test.ts` in
+  `adult-eligibility-page-gates.test.ts` in `apps/web/__tests__`, `indexed-routes-have-titles.test.ts` in
+  `apps/web/app/__tests__` (every page is named, also when it is not found), and `shell-destinations.test.ts` in
   `apps/web/shared/components/layout/__tests__`.
 
 ## Known limits
 
-- **Continue says "web" in AGI Desktop.** Every request of a turn sends the surface from `readChatHostContext`,
-  except the one that continues an answer that was cut short (`continueGeneration` in
-  `useChatStream.ts`), which always sends `web`. In the desktop window the rest of such an answer is
-  counted as web and offered no tools of the computer.
-- **The sections under `/chat` are listed by hand in four files** (steps 5 and 6 above) and the lists do not agree.
-  `STABLE_CHAT_ROUTES` lacks `agents`, `chats`, `finance`, `health`, `live-artifacts` and `sites`: a person who
-  changes the workspace on one of those pages lands on a new chat instead of staying. The list in
-  `adjacent-chat.ts` lacks `chats`, `computer` and `from-share`: `chatIdFromPath` takes `/chat/chats` for a chat with the id "chats", so AGI Desktop
-  remembers a window tab for it that has no name.
 - **No guard holds the borders between features.**
 - **An answer that is dropped in the middle can end cut off** (`WEB-STREAM-RESUME-WAIT-WINDOW-01`), and in a
   browser a chat that was left while it works is not followed until it is opened again

@@ -236,7 +236,7 @@
       "Agree and subscribe",
       "Join the waitlist or enter an access code"
     ],
-    "needs": "A signed-in account, open paid upgrades or an access code, and the payment provider for the price.",
+    "needs": "A signed-in account, open paid upgrades or an access code, and the payment provider for the price. Someone whose plan another party looks after sees who does and where to change it, and no order.",
     "responsive": "One column at every width; the two capacities stay side by side.",
     "known": "Seen"
   },
@@ -590,7 +590,7 @@
       "Share, close, archive or delete the chat"
     ],
     "needs": "The chat has to belong to the person, and its cloud environment has to exist to go on working.",
-    "responsive": "At 900 px and less the changes stand under the transcript.",
+    "responsive": "Below 900 px the changes stand under the transcript.",
     "known": "Read"
   },
   "/code/[sessionId]/security": {

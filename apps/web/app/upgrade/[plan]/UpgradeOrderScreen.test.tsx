@@ -112,8 +112,22 @@ describe('UpgradeOrderScreen', () => {
     [
       'Google Play that waits for a payment',
       {
-        tier: 'premium',
+        tier: 'free',
+        billing_tier: 'premium',
         status: 'past_due',
+        subscription_source: 'google',
+        billing_owner: 'personal',
+      },
+      /subscription with Google Play/,
+      'Manage with Google Play',
+      '/settings/billing',
+    ],
+    [
+      'Google Play that is paused',
+      {
+        tier: 'free',
+        billing_tier: 'premium',
+        status: 'paused',
         subscription_source: 'google',
         billing_owner: 'personal',
       },
@@ -132,7 +146,8 @@ describe('UpgradeOrderScreen', () => {
     storeMocks.subscription = { status: 'active', ...plan };
     render(<UpgradeOrderScreen plan="max" />);
 
-    const held = getBillingPlanDisplay(plan.tier as 'team' | 'premium').pricing.label;
+    const paid = 'billing_tier' in plan ? plan.billing_tier : plan.tier;
+    const held = getBillingPlanDisplay(paid as 'team' | 'premium').pricing.label;
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`You’re on ${held}.`);
     expect(screen.getByText(who)).toBeVisible();
     expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href);

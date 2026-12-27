@@ -54,6 +54,7 @@ import { toast } from 'sonner';
 import { usePublicationView } from './usePublicationView';
 import { toUserMessage } from '@/lib/user-error-message';
 import { conversationHoldsLocalTurns } from '../../lib/local-origin';
+import { isUnsavedArtifact } from '../../lib/unsaved-artifact-work';
 import { ArtifactPrivacyNotice } from '@/features/onboarding/components/ArtifactPrivacyNotice';
 import { useSidePanelCoversChat } from '../side-panel/side-panel-place';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
@@ -698,7 +699,9 @@ export function ArtifactsPanel({
   const savedToAccount =
     activeConversation !== null &&
     !activeConversation.isTemporary &&
-    !conversationHoldsLocalTurns(conversationMessages);
+    !conversationHoldsLocalTurns(conversationMessages) &&
+    !saveProblem &&
+    !(selectedArtifact && isUnsavedArtifact(selectedArtifact.id));
 
   return (
     <>

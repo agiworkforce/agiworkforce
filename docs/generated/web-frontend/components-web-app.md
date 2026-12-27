@@ -917,7 +917,7 @@ Used in: `app/chat/live-artifacts/LiveArtifactControls.tsx`, `app/shared-artifac
 
 Shown on: 28 pages (26 chat, 2 public).
 
-Built from: `Button`, `Checkbox`, `Spinner`; the package `react-i18next`.
+Built from: `Button`, `Checkbox`, `Spinner`; the hook `useTranslation`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -948,7 +948,7 @@ Used in: `app/shared-artifact/[token]/page.tsx`.
 
 Shown on: `/shared-artifact/[token]`.
 
-Built from: `ArtifactConnectorConsent`, `Button`, `MarkdownContent`, `SandboxedIframe`; the hooks `usePublishedArtifactRuntime`, `useSession`, `useSessionSnapshot`; the packages `next/navigation`, `react-i18next`.
+Built from: `ArtifactConnectorConsent`, `Button`, `MarkdownContent`, `SandboxedIframe`; the hooks `usePublishedArtifactRuntime`, `useSession`, `useSessionSnapshot`, `useTranslation`; the package `next/navigation`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -1099,8 +1099,6 @@ Used in: `app/upgrade/[plan]/page.tsx`.
 Shown on: `/upgrade/[plan]`.
 
 Built from: `PageTitle`, `PlanOwnerNotice`, `UpgradeOrderPanel`; the hook `useBillingStore`; the package `@tanstack/react-query`.
-
-Described in: [pages-account-settings.md](../../../docs/architecture/web-frontend/pages-account-settings.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |

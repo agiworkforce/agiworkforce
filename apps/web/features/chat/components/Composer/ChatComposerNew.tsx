@@ -230,7 +230,7 @@ import {
 } from '@agiworkforce/ui';
 import { CHAT_OUTPUT_FORMAT_LABEL, type ChatOutputFormat } from '@/lib/chat-output-format';
 import { useRouter } from 'next/navigation';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import {
   canUseBillingPlanCapability,
   connectorReleased,
@@ -5698,102 +5698,17 @@ const ChatComposerNewComponent = ({
   const primaryOverflowActive = overflowActiveOptions[0];
   const PrimaryOverflowIcon = primaryOverflowActive?.Icon;
 
-  const councilCost =
-    councilArmed && !councilSetupOpen ? (
-      <CouncilComposerCost
-        config={councilConfig}
-        objective={message}
-        conversationId={conversationId ?? null}
-        projectId={unsavedChatProjectId}
-        onLimit={keepCouncilLimit}
-      />
-    ) : null;
-  const limitNotice = trialExhausted ? (
-    <NoticeCard
-      role="alert"
-      failed
-      icon={CircleAlert}
-      className="@container mb-2"
-      title={freeLimitNotice}
-      actions={onUpgradeRequest ? [{ label: 'Upgrade', onChoose: () => onUpgradeRequest() }] : []}
-    />
-  ) : usageBlock && !activeTaskRerun ? (
-    <NoticeCard
-      role="alert"
-      failed
-      data-testid="composer-usage-block"
-      icon={CircleAlert}
-      className="mb-2"
-      title={usageBlock.reason}
-      detail={
-        usageBlockResetLabel || reminderSet ? (
-          <>
-            {usageBlockResetLabel ? `${usageBlockResetLabel}. ` : null}
-            {reminderSet && usageResetReminder ? (
-              <span role="status" data-testid="composer-usage-reminder-status">
-                {USAGE_RESET_REMINDER_COPY[usageResetReminder]}
-              </span>
-            ) : null}
-          </>
-        ) : undefined
-      }
-      actions={[
-        ...(onRemindAtReset && !reminderSet
-          ? [
-              {
-                label: 'Notify me when it resets',
-                disabled: usageResetReminder === 'pending',
-                busy: usageResetReminder === 'pending',
-                onChoose: handleRemindAtReset,
-              },
-            ]
-          : []),
-        ...(usageBlock.onRecover && usageBlock.actionLabel
-          ? [{ label: usageBlock.actionLabel, onChoose: usageBlock.onRecover }]
-          : []),
-      ]}
-    />
-  ) : null;
-
-  // safe-area-bottom-additive keeps the send button clear of
-  // the iOS home indicator. layout.tsx sets viewportFit:'cover', which makes a
-  // missing inset worse rather than neutral. The inset below is the soft
-  // keyboard on a browser that does not resize the layout viewport for it.
-  return (
-    <div
-      data-testid="chat-composer"
-      className={MESSAGE_BOX_CONTAINER_CLASS}
-      style={
-        softKeyboardInset > 0 && !columnMoves
-          ? { transform: `translateY(-${softKeyboardInset}px)` }
-          : undefined
-      }
-      data-soft-keyboard-inset={softKeyboardInset > 0 ? softKeyboardInset : undefined}
-    >
-      <DragDropOverlay onDrop={handleFileDrop} maxFiles={attachmentsPerMessage} />
-      {leaveLocalModelDialog}
-
-      {endTemporaryChatDialog}
-      {councilSetupOpen ? (
-        <CouncilSetup
+  const passingNotices = (
+    <>
+      {councilArmed && !councilSetupOpen ? (
+        <CouncilComposerCost
           config={councilConfig}
           objective={message}
           conversationId={conversationId ?? null}
           projectId={unsavedChatProjectId}
-          onClose={(config, limit) => {
-            setCouncilSetupOpen(false);
-            councilShownRef.current = { config, conversationId, limit };
-            setComposerToggles({ councilConfig: config });
-          }}
-          onTurnOff={() => {
-            setCouncilSetupOpen(false);
-            setComposerToggles({ councilEnabled: false });
-          }}
-          {...(onUpgradeRequest ? { onUpgradeRequest: () => onUpgradeRequest() } : {})}
+          onLimit={keepCouncilLimit}
         />
       ) : null}
-
-      {noticeSlot ? createPortal(councilCost, noticeSlot) : councilCost}
 
       {statusLines && (
         <NoticeCard
@@ -5931,6 +5846,94 @@ const ChatComposerNewComponent = ({
           onDismiss={() => setPastedCodeUndo(null)}
         />
       )}
+    </>
+  );
+  const limitNotice = trialExhausted ? (
+    <NoticeCard
+      role="alert"
+      failed
+      icon={CircleAlert}
+      className="@container mb-2"
+      title={freeLimitNotice}
+      actions={onUpgradeRequest ? [{ label: 'Upgrade', onChoose: () => onUpgradeRequest() }] : []}
+    />
+  ) : usageBlock && !activeTaskRerun ? (
+    <NoticeCard
+      role="alert"
+      failed
+      data-testid="composer-usage-block"
+      icon={CircleAlert}
+      className="mb-2"
+      title={usageBlock.reason}
+      detail={
+        usageBlockResetLabel || reminderSet ? (
+          <>
+            {usageBlockResetLabel ? `${usageBlockResetLabel}. ` : null}
+            {reminderSet && usageResetReminder ? (
+              <span role="status" data-testid="composer-usage-reminder-status">
+                {USAGE_RESET_REMINDER_COPY[usageResetReminder]}
+              </span>
+            ) : null}
+          </>
+        ) : undefined
+      }
+      actions={[
+        ...(onRemindAtReset && !reminderSet
+          ? [
+              {
+                label: 'Notify me when it resets',
+                disabled: usageResetReminder === 'pending',
+                busy: usageResetReminder === 'pending',
+                onChoose: handleRemindAtReset,
+              },
+            ]
+          : []),
+        ...(usageBlock.onRecover && usageBlock.actionLabel
+          ? [{ label: usageBlock.actionLabel, onChoose: usageBlock.onRecover }]
+          : []),
+      ]}
+    />
+  ) : null;
+
+  // safe-area-bottom-additive keeps the send button clear of
+  // the iOS home indicator. layout.tsx sets viewportFit:'cover', which makes a
+  // missing inset worse rather than neutral. The inset below is the soft
+  // keyboard on a browser that does not resize the layout viewport for it.
+  return (
+    <div
+      data-testid="chat-composer"
+      className={MESSAGE_BOX_CONTAINER_CLASS}
+      style={
+        softKeyboardInset > 0 && !columnMoves
+          ? { transform: `translateY(-${softKeyboardInset}px)` }
+          : undefined
+      }
+      data-soft-keyboard-inset={softKeyboardInset > 0 ? softKeyboardInset : undefined}
+    >
+      <DragDropOverlay onDrop={handleFileDrop} maxFiles={attachmentsPerMessage} />
+      {leaveLocalModelDialog}
+
+      {endTemporaryChatDialog}
+      {councilSetupOpen ? (
+        <CouncilSetup
+          config={councilConfig}
+          objective={message}
+          conversationId={conversationId ?? null}
+          projectId={unsavedChatProjectId}
+          onClose={(config, limit) => {
+            setCouncilSetupOpen(false);
+            councilShownRef.current = { config, conversationId, limit };
+            setComposerToggles({ councilConfig: config });
+          }}
+          onTurnOff={() => {
+            setCouncilSetupOpen(false);
+            setComposerToggles({ councilEnabled: false });
+          }}
+          {...(onUpgradeRequest ? { onUpgradeRequest: () => onUpgradeRequest() } : {})}
+        />
+      ) : null}
+
+      {noticeSlot ? createPortal(passingNotices, noticeSlot) : passingNotices}
 
       {queuedFollowUps.length > 0 && (
         <ul
@@ -7429,6 +7432,8 @@ const ChatComposerNewComponent = ({
                     type="button"
                     onClick={() => {
                       closeProjectPicker();
+                      // The menu goes away with this row; the window gives the focus back to its button.
+                      projectPickerTriggerRef.current?.focus();
                       projectPicker.onCreateProject();
                     }}
                     className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted"

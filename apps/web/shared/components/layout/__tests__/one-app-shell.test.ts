@@ -63,7 +63,10 @@ describe('one application shell', () => {
     expect(appShell).toMatch(
       /className="relative flex min-h-0 min-w-0 flex-1 flex-col"[\s\S]*?<div data-shell-first-row="" [^>]*\/>\}\s*\{rail && <ProductNoticeHost inFlow \/>\}\s*\{\/\* Content area/,
     );
-    expect(chatShell).toContain('<ProductNoticeHost atTheBox />');
+    // In a chat they wait for the message box, which comes with the messages.
+    expect(chatShell).toMatch(
+      /<ProductNoticeHost\s+atTheBox\s[^>]*waiting=\{isConversationTranscriptPending && !failedConversationLoad\}/,
+    );
     for (const source of [appShell, chatShell]) {
       expect(source).not.toMatch(/className="fixed inset-0 [^"]*"\s*>\s*<ProductNoticeHost\b/);
     }

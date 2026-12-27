@@ -169,73 +169,74 @@ First run: to confirm
 | 3 | Click "Rename" | The title is a field ("Chat name") with the words selected | 3 s |
 | 4 | Type `Renamed chat` | The words stand in the field | 2 s |
 | 5 | Press Return | The row says "Renamed chat" | 5 s |
-| 6 | Double-click the row | The field again | 3 s |
-| 7 | Type `Not kept` | The words stand in the field | 2 s |
-| 8 | Press Escape | The row says "Renamed chat" | 3 s |
-| 9 | Click the three dots of the row | The menu | 3 s |
-| 10 | Click "Pin" | The row stands under "Pinned" | 5 s |
-| 11 | Click the three dots of the row | The menu has "Unpin" | 3 s |
-| 12 | Click "Unpin" | The row is back under "Recents" | 5 s |
-| 13 | Click the three dots of the row | The menu | 3 s |
-| 14 | Click "Mark as unread" | The title is bold | 3 s |
-| 15 | Click the three dots of the row | The menu has "Mark as read" | 3 s |
-| 16 | Click "Mark as read" | The title is as before | 3 s |
-| 17 | Click the three dots of the row | The menu | 3 s |
-| 18 | Hover "Move to project" | A side list with "Alpha" | 3 s |
-| 19 | Click "Alpha" | The row leaves "Recents"; it is inside "Alpha" | 5 s |
-| 20 | Click the row "Alpha" | The chat stands under its name. It was there before too when it is the open chat, and is hidden now; write which | 3 s |
-| 21 | Click the three dots of that row | The menu | 3 s |
-| 22 | Hover "Move to project" | "Alpha" with a mark, and "Remove from project" | 3 s |
-| 23 | Click "Remove from project" | The row is back under "Recents" | 5 s |
-| 24 | Click the three dots of the row | The menu | 3 s |
-| 25 | Click "Share" | The share dialog (see `chat/share-and-continue.md`) | 10 s |
-| 26 | Press Escape | The dialog closes | 3 s |
-| 27 | Click the three dots of the row | The menu | 3 s |
-| 28 | Click "Archive" | The row leaves, a toast "Chat archived" has "Undo" and "View archived", and "Archived (1)" stands under "More" | 5 s |
-| 29 | Click "Archived (1)" under "More" | The archived chat alone, and a marked line "Show active" above the chats | 3 s |
-| 30 | Click the three dots of that row | The menu has "Restore" in place of "Archive" | 3 s |
-| 31 | Click "Restore" | It is back under "Recents" and "Archived (" is gone | 5 s |
-| 32 | Click the three dots of the row | The menu | 3 s |
-| 33 | Click "Delete" | "Delete chat?", "“Renamed chat” and its messages move to Recently deleted in Settings, where you can restore them for 30 days." and more, "Cancel", "Delete chat" | 3 s |
-| 34 | Press Escape | The chat is still there | 3 s |
+| 6 | Open `http://localhost:3000/chat/agents` | The page "Agents", and "Agents" above "More" in the list | 10 s |
+| 7 | Double-click the row | The chat opens, "Agents" leaves the list, the row stands higher and is the field again with the words selected | 10 s |
+| 8 | Type `Not kept` | The words stand in the field | 2 s |
+| 9 | Press Escape | The row says "Renamed chat" | 3 s |
+| 10 | Click the three dots of the row | The menu | 3 s |
+| 11 | Click "Pin" | The row stands under "Pinned" | 5 s |
+| 12 | Click the three dots of the row | The menu has "Unpin" | 3 s |
+| 13 | Click "Unpin" | The row is back under "Recents" | 5 s |
+| 14 | Click the three dots of the row | The menu | 3 s |
+| 15 | Click "Mark as unread" | The title is bold | 3 s |
+| 16 | Click the three dots of the row | The menu has "Mark as read" | 3 s |
+| 17 | Click "Mark as read" | The title is as before | 3 s |
+| 18 | Click the three dots of the row | The menu | 3 s |
+| 19 | Hover "Move to project" | A side list with "Alpha" | 3 s |
+| 20 | Click "Alpha" | The row leaves "Recents"; it is inside "Alpha" | 5 s |
+| 21 | Click the row "Alpha" | The chat stands under its name. It was there before too when it is the open chat, and is hidden now; write which | 3 s |
+| 22 | Click the three dots of that row | The menu | 3 s |
+| 23 | Hover "Move to project" | "Alpha" with a mark, and "Remove from project" | 3 s |
+| 24 | Click "Remove from project" | The row is back under "Recents" | 5 s |
+| 25 | Click the three dots of the row | The menu | 3 s |
+| 26 | Click "Share" | The share dialog (see `chat/share-and-continue.md`) | 10 s |
+| 27 | Press Escape | The dialog closes | 3 s |
+| 28 | Click the three dots of the row | The menu | 3 s |
+| 29 | Click "Archive" | The row leaves, a toast "Chat archived" has "Undo" and "View archived", and "Archived (1)" stands under "More" | 5 s |
+| 30 | Click "Archived (1)" under "More" | The archived chat alone, and a marked line "Show active" above the chats | 3 s |
+| 31 | Click the three dots of that row | The menu has "Restore" in place of "Archive" | 3 s |
+| 32 | Click "Restore" | It is back under "Recents" and "Archived (" is gone | 5 s |
+| 33 | Click the three dots of the row | The menu | 3 s |
+| 34 | Click "Delete" | "Delete chat?", "“Renamed chat” and its messages move to Recently deleted in Settings, where you can restore them for 30 days." and more, "Cancel", "Delete chat" | 3 s |
+| 35 | Press Escape | The chat is still there | 3 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 35 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 36 | Loading | Double-click the row | The field | 3 s |
-| 37 | Loading | Type `Slow name` | The words stand in the field | 2 s |
-| 38 | Loading | Press Return | The old name stays for about 5 seconds with no sign of work, then "Slow name" | 30 s |
-| 39 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 40 | Input limits | Double-click the row | The field | 3 s |
-| 41 | Input limits | Run `head -c 501 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 3 s |
-| 42 | Input limits | Press Command V in the field | The field takes 500 letters and no more, with "A name can hold 500 characters." under it | 3 s |
-| 43 | Input limits | Press Return | The row shows the long name on one line, cut fading out at the end | 10 s |
-| 44 | Input limits | Double-click the row | The field | 3 s |
-| 45 | Input limits | Clear the field | It is empty | 2 s |
-| 46 | Input limits | Press Return | The long name is back; no empty row | 5 s |
-| 47 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the row | 10 s |
-| 48 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
-| 49 | Session ends while idle | Click the three dots of the row | The menu, unless the page already asked you to sign in. Write which | 5 s |
-| 50 | Session ends while idle | Click "Pin" | The row does not move: a toast "Could not pin this conversation" or a sign-in page. Write which | 15 s |
-| 51 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 52 | Session ends mid-action | Double-click the row | The field | 3 s |
-| 53 | Session ends mid-action | Type `Lost name` | The words stand in the field | 2 s |
-| 54 | Session ends mid-action | Set up SESSION-END | Leaving the tab saves the name first: the row in the first tab says "Lost name" | 20 s |
-| 55 | Session ends mid-action | Set up SIGN-IN premium | The row says "Lost name" | 20 s |
-| 56 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
-| 57 | Error | Click the three dots of the row | The menu | 3 s |
-| 58 | Error | Click "Pin" | A toast "Could not pin this conversation"; the row stays under "Recents" | 10 s |
-| 59 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 60 | Offline | Click the three dots of the row | The menu | 3 s |
-| 61 | Offline | Click "Archive" | A toast "Could not archive this conversation"; the row stays | 15 s |
-| 62 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 63 | Refresh | Reload | The name, pin and place as they were | 15 s |
-| 64 | Repeated press | Click the three dots of the row | The menu | 3 s |
-| 65 | Repeated press | Click "Delete" | "Delete chat?" | 3 s |
-| 66 | Repeated press | Rapid-click "Delete chat" | One chat is deleted; the gate counts one "DELETE" request | 10 s |
-| 67 | Empty | Look | With no chat left: "No chats yet" and "Start a new chat" | 5 s |
+| 36 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 37 | Loading | Double-click the row | The field | 3 s |
+| 38 | Loading | Type `Slow name` | The words stand in the field | 2 s |
+| 39 | Loading | Press Return | The old name stays for about 5 seconds with no sign of work, then "Slow name" | 30 s |
+| 40 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 41 | Input limits | Double-click the row | The field | 3 s |
+| 42 | Input limits | Run `head -c 501 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 3 s |
+| 43 | Input limits | Press Command V in the field | The field takes 500 letters and no more, with "A name can hold 500 characters." under it | 3 s |
+| 44 | Input limits | Press Return | The row shows the long name on one line, cut fading out at the end | 10 s |
+| 45 | Input limits | Double-click the row | The field | 3 s |
+| 46 | Input limits | Clear the field | It is empty | 2 s |
+| 47 | Input limits | Press Return | The long name is back; no empty row | 5 s |
+| 48 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the row | 10 s |
+| 49 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
+| 50 | Session ends while idle | Click the three dots of the row | The menu, unless the page already asked you to sign in. Write which | 5 s |
+| 51 | Session ends while idle | Click "Pin" | The row does not move: a toast "Could not pin this conversation" or a sign-in page. Write which | 15 s |
+| 52 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 53 | Session ends mid-action | Double-click the row | The field | 3 s |
+| 54 | Session ends mid-action | Type `Lost name` | The words stand in the field | 2 s |
+| 55 | Session ends mid-action | Set up SESSION-END | Leaving the tab saves the name first: the row in the first tab says "Lost name" | 20 s |
+| 56 | Session ends mid-action | Set up SIGN-IN premium | The row says "Lost name" | 20 s |
+| 57 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
+| 58 | Error | Click the three dots of the row | The menu | 3 s |
+| 59 | Error | Click "Pin" | A toast "Could not pin this conversation"; the row stays under "Recents" | 10 s |
+| 60 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 61 | Offline | Click the three dots of the row | The menu | 3 s |
+| 62 | Offline | Click "Archive" | A toast "Could not archive this conversation"; the row stays | 15 s |
+| 63 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 64 | Refresh | Reload | The name, pin and place as they were | 15 s |
+| 65 | Repeated press | Click the three dots of the row | The menu | 3 s |
+| 66 | Repeated press | Click "Delete" | "Delete chat?" | 3 s |
+| 67 | Repeated press | Rapid-click "Delete chat" | One chat is deleted; the gate counts one "DELETE" request | 10 s |
+| 68 | Empty | Look | With no chat left: "No chats yet" and "Start a new chat" | 5 s |
 
 ### Pass
 

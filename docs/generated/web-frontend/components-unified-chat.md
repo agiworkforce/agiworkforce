@@ -1176,7 +1176,7 @@ Shown on: no page of the web app.
 
 Built from: the hook `useUIStore`.
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md), [pages-account-settings.md](../../../docs/architecture/web-frontend/pages-account-settings.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [design-system.md](../../../docs/architecture/web-frontend/design-system.md), [pages-account-settings.md](../../../docs/architecture/web-frontend/pages-account-settings.md).
 
 No props.
 

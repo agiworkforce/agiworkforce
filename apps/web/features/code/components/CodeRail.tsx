@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type Ref } from 'react';
 import {
   Archive,

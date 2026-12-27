@@ -7,6 +7,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import { useSession } from '@/lib/identity/client';
 import { useShellLayout } from '@shared/components/layout/app-shell-layout';
+import { SERVED_OPEN_LIST_CLASS, ServedListRow } from '@shared/components/layout/ServedListRow';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
@@ -2877,9 +2878,14 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
             {...(listOverPage ? { controls: CODE_RAIL_DRAWER_ID } : {})}
           />
         )}
+        {shellLayout.served && !pane && <ServedListRow />}
         {!listOverPage && !railCollapsed && !pane && (
           <div
-            className={`${styles['rail']} ${styles['railDocked']}`}
+            className={cn(
+              styles['rail'],
+              styles['railDocked'],
+              shellLayout.served && SERVED_OPEN_LIST_CLASS,
+            )}
             style={{ width: sidebarWidth }}
             data-sidebar-region="header"
           >

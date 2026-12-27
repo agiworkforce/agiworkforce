@@ -1,6 +1,7 @@
 import type { MeBillingOwner, MeSubscriptionSource } from '@agiworkforce/cloud-contracts';
 import { COMPANY_SITE_NAME, isFreeOfChargePlanTier } from '@agiworkforce/types';
 import { settingsSectionPath } from '@/features/settings/lib/web-settings-sections';
+import { billedTierOf } from './held-plan';
 
 export interface VisibleBillingOwnership {
   subscription_source?: MeSubscriptionSource;
@@ -34,11 +35,14 @@ export function isTerminalSubscriptionStatus(status: string): boolean {
  * has ended, also while its payment is late.
  */
 export function isPlanManagedElsewhere(
-  plan: ({ tier: string; status: string } & VisibleBillingOwnership) | null | undefined,
+  plan:
+    | ({ tier: string; billing_tier?: string; status: string } & VisibleBillingOwnership)
+    | null
+    | undefined,
 ): boolean {
   return (
     plan != null &&
-    !isFreeOfChargePlanTier(plan.tier) &&
+    !isFreeOfChargePlanTier(billedTierOf(plan)) &&
     !isTerminalSubscriptionStatus(plan.status) &&
     plan.subscription_source !== 'stripe'
   );
