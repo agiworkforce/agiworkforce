@@ -166,6 +166,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Closing a window that was opened from a menu puts the keyboard back on the menu's button. Escape and Command F act only on the window that is open.
 - Uploading a document while the search index provider is briefly busy no longer leaves it with keyword search only.
 - "Change password" works on the first click, and the code field of "Confirm it is you" is ready for typing.
+- After the inactivity limit your account stays hidden until the next page is there, also when our server is slow, and the browser tab never shows the title of your chat meanwhile.
 
 ## [Unreleased, chat history, research and artifacts], 2026-12-26
 

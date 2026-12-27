@@ -135,11 +135,8 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
     await advance(16 * MINUTE_MS);
     expect(mocks.warning).toHaveBeenCalledTimes(1);
 
-    mocks.auth.isAuthenticated = false;
-    view.rerender(<SessionTimeoutGuard />);
-    await advance(1000);
-    mocks.auth.isAuthenticated = true;
-    view.rerender(<SessionTimeoutGuard />);
+    view.unmount();
+    render(<SessionTimeoutGuard />);
     await advance(14 * MINUTE_MS);
 
     expect(mocks.warning).toHaveBeenCalledTimes(2);
@@ -210,7 +207,7 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
     mocks.auth.user = { id: 'u1' };
   });
 
-  it('covers the account from the limit until the log out went through', async () => {
+  it('covers the account from the limit until its page is gone', async () => {
     mocks.auth.logout = vi.fn().mockRejectedValue(new Error('unreachable'));
     const shortcut = vi.fn();
     document.addEventListener('keydown', shortcut, true);
@@ -238,10 +235,76 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
     await advance(10);
     expect(mocks.auth.logout).toHaveBeenCalledTimes(tries + 1);
 
+    // Another tab ended the session; this page has yet to move.
     mocks.auth.isAuthenticated = false;
-    view.rerender(<SessionTimeoutGuard />);
+    view.rerender(
+      <>
+        <p>a private chat</p>
+        <SessionTimeoutGuard />
+      </>,
+    );
     await advance(10);
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByRole('alertdialog', { name: 'Logging you out' })).toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute('data-account-covered');
+
+    view.unmount();
+    expect(document.documentElement).not.toHaveAttribute('data-account-covered');
+  });
+
+  describe('once the session is over and the next page is slow to come', () => {
+    const replace = vi.fn();
+
+    beforeEach(() => {
+      replace.mockClear();
+      vi.stubGlobal('location', { ...window.location, replace });
+      document.title = 'A letter to my lawyer';
+      mocks.auth.logout = vi.fn(async (scope?: LogoutScope) => {
+        scope?.onEnded?.();
+        // What the store does with the account while the page is still there.
+        mocks.auth.isAuthenticated = false;
+      });
+    });
+
+    afterEach(() => {
+      document.title = '';
+    });
+
+    it('keeps the account and the title of its chat out of sight until then', async () => {
+      const view = render(<SessionTimeoutGuard />);
+      await advance(15 * MINUTE_MS);
+      view.rerender(<SessionTimeoutGuard />);
+      await advance(10_000);
+
+      expect(mocks.info).toHaveBeenCalledOnce();
+      expect(screen.getByRole('alertdialog', { name: 'Logging you out' })).toBeInTheDocument();
+      expect(document.documentElement).toHaveAttribute('data-account-covered');
+      expect(document.title).not.toContain('lawyer');
+      expect(replace).not.toHaveBeenCalled();
+
+      view.unmount();
+      expect(document.documentElement).not.toHaveAttribute('data-account-covered');
+      expect(document.title).not.toContain('lawyer');
+      document.title = 'The home page';
+      await advance(10);
+      expect(document.title).toBe('The home page');
+    });
+
+    it('loads the next page itself when nothing else moves this one', async () => {
+      render(<SessionTimeoutGuard />);
+      await advance(15 * MINUTE_MS + 1_000);
+      await advance(21_000);
+      expect(replace).toHaveBeenCalledExactlyOnceWith('/');
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    });
+
+    it('leaves again when Back brings the page up as it was left', async () => {
+      render(<SessionTimeoutGuard />);
+      await advance(15 * MINUTE_MS + 1_000);
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }));
+      expect(replace).not.toHaveBeenCalled();
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      expect(replace).toHaveBeenCalledExactlyOnceWith('/');
+    });
   });
 
   it('ends the session by itself once the connection is back, and only then says so', async () => {
@@ -360,15 +423,15 @@ describe('SessionTimeoutGuard on a page loaded again after the limit', () => {
     expect(cover()).toBeInTheDocument();
   });
 
-  it('opens again once that log out went through without a lookup ever answering', async () => {
+  it('stays covered once that log out went through without a lookup ever answering', async () => {
     await limitPassedHere();
     mocks.auth.isAuthenticated = false;
     mocks.auth.logout = vi.fn(async (scope?: LogoutScope) => scope?.onEnded?.());
     render(<SessionTimeoutGuard />);
     await advance(10);
     expect(mocks.auth.logout).toHaveBeenCalledOnce();
-    expect(cover()).toBeNull();
-    expect(document.documentElement).not.toHaveAttribute('data-account-covered');
+    expect(cover()).toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute('data-account-covered');
   });
 
   it('takes off a cover drawn before it ran, when the session is another one', async () => {
