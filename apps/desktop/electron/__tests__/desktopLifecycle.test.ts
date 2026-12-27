@@ -165,13 +165,16 @@ vi.mock('electron', () => {
 let preferences = { showInMenuBar: true };
 
 let downloadedVersion: string | null = null;
+let updaterFails: () => void = () => undefined;
 const installDownloadedUpdate = vi.fn(() => downloadedVersion !== null);
 vi.mock('../desktopAutoUpdate', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   downloadedUpdate: () => downloadedVersion,
   autoUpdateState: () => (downloadedVersion !== null ? 'ready' : 'idle'),
   installDownloadedUpdate,
-  startAutoUpdate: vi.fn(),
+  startAutoUpdate: (_architecture: string, _onReady: () => void, onError: () => void) => {
+    updaterFails = onError;
+  },
 }));
 
 const showLoadingOverlay = vi.fn(() => vi.fn());
@@ -1510,12 +1513,12 @@ describe('notifications the page asks for', () => {
   });
 });
 
-describe('the update buttons', () => {
-  const trustedCaller = () => {
-    const frame = { url: 'https://agiworkforce.com/chat' };
-    return { senderFrame: frame, sender: { mainFrame: frame } };
-  };
+function trustedCaller() {
+  const frame = { url: 'https://agiworkforce.com/chat' };
+  return { senderFrame: frame, sender: { mainFrame: frame } };
+}
 
+describe('the update buttons', () => {
   it('reports the staged version independently of newer release metadata', async () => {
     const check = ipcHandlers.get(ELECTRON_IPC_CHANNELS.checkUpdate);
     if (!check) throw new Error('the update channel was never registered');
@@ -2065,5 +2068,67 @@ describe('the account of the app changing while a chat uses this computer', () =
     endShellRunsOfAccount.mockClear();
     await report(false, null);
     expect(endShellRunsOfAccount).toHaveBeenCalled();
+  });
+});
+
+/** Last in this file, because the app has another main window after it. */
+describe('an update that is not installed once the windows have closed', () => {
+  type Stub = { isDestroyed: () => boolean };
+  const allWindows = vi.mocked(electron.BrowserWindow.getAllWindows);
+  const restart = () => {
+    const handler = ipcHandlers.get(ELECTRON_IPC_CHANNELS.restartToUpdate);
+    if (!handler) throw new Error('the restart channel was never registered');
+    return handler(trustedCaller()) as Promise<unknown>;
+  };
+  function closeAll(): void {
+    for (const window of createdWindows as unknown as Stub[]) window.isDestroyed = () => true;
+  }
+  beforeEach(() => {
+    showMessageBox.mockReset();
+    installDownloadedUpdate.mockClear();
+    downloadedVersion = '1.3.0';
+    screenClosed = false;
+  });
+  afterEach(() => {
+    allWindows.mockImplementation(() => []);
+    downloadedVersion = null;
+    vi.useRealTimers();
+  });
+
+  // llm-guardrail-allow: the updater runs on macOS only
+  it.skipIf(process.platform !== 'darwin')(
+    'opens the app again when Electron says later that the install failed',
+    async () => {
+      updaterFails();
+      const before = createdWindows.length;
+      installDownloadedUpdate.mockImplementationOnce(() => {
+        closeAll();
+        return true;
+      });
+      await expect(restart()).resolves.toBe('restarting');
+      expect(createdWindows).toHaveLength(before);
+      updaterFails();
+      expect(createdWindows).toHaveLength(before + 1);
+      expect(screenClosed).toBe(false);
+
+      closeAll();
+      updaterFails();
+      expect(createdWindows).toHaveLength(before + 1);
+    },
+  );
+
+  it('opens the app again when a window that is not a page hangs', async () => {
+    vi.useFakeTimers();
+    allWindows.mockImplementation(
+      () => [{ once: vi.fn(), close: closeAll, isDestroyed: () => true }] as never,
+    );
+    const before = createdWindows.length;
+    const restarting = restart();
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect(createdWindows).toHaveLength(before);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await expect(restarting).resolves.toBe('deferred');
+    expect(createdWindows).toHaveLength(before + 1);
+    expect(installDownloadedUpdate).not.toHaveBeenCalled();
   });
 });

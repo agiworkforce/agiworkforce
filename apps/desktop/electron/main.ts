@@ -2053,6 +2053,8 @@ interface Closing {
 }
 
 let closingNow: Closing | null = null;
+/** The closing that ends in the install of an update, from which an updater error calls the app back. */
+let closingToInstall: Closing | null = null;
 
 /** Starts the way from a yes to the end of the app, on which no agent takes the screen again. */
 function beginClosing(): Closing {
@@ -2067,7 +2069,7 @@ function beginClosing(): Closing {
     quit: () => {
       if (over) return false;
       quitConfirmed = true;
-      timeout = setTimeout(closing.giveUp, QUIT_TIMEOUT_MS);
+      timeout = setTimeout(() => stayOpen(closing), QUIT_TIMEOUT_MS);
       timeout.unref?.();
       return true;
     },
@@ -2084,6 +2086,18 @@ function beginClosing(): Closing {
   };
   closingNow = closing;
   return closing;
+}
+
+/** Gives a closing up. Its windows may have closed by then, and one that hangs may not be a page. */
+function stayOpen(closing: Closing): void {
+  closing.giveUp();
+  appQuitting = false;
+  if (liveWindows().length === 0) showMainWindow();
+}
+
+/** Electron tells of an install that failed only after it was asked for, with no window left. */
+function stayOpenAfterFailedInstall(): void {
+  if (closingToInstall && closingToInstall === closingNow) stayOpen(closingToInstall);
 }
 
 /**
@@ -2891,13 +2905,13 @@ async function restartToUpdate(): Promise<HostRestartOutcome> {
   if (downloadedUpdate() === null) return 'not-ready';
   if (!(await mayEndEverything())) return 'deferred';
   const closing = beginClosing();
+  closingToInstall = closing;
   try {
     await stopAgiCode();
     if (!closing.quit() || !(await closeEveryWindow(closing))) return 'deferred';
     installDownloadedUpdate();
   } catch (error) {
-    closing.giveUp();
-    if (liveWindows().length === 0) showMainWindow();
+    stayOpen(closing);
     throw error;
   }
   return 'restarting';
@@ -3200,7 +3214,8 @@ if (!hasSingleInstanceLock) {
       ],
     });
     setTimeout(warmUpQuickAsk, QUICK_ASK_WARMUP_MS).unref?.();
-    if (autoUpdateSupported()) startAutoUpdate(installedMacArchitecture(), announceUpdateReady);
+    if (autoUpdateSupported())
+      startAutoUpdate(installedMacArchitecture(), announceUpdateReady, stayOpenAfterFailedInstall);
     void startPairingBridge();
     recordDesktopEvent({ domain: 'launch', outcome: 'ok' });
 
