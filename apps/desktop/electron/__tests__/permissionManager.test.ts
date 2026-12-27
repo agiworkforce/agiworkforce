@@ -1,3 +1,4 @@
+import { runtimeSuccess } from '@agiworkforce/local-runtime-contract';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs/promises';
@@ -12,6 +13,10 @@ const showMessageBox = vi.fn();
 vi.mock('electron', () => ({
   app: { getPath: () => userData },
   dialog: { showMessageBox },
+  systemPreferences: {
+    getMediaAccessStatus: () => 'granted',
+    isTrustedAccessibilityClient: () => true,
+  },
 }));
 
 beforeAll(async () => {
@@ -442,6 +447,103 @@ describe('asking for a permission', () => {
         type: 'error',
         message: 'Your answer could not be saved on this computer.',
       });
+    });
+
+    /** Dialogs as Electron draws them: a signal closes one with the cancel button's answer. */
+    function openDialogs() {
+      const answers: ((response: number) => void)[] = [];
+      showMessageBox.mockImplementation(
+        ({ signal, cancelId }: { signal?: AbortSignal; cancelId?: number }) =>
+          new Promise((resolve) => {
+            answers.push((response) => resolve({ response, checkboxChecked: false }));
+            signal?.addEventListener('abort', () => resolve({ response: cancelId ?? 0 }));
+          }),
+      );
+      return answers;
+    }
+
+    it.each([
+      ['Always allow', 'browser.site', { kind: 'global' }, {}, 'granted'],
+      ['Never allow', 'application.control', NOTES, { offerNeverAllow: true }, 'denied'],
+    ] as const)(
+      'gives another chat its %s when the chat that asked first is stopped at the message',
+      async (_answer, capability, scope, question, expected) => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const runtime = await freshRuntime();
+        const steps = await import('../runtime/deviceStepRuns');
+        blockStoreFile(store(), false);
+        const answers = openDialogs();
+        const ask = (stepId: string) =>
+          steps.runDeviceStep({ stepId, command: 'step', startedBefore: false }, async () =>
+            runtimeSuccess(
+              await runtime.requestPermission(null, capability, scope, 'reason', question),
+            ),
+          );
+        const first = ask('run:1');
+        const second = ask('run:2');
+        await vi.waitFor(() => expect(answers).toHaveLength(1));
+        answers[0]!(2);
+        await vi.waitFor(() => expect(answers).toHaveLength(2));
+
+        steps.endDeviceStep('run:1');
+        await expect(first).rejects.toBeInstanceOf(steps.DeviceStepEnded);
+        answers[1]!(0);
+
+        expect(await second).toEqual(runtimeSuccess(expected));
+      },
+    );
+
+    it('closes the message once every chat that waits for the answer is stopped', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const runtime = await freshRuntime();
+      const steps = await import('../runtime/deviceStepRuns');
+      const { configureDevicePrompts } = await import('../runtime/devicePrompts');
+      const open: boolean[] = [];
+      configureDevicePrompts((isOpen) => open.push(isOpen));
+      blockStoreFile(store(), false);
+      const answers = openDialogs();
+      const run = steps.runDeviceStep(
+        { stepId: 'run:1', command: 'step', startedBefore: false },
+        async () =>
+          runtimeSuccess(await runtime.requestPermission(null, 'browser.site', GLOBAL, 'reason')),
+      );
+      await vi.waitFor(() => expect(answers).toHaveLength(1));
+      answers[0]!(2);
+      await vi.waitFor(() => expect(answers).toHaveLength(2));
+
+      steps.endDeviceStep('run:1');
+
+      await expect(run).rejects.toBeInstanceOf(steps.DeviceStepEnded);
+      await vi.waitFor(() => expect(open.at(-1)).toBe(false));
+    });
+
+    it('does not answer granted when the grant was withdrawn at the message', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const runtime = await freshRuntime();
+      blockStoreFile(store(), false);
+      const answers = openDialogs();
+      const asked = runtime.requestPermission(null, 'browser.site', GLOBAL, 'reason');
+      await vi.waitFor(() => expect(answers).toHaveLength(1));
+      answers[0]!(2);
+      await vi.waitFor(() => expect(answers).toHaveLength(2));
+
+      runtime.revokePermission('browser.site', GLOBAL);
+      answers[1]!(0);
+
+      expect(await asked).toBe('prompt');
+    });
+
+    it('tells the review whether the list is saved, after trying once more', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const runtime = await freshRuntime();
+      const unblock = blockStoreFile(store(), false);
+      runtime.recordDecision('browser.site', GLOBAL, 'granted', 'always');
+      expect(runtime.reviewPermissions().saved).toBe(false);
+
+      unblock();
+
+      expect(runtime.reviewPermissions().saved).toBe(true);
+      expect((await freshRuntime()).getPermissionState('browser.site', GLOBAL)).toBe('granted');
     });
 
     it('says nothing more when it was saved', async () => {

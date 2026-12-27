@@ -25,7 +25,7 @@ import {
   normalizeGrantDuration,
 } from './permissionCore';
 import { showDevicePrompt } from './devicePrompts';
-import { shareQuestion, type OpenQuestion } from './deviceStepRuns';
+import { DeviceStepEnded, shareQuestion, type OpenQuestion } from './deviceStepRuns';
 import { systemPermissionStatuses } from './systemPermissions';
 
 const TARGET_SHOWN = { head: 240, tail: 120 };
@@ -309,6 +309,7 @@ export function reviewPermissions(): DesktopPermissionsReview {
       .sort((a, b) => b.decidedAtMs - a.decidedAtMs)
       .map((decision) => ({ ...decision, description: describePermissionDecision(decision) })),
     system: systemPermissionStatuses(),
+    saved: permissionsSaved(),
   };
 }
 
@@ -324,16 +325,30 @@ export interface PermissionQuestion {
 
 const NEVER_ALLOW_LABEL = 'Never allow';
 
-/** The person answered for good and it holds only for now, said where they answered. */
-async function tellAnswerNotSaved(window: BrowserWindow | null): Promise<void> {
-  await showDevicePrompt(window, {
-    type: 'error',
-    title: 'Not saved',
-    message: 'Your answer could not be saved on this computer.',
-    detail: `It holds until you quit ${APP_NAME}. After that you may be asked again.`,
-    buttons: ['OK'],
-    noLink: true,
-  });
+/**
+ * The person answered for good and it holds only for now, said where they
+ * answered. The answer stands whatever becomes of this message, which closes
+ * with the question it follows and not with the first chat that asked it.
+ */
+async function tellAnswerNotSaved(
+  window: BrowserWindow | null,
+  signal: AbortSignal | undefined,
+): Promise<void> {
+  try {
+    await showDevicePrompt(window, {
+      type: 'error',
+      title: 'Not saved',
+      message: 'Your answer could not be saved on this computer.',
+      detail: `It holds until you quit ${APP_NAME}. After that you may be asked again.`,
+      buttons: ['OK'],
+      noLink: true,
+      ...(signal ? { signal } : {}),
+    });
+  } catch (error) {
+    if (!(error instanceof DeviceStepEnded)) {
+      console.warn('[permissions] could not say that an answer was not saved:', error);
+    }
+  }
 }
 
 const asking = new Map<string, OpenQuestion<PermissionState>>();
@@ -399,7 +414,7 @@ async function ask(
   // other answer, such as a dialog that closed without one, grants nothing.
   if (neverAllow && result.response === buttons.indexOf(NEVER_ALLOW_LABEL)) {
     recordDecision(capability, scope, 'denied', 'always', question.targetLabel);
-    if (!permissionsSaved()) await tellAnswerNotSaved(window);
+    if (!permissionsSaved()) await tellAnswerNotSaved(window, signal);
     return 'denied';
   }
   const duration: PermissionGrantDuration | null =
@@ -413,6 +428,7 @@ async function ask(
     return 'denied';
   }
   recordDecision(capability, scope, 'granted', duration, question.targetLabel);
-  if (duration === 'always' && !permissionsSaved()) await tellAnswerNotSaved(window);
-  return 'granted';
+  if (duration === 'always' && !permissionsSaved()) await tellAnswerNotSaved(window, signal);
+  // Read again: the grant can be withdrawn while that message is open.
+  return getPermissionState(capability, scope);
 }

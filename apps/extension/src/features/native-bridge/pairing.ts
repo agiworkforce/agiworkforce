@@ -29,7 +29,7 @@ const STORAGE_KEY_DESKTOP_PAIRED = 'connectedToDesktop';
 const STORAGE_KEY_PAIRED_DESKTOP = 'agi_paired_desktop';
 export const STORAGE_KEY_PENDING_DESKTOP_REVOCATION = 'agi_pending_desktop_revocation';
 const PENDING_REVOCATION_NOTICE =
-  "Unpaired in this browser, but Desktop could not be reached to remove the pairing. It is removed the next time Desktop is open while Chrome is running, or you can remove it in Desktop's settings now.";
+  "Unpaired in this browser, but Desktop has not removed the pairing yet. Chrome asks Desktop again while both are open, or you can remove it in Desktop's settings now.";
 
 const PAIRING_TOKEN_RE = /^[A-Za-z0-9_-]{32,128}$/;
 const PAIRING_FINGERPRINT_RE = /^[A-Za-z0-9_-]{4,32}$/;
@@ -528,7 +528,7 @@ export async function unpair(): Promise<PairingState> {
       if (!(await oweDesktopRevocation(record.token))) {
         return {
           ..._state,
-          error: 'Desktop could not be reached, so the pairing was kept. Try again.',
+          error: 'Desktop has not removed the pairing, so it was kept. Try again.',
         };
       }
       owed = true;
