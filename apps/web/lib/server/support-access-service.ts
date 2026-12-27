@@ -161,6 +161,15 @@ async function caseIdForReference(tx: DatabaseAdapter, ticketRef: string): Promi
   return cases.length === 1 && cases[0] ? cases[0].id : ticketRef;
 }
 
+const CONSENT_REFUSED_TO_REQUESTER =
+  'With the purpose customer consent, the ticket must be the support case in which a member of ' +
+  'this workspace, signed in, gave that consent. Give its reference (AGI-…) or its id. That ' +
+  'person must be an active member with an open account now.';
+
+const CONSENT_REFUSED_TO_APPROVER =
+  'The consent this request rests on does not count now. The member who wrote it, signed in, ' +
+  'must still be an active member of this workspace with an open account. Deny this request.';
+
 /**
  * Evidence for a 'customer_consent' grant. Consent has to be the customer's own
  * words, not the operator's account of them, so the ticket reference must be an
@@ -180,12 +189,9 @@ async function consentingMember(
   tx: DatabaseAdapter,
   organizationId: string,
   ticketRef: string,
+  refusal: string,
 ): Promise<string> {
-  const refused = new SupportAccessRequestError(
-    'With the purpose customer consent, the ticket must be the support case in which a member of ' +
-      'this workspace, signed in, gave that consent. Give its reference (AGI-…) or its id. That ' +
-      'person must be an active member with an open account now.',
-  );
+  const refused = new SupportAccessRequestError(refusal);
   if (!UUID_RE.test(ticketRef)) throw refused;
   const [row] = await tx.query<{ user_id: string }>(
     `select ticket.user_id
@@ -292,9 +298,16 @@ interface EventRow extends Record<string, unknown> {
   entry_hash: string;
 }
 
+const APPROVAL_LAPSED = `status = 'approved' and expires_at <= now()`;
+
+// An approval past its end is over whether or not the daily sweep has closed it, and a
+// revocation stored after the end ended nothing.
+const STATUS_NOW = `case when ${APPROVAL_LAPSED} or (status = 'revoked' and revoked_at >= expires_at)
+  then 'expired' else status end`;
+
 const GRANT_COLUMNS = `id, organization_id, requested_by_user_id, approved_by_user_id,
-  revoked_by_user_id, reason, ticket_ref, purpose, scopes, status, requested_at, decided_at,
-  expires_at, revoked_at`;
+  revoked_by_user_id, reason, ticket_ref, purpose, scopes, ${STATUS_NOW} as status, requested_at,
+  decided_at, expires_at, revoked_at`;
 
 const EVENT_COLUMNS = `id, grant_id, organization_id, actor_user_id, event, resource_type,
   resource_id, row_count, detail, occurred_at, previous_hash, entry_hash`;
@@ -476,7 +489,7 @@ export async function requestSupportAccess(
     const ticketRef = await caseIdForReference(tx, typedRef);
     const consentFrom =
       purpose === 'customer_consent'
-        ? await consentingMember(tx, input.organizationId, ticketRef)
+        ? await consentingMember(tx, input.organizationId, ticketRef, CONSENT_REFUSED_TO_REQUESTER)
         : null;
     const [row] = await tx.query<GrantRow>(
       `insert into public.support_access_grants
@@ -530,7 +543,12 @@ export async function approveSupportAccess(
       );
     }
     if (grant.purpose === 'customer_consent') {
-      await consentingMember(tx, grant.organizationId, grant.ticketRef);
+      await consentingMember(
+        tx,
+        grant.organizationId,
+        grant.ticketRef,
+        CONSENT_REFUSED_TO_APPROVER,
+      );
     }
     const [row] = await tx.query<GrantRow>(
       `update public.support_access_grants
@@ -596,10 +614,38 @@ export async function denySupportAccess(
   });
 }
 
+async function closeLapsedGrant(
+  tx: DatabaseAdapter,
+  grantId: string,
+): Promise<SupportAccessGrant | null> {
+  const [row] = await tx.query<GrantRow>(
+    `update public.support_access_grants
+        set status = 'expired'
+      where id = $1 and ${APPROVAL_LAPSED}
+      returning ${GRANT_COLUMNS}`,
+    [grantId],
+  );
+  if (!row) return null;
+  await appendEvent(tx, {
+    grantId: row.id,
+    organizationId: row.organization_id,
+    actorUserId: row.approved_by_user_id ?? row.requested_by_user_id,
+    event: 'expired',
+    detail: { expiresAt: iso(row.expires_at) },
+  });
+  return mapGrant(row);
+}
+
+/**
+ * Ends a live access early. One that has run out ended by itself, so it is closed as expired
+ * and the workspace never reads that somebody ended it.
+ */
 export async function revokeSupportAccess(
   input: DecideSupportAccessInput,
 ): Promise<SupportAccessGrant> {
   return input.db.transaction(async (tx) => {
+    const lapsed = await closeLapsedGrant(tx, input.grantId);
+    if (lapsed) return lapsed;
     const [row] = await tx.query<GrantRow>(
       `update public.support_access_grants
           set status = 'revoked', revoked_at = now(), revoked_by_user_id = $2
@@ -617,7 +663,7 @@ export async function revokeSupportAccess(
       organizationId: row.organization_id,
       actorUserId: input.actorUserId,
       event: 'revoked',
-      detail: { requestedBy: row.requested_by_user_id },
+      detail: { requestedBy: row.requested_by_user_id, revokedAt: iso(row.revoked_at) },
     });
     return mapGrant(row);
   });
@@ -651,7 +697,7 @@ export async function expireStaleSupportAccessGrants(
 ): Promise<SupportAccessExpirySweep> {
   const stale = await db.query<GrantRow>(
     `select ${GRANT_COLUMNS} from public.support_access_grants
-      where status = 'approved' and expires_at <= now()
+      where ${APPROVAL_LAPSED}
       order by expires_at asc
       limit ${MAX_EXPIRY_BATCH + 1}`,
     [],
@@ -660,23 +706,7 @@ export async function expireStaleSupportAccessGrants(
   let failed = 0;
   for (const row of stale.slice(0, MAX_EXPIRY_BATCH)) {
     try {
-      const closed = await db.transaction(async (tx) => {
-        const affected = await tx.execute(
-          `update public.support_access_grants
-              set status = 'expired'
-            where id = $1 and status = 'approved' and expires_at <= now()`,
-          [row.id],
-        );
-        if (affected !== 1) return false;
-        await appendEvent(tx, {
-          grantId: row.id,
-          organizationId: row.organization_id,
-          actorUserId: row.approved_by_user_id ?? row.requested_by_user_id,
-          event: 'expired',
-          detail: { expiresAt: iso(row.expires_at) },
-        });
-        return true;
-      });
+      const closed = await db.transaction((tx) => closeLapsedGrant(tx, row.id));
       if (closed) expired += 1;
     } catch (error) {
       failed += 1;
@@ -954,7 +984,7 @@ export async function listSupportAccessGrants(
   const rows = await input.db.query<GrantRow>(
     `select ${GRANT_COLUMNS} from public.support_access_grants
       where ($1::uuid is null or organization_id = $1)
-        and ($2::text is null or status = $2)
+        and ($2::text is null or ${STATUS_NOW} = $2)
       order by requested_at desc
       limit $3`,
     [input.organizationId ?? null, input.status ?? null, limit],
@@ -1013,10 +1043,23 @@ interface WorkspaceEntryRow extends Record<string, unknown> {
   scopes: unknown;
   approved: boolean | null;
   expires_at: string | null;
+  revoked_at: string | null;
+  end_logged: boolean;
+  read_at: string | Date;
 }
 
-function workspaceStep(row: WorkspaceEntryRow): WorkspaceSupportAccessStep {
-  return row.event === 'revoked' && !row.approved ? 'withdrawn' : row.event;
+const isOver = (until: string | null, at: string | null): boolean =>
+  until !== null && at !== null && Date.parse(until) <= Date.parse(at);
+
+function workspaceStep(
+  row: WorkspaceEntryRow,
+  until: string | null,
+  at: string | null,
+): WorkspaceSupportAccessStep {
+  if (row.event !== 'revoked') return row.event;
+  if (!row.approved) return 'withdrawn';
+  // A revocation after the end ended nothing: the access was over by itself.
+  return isOver(until, at) ? 'expired' : 'revoked';
 }
 
 function dataOfEntry(row: WorkspaceEntryRow): SupportAccessScope[] {
@@ -1029,16 +1072,23 @@ function dataOfEntry(row: WorkspaceEntryRow): SupportAccessScope[] {
 
 function toWorkspaceEntry(row: WorkspaceEntryRow): WorkspaceSupportAccessEntry {
   const until = iso(row.expires_at);
+  // An entry can wait for the log until after the end, so a revocation carries its own time.
+  // Entries from before it did have only the time they were written.
+  const at = iso(row.revoked_at ?? row.occurred_at);
+  const step = workspaceStep(row, until, at);
+  const accessUntil = row.event === 'approved' ? until : null;
   return {
     id: String(row.id),
-    step: workspaceStep(row),
-    // The sweep writes this row up to a day after the access ended.
-    at: (row.event === 'expired' ? until : null) ?? iso(row.occurred_at) ?? '',
+    step,
+    // This row is written up to a day after the access ended.
+    at: (step === 'expired' ? until : null) ?? at ?? '',
     purpose: isSupportAccessPurpose(row.purpose) ? row.purpose : null,
     reason: row.reason,
     data: dataOfEntry(row),
     entriesRead: row.event === 'accessed' && row.row_count !== null ? Number(row.row_count) : null,
-    accessUntil: row.event === 'approved' ? until : null,
+    accessUntil,
+    ended: isOver(accessUntil, iso(row.read_at)),
+    endLogged: row.end_logged,
   };
 }
 
@@ -1068,7 +1118,14 @@ export async function listWorkspaceSupportAccess(
     `select entry.id, entry.event, entry.resource_type, entry.row_count, entry.occurred_at,
             asked.detail->>'purpose' as purpose, asked.detail->>'reason' as reason,
             asked.detail->'scopes' as scopes, approval.detail->>'expiresAt' as expires_at,
-            approval.id is not null as approved
+            entry.detail->>'revokedAt' as revoked_at, now() as read_at,
+            approval.id is not null as approved,
+            entry.event = 'approved' and exists (
+              select 1 from public.support_access_events as logged
+               where logged.grant_id = entry.grant_id
+                 and logged.organization_id = entry.organization_id
+                 and logged.event in ('revoked', 'expired')
+            ) as end_logged
        from public.support_access_events as entry
        left join lateral (
          select logged.detail from public.support_access_events as logged

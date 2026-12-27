@@ -39,6 +39,7 @@ const APPROVER = `consent_live_approver_${RUN}`;
 const PEOPLE = [MEMBER, OWNER, ADMIN, SUSPENDED_ADMIN, OTHER_OWNER, OPERATOR, APPROVER];
 const address = (id: string) => `${id}@example.test`;
 const REFUSED = /signed in, gave that consent/;
+const DENY_IT = /does not count now.*Deny this request\.$/;
 const LOCKED = /lock timeout/;
 
 const access = () => import('@/lib/server/support-access-service');
@@ -133,7 +134,7 @@ async function approvalOf(tx: DatabaseAdapter, grantId: string) {
 async function expectApprovalRefused(ticketRef: string): Promise<void> {
   await undone(async (tx) => {
     const grantId = await storedRequest(tx, ticketRef);
-    await expect(approvalOf(tx, grantId)).rejects.toThrow(REFUSED);
+    await expect(approvalOf(tx, grantId)).rejects.toThrow(DENY_IT);
     const [grant] = await tx.query<{ status: string }>(
       'select status from public.support_access_grants where id = $1::uuid',
       [grantId],
@@ -545,6 +546,109 @@ describe.skipIf(!connectionString)(
           grant.id,
         ]);
         expect(await trailReadBy(tx, OWNER)).toEqual(before);
+      });
+    });
+
+    it('an access past its end is over for staff and for the workspace, swept or not', async () => {
+      const service = await access();
+      await undone(async (tx) => {
+        const grantId = await storedRequest(tx, 'SUP-4821', 'support');
+        const grant = await service.approveSupportAccess({
+          db: tx,
+          grantId,
+          actorUserId: APPROVER,
+          ttlMs: 1,
+        });
+        // now() stands still inside a transaction, so the end is moved to that very moment.
+        await tx.execute(
+          `update public.support_access_grants
+              set requested_at = now() - interval '1 minute', expires_at = now()
+            where id = $1::uuid`,
+          [grantId],
+        );
+        const statusOf = async (status: 'approved' | 'expired' | null) =>
+          (await service.listSupportAccessGrants({ db: tx, organizationId: ORG, status })).map(
+            (row) => row.status,
+          );
+        expect(await statusOf(null)).toEqual(['expired']);
+        expect(await statusOf('expired')).toEqual(['expired']);
+        expect(await statusOf('approved')).toEqual([]);
+        await expect(approvalOf(tx, grantId)).rejects.toThrow(/already expired/);
+
+        const later: DatabaseAdapter = Object.assign(Object.create(tx) as DatabaseAdapter, {
+          query: (sql: string, params?: unknown[]) =>
+            tx.query(sql.replaceAll('now()', 'clock_timestamp()'), params),
+        });
+        const [approved] = (await trailReadBy(later, OWNER)).flat();
+        expect(approved).toMatchObject({
+          step: 'approved',
+          accessUntil: grant.expiresAt,
+          ended: true,
+          endLogged: false,
+        });
+
+        const closed = await service.revokeSupportAccess({
+          db: tx,
+          grantId,
+          actorUserId: APPROVER,
+        });
+        expect(closed).toMatchObject({ status: 'expired', revokedAt: null });
+        const [ended, before] = (await trailReadBy(tx, OWNER)).flat();
+        expect(ended).toMatchObject({ step: 'expired', at: grant.expiresAt });
+        expect(before).toMatchObject({ step: 'approved', endLogged: true });
+        expect(await service.verifySupportAccessTrail(tx, ORG)).toMatchObject({ intact: true });
+        await expect(
+          service.revokeSupportAccess({ db: tx, grantId, actorUserId: APPROVER }),
+        ).rejects.toThrow(/nothing to revoke/);
+      });
+    });
+
+    it('a revocation that waits for the log past the end stays one in both lists', async () => {
+      const service = await access();
+      await undone(async (tx) => {
+        const grantId = await storedRequest(tx, 'SUP-4821', 'support');
+        const grant = await service.approveSupportAccess({
+          db: tx,
+          grantId,
+          actorUserId: APPROVER,
+          ttlMs: 1_500,
+        });
+        const late: DatabaseAdapter = Object.assign(Object.create(tx) as DatabaseAdapter, {
+          transaction: (run: (inner: DatabaseAdapter) => Promise<unknown>) => run(late),
+          query: async (sql: string, params?: unknown[]) => {
+            if (sql.includes('pg_advisory_xact_lock')) await tx.query('select pg_sleep(1.6)');
+            return tx.query(sql, params);
+          },
+        });
+        await service.revokeSupportAccess({ db: late, grantId, actorUserId: APPROVER });
+
+        const [entry] = await service
+          .listSupportAccessEvents(tx, ORG, 1_000)
+          .then((all) => all.slice(-1));
+        expect(Date.parse(entry!.occurredAt)).toBeGreaterThan(Date.parse(grant.expiresAt!));
+        const [listed] = await service.listSupportAccessGrants({ db: tx, organizationId: ORG });
+        expect(listed).toMatchObject({ status: 'revoked' });
+        const [revoked] = (await trailReadBy(tx, OWNER)).flat();
+        expect(revoked).toMatchObject({ step: 'revoked', at: listed!.revokedAt });
+        expect(await service.verifySupportAccessTrail(tx, ORG)).toMatchObject({ intact: true });
+      });
+    });
+
+    it('a revocation stored after the end reads as ended in the console too', async () => {
+      const service = await access();
+      await undone(async (tx) => {
+        const grant = await approvalOf(tx, await storedRequest(tx, 'SUP-4821', 'support'));
+        await service.revokeSupportAccess({ db: tx, grantId: grant.id, actorUserId: APPROVER });
+        await tx.execute(
+          `update public.support_access_grants
+              set requested_at = now() - interval '2 hours', expires_at = now() - interval '1 hour'
+            where id = $1::uuid`,
+          [grant.id],
+        );
+        const listed = (status: 'revoked' | 'expired') =>
+          service.listSupportAccessGrants({ db: tx, organizationId: ORG, status });
+        expect(await listed('revoked')).toEqual([]);
+        expect(await listed('expired')).toHaveLength(1);
       });
     });
 

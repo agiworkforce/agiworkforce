@@ -9,13 +9,14 @@ import { readRedisWithinBudget, wasRedisReadAbandoned } from '@/lib/server/bound
 const CACHE_KEY_PREFIX = 'req-ctx:v1';
 export const REQUEST_CONTEXT_CACHE_TTL_SECONDS = 5 * 60;
 
-function writeOffRequestPath(write: () => Promise<void>): void {
+function writeOffRequestPath(write: () => Promise<void>): Promise<void> {
   const pending = write();
   try {
     after(pending);
   } catch {
     void pending;
   }
+  return pending;
 }
 
 interface CachedAccountStatus {
@@ -70,7 +71,7 @@ export async function getCachedAccountStatus(userId: string): Promise<string | n
 export async function setCachedAccountStatus(userId: string, status: string | null): Promise<void> {
   const store = resolveStore();
   if (!store) return;
-  writeOffRequestPath(async () => {
+  void writeOffRequestPath(async () => {
     try {
       await store.set(accountStatusKey(userId), { status } satisfies CachedAccountStatus, {
         ttlSeconds: REQUEST_CONTEXT_CACHE_TTL_SECONDS,
@@ -108,23 +109,52 @@ export async function getCachedActiveOrganizationId(
   }
 }
 
+/**
+ * Keeps what a read found in Postgres. It never replaces an entry: a switch may have been
+ * committed and published while that read was under way, and its answer is then the older one.
+ */
 export async function setCachedActiveOrganizationId(
   userId: string,
   organizationId: string | null,
 ): Promise<void> {
   const store = resolveStore();
   if (!store) return;
-  writeOffRequestPath(async () => {
+  void writeOffRequestPath(async () => {
     try {
       await store.set(
         activeOrganizationKey(userId),
         { organizationId } satisfies CachedActiveOrganization,
-        { ttlSeconds: REQUEST_CONTEXT_CACHE_TTL_SECONDS },
+        { ttlSeconds: REQUEST_CONTEXT_CACHE_TTL_SECONDS, onlyIfAbsent: true },
       );
     } catch (err) {
       logger.debug({ err, userId }, '[request-context-cache] active-organization write failed');
     }
   });
+}
+
+/**
+ * Puts a switch in front of every reader. Call it once the switch is committed: the page the
+ * person opens next has to find it, so the write is waited for, within the budget of a read.
+ */
+export async function publishActiveOrganizationId(
+  userId: string,
+  organizationId: string | null,
+): Promise<void> {
+  const store = resolveStore();
+  if (!store) return;
+  await readRedisWithinBudget(
+    writeOffRequestPath(async () => {
+      try {
+        await store.set(
+          activeOrganizationKey(userId),
+          { organizationId } satisfies CachedActiveOrganization,
+          { ttlSeconds: REQUEST_CONTEXT_CACHE_TTL_SECONDS },
+        );
+      } catch (err) {
+        logger.warn({ err, userId }, '[request-context-cache] workspace switch not published');
+      }
+    }),
+  );
 }
 
 export async function invalidateActiveOrganizationCache(userId: string): Promise<void> {

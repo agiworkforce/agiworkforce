@@ -387,7 +387,7 @@ First run: to confirm
 | 6 | Choose "denied" in "Filter by outcome" (first line "All outcomes") | Only denied rows, or "No events match these filters" with "Choose other filters or clear them."; write which | 10 s |
 | 7 | Choose "critical" in "Filter by severity" (first line "All severities") | The list narrows | 10 s |
 | 8 | Click "Clear filters" | All rows again | 10 s |
-| 9 | Look at "Support access" under the trail | "No support access yet", or each step newest first: who ("AGI Workforce support"), what (asked, approved until a time, turned down, ended, read), "Purpose:", "Data:", "Reason:" and the time; no account id, no name, no ticket; "Show older" ("Loading…" while it reads) when there are more than 20 | 10 s |
+| 9 | Look at "Support access" under the trail | "No support access yet", or each step newest first: who ("AGI Workforce support"), what (asked, approved until a time, turned down, ended, read), "Purpose:", "Data:", "Reason:" and the time; an approval whose time is over also says "The access ended by itself", whatever the clock of this computer says, until the log has that step of its own; no account id, no name, no ticket; "Show older" ("Loading…" while it reads) when there are more than 20 | 10 s |
 | 10 | Click "Export JSONL" | A file with the extension jsonl downloads | 30 s |
 | 11 | Click the box "Audit destination endpoint" under "SIEM streaming" | The cursor is in it, with the hint "https://" | 3 s |
 | 12 | Type `https://example.com/qa` | "Start streaming" is ready | 3 s |

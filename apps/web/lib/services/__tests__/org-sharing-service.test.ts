@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('@/lib/services/org-entitlements');
+type RequestContextCacheModule = typeof import('@/lib/server/request-context-cache');
 
 vi.mock('server-only', () => ({}));
 
@@ -15,7 +16,8 @@ vi.mock('@/lib/services/org-entitlements', async (importOriginal) => ({
   getOrganizationEntitlements: mockEntitlements,
 }));
 
-vi.mock('@/lib/server/request-context-cache', () => ({
+vi.mock('@/lib/server/request-context-cache', async (importOriginal) => ({
+  ...(await importOriginal<RequestContextCacheModule>()),
   getCachedActiveOrganizationId: mockCachedRead,
   setCachedActiveOrganizationId: mockCachedWrite,
 }));

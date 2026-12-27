@@ -18,6 +18,7 @@ import { submitAdultEligibilityEvidence } from '@/lib/server/adult-eligibility';
 import { getStripeClient } from '@/lib/server/stripe-client';
 import { getPriceSelectionForCurrency } from '@/lib/server/localized-pricing-service';
 import { getPlanSessionUsageBudgetMicrousd } from '@/lib/server/managed-usage-policy';
+import { publishActiveOrganizationId } from '@/lib/server/request-context-cache';
 import { persistProvenActiveWorkspaceSelection } from '@/lib/services/active-workspace-service';
 import { CreditService } from '@/lib/services/credit-service';
 import { deprovisionMember } from '@/lib/services/deprovision-service';
@@ -349,7 +350,7 @@ async function provisionWorkspace(userId: string, account: DevAccountSpec): Prom
     );
     return;
   }
-  await serviceDb().transaction(async (tx) => {
+  const createdId = await serviceDb().transaction(async (tx) => {
     const [created] = await tx.query<{ id: string }>(
       `insert into public.organizations
          (name, slug, created_by, licensed_seats, billing_plan_tier, seat_billing_updated_at,
@@ -366,7 +367,9 @@ async function provisionWorkspace(userId: string, account: DevAccountSpec): Prom
       [created.id, userId],
     );
     await persistProvenActiveWorkspaceSelection(tx, userId, created.id);
+    return created.id;
   });
+  await publishActiveOrganizationId(userId, createdId);
 }
 
 async function provisionSeat(
@@ -396,6 +399,7 @@ async function provisionSeat(
     await persistProvenActiveWorkspaceSelection(tx, userId, organizationId);
     return left.map((row) => row.organization_id);
   });
+  await publishActiveOrganizationId(userId, organizationId);
   for (const leftOrganizationId of leftOrganizationIds) {
     const revoked = await deprovisionMember(
       serviceDb(),

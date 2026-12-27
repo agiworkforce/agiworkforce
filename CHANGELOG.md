@@ -333,6 +333,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - "New project" in the sidebar opens its window on the Projects page too, each time you press it.
 - When a setting under General could not be saved, one line at the foot of the window says so, in view beside every choice.
 - Archived chats, Recently deleted and Reflect no longer say for a moment that they could not be loaded before they load.
+- After you change, make or join a workspace, its pages open for it at once. They could say for up to five minutes that no workspace was selected.
 
 ## [Unreleased, the look of the web and desktop app], 2026-12-26
 
@@ -516,6 +517,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Where an account's own plan no longer counts, the staff console never calls that plan active beside Free: it says how the plan ended, or that it is on hold.
 - Looking at accounts in the staff console no longer counts as if those people had been refused something, and no longer opens a usage record for a member with a seat.
 - The list of support access in Workspace, Audit takes the purpose, the reason, the data and the end time from the log of each step, no longer from the request itself, which can be changed afterwards. A suspended owner or admin cannot read it.
+- Staff access that has run out reads as ended in the staff console and in Workspace, Audit within half a minute after its time is over, and is never recorded as ended early by somebody. The server's clock decides it: a computer clock that runs ahead neither ends a live access on the page nor hides "Revoke".
+- In the staff console, a refused step says so at once and then shows what is true now, its answer is always inside the window and stays when the part of the page it belonged to goes away, and a second operator who cannot approve is told to deny the request.
 - The support access form tells our staff that the workspace's owners and admins read the reason, and to name nobody else in it.
 - The security and trust pages no longer say that every refused read is in the support access log, or that a workspace can verify that log itself. A page that leaves content out for want of an approved access makes no entry, and our staff run the check of the log. They also say what that check does not show: that the newest entries were removed, or that the chain was computed again after a change.
 - Add to my account files a support conversation only under the account that was asked. When somebody else signs in while the question is open, it closes and nothing is added.

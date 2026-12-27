@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COMPANY_SITE_NAME } from '@agiworkforce/types';
 import {
@@ -38,6 +38,8 @@ function entry(
     data: ['background_jobs', 'conversations'],
     entriesRead: null,
     accessUntil: null,
+    ended: false,
+    endLogged: false,
     ...extra,
   };
 }
@@ -76,7 +78,11 @@ describe('support access on the audit page of a workspace', () => {
           entry('5', 'refused', { purpose: null, reason: null, data: ['files'] }),
           entry('4', 'revoked'),
           entry('3', 'accessed', { data: ['background_jobs'], entriesRead: 3 }),
-          entry('2', 'approved', { accessUntil: '2026-12-27T10:00:00.000Z' }),
+          entry('2', 'approved', {
+            accessUntil: '2026-12-27T10:00:00.000Z',
+            ended: true,
+            endLogged: true,
+          }),
           entry('1', 'requested'),
         ],
         nextCursor: null,
@@ -91,12 +97,53 @@ describe('support access on the audit page of a workspace', () => {
     expect(requested).toHaveTextContent('Data: Background jobs, Chats');
     expect(requested).toHaveTextContent(`Reason: ${REASON}`);
     expect(approved).toHaveTextContent(/A second person .* approved the access until .*2026/);
+    expect(approved).not.toHaveTextContent('ended by itself');
     expect(accessed).toHaveTextContent('Entries read: 3');
     expect(revoked).toHaveTextContent(`${SUPPORT} ended the access early`);
     expect(refused).toHaveTextContent('without approved access and was refused');
     expect(refused).toHaveTextContent('Data: Files');
     expect(refused).not.toHaveTextContent('Reason');
     expect(screen.queryByRole('button', { name: 'Show older' })).not.toBeInTheDocument();
+  });
+
+  it('says that an access ended once its time is over, before the log has that step', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    try {
+      const accessUntil = new Date(Date.now() + 60_000).toISOString();
+      const approval = (ended: boolean) => ({
+        body: { entries: [entry('2', 'approved', { accessUntil, ended })], nextCursor: null },
+      });
+      answers.mockReturnValue(approval(false));
+      show();
+      const approved = await screen.findByRole('listitem');
+      expect(approved).not.toHaveTextContent('ended by itself');
+
+      answers.mockReturnValue(approval(true));
+      act(() => vi.advanceTimersByTime(60_000));
+
+      await waitFor(() => expect(approved).toHaveTextContent('The access ended by itself'));
+      expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never calls a live access ended because the clock of this computer runs ahead', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    try {
+      const accessUntil = new Date(Date.now() - 50 * 60_000).toISOString();
+      answers.mockReturnValue({
+        body: { entries: [entry('2', 'approved', { accessUntil })], nextCursor: null },
+      });
+      show();
+      const approved = await screen.findByRole('listitem');
+      await waitFor(() => expect(answers).toHaveBeenCalledTimes(2));
+      await act(async () => vi.advanceTimersByTime(30_000));
+      expect(answers).toHaveBeenCalledTimes(3);
+      expect(approved).not.toHaveTextContent('ended by itself');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('says that nothing was asked for, instead of an empty card', async () => {

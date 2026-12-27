@@ -8,7 +8,7 @@ import {
   SUPPORT_ACCESS_PURPOSES,
   SUPPORT_ACCESS_SCOPES,
 } from '@agiworkforce/cloud-contracts';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from '@/lib/identity/client';
 import { formatCredits, isPerSeatBillingPlan } from '@agiworkforce/types';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
@@ -45,7 +45,9 @@ import { accountHref, CONSOLE_ACCOUNTS_PAGE } from '../lib/account-links';
 import { supportCaseHref } from '../lib/support-case-links';
 import {
   ACCESS_WINDOW_HOURS,
+  accessEnd,
   accessLasts,
+  mayHaveEnded,
   plainCode,
   scopeList,
   supportAccessStatus,
@@ -104,6 +106,7 @@ interface SupportGrant {
   scopes: string[];
   reason: string;
   expires_at: string | null;
+  revoked_at: string | null;
 }
 
 const FIELD_CLASS =
@@ -161,6 +164,15 @@ export default function AccountLookupPanel() {
     viewer?.capabilities.includes(capability) ?? false;
   const isCeo = viewer?.role === CEO_ROLE;
   const workspaces = account?.workspaces ?? [];
+  const offersUsage = can('usage.reset_one') || can('credits.grant');
+  const offersUpgrade = can('flags.manage') || can('billing.refund');
+  const offersAccess = isCeo && workspaces.length > 0;
+  const answerPlaces = [
+    ...(offersUsage ? ['usage', 'credits', 'resets'] : []),
+    ...(offersUpgrade ? ['upgrade'] : []),
+    ...(isCeo ? ['status'] : []),
+    ...(offersAccess ? ['access', ...grants.map((grant) => grant.id)] : []),
+  ];
 
   // A console write that asks for a fresh proof, bound to the account it changes.
   function operatorWrite<T>(body: Record<string, unknown>, target: string): Promise<T> {
@@ -174,16 +186,23 @@ export default function AccountLookupPanel() {
     );
   }
 
+  const lookUps = useRef(0);
+
   // False when the account could not be read. After an action the card then stays as it was,
   // with the workspace that was chosen and the answer to that action.
   const lookUp = useCallback(
     async (search: string, refresh = false): Promise<boolean> => {
       const needle = search.trim();
       if (!needle) return false;
-      setBusy(true);
-      if (!refresh) clear();
+      lookUps.current += 1;
+      const turn = lookUps.current;
+      if (!refresh) {
+        setBusy(true);
+        clear();
+      }
       try {
         const result = await operatorRead<LookupResponse>({ view: 'account', q: needle });
+        if (turn !== lookUps.current) return false;
         const promotions = result.resetPromotions.map((option) => option.id);
         const workspaceIds = (result.account.workspaces ?? []).map((entry) => entry.id);
         const kept = (current: string | null, options: string[]): string =>
@@ -211,7 +230,7 @@ export default function AccountLookupPanel() {
         }
         return false;
       } finally {
-        setBusy(false);
+        if (!refresh) setBusy(false);
       }
     },
     [clear, say],
@@ -225,21 +244,67 @@ export default function AccountLookupPanel() {
     }
   }, [lookUp]);
 
-  const loadGrants = useCallback(async (organizationId: string) => {
+  // What a read found never replaces what was read or decided after it was asked for.
+  const grantReads = useRef({ asked: 0, shown: 0 });
+  const readGrants = useCallback(async (organizationId: string) => {
+    const reads = grantReads.current;
+    reads.asked += 1;
+    const turn = reads.asked;
+    const listed = await operatorReadGrants(organizationId);
+    if (turn <= reads.shown) return;
+    reads.shown = turn;
+    setGrants(listed);
     setGrantsError(null);
-    setGrants([]);
-    if (!organizationId) return;
-    try {
-      setGrants(await operatorReadGrants(organizationId));
-    } catch (e) {
-      setGrantsError(toUserMessage(e, 'The support access of this workspace could not be read.'));
-    }
   }, []);
+
+  const loadGrants = useCallback(
+    async (organizationId: string) => {
+      const reads = grantReads.current;
+      reads.shown = reads.asked;
+      setGrantsError(null);
+      setGrants([]);
+      if (!organizationId) return;
+      const turn = reads.asked + 1;
+      try {
+        await readGrants(organizationId);
+      } catch (e) {
+        if (turn <= reads.shown) return;
+        setGrantsError(toUserMessage(e, 'The support access of this workspace could not be read.'));
+      }
+    },
+    [readGrants],
+  );
+
+  // The line on the page stays when it cannot be read again.
+  const refreshGrants = useCallback(
+    (organizationId: string) => void readGrants(organizationId).catch(() => undefined),
+    [readGrants],
+  );
+
+  function showDecided(change: (current: SupportGrant[]) => SupportGrant[]) {
+    const reads = grantReads.current;
+    setGrants(change);
+    if (reads.shown === reads.asked) return;
+    reads.shown = reads.asked;
+    refreshGrants(accessWorkspace);
+  }
 
   // Support access is the CEO's alone, so no other role asks the route.
   useEffect(() => {
     void loadGrants(isCeo ? accessWorkspace : '');
   }, [accessWorkspace, isCeo, loadGrants]);
+
+  const askGrantsAgain = grants.some((grant) => mayHaveEnded(grant, now));
+  useEffect(() => {
+    if (askGrantsAgain) refreshGrants(accessWorkspace);
+  }, [askGrantsAgain, now, accessWorkspace, refreshGrants]);
+
+  // A refusal often means that somebody else changed this first, so show what is true now.
+  function readAgain() {
+    if (!account) return;
+    void lookUp(account.id, true);
+    if (isCeo && accessWorkspace) refreshGrants(accessWorkspace);
+  }
 
   async function run(place: string, action: () => Promise<string>) {
     setBusy(true);
@@ -257,6 +322,7 @@ export default function AccountLookupPanel() {
         say(place, 'notice', 'Confirmation cancelled. Nothing was changed.');
       } else {
         say(place, 'error', toUserMessage(e, 'The action did not complete. Nothing was changed.'));
+        readAgain();
       }
     } finally {
       setBusy(false);
@@ -461,6 +527,7 @@ export default function AccountLookupPanel() {
       title: `Request support access to ${workspace?.name ?? 'this workspace'}?`,
       description: `This asks for access to ${scopeList(accessScopes)}, with the purpose ${plainCode(accessPurpose)}. Nothing is readable until another operator approves it, and then only you can use it. ${whatAccessOpens(accessScopes)} The workspace's owners and admins can read the request and its reason.`,
       confirmLabel: 'Request access',
+      destructive: false,
       onConfirm: () =>
         run('access', async () => {
           const { grant } = await sendWithStepUp<{ grant: SupportGrant }>(
@@ -478,7 +545,7 @@ export default function AccountLookupPanel() {
             supportAccessRequestResource(accessWorkspace),
             'Support access was not requested.',
           );
-          setGrants((current) => [grant, ...current]);
+          showDecided((current) => [grant, ...current]);
           return 'Support access requested.';
         }),
     });
@@ -513,7 +580,10 @@ export default function AccountLookupPanel() {
                   action,
                   grantId: grant.id,
                 });
-          setGrants((current) => current.map((row) => (row.id === decided.id ? decided : row)));
+          showDecided((current) => current.map((row) => (row.id === decided.id ? decided : row)));
+          if (action === 'revoke' && decided.status === 'expired') {
+            return 'This support access had already ended by itself.';
+          }
           return `Support access ${action === 'approve' ? 'approved' : action === 'deny' ? 'denied' : 'revoked'}.`;
         }),
     });
@@ -545,7 +615,10 @@ export default function AccountLookupPanel() {
       </form>
 
       {busy && !account ? <Spinner /> : null}
-      <ActionAnswer answer={answer} place="lookup" />
+      <ActionAnswer
+        answer={answer}
+        place={answer && !answerPlaces.includes(answer.place) ? answer.place : 'lookup'}
+      />
 
       {account ? (
         <div className="flex flex-col gap-4" data-testid="account-card">
@@ -606,7 +679,7 @@ export default function AccountLookupPanel() {
             <CopyAccountId accountId={account.id} />
           </Section>
 
-          {can('usage.reset_one') || can('credits.grant') ? (
+          {offersUsage ? (
             <Section title="Usage and credits">
               {can('usage.reset_one') ? (
                 <div className="flex flex-wrap gap-2">
@@ -711,7 +784,7 @@ export default function AccountLookupPanel() {
             </Section>
           ) : null}
 
-          {can('flags.manage') || can('billing.refund') ? (
+          {offersUpgrade ? (
             <Section title="Upgrade access and refunds">
               <div className="flex flex-wrap gap-2">
                 {!can('flags.manage') ? null : account.upgradeAccessOverride ? (
@@ -784,7 +857,7 @@ export default function AccountLookupPanel() {
 
           {isCeo ? (
             <Section title="Support access">
-              {workspaces.length === 0 ? (
+              {!offersAccess ? (
                 <p className="text-sm text-muted-foreground">
                   This account belongs to no workspace, so there is nothing to grant access to.
                 </p>
@@ -830,7 +903,7 @@ export default function AccountLookupPanel() {
                         onChange={(event) => setAccessTicket(event.target.value)}
                         maxLength={128}
                         aria-describedby={TICKET_HINT_ID}
-                        className={`${FIELD_CLASS} w-40`}
+                        className={`${FIELD_CLASS} w-60`}
                       />
                     </label>
                   </div>
@@ -898,7 +971,7 @@ export default function AccountLookupPanel() {
                           <span className="min-w-0 break-words">
                             {supportAccessStatus(grant.status)}, {plainCode(grant.purpose)},{' '}
                             {grant.scopes.map(plainCode).join(', ')}
-                            {grant.expires_at ? `, until ${formatDateTime(grant.expires_at)}` : ''}
+                            {accessEnd(grant) ? `, ${accessEnd(grant)}` : ''}
                             <br />
                             Reason: {grant.reason}
                             <br />

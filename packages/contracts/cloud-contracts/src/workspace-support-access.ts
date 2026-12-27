@@ -31,6 +31,10 @@ export const WorkspaceSupportAccessEntrySchema = z
     data: z.array(z.enum(SUPPORT_ACCESS_SCOPES)),
     entriesRead: z.number().int().nonnegative().nullable(),
     accessUntil: z.string().datetime().nullable(),
+    /** Whether that time was over when this was read, by the clock that ends the access. */
+    ended: z.boolean(),
+    /** Whether the log already has the step that ended the access this approval gave. */
+    endLogged: z.boolean(),
   })
   .strict();
 export type WorkspaceSupportAccessEntry = z.infer<typeof WorkspaceSupportAccessEntrySchema>;
