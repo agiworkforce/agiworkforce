@@ -4,9 +4,9 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
-Every window in which the program itself asks before a page or an agent may read a folder, run a command, use the screen, listen, or act in Chrome, and the permissions of macOS behind them. The settings with the same names are in `desktop/desktop-settings.md`.
+Every window in which the program itself asks before a page or an agent may read a folder, run a command, use the screen, listen, or act in Chrome, and the permissions of macOS behind them. The settings with the same names are in `desktop/desktop-settings.md`; dictating and writing into other apps is in `desktop/quick-write.md`.
 
 ## Covers
 
@@ -31,9 +31,6 @@ Every window in which the program itself asks before a page or an agent may read
 - `native-dialog:desktop/screenshot-warn-if-screen-capture-blocked`
 - `notification:desktop/screenshot-notify`
 - `notification:desktop/voice-dictation-notify`
-- `notification:desktop/main-dictation-elsewhere`
-- `window:desktop/dictation-bar-open-dictation-bar`
-- `web:/quick-ask/dictate`
 - `native-dialog:desktop/skill-capture-confirm-start`
 - `window:desktop/recorder-overlay-window-open-recorder-overlay`
 - `outside:macos/microphone-permission`
@@ -254,14 +251,14 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow DESK-PERM-03: Pictures of the screen, dictation and recording
 
-Covers: `native-dialog:desktop/screenshot-warn-if-screen-capture-blocked`, `notification:desktop/screenshot-notify`, `notification:desktop/voice-dictation-notify`, `notification:desktop/main-dictation-elsewhere`, `window:desktop/dictation-bar-open-dictation-bar`, `web:/quick-ask/dictate`, `native-dialog:desktop/skill-capture-confirm-start`, `window:desktop/recorder-overlay-window-open-recorder-overlay`, `outside:macos/microphone-permission`, `outside:macos/notification-permission`
+Covers: `native-dialog:desktop/screenshot-warn-if-screen-capture-blocked`, `notification:desktop/screenshot-notify`, `notification:desktop/voice-dictation-notify`, `native-dialog:desktop/skill-capture-confirm-start`, `window:desktop/recorder-overlay-window-open-recorder-overlay`, `outside:macos/microphone-permission`, `outside:macos/notification-permission`
 
 First run: to confirm
 
 ### Preconditions and visual anchors
 
 - Start: AGI Desktop signed in as `lane-desktop`, on a new chat, gate on Normal. TextEdit shows an empty document. A person sits at the Mac.
-- State: the microphone was never asked for. Dictation is on in Settings, "Capabilities", "Voice"; the test model hears "What is five plus six?".
+- State: the microphone was never asked for. "Write anywhere" is off in Settings, "General". Dictation is on in Settings, "Capabilities", "Voice"; the test model hears "What is five plus six?".
 - Anchors: the message box; TextEdit beside it.
 
 ### Steps
@@ -276,15 +273,15 @@ First run: to confirm
 | 6 | Say "test" | The bars move | 3 s |
 | 7 | Press Option Shift V | The strip goes and "What is five plus six?" stands in the message box, not sent | 20 s |
 | 8 | Clear the message box | The grey words are back | 2 s |
-| 9 | Click the switch "Dictate into the app you are using" in Settings, "Desktop app", "General" | "Type what you dictate into the app you are using?" | 10 s |
-| 10 | Click "Type into other apps" | The switch is on. macOS may ask for Accessibility | 10 s |
-| 11 | Click in the document of TextEdit | The cursor blinks there | 2 s |
-| 12 | Press Option Shift V | A small bar low on the screen, in the middle, with moving bars, "Discard recording" and a button that stops. TextEdit keeps the cursor | 10 s |
-| 13 | Say "test" | The bars move | 3 s |
-| 14 | Press Option Shift V | The bar goes and "What is five plus six?" is typed into TextEdit | 20 s |
-| 15 | Press Option Shift V | The bar again | 10 s |
-| 16 | Click a Finder window | Finder is in front, the bar stays | 2 s |
-| 17 | Press Option Shift V | Nothing is typed. A notification "Dictation copied" with "TextEdit is no longer in front, so nothing was typed. Paste it where you want it." | 20 s |
+| 9 | Click in the document of TextEdit | The cursor blinks there | 2 s |
+| 10 | Press Option Shift V | AGI Desktop is in front with the strip and its moving bars in the message box: with Quick Write off this key never writes into another app | 10 s |
+| 11 | Press Option Shift V | "What is five plus six?" stands in the message box, not sent, and TextEdit is as it was | 20 s |
+| 12 | Clear the message box | The grey words are back | 2 s |
+| 13 | Close the window of AGI Desktop | It is gone; the symbol at the top right of the screen stays | 3 s |
+| 14 | Press Option Shift V | The small Quick Ask panel opens above the other apps, with the strip in its message box | 15 s |
+| 15 | Press Option Shift V | "What is five plus six?" stands in the box of the panel, not sent | 20 s |
+| 16 | Press Escape | The panel is gone | 3 s |
+| 17 | Click the AGI icon in the Dock | The window with the new chat | 5 s |
 | 18 | Click "Record a skill" in the plus menu of AGI Desktop | A dialog with "AGI Desktop takes a screenshot every few seconds until you stop. Clicks, typing and audio are not recorded.", "Cancel" and "Start recording" | 3 s |
 | 19 | Click "Start recording" | "Waiting for your answer", and a question of the program "Record your screen?" with "Cancel" and "Start recording" | 5 s |
 | 20 | Click "Start recording" in the question | A small pill at the top of the screen, "Recording" with a time that counts and "Stop", above every app | 10 s |
@@ -297,40 +294,40 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 24 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 25 | Loading | Press Option Shift V over TextEdit | The bar shows once its page is there; words said before the bars move are not heard | 30 s |
-| 26 | Loading | Press Option Shift V | The bar shows that it is writing, until the words are typed | 40 s |
+| 25 | Loading | Press Option Shift V | The strip at once: listening needs no server | 10 s |
+| 26 | Loading | Press Option Shift V | The strip shows that it is writing for at least 5 seconds, then the words are in the message box | 40 s |
 | 27 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 28 | Repeated press | Press Option Shift V twice quickly over TextEdit | One bar that ends again, or one that goes on. Never two | 10 s |
+| 28 | Repeated press | Press Option Shift V twice quickly | One strip that ends again, or one that goes on. Never two | 10 s |
 | 29 | Session ends while idle | Set up SESSION-REVOKED | The page still shows, or "Sign in to AGI" | 75 s |
-| 30 | Session ends while idle | Press Option Shift V over TextEdit | A bar that says why it cannot listen, or none. Nothing is typed | 20 s |
+| 30 | Session ends while idle | Press Option Shift V | "Sign in to AGI", or a strip that says why it cannot listen. Write which. Nothing is sent | 20 s |
 | 31 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
-| 32 | Session ends mid-action | Press Option Shift V over TextEdit | The bar with its moving bars | 10 s |
-| 33 | Session ends mid-action | Quit AGI Desktop | The bar is gone and nothing is typed later | 10 s |
+| 32 | Session ends mid-action | Press Option Shift V | The strip with its moving bars | 10 s |
+| 33 | Session ends mid-action | Quit AGI Desktop | The window is gone, and after the next start nothing was sent | 10 s |
 | 34 | Input limits | Set up DESK-START | The program is open | 40 s |
-| 35 | Empty | Look | With no word heard nothing is typed. The test model always hears its sentence, so this is BLOCKED here | 2 s |
-| 36 | Input limits | Look at a password field while the bar is open | Words are never typed there: a notification says "is asking for a password, so nothing was typed." | 20 s |
+| 35 | Empty | Look | With no word heard nothing is added. The test model always hears its sentence, so this is BLOCKED here | 2 s |
+| 36 | Input limits | Look | There is no field of its own here. Dictating with words already in the message box is in `chat/composer-drafts-queue-and-files.md`, and a password field of another app is in `desktop/quick-write-answers-apps-keys-and-list.md` | 2 s |
 | 37 | Error | Click the switch for dictation off in Settings, "Capabilities", "Voice" | It is off | 5 s |
-| 38 | Error | Press Option Shift V over TextEdit | The bar says "Dictation is off. Turn it on in Settings > Capabilities > Voice, then press the shortcut again." | 15 s |
-| 39 | Error | Open `http://localhost:3000/quick-ask/dictate` in Chrome | "This bar opens from Desktop, over the app you dictate into." | 15 s |
+| 38 | Error | Press Option Shift V on a new chat | "Dictation is off. Turn it on in Settings, Capabilities, Voice." and no strip that listens | 15 s |
+| 39 | Error | Click the switch for dictation on in Settings, "Capabilities", "Voice" | It is on | 5 s |
 | 40 | Error | Look for the notification "Opening AGI Desktop" with "Press the dictation shortcut again once the window is open." | BLOCKED: it shows only when neither a window nor the Quick Ask panel can open; with the window closed the panel opens and listens | 5 s |
 | 41 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 42 | Offline | Press Option Shift V over TextEdit | No bar, or one that says it failed. Nothing is typed | 20 s |
+| 42 | Offline | Press Option Shift V twice, three seconds apart, on a chat | "Could not reach transcription. Check your connection and try again." with "Try again". Nothing is sent | 20 s |
 | 43 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 44 | Refresh | Quit AGI Desktop | The program is gone | 10 s |
-| 45 | Refresh | Set up DESK-START | The switch "Dictate into the app you are using" is as you left it, and macOS does not ask for the microphone again | 40 s |
+| 45 | Refresh | Set up DESK-START | The program is open. The next Option Shift V listens, and macOS does not ask for the microphone again | 40 s |
 | 46 | Refresh | Look at the first notification of the program ever | macOS asks once whether the program may send notifications; a person answers. With "no" nothing else breaks | 5 s |
 
 ### Pass
 
-The screen and the microphone were used only with a sign of it on the screen, words went only to the app that was in front, and never into a password.
+The screen and the microphone were used only with a sign of it on the screen, words went only into the message box of AGI, and were never sent by themselves.
 
 ### Fail
 
-Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Add the app in front and what macOS had allowed.
+Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Add the window in front and what macOS had allowed.
 
 ### Reset
 
-1. Turn "Dictate into the app you are using" off, dictation on, close TextEdit without saving, Set up GATE-NORMAL.
+1. Turn dictation on, clear the message box, close TextEdit without saving, Set up GATE-NORMAL.
 
 ## Flow DESK-PERM-04: The questions of a coding session
 

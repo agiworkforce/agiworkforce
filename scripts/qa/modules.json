@@ -1496,7 +1496,6 @@
       "parts": [
         "native-dialog:desktop/*",
         "notification:desktop/*",
-        "window:desktop/dictation*",
         "window:desktop/pairing*",
         "window:desktop/recorder*",
         "file:apps/web/features/desktop-host/components/ComputerUseControl*",
@@ -1506,6 +1505,34 @@
         "file:apps/web/features/desktop-host/components/RemoteControl*",
         "file:apps/web/features/desktop-host/components/BrowserPairing*",
         "outside:macos/*"
+      ]
+    },
+    {
+      "file": "desktop/quick-write.md",
+      "title": "Quick Write: turn on, dictate, write and change text in any app",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-desktop"],
+      "run": "mac",
+      "parts": [
+        "file:apps/web/features/desktop-host/components/QuickWrite*",
+        "web:/quick-ask/write",
+        "window:desktop/panel-create",
+        "native-dialog:desktop/main-confirm-quick-write",
+        "notification:desktop/main-start-quick-write"
+      ]
+    },
+    {
+      "file": "desktop/quick-write-answers-apps-keys-and-list.md",
+      "title": "Quick Write: answers, windows, refused apps, keys and the saved list",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-desktop"],
+      "run": "mac",
+      "parts": [
+        "dialog:web/quick-write-answers",
+        "dialog:web/quick-write-list",
+        "native-dialog:desktop/service-export-history"
       ]
     },
     {
