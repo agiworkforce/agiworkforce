@@ -453,8 +453,8 @@ interaction gap is a row in `audit/registers/ui-gaps.md` (filter by its
   agents, chats, library, projects and project detail, schedules, sites,
   study, finance, health, live artifacts, shared-chat import, computer use
   (`/chat/computer/[agentId]`); Code (`/code`, `/code/[sessionId]`,
-  `/code/computer`, `/code/shared/[token]`); quick ask and its dictation bar
-  (`/quick-ask`, `/quick-ask/dictate`); tasks; connectors and the MCP
+  `/code/computer`, `/code/shared/[token]`); quick ask and the Quick Write
+  panel (`/quick-ask`, `/quick-ask/write`); tasks; connectors and the MCP
   directory; plugins; skills; models and model comparison; billing, invoices
   and upgrade; device pairing (`/pair`); public share pages (`/share/[token]`,
   `/shared-artifact/[token]`).
@@ -483,7 +483,7 @@ interaction gap is a row in `audit/registers/ui-gaps.md` (filter by its
 screens above. The Electron host adds these native windows and screens:
 
 - Quick ask panel (`apps/desktop/electron/quickAsk.ts:53`, loads `/quick-ask`).
-- Dictation bar (`apps/desktop/electron/dictationBar.ts:58`, loads `/quick-ask/dictate`).
+- Quick Write panel, macOS only (`apps/desktop/electron/quickWrite/panel.ts:97`, loads `/quick-ask/write`).
 - Preview window (`apps/desktop/electron/previewWindow.ts:70`).
 - Workflow recorder overlay (`apps/desktop/electron/recorderOverlayWindow.ts:80`).
 - Phone pairing window with a QR code (`apps/desktop/electron/remote/pairingWindow.ts:94`).
@@ -856,7 +856,7 @@ separate competitor-named surface. Current status is in
 | Artifacts/files                             | Partial        | Live/partial                                             | Partial                  | Developer files only   | Developer files/diffs  | Image/screenshot only                    |
 | Tools/approvals                             | Live/partial   | Live/partial                                             | Live/partial             | Live                   | Live                   | Live/partial                             |
 | Search/research                             | Live/partial   | Live/partial                                             | Partial                  | Tool-driven            | Workspace search       | Page operations only                     |
-| Voice                                       | Dictation only | Dictation; into other apps on macOS, off by default      | Live conversation        | Live (REPL voice)      | Absent                 | Speech input only                        |
+| Voice                                       | Dictation only | Dictation; Quick Write in other apps on macOS, opt-in    | Live conversation        | Live (REPL voice)      | Absent                 | Speech input only                        |
 | Remote control                              | Absent         | Host/companion UI not mounted                            | Static/feature-off       | Host transport missing | Host transport missing | Native bridge is not Code remote control |
 
 This table is not a release claim. `packages/ai/model-registry/catalog/harnesses.json` remains authoritative for runtime wiring status.
@@ -884,16 +884,18 @@ work superseded; mirrors the same corrections in
   over the same host-owned session/tool/auth/file contracts consumed by CLI and
   VS Code. What is still missing is the remote projection, which the "Remote
   control" row already records.
-- Desktop dictation into other apps differs by shell (read in code 2026-12-26,
-  not seen running). The public Electron app has it on macOS, off until the
-  person turns on "Dictate into the app you are using"
-  (`apps/desktop/electron/dictationElsewhere.ts`). The retained Tauri build
-  refuses it: its settings control is gated on the `systemDictationAvailable`
+- Dictation and writing in other apps differ by shell. The public Electron app
+  has Quick Write on macOS, off until the person turns on "Write anywhere"
+  (`apps/desktop/electron/quickWrite/`): hold a key to dictate into the app in
+  front, or to have text written or changed there. It is implemented and tested;
+  holding to dictate into TextEdit was seen running once, on 2026-12-26. The
+  retained Tauri build refuses it: its settings control is gated on the `systemDictationAvailable`
   probe (`apps/desktop/src/api/voice.ts`) and reads "Not available in this
   build", pinned by `VoiceSettings.test.tsx`, and
   `DESKTOP-SYSTEM-DICTATION-UNWIRED-01` in `audit/registers/known-flaws.md`
-  stays open for it. What Claude's Quick write adds is CAP-111 and CAP-112 in
-  `audit/registers/capability-gaps.csv`, both deferred.
+  stays open for it. What Quick Write does is in
+  `docs/specs/desktop-global-voice/spec.md`; what is open is CAP-111 and CAP-112 in
+  `audit/registers/capability-gaps.csv`.
 - CLI voice is present, not absent: `apps/cli/src/voice.rs` (`cpal` capture,
   Whisper API/local binary, Local-mode egress gate) is reached from both
   `apps/cli/src/repl/mod.rs` and `apps/cli/src/tui/tui_app.rs` via `/voice`.
@@ -908,8 +910,8 @@ and `audit/plan/waves.md`, and an open defect is a row in `audit/registers/known
 1. Complete Desktop system-wide dictation end to end. **The availability-claim
    branch of this item is done (2026-07-17)**, the settings control
    is gated on the `systemDictationAvailable` probe and says "Not available in
-   this build" while it is false. The public Electron app has the feature on
-   macOS, with no recorded run yet; in the retained Tauri build it is still
+   this build" while it is false. The public Electron app has it on macOS
+   as Quick Write; in the retained Tauri build it is still
    unbuilt (`DESKTOP-SYSTEM-DICTATION-UNWIRED-01`).
 2. Define and implement one developer-session remote protocol from CLI/Desktop host through signaling to Mobile/Web projection.
 3. Replace Mobile's static Code shell with that protocol or keep the routes unavailable.
