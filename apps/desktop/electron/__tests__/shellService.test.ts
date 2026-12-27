@@ -531,19 +531,20 @@ describe('process tree', () => {
   );
 
   const systemProgramLeftBehind = `sh -c "trap '' HUP; sleep 30 & echo $!"`;
-  const leftBehind = [
-    [
-      'in its terminal, by a launcher that has ended',
-      // Ignores the hangup with which a terminal ends what its first program leaves behind.
-      systemProgramLeftBehind,
-    ],
-    [
-      'in a session of its own, by a launcher that has ended',
-      parentOfSleeper
-        .replace("stdio:'ignore'", "stdio:'ignore',detached:true")
-        .replace(/setTimeout\(\(\)=>\{\},30000\)"$/u, 'c.unref()"'),
-    ],
+  const inItsTerminal = [
+    'in its terminal, by a launcher that has ended',
+    // Ignores the hangup with which a terminal ends what its first program leaves behind.
+    systemProgramLeftBehind,
   ] as const;
+  const inASessionOfItsOwn = [
+    'in a session of its own, by a launcher that has ended',
+    parentOfSleeper
+      .replace("stdio:'ignore'", "stdio:'ignore',detached:true")
+      .replace(/setTimeout\(\(\)=>\{\},30000\)"$/u, 'c.unref()"'),
+  ] as const;
+  // Only the sandbox of macOS tells whose a program in a session of its own is.
+  const leftBehind =
+    process.platform === 'darwin' ? [inItsTerminal, inASessionOfItsOwn] : [inItsTerminal];
 
   async function startBackground(command: string, chunks: ShellStreamChunk[] = []) {
     const runId = randomUUID();
