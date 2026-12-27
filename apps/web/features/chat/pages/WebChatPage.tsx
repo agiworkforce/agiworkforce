@@ -97,7 +97,11 @@ import {
 } from '@/lib/hooks/useChatStream';
 import { isMessageHeld, noteMessageUnsent } from '../lib/cached-transcript';
 import { preloadTranscriptMarkdownWhenIdle } from '../lib/preload-transcript-markdown';
-import { forgetUnsentQuestion, takeUnsentQuestions } from '../lib/unsent-questions';
+import {
+  forgetUnsentQuestion,
+  noteCorrectedQuestion,
+  takeUnsentQuestions,
+} from '../lib/unsent-questions';
 import { readPersistedDraft } from '../components/Composer/composer-draft-storage';
 import { interactiveCardNeedsResume } from '@agiworkforce/cloud-contracts';
 import { useChatStreamRuntime } from '../components/ChatStreamRuntimeProvider';
@@ -6341,6 +6345,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           () =>
             send({
               onTurnCommitted: (replacedOnServer) => {
+                for (const id of mutationIds) forgetUnsentQuestion(id);
                 if (replacedOnServer) serverRowsDeleted = true;
                 deleteReplacedServerRows();
               },
@@ -6729,6 +6734,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         if (!editedRow) return;
         const editedParentId = editedRow.parentId ?? null;
         const revisedId = crypto.randomUUID();
+        noteCorrectedQuestion(revisedId, id);
         setVariantAnchorMessageId(null);
         void sendMessage(next, {
           model: activeModelId,
@@ -7390,19 +7396,26 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         .slice(0, Math.max(0, index))
         .reverse()
         .find((message) => message.role === 'user');
-      const offered = displayedMessages[index];
-      if (!askedOf || !offered) return false;
-      updateMessage(
-        id,
-        { metadata: { ...offered.metadata, researchOffer: false } },
-        displayedConversationId,
-      );
-      await sendMessage(askedOf.content, {
+      if (!askedOf) return false;
+      const setOffer = (researchOffer: boolean) => {
+        const shown = selectConversationAllRows(displayedConversationId)(
+          useChatStore.getState(),
+        ).find((message) => message.id === id);
+        if (!shown) return;
+        updateMessage(
+          id,
+          { metadata: { ...shown.metadata, researchOffer } },
+          displayedConversationId,
+        );
+      };
+      setOffer(false);
+      const sent = await sendMessage(askedOf.content, {
         model: activeModelId,
         conversationId: displayedConversationId,
         research: true,
       });
-      return true;
+      if (!sent) setOffer(true);
+      return sent;
     },
     [
       activeModelId,

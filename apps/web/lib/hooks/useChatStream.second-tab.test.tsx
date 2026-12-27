@@ -4,6 +4,7 @@ import { __resetComposerDraftStorageForTests } from '@/features/chat/components/
 import { __resetSavedCopiesForTests } from '@/features/chat/lib/cached-transcript';
 import {
   __resetUnsentQuestionsForTests,
+  noteCorrectedQuestion,
   takeUnsentQuestions,
 } from '@/features/chat/lib/unsent-questions';
 import { useThinkingStore } from '@shared/stores/thinking-store';
@@ -367,6 +368,27 @@ describe('the words of a message the server never got', () => {
       });
     });
     expect(afterReload()).toEqual(['lost send?', 'lost edit?']);
+  });
+
+  it('are gone, with every wording before it, once the corrected message is answered', async () => {
+    open(VERSIONS, A1B);
+    nothingReachable();
+    const { result } = renderHook(() => useChatStream());
+    const [first, second, third] = [Q2, RUN, '77777777-7777-4777-8777-777777777777'];
+    const edit = (words: string, userMessageId: string, corrected?: string) =>
+      act(async () => {
+        if (corrected) noteCorrectedQuestion(userMessageId, corrected);
+        await result.current.sendMessage(words, {
+          conversationId: CHAT.id,
+          userMessageId,
+          ...(corrected ? { userMessageParentId: A1B } : {}),
+        });
+      });
+    await edit('wrong words', first!);
+    await edit('still wrong', second!, first);
+    serve(() => answer('Fine.'));
+    await edit('right words', third!, second);
+    expect(afterReload()).toEqual([]);
   });
 
   it('are there when the new chat itself could not be saved', async () => {

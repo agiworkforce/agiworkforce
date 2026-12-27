@@ -11,6 +11,9 @@ import {
 /** The questions this page sent, with the chat whose draft record keeps their words. */
 const keptHere = new Map<string, string | null>();
 
+/** Each corrected version of an unsent question, with the version it corrects. */
+const corrections = new Map<string, string>();
+
 /** `conversationId` is null for a chat the server has not saved yet. */
 export function keepUnsentQuestion(
   conversationId: string | null,
@@ -25,7 +28,7 @@ export function keepUnsentQuestion(
   ]);
 }
 
-/** The server holds it, its words are back in the box, or the person deleted it. */
+/** Its words are back in the box, or the person deleted it. */
 export function forgetUnsentQuestion(questionId: string): void {
   const conversationId = keptHere.get(questionId);
   if (conversationId === undefined) return;
@@ -34,6 +37,24 @@ export function forgetUnsentQuestion(questionId: string): void {
     conversationId,
     readPersistedUnsent(conversationId).filter((question) => question.id !== questionId),
   );
+}
+
+/** `questionId` is `correctedId` written anew, so once the server holds it the old words are done. */
+export function noteCorrectedQuestion(questionId: string, correctedId: string): void {
+  if (keptHere.has(correctedId) || corrections.has(correctedId)) {
+    corrections.set(questionId, correctedId);
+  }
+}
+
+/** The server holds this question, and with it what it corrects. */
+export function settleUnsentQuestion(questionId: string): void {
+  let settled: string | undefined = questionId;
+  while (settled !== undefined) {
+    const corrected: string | undefined = corrections.get(settled);
+    corrections.delete(settled);
+    forgetUnsentQuestion(settled);
+    settled = corrected;
+  }
 }
 
 /**
@@ -56,4 +77,5 @@ export function takeUnsentQuestions(
 
 export function __resetUnsentQuestionsForTests(): void {
   keptHere.clear();
+  corrections.clear();
 }

@@ -215,6 +215,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A message you send in one tab while another tab of the same chat is being answered no longer lands between a question and its answer. It goes back into the message box, a notice says why, and the tab shows the answer that is being written. Retry and Regenerate then act on the right question.
 - When two tabs send at the same moment, the message that has to wait is taken out of the chat and goes back into the message box, also in a chat with versions. If it stays in the chat, a notice says that it is not being answered.
 - A message that was sent again because the connection dropped is never removed while its answer is being written.
+- A message you corrected before it reached the server no longer comes back in its old wording after a reload.
+- The offer to run Deep Research stays when it cannot start because another tab is being answered.
 - Going back to a tab shows at once what another tab or device added, changed or deleted in the chat. A message sent from a tab that was behind follows the newest one instead of hiding it, and one sent under a deleted version follows what is left.
 - An answer you stop stays under its question when another tab edited an earlier message meanwhile.
 - Continue on an answer no longer writes an error into it when another tab is being answered.
