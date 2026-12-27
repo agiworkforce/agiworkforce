@@ -610,8 +610,9 @@ shows the live counts. `/operator/support` (the retired live-wait queue) redirec
   side panel.
 - **Unassigning** a case that support owes a reply puts it back to "Waiting for a person": the
   assistant stops if it was answering, the deadline runs, and the customer reads once that the case
-  waits for a specialist. On a case that is resolved, closed or waiting for the customer nothing
-  changes for them, so they are told nothing. The question says which of these will happen.
+  waits for a specialist. On a case that is resolved, closed or waiting for the customer they are
+  told nothing, and a specialist who had it no longer does: it reads "Waiting for a person", and so
+  it does when the customer writes again. The question says which of these will happen.
 - **Unsent text** is kept per case and per composer in the browser tab's session storage, so a
   refresh, a poll or switching cases does not lose it. A failed send keeps the text; sending again
   reuses the same message id, so the customer never sees it twice.

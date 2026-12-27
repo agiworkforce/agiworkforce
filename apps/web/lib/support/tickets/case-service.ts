@@ -411,11 +411,12 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
       : { body: commitment.text, commitment };
 
   const moveHandlerToHumanRequested = async () => {
-    if (conversation.handler !== 'ai' || staffInitiated) return;
+    const nobodyHasIt = conversation.handler === 'human' && existing?.assigned_to_user_id === null;
+    if ((conversation.handler !== 'ai' && !nobodyHasIt) || staffInitiated) return;
     const changed = await setConversationHandler(tx, {
       conversationId: conversation.id,
       to: 'human_requested',
-      expectedFrom: ['ai'],
+      expectedFrom: [conversation.handler],
       changedBy: actorUserId(input.actor),
     });
     if (changed.event) events.push(changed.event);
@@ -674,8 +675,16 @@ async function alertStaffCustomerWaiting(
   conversationId: string,
   reopened: boolean,
 ): Promise<void> {
-  // The alert for a case nobody has acted on yet is the one its opening queued.
-  if (!reopened && row.handler !== 'human' && row.last_staff_message_at === null) return;
+  // The alert for a case nobody has acted on yet is the one its opening queued. One that
+  // waited for the customer has been acted on.
+  if (
+    !reopened &&
+    row.handler !== 'human' &&
+    row.waiting_on === 'support' &&
+    row.last_staff_message_at === null
+  ) {
+    return;
+  }
   const round = row.reopened_count + (reopened ? 1 : 0);
   const lastReply = row.last_staff_message_at ? new Date(row.last_staff_message_at).getTime() : 0;
   await queueSupportNotification(tx, {
@@ -734,6 +743,11 @@ export async function onCustomerMessage(
 
   const policy = await loadResponsePolicy();
   const events: SupportEventMessageView[] = [];
+
+  // Coming back to support with no assignee, it waits for a specialist, whoever wrote last.
+  if (existing.waiting_on !== 'support' && existing.assigned_to_user_id === null) {
+    await moveHandler(tx, existing, writer, 'human_requested', false);
+  }
 
   if (FINISHED.includes(existing.status)) {
     const dueAt = responseDueAt(input.at, existing.priority, policy).toISOString();
@@ -850,24 +864,32 @@ export interface CaseMutationResult {
   replayed: boolean;
 }
 
+async function moveHandler(
+  tx: Tx,
+  row: CaseLockRow,
+  actor: CaseActor,
+  to: SupportHandler,
+  postEvent = true,
+): Promise<SupportEventMessageView | null> {
+  if (row.handler === to) return null;
+  const changed = await setConversationHandler(tx, {
+    conversationId: row.handoff_session_id,
+    to,
+    changedBy: actorUserId(actor),
+    postEvent,
+  });
+  await recordCaseEvent(tx, row.id, actor, 'handler_changed', { from: row.handler, to });
+  return changed.event;
+}
+
 async function takeHandler(
   tx: Tx,
   row: CaseLockRow,
   staffUserId: string,
   messages: SupportStaffMessageView[],
-  to: Exclude<SupportHandler, 'ai'> = 'human',
 ): Promise<void> {
-  if (row.handler === to) return;
-  const changed = await setConversationHandler(tx, {
-    conversationId: row.handoff_session_id,
-    to,
-    changedBy: staffUserId,
-  });
-  if (changed.event) messages.push({ ...changed.event, authorUserId: null });
-  await recordCaseEvent(tx, row.id, { kind: 'staff', userId: staffUserId }, 'handler_changed', {
-    from: row.handler,
-    to,
-  });
+  const event = await moveHandler(tx, row, { kind: 'staff', userId: staffUserId }, 'human');
+  if (event) messages.push({ ...event, authorUserId: null });
 }
 
 async function assignToSelfIfUnassigned(
@@ -1159,23 +1181,27 @@ export async function updateCase(
 
   // Giving a case the assistant holds to a person, taking its person away, or setting it to a
   // status that says support has it, tells the customer so. Support then has the conversation
-  // too: the assistant stops. A specialist who gives a case up no longer handles it either.
+  // too: the assistant stops. A specialist who gives a case up no longer handles it either,
+  // which the customer is not told while support owes them nothing.
   const givenToPerson = after.assignee !== undefined && assigneeAfter !== null;
-  const givenUp = after.assignee === null && waitingOnFor(statusAfter) === 'support';
+  const givenUp =
+    after.assignee === null && (row.handler === 'human' || waitingOnFor(statusAfter) === 'support');
   const supportTakes =
     givenUp ||
     (row.handler === 'ai' &&
       !FINISHED.includes(statusAfter) &&
       (givenToPerson || statusAfter !== row.status));
   if (supportTakes) {
-    const waitsForPerson = givenUp || (statusAfter === 'open' && !givenToPerson);
-    await takeHandler(
+    const unassigned = after.assignee === null;
+    const waitsForPerson = unassigned || (statusAfter === 'open' && !givenToPerson);
+    const event = await moveHandler(
       tx,
       row,
-      input.staffUserId,
-      messages,
+      actor,
       waitsForPerson ? 'human_requested' : 'human',
+      !unassigned || waitingOnFor(statusAfter) === 'support',
     );
+    if (event) messages.push({ ...event, authorUserId: null });
   }
 
   // A status the case already had says nothing new about who owes the next message: one the
