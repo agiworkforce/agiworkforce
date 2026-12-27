@@ -247,5 +247,10 @@
     "usageRemainingValue": "残りの使用量、{{value}}",
     "usageRemainingChecking": "残りの使用量、確認中…",
     "usageRemainingUnavailable": "残りの使用量、利用できません"
-  }
+  },
+  "navNotifications": "通知",
+  "navNotificationsNew": "通知、新着 {{number}} 件",
+  "navAccountMenuFor": "{{name}} のアカウントメニュー",
+  "navUpdateReady": "更新の準備ができました",
+  "navUpdateRestart": "再起動"
 }

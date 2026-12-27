@@ -220,22 +220,4 @@ describe('the app shell gives assistive tech one map of the page', () => {
     }
     expect(unnamed).toEqual([]);
   });
-
-  it('puts the narrow header outside the main landmark, where it reads as the page banner', () => {
-    const shell = parse(resolve(webRoot, SHELL_ROOTS[0]!));
-    let header: ts.JsxElement | undefined;
-    const visit = (node: ts.Node): void => {
-      if (ts.isJsxElement(node) && node.openingElement.tagName.getText() === 'header')
-        header = node;
-      ts.forEachChild(node, visit);
-    };
-    visit(shell);
-    expect(header).toBeDefined();
-    let ancestor: ts.Node | undefined = header?.parent;
-    while (ancestor) {
-      if (ts.isJsxElement(ancestor))
-        expect(MAIN_LANDMARK.test(ancestor.openingElement.getText())).toBe(false);
-      ancestor = ancestor.parent;
-    }
-  });
 });

@@ -1,16 +1,26 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Brain, Globe, X, ExternalLink, Search, PanelRight, Telescope } from 'lucide-react';
+import { Brain, ExternalLink, Search, Telescope } from 'lucide-react';
 import type { ManagedMemoryCitations, ResearchReport } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
-import { Button, EmptyState, translateUiPlural } from '@agiworkforce/ui';
+import {
+  Button,
+  EmptyState,
+  translateUiPlural,
+  useTablistKeyboard,
+  useUiTranslation,
+} from '@agiworkforce/ui';
 import {
   citationPublisherDomain,
   FaviconImage,
   safeExternalHref,
 } from '@agiworkforce/unified-chat';
-import { useResearchPanelStore, type ResearchSource } from '../../stores/research-panel-store';
+import {
+  useResearchPanelStore,
+  type ResearchPanelView,
+  type ResearchSource,
+} from '../../stores/research-panel-store';
 import { formatSourceDate } from '../../utils/research-sources';
 import {
   displaySourceSnippet,
@@ -32,10 +42,7 @@ import {
 } from './ResearchReportsGallery';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useSettingsModal } from '@features/settings/components/SettingsModalProvider';
-import { useOverlayDialog, useOverlayLayout } from '../../hooks/use-overlay-dialog';
-import { HeaderCountButton } from '../HeaderCountButton';
-import { SidePanelResizeHandle, useSidePanelWidth } from '../SidePanelResizeHandle';
-import { dockedPanelStyle, useRoomToDock } from '../useRoomToDock';
+import { PanelToolbar } from '../side-panel/PanelRow';
 import {
   PanelWindowButton,
   useDetachedWindowTitle,
@@ -362,7 +369,7 @@ function ReportTab({
   );
 }
 
-interface ResearchPanelProps {
+export interface ResearchPanelProps {
   /**
    * Send a grounded follow-up into the chat this panel sits beside. Supplied
    * only while the page can actually start a turn, so a report never shows a
@@ -371,18 +378,12 @@ interface ResearchPanelProps {
   onAskFollowUp?: ResearchFollowUpHandler;
   /** Start a new Deep Research run on a report's question, when a turn can start. */
   onRunAgain?: (query: string) => void;
-  onClose?: () => void;
   windowControls?: PanelWindowControls;
 }
 
-export function ResearchPanel({
-  onAskFollowUp,
-  onRunAgain,
-  onClose,
-  windowControls,
-}: ResearchPanelProps) {
+export function ResearchPanel({ onAskFollowUp, onRunAgain, windowControls }: ResearchPanelProps) {
+  const { t } = useUiTranslation('chat');
   const detached = windowControls?.detached === true;
-  const panelOpen = useResearchPanelStore((s) => s.panelOpen);
   const closePanel = useResearchPanelStore((s) => s.closePanel);
   const sourcesFor = useResearchPanelStore((s) => s.sourcesFor);
   const activeConversationId = useChatStore((s) => s.activeConversationId);
@@ -402,7 +403,6 @@ export function ResearchPanel({
 
   // The follow-up lands in the transcript behind this panel, so the panel gets
   // out of the way to show it arriving.
-  const close = onClose ?? closePanel;
   const askFollowUpAndClose: ResearchFollowUpHandler | undefined = onAskFollowUp
     ? (question, report) => {
         onAskFollowUp(question, report);
@@ -417,224 +417,131 @@ export function ResearchPanel({
     : undefined;
 
   const panelRef = useRef<HTMLDivElement>(null);
-  const layout = useOverlayLayout();
-  const roomToDock = useRoomToDock(panelRef, panelOpen && !detached);
-  const docked = !detached && layout === 'desktop' && roomToDock;
-  const isModalOverlay = !detached && !docked && layout !== 'unknown' && panelOpen;
-  useOverlayDialog(panelRef, isModalOverlay, close);
-  const panelWidth = useSidePanelWidth();
   useDetachedWindowTitle(panelRef, RESEARCH_WINDOW_TITLE, detached);
 
-  if (!panelOpen && !detached) return null;
+  const views: ReadonlyArray<{ id: ResearchPanelView; label: string }> = [
+    ...(research ? [{ id: 'activity' as const, label: t('sidePanel.activity', 'Activity') }] : []),
+    { id: 'sources', label: t('sidePanel.sources', 'Sources') },
+    { id: 'report', label: t('sidePanel.report', 'Report') },
+    { id: 'library', label: t('sidePanel.library', 'Library') },
+  ];
+  const shownView = views.findIndex((view) => view.id === tab);
+  const { onKeyDown, tabIndexFor } = useTablistKeyboard({
+    count: views.length,
+    active: Math.max(0, shownView),
+    onSelect: (index) => setTab(views[index]!.id),
+    tabId: (index) => `research-view-${views[index]!.id}`,
+  });
 
   return (
-    <>
-      {detached ? null : (
+    <div
+      ref={panelRef}
+      className="flex min-h-0 flex-1 flex-col bg-[var(--chat-bg)]"
+      aria-label="Research panel"
+      role="region"
+    >
+      <PanelToolbar>
         <div
-          className={cn(
-            'fixed inset-0 z-[var(--z-panel-backdrop)] bg-[var(--scrim)]',
-            !isModalOverlay && 'sm:hidden',
-          )}
-          onClick={close}
-          aria-hidden="true"
-        />
-      )}
-
-      <div
-        ref={panelRef}
-        className={
-          detached
-            ? 'flex min-h-0 flex-1 flex-col bg-card'
-            : cn(
-                'flex flex-col border-s border-border',
-                'bg-card',
-                'fixed inset-y-0 end-0 z-[var(--z-panel)] w-full',
-                layout === 'unknown' || docked
-                  ? 'sm:relative sm:inset-auto sm:z-auto sm:w-[360px] sm:min-w-[280px] sm:shrink'
-                  : null,
-                'animate-in slide-in-from-right duration-moved',
-              )
-        }
-        style={
-          docked
-            ? dockedPanelStyle(panelWidth)
-            : isModalOverlay && layout === 'desktop'
-              ? { width: panelWidth, maxWidth: '100%' }
-              : undefined
-        }
-        aria-label="Research panel"
-        // Only the covering form is a dialog. Beside the conversation this is an
-        // ordinary region and must not trap focus or swallow Escape.
-        {...(isModalOverlay ? { role: 'dialog' as const, 'aria-modal': true, tabIndex: -1 } : {})}
-      >
-        {docked && <SidePanelResizeHandle label="Resize research panel" />}
-        <div className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--chat-border-subtle)] px-4">
-          <div className="flex items-center gap-2">
-            <PanelRight className="h-4 w-4 text-muted-foreground" />
-            <div className="flex items-center gap-1" role="tablist" aria-label="Research views">
-              {research ? (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === 'activity'}
-                  onClick={() => setTab('activity')}
-                  className={cn(
-                    'rounded-md px-2 py-0.5 text-sm font-semibold transition-colors',
-                    tab === 'activity'
-                      ? 'bg-[var(--chat-surface-selected)] text-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  Activity
-                </button>
-              ) : null}
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'sources'}
-                onClick={() => setTab('sources')}
-                className={cn(
-                  'rounded-md px-2 py-0.5 text-sm font-semibold transition-colors',
-                  tab === 'sources'
-                    ? 'bg-[var(--chat-surface-selected)] text-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                Sources
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'report'}
-                onClick={() => setTab('report')}
-                className={cn(
-                  'rounded-md px-2 py-0.5 text-sm font-semibold transition-colors',
-                  tab === 'report'
-                    ? 'bg-[var(--chat-surface-selected)] text-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                Report
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'library'}
-                onClick={() => setTab('library')}
-                className={cn(
-                  'rounded-md px-2 py-0.5 text-sm font-semibold transition-colors',
-                  tab === 'library'
-                    ? 'bg-[var(--chat-surface-selected)] text-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                Library
-              </button>
-            </div>
-            {tab === 'sources' && usedCount > 0 && (
-              <span className="rounded-compact bg-muted px-1.5 py-0.5 text-caption font-medium text-primary">
-                {usedCount}
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-1">
-            {windowControls ? (
-              <PanelWindowButton
-                controls={windowControls}
-                panelLabel={RESEARCH_PANEL_LABEL}
-                className="h-7 w-7 p-0"
-              />
-            ) : null}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={close}
-              className="h-7 w-7 p-0"
-              aria-label="Close sources panel"
+          className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
+          role="tablist"
+          aria-label="Research views"
+          onKeyDown={onKeyDown}
+        >
+          {views.map((view, index) => (
+            <button
+              key={view.id}
+              id={`research-view-${view.id}`}
+              type="button"
+              role="tab"
+              aria-selected={tab === view.id}
+              aria-label={
+                view.id === 'sources' && usedCount > 0 ? `${view.label} ${usedCount}` : undefined
+              }
+              tabIndex={tabIndexFor(index)}
+              onClick={() => setTab(view.id)}
+              className={cn(
+                'h-7 shrink-0 rounded-md px-2.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] motion-reduce:transition-none',
+                tab === view.id
+                  ? 'bg-[var(--chat-surface-hover)] text-[var(--chat-text-primary)]'
+                  : 'text-[var(--chat-text-muted)] hover:text-[var(--chat-text-primary)]',
+              )}
             >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
+              {view.label}
+              {view.id === 'sources' && usedCount > 0 ? (
+                <span className="ms-1.5 tabular-nums text-[var(--chat-text-muted)]">
+                  {usedCount}
+                </span>
+              ) : null}
+            </button>
+          ))}
         </div>
+        {windowControls ? (
+          <PanelWindowButton
+            controls={windowControls}
+            panelLabel={RESEARCH_PANEL_LABEL}
+            className="h-8 w-8 shrink-0 p-0"
+          />
+        ) : null}
+      </PanelToolbar>
 
-        {tab === 'activity' && research ? (
-          <ResearchActivityView research={research} live={isLiveResearch(research)} />
-        ) : tab === 'library' ? (
-          <div className="flex min-h-0 flex-1 flex-col">
-            <ResearchReportsGallery
-              {...(askFollowUpAndClose ? { onAskFollowUp: askFollowUpAndClose } : {})}
-            />
-          </div>
-        ) : tab === 'report' ? (
-          <div className="min-h-0 flex-1">
-            <ReportTab
-              conversationId={activeConversationId}
-              {...(research?.requestId ? { requestId: research.requestId } : {})}
-              {...(askFollowUpAndClose ? { onAskFollowUp: askFollowUpAndClose } : {})}
-              {...(runAgainAndClose ? { onRunAgain: runAgainAndClose } : {})}
-            />
-          </div>
-        ) : (
-          <>
-            {query && (
-              <div className="border-b border-border px-4 py-2">
-                <div className="inline-flex items-center gap-1.5 rounded-compact bg-muted px-2 py-1 text-xs text-muted-foreground">
-                  <Search className="h-3 w-3 shrink-0" />
-                  <span className="font-mono">{query}</span>
+      {tab === 'activity' && research ? (
+        <ResearchActivityView research={research} live={isLiveResearch(research)} />
+      ) : tab === 'library' ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <ResearchReportsGallery
+            {...(askFollowUpAndClose ? { onAskFollowUp: askFollowUpAndClose } : {})}
+          />
+        </div>
+      ) : tab === 'report' ? (
+        <div className="min-h-0 flex-1">
+          <ReportTab
+            conversationId={activeConversationId}
+            {...(research?.requestId ? { requestId: research.requestId } : {})}
+            {...(askFollowUpAndClose ? { onAskFollowUp: askFollowUpAndClose } : {})}
+            {...(runAgainAndClose ? { onRunAgain: runAgainAndClose } : {})}
+          />
+        </div>
+      ) : (
+        <>
+          {query && (
+            <div className="border-b border-border px-4 py-2">
+              <div className="inline-flex items-center gap-1.5 rounded-compact bg-muted px-2 py-1 text-xs text-muted-foreground">
+                <Search className="h-3 w-3 shrink-0" />
+                <span className="font-mono">{query}</span>
+              </div>
+            </div>
+          )}
+
+          {sourceCount === 0 ? (
+            <SourcesEmptyState />
+          ) : (
+            <div className="flex-1 space-y-4 overflow-y-auto p-3 [scrollbar-width:thin]">
+              {memories && <MemorySources memories={memories} />}
+              {cited.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className={SECTION_HEADING_CLASS}>Citations</h3>
+                  {inCitationOrder(cited).map((source, index) => (
+                    <SourceRow
+                      key={`${source.url}-${index}`}
+                      source={source}
+                      badge={source.citationIndex ?? index + 1}
+                    />
+                  ))}
                 </div>
-              </div>
-            )}
-
-            {sourceCount === 0 ? (
-              <SourcesEmptyState />
-            ) : (
-              <div className="flex-1 space-y-4 overflow-y-auto p-3 [scrollbar-width:thin]">
-                {memories && <MemorySources memories={memories} />}
-                {cited.length > 0 && (
-                  <div className="space-y-2">
-                    <h3 className={SECTION_HEADING_CLASS}>Citations</h3>
-                    {inCitationOrder(cited).map((source, index) => (
-                      <SourceRow
-                        key={`${source.url}-${index}`}
-                        source={source}
-                        badge={source.citationIndex ?? index + 1}
-                      />
-                    ))}
-                  </div>
-                )}
-                {more.length > 0 && (
-                  <div className="space-y-2">
-                    <h3 className={SECTION_HEADING_CLASS}>More</h3>
-                    {more.map((source, index) => (
-                      <SourceRow key={`${source.url}-${index}`} source={source} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </>
-  );
-}
-
-export function ResearchToggleButton({ onToggle }: { onToggle?: () => void }) {
-  const { panelOpen, togglePanel } = useResearchPanelStore();
-  const activeConversationId = useChatStore((s) => s.activeConversationId);
-  const count = useResearchPanelStore((s) =>
-    s.conversationId === activeConversationId ? s.cited.length + (s.memories?.count ?? 0) : 0,
-  );
-
-  return (
-    <HeaderCountButton
-      icon={Globe}
-      label={panelOpen ? 'Close sources panel' : 'Open sources panel'}
-      title="Research sources"
-      open={panelOpen}
-      count={count}
-      onToggle={onToggle ?? togglePanel}
-    />
+              )}
+              {more.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className={SECTION_HEADING_CLASS}>More</h3>
+                  {more.map((source, index) => (
+                    <SourceRow key={`${source.url}-${index}`} source={source} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 

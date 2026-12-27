@@ -16,6 +16,7 @@ import { clickedByKey } from '@features/chat/components/Composer/AttachmentPrevi
 import { listWorkspaceFiles } from '@/features/desktop-host';
 import { toUserMessage } from '@/lib/user-error-message';
 import { LOCAL_CODE_COPY } from '../local-code';
+import { MESSAGE_BOX_BUTTON_CLASS } from '@features/chat/components/Composer/message-box';
 import { menuCollisionPadding } from './menu-collision-padding';
 import styles from '../CloudCodePage.module.css';
 
@@ -81,7 +82,7 @@ export function LocalContextFilePicker({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className={styles['controlIconButton']}
+          className={MESSAGE_BOX_BUTTON_CLASS}
           disabled={disabled || full}
           aria-label={LOCAL_CODE_COPY.addContextFile}
           title={LOCAL_CODE_COPY.addContextFile}

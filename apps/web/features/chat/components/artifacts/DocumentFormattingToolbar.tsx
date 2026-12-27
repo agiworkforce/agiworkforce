@@ -122,11 +122,11 @@ export function DocumentFormattingToolbar({ editor }: { editor: Editor }) {
   };
 
   return (
-    <div className="shrink-0 border-b border-border bg-card">
+    <div className="shrink-0 border-t border-border bg-background pointer-coarse:border-b pointer-coarse:border-t-0">
       <div
         role="toolbar"
         aria-label={FORMATTING_TOOLBAR_LABEL}
-        className="flex items-center gap-0.5 overflow-x-auto px-2 py-1 scrollbar-none"
+        className="flex items-center overflow-x-auto px-2 py-1 scrollbar-none"
         data-testid="document-formatting-toolbar"
       >
         <select

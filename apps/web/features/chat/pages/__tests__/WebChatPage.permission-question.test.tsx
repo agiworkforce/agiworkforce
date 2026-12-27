@@ -44,7 +44,8 @@ vi.mock('react-i18next', async (importOriginal) => {
   return {
     ...actual,
     useTranslation: () => ({
-      t: (key: string) => key,
+      t: (key: string, copy: Record<string, string> = {}) =>
+        (copy['defaultValue'] ?? key).replace(/\{\{(\w+)\}\}/g, (all, name) => copy[name] ?? all),
       i18n: { language: 'en', changeLanguage: vi.fn() },
     }),
   };
@@ -253,24 +254,16 @@ vi.mock('../../components/ConversationTitleMenu', async (importOriginal) => ({
   ...(await importOriginal<ScanModule5>()),
   ConversationTitleMenu: () => null,
 }));
-vi.mock('../../components/approvals/ApprovalInbox', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  ApprovalInbox: () => null,
-}));
 vi.mock('../../components/work-session/WorkSessionPanel', () => ({
-  hasWorkSession: () => false,
   WorkSessionPanel: () => null,
-  WorkSessionToggleButton: () => null,
 }));
 vi.mock('../../components/artifacts/ArtifactsPanel', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ArtifactsPanel: () => null,
-  ArtifactsToggleButton: () => null,
 }));
 vi.mock('../../components/research/ResearchPanel', async (importOriginal) => ({
   ...(await importOriginal()),
   ResearchPanel: ({ children }: { children?: ReactNode }) => <>{children}</>,
-  ResearchToggleButton: () => null,
 }));
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () => null }));
 
@@ -343,7 +336,7 @@ describe('a permission question in the chat page', () => {
     open({});
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
     const place = screen.getByTestId('chat-composer');
-    expect(place).toHaveTextContent('Send Email in Gmail?');
+    expect(place).toHaveTextContent('Send this email from Gmail?');
     expect(place).toHaveTextContent('lena@example.com');
     expect(screen.getByTestId('message-list')).toHaveTextContent('asked at the message box');
 

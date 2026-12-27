@@ -11,14 +11,16 @@ The column at the left, its chats and projects, the account menu, the header of 
 ## Covers
 
 - `panel:web/sidebar`
+- `panel:web/sidebar-head`
+- `panel:web/sidebar-sections`
 - `panel:web/session-item`
 - `panel:web/sidebar-wordmark`
 - `panel:web/surface-switch`
 - `menu:web/account-footer`
 - `panel:web/account-menu-items`
 - `panel:web/workspace-menu-items`
-- `sheet:web/web-app-shell`
 - `sheet:web/web-chat-page`
+- `menu:web/temporary-chat-state`
 - `panel:web/embedded-page`
 - `panel:web/service-notices`
 - `panel:web/product-notice`
@@ -31,7 +33,7 @@ The column at the left, its chats and projects, the account menu, the header of 
 
 ## Flow CHAT-SHELL-01: Move around with the sidebar
 
-Covers: `panel:web/sidebar`, `panel:web/sidebar-wordmark`, `panel:web/surface-switch`, `sheet:web/web-app-shell`, `shortcut:web/new-conversation`, `shortcut:web/toggle-sidebar`, `panel:web/skip-links`
+Covers: `panel:web/sidebar`, `panel:web/sidebar-head`, `panel:web/sidebar-sections`, `panel:web/sidebar-wordmark`, `panel:web/surface-switch`, `shortcut:web/new-conversation`, `shortcut:web/toggle-sidebar`, `panel:web/skip-links`
 
 First run: to confirm
 
@@ -39,7 +41,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: 2 chats made with `QA short` and one project "Alpha" with no chats. "Organize chats" is on "By project".
-- Anchors: a top row with the AGI mark and a sidebar button at the left and a house ("Home") and two brackets ("Code") at the right, the house on a grey ground, with one line under it that runs on under the header of the page; then one column of words with icons: "New chat", "Search", "Projects", "Library", "Agents", "More"; then the grey headings "Alpha", "New project" and "Recents" with "View all" at its right; at the bottom one row with a circle, your name, your plan, a bell and a ring.
+- Anchors: a top row with a sidebar button and the word "AGI" at the left and, at the right, a house ("Home") and two brackets ("Code") as two halves of one grey box, the house on a lighter ground; no line under it. Then one column of words with icons: "New chat", "Search", "Scheduled", "Projects", "Library", "More"; the small grey heading "Projects" with "Alpha" as a row with a folder under it; the small grey heading "Recents" with the chats, and "View all" as the last grey row; at the bottom, under a line, one row with a circle, your name, your plan and a ring.
 
 ### Steps
 
@@ -50,32 +52,32 @@ First run: to confirm
 | 3 | Press Return | The button is gone and the next Tab moves inside the page, not through the sidebar | 3 s |
 | 4 | Click "New chat" | An empty chat with a greeting | 5 s |
 | 5 | Press Command Shift O | The empty chat stays; no row is added under "Recents" | 3 s |
-| 6 | Press Command B | The sidebar becomes a narrow strip of icons, with the bell and your circle at its foot | 3 s |
-| 7 | Hover the top icon | "Toggle sidebar" with its keys | 3 s |
-| 8 | Click that icon ("Toggle sidebar") | The wide sidebar returns | 3 s |
+| 6 | Press Command B | The sidebar is gone. Its button stays where it was, with a pencil ("New chat") beside it, then the title of the page | 3 s |
+| 7 | Hover the button at the top left | "Open list" with its keys, under the button | 3 s |
+| 8 | Click that button ("Open list") | The sidebar returns and the button did not move; it is "Close list" now | 3 s |
 | 9 | Click "Search" | The search window opens | 3 s |
 | 10 | Press Escape | The window closes | 3 s |
 | 11 | Click the brackets at the top right of the sidebar ("Code") | The Code page | 10 s |
 | 12 | Open `http://localhost:3000/chat` | The chat page, the house ("Home") marked | 10 s |
-| 13 | Click "More" | Under it "Sites", "Study", "Scheduled", "Live artifacts" and, where your account has them, "Health", "Admin" or "Archived" with a number. A small dot read as "Updates" stands on "More" only while one of them has news | 3 s |
+| 13 | Click "More" | Under it "Sites", "Study", "Live artifacts", "Agents" and, where your account has them, "Health", "Admin" or "Archived" with a number. A small dot read as "Updates" stands on "More" only while one of them has news | 3 s |
 | 14 | Hover "Sites" | A pin button at the right of the row | 2 s |
 | 15 | Click the pin ("Pin Sites") | "Sites" also stands above "More" | 3 s |
 | 16 | Click the pin beside "Sites" under "More" ("Unpin Sites") | "Sites" stands only under "More" again | 3 s |
-| 17 | Hover the word "Recents" | A sliders button before "View all" | 2 s |
-| 18 | Click the sliders button ("Organize chats") | "In one list", "By project" with a tick, "Collapse projects" | 3 s |
-| 19 | Click "Collapse projects" | One heading "Projects" stands in the place of "Alpha" and "New project" | 3 s |
-| 20 | Click the heading "Projects" (read aloud "Expand projects") | "Alpha" and "New project" are back | 3 s |
-| 21 | Click "New project" under "Alpha" | A window to create a project | 3 s |
+| 17 | Hover the word "Recents" | An arrow behind the word and a sliders button at the right | 2 s |
+| 18 | Click the sliders button ("Organize chats") | "In one list" and "By project" with a tick | 3 s |
+| 19 | Click the small heading "Projects" | "Alpha" hides under it and an arrow beside the word points to the side | 3 s |
+| 20 | Click the heading "Projects" again | "Alpha" is back, and a plus stands at the right of the heading | 3 s |
+| 21 | Click that plus ("New project") | A window to create a project | 3 s |
 | 22 | Press Escape | The window closes; no project was added | 3 s |
-| 23 | Click the heading "Alpha" | "No chats yet" under it, and the arrow points down | 3 s |
-| 24 | Click the heading again | The line closes | 3 s |
+| 23 | Click the row "Alpha" | The folder opens and "No chats yet" stands under the name | 3 s |
+| 24 | Click the row again | The folder and the line close | 3 s |
 | 25 | Hover "Alpha" | A pencil and three dots at its right | 2 s |
 | 26 | Click the pencil ("New chat in Alpha", its hint "New chat in project") | An empty chat that belongs to "Alpha" | 5 s |
 | 27 | Click the three dots at "Alpha" ("More options for Alpha") | "Share project", "Rename project", "Project settings", "Project home", "Pin project", "Delete project" | 3 s |
 | 28 | Click "Rename project" | The project settings window with the name in a field | 5 s |
 | 29 | Press Escape | The window closes | 3 s |
 | 30 | Click the three dots at "Alpha" | The same menu | 3 s |
-| 31 | Click "Pin project" | "Alpha" stays; a pinned project stands before every other one | 5 s |
+| 31 | Click "Pin project" | "Alpha" stands under the small heading "Pinned" | 5 s |
 | 32 | Click the three dots at "Alpha" | The menu now says "Unpin project" | 3 s |
 | 33 | Click "Delete project" | "Delete project?", words that name "Alpha" and end "This can’t be undone.", "Cancel" and "Delete project" | 3 s |
 | 34 | Press Escape | "Alpha" is still there | 3 s |
@@ -84,16 +86,16 @@ First run: to confirm
 | 37 | Click "In one list" | All chats, also those of projects, stand under "Recents", newest first | 3 s |
 | 38 | Click the word "Recents" | The chats under it hide | 3 s |
 | 39 | Click "Recents" again | They are back | 3 s |
-| 40 | Click "View all" | The page of all chats and tasks | 10 s |
-| 41 | Click the AGI mark at the top ("AGI home") | A new chat page | 10 s |
+| 40 | Click "View all", the last row | The page of all chats and tasks | 10 s |
+| 41 | Click the word "AGI" at the top | A new chat page | 10 s |
 | 42 | Drag the right edge of the sidebar to the right | The sidebar grows with the pointer and stops at 400 wide | 3 s |
 | 43 | Double-click that edge | It is 272 wide again | 3 s |
-| 44 | Click the ring at the bottom right, read as the used percent of a plan window | The Settings window on Usage | 10 s |
+| 44 | Click the grey and white ring at the bottom right, read as the used percent of a plan window | The Settings window on Usage | 10 s |
 | 45 | Press Escape | It closes | 5 s |
-| 46 | Click the bell ("Notifications") | A list over the bell | 5 s |
-| 47 | Press Escape | It closes | 3 s |
+| 46 | Click your name at the bottom, then "Notifications" | A list over the row | 5 s |
+| 47 | Press Escape | It closes and your name has the focus | 3 s |
 
-The sidebar knows two headings of chats, "Pinned" and "Recents", each newest first; no days. The project of the open chat is open by itself. "Show more" and "Show less" stand under more than 3 projects and under a project with more than 5 chats. A longer history ends with "Show more", which reads "Loading chats" while it fetches. A folded project says "Needs you", "Unread" or shows a turning ring for a chat inside it. "Collapse projects" in the sliders menu puts the one heading "Projects" in their place, and a press on it brings them back; a window less than 700 high starts that way. With the pointer on the edge of the sidebar the arrow keys, Home and End change its width too, and the width is kept after a reload. A free account has "Upgrade" in the place of the ring. The bell shows a number while something waits.
+A small grey word is a section, a row with an icon is a thing. The sections are "Pinned" (chats and projects, not shown while empty), "Projects" and "Recents", each newest first; no days. Drag a heading above or below another section, or press Option and an arrow key on it, to change their order; it is kept after a reload. "Recents" lists the newest 20 chats, and an older one while it is open, works or needs you; the rest is behind "View all". The archived chats have no such row: a long list of them ends with "Show more", which reads "Loading chats" while it fetches. The project of the open chat is open by itself. "Show more" and "Show less" stand under more than 3 projects and under a project with more than 5 chats. At the right end of a chat stands nothing, a turning ring while it works, "Needs you" or "Failed"; a folded project says the same for a chat inside it. A long name fades out, and its hint has the whole name, the project and the time. On hover "New chat" and "Search" show their keys at the right. With the sidebar closed, a small white dot on its button and the hint "Open list, 1 chat needs you" say that a chat waits. A window less than 700 high starts with "Projects" folded. With the pointer on the edge of the sidebar the arrow keys, Home and End change its width too, from 208 to 400 (in AGI Desktop from 256), and the width is kept after a reload. A free account has "Upgrade" in the place of the ring. Something new puts a dot on your circle, and "Notifications" in your menu shows how many. In AGI Desktop the word "AGI" is not there: back and forward stand in its place, and "Update ready" with "Restart" stands above the bottom row while an update waits.
 
 ### Edge cases
 
@@ -103,9 +105,9 @@ The sidebar knows two headings of chats, "Pinned" and "Recents", each newest fir
 | 49 | Loading | Reload | Five grey bars where the chats come, then the chats; "No chats yet" never shows first | 60 s |
 | 50 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 51 | Repeated press | Rapid-click "New chat" | One empty chat; no row is added | 5 s |
-| 52 | Repeated press | Rapid-click the sidebar button | It ends as the wide sidebar or as the strip, after five presses the strip | 3 s |
-| 53 | Refresh | Reload | The sidebar is still the strip | 15 s |
-| 54 | Refresh | Press Command B | The wide sidebar; "Organize chats" is back on "By project", since that choice is not kept | 3 s |
+| 52 | Repeated press | Rapid-click the sidebar button | It ends open or closed, after five presses closed | 3 s |
+| 53 | Refresh | Reload | The sidebar is still closed | 15 s |
+| 54 | Refresh | Press Command B | The sidebar is open; "Organize chats" is back on "By project", since that choice is not kept | 3 s |
 | 55 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 10 s |
 | 56 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
 | 57 | Session ends while idle | Click a chat in the sidebar | "Your session expired." with "Sign in again", or the sign-in page. Write which | 15 s |
@@ -147,13 +149,13 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/chat`, signed in as `premium`, gate on Normal. One chat made with `QA short` and one project "Alpha".
-- Anchors: the chat's row under "Recents"; how long ago it was used and three dots appear on the row under the pointer.
+- Anchors: the chat's row under "Recents"; three dots appear on the row under the pointer, and a hint beside it.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Hover the chat's row | At its right how long ago it was used, as "3h ago", and three dots, hint "More options" | 2 s |
+| 1 | Hover the chat's row | At its right three dots, hint "More options"; beside the row a hint with the whole name and how long ago it was used, as "3 hours ago" | 2 s |
 | 2 | Click the three dots ("More options for" the chat) | "Share", "Rename", "Pin", "Mark as unread", "Move to project", "Archive" and, under a line, "Delete" | 3 s |
 | 3 | Click "Rename" | The title is a field ("Chat name") with the words selected | 3 s |
 | 4 | Type `Renamed chat` | The words stand in the field | 2 s |
@@ -172,7 +174,7 @@ First run: to confirm
 | 17 | Click the three dots of the row | The menu | 3 s |
 | 18 | Hover "Move to project" | A side list with "Alpha" | 3 s |
 | 19 | Click "Alpha" | The row leaves "Recents"; it is inside "Alpha" | 5 s |
-| 20 | Click the heading "Alpha" | The chat stands under it. It was there before too when it is the open chat, and is hidden now; write which | 3 s |
+| 20 | Click the row "Alpha" | The chat stands under its name. It was there before too when it is the open chat, and is hidden now; write which | 3 s |
 | 21 | Click the three dots of that row | The menu | 3 s |
 | 22 | Hover "Move to project" | "Alpha" with a mark, and "Remove from project" | 3 s |
 | 23 | Click "Remove from project" | The row is back under "Recents" | 5 s |
@@ -200,7 +202,7 @@ First run: to confirm
 | 40 | Input limits | Double-click the row | The field | 3 s |
 | 41 | Input limits | Run `head -c 501 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 3 s |
 | 42 | Input limits | Press Command V in the field | The field takes 500 letters and no more, with "A name can hold 500 characters." under it | 3 s |
-| 43 | Input limits | Press Return | The row shows the long name on one line, cut with no break out of the sidebar | 10 s |
+| 43 | Input limits | Press Return | The row shows the long name on one line, cut fading out at the end | 10 s |
 | 44 | Input limits | Double-click the row | The field | 3 s |
 | 45 | Input limits | Clear the field | It is empty | 2 s |
 | 46 | Input limits | Press Return | The long name is back; no empty row | 5 s |
@@ -247,7 +249,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/chat`, signed in as `free`, window 1280 by 800, gate on Normal.
-- Anchors: one row at the bottom of the sidebar: the account button ("Account menu for" your name and plan) with your name and "Free", then "Upgrade" in blue and a bell.
+- Anchors: one row at the bottom of the sidebar: the account button ("Account menu for" your name and plan) with your name and "Free", then "Upgrade".
 
 ### Steps
 
@@ -255,7 +257,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click "Upgrade" in that row | A window that compares the plans | 10 s |
 | 2 | Press Escape | The window closes; nothing was bought | 3 s |
-| 3 | Click the account button | Your address, then "Workspace", "Settings", "Usage", "Get help", "Upgrade", "Learn more", "Log out" | 3 s |
+| 3 | Click the account button | Your address, then "Notifications", "Workspace", "Settings", "Usage", "Get help", "Upgrade", "Learn more", "Log out" | 3 s |
 | 4 | Click "Settings" | The Settings window | 10 s |
 | 5 | Press Escape | It closes | 5 s |
 | 6 | Click the account button | The menu | 3 s |
@@ -308,8 +310,8 @@ First run: to confirm
 | 48 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 49 | Error | Click "Reload to resolve workspace status" | The page loads again with one workspace ticked; write which | 30 s |
 | 50 | Refresh | Reload | The same account and workspace | 20 s |
-| 51 | Input limits | Resize the window to 390 by 844 | A top row with "Open navigation" replaces the sidebar | 5 s |
-| 52 | Input limits | Click "Open navigation" | The sidebar slides in | 3 s |
+| 51 | Input limits | Resize the window to 390 by 844 | The sidebar is gone; its button ("Open list") and "New chat" stand at the top left | 5 s |
+| 52 | Input limits | Click "Open list" | The sidebar slides in | 3 s |
 | 53 | Input limits | Click the account button | The menu is inside the window; a long address is cut | 3 s |
 | 54 | Empty | Set up SIGN-IN premium | The account button shows the account | 20 s |
 | 55 | Empty | Click the account button | The menu | 3 s |
@@ -338,7 +340,7 @@ Take a screenshot with the menu open, and write the step number and what you saw
 
 ## Flow CHAT-SHELL-04: Header, notices and leaving the page
 
-Covers: `sheet:web/web-chat-page`, `panel:web/offline-indicator`, `panel:web/service-notices`, `panel:web/product-notice`, `panel:web/release-notice`, `panel:web/embedded-page`, `outside:browser/leave-page-question`
+Covers: `sheet:web/web-chat-page`, `menu:web/temporary-chat-state`, `panel:web/offline-indicator`, `panel:web/service-notices`, `panel:web/product-notice`, `panel:web/release-notice`, `panel:web/embedded-page`, `outside:browser/leave-page-question`
 
 First run: to confirm
 
@@ -363,12 +365,12 @@ First run: to confirm
 | 10 | Open `http://localhost:3000/chat` | An empty chat | 10 s |
 | 11 | Click the plus ("Add attachments and tools") | The menu of the message box | 3 s |
 | 12 | Click "More" | "Use incognito" among the lines | 2 s |
-| 13 | Click "Use incognito" | At the top "Temporary chat", "Not saved to your history, search or memory." and a switch "Personalized" | 5 s |
-| 14 | Hover "Personalized" | "Personalized uses your profile, instructions and response style." | 3 s |
-| 15 | Click "Personalized" | It reads "Unpersonalized" | 3 s |
-| 16 | Click "Unpersonalized" | It reads "Personalized" | 3 s |
+| 13 | Click "Use incognito" | At the top the title and after it the word "Temporary" | 5 s |
+| 14 | Click "Temporary" | A card: "Not saved to your history, search or memory.", "Personalized uses your profile, instructions and response style." and the switch "Personalized", on | 3 s |
+| 15 | Click the switch "Personalized" | It is off | 3 s |
+| 16 | Click the switch "Personalized" | It is on again | 3 s |
 | 17 | Type `QA short` | The words are in the box | 2 s |
-| 18 | Press Return | The answer; the top says "Temporary chat", there is no "Share" and no new row in the sidebar | 15 s |
+| 18 | Press Return | The answer; the top says "Temporary" after the title, there is no "Share" and no new row in the sidebar | 15 s |
 | 19 | Open `http://localhost:3000/quick-ask` | A small chat with a message box and no sidebar | 10 s |
 | 20 | Type `QA short` | The words are in the box | 2 s |
 | 21 | Press Return | The answer, and a top row with "Open full chat" and a pencil ("New chat") | 15 s |
@@ -405,9 +407,9 @@ First run: to confirm
 | 47 | Session ends mid-action | Set up SESSION-END | The first tab is in front again | 20 s |
 | 48 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
 | 49 | Session ends mid-action | Open the same chat | "Half a thought" is in the box again: the draft of a saved chat belongs to the account | 15 s |
-| 50 | Input limits | Resize the window to 390 by 844 | A top row with "Open navigation"; no control lies over another and nothing scrolls sideways | 5 s |
+| 50 | Input limits | Resize the window to 390 by 844 | A top row that starts with "Open list" and "New chat"; no control lies over another and nothing scrolls sideways | 5 s |
 | 51 | Input limits | Resize the window to 1280 by 800 | The sidebar is back | 5 s |
-| 52 | Empty | Open `http://localhost:3000/chat` | No "Share" button and no error line | 10 s |
+| 52 | Empty | Open `http://localhost:3000/chat` | The header has only "Temporary chat" and "Open side panel"; no "Share" button and no error line | 10 s |
 | 53 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 54 | Error | Type `QA short` | The words are in the box | 2 s |
 | 55 | Error | Press Return | Words that it could not be done, in the transcript or in a bar with an x ("Dismiss chat error"). Write which | 30 s |

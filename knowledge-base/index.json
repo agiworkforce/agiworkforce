@@ -1578,7 +1578,7 @@
    "type": "feature",
    "title": "Header and layout by screen size",
    "path": "20-features/005-application-shell-and-navigation-components/F005-01-header-and-layout-by-screen-size.md",
-   "words": 3587,
+   "words": 3588,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1618,7 +1618,7 @@
    "type": "feature",
    "title": "Conversation and task rows",
    "path": "20-features/005-application-shell-and-navigation-components/F005-05-conversation-and-task-rows.md",
-   "words": 2741,
+   "words": 2743,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2458,7 +2458,7 @@
    "type": "feature",
    "title": "New chat screen and greeting",
    "path": "20-features/012-new-chat-experience/F012-01-new-chat-screen-and-greeting.md",
-   "words": 3174,
+   "words": 2707,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2578,7 +2578,7 @@
    "type": "area",
    "title": "New-chat experience",
    "path": "20-features/012-new-chat-experience/README.md",
-   "words": 1919,
+   "words": 1916,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3258,7 +3258,7 @@
    "type": "feature",
    "title": "Pauses that need you: approval, input and device",
    "path": "20-features/019-streaming-and-response-presentation-states/F019-03-pauses-that-need-you-approval-input-and-device.md",
-   "words": 3056,
+   "words": 3067,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7768,7 +7768,7 @@
    "type": "feature",
    "title": "Tickets, issues, boards and CRM records",
    "path": "20-features/056-concrete-integration-families/F056-07-tickets-issues-boards-and-crm-records.md",
-   "words": 4440,
+   "words": 4442,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7788,7 +7788,7 @@
    "type": "feature",
    "title": "Databases, warehouses and dashboards",
    "path": "20-features/056-concrete-integration-families/F056-09-databases-warehouses-and-dashboards.md",
-   "words": 2830,
+   "words": 2832,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

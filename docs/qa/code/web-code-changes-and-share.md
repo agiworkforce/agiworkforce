@@ -85,7 +85,7 @@ First run: to confirm
 | 41 | Input limits | Look at the panel with "Commit message" empty | "Commit and push" is inactive | 3 s |
 | 42 | Input limits | Click every file's box to untick it | "Choose at least one file to commit." | 5 s |
 | 43 | Input limits | Paste 2,100 letters into "Commit message" | It stops at 2,000 | 5 s |
-| 44 | Input limits | Open "Changes" in a session without a repository | "This session has no repository, so there is nothing to push."; "Download what you want to keep. This session's files are deleted after 24 hours without use."; "Create pull request" explains "A pull request needs a repository and a working branch." or "A closed or archived session cannot open a pull request." | 15 s |
+| 44 | Input limits | Open "Changes" in a session without a repository | "This chat has no repository, so there is nothing to push."; "Download what you want to keep. This chat's files are deleted after 24 hours without use."; "Create pull request" explains "A pull request needs a repository and a working branch." or "A closed or archived chat cannot open a pull request." | 15 s |
 | 45 | Empty | Open "Changes" in a new session | "No changes to show" | 20 s |
 | 46 | Error | Set up GATE-FAILING | The shared steps are done and this screen is in front again | 30 s |
 | 47 | Error | Click "Refresh the changes" | A red message with "Try again" or "Dismiss" | 30 s |
@@ -125,19 +125,19 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click "Share" | "Share session" with "Who can open this session": "Private" ("Only you can open this session."), "Team" ("Members of your workspace can open it with the link.") and "Public" ("Anyone signed in to AGI can open it with the link."), a warning "It can contain private code and credentials. Check it before sharing.", "Done" | 5 s |
-| 2 | Choose "Team" | "Saving who can open this session", then "Session link" with "Copy link", and "People who open the link see your name and the session as it is when they open it.", "Teammates also need GitHub access to the repository to open it." | 15 s |
+| 1 | Click "Share" | "Share chat" with "Who can open this chat": "Private" ("Only you can open this chat."), "Team" ("Members of your workspace can open it with the link.") and "Public" ("Anyone signed in to AGI can open it with the link."), a warning "It can contain private code and credentials. Check it before sharing.", "Done" | 5 s |
+| 2 | Choose "Team" | "Saving who can open this chat", then "Chat link" with "Copy link", and "People who open the link see your name and the chat as it is when they open it.", "Teammates also need GitHub access to the repository to open it." | 15 s |
 | 3 | Click "Copy link" | "Link copied", or "Could not copy the link" | 3 s |
 | 4 | Click "Done" | The dialog closes | 3 s |
 | 5 | Set up SIGN-IN team-member in a second browser | The shared steps are done and this screen is in front again | 40 s |
-| 6 | Open the link | "Opening the shared session", then the session with "Shared with your team", "You are viewing a shared session as it was when you opened it.", "Shared by", "Updated" and "Open AGI Code" | 40 s |
+| 6 | Open the link | "Opening the shared chat", then the session with "Shared with your team", "You are viewing a shared chat as it was when you opened it.", "Shared by", "Updated" and "Open AGI Code" | 40 s |
 | 7 | Click "Open AGI Code" there | The Code page of the member | 30 s |
 | 8 | Click "Share" back in the first browser | "Public" is on screen | 2 s |
 | 9 | Choose "Public" | The link stays or changes; the reading page says "Shared by link" | 15 s |
-| 10 | Choose "Private" | "Stop sharing this session?" with "Everyone who has the link loses access right away. Sharing it again makes a new link, and the old one stays closed." and "Stop sharing" | 5 s |
+| 10 | Choose "Private" | "Stop sharing this chat?" with "Everyone who has the link loses access right away. Sharing it again makes a new link, and the old one stays closed." and "Stop sharing" | 5 s |
 | 11 | Click "Stop sharing" | "Private" is selected | 15 s |
-| 12 | Reload the link in the second browser | "This shared session is not available." | 30 s |
-| 13 | Open `http://localhost:3000/code/shared/qa-nothing` | "This shared session is not available." | 20 s |
+| 12 | Reload the link in the second browser | "This shared chat is not available." | 30 s |
+| 13 | Open `http://localhost:3000/code/shared/qa-nothing` | "This shared chat is not available." | 20 s |
 | 14 | Open the same address in a new private window | The sign-in page | 20 s |
 
 ### Edge cases
@@ -145,17 +145,17 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 15 | Loading | Set up GATE-SLOW | The shared steps are done and this screen is in front again | 40 s |
-| 16 | Loading | Open a shared link | "Opening the shared session" | 40 s |
+| 16 | Loading | Open a shared link | "Opening the shared chat" | 40 s |
 | 17 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
 | 18 | Repeated press | Rapid-click "Team" in "Share" | One link; the gate counts one change | 20 s |
 | 19 | Session ends while idle | Set up SESSION-REVOKED | The shared steps are done and this screen is in front again | 30 s |
-| 20 | Session ends while idle | Choose "Public" | A sign-in page or "Could not change who can open this session." | 30 s |
-| 21 | Session ends mid-action | Set up SESSION-END with "Stop sharing this session?" open | The shared steps are done and this screen is in front again | 40 s |
+| 20 | Session ends while idle | Choose "Public" | A sign-in page or "Could not change who can open this chat." | 30 s |
+| 21 | Session ends mid-action | Set up SESSION-END with "Stop sharing this chat?" open | The shared steps are done and this screen is in front again | 40 s |
 | 22 | Session ends mid-action | Click "Stop sharing" | A sign-in page or the failure words; after signing in the link state is what the dialog shows | 40 s |
 | 23 | Input limits | Look | The dialog has no field to type in | 3 s |
-| 24 | Empty | Open a shared session in which nothing ran | "Nothing has run in this session yet." | 20 s |
+| 24 | Empty | Open a shared session in which nothing ran | "Nothing has run in this chat yet." | 20 s |
 | 25 | Error | Set up GATE-FAILING | The shared steps are done and this screen is in front again | 30 s |
-| 26 | Error | Choose "Team" | "Could not change who can open this session." and the old choice stays | 30 s |
+| 26 | Error | Choose "Team" | "Could not change who can open this chat." and the old choice stays | 30 s |
 | 27 | Error | Set up GATE-NORMAL | The shared steps are done and this screen is in front again | 20 s |
 | 28 | Error | Choose it again | The link shows | 20 s |
 | 29 | Offline | Set up BROWSER-OFFLINE | The shared steps are done and this screen is in front again | 20 s |
@@ -187,14 +187,14 @@ First run: to confirm
 
 - Start: a session in Code with a repository, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: needs a session and a model. Without them the steps after 1 are BLOCKED.
-- Anchors: "Security scan" in "Session actions"; the page with "Folder to scan" and "Scan repository".
+- Anchors: "Security scan" in "Chat actions"; the page with "Folder to scan" and "Scan repository".
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/code/qa-no-such-session/security` | A page that says the session is not available, or an error with "Try again" and "Back to session". Write the words | 30 s |
-| 2 | Click "Session actions" | "Security scan" is on screen | 2 s |
+| 2 | Click "Chat actions" | "Security scan" is on screen | 2 s |
 | 3 | Click "Security scan", in a session | A page with "Folder to scan" ("Whole repository"), "Model" ("Auto" or "Default"), "Effort", a box "Send source files from this repository to the scan model" and "Scan repository" | 30 s |
 | 4 | Look | "Scan repository" does not start without the box ticked | 3 s |
 | 5 | Click the box | "Scan repository" is on screen | 2 s |

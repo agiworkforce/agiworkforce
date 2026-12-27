@@ -6,19 +6,27 @@ import { SshConnectionControl } from './components/SshConnectionControl';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from '@/lib/identity/client';
+import { useShellLayout } from '@shared/components/layout/app-shell-layout';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
+  Archive,
+  CircleAlert,
+  Cloud,
+  Folder,
   GitBranch,
   List,
+  Monitor,
+  ShieldCheck,
   PanelLeft,
-  RefreshCw,
-  Search,
   Share2,
-  TriangleAlert,
-  X,
 } from '@agiworkforce/icons';
 import {
+  FoldedListRow,
+  NOTICE_BUTTON_CLASS,
+  NOTICE_QUIET_CLASS,
+  NoticeCard,
+  type NoticeCardAction,
   MOBILE_NAV_DRAWER_WIDTH,
   Dialog,
   DialogContent,
@@ -60,12 +68,22 @@ import {
   type CodeApprovalPrompt,
   type CodeTurnRecord,
 } from '@agiworkforce/cloud-contracts';
+import { BrandedGreeting } from '@agiworkforce/unified-chat';
+import {
+  START_PAGE_ABOVE_BOX_CLASS,
+  START_PAGE_CLASS,
+} from '@features/chat/components/Composer/message-box';
+import {
+  START_ROW_CLASS,
+  START_ROW_HELP_CLASS,
+  START_ROW_ICON_CLASS,
+} from '@features/chat/components/HomeStarters/start-row';
+import { cn } from '@shared/lib/utils';
 import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@agiworkforce/utils';
 import { AgiMark } from '@shared/components/agi/AgiMark';
-import { useShellLayout } from '@shared/components/layout/app-shell-layout';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
-import { emitAppCommand, onAppCommand, openUpgrade } from '@shared/lib/app-commands';
+import { onAppCommand, openUpgrade } from '@shared/lib/app-commands';
 import { reportRunningTurns } from '@shared/lib/running-turns';
 import { attendServerTurn, leaveServerTurn } from '@shared/lib/server-turns';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
@@ -103,7 +121,6 @@ import {
   isGitHubAccessReason,
   parseExtraHosts,
   REPOSITORY_MINIMUM_NETWORK_ACCESS,
-  sessionContextChip,
   sessionTitleMatches,
   type CodeSessionFilters,
 } from './code-surface';
@@ -165,19 +182,21 @@ import { WorkspaceTerminalDocks, useWorkspaceTerminalDocks } from './components/
 import { useShowPane } from './use-show-pane';
 import { useShowTerminal } from './use-show-terminal';
 import { LocalListNotice } from './components/LocalListNotice';
+import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import { useUIStore } from '@shared/stores/layout-store';
 import { CodeRail } from './components/CodeRail';
+import { cloudRail, localRail } from './code-rail-model';
 import {
   CodeComposer,
   EMPTY_CODE_DRAFT,
-  draftHasRepository,
-  draftRepositoryLabel,
-  localFolderMenu,
   type CodeDraft,
   type CodeLocalState,
   type CodeRepositoryEntry,
 } from './components/CodeComposer';
-import { CodeStartHeading } from './components/CodeStartHeading';
+import { CodeUsageWarning } from './components/CodeUsageWarning';
+import { CloudApprovalCard } from './components/CloudApprovalCard';
+import { EndedChat } from './components/EndedChat';
+import { returnToMessageBox } from './components/CodeMessageBox';
 import { CodeTranscript } from './components/CodeTranscript';
 import { CodeSessionAside } from './components/CodeSessionAside';
 import { securityScanPagePath } from '@/features/security-scan/routes';
@@ -199,7 +218,6 @@ import styles from './CloudCodePage.module.css';
 import { CodeComposerDraftProvider, useCodeComposerDrafts } from './CodeComposerDrafts';
 
 const HEADER_GLYPH_SIZE = 16;
-const NOTICE_GLYPH_SIZE = 16;
 const DEFAULT_SESSION_TITLE_WORDS = 6;
 const GREETING_MARK_SIZE = 28;
 const CODE_RAIL_DRAWER_ID = 'code-rail-drawer';
@@ -400,10 +418,10 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const [hiddenSessionsExist, setHiddenSessionsExist] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
-  const [hintDismissed, setHintDismissed] = useState(false);
   const sidebarWidth = useUIStore((state) => state.sidebarWidth);
   const [railDrawerOpen, setRailDrawerOpen] = useState(false);
-  const [railCollapsed, setRailCollapsed] = useState(false);
+  const railCollapsed = useUIStore((state) => state.sidebarCollapsed);
+  const setRailCollapsed = useUIStore((state) => state.setSidebarCollapsed);
   const collapseRailRef = useRef<HTMLButtonElement>(null);
   const expandRailRef = useRef<HTMLButtonElement>(null);
   const restoreRailToggleFocus = useRef(false);
@@ -413,6 +431,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     (railCollapsed ? expandRailRef : collapseRailRef).current?.focus();
   }, [railCollapsed]);
   const [narrow, setNarrow] = useState(false);
+  const onPhone = useShellLayout().tier === 'compact';
   const [draftSideTool, setDraftSideTool] = useState<DraftSideTool | null>(null);
   const lastDraftSideTool = useRef<DraftSideTool>('launcher');
   const [draftSideExpanded, setDraftSideExpanded] = useState(false);
@@ -423,10 +442,9 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       setRailDrawerOpen((open) => !open);
     } else {
       restoreRailToggleFocus.current = true;
-      setRailCollapsed((collapsed) => !collapsed);
+      setRailCollapsed(!railCollapsed);
     }
-  }, [narrow]);
-  const phone = useShellLayout().tier === 'compact';
+  }, [narrow, railCollapsed, setRailCollapsed]);
   const [localEditorDirty, setLocalEditorDirty] = useState(false);
   const [localSession, publishLocalSession] = useState<LocalDeveloperSession | null>(null);
   const [localPrompt, setLocalPrompt] = useState<
@@ -539,7 +557,6 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const environmentChosen = useRef(false);
   const transcriptEndRef = useRef<HTMLDivElement>(null);
   const sessionModelsRef = useRef<Record<string, string>>({});
-  const railTriggerRef = useRef<HTMLButtonElement>(null);
   const hiddenProbeRef = useRef(false);
   const routeSessionRef = useRef<string | null>(sessionId ?? null);
   const routeWaitingNotice = useRef<string | null>(null);
@@ -2215,6 +2232,11 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     !availability.planEntitled &&
     !local.supported &&
     selectedSession === null;
+  const waitingInList =
+    cloudRail(railSessions).waiting.filter((session) => session.id !== selectedId).length +
+    localRail(local.groups, local.activity).waiting.filter(
+      ({ session }) => session.id !== localSession?.id,
+    ).length;
   const railProps = {
     sessions: railSessions,
     hiddenSessionsExist,
@@ -2351,6 +2373,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const openingSession = selectedId !== null && !selectedSession && !localSession;
   const codeDraft = !pane && !localSession && !selectedSession && !openingSession;
   const checkGitHub = codeDraft && canCreate && desktopHost === null && firstRun.state !== 'show';
+  const [approvalAsideKey, setApprovalAsideKey] = useState<string | null>(null);
   const [githubSetupNeeded, setGitHubSetupNeeded] = useState<boolean | null>(null);
   useEffect(() => {
     if (!checkGitHub) return;
@@ -2478,28 +2501,20 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     commandAccessWasRefused(group)
       ? LOCAL_CODE_COPY.startCommandAccessDenied
       : (local.allowRefusals[group.rootId] ?? message);
-  const commandAccessAction = (group: DeveloperSessionGroup, label: string) =>
-    commandAccessWasRefused(group) ? (
-      <button
-        type="button"
-        className={styles['secondaryButton']}
-        onClick={() => openSettings('capabilities')}
-      >
-        {LOCAL_CODE_COPY.reviewCommandAccess}
-      </button>
-    ) : (
-      <button
-        type="button"
-        className={styles['secondaryButton']}
-        disabled={local.allowing !== null}
-        onClick={() => {
-          setLocalStartError((current) => (current?.rootId === group.rootId ? null : current));
-          void local.allowSessions(group.rootId);
-        }}
-      >
-        {local.allowing === group.rootId ? LOCAL_CODE_COPY.allowingSessions : label}
-      </button>
-    );
+  const commandAccessAction = (group: DeveloperSessionGroup, label: string): NoticeCardAction =>
+    commandAccessWasRefused(group)
+      ? {
+          label: LOCAL_CODE_COPY.reviewCommandAccess,
+          onChoose: () => openSettings('capabilities'),
+        }
+      : {
+          label: local.allowing === group.rootId ? LOCAL_CODE_COPY.allowingSessions : label,
+          disabled: local.allowing !== null,
+          onChoose: () => {
+            setLocalStartError((current) => (current?.rootId === group.rootId ? null : current));
+            void local.allowSessions(group.rootId);
+          },
+        };
   const composerLocal: CodeLocalState = {
     agentMode: localAgentMode ?? draftRuntime?.defaultAgentMode ?? LOCAL_FALLBACK_AGENT_MODE,
     supported: local.supported,
@@ -2550,213 +2565,46 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
 
   const githubIssueAction =
     githubAccessIssue?.message === error ? githubAccessAction(githubAccessIssue.reason) : null;
+  const showUpgrade = () => openUpgrade((href) => guardedRouter.push(href));
+  const codeSwitchedOff = availability !== null && !availability.deploymentEnabled;
+  const dismissable = (onDismiss: () => void) => ({
+    onDismiss,
+    dismissLabel: CODE_COPY.dismiss,
+  });
+  const localErrorNotice = (message: string) => (
+    <NoticeCard
+      role="alert"
+      failed
+      className="mb-2"
+      icon={CircleAlert}
+      title={message}
+      actions={
+        message === LOCAL_CODE_COPY.startCommandAccessDenied
+          ? [
+              {
+                label: LOCAL_CODE_COPY.reviewCommandAccess,
+                onChoose: () => openSettings('capabilities'),
+              },
+            ]
+          : []
+      }
+    />
+  );
+  const usesManagedUsage =
+    selectedSession !== null || !isLocalDraft || composerLocal.modelTrustMode === 'managed';
   const notices = (
-    <>
-      {unavailableNotice && !planUpgradeRequired && (!isLocalDraft || selectedSession !== null) && (
-        <div className={styles['notice']} role="status" data-testid="code-unavailable">
-          <TriangleAlert size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-          <span>{unavailableNotice}</span>
-          {unavailableNotice === CODE_COPY.planNotEntitled && (
-            <span className={styles['noticeActions']}>
-              <button
-                type="button"
-                className={styles['secondaryButton']}
-                onClick={() => openUpgrade((href) => guardedRouter.push(href))}
-              >
-                {CODE_COPY.upgradeAction}
-              </button>
-            </span>
-          )}
-        </div>
-      )}
-      {localDraftBlocked && !selectedSession && (
-        <div className={styles['notice']} role="status">
-          <TriangleAlert size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-          <span>{localDraftBlocked}</span>
-        </div>
-      )}
-      {isLocalDraft &&
-        !selectedSession &&
-        !localDraftBlocked &&
-        !commandAccessGroup &&
-        localDraftPlanRequired && (
-          <div className={styles['notice']} role="status" data-testid="local-plan-required">
-            <span>{localCloudModelsPlanLine()}</span>
-            <span className={styles['noticeActions']}>
-              <button
-                type="button"
-                className={styles['secondaryButton']}
-                onClick={() => openUpgrade((href) => guardedRouter.push(href))}
-              >
-                {CODE_COPY.upgradeAction}
-              </button>
-              {localModeHost ? (
-                <button
-                  type="button"
-                  className={styles['secondaryButton']}
-                  onClick={() => openSettings(LOCAL_MODELS_SETTINGS_SECTION)}
-                >
-                  {LOCAL_CODE_COPY.setUpLocalModel}
-                </button>
-              ) : (
-                <a
-                  className={styles['secondaryButton']}
-                  href={helpArticlePath(LOCAL_MODELS_HELP_ARTICLE)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {LOCAL_CODE_COPY.setUpLocalModel}
-                </a>
-              )}
-            </span>
-          </div>
-        )}
-      {isLocalDraft &&
-        !selectedSession &&
-        localDraftStartError &&
-        !(
-          commandAccessGroup && localDraftStartError === LOCAL_CODE_COPY.startCommandAccessDenied
-        ) && (
-          <div className={`${styles['notice']} ${styles['noticeError']}`} role="alert">
-            <TriangleAlert size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-            <span>{localDraftStartError}</span>
-            {localDraftStartError === LOCAL_CODE_COPY.startCommandAccessDenied && (
-              <span className={styles['noticeActions']}>
-                <button
-                  type="button"
-                  className={styles['secondaryButton']}
-                  onClick={() => openSettings('capabilities')}
-                >
-                  {LOCAL_CODE_COPY.reviewCommandAccess}
-                </button>
-              </span>
-            )}
-          </div>
-        )}
-      {commandAccessGroup && !linkedUsesDraftNotice && (
-        <div className={styles['notice']} data-code-command-access>
-          <span id={commandAccessNoticeId} role="status">
-            {commandAccessMessage(commandAccessGroup, LOCAL_CODE_COPY.startNeedsCommandAccess)}
-          </span>
-          <span className={styles['noticeActions']}>
-            {commandAccessAction(commandAccessGroup, LOCAL_CODE_COPY.allowSessions)}
-          </span>
-        </div>
-      )}
-      {(isLocalDraft || needsLocalFolder) &&
-        !selectedSession &&
-        local.error !== null &&
-        !localDraftStartError &&
-        !(commandAccessGroup && local.error === LOCAL_CODE_COPY.startCommandAccessDenied) && (
-          <div className={`${styles['notice']} ${styles['noticeError']}`} role="alert">
-            <TriangleAlert size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-            <span>{local.error}</span>
-          </div>
-        )}
-      {localDeletion && !selectedSession && (
-        <LocalListNotice
-          line={localSessionDeletedLine(localDeletion.outcome)}
-          summary={LOCAL_CODE_COPY.keptArchivesList}
-          items={localDeletion.outcome.keptWorktreeArchives}
-          testId="local-session-deleted"
-          actions={
-            <>
-              {localDeletion.outcome.keptWorktreeArchives.length > 0 && (
-                <button
-                  type="button"
-                  className={styles['secondaryButton']}
-                  onClick={requestDiscardArchives}
-                >
-                  {LOCAL_CODE_COPY.deleteArchives}
-                </button>
-              )}
-              <button
-                type="button"
-                className={styles['secondaryButton']}
-                onClick={() => setLocalDeletion(null)}
-              >
-                <X size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-                {CODE_COPY.dismiss}
-              </button>
-            </>
-          }
-        />
-      )}
-      {localWorktreeRemovedRef !== null && !selectedSession && (
-        <div className={styles['notice']} role="status" data-testid="local-worktree-removed">
-          <span>{localWorktreeRemovedLine(localWorktreeRemovedRef)}</span>
-          <span className={styles['noticeActions']}>
-            <button
-              type="button"
-              className={styles['secondaryButton']}
-              onClick={() => setLocalWorktreeRemovedRef(null)}
-            >
-              <X size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-              {CODE_COPY.dismiss}
-            </button>
-          </span>
-        </div>
-      )}
-      {localArchivedThread !== null && !selectedSession && (
-        <div className={styles['notice']} role="status" data-testid="local-session-archived">
-          <span>
-            {localSessionArchivedLine(localArchivedThread, local.sessionActions.unarchive)}
-          </span>
-          <span className={styles['noticeActions']}>
-            <button
-              type="button"
-              className={styles['secondaryButton']}
-              onClick={() => setLocalArchivedThread(null)}
-            >
-              <X size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-              {CODE_COPY.dismiss}
-            </button>
-          </span>
-        </div>
-      )}
-      {routeNotice && (
-        <div
-          className={styles['notice']}
-          role="status"
-          data-code-command-access={linkedCommandAccessGroup ? true : undefined}
-        >
-          <TriangleAlert size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-          <span id={linkedUsesDraftNotice ? commandAccessNoticeId : undefined}>
-            {linkedCommandAccessGroup
-              ? commandAccessMessage(linkedCommandAccessGroup, routeNotice)
-              : routeNotice}
-          </span>
-          <span className={styles['noticeActions']}>
-            {linkedCommandAccessGroup &&
-              commandAccessAction(
-                linkedCommandAccessGroup,
-                LOCAL_CODE_COPY.allowLinkedSession(linkedCommandAccessGroup.name),
-              )}
-            {routeNotice === routeWaitingNotice.current &&
-              routeNotice !== LOCAL_CODE_COPY.sessionWithheld && (
-                <button type="button" className={styles['secondaryButton']} onClick={local.refresh}>
-                  {CODE_COPY.retry}
-                </button>
-              )}
-            <button
-              type="button"
-              className={styles['secondaryButton']}
-              onClick={dismissRouteNotice}
-            >
-              <X size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-              {CODE_COPY.dismiss}
-            </button>
-          </span>
-        </div>
-      )}
+    <div className="chat-notices" data-testid="code-notices">
       {error && (
-        <div className={`${styles['notice']} ${styles['noticeError']}`} role="alert">
-          <TriangleAlert size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-          <span>{error}</span>
-          <span className={styles['noticeActions']}>
-            {githubIssueAction && (
+        <NoticeCard
+          role="alert"
+          failed
+          className="mb-2"
+          icon={CircleAlert}
+          title={error}
+          actionSlot={
+            githubIssueAction && (
               <a
-                className={styles['primaryButton']}
+                className={cn(NOTICE_BUTTON_CLASS, NOTICE_QUIET_CLASS)}
                 href={githubIssueAction.href}
                 {...(githubIssueAction.newTab
                   ? { target: '_blank', rel: 'noopener noreferrer' }
@@ -2764,69 +2612,236 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
               >
                 {githubIssueAction.label}
               </a>
-            )}
-            <button
-              type="button"
-              className={styles['secondaryButton']}
-              onClick={() =>
-                retryAction?.message === error ? retryAction.run() : void loadSessions(statusFilter)
-              }
-            >
-              <RefreshCw size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-              {CODE_COPY.retry}
-            </button>
-            <button
-              type="button"
-              className={styles['secondaryButton']}
-              onClick={() => setError(null)}
-            >
-              <X size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-              {CODE_COPY.dismiss}
-            </button>
-          </span>
-        </div>
+            )
+          }
+          actions={[
+            {
+              label: CODE_COPY.retry,
+              onChoose: () =>
+                retryAction?.message === error
+                  ? retryAction.run()
+                  : void loadSessions(statusFilter),
+            },
+          ]}
+          onDismiss={() => setError(null)}
+        />
       )}
-    </>
+      {isLocalDraft &&
+        !selectedSession &&
+        localDraftStartError &&
+        !(
+          commandAccessGroup && localDraftStartError === LOCAL_CODE_COPY.startCommandAccessDenied
+        ) &&
+        localErrorNotice(localDraftStartError)}
+      {commandAccessGroup && !linkedUsesDraftNotice && (
+        <NoticeCard
+          className="mb-2"
+          icon={ShieldCheck}
+          title={
+            <span id={commandAccessNoticeId} role="status">
+              {commandAccessMessage(commandAccessGroup, LOCAL_CODE_COPY.startNeedsCommandAccess)}
+            </span>
+          }
+          actions={[commandAccessAction(commandAccessGroup, LOCAL_CODE_COPY.allowSessions)]}
+        />
+      )}
+      {(isLocalDraft || needsLocalFolder) &&
+        !selectedSession &&
+        local.error !== null &&
+        !localDraftStartError &&
+        !(commandAccessGroup && local.error === LOCAL_CODE_COPY.startCommandAccessDenied) &&
+        localErrorNotice(local.error)}
+      {unavailableNotice && !planUpgradeRequired && (!isLocalDraft || selectedSession !== null) && (
+        <NoticeCard
+          role="status"
+          className="mb-2"
+          data-testid="code-unavailable"
+          icon={Cloud}
+          title={unavailableNotice}
+          {...(codeSwitchedOff
+            ? { detail: CODE_COPY.deploymentDisabledDetail }
+            : { actions: [{ label: CODE_COPY.upgradeAction, onChoose: showUpgrade }] })}
+        />
+      )}
+      {localDraftBlocked && !selectedSession && (
+        <NoticeCard role="status" className="mb-2" icon={Folder} title={localDraftBlocked} />
+      )}
+      {isLocalDraft &&
+        !selectedSession &&
+        !localDraftBlocked &&
+        !commandAccessGroup &&
+        localDraftPlanRequired && (
+          <NoticeCard
+            role="status"
+            className="mb-2"
+            data-testid="local-plan-required"
+            icon={Monitor}
+            title={localCloudModelsPlanLine()}
+            actionSlot={
+              localModeHost ? undefined : (
+                <a
+                  className={cn(NOTICE_BUTTON_CLASS, NOTICE_QUIET_CLASS)}
+                  href={helpArticlePath(LOCAL_MODELS_HELP_ARTICLE)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {LOCAL_CODE_COPY.setUpLocalModel}
+                </a>
+              )
+            }
+            actions={[
+              ...(localModeHost
+                ? [
+                    {
+                      label: LOCAL_CODE_COPY.setUpLocalModel,
+                      onChoose: () => openSettings(LOCAL_MODELS_SETTINGS_SECTION),
+                    },
+                  ]
+                : []),
+              { label: CODE_COPY.upgradeAction, onChoose: showUpgrade },
+            ]}
+          />
+        )}
+      {routeNotice && (
+        <NoticeCard
+          role="status"
+          className="mb-2"
+          icon={linkedCommandAccessGroup ? ShieldCheck : CircleAlert}
+          title={
+            <span id={linkedUsesDraftNotice ? commandAccessNoticeId : undefined}>
+              {linkedCommandAccessGroup
+                ? commandAccessMessage(linkedCommandAccessGroup, routeNotice)
+                : routeNotice}
+            </span>
+          }
+          actions={[
+            ...(routeNotice === routeWaitingNotice.current &&
+            routeNotice !== LOCAL_CODE_COPY.sessionWithheld
+              ? [{ label: CODE_COPY.retry, onChoose: local.refresh }]
+              : []),
+            ...(linkedCommandAccessGroup
+              ? [
+                  commandAccessAction(
+                    linkedCommandAccessGroup,
+                    LOCAL_CODE_COPY.allowLinkedSession(linkedCommandAccessGroup.name),
+                  ),
+                ]
+              : []),
+          ]}
+          {...dismissable(dismissRouteNotice)}
+        />
+      )}
+      {localDeletion && !selectedSession && (
+        <LocalListNotice
+          line={localSessionDeletedLine(localDeletion.outcome)}
+          summary={LOCAL_CODE_COPY.keptArchivesList}
+          items={localDeletion.outcome.keptWorktreeArchives}
+          testId="local-session-deleted"
+          actions={
+            localDeletion.outcome.keptWorktreeArchives.length > 0
+              ? [{ label: LOCAL_CODE_COPY.deleteArchives, onChoose: requestDiscardArchives }]
+              : []
+          }
+          onDismiss={() => setLocalDeletion(null)}
+        />
+      )}
+      {localWorktreeRemovedRef !== null && !selectedSession && (
+        <NoticeCard
+          role="status"
+          className="mb-2"
+          data-testid="local-worktree-removed"
+          icon={GitBranch}
+          title={localWorktreeRemovedLine(localWorktreeRemovedRef)}
+          {...dismissable(() => setLocalWorktreeRemovedRef(null))}
+        />
+      )}
+      {localArchivedThread !== null && !selectedSession && (
+        <NoticeCard
+          role="status"
+          className="mb-2"
+          data-testid="local-session-archived"
+          icon={Archive}
+          title={localSessionArchivedLine(localArchivedThread, local.sessionActions.unarchive)}
+          {...dismissable(() => setLocalArchivedThread(null))}
+        />
+      )}
+      {!pane && <ProductNoticeHost atTheBox />}
+      {usesManagedUsage && !planUpgradeRequired && <CodeUsageWarning className="mb-2" />}
+    </div>
   );
 
-  const sessionListInAppHeader = !pane && narrow && phone;
-  const sessionListInCodeHeader = !pane && (narrow ? !phone : railCollapsed);
-  const sessionListButton = (
+  const onStartPage = !selectedSession && !openingSession && !planUpgradeRequired;
+  const startRow = needsLocalFolder ? (
     <button
-      ref={narrow ? railTriggerRef : expandRailRef}
       type="button"
-      className={styles[sessionListInAppHeader ? 'appBarButton' : 'headerButton']}
-      aria-label={narrow ? CODE_COPY.openSessionList : CODE_COPY.expandRail}
-      aria-expanded={narrow ? railDrawerOpen : false}
-      aria-controls={narrow ? CODE_RAIL_DRAWER_ID : undefined}
-      onClick={toggleSessionRail}
+      className={START_ROW_CLASS}
+      disabled={local.adding || busy}
+      onClick={() => {
+        const owner = captureView(true);
+        void local.addFolder().then((root) => {
+          if (root && owner.isCurrent()) {
+            handleDraftChange({ environment: 'local', localRootId: root.id });
+          }
+        });
+      }}
     >
-      <PanelLeft size={HEADER_GLYPH_SIZE} aria-hidden="true" />
+      <Folder className={START_ROW_ICON_CLASS} aria-hidden="true" />
+      {local.adding ? LOCAL_CODE_COPY.addingFolder : LOCAL_CODE_COPY.chooseFolder}
     </button>
-  );
-  const sessionHeaderControls = (
-    <>
-      {sessionListButton}
-      {!narrow && railCollapsed && (
-        <button
-          type="button"
-          className={styles['headerButton']}
-          aria-label={CODE_COPY.search}
-          title={CODE_COPY.search}
-          onClick={() => emitAppCommand('open-search')}
-        >
-          <Search size={HEADER_GLYPH_SIZE} aria-hidden="true" />
+  ) : firstRun.state === 'show' ? (
+    <Dialog open={setupOpen} onOpenChange={setSetupOpen}>
+      <DialogTrigger asChild>
+        <button type="button" className={START_ROW_CLASS}>
+          <GitBranch className={START_ROW_ICON_CLASS} aria-hidden="true" />
+          {CODE_COPY.homeConnectGithub}
         </button>
-      )}
-    </>
-  );
-  const draftPanelButtonClass = sessionListInAppHeader
-    ? `${styles['appBarButton']} ${styles['appBarToolsButton']}`
-    : styles['headerButton'];
+      </DialogTrigger>
+      <DialogContent aria-describedby={undefined} className={styles['codeSetupDialog']}>
+        <DialogTitle className="sr-only">{CODE_COPY.wizardIntroTitle}</DialogTitle>
+        <CodeFirstRunWizard
+          onExit={() => setSetupOpen(false)}
+          onFinish={() => {
+            setSetupOpen(false);
+            firstRun.finish();
+          }}
+        />
+      </DialogContent>
+    </Dialog>
+  ) : checkGitHub && githubSetupNeeded ? (
+    <CodeGitHubAuthorizationLink
+      className={START_ROW_CLASS}
+      helpClassName={START_ROW_HELP_CLASS}
+      label={CODE_COPY.homeConnectGithub}
+      icon={<GitBranch className={START_ROW_ICON_CLASS} aria-hidden="true" />}
+    />
+  ) : null;
+  const shownApproval = approvals[0];
+  const shownApprovalKey = shownApproval
+    ? `${shownApproval.turnId}:${shownApproval.stepIndex}`
+    : null;
+  const approvalQuestion = shownApproval ? (
+    <CloudApprovalCard
+      key={shownApprovalKey}
+      approval={shownApproval}
+      waiting={approvals.length - 1}
+      busy={busy || selectedTurnRunning}
+      onDecide={(approval, decision) => void handleApproval(approval, decision)}
+      onWrite={
+        approvalAsideKey === shownApprovalKey || task.trim() !== ''
+          ? undefined
+          : () => {
+              setApprovalAsideKey(shownApprovalKey);
+              requestAnimationFrame(returnToMessageBox);
+            }
+      }
+    />
+  ) : null;
+
+  const listHidden = !pane && (narrow || railCollapsed);
   const draftPanelButton = showDraftTools ? (
     <button
       type="button"
-      className={`${draftPanelButtonClass} ${draftSideTool ? styles['headerButtonActive'] : ''}`}
+      className={`${styles['headerButton']} ${draftSideTool ? styles['headerButtonActive'] : ''}`}
       aria-label={LOCAL_PANEL_COPY.rightPanel}
       aria-pressed={draftSideTool !== null}
       title={LOCAL_PANEL_COPY.rightPanel}
@@ -2839,16 +2854,6 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       />
     </button>
   ) : null;
-  const narrowHeaderSlot = sessionListInAppHeader ? (
-    <div className={styles['appBarSlot']} data-testid="code-app-bar">
-      {sessionListButton}
-      <span className={styles['appBarTitle']}>
-        {codeDraft ? CODE_COPY.newSessionTitle : CODE_COPY.surface}
-      </span>
-      {draftPanelButton}
-    </div>
-  ) : null;
-
   const paneTools = pane ? (
     <CodePaneTools onClose={pane.onClose} />
   ) : panes.active ? (
@@ -2860,17 +2865,23 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   ) : null;
 
   return (
-    <CodePageFrame
-      pane={pane}
-      narrowHeaderSlot={narrowHeaderSlot}
-      onToggleSidebar={toggleSessionRail}
-    >
+    <CodePageFrame pane={pane} onToggleSidebar={toggleSessionRail}>
       {confirmDialog}
       <div
         className={styles['surface']}
         data-pane-layout={panes.active ? panes.layout : undefined}
         data-pane-count={panes.active ? panes.panes.length + 1 : undefined}
       >
+        {listHidden && (
+          <FoldedListRow
+            openRef={expandRailRef}
+            onOpen={toggleSessionRail}
+            waiting={waitingInList}
+            onNewChat={railProps.onNewSession ?? undefined}
+            expanded={narrow && railDrawerOpen}
+            {...(narrow ? { controls: CODE_RAIL_DRAWER_ID } : {})}
+          />
+        )}
         {!narrow && !railCollapsed && !pane && (
           <div
             className={`${styles['rail']} ${styles['railDocked']}`}
@@ -2901,7 +2912,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
               className="max-w-[85vw] gap-0 overflow-y-auto p-0"
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
-                railTriggerRef.current?.focus();
+                expandRailRef.current?.focus();
               }}
             >
               <SheetTitle className="sr-only">{CODE_COPY.surface}</SheetTitle>
@@ -2944,7 +2955,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
               }
               modelsStale={local.modelsStale(localGroup.rootId)}
               verbose={verbose}
-              sessionListControl={sessionListInCodeHeader ? sessionHeaderControls : undefined}
+              behindListButtons={listHidden}
               initialPrompt={localPrompt?.sessionId === localSession.id ? localPrompt : undefined}
               onPromptSent={() => setLocalPrompt(null)}
               onSessionsChanged={local.refresh}
@@ -2973,20 +2984,16 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
             />
           ) : (
             <>
-              {(selectedSession ||
-                sessionListInCodeHeader ||
-                (codeDraft && !sessionListInAppHeader)) && (
+              {(selectedSession || listHidden || codeDraft) && (
                 <header
                   className={styles['header']}
-                  data-window-edge={sessionListInCodeHeader ? 'left' : undefined}
+                  data-start={codeDraft || undefined}
+                  data-window-edge={listHidden ? '' : undefined}
                 >
-                  {sessionListInCodeHeader && sessionHeaderControls}
-                  {!selectedSession && (
-                    <h1 className={styles['headerTitle']}>
-                      {codeDraft ? CODE_COPY.newSessionTitle : CODE_COPY.surface}
-                    </h1>
+                  {!selectedSession && !codeDraft && (
+                    <h1 className={styles['headerTitle']}>{CODE_COPY.surface}</h1>
                   )}
-                  {!sessionListInAppHeader && draftPanelButton}
+                  {draftPanelButton}
                   {selectedSession && (
                     <>
                       {renaming ? (
@@ -3040,11 +3047,6 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                         onDeleteSession={() => requestDelete()}
                         onCloseSession={requestClose}
                       />
-                      <span className={styles['headerChip']}>
-                        <span className={styles['headerChipText']}>
-                          {sessionContextChip(selectedSession)}
-                        </span>
-                      </span>
                       <div className={styles['headerActions']}>
                         <button
                           type="button"
@@ -3101,15 +3103,16 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                 className={`${styles['body']} ${showDraftTools && draftSideTool === 'simulator' ? styles['bodyFloatHost'] : ''}`}
               >
                 <div
-                  className={
+                  className={cn(
+                    'chat-reading',
                     styles[
                       (showDraftTools && draftSideExpanded) ||
                       (selectedSession && filePane.expanded)
                         ? 'columnHidden'
                         : 'column'
-                    ]
-                  }
-                  data-start={codeDraft && !planUpgradeRequired ? true : undefined}
+                    ],
+                    onStartPage && START_PAGE_CLASS,
+                  )}
                 >
                   {selectedSession ? (
                     <div
@@ -3139,7 +3142,6 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                           <CodeTranscript
                             session={selectedSession}
                             items={transcript}
-                            approvals={approvals}
                             busy={busy || selectedTurnRunning}
                             busySince={
                               busySince ??
@@ -3153,9 +3155,6 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                               selectedSession.repositoryUrl ? handleDiscard : handleUndoTurn
                             }
                             undoBasis={selectedSession.repositoryUrl ? 'commit' : 'checkpoint'}
-                            onDecideApproval={(approval, decision) =>
-                              void handleApproval(approval, decision)
-                            }
                             onRetryTask={(goal, mode) => {
                               if (navigator.onLine === false) {
                                 setError(offlineErrorMessage());
@@ -3206,7 +3205,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                     <div className={styles['draftCanvas']} data-testid="code-opening">
                       {detailFailedId === selectedId ? (
                         <button type="button" className={styles['setupChip']} onClick={openHome}>
-                          {CODE_COPY.closedBannerAction}
+                          {CODE_COPY.newChat}
                         </button>
                       ) : (
                         <div className={styles['notice']} role="status">
@@ -3216,194 +3215,97 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                       )}
                     </div>
                   ) : (
-                    <div
-                      className={`${styles['draftCanvas']} ${styles['startCanvas']}`}
-                      data-testid="code-home"
-                    >
-                      {firstRun.state === 'show' ? (
-                        <Dialog open={setupOpen} onOpenChange={setSetupOpen}>
-                          <DialogTrigger asChild>
-                            <button type="button" className={styles['homeConnect']}>
-                              <GitBranch size={HEADER_GLYPH_SIZE} aria-hidden="true" />
-                              <span className={styles['homeConnectTitle']}>
-                                {CODE_COPY.homeConnectGithub}
-                              </span>
-                              <span className={styles['homeConnectHint']}>
-                                {CODE_COPY.homeConnectGithubHint}
-                              </span>
-                            </button>
-                          </DialogTrigger>
-                          <DialogContent
-                            aria-describedby={undefined}
-                            className={styles['codeSetupDialog']}
-                          >
-                            <DialogTitle className="sr-only">
-                              {CODE_COPY.wizardIntroTitle}
-                            </DialogTitle>
-                            <CodeFirstRunWizard
-                              onExit={() => setSetupOpen(false)}
-                              onFinish={() => {
-                                setSetupOpen(false);
-                                firstRun.finish();
-                              }}
-                            />
-                          </DialogContent>
-                        </Dialog>
-                      ) : checkGitHub && githubSetupNeeded ? (
-                        <div className={styles['homeConnectLink']}>
-                          <CodeGitHubAuthorizationLink
-                            className={styles['homeConnect']}
-                            label={`${CODE_COPY.homeConnectGithub}, ${CODE_COPY.homeConnectGithubHint}`}
-                          />
-                        </div>
-                      ) : (
-                        !pageLoading &&
-                        firstRun.state !== 'checking' &&
-                        (!checkGitHub || githubSetupNeeded !== null) && (
-                          <CodeStartHeading
-                            folder={isLocalDraft ? draftFolder : null}
-                            repository={
-                              !isLocalDraft && draftHasRepository(draft)
-                                ? draftRepositoryLabel(draft)
-                                : null
-                            }
-                            folders={localFolderMenu(composerLocal, handleDraftChange)}
-                          />
-                        )
-                      )}
+                    <div className={START_PAGE_ABOVE_BOX_CLASS} data-testid="code-home">
+                      <div className="my-auto md:my-0">
+                        <BrandedGreeting headline={CODE_COPY.homeGreeting} />
+                      </div>
+                      <div className="chat-box-column -mb-6 mt-6">
+                        {onPhone && startRow && <div className="mb-3">{startRow}</div>}
+                        {notices}
+                      </div>
                     </div>
                   )}
 
-                  <div className={styles['noticeArea']} data-testid="code-notices">
-                    <div className={styles['center']}>
-                      {notices}
-                      {desktopDraft && needsLocalFolder && !planUpgradeRequired && (
-                        <div className={styles['draftWorkspaceAction']}>
-                          <button
-                            type="button"
-                            className={styles['setupChip']}
-                            disabled={local.adding || busy}
-                            onClick={() => {
-                              const owner = captureView(true);
-                              void local.addFolder().then((root) => {
-                                if (root && owner.isCurrent()) {
-                                  handleDraftChange({ environment: 'local', localRootId: root.id });
-                                }
-                              });
-                            }}
-                          >
-                            {local.adding
-                              ? LOCAL_CODE_COPY.addingFolder
-                              : LOCAL_CODE_COPY.chooseFolder}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                  {!onStartPage && <div className="chat-box-column shrink-0">{notices}</div>}
 
                   {planUpgradeRequired || openingSession ? null : archived ? (
-                    <div className={styles['composerArea']} data-testid="code-composer-area">
-                      <div className={styles['center']}>
-                        <div className={styles['closedBanner']} role="status">
-                          <span className={styles['closedBannerText']}>
-                            {CODE_COPY.archivedBanner}
-                          </span>
-                          <button
-                            type="button"
-                            className={styles['primaryButton']}
-                            onClick={() => void handleSetArchived(false)}
-                          >
-                            {CODE_COPY.unarchiveSession}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ) : closed ? (
-                    <div className={styles['composerArea']} data-testid="code-composer-area">
-                      <div className={styles['center']}>
-                        <div className={styles['closedBanner']} role="status">
-                          <span className={styles['closedBannerText']}>
-                            {CODE_COPY.closedBanner}
-                          </span>
-                          <button
-                            type="button"
-                            className={styles['primaryButton']}
-                            onClick={openHome}
-                          >
-                            {CODE_COPY.closedBannerAction}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <CodeComposer
-                      dictationDestination={
-                        selectedId ? (selectedSession?.id ?? null) : 'new-cloud-code'
-                      }
-                      dictationModel={
-                        selectedSession
-                          ? ((runtimeRunsOwnAgent(selectedSession.runtimeId)
-                              ? sessionModelsRef.current[selectedSession.id]
-                              : undefined) ?? agentModel)
-                          : (runtimeRunsOwnAgent(draft.runtimeId) ? draft.harnessModelId : '') ||
-                            agentModel
-                      }
-                      value={task}
-                      onChange={(value) => {
-                        draftRevision.current += 1;
-                        if (selectedId) cancelQueuedCloudCodeTurn(selectedId);
-                        setTask(value);
+                    <EndedChat
+                      session={selectedSession}
+                      line={CODE_COPY.archivedBanner}
+                      action={{
+                        label: CODE_COPY.unarchiveSession,
+                        onChoose: () => void handleSetArchived(false),
                       }}
-                      onSubmit={(text, repository, pictures) =>
-                        void handleSubmit(text, turnMode, repository, pictures)
-                      }
-                      {...(!selectedId
-                        ? {
-                            onSubmitInBackground: async (text, repository, pictures) =>
-                              (await handleSubmit(text, turnMode, repository, pictures, true)) ===
-                              true,
-                          }
-                        : {})}
-                      startBlockedBy={commandAccessGroup ? commandAccessNoticeId : undefined}
-                      onRepositoryAccessIssue={handleRepositoryAccessIssue}
-                      disabled={
-                        isLocalDraft && !selectedSession
-                          ? draftFolder === null ||
-                            localDraftBlocked !== null ||
-                            (localDraftPlanRequired && !commandAccessGroup)
-                          : !canCreate
-                      }
-                      busy={busy || selectedTurnRunning}
-                      showChips={!selectedSession}
-                      showHint={
-                        !codeDraft &&
-                        !selectedSession &&
-                        !isLocalDraft &&
-                        sessions.length === 0 &&
-                        !hintDismissed
-                      }
-                      onDismissHint={() => setHintDismissed(true)}
-                      draft={draft}
-                      onDraftChange={handleDraftChange}
-                      onOpenEmptyEnvironment={handleOpenEmptyEnvironment}
-                      runtimes={runtimes}
-                      harnessModels={harnessModels}
-                      local={composerLocal}
-                      api={api}
-                      turnRunning={selectedTurnRunning}
-                      stopping={stopping}
-                      onStop={() => void handleStopTurn()}
-                      contextTokens={
-                        selectedSession
-                          ? selectedSession.contextInputTokens + selectedSession.contextOutputTokens
-                          : null
-                      }
-                      contextWindow={agentContextWindow}
-                      turnControls={turnControls}
-                      turnMode={turnMode}
-                      suggestion={nextStep}
-                      onTurnModeChange={setTurnMode}
                     />
+                  ) : closed ? (
+                    <EndedChat
+                      session={selectedSession}
+                      line={CODE_COPY.closedBanner}
+                      action={{ label: CODE_COPY.newChat, onChoose: openHome }}
+                    />
+                  ) : (
+                    <div className="chat-box-column shrink-0">
+                      <CodeComposer
+                        dictationDestination={
+                          selectedId ? (selectedSession?.id ?? null) : 'new-cloud-code'
+                        }
+                        dictationModel={
+                          selectedSession
+                            ? ((runtimeRunsOwnAgent(selectedSession.runtimeId)
+                                ? sessionModelsRef.current[selectedSession.id]
+                                : undefined) ?? agentModel)
+                            : (runtimeRunsOwnAgent(draft.runtimeId) ? draft.harnessModelId : '') ||
+                              agentModel
+                        }
+                        value={task}
+                        onChange={(value) => {
+                          draftRevision.current += 1;
+                          if (selectedId) cancelQueuedCloudCodeTurn(selectedId);
+                          setTask(value);
+                        }}
+                        onSubmit={(text, repository, pictures) =>
+                          void handleSubmit(text, turnMode, repository, pictures)
+                        }
+                        {...(!selectedId
+                          ? {
+                              onSubmitInBackground: async (text, repository, pictures) =>
+                                (await handleSubmit(text, turnMode, repository, pictures, true)) ===
+                                true,
+                            }
+                          : {})}
+                        startBlockedBy={commandAccessGroup ? commandAccessNoticeId : undefined}
+                        onRepositoryAccessIssue={handleRepositoryAccessIssue}
+                        disabled={
+                          isLocalDraft && !selectedSession
+                            ? draftFolder === null ||
+                              localDraftBlocked !== null ||
+                              (localDraftPlanRequired && !commandAccessGroup)
+                            : !canCreate
+                        }
+                        busy={busy || selectedTurnRunning}
+                        showChips={!selectedSession}
+                        draft={draft}
+                        onDraftChange={handleDraftChange}
+                        onOpenEmptyEnvironment={handleOpenEmptyEnvironment}
+                        runtimes={runtimes}
+                        harnessModels={harnessModels}
+                        local={composerLocal}
+                        api={api}
+                        turnRunning={selectedTurnRunning}
+                        stopping={stopping}
+                        onStop={() => void handleStopTurn()}
+                        session={selectedSession}
+                        question={approvalQuestion}
+                        questionAside={approvalAsideKey === shownApprovalKey}
+                        turnControls={turnControls}
+                        turnMode={turnMode}
+                        suggestion={nextStep}
+                        onTurnModeChange={setTurnMode}
+                      />
+                      {onStartPage && !onPhone && startRow && (
+                        <div className="mt-7">{startRow}</div>
+                      )}
+                    </div>
                   )}
                 </div>
 
@@ -3454,6 +3356,11 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
             </>
           )}
           <WorkspaceTerminalDocks terminals={terminals} activeRootId={activeTerminalRootId} />
+          {!pane && localSession && localGroup && (
+            <div className="mx-auto w-full max-w-3xl shrink-0 px-4">
+              <ProductNoticeHost atTheBox />
+            </div>
+          )}
         </div>
         {panes.active &&
           panes.panes.map((entry) => (

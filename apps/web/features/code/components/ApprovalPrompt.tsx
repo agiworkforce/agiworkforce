@@ -2,24 +2,19 @@
 
 import { useEffect, useId, useRef } from 'react';
 import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  APPROVAL_BOX_CLASS,
+  ApprovalAnswers,
   useApplePlatform,
+  type ApprovalFurtherAnswer,
 } from '@agiworkforce/ui';
-import { MoreHorizontal } from '@agiworkforce/icons';
 import type { ShortcutChord } from '@agiworkforce/unified-chat';
 import { LOCAL_CODE_COPY } from '../local-code';
 import { isForeignKey, isTypingTarget, keyCaps, usePromptKeyGuard } from '../prompt-keys';
 import { ArrivalAnnouncement } from './ArrivalAnnouncement';
-import styles from './ApprovalPrompt.module.css';
+import { cn } from '@shared/lib/utils';
 
 const ALLOW_SHORTCUT: ShortcutChord = { key: 'Enter', meta: true };
 const DENY_SHORTCUT: ShortcutChord = { key: 'Escape' };
-const MENU_GLYPH_SIZE = 16;
 
 export interface ApprovalPromptAnswer {
   label: string;
@@ -41,21 +36,13 @@ export interface ApprovalPromptProps {
   deny: ApprovalPromptAnswer;
   allow: ApprovalPromptAnswer;
   /** The less common answers, each with one sentence on what it does. */
-  more?: readonly (ApprovalPromptAnswer & { id: string; hint: string; refuses: boolean })[];
+  more?: readonly ApprovalFurtherAnswer[];
+  /** Brings the message box back under the question. Absent once it is there. */
+  onWrite?: (() => void) | undefined;
   status?: string | null;
   error?: string | null;
   waiting: number;
   testId: string;
-}
-
-function KeyHint({ shortcut }: { shortcut: ShortcutChord }) {
-  const isMac = useApplePlatform();
-  if (isMac === null) return null;
-  return (
-    <kbd className={styles['key']} aria-hidden="true">
-      {keyCaps(shortcut, isMac)}
-    </kbd>
-  );
 }
 
 /**
@@ -74,6 +61,7 @@ export function ApprovalPrompt({
   deny,
   allow,
   more = [],
+  onWrite,
   status = null,
   error = null,
   waiting,
@@ -83,6 +71,9 @@ export function ApprovalPrompt({
   const titleId = useId();
   const factsId = useId();
   const keysAreLive = usePromptKeyGuard(testId);
+  const isMac = useApplePlatform();
+  const keys = (shortcut: ShortcutChord, aria: string) =>
+    isMac === null ? undefined : { shown: keyCaps(shortcut, isMac), aria };
   const answers = useRef({ deny, allow, waiting, keysAreLive });
   answers.current = { deny, allow, waiting, keysAreLive };
 
@@ -105,101 +96,80 @@ export function ApprovalPrompt({
   }, []);
 
   return (
-    <div className={styles['prompt']}>
+    <div className="flex flex-col gap-2">
       <ArrivalAnnouncement text={LOCAL_CODE_COPY.approvalArrived(title)} />
       <div
         ref={cardRef}
-        className={styles['card']}
+        className={cn(APPROVAL_BOX_CLASS, 'flex max-h-[60dvh] flex-col overflow-y-auto p-0')}
         role="group"
         aria-labelledby={titleId}
         aria-describedby={factsId}
         data-testid={testId}
       >
-        <p id={titleId} className={styles['title']}>
+        <p
+          id={titleId}
+          className="shrink-0 px-4 pb-2 pt-3.5 text-[15px] font-semibold leading-6 wrap-anywhere"
+        >
           {title}
         </p>
-        {summary && <p className={styles['summary']}>{summary}</p>}
-        {code !== '' && (
-          <pre className={styles['code']} tabIndex={0} aria-label={title}>
-            {code}
-          </pre>
-        )}
-        {details.length > 0 && (
-          <ul className={styles['details']}>
-            {details.map((line, index) => (
-              <li key={`${index}:${line}`}>{line}</li>
-            ))}
-          </ul>
-        )}
-        <p id={factsId} className={styles['facts']}>
-          {facts.join(' ')}
-        </p>
-        <div className={styles['actions']}>
-          <Button
-            type="button"
-            variant="outline"
-            className={styles['action']}
-            disabled={deny.disabled}
-            aria-keyshortcuts="Escape"
-            onClick={deny.onChoose}
-          >
-            {deny.label}
-            <KeyHint shortcut={DENY_SHORTCUT} />
-          </Button>
-          <Button
-            type="button"
-            className={`${styles['action']} ${styles['allow']}`}
-            disabled={allow.disabled}
-            aria-keyshortcuts="Meta+Enter Control+Enter"
-            onClick={allow.onChoose}
-          >
-            {allow.label}
-            <KeyHint shortcut={ALLOW_SHORTCUT} />
-          </Button>
-          {more.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className={`${styles['action']} ${styles['more']}`}
-                  aria-label={LOCAL_CODE_COPY.approvalMoreAnswers}
-                >
-                  <MoreHorizontal size={MENU_GLYPH_SIZE} aria-hidden="true" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className={styles['menu']}>
-                {more.map((answer, index) => (
-                  <div key={answer.id} role="none">
-                    {answer.refuses && index > 0 && !more[index - 1]?.refuses && (
-                      <DropdownMenuSeparator />
-                    )}
-                    <DropdownMenuItem
-                      className={styles['choice']}
-                      disabled={answer.disabled}
-                      onSelect={answer.onChoose}
-                    >
-                      <span className={styles['choiceLabel']}>{answer.label}</span>
-                      <span className={styles['choiceHint']}>{answer.hint}</span>
-                    </DropdownMenuItem>
-                  </div>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+        <div className="flex min-h-12 flex-auto flex-col gap-2 overflow-y-auto px-4">
+          {summary && <p className="wrap-anywhere">{summary}</p>}
+          {code !== '' && (
+            <pre
+              className="shrink-0 whitespace-pre-wrap font-mono text-[13px] leading-5 wrap-anywhere focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              tabIndex={0}
+              aria-label={title}
+            >
+              {code}
+            </pre>
           )}
+          {details.length > 0 && (
+            <ul className="whitespace-pre-wrap text-[13px] leading-5 text-muted-foreground wrap-anywhere">
+              {details.map((line, index) => (
+                <li key={`${index}:${line}`}>{line}</li>
+              ))}
+            </ul>
+          )}
+          <p id={factsId} className="text-[13px] leading-5 text-muted-foreground wrap-anywhere">
+            {facts.join(' ')}
+          </p>
         </div>
-        {status && (
-          <p className={styles['facts']} role="status">
-            {status}
-          </p>
-        )}
-        {error && (
-          <p className={styles['error']} role="alert">
-            {error}
-          </p>
-        )}
+        <div className="sticky bottom-0 shrink-0 bg-card px-4 pb-4 pt-3">
+          {status && (
+            <p className="mb-3 text-muted-foreground" role="status">
+              {status}
+            </p>
+          )}
+          {error && (
+            <p className="mb-3 text-danger-text" role="alert">
+              {error}
+            </p>
+          )}
+          <ApprovalAnswers
+            deny={{ ...deny, keys: keys(DENY_SHORTCUT, 'Escape') }}
+            allow={{ ...allow, keys: keys(ALLOW_SHORTCUT, 'Meta+Enter Control+Enter') }}
+            more={[
+              ...more,
+              ...(onWrite
+                ? [
+                    {
+                      id: 'write',
+                      label: LOCAL_CODE_COPY.approvalWrite,
+                      hint: LOCAL_CODE_COPY.approvalWriteHint,
+                      movesFocus: true,
+                      onChoose: onWrite,
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </div>
       </div>
-      {waiting > 0 && <p className={styles['waiting']}>{LOCAL_CODE_COPY.approvalMore(waiting)}</p>}
+      {waiting > 0 && (
+        <p className="px-4 text-[13px] leading-5 text-muted-foreground">
+          {LOCAL_CODE_COPY.approvalMore(waiting)}
+        </p>
+      )}
     </div>
   );
 }

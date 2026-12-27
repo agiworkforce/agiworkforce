@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { SIDEBAR_WINDOW_MIN_WIDTH } from '@agiworkforce/ui';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(join(process.cwd(), 'features/code/CloudCodePage.module.css'), 'utf8');
@@ -23,8 +24,8 @@ describe('Code rail layout', () => {
   });
 
   it('keeps room beside the window buttons for fold, back, forward, Home and Code', () => {
-    expect(ruleBody(/electron-darwin'\]\) \.railDocked \{/)).toContain(
-      'var(--agi-window-fold-left)',
+    expect(ruleBody(/data-desktop-host\]\) \.railDocked \{/)).toContain(
+      `min-width: ${SIDEBAR_WINDOW_MIN_WIDTH}px`,
     );
   });
 

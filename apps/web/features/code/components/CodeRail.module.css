@@ -49,37 +49,86 @@
 .action:focus-visible,
 .row:focus-visible,
 .iconButton:focus-visible,
-.toggle:focus-visible {
+.toggle:focus-visible,
+.folderToggle:focus-visible {
   outline: 2px solid var(--chat-focus-ring);
   outline-offset: -2px;
 }
 
-.section {
+.section,
+.section > nav:not([hidden]),
+.project {
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 
 .section[hidden] {
   display: none;
 }
 
-.heading,
-.folder {
+.heading {
   display: flex;
   flex: 0 0 auto;
-  min-height: 32px;
+  min-height: 24px;
   align-items: center;
   gap: 6px;
-  margin: 0;
+  margin: 20px 0 0;
   padding-inline-start: 10px;
   color: var(--chat-text-muted);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 400;
-  line-height: 20px;
+  line-height: 16px;
 }
 
-.heading {
-  margin-top: 8px;
+/* A folder or repository, in the form of a project on Home. */
+.folder {
+  display: flex;
+  flex: none;
+  min-height: 32px;
+  align-items: center;
+  border-radius: var(--chat-radius-md);
+}
+
+.folder:hover {
+  background: var(--chat-surface-hover);
+}
+
+.folderToggle {
+  display: flex;
+  min-width: 0;
+  min-height: 32px;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--chat-radius-md);
+  background: transparent;
+  color: var(--chat-text-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.folderToggle > svg {
+  flex: none;
+  color: var(--chat-text-muted);
+}
+
+.folderAction {
+  margin-inline-end: 2px;
+  opacity: 0;
+}
+
+.folder:hover .folderAction,
+.folder:focus-within .folderAction {
+  opacity: 1;
+}
+
+.project > .item .row {
+  padding-inline-start: 36px;
 }
 
 .count {
@@ -112,6 +161,21 @@
 
 .toggle > svg {
   flex: none;
+  opacity: 0;
+}
+
+.toggle[aria-expanded='false'] > svg {
+  opacity: 1;
+  transform: rotate(-90deg);
+}
+
+.toggle[aria-expanded='false']:dir(rtl) > svg {
+  transform: rotate(90deg);
+}
+
+.heading:hover .toggle > svg,
+.toggle:focus-visible > svg {
+  opacity: 1;
 }
 
 .tools {
@@ -119,6 +183,16 @@
   flex: none;
   align-items: center;
   margin-inline-start: auto;
+}
+
+/* The buttons of a heading show when they are asked for, or while one of them is in use. */
+.heading .tools {
+  opacity: 0;
+}
+
+.heading:is(:hover, :focus-within) .tools,
+.heading .tools:has(.iconButtonSet, [data-state='open']) {
+  opacity: 1;
 }
 
 .iconButton {
@@ -179,8 +253,12 @@
   min-width: 0;
   flex: 1;
   text-align: start;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+
+.title:dir(rtl) {
+  mask-image: linear-gradient(to left, #000 calc(100% - 24px), transparent);
 }
 
 .aside {
@@ -199,21 +277,20 @@
   color: var(--chat-text-primary);
 }
 
-.age {
-  display: none;
-}
-
-.item:hover .age,
-.item:focus-within .age {
-  display: inline;
-}
-
-/* The menu takes the corner the state stood in, so the state moves over for it. */
+/* The menu takes the place of the state. */
 .menuButton {
   position: absolute;
   inset-block-start: 2px;
   inset-inline-end: 2px;
   opacity: 0;
+}
+
+.item:has(.menuButton):hover .aside,
+.item:has(.menuButton):focus-within .aside,
+.item:has(.menuButton[data-state='open']) .aside {
+  visibility: hidden;
+  width: 0;
+  overflow: hidden;
 }
 
 .item:hover .menuButton,
@@ -306,12 +383,16 @@
 }
 
 .actions {
+  display: flex;
   flex: none;
-  padding: 8px 8px 0;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px 0;
 }
 
 .footer {
   display: flow-root;
+  height: 48px;
   flex: none;
   padding-inline: 8px;
   border-top: 1px solid var(--chat-border-subtle);
@@ -329,7 +410,8 @@
   }
 
   .heading,
-  .folder {
+  .folder,
+  .folderToggle {
     min-height: 44px;
   }
 
@@ -344,8 +426,16 @@
 }
 
 @media (hover: none) {
-  .menuButton {
+  .menuButton,
+  .folderAction,
+  .heading .tools,
+  .toggle > svg {
     opacity: 1;
+  }
+
+  .item:has(.menuButton) .aside {
+    visibility: visible;
+    width: auto;
   }
 
   .item:has(.menuButton) .row,

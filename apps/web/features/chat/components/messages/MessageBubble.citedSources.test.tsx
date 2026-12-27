@@ -53,6 +53,15 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+function openMoreActions() {
+  fireEvent.keyDown(screen.getByRole('button', { name: 'More message actions' }), { key: 'Enter' });
+}
+
+function showSources() {
+  openMoreActions();
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Show sources' }));
+}
+
 describe('MessageBubble cited sources', () => {
   it('shows no Sources pill when the answer cites one of five results, which its chip already shows', () => {
     render(
@@ -76,7 +85,7 @@ describe('MessageBubble cited sources', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show sources' }));
+    showSources();
 
     const shown = useResearchPanelStore.getState().sourcesFor(CONVERSATION_ID);
     expect(shown.cited.map((source) => source.url)).toEqual(['https://site2.example.org/page']);

@@ -61,13 +61,13 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web, and Desktop (the public Desktop shows the hosted web app, per AGENTS.md section 5): a card inside the assistant message. Plain tool card buttons: 'Allow' and 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:419 via TOOL_APPROVAL_ACTION_LABELS). Reviewed connector tool card buttons: 'Allow once', 'Allow for this chat', 'Always allow', 'Deny' (packages/contracts/cloud-contracts/src/tool-approval-presentation.ts:25, apps/web/features/chat/components/approvals/ToolApprovalCard.tsx:43).
+- Web, and Desktop (the public Desktop shows the hosted web app, per AGENTS.md section 5): a card inside the assistant message. Plain tool card buttons: 'Allow' and 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:419 via TOOL_APPROVAL_ACTION_LABELS). Reviewed connector tool card buttons: 'Allow once', 'Allow in this chat', 'Always allow', 'Deny' (packages/contracts/cloud-contracts/src/tool-approval-presentation.ts:25, apps/web/features/chat/components/approvals/ToolApprovalCard.tsx:43).
 - Web: 'Approvals (N pending)' button in the chat header opens an inbox with 'Approve', 'Deny' and 'Show in conversation' per request (apps/web/features/chat/components/approvals/ApprovalInbox.tsx:156, :249, :264).
 - Web, Desktop, Mobile Tasks list: 'Waiting for your approval' card with 'Approve' and 'Deny' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:891).
-- Mobile chat: the tool row shows 'Allow once', 'Allow for this chat', 'Always allow' (when offered) and 'Deny' (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:109).
+- Mobile chat: the tool row shows 'Allow once', 'Allow in this chat', 'Always allow' (when offered) and 'Deny' (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:109).
 - CLI: 'Tool Approval' overlay with buttons y Yes, n No, s Allow Session, a Always allow, d Deny All, t Allow All; Tab adds a note (apps/cli/src/tui/widgets/approval_overlay.rs:5-21, :51, :100).
 - VS Code: a question above the message box with 'Allow' and 'Deny'; the arrow beside Allow holds 'Allow all ... in this chat' and 'Always allow' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts, renderApprovalCard); when the window is not focused a notification offers 'Allow once', 'Deny', 'Open chat' (apps/extension-vscode/src/features/sidebar-webview/sessionActivityAlert.ts:23, :31).
-- Chrome side panel: buttons 'Approve', 'Allow for this chat', 'Decline' (apps/extension/src/features/side-panel/bubbles.ts:1004, :1019, :1033; text from apps/extension/_locales/en/messages.json).
+- Chrome side panel: buttons 'Approve', 'Allow in this chat', 'Decline' (apps/extension/src/features/side-panel/bubbles.ts:1004, :1019, :1033; text from apps/extension/_locales/en/messages.json).
 - Desktop app device actions (files, shell, screen): a native dialog titled 'Permission required' with 'Deny', 'Allow this session', 'Always allow' (apps/desktop/electron/runtime/permissionManager.ts:373).
 
 **Before you start**
@@ -115,7 +115,7 @@ From reading the code. Not a test result.
 - Mobile cloud chat resolves, patches the row to approved or rejected and continues the paused turn (chatExecutionStore.ts:4358-4450).
 - CLI overlay returns Yes, No, Allow Session, Always allow, Deny All, Allow All and blocks an allow until the detail was scrolled to the end (approval_overlay.rs:17, :51).
 - VS Code question and notification both answer the same pending request (webviewContent.ts, sessionActivityAlert.ts:26-48).
-- Chrome side panel Approve/Decline and the Allow for this chat button are built (bubbles.ts:1004-1033).
+- Chrome side panel Approve/Decline and the Allow in this chat button are built (bubbles.ts:1004-1033).
 - Desktop (Electron) device prompt grants or denies a capability and records it (permissionManager.ts:334-407).
 
 **Incomplete**
@@ -167,7 +167,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | component | ToolCallCard | `packages/ui/unified-chat/src/components/ToolCallCard.tsx` | Shared card: waiting, expired, Allow/Deny, stakes, request block. |
 | component | ToolApprovalCard | `apps/web/features/chat/components/approvals/ToolApprovalCard.tsx` | Web card for a reviewed connector call with scope buttons. |
-| component | ApprovalInbox | `apps/web/features/chat/components/approvals/ApprovalInbox.tsx` | Header popover listing pending approvals with Approve/Deny. |
+| component | ApprovalInbox | `apps/web/features/chat/components/approvals/ApprovalDock.tsx` | Header popover listing pending approvals with Approve/Deny. |
 | hook | useResolveToolApproval | `apps/web/lib/hooks/useChatStream.ts` | Collects decisions, posts the resume request, streams the continuation (line 5494). |
 | endpoint | POST /api/llm/v1/chat/completions/approve | `apps/web/app/api/llm/v1/chat/completions/approve/route.ts` | Claims the checkpoint, rechecks policy, resumes the run (lines 156, 706). |
 | service | claimCloudAgentApprovalCheckpoint / releaseCloudAgentApprovalCheckpoint | `apps/web/lib/services/cloud-agent-run-service.ts` | Lease on the saved approval (lines 1908, 2027). |
@@ -182,7 +182,7 @@ From reading the code. Not a test result.
 | service | run_tui_approval_modal | `apps/cli/src/tui/tui_app.rs` | Key loop and the 10 minute timeout (lines 38, 1651). |
 | component | VS Code permission question | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | Card buttons and guidance box (line 7033). |
 | service | alertSessionActivity | `apps/extension-vscode/src/features/sidebar-webview/sessionActivityAlert.ts` | Notification with Allow once and Deny. |
-| component | Chrome approval bubble | `apps/extension/src/features/side-panel/bubbles.ts` | Approve, Allow for this chat, Decline (line 1004). |
+| component | Chrome approval bubble | `apps/extension/src/features/side-panel/bubbles.ts` | Approve, Allow in this chat, Decline (line 1004). |
 | service | requestPermission | `apps/desktop/electron/runtime/permissionManager.ts` | Electron device prompt (line 334). |
 | table | cloud_agent_approval_checkpoints | `apps/web/lib/services/cloud-agent-run-service.ts` | Pending, resuming and resolved approval rows (query at line 1927). |
 | event | tool_approval_decided | `apps/web/app/api/llm/v1/chat/completions/approve/route.ts` | Audit event per decision (line 631). |
@@ -245,7 +245,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/api/llm/v1/chat/completions/approve/route.test.ts`: Checkpoint boundary: malformed body rejected before claim, forged decisions rejected, other users' runs not disclosed, claim released when processing refuses.
 - `apps/web/lib/hooks/useChatStream.approval.test.tsx`: Card appears on suspend, allow and deny, resume request, guidance, consecutive approval boundaries.
 - `packages/ui/unified-chat/src/components/tasks/__tests__/TasksPage.approvals.test.tsx`: Tasks card shows the ask, one decision for all calls, explicit rejection, race with another device.
-- `apps/web/features/chat/components/approvals/ApprovalInbox.test.tsx`: Inbox entries, legacy fallback, decisions through the resolver, typed guidance.
+- `apps/web/features/chat/components/approvals/pending-approvals.test.ts`: Inbox entries, legacy fallback, decisions through the resolver, typed guidance.
 - `apps/mobile/__tests__/DeclinedApprovalResume.test.ts`: A declined tool request whose resumed turn ends without text.
 - `apps/mobile/__tests__/cloud-tool-approval-expired.test.ts`: isApprovalTurnLive after suspend and after a cold start.
 - `apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts`: The VS Code card renders all four choices and question answers.

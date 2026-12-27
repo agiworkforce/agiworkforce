@@ -19,7 +19,6 @@ The Models page, comparing two or three answers, the response style menu, the fu
 - `panel:web/model-catalogue`
 - `panel:web/free-quota-model-section`
 - `dialog:web/named-provider-notice`
-- `panel:web/unavailable-model-notice`
 - `dialog:web/local-byok-handoff`
 
 ## Flow CHAT-MODELS-01: Look through the Models page
@@ -382,7 +381,7 @@ Take a screenshot with the list open, and write the step number, the model and w
 
 ## Flow CHAT-MODELS-05: Needs more than this Mac
 
-Covers: `panel:web/free-quota-model-section`, `dialog:web/named-provider-notice`, `panel:web/unavailable-model-notice`, `dialog:web/local-byok-handoff`
+Covers: `panel:web/free-quota-model-section`, `dialog:web/named-provider-notice`, `dialog:web/local-byok-handoff`
 
 First run: to confirm
 

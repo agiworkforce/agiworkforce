@@ -113,6 +113,28 @@ describe('ProductNoticeStack', () => {
     );
   });
 
+  it('stands above the message box in the chat, and takes no room at the top of the page', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      bottom: 700,
+    } as DOMRect);
+    render(
+      <>
+        {notice}
+        <div data-testid="column">
+          <ProductNoticeHost atTheBox />
+          <div>Message box</div>
+        </div>
+      </>,
+    );
+    const stack = screen.getByText('Incident').parentElement!;
+    expect(screen.getByTestId('column')).toContainElement(stack);
+    expect(stack).toHaveClass('relative');
+    expect(stack.className).not.toMatch(/\b(fixed|absolute|max-h-|px-4)/);
+    expect(document.documentElement.style.getPropertyValue('--agi-product-notice-bottom')).toBe(
+      '0px',
+    );
+  });
+
   it('stays on the page where no shell is open, and returns there when the shell closes', () => {
     const view = render(
       <>

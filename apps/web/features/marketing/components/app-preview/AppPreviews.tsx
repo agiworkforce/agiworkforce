@@ -3,6 +3,7 @@ import type { CSSProperties, ElementType, ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   AudioLines,
   BatteryFull,
   Bell,
@@ -20,9 +21,9 @@ import {
   Files,
   FolderOpen,
   GitBranch,
-  GitFork,
   HelpCircle,
   House,
+  LayoutList,
   Lock,
   Menu,
   MessageSquare,
@@ -39,6 +40,7 @@ import {
   Search,
   Send,
   Settings,
+  Share2,
   Shield,
   Signal,
   Square,
@@ -49,7 +51,11 @@ import {
   Wifi,
 } from 'lucide-react';
 import { englishResources } from '@agiworkforce/i18n/en';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
+import {
+  DEFAULT_TOOL_APPROVAL_POLICY,
+  PRODUCT_NAMES,
+  toolApprovalPolicyOption,
+} from '@agiworkforce/types';
 import { greetingHeadline } from '@agiworkforce/utils/greeting';
 import { CLI_LOCAL_RUNTIMES } from '@/lib/marketing-constants';
 import { AgiMark } from '@/shared/components/agi/AgiMark';
@@ -58,7 +64,7 @@ import { APP_NAV_DESTINATIONS } from '@/shared/components/layout/app-nav-items';
 
 export type AppPreviewView = 'thread' | 'new-chat';
 
-const NEW_CHAT_GREETING = greetingHeadline('afternoon', 0);
+const PHONE_GREETING = greetingHeadline('afternoon', 0);
 
 export const WEB_COMPOSER_PLACEHOLDER = {
   thread: englishResources.chat.placeholder,
@@ -67,7 +73,7 @@ export const WEB_COMPOSER_PLACEHOLDER = {
 } as const;
 
 export function NewChatGreeting() {
-  return <p className="agi-app-greeting">{NEW_CHAT_GREETING}</p>;
+  return <p className="agi-app-greeting">{englishResources.chat.start.heading}</p>;
 }
 
 export type PreviewKind =
@@ -165,7 +171,8 @@ export function TrafficLights() {
 }
 
 const SIDEBAR_DESTINATIONS = APP_NAV_DESTINATIONS.filter(
-  (item) => !item.onSwitch && !item.adminOnly && !item.requiresHealthSpace && !item.feature,
+  (item) =>
+    !item.onSwitch && !item.adminOnly && !item.requiresHealthSpace && (!item.feature || !item.more),
 );
 const SIDEBAR_PERSON = { name: 'Maya Lind', plan: 'Premium' } as const;
 const { newChatAction, navMore } = englishResources.chat.sidebar;
@@ -204,14 +211,16 @@ export function AppSidebar({
   return (
     <aside className="agi-app-side">
       <div className="agi-app-brand">
-        {macChrome ? <TrafficLights /> : <AgiMark className="agi-app-mark" />}
+        {macChrome ? <TrafficLights /> : null}
         <PanelLeft className="agi-app-icon" />
         {macChrome ? (
           <>
             <ArrowLeft className="agi-app-icon" />
             <ArrowRight className="agi-app-icon agi-app-faded" />
           </>
-        ) : null}
+        ) : (
+          <b>AGI</b>
+        )}
         <span className="agi-app-surfaces agi-app-end">
           <span data-on="true">
             <House className="agi-app-icon" />
@@ -237,11 +246,7 @@ export function AppSidebar({
         </SidebarRow>
       </nav>
       <div className="agi-app-chats">
-        <span className="agi-app-section">
-          Recents
-          <ChevronDown className="agi-app-icon agi-app-icon--sm" />
-          <span className="agi-app-end">View all</span>
-        </span>
+        <span className="agi-app-section">Recents</span>
         {chats.map((title, index) => (
           <span
             key={title}
@@ -251,13 +256,13 @@ export function AppSidebar({
             {title}
           </span>
         ))}
+        <span className="agi-app-session agi-app-quiet">View all</span>
       </div>
       <div className="agi-app-person">
         <span className="agi-app-initial">{SIDEBAR_PERSON.name.slice(0, 1)}</span>
         {SIDEBAR_PERSON.name}
         <span className="agi-app-quiet">{SIDEBAR_PERSON.plan}</span>
-        <Bell className="agi-app-icon agi-app-end agi-app-quiet" />
-        <i className="agi-app-ring" />
+        <i className="agi-app-ring agi-app-end" />
       </div>
     </aside>
   );
@@ -284,6 +289,19 @@ function Marked({ n, children }: { n?: number; children: ReactNode }) {
   return n === undefined ? <>{children}</> : <PreviewMarker n={n}>{children}</PreviewMarker>;
 }
 
+/** The first row of an open chat: its name on the left, three quiet buttons on the right. */
+function AppHeader({ title }: { title: string | undefined }) {
+  return (
+    <div className="agi-app-header">
+      <b>{title}</b>
+      <MoreHorizontal className="agi-app-icon" />
+      <Share2 className="agi-app-icon agi-app-end" />
+      <LayoutList className="agi-app-icon" />
+      <PanelRight className="agi-app-icon" />
+    </div>
+  );
+}
+
 export function ReplyActions({ markMore }: { markMore?: number }) {
   return (
     <span className="agi-app-actions">
@@ -291,7 +309,6 @@ export function ReplyActions({ markMore }: { markMore?: number }) {
       <ThumbsUp className="agi-app-icon" />
       <ThumbsDown className="agi-app-icon" />
       <RefreshCw className="agi-app-icon" />
-      <GitFork className="agi-app-icon" />
       <Marked n={markMore}>
         <MoreHorizontal className="agi-app-icon" />
       </Marked>
@@ -307,51 +324,72 @@ export function ComposerStop() {
   );
 }
 
+const PERMISSION = toolApprovalPolicyOption(DEFAULT_TOOL_APPROVAL_POLICY).shortLabel;
+
+/** The message box with the row under it: one row at rest, two on the start page or with text. */
 export function AppComposer({
   placeholder,
   draft,
   markModel,
   turnActive = false,
+  startPage = false,
   children,
 }: {
   placeholder?: string;
   draft?: string;
   markModel?: number;
   turnActive?: boolean;
+  startPage?: boolean;
   children?: ReactNode;
 }) {
   const shownPlaceholder =
     placeholder ??
     (turnActive ? WEB_COMPOSER_PLACEHOLDER.turnActive : WEB_COMPOSER_PLACEHOLDER.thread);
+  const field = draft ? (
+    <span className="agi-app-draft">{draft}</span>
+  ) : (
+    <span className="agi-app-placeholder">{shownPlaceholder}</span>
+  );
+  const stacked = Boolean(draft) || startPage || Boolean(children);
   return (
-    <div className="agi-app-composer">
-      {draft ? (
-        <span className="agi-app-draft">{draft}</span>
-      ) : (
-        <span className="agi-app-placeholder">{shownPlaceholder}</span>
-      )}
-      <div className="agi-app-composer-row">
-        <div className="agi-app-composer-modes">
-          <Plus className="agi-app-icon agi-app-icon--lg" />
-          {children}
-        </div>
-        <div className="agi-app-composer-controls">
-          <Marked n={markModel}>
-            <span className="agi-app-model">
-              <AgiMark className="agi-app-mark agi-app-mark--sm" />
-              Auto
-              <ChevronDown className="agi-app-icon agi-app-icon--sm" />
-            </span>
-          </Marked>
-          <Mic className="agi-app-icon agi-app-icon--lg" />
-          {turnActive ? (
-            <ComposerStop />
-          ) : (
-            <span className="agi-app-send">
+    <div className="agi-app-box">
+      <div className="agi-app-composer" data-rest={stacked ? undefined : 'true'}>
+        {stacked ? field : null}
+        <div className="agi-app-composer-row">
+          <div className="agi-app-composer-modes">
+            <Plus className="agi-app-icon" />
+            {children}
+            {stacked ? null : field}
+          </div>
+          <div className="agi-app-composer-controls">
+            <Mic className="agi-app-icon" />
+            {turnActive ? (
+              <ComposerStop />
+            ) : draft ? (
+              <span className="agi-app-send" data-send="true">
+                <ArrowUp className="agi-app-icon" />
+              </span>
+            ) : (
               <AudioLines className="agi-app-icon" />
-            </span>
-          )}
+            )}
+          </div>
         </div>
+      </div>
+      <div className="agi-app-under">
+        {startPage ? (
+          <span className="agi-app-under-item">
+            <FolderOpen className="agi-app-icon" />
+            Project
+          </span>
+        ) : (
+          <span className="agi-app-under-item">{englishResources.chat.composer.mistakes}</span>
+        )}
+        <span className="agi-app-under-end">
+          <Marked n={markModel}>
+            <span className="agi-app-model">Auto</span>
+          </Marked>
+          <span>{PERMISSION}</span>
+        </span>
       </div>
     </div>
   );
@@ -437,8 +475,16 @@ function AppShell({
       <div className="agi-app-shell">
         <AppSidebar chats={chats} macChrome={macChrome} sessionActive={view === 'thread'} />
         <div className="agi-app-main" data-view={view}>
-          {view === 'new-chat' ? <NewChatGreeting /> : children}
+          {view === 'new-chat' ? (
+            <NewChatGreeting />
+          ) : (
+            <>
+              <AppHeader title={chats[0]} />
+              {children}
+            </>
+          )}
           <AppComposer
+            startPage={view === 'new-chat'}
             placeholder={
               view === 'new-chat' ? WEB_COMPOSER_PLACEHOLDER.empty : WEB_COMPOSER_PLACEHOLDER.thread
             }
@@ -872,7 +918,7 @@ export function PhoneAppPreview({
             Cloud
           </span>
         </span>
-        <span className="agi-app-phone-heading">{NEW_CHAT_GREETING}</span>
+        <span className="agi-app-phone-heading">{PHONE_GREETING}</span>
       </div>
       <div className="agi-app-phone-composer">
         <span className="agi-app-phone-placeholder">Type or hold to talk</span>

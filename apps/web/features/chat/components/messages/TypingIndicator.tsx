@@ -8,10 +8,7 @@ interface TypingIndicatorProps {
 
 export const TypingIndicator: React.FC<TypingIndicatorProps> = ({ className }) => {
   return (
-    <div
-      className={cn('mx-auto w-full max-w-3xl px-gutter-compact py-1.5', className)}
-      data-testid="typing-indicator"
-    >
+    <div className={cn('chat-column py-1.5', className)} data-testid="typing-indicator">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <AgiMark size={16} spinning className="" />
         <span>Preparing</span>

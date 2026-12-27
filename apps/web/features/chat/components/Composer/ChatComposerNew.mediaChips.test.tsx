@@ -41,7 +41,7 @@ vi.mock('@features/connectors/hooks/use-connectors', async (importOriginal) => (
 
 const CONVERSATION_ID = 'media-chip-type-conversation';
 
-const TYPE_TOKENS = ['text-xs', 'sm:text-sm'];
+const TYPE_TOKENS = ['h-7', 'text-[13px]', 'leading-5'];
 
 beforeEach(() => {
   useChatStore.getState().reset();
@@ -66,6 +66,7 @@ describe('the image-mode chips read at the size of the Project chip beside them'
       <ChatComposerNew
         onSend={vi.fn()}
         onGenerateImage={vi.fn()}
+        emptyState
         conversationId={CONVERSATION_ID}
         projectPicker={{
           projects: [],

@@ -78,10 +78,10 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Guidance text box, up to 4000 characters (packages/contracts/cloud-contracts/src/tool-approval-resume.ts:32).
 - Web Approvals popover: Deny and Approve buttons (labels from TOOL_APPROVAL_ACTION_LABELS, packages/contracts/types/src/tool-approval-policy.ts:23); guidance goes with either one (ApprovalInbox.tsx:263).
-- Mobile card: Allow once / Allow for this chat / Always allow, Deny, and Add guidance; text goes with any decision (CloudToolApprovalControls.tsx:145).
+- Mobile card: Allow once / Allow in this chat / Always allow, Deny, and Add guidance; text goes with any decision (CloudToolApprovalControls.tsx:145).
 - CLI overlay buttons: Yes, No, Allow Session, Always allow, Deny All, Allow All; Tab opens the note only for Yes and No (approval_overlay.rs:130,377).
 - VS Code question: Allow, Deny, the wider choices behind the arrow beside Allow, and the button that opens the proposed file in the editor (webviewContent.ts).
-- Chrome block: Approve, Allow for this chat (not for high risk), Decline (bubbles.ts:1004,1011,1033).
+- Chrome block: Approve, Allow in this chat (not for high risk), Decline (bubbles.ts:1004,1011,1033).
 
 **Journey**
 
@@ -173,7 +173,7 @@ From reading the code. Not a test result.
 | schema | ToolApprovalResumeRequestSchema | `packages/contracts/cloud-contracts/src/tool-approval-resume.ts` | Wire shape: run_id, tool_approvals, optional guidance up to 4000 characters, detached |
 | endpoint | POST /api/llm/v1/chat/completions/approve | `apps/web/app/api/llm/v1/chat/completions/approve/route.ts` | Validates, screens guidance for secrets, claims the checkpoint, resumes the run with guidance |
 | service | tool-loop resume branch | `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts` | Turns guidance into a denied-with-guidance tool result and a user message; emits 'Applied your guidance' |
-| component | ApprovalInbox | `apps/web/features/chat/components/approvals/ApprovalInbox.tsx` | Web Approvals popover with guidance box, Deny and Approve |
+| component | ApprovalInbox | `apps/web/features/chat/components/approvals/ApprovalDock.tsx` | Web Approvals popover with guidance box, Deny and Approve |
 | hook | useChatStream resolveToolApproval | `apps/web/lib/hooks/useChatStream.ts` | Collects decisions and guidance, posts the resume, restores controls on failure |
 | component | TasksPage | `packages/ui/unified-chat/src/components/tasks/TasksPage.tsx` | Shared Tasks page (Web and Desktop) with approval card and guidance box |
 | component | ToolCallCard | `packages/ui/unified-chat/src/components/ToolCallCard.tsx` | Inline Allow and Deny card (no guidance box) |
@@ -250,7 +250,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - `packages/contracts/cloud-contracts/src/__tests__/tool-approval-resume.test.ts`: Resume request schema and guidance limit
 - `apps/web/lib/hooks/useChatStream.approval.test.tsx`: Typed guidance sent with the resume (test at line 238)
-- `apps/web/features/chat/components/approvals/ApprovalInbox.test.tsx`: Guidance sent with a decision (line 142)
+- `apps/web/features/chat/components/approvals/pending-approvals.test.ts`: Guidance sent with a decision (line 142)
 - `packages/ui/unified-chat/src/components/tasks/__tests__/TasksPage.approvals.test.tsx`: Tasks page guidance with the decision (line 149)
 - `apps/web/app/api/llm/v1/chat/completions/approve/route.test.ts`: Approve route including steering guidance forwarded (line 532)
 - `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.resume.test.ts`: Resume wording for guidance

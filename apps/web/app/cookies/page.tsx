@@ -222,6 +222,14 @@ const STORAGE: StorageRow[] = [
       'shared/stores/model-store.ts, features/chat/stores/style-store.ts, shared/stores/thinking-store.ts, shared/stores/layout-store.ts',
   },
   {
+    key: 'agi-side-panel',
+    store: 'Local storage',
+    holds:
+      'How you arranged the right side of a chat: the width of the side panel, whether Overview is open, and which of its sections come first or are folded. No file names and no text.',
+    clearedBy: 'Signing out, or clearing site data.',
+    source: 'features/chat/components/side-panel/side-panel-store.ts',
+  },
+  {
     key: 'agi-reported-responses',
     store: 'Local storage',
     holds:

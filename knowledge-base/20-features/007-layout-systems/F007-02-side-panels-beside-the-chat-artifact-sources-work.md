@@ -161,7 +161,7 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| component | SidePanelResizeHandle | `apps/web/features/chat/components/SidePanelResizeHandle.tsx` | Separator with drag and keyboard resizing; step 24 pixels. |
+| component | SidePanelResizeHandle | `apps/web/features/chat/components/side-panel/SidePanelResizeHandle.tsx` | Separator with drag and keyboard resizing; step 24 pixels. |
 | store | useUIStore (chat UI) | `packages/ui/unified-chat/src/stores/uiStore.ts` | artifactPanelWidth, bounds 280-900, clamp function, persisted as 'chat-ui-store'. |
 | component | ArtifactsPanel | `apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx` | Artifact panel; overlay dialog under 640; handle at line 690. |
 | component | ResearchPanel | `apps/web/features/chat/components/research/ResearchPanel.tsx` | Sources, Report and Library tabs in the right slot. |
@@ -175,7 +175,7 @@ From reading the code. Not a test result.
 | service | Shell window state | `apps/desktop/electron/windowState.ts` | Stores secondaryPanelWidth, clamped 220-720. |
 | service | shellWindowStore | `apps/desktop/electron/shellWindowStore.ts` | Reads and writes the shell layout. |
 | service | openArtifactReadOnly | `apps/extension-vscode/src/features/artifacts/artifactActions.ts` | Opens an artifact in a VS Code editor tab. |
-| test | SecondaryPanel test | `apps/web/shared/components/layout/__tests__/SecondaryPanel.test.tsx` | Resize, bounds, sheet behaviour. |
+| test | SecondaryPanel test | `apps/web/features/chat/components/side-panel/SidePanel.test.tsx` | Resize, bounds, sheet behaviour. |
 | test | uiStore panel width test | `packages/ui/unified-chat/src/stores/__tests__/uiStore.panelWidth.test.ts` | Bounds and clamp. |
 | test | ShellLayout test | `apps/web/features/desktop-host/__tests__/ShellLayout.test.tsx` | Desktop shell adoption and write-back. |
 
@@ -228,9 +228,9 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/shared/components/layout/__tests__/SecondaryPanel.test.tsx`: Keyboard resize both ways, drag, min and max, width kept while content changes, close control, full-screen sheet on phone with focus return.
+- `apps/web/features/chat/components/side-panel/SidePanel.test.tsx`: Keyboard resize both ways, drag, min and max, width kept while content changes, close control, full-screen sheet on phone with focus return.
 - `packages/ui/unified-chat/src/stores/__tests__/uiStore.panelWidth.test.ts`: Shared bounds and clamping.
-- `apps/web/features/chat/components/artifacts/ArtifactsPanel.mobileSheet.test.tsx`: Modal full-screen sheet on phone; docks with resize handle on wide viewport; reopens on the selected artifact.
+- `apps/web/features/chat/components/side-panel/SidePanel.test.tsx`: Modal full-screen sheet on phone; docks with resize handle on wide viewport; reopens on the selected artifact.
 - `apps/web/features/chat/pages/__tests__/web-chat-layout.test.ts`: Right slot moves to the newly opened panel; automatic work dock does not replace the panel being read.
 - `apps/web/features/desktop-host/__tests__/ShellLayout.test.tsx`: Desktop shell adopts and writes layout; no write while adopting.
 

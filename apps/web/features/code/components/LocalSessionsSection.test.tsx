@@ -95,7 +95,7 @@ describe('on this device', () => {
   it('offers a new session in each folder, and a folder to add', async () => {
     const props = renderSection();
 
-    await userEvent.click(screen.getByRole('button', { name: 'New session in qa-project' }));
+    await userEvent.click(screen.getByRole('button', { name: 'New chat in qa-project' }));
     await userEvent.click(screen.getByRole('button', { name: 'Add a folder or a repository' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Add a folder' }));
 
@@ -155,15 +155,15 @@ describe('on this device', () => {
   });
 
   it('reports a failure as an alert', () => {
-    renderSection({ error: 'That session could not be opened.' });
+    renderSection({ error: 'That chat could not be opened.' });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('That session could not be opened.');
+    expect(screen.getByRole('alert')).toHaveTextContent('That chat could not be opened.');
   });
 
   it('shows a spinner while loading', () => {
     renderSection({ loading: true, groups: [] });
 
-    expect(screen.getByLabelText('Loading local sessions')).toBeInTheDocument();
+    expect(screen.getByLabelText('Loading local chats')).toBeInTheDocument();
   });
 
   it('marks the selected session as current', () => {
@@ -205,7 +205,7 @@ describe('a folder whose sessions are withheld', () => {
     const props = renderSection({ groups: [withheld, second] });
 
     expect(
-      screen.getByText('To see a folder’s sessions, allow running commands for that folder.'),
+      screen.getByText('To see a folder’s chats, allow running commands for that folder.'),
     ).toBeInTheDocument();
     const folder = screen.getByRole('group', { name: second.name });
     await user.click(within(folder).getByRole('button', { name: 'Allow running commands' }));
@@ -326,11 +326,11 @@ describe('managing a local session from the rail', () => {
     const onSetArchived = vi.fn(async () => true);
     renderSection({ sessionActions: ALL, onSetArchived });
     await user.click(screen.getByRole('button', { name: 'More actions for Quote the readme' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Archive session' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Archive chat' }));
     expect(onSetArchived).not.toHaveBeenCalled();
     await user.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', {
-        name: 'Archive session',
+        name: 'Archive chat',
       }),
     );
     expect(onSetArchived).toHaveBeenCalledWith(session, true);
@@ -342,7 +342,7 @@ describe('managing a local session from the rail', () => {
     renderSection({ sessionActions: ALL, onRename });
     await user.click(screen.getByRole('button', { name: 'More actions for Quote the readme' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
-    const field = screen.getByLabelText('Session name');
+    const field = screen.getByLabelText('Chat name');
     await user.clear(field);
     await user.type(field, 'Readme quotes{Enter}');
     expect(onRename).toHaveBeenCalledWith(session, 'Readme quotes');
@@ -354,7 +354,7 @@ describe('managing a local session from the rail', () => {
     renderSection({ sessionActions: ALL, onRename });
     await user.click(screen.getByRole('button', { name: 'More actions for Quote the readme' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
-    await user.type(screen.getByLabelText('Session name'), 'x{Escape}');
+    await user.type(screen.getByLabelText('Chat name'), 'x{Escape}');
     expect(onRename).not.toHaveBeenCalled();
     expect(screen.getByText('Quote the readme')).toBeInTheDocument();
   });
@@ -372,7 +372,7 @@ describe('managing a local session from the rail', () => {
       onSetArchived,
     });
     expect(screen.getByText(/Archived/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Session list options' }));
+    await user.click(screen.getByRole('button', { name: 'Chat list options' }));
     const toggle = await screen.findByRole('menuitemcheckbox', { name: 'Show archived' });
     expect(toggle).toBeChecked();
     await user.click(toggle);

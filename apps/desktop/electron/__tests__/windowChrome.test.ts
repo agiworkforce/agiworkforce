@@ -1,9 +1,12 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parseShellTokens, readShellTokens } from '../shellTokens.mjs';
 import {
+  altKeyWatcher,
   pageBackgroundColor,
+  pagePalette,
+  paintWindowButtons,
   paintWindows,
   titleBarChrome,
   titleStripHeight,
@@ -111,15 +114,25 @@ describe('traffic light position', () => {
 
 describe('the native frame each platform keeps', () => {
   it('hands macOS the inset title bar and places the buttons in the strip', () => {
-    const chrome = titleBarChrome('darwin');
+    const chrome = titleBarChrome('darwin', false);
 
     expect(chrome.titleBarStyle).toBe('hiddenInset');
     expect(chrome.trafficLightPosition).toEqual(trafficLightPosition(titleStripHeight()));
   });
 
-  it('leaves every other platform its own frame rather than drawing one', () => {
-    expect(titleBarChrome('win32')).toEqual({});
-    expect(titleBarChrome('linux')).toEqual({});
+  it('draws the window buttons of Windows over the row, a pixel short of its line', () => {
+    expect(titleBarChrome('win32', true)).toEqual({
+      titleBarStyle: 'hidden',
+      titleBarOverlay: {
+        color: '#00000000',
+        symbolColor: pagePalette(true).ink,
+        height: titleStripHeight() - 1,
+      },
+    });
+  });
+
+  it('leaves Linux its own frame rather than drawing one', () => {
+    expect(titleBarChrome('linux', false)).toEqual({});
   });
 
   it('paints a ground colour for each appearance, and not the same one twice', () => {
@@ -164,5 +177,40 @@ describe('the appearance every open window follows', () => {
     expect(paintWindows([gone, open], false)).toBe(1);
     expect(gone.painted).toEqual([]);
     expect(open.painted).toEqual([pageBackgroundColor(false)]);
+  });
+});
+
+describe('the window buttons of Windows', () => {
+  it('follow the appearance in every window that is still there', () => {
+    const live = { isDestroyed: () => false, setTitleBarOverlay: vi.fn() };
+    const gone = { isDestroyed: () => true, setTitleBarOverlay: vi.fn() };
+    paintWindowButtons([live, gone], false);
+    expect(live.setTitleBarOverlay).toHaveBeenCalledWith(
+      expect.objectContaining({ symbolColor: pagePalette(false).ink }),
+    );
+    expect(gone.setTitleBarOverlay).not.toHaveBeenCalled();
+  });
+});
+
+describe('Alt in a window without a menu bar', () => {
+  const plain = { control: false, shift: false, meta: false };
+  const down = (key: string, more = {}) => ({ type: 'keyDown', key, ...plain, ...more });
+  const up = (key: string) => ({ type: 'keyUp', key, ...plain });
+  const presses = (...keys: { type: string; key: string }[]) => {
+    const openMenu = vi.fn();
+    const watch = altKeyWatcher(openMenu);
+    for (const key of keys) watch({ ...plain, ...key });
+    return openMenu.mock.calls.length;
+  };
+
+  it('opens the menu when it is pressed and let go alone', () => {
+    expect(presses(down('Alt'), up('Alt'))).toBe(1);
+    expect(presses(down('Alt'), down('Alt'), up('Alt'), up('Alt'))).toBe(1);
+  });
+
+  it('does nothing as part of another combination', () => {
+    expect(presses(down('Alt'), down('ArrowLeft'), up('ArrowLeft'), up('Alt'))).toBe(0);
+    expect(presses(down('Alt', { control: true }), up('Alt'))).toBe(0);
+    expect(presses(up('Alt'))).toBe(0);
   });
 });

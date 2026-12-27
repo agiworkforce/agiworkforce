@@ -132,8 +132,11 @@ describe('ArtifactsPanel follows the visible branch', () => {
     );
     useArtifactsStore.getState().selectArtifact(generatedFileArtifactId('saved'));
     render(<ArtifactsPanel />);
-    expect(screen.getByRole('button', { name: 'Another chart' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'chart.png' })).toBeNull();
+    expect(screen.getByTestId('artifact-preview')).toHaveTextContent('monthly_sales_charts.png');
+    act(() => useArtifactsStore.getState().selectArtifact(generatedFileArtifactId('unique')));
+    expect(screen.getByTestId('artifact-preview')).toHaveTextContent('Another chart');
+    act(() => useArtifactsStore.getState().selectArtifact(generatedFileArtifactId('alias')));
+    expect(screen.getByTestId('artifact-preview')).not.toHaveTextContent('chart.png');
     expect(
       useArtifactsStore
         .getState()
@@ -146,12 +149,11 @@ describe('ArtifactsPanel follows the visible branch', () => {
     ).toEqual(files);
   });
 
-  it('lists only the artifacts written by messages on the active path', () => {
+  it('shows an artifact written by a message on the active path', () => {
     useArtifactsStore.getState().selectArtifact('artifact-first');
     render(<ArtifactsPanel />);
 
     expect(screen.getByTestId('artifact-preview').textContent).toContain('First draft');
-    expect(screen.queryByRole('button', { name: /Second draft/ })).toBeNull();
   });
 
   it('swaps the listed artifacts when the reader switches variant', () => {

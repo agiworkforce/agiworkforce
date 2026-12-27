@@ -33,6 +33,7 @@ export function DeckMenu({
   testId,
   align = 'start',
   compact = false,
+  button = false,
   onOpenChange,
   open: controlledOpen,
   hideTrigger = false,
@@ -44,6 +45,8 @@ export function DeckMenu({
   testId?: string;
   align?: 'start' | 'end';
   compact?: boolean;
+  /** Drawn as a button of its own, where nothing beside it says that it can be pressed. */
+  button?: boolean;
   onOpenChange?: (open: boolean) => void;
   /** Set when a host item opens the menu; it then reports every close through onOpenChange. */
   open?: boolean;
@@ -104,6 +107,7 @@ export function DeckMenu({
         className={cn(
           hideTrigger && 'sr-only',
           'inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8',
+          button && 'bg-[var(--chat-surface-hover)] px-3 hover:bg-[var(--chat-surface-selected)]',
           open && 'bg-[var(--chat-surface-hover)]',
         )}
         data-testid={testId}
@@ -119,7 +123,7 @@ export function DeckMenu({
           role="menu"
           aria-label={label}
           className={cn(
-            'absolute top-full z-[var(--z-dropdown)] mt-1 max-h-80 w-56 overflow-y-auto rounded-xl border border-[var(--chat-border-strong)] bg-[var(--chat-surface-overlay)] p-1 shadow-e2',
+            'absolute top-full z-[var(--z-dropdown)] mt-1 max-h-80 w-56 overflow-y-auto rounded-lg border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] p-1 shadow-e2',
             align === 'end' ? 'end-0' : 'start-0',
           )}
         >
@@ -149,7 +153,7 @@ export function DeckMenu({
                     (returnFocusRef ?? triggerRef).current?.focus();
                     item.onSelect();
                   }}
-                  className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-start text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:bg-[var(--chat-surface-hover)] focus-visible:outline-none disabled:opacity-50 sm:min-h-9"
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:bg-[var(--chat-surface-hover)] focus-visible:outline-none disabled:opacity-50 sm:min-h-9"
                   data-testid={`deck-menu-${item.id}`}
                 >
                   {item.leading ??

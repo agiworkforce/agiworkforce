@@ -148,7 +148,7 @@ test.describe('QA responsive sweep', () => {
     expect(results.length).toBe(VIEWPORTS.length * ROUTES.length);
   });
 
-  test('chat keeps one complete secondary panel at 820 and 1024', async ({ page }) => {
+  test('chat keeps one complete side panel at 820 and 1024', async ({ page }) => {
     await signIn(page);
 
     for (const viewport of [
@@ -157,21 +157,26 @@ test.describe('QA responsive sweep', () => {
     ]) {
       await page.setViewportSize(viewport);
       await page.goto('/chat');
-      await page.getByRole('button', { name: 'Open artifacts panel' }).click();
-      await expect(page.getByTestId('artifacts-panel')).toBeVisible();
+      await page.getByRole('button', { name: 'Open side panel' }).click();
+      const panel = page.getByTestId('side-panel');
+      await panel.getByRole('button', { name: /^Files/ }).click();
+      await expect(panel.getByRole('tab', { name: 'Files' })).toBeVisible();
       await expect
         .poll(() =>
-          page.getByTestId('artifacts-panel').evaluate((panel) => {
-            const rect = panel.getBoundingClientRect();
+          panel.evaluate((element) => {
+            const rect = element.getBoundingClientRect();
             return Math.round(rect.right - document.documentElement.clientWidth);
           }),
         )
         .toBeLessThanOrEqual(0);
 
-      await page.getByRole('button', { name: 'Open sources panel' }).click();
-      await expect(page.getByLabel('Research panel')).toBeVisible();
-      await expect(page.getByTestId('artifacts-panel')).toHaveCount(0);
-      await expect(page.getByLabel('Research panel')).toHaveCount(1);
+      await panel.getByRole('button', { name: 'New tab' }).click();
+      await panel.getByRole('button', { name: 'Research reports' }).click();
+      await expect(panel.getByRole('tab', { name: 'Research' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await expect(page.getByTestId('side-panel')).toHaveCount(1);
     }
   });
 
@@ -216,7 +221,7 @@ test.describe('QA responsive sweep', () => {
     }
   });
 
-  test('a saved Work dock and its composer fit tablet widths', async ({ page }) => {
+  test('the overview of a saved Work chat and its composer fit tablet widths', async ({ page }) => {
     await signIn(page);
 
     const response = await page.request.get('/api/chat/conversations?limit=100');
@@ -247,25 +252,25 @@ test.describe('QA responsive sweep', () => {
       await page.setViewportSize({ width, height: 1024 });
       await page.goto(`/chat/${conversation!.id}`);
       await expect(page.getByRole('textbox', { name: 'Message input' })).toBeVisible();
-      await page.getByRole('button', { name: /Open (Task details|Chat details)/ }).click();
+      await page.getByRole('button', { name: /^Overview/ }).click();
 
       const main = page.locator('#main-content');
-      const dock = page.getByRole('complementary', { name: /Task details|Chat details/ });
-      await expect(dock).toBeVisible();
+      const overview = page.getByRole('dialog', { name: 'Overview' });
+      await expect(overview).toBeVisible();
       await expect
         .poll(async () => {
-          const box = await dock.boundingBox();
+          const box = await overview.boundingBox();
           return box ? box.x + box.width : Infinity;
         })
         .toBeLessThanOrEqual(width + 1);
       const mainBox = await main.boundingBox();
-      const dockBox = await dock.boundingBox();
+      const overviewBox = await overview.boundingBox();
       const composerBox = await page.getByRole('textbox', { name: 'Message input' }).boundingBox();
       expect(mainBox).not.toBeNull();
-      expect(dockBox).not.toBeNull();
+      expect(overviewBox).not.toBeNull();
       expect(composerBox).not.toBeNull();
-      expect(mainBox!.x + mainBox!.width).toBeLessThanOrEqual(dockBox!.x + 1);
-      expect(dockBox!.x + dockBox!.width).toBeLessThanOrEqual(width + 1);
+      expect(overviewBox!.x).toBeGreaterThanOrEqual(0);
+      expect(overviewBox!.x + overviewBox!.width).toBeLessThanOrEqual(width + 1);
       expect(composerBox!.x).toBeGreaterThanOrEqual(mainBox!.x);
       expect(composerBox!.x + composerBox!.width).toBeLessThanOrEqual(mainBox!.x + mainBox!.width);
 
@@ -294,14 +299,14 @@ test.describe('QA responsive sweep', () => {
         return collisions;
       });
       expect(composerCollisions, `composer controls overlap at ${width}px`).toEqual([]);
-      await page.screenshot({ path: path.join(OUT_DIR, `work-dock-open-${width}.png`) });
+      await page.screenshot({ path: path.join(OUT_DIR, `work-overview-open-${width}.png`) });
 
-      await dock.getByRole('button', { name: /Close (Task details|Chat details)/ }).click();
-      await expect(dock).toHaveCount(0);
+      await overview.press('Escape');
+      await expect(overview).toHaveCount(0);
       const restored = await main.boundingBox();
       expect(restored).not.toBeNull();
       expect(restored!.x + restored!.width).toBeLessThanOrEqual(width + 1);
-      await page.screenshot({ path: path.join(OUT_DIR, `work-dock-closed-${width}.png`) });
+      await page.screenshot({ path: path.join(OUT_DIR, `work-overview-closed-${width}.png`) });
     }
   });
 });

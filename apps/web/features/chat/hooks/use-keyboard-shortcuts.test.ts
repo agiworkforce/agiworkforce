@@ -305,3 +305,81 @@ describe('useKeyboardShortcuts while focus is in a field or editor', () => {
     ).toEqual(['toggle-sidebar', 'focus-composer']);
   });
 });
+
+describe('Escape while an answer runs', () => {
+  const mounted: HTMLElement[] = [];
+  afterEach(() => {
+    for (const node of mounted.splice(0)) node.remove();
+  });
+
+  function put(html: string): HTMLElement {
+    const node = document.createElement('div');
+    node.innerHTML = html;
+    document.body.append(node);
+    mounted.push(node);
+    return node.firstElementChild as HTMLElement;
+  }
+
+  function escapeOn(target: EventTarget) {
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    target.dispatchEvent(event);
+    return event;
+  }
+
+  function running() {
+    const onStopAnswer = vi.fn();
+    const onFocusComposer = vi.fn();
+    renderHook(() => useKeyboardShortcuts({ onStopAnswer, onFocusComposer }));
+    return { onStopAnswer, onFocusComposer };
+  }
+
+  it('stops it from the text the person is reading, and does nothing else', () => {
+    const { onStopAnswer, onFocusComposer } = running();
+    const event = escapeOn(put('<p tabindex="-1">The answer</p>'));
+    expect(onStopAnswer).toHaveBeenCalledTimes(1);
+    expect(onFocusComposer).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it.each([
+    ['a dialog', '<div role="dialog"></div>'],
+    ['a menu', '<div role="menu"></div>'],
+    ['a list of choices', '<div role="listbox"></div>'],
+    ['find in chat', '<div role="search"></div>'],
+    ['the full view', '<div data-full-view=""></div>'],
+  ])('leaves it to %s that is open, also when that closes on the same press', (_name, html) => {
+    const { onStopAnswer } = running();
+    const layer = put(html);
+    const close = () => layer.remove();
+    document.addEventListener('keydown', close);
+    escapeOn(document.body);
+    document.removeEventListener('keydown', close);
+    expect(onStopAnswer).not.toHaveBeenCalled();
+
+    escapeOn(document.body);
+    expect(onStopAnswer).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not held back by a layer that is hidden', () => {
+    const { onStopAnswer } = running();
+    put('<div hidden><div role="dialog"></div></div>');
+    escapeOn(document.body);
+    expect(onStopAnswer).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves another field and a press that was already used alone', () => {
+    const { onStopAnswer } = running();
+    escapeOn(put('<input />'));
+    const used = put('<button></button>');
+    used.addEventListener('keydown', (event) => event.preventDefault());
+    escapeOn(used);
+    expect(onStopAnswer).not.toHaveBeenCalled();
+  });
+
+  it('goes back to the message box when no answer runs', () => {
+    const onFocusComposer = vi.fn();
+    renderHook(() => useKeyboardShortcuts({ onStopAnswer: undefined, onFocusComposer }));
+    escapeOn(document.body);
+    expect(onFocusComposer).toHaveBeenCalledTimes(1);
+  });
+});

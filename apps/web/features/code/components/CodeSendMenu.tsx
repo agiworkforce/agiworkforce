@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { ChevronDown, type Icon } from '@agiworkforce/icons';
+import { MoreHorizontal, type Icon } from '@agiworkforce/icons';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,11 +9,10 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@agiworkforce/ui';
+import { MESSAGE_BOX_BUTTON_CLASS } from '@features/chat/components/Composer/message-box';
 import { menuCollisionPadding } from './menu-collision-padding';
-import styles from './CodeMessageBox.module.css';
+import styles from './CodeSendMenu.module.css';
 
-const TRIGGER_GLYPH = 14;
-const ROW_GLYPH = 16;
 const MENU_OFFSET = 8;
 
 export interface CodeSendChoice {
@@ -44,12 +43,12 @@ export function CodeSendMenu({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className={styles['iconButton']}
+          className={MESSAGE_BOX_BUTTON_CLASS}
           disabled={disabled}
           aria-label={label}
           title={label}
         >
-          <ChevronDown size={TRIGGER_GLYPH} aria-hidden="true" />
+          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -69,7 +68,7 @@ export function CodeSendMenu({
             {...(choice.keyShortcuts ? { 'aria-keyshortcuts': choice.keyShortcuts } : {})}
             onSelect={choice.onSelect}
           >
-            <choice.icon size={ROW_GLYPH} aria-hidden="true" />
+            <choice.icon className="h-4 w-4" aria-hidden="true" />
             <span className={styles['menuText']}>
               <span className={styles['menuLabel']}>{choice.label}</span>
               <span className={styles['menuHint']}>{choice.hint}</span>

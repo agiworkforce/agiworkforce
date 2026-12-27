@@ -72,7 +72,7 @@ export function VoiceInputButton({
         }
         aria-pressed={active}
         className={cn(
-          'relative flex h-8 min-h-0 w-8 sm:h-9 sm:w-9 touch-manipulation items-center justify-center rounded-md text-muted-foreground transition-colors duration-quick hover:bg-muted hover:text-foreground',
+          'relative flex h-8 min-h-0 w-8 touch-manipulation items-center justify-center rounded-md text-muted-foreground transition-colors duration-quick hover:bg-muted hover:text-foreground',
           PHONE_TOUCH_HIT_AREA_CLASS,
           !isSupported && 'cursor-not-allowed opacity-40',
           disabled && 'cursor-not-allowed opacity-50',
@@ -80,7 +80,7 @@ export function VoiceInputButton({
         onMouseEnter={() => !isSupported && setShowHint(true)}
         onMouseLeave={() => setShowHint(false)}
       >
-        <Mic className="h-5 w-5" aria-hidden="true" />
+        <Mic className="h-4 w-4" aria-hidden="true" />
       </button>
 
       {showHint && (

@@ -23,9 +23,9 @@ export const DEFAULT_TOOL_APPROVAL_PREFERENCES: ToolApprovalPreferences = {
 export const TOOL_APPROVAL_ACTION_LABELS = Object.freeze({
   allow: 'Allow',
   allowOnce: 'Allow once',
-  allowForConversation: 'Allow for this chat',
+  allowForConversation: 'Allow in this chat',
   alwaysAllow: 'Always allow',
-  allowForChat: 'Allow for this chat',
+  allowForChat: 'Allow in this chat',
   allowForTask: 'Allow for this task',
   ask: 'Ask',
   deny: 'Deny',
@@ -53,7 +53,7 @@ export interface ToolApprovalPolicyOption {
 export const TOOL_APPROVAL_POLICY_OPTIONS: readonly ToolApprovalPolicyOption[] = [
   {
     policy: 'ask_every_time',
-    shortLabel: 'Ask',
+    shortLabel: 'Ask first',
     label: 'Ask before every action',
     hint: 'Approve every action before it runs.',
     description: 'Every connector, plugin and tool action waits for your approval, reads included.',
@@ -68,11 +68,11 @@ export const TOOL_APPROVAL_POLICY_OPTIONS: readonly ToolApprovalPolicyOption[] =
   },
   {
     policy: 'autonomous',
-    shortLabel: 'Auto',
+    shortLabel: 'Routine actions',
     label: 'Run actions without asking',
     hint: 'Runs on its own; asks before sends, app changes and payments.',
     description:
-      'Reads, searches, page fetches, sandbox code and changes inside AGI run without waiting. Sends and posts, changes in your connected apps, tools AGI does not know, spending money and deletes that cannot be recovered still ask. Always allow and Allow for this conversation let a tool run; workspace blocks and your Ask or Deny choices win.',
+      'Reads, searches, page fetches, sandbox code and changes inside AGI run without waiting. Sends and posts, changes in your connected apps, tools AGI does not know, spending money and deletes that cannot be recovered still ask. Always allow and Allow in this chat let a tool run; workspace blocks and your Ask or Deny choices win.',
   },
 ];
 

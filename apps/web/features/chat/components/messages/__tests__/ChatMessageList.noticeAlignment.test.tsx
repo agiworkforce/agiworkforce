@@ -1,10 +1,13 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { ChatMessage } from '@agiworkforce/unified-chat';
 import { SAFETY_STOPPED_NOTE } from '@agiworkforce/types';
 import { ChatMessageList } from '../ChatMessageList';
 
-const MESSAGE_COLUMN_CLASSES = ['mx-auto', 'w-full', 'max-w-3xl', 'px-gutter-compact'];
+const MESSAGE_COLUMN_CLASS = 'chat-column';
+const GLOBAL_STYLES = readFileSync(resolve(process.cwd(), 'app/globals.css'), 'utf8');
 
 function turn(metadata: Record<string, unknown>, content: string): ChatMessage[] {
   return [
@@ -37,18 +40,31 @@ function renderTranscript(messages: ChatMessage[]) {
 
 function wrapperOf(text: string | RegExp): HTMLElement {
   const node = screen.getByText(text, { ignore: '[role="status"]' });
-  const wrapper = node.closest('.max-w-3xl');
+  const wrapper = node.closest(`.${MESSAGE_COLUMN_CLASS}`);
   if (!(wrapper instanceof HTMLElement)) throw new Error('notice is outside the message column');
   return wrapper;
 }
 
 function expectMessageColumn(wrapper: HTMLElement): void {
-  for (const className of MESSAGE_COLUMN_CLASSES) {
-    expect(wrapper.classList.contains(className)).toBe(true);
-  }
+  expect(wrapper).toHaveClass(MESSAGE_COLUMN_CLASS);
+}
+
+function columnLimits(selector: string): string[] {
+  const body = GLOBAL_STYLES.split(`  ${selector} {`)[1]?.split('}')[0] ?? '';
+  return ['max-width', 'padding-inline'].map((property) =>
+    (body.match(new RegExp(`${property}:([^;]*);`))?.[1] ?? '')
+      .replace(/var\((--[\w-]+),[^)]*\)/g, 'var($1)')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  );
 }
 
 describe('transcript notices share the message column', () => {
+  it('gives the notice column the same width and side space as a message', () => {
+    expect(columnLimits('.chat-column').every(Boolean)).toBe(true);
+    expect(columnLimits('.chat-column')).toEqual(columnLimits('.message-inner'));
+  });
+
   it('aligns Continue generating to the message column', () => {
     renderTranscript(
       turn({ finishReason: 'pause_turn' }, 'Shorter wavelengths scatter more, so the sky'),

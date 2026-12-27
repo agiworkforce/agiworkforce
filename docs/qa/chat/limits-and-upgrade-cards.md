@@ -11,13 +11,11 @@ What a chat says when a limit is near or reached, how extra usage is shown, the 
 ## Covers
 
 - `panel:web/usage-warning-banner`
-- `panel:web/header-upgrade-button`
 - `dialog:web/upgrade-plan`
 - `panel:web/inline-paywall-card`
 - `dialog:web/work-usage-card`
-- `panel:web/context-window-full-card`
+- `panel:web/notice-card`
 - `panel:web/message-limit-card`
-- `panel:web/image-transcript-recovery-notice`
 - `menu:web/sponsored-card`
 - `panel:web/ads-controls`
 
@@ -31,16 +29,16 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `window-nearly-full`, window 1280 by 800, gate on Normal.
 - State: run `pnpm dev:accounts reset window-nearly-full` first, so the five-hour window is 95 percent used.
-- Anchors: the message box; a line above it.
+- Anchors: the message box; a card of the same width above it.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look above the message box | A line "95% used this session" with when it resets, a button "Get more usage" and an x | 10 s |
+| 1 | Look above the message box | A card "95% used this session", under it when it resets, "Not now" at its left and "Get more usage" at its right. A card with nothing to choose has an x instead ("Dismiss usage warning", for other cards "Close this notice") | 10 s |
 | 2 | Click "Get more usage" | A dialog "Upgrade your plan" with the cards "Max" ("Recommended") and "Ultra", and "See all plans" | 10 s |
 | 3 | Press Escape | The chat again | 3 s |
-| 4 | Click the x ("Dismiss usage warning") | The line is gone | 3 s |
+| 4 | Click "Not now" | The line is gone | 3 s |
 | 5 | Reload | The line stays gone | 15 s |
 | 6 | Set up SIGN-IN window-full-extra-usage | The account button shows your name | 15 s |
 | 7 | Look above the message box | "Session limit reached", "Now using extra usage, " a number " credits left" and "Resets in " a time | 10 s |
@@ -48,7 +46,7 @@ First run: to confirm
 | 9 | Press Return | The answer, and once a toast "Now using your credits. They pay for what your plan does not include, and once a plan limit is reached." with "View usage" | 30 s |
 | 10 | Click "View usage" | The Usage settings | 10 s |
 
-The line shows from 75 percent used and turns warning-coloured from 90. A weekly window reads "… used this week" or "Weekly limit reached".
+The card shows from 75 percent used. One card shows at a time: one that stops Send comes first, and the next shows when it is gone. A weekly window reads "… used this week" or "Weekly limit reached".
 
 ### Edge cases
 
@@ -60,12 +58,12 @@ The line shows from 75 percent used and turns warning-coloured from 90. A weekly
 | 14 | Repeated press | Run `pnpm dev:accounts reset window-nearly-full` | Terminal says the account was reset | 30 s |
 | 15 | Repeated press | Set up SESSION-END | The second tab is signed out | 30 s |
 | 16 | Repeated press | Set up SIGN-IN window-nearly-full | The line is back: signing out forgets that it was dismissed | 30 s |
-| 17 | Repeated press | Triple-click the x ("Dismiss usage warning") | The line is gone and nothing else was pressed | 3 s |
+| 17 | Repeated press | Triple-click "Not now" | The line is gone and nothing else was pressed | 3 s |
 | 18 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
 | 19 | Session ends while idle | Look | No usage line, name or chat of the account | 3 s |
 | 20 | Session ends mid-action | Reload | The sign-in page | 15 s |
 | 21 | Session ends mid-action | Set up SIGN-IN window-nearly-full | The chat page | 15 s |
-| 22 | Input limits | Resize the window to 390 by 844 | The line fits, the long words are cut with no sideways scroll | 3 s |
+| 22 | Input limits | Resize the window to 390 by 844 | The line fits, the long words wrap with no sideways scroll | 3 s |
 | 23 | Empty | Set up SIGN-IN premium | The account button shows your name | 15 s |
 | 24 | Empty | Look above the message box | No usage line | 5 s |
 | 25 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
@@ -91,7 +89,7 @@ Take a screenshot with the line, and write the step number, the account, the wor
 
 ## Flow CHAT-LIMITS-02: Open the upgrade offer as a Free account
 
-Covers: `panel:web/header-upgrade-button`, `dialog:web/upgrade-plan`
+Covers: `dialog:web/upgrade-plan`
 
 First run: to confirm
 
@@ -99,13 +97,13 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `free`, window 1280 by 800, gate on Normal.
 - State: run `pnpm dev:accounts reset free`. Paid plans are open and Stripe uses test keys (STRIPE-STACK in billing/plans-and-upgrade). Never type a card here.
-- Anchors: the button "Upgrade" at the top right of the header.
+- Anchors: the word "Upgrade" at the right end of the lowest row of the list.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click "Upgrade" in the header | A dialog "Upgrade your plan" with two cards, "Premium" ("Recommended") with "Get Premium" and "Max" with "Get Max", the link "See all plans", and at the foot "Refund policy" and "Compare plans" | 10 s |
+| 1 | Click "Upgrade" at the foot of the list | A dialog "Upgrade your plan" with two cards, "Premium" ("Recommended") with "Get Premium" and "Max" with "Get Max", the link "See all plans", and at the foot "Refund policy" and "Compare plans" | 10 s |
 | 2 | Click "See all plans" | A switch "Individual" and "Team & Enterprise", cards "Free" ("Your current plan"), "Premium", "Max", "Ultra"; the link now reads "Show fewer plans" | 3 s |
 | 3 | Click "Team & Enterprise" | A "Team" card with "Get Team" and an "Enterprise" card with "Contact sales" | 3 s |
 | 4 | Click "Individual" | The four personal cards again | 3 s |
@@ -113,7 +111,7 @@ First run: to confirm
 | 6 | Look under the cards | A sentence about usage windows and one about US dollars and tax | 3 s |
 | 7 | Click "Get Premium" | The dialog closes, a toast "Redirecting to checkout..." and then Stripe's page in "Test mode" or "Sandbox". Type nothing there | 30 s |
 | 8 | Go back | The chat | 10 s |
-| 9 | Click "Upgrade" in the header | The dialog | 10 s |
+| 9 | Click "Upgrade" at the foot of the list | The dialog | 10 s |
 | 10 | Press Escape | Closed; "Close upgrade plan dialog" is the name of its x | 3 s |
 
 While paid plans are closed the dialog says "Paid upgrades are opening in stages. Join a waitlist or use an access code.", the buttons read "Join the Premium waitlist", a joined one "Enter access code" (read aloud "Enter access code for Premium"), and "Checking access" shows while this is read. "Compare plans", "Refund policy", "Get Team" and "Contact sales" open in a new tab. A Team owner's card reads "Update seats"; a plan below yours reads "Included".
@@ -133,7 +131,7 @@ While paid plans are closed the dialog says "Paid upgrades are opening in stages
 | 19 | Session ends mid-action | Set up SIGN-IN free | The chat page | 15 s |
 | 20 | Input limits | Resize the window to 390 by 844 | The dialog fits and scrolls inside | 3 s |
 | 21 | Empty | Set up SIGN-IN premium | The account button shows your name | 15 s |
-| 22 | Empty | Look at the header | No "Upgrade" button for a paid plan | 5 s |
+| 22 | Empty | Look at the foot of the list | No "Upgrade" for a paid plan | 5 s |
 | 23 | Error | Set up SIGN-IN free | The chat page | 15 s |
 | 24 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 25 | Error | Click "Upgrade" | The dialog. The page was loaded before the gate failed (one loaded while it fails has no "Upgrade" button), so where prices were not read before: "Checkout availability could not be verified. Refresh this page to try again." with greyed plan buttons; a waitlist is FAIL | 20 s |
@@ -172,7 +170,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Type `QA short` | The words are in the box | 2 s |
 | 2 | Press Return | The answer, or the refusal "5-hour limit reached. Upgrade to keep going." with "Resets in " a time. Repeat steps 1 and 2, about 20 times, until the refusal comes | 60 s |
-| 3 | Look above the message box | A red notice with the reason, "Resets in " a time, "Notify me when it resets" and a button "Upgrade to Max, $100/mo"; the message box and the send button are greyed out | 10 s |
+| 3 | Look above the message box | A card with a red sign and the reason, "Resets in " a time, "Notify me when it resets" and a button "Upgrade to Max, $100/mo"; the message box and the send button are greyed out | 10 s |
 | 4 | Click "Notify me when it resets" | One sentence replaces the button: "Browser notifications are not set up on this server." where the browser allows notifications for the site, "Notifications are blocked for this site in your browser settings." where it blocks them | 10 s |
 | 5 | Click "Upgrade to Max, $100/mo" | A dialog "Upgrade to Max" with one plan and "Get Max". "Try later" belongs to cards under one message, which this account-wide limit does not show | 3 s |
 | 6 | Press Escape | The notice again. A task kept in the box for another run shows "You’re out of usage for now" in its place, with "Your usage comes back when it resets." or "Add credits to keep going now, or wait for your usage to reset.": BLOCKED on this set-up | 5 s |
@@ -240,7 +238,7 @@ Take a screenshot of the card, and write the step number, the account, the words
 
 ## Flow CHAT-LIMITS-04: A full chat, a failed image save and ads
 
-Covers: `panel:web/context-window-full-card`, `panel:web/image-transcript-recovery-notice`, `menu:web/sponsored-card`, `panel:web/ads-controls`
+Covers: `panel:web/notice-card`, `menu:web/sponsored-card`, `panel:web/ads-controls`
 
 First run: to confirm
 
@@ -254,10 +252,10 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look at a chat that is nearly full | "This chat is almost full." with "New chat with summary", "New chat" and an x ("Dismiss"); where a larger plan exists also "Upgrade to continue here" | 10 s |
+| 1 | Look at a chat that is nearly full | "This chat is almost full." with "Not now" at its left and, at its right, "New chat" and "New chat with summary"; where a larger plan exists also "Upgrade to continue here" | 10 s |
 | 2 | Look at a full chat | "This chat is full." with "New chat with summary", "New chat", "Upgrade to continue here" where a larger plan exists, and no x. A chat with Local or own-key answers reads "Full. This chat can't be summarized." with no summary button | 10 s |
 | 3 | Click "New chat with summary" | A new chat that starts from a summary; a failure says "Couldn't summarize this chat." with "Try again" | 60 s |
-| 4 | Look at a picture whose chat card did not save | "Image saved, chat card not saved" (or "Image request was not sent", "Image failure state not saved") with "Retry saving chat card" ("Retry save and create image", "Retry saving failure state", "Saving…") and an x ("Dismiss image save recovery") | 10 s |
+| 4 | Look at a picture whose chat card did not save | "Image saved, chat card not saved" (or "Image request was not sent", "Image failure state not saved") with "Retry saving chat card" ("Retry save and create image", "Retry saving failure state", "Saving…") and "Not now" | 10 s |
 | 5 | Look under an answer where ads are served | A card "Sponsored" with "Ad options" | 10 s |
 | 6 | Click "Ad options" | "Hide ad", "Report ad", "Why this ad", "Ask about this ad", "Ads controls" | 3 s |
 | 7 | Click "Why this ad" | "Matched topic: " a topic and "Ads never change your answers.", with "Close" | 3 s |

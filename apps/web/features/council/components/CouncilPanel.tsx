@@ -1,14 +1,8 @@
 'use client';
 
-import { useRef } from 'react';
 import type { CouncilRun } from '@agiworkforce/cloud-contracts';
-import { interactionMode } from '@agiworkforce/types';
 import {
   Button,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
   Skeleton,
   Tabs,
   TabsContent,
@@ -16,14 +10,6 @@ import {
   TabsTrigger,
   useUiTranslation,
 } from '@agiworkforce/ui';
-import { X } from 'lucide-react';
-
-import {
-  SidePanelResizeHandle,
-  useSidePanelWidth,
-} from '@features/chat/components/SidePanelResizeHandle';
-import { dockedPanelStyle, useRoomToDock } from '@features/chat/components/useRoomToDock';
-import { useOverlayLayout } from '@features/chat/hooks/use-overlay-dialog';
 
 import { useCouncilClock, useCouncilRun } from '../hooks/use-council-run';
 import { textDirection } from '../lib/text-direction';
@@ -39,7 +25,6 @@ import { CouncilAgentsView } from './CouncilAgentsView';
 import { CouncilControls } from './CouncilControls';
 import { CouncilFindingsView } from './CouncilFindingsView';
 import { CouncilProgressView } from './CouncilProgressView';
-import { CouncilSheetHeader } from './CouncilSheetHeader';
 import { CouncilUsageView } from './CouncilUsageView';
 
 const VIEW_NAME: Readonly<Record<CouncilPanelView, Copy>> = {
@@ -151,82 +136,29 @@ function PanelLoading({ runId, unreachable }: { runId: string; unreachable: bool
   );
 }
 
-/**
- * The council beside its chat: progress, agents, findings and usage. A sheet
- * where there is no room beside the chat, a resizable side panel where there is.
- */
+/** What a council of this chat is doing: a page of the side panel, whose tab names and closes it. */
 export function CouncilPanel() {
   const { t } = useUiTranslation('chat');
   const runId = useCouncilPanelStore((state) => state.runId);
-  const close = useCouncilPanelStore((state) => state.close);
   const { run, unreachable } = useCouncilRun(runId);
-  const layout = useOverlayLayout();
-  const panelWidth = useSidePanelWidth();
-  // Measures the row the panel would dock in, which a sheet is not part of.
-  const rowProbe = useRef<HTMLDivElement>(null);
-  const roomToDock = useRoomToDock(rowProbe, true);
   if (!runId) return null;
 
-  const title = interactionMode('council').label;
-  const body = run ? (
-    <PanelBody run={run} />
-  ) : (
-    <PanelLoading runId={runId} unreachable={unreachable} />
-  );
-  const covering = layout === 'mobile' || (layout === 'desktop' && !roomToDock);
-
   return (
-    <>
-      <div ref={rowProbe} hidden />
-      {covering ? (
-        <Sheet open onOpenChange={(open) => (open ? undefined : close())}>
-          <SheetContent
-            side="right"
-            hideCloseButton
-            className="flex w-full flex-col gap-0 p-0 sm:max-w-[30rem]"
-            data-testid="council-panel"
-          >
-            <CouncilSheetHeader className="ps-4">
-              <span className="flex min-w-0 items-baseline gap-2">
-                <SheetTitle className="shrink-0 text-base font-medium">{title}</SheetTitle>
-                {run ? <CouncilStatus run={run} /> : null}
-              </span>
-            </CouncilSheetHeader>
-            <SheetDescription className="sr-only">
-              {t(
-                'council.panel.description',
-                'What the council is doing, who takes part, what it found and what it has used.',
-              )}
-            </SheetDescription>
-            {body}
-          </SheetContent>
-        </Sheet>
-      ) : (
-        <aside
-          className="relative flex min-w-[280px] shrink flex-col border-s border-[var(--chat-border-subtle)] bg-background animate-in slide-in-from-right duration-moved"
-          style={dockedPanelStyle(panelWidth)}
-          aria-label={t('council.panel.label', 'Council panel')}
-          data-testid="council-panel"
-        >
-          <SidePanelResizeHandle label={t('council.panel.resize', 'Resize the council panel')} />
-          <div className="flex h-12 shrink-0 items-center gap-2 ps-4 pe-2">
-            <span className="shrink-0 text-base font-medium text-[var(--chat-text-primary)]">
-              {title}
-            </span>
-            <span className="flex min-w-0 flex-1">{run ? <CouncilStatus run={run} /> : null}</span>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={close}
-              aria-label={t('council.panel.close', 'Close the council panel')}
-              className="h-9 w-9 shrink-0 pointer-coarse:h-11 pointer-coarse:w-11"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </Button>
+    <section
+      className="flex min-h-0 flex-1 flex-col"
+      aria-label={t('council.panel.label', 'Council panel')}
+      data-testid="council-panel"
+    >
+      {run ? (
+        <>
+          <div className="flex shrink-0 items-center px-4 pt-3">
+            <CouncilStatus run={run} />
           </div>
-          {body}
-        </aside>
+          <PanelBody run={run} />
+        </>
+      ) : (
+        <PanelLoading runId={runId} unreachable={unreachable} />
       )}
-    </>
+    </section>
   );
 }

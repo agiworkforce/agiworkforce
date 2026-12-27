@@ -89,10 +89,17 @@ describe('desktop history controls', () => {
   );
 
   it('draws nothing where the shell keeps its native title bar', () => {
-    installHost('electron-win32', fakeNavigation({ canGoBack: true, canGoForward: true }));
+    installHost('electron-linux', fakeNavigation({ canGoBack: true, canGoForward: true }));
     render(<DesktopTitleStrip />);
 
     expect(screen.queryByRole('toolbar')).toBeNull();
+  });
+
+  it('stands in the first row of a Windows window too', async () => {
+    installHost('electron-win32', fakeNavigation({ canGoBack: true, canGoForward: true }));
+    render(<DesktopTitleStrip />);
+    expect(await screen.findByRole('toolbar', { name: 'Window history' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Back/ })).toHaveClass('h-8', 'w-8');
   });
 
   it('enables each arrow from the window history and dims the unavailable one', async () => {

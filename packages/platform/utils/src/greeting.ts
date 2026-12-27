@@ -3,8 +3,6 @@ import { normalizeDisplayName } from './displayName';
 export type GreetingTimeBand =
   'earlyMorning' | 'morning' | 'afternoon' | 'evening' | 'night' | 'lateNight';
 
-export type GreetingGroup = 'morning' | 'afternoon' | 'evening';
-
 interface GreetingBandCopy {
   variants: readonly string[];
   variantsNamed: readonly string[];
@@ -51,15 +49,6 @@ export const GREETING_TIME_BANDS: Record<GreetingTimeBand, GreetingBandCopy> = {
     variants: ['Good evening', 'Up late', 'Night owl mode'],
     variantsNamed: ['Good evening, {name}', 'Up late, {name}', 'Night owl mode, {name}'],
   },
-};
-
-export const GREETING_BAND_GROUP: Record<GreetingTimeBand, GreetingGroup> = {
-  earlyMorning: 'morning',
-  morning: 'morning',
-  afternoon: 'afternoon',
-  evening: 'evening',
-  night: 'evening',
-  lateNight: 'evening',
 };
 
 const GREETING_VARIANT_COUNT = 3;

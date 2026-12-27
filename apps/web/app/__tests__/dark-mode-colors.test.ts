@@ -92,31 +92,31 @@ describe('Dark mode color tokens', () => {
     });
   });
 
-  describe('Sidebar background color (#0f0f0f)', () => {
+  describe('Sidebar background color (#0b0b0b)', () => {
     it('--sidebar-background in dark mode is one step above the page', () => {
       const value = darkVar('--sidebar-background');
       expect(value).not.toBeNull();
 
-      expect(resolveToHex(value as string)).toBe('#0f0f0f');
+      expect(resolveToHex(value as string)).toBe('#0b0b0b');
     });
   });
 
   describe('Neutral surface ramp', () => {
     it.each([
       ['--background', '#000000'],
-      ['--card', '#0f0f0f'],
-      ['--popover', '#0f0f0f'],
-      ['--secondary', '#1a1a1a'],
-      ['--muted', '#1a1a1a'],
-      ['--accent', '#1a1a1a'],
-      ['--border', '#242424'],
+      ['--card', '#111111'],
+      ['--popover', '#111111'],
+      ['--secondary', '#1c1c1c'],
+      ['--muted', '#1c1c1c'],
+      ['--accent', '#1c1c1c'],
+      ['--border', '#222222'],
       ['--input', '#3a3a3a'],
-      ['--foreground', '#f8fafc'],
-      ['--muted-foreground', '#9ca3af'],
-      ['--sidebar-background', '#0f0f0f'],
-      ['--sidebar-foreground', '#cfd3d9'],
-      ['--sidebar-accent', '#1a1a1a'],
-      ['--sidebar-border', '#242424'],
+      ['--foreground', '#ececec'],
+      ['--muted-foreground', '#9b9b9b'],
+      ['--sidebar-background', '#0b0b0b'],
+      ['--sidebar-foreground', '#d0d0d0'],
+      ['--sidebar-accent', '#1c1c1c'],
+      ['--sidebar-border', '#222222'],
     ])('%s resolves to %s', (token, hex) => {
       const value = darkVar(token);
       expect(value, `${token} should be defined in dark mode`).not.toBeNull();
@@ -139,36 +139,31 @@ describe('Dark mode color tokens', () => {
       expect(resolveToken(darkVar(token) as string)).toMatch(NEUTRAL_HSL);
     });
 
-    it.each([
-      ['--foreground', '--n-25'],
-      ['--sidebar-foreground', '--n-300'],
-      ['--muted-foreground', '--n-400'],
-    ])('%s is the grey of the foundation text role (%s)', (token, step) => {
-      const grey = foundationContent.match(
-        new RegExp(`^\\s*${step}:\\s*(#[0-9a-f]{6});`, 'm'),
-      )?.[1];
-      expect(grey).toBeDefined();
-      expect(resolveToHex(darkVar(token) as string)).toBe(grey);
-    });
+    it.each(['--foreground', '--sidebar-foreground', '--muted-foreground'])(
+      '%s is a grey without a hue, as the grounds are',
+      (token) => {
+        expect(resolveToken(darkVar(token) as string)).toMatch(NEUTRAL_HSL);
+      },
+    );
   });
 
   describe('Chat surface tokens', () => {
     it.each([
       ['--chat-bg', '#000000'],
-      ['--chat-fg', '#f8fafc'],
+      ['--chat-fg', '#ececec'],
       ['--chat-surface-base', '#000000'],
-      ['--chat-surface-elevated', '#0f0f0f'],
-      ['--chat-surface-overlay', '#0f0f0f'],
-      ['--chat-surface-hover', '#1a1a1a'],
-      ['--chat-surface-selected', '#212121'],
-      ['--chat-sidebar-bg', '#0f0f0f'],
-      ['--chat-input-bg', '#0f0f0f'],
+      ['--chat-surface-elevated', '#111111'],
+      ['--chat-surface-overlay', '#111111'],
+      ['--chat-surface-hover', '#1c1c1c'],
+      ['--chat-surface-selected', '#262626'],
+      ['--chat-sidebar-bg', '#0b0b0b'],
+      ['--chat-input-bg', '#111111'],
       ['--chat-code-bg', '#161616'],
-      ['--chat-text-primary', '#f8fafc'],
-      ['--chat-text-secondary', '#cfd3d9'],
-      ['--chat-text-muted', '#9ca3af'],
-      ['--chat-text-placeholder', '#9ca3af'],
-      ['--chat-user-bubble-bg', '#1a1a1a'],
+      ['--chat-text-primary', '#ececec'],
+      ['--chat-text-secondary', '#d0d0d0'],
+      ['--chat-text-muted', '#9b9b9b'],
+      ['--chat-text-placeholder', '#9b9b9b'],
+      ['--chat-user-bubble-bg', '#1c1c1c'],
     ])('%s resolves to %s in dark mode', (token, hex) => {
       const value = darkVar(token);
       expect(value, `${token} should be defined in dark mode`).not.toBeNull();

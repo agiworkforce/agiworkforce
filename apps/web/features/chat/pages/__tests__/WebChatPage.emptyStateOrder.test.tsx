@@ -76,7 +76,6 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => {
 const usageFixture = vi.hoisted(() => ({
   usage: null as Record<string, unknown> | null,
   error: null as string | null,
-  agiWork: false,
   buckets: [] as Record<string, unknown>[],
 }));
 
@@ -106,6 +105,7 @@ const composerProps = vi.hoisted(() => ({
     onPrefillConsumed?: () => void;
     starterRequest?: { id: number; kind: string };
     onTypingChange?: (typing: boolean) => void;
+    noticeSlot?: HTMLElement | null;
   },
 }));
 
@@ -131,13 +131,11 @@ vi.mock('../../components/HomeActiveTasks', async (importOriginal) => ({
 vi.mock('../../components/HomeStarters/HomeStarters', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   HomeStarters: ({
-    layout,
     onPrefill,
     onRequest,
     composerNoticesSettled,
     held,
   }: {
-    layout: string;
     onPrefill: (text: string) => void;
     onRequest: (kind: 'image' | 'attach') => void;
     composerNoticesSettled?: boolean;
@@ -145,7 +143,6 @@ vi.mock('../../components/HomeStarters/HomeStarters', async (importOriginal) => 
   }) => (
     <div
       data-testid="home-starters"
-      data-layout={layout}
       data-notices-settled={String(composerNoticesSettled ?? true)}
       data-held={String(held ?? false)}
     >
@@ -245,8 +242,6 @@ vi.mock('@agiworkforce/unified-chat', async (importOriginal) => {
     LocalByokHandoffDialog: () => null,
     UsageWarningBanner: ({ warning }: { warning: unknown }) =>
       warning ? <div data-testid="usage-warning-banner" /> : null,
-    useCapability: (name: Parameters<ScanModule4['useCapability']>[0]) =>
-      name === 'canUseAgiWork' ? usageFixture.agiWork : actual.useCapability(name),
   };
 });
 
@@ -272,24 +267,16 @@ vi.mock('../../components/ConversationTitleMenu', async (importOriginal) => ({
   ...(await importOriginal<ScanModule5>()),
   ConversationTitleMenu: () => null,
 }));
-vi.mock('../../components/approvals/ApprovalInbox', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  ApprovalInbox: () => null,
-}));
 vi.mock('../../components/work-session/WorkSessionPanel', () => ({
-  hasWorkSession: () => false,
   WorkSessionPanel: () => null,
-  WorkSessionToggleButton: () => null,
 }));
 vi.mock('../../components/artifacts/ArtifactsPanel', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ArtifactsPanel: () => null,
-  ArtifactsToggleButton: () => null,
 }));
 vi.mock('../../components/research/ResearchPanel', async (importOriginal) => ({
   ...(await importOriginal()),
   ResearchPanel: ({ children }: { children?: ReactNode }) => <>{children}</>,
-  ResearchToggleButton: () => null,
 }));
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () => null }));
 
@@ -318,7 +305,6 @@ describe('WebChatPage empty state on a new account', () => {
     composerProps.latest = {};
     usageFixture.usage = null;
     usageFixture.error = null;
-    usageFixture.agiWork = false;
     usageFixture.buckets = [];
     vi.stubGlobal(
       'fetch',
@@ -339,41 +325,40 @@ describe('WebChatPage empty state on a new account', () => {
     });
   }
 
-  it('puts the starters as rows between the greeting and the composer on a phone, so the composer stays last', async () => {
+  it('puts the starters between the greeting and the composer on a phone, so the composer stays last', async () => {
     await renderAt(PHONE);
 
     const greeting = await screen.findByTestId('greeting');
     const starters = await screen.findByTestId('home-starters');
     const composer = screen.getByTestId('chat-composer');
-    expect(starters.getAttribute('data-layout')).toBe('list');
     expect(follows(greeting, starters)).toBe(true);
     expect(follows(starters, composer)).toBe(true);
   });
 
-  it('puts the active list above the starters on a phone, so nothing sits between the starters and the composer', async () => {
-    usageFixture.agiWork = true;
-    await renderAt(PHONE);
-
-    const active = await screen.findByTestId('home-active-tasks');
-    const starters = await screen.findByTestId('home-starters');
-    const composer = screen.getByTestId('chat-composer');
-    expect(follows(active, starters)).toBe(true);
-    expect(follows(starters, composer)).toBe(true);
-    expect(starters.nextElementSibling).toBeNull();
-  });
-
-  it('keeps the active list after the pills under the composer on a wide screen', async () => {
-    usageFixture.agiWork = true;
+  it('shows unfinished work in place of the starters to somebody who already has chats', async () => {
+    useChatStore.getState().setConversations([
+      {
+        id: '00000000-0000-4000-8000-0000000009c1',
+        title: 'Morning brief',
+        createdAt: '2026-12-07T00:00:00.000Z',
+        updatedAt: '2026-12-07T00:00:00.000Z',
+      },
+    ]);
     await renderAt(DESKTOP);
 
-    const active = await screen.findByTestId('home-active-tasks');
-    const starters = await screen.findByTestId('home-starters');
-    const composer = screen.getByTestId('chat-composer');
-    expect(follows(composer, starters)).toBe(true);
-    expect(follows(starters, active)).toBe(true);
+    const unfinished = await screen.findByTestId('home-active-tasks');
+    expect(follows(screen.getByTestId('chat-composer'), unfinished)).toBe(true);
+    expect(screen.queryByTestId('home-starters')).toBeNull();
   });
 
-  it('holds the phone rows until the usage read has answered, and never holds the wide pills', async () => {
+  it('never shows starters and unfinished work together', async () => {
+    await renderAt(DESKTOP);
+
+    await screen.findByTestId('home-starters');
+    expect(screen.queryByTestId('home-active-tasks')).toBeNull();
+  });
+
+  it('holds the phone rows until the usage read has answered, and never holds the wide ones', async () => {
     await renderAt(PHONE);
     expect((await screen.findByTestId('home-starters')).dataset['noticesSettled']).toBe('false');
     cleanup();
@@ -388,27 +373,29 @@ describe('WebChatPage empty state on a new account', () => {
     expect((await screen.findByTestId('home-starters')).dataset['noticesSettled']).toBe('true');
   });
 
-  it('keeps the starters under the composer as pills on a wide screen', async () => {
+  it('gives a notice the room above the box under the greeting, so the box never moves on a wide screen', async () => {
+    await renderAt(DESKTOP);
+    const composer = await screen.findByTestId('chat-composer');
+    const notices = document.querySelector('.chat-notices');
+    if (!notices) throw new Error('the page has no place for notices');
+    expect(notices.closest('.chat-box-column')).not.toContainElement(composer);
+    expect(follows(notices as HTMLElement, composer)).toBe(true);
+  });
+
+  it('keeps a notice right above the box on a phone, below the starters', async () => {
+    await renderAt(PHONE);
+    const composer = await screen.findByTestId('chat-composer');
+    const starters = await screen.findByTestId('home-starters');
+    const notices = document.querySelector<HTMLElement>('.chat-notices')!;
+    expect(follows(starters, notices)).toBe(true);
+    expect(follows(notices, composer)).toBe(true);
+  });
+
+  it('keeps the starters under the composer on a wide screen', async () => {
     await renderAt(DESKTOP);
 
     const starters = await screen.findByTestId('home-starters');
-    const composer = screen.getByTestId('chat-composer');
-    expect(starters.getAttribute('data-layout')).toBe('pills');
-    expect(follows(composer, starters)).toBe(true);
-  });
-
-  it('shows the same starters to an account that already has conversations', async () => {
-    useChatStore.getState().setConversations([
-      {
-        id: '00000000-0000-4000-8000-0000000009c1',
-        title: 'Morning brief',
-        createdAt: '2026-12-07T00:00:00.000Z',
-        updatedAt: '2026-12-07T00:00:00.000Z',
-      },
-    ]);
-    await renderAt(DESKTOP);
-
-    expect(await screen.findByTestId('home-starters')).toBeInTheDocument();
+    expect(follows(screen.getByTestId('chat-composer'), starters)).toBe(true);
   });
 
   it('hides the starters while there is a draft and brings them back when it is cleared', async () => {
@@ -451,21 +438,38 @@ describe('WebChatPage empty state on a new account', () => {
     expect(follows(screen.getByTestId('usage-warning-banner'), composer)).toBe(true);
   });
 
-  it('hangs a usage line that arrives under a draft below the block, so the composer stays still', async () => {
+  it.each([
+    ['a wide screen', DESKTOP],
+    ['a phone', PHONE],
+  ])(
+    'gives a usage line that arrives the room of the greeting on %s, so the composer stays still',
+    async (_name, viewport) => {
+      await renderAt(viewport);
+      const composer = await screen.findByTestId('chat-composer');
+      const area = screen.getByTestId('start-above-box');
+      expect(area).toContainElement(screen.getByTestId('greeting'));
+      expect(area).not.toContainElement(composer);
+      expect(screen.queryByTestId('usage-warning-banner')).toBeNull();
+
+      await act(async () => composerProps.latest.onTypingChange?.(true));
+      usageRunsLow();
+      await act(async () => useChatStore.getState().setComposerToggles({}, null));
+
+      const line = screen.getByTestId('usage-warning-banner');
+      expect(area).toContainElement(line);
+      expect(follows(screen.getByTestId('greeting'), line)).toBe(true);
+      expect(follows(line, composer)).toBe(true);
+      expect(screen.getByTestId('chat-composer')).toBe(composer);
+    },
+  );
+
+  it('hands the composer a place above the box for the notice about a used-up limit', async () => {
     await renderAt(DESKTOP);
     const composer = await screen.findByTestId('chat-composer');
-    expect(screen.queryByTestId('usage-warning-banner')).toBeNull();
-
-    await act(async () => composerProps.latest.onTypingChange?.(true));
-    usageRunsLow();
-    await act(async () => useChatStore.getState().setComposerToggles({}, null));
-    const line = screen.getByTestId('usage-warning-banner');
-    expect(follows(composer, line)).toBe(true);
-    expect(line.parentElement).toHaveClass('absolute', 'top-full');
-    expect(line.parentElement?.parentElement).toHaveClass('relative');
-
-    await act(async () => composerProps.latest.onTypingChange?.(false));
-    expect(follows(screen.getByTestId('usage-warning-banner'), composer)).toBe(true);
+    const slot = composerProps.latest.noticeSlot;
+    expect(slot).toBeInstanceOf(HTMLElement);
+    expect(follows(slot!, composer)).toBe(true);
+    expect(screen.getByTestId('start-above-box')).toContainElement(slot!);
   });
 
   it('hides the starters while a past task is loaded to run again', async () => {

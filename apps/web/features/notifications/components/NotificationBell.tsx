@@ -1,16 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, Bell, CheckCheck } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger, Spinner } from '@agiworkforce/ui';
+import { Bell, Check, CircleAlert } from '@agiworkforce/icons';
+import {
+  DropdownMenuItem,
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  Spinner,
+  translateDaysAgo,
+  useUiTranslation,
+} from '@agiworkforce/ui';
 import { useSession } from '@/lib/identity/client';
 import { useNotificationFeed } from '../hooks/use-notification-feed';
 import type { NotificationFeedItem } from '../lib/notification-target';
-import { translateDaysAgo } from '@agiworkforce/ui';
 
 const PANEL_TITLE = 'Notifications';
-const MAX_BADGE_COUNT = 9;
+const MAX_SHOWN_COUNT = 99;
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
@@ -24,11 +31,6 @@ export function formatNotificationTime(iso: string, now: number = Date.now()): s
   if (elapsed < HOUR_MS) return relative.format(-Math.floor(elapsed / MINUTE_MS), 'minute');
   if (elapsed < DAY_MS) return relative.format(-Math.floor(elapsed / HOUR_MS), 'hour');
   return translateDaysAgo(then, now);
-}
-
-function bellLabel(unreadCount: number): string {
-  if (unreadCount === 0) return PANEL_TITLE;
-  return `${PANEL_TITLE}, ${unreadCount} unread`;
 }
 
 interface NotificationRowProps {
@@ -49,7 +51,7 @@ function NotificationRow({ item, onOpen }: NotificationRowProps) {
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-1.5">
             {isError && (
-              <AlertCircle
+              <CircleAlert
                 className="h-3.5 w-3.5 shrink-0 text-[var(--chat-destructive-text)]"
                 aria-hidden
               />
@@ -75,18 +77,60 @@ function NotificationRow({ item, onOpen }: NotificationRowProps) {
   );
 }
 
-interface NotificationBellProps {
-  /** Where its list opens: over the foot of the list, or beside the folded one. */
-  side?: 'top' | 'right';
+export interface AccountNotifications {
+  unreadCount: number;
+  /** Asked for from the menu; the list opens once the menu has closed. */
+  ask: () => void;
+  openIfAsked: () => boolean;
 }
 
-export function NotificationBell({ side = 'top' }: NotificationBellProps) {
+const AccountNotificationsContext = createContext<AccountNotifications | null>(null);
+
+/** Null for a visitor who is not signed in. */
+export function useAccountNotifications(): AccountNotifications | null {
+  return useContext(AccountNotificationsContext);
+}
+
+interface AccountNotificationsProviderProps {
+  children: ReactNode;
+  /** Where the focus goes when the list closes: the button of the menu it was opened from. */
+  returnFocus: () => void;
+}
+
+export function AccountNotificationsProvider(props: AccountNotificationsProviderProps) {
   const { isLoaded, isSignedIn, userId } = useSession();
-  if (!isLoaded || !isSignedIn) return null;
-  return <AccountNotificationBell key={userId ?? ''} side={side} />;
+  if (!isLoaded || !isSignedIn) return props.children;
+  return <AccountNotificationList key={userId ?? ''} {...props} />;
 }
 
-function AccountNotificationBell({ side }: Required<NotificationBellProps>) {
+/** The row of the person's menu that opens the list, with how many are new. */
+export function NotificationsMenuItem() {
+  const { t } = useUiTranslation('common');
+  const notifications = useAccountNotifications();
+  if (!notifications) return null;
+  const { unreadCount, ask } = notifications;
+  const label = t('navNotifications', 'Notifications');
+  return (
+    <DropdownMenuItem
+      onSelect={ask}
+      aria-label={
+        unreadCount > 0
+          ? t('navNotificationsNew', 'Notifications, {{number}} new', { number: unreadCount })
+          : undefined
+      }
+    >
+      <Bell className="me-2 h-4 w-4" aria-hidden="true" />
+      {label}
+      {unreadCount > 0 && (
+        <span className="ms-auto ps-3 tabular-nums text-muted-foreground">
+          {unreadCount > MAX_SHOWN_COUNT ? `${MAX_SHOWN_COUNT}+` : unreadCount}
+        </span>
+      )}
+    </DropdownMenuItem>
+  );
+}
+
+function AccountNotificationList({ children, returnFocus }: AccountNotificationsProviderProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [markAllError, setMarkAllError] = useState(false);
@@ -105,40 +149,41 @@ function AccountNotificationBell({ side }: Required<NotificationBellProps>) {
     if (!ok) setMarkAllError(true);
   };
 
-  const badge =
-    feed.unreadCount > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : String(feed.unreadCount);
+  const { unreadCount, refresh } = feed;
+  const asked = useRef(false);
+  const notifications = useMemo<AccountNotifications>(
+    () => ({
+      unreadCount,
+      ask: () => {
+        asked.current = true;
+      },
+      openIfAsked: () => {
+        if (!asked.current) return false;
+        asked.current = false;
+        setOpen(true);
+        void refresh();
+        return true;
+      },
+    }),
+    [refresh, unreadCount],
+  );
 
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (next) void feed.refresh();
-      }}
-    >
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={bellLabel(feed.unreadCount)}
-          data-testid="notification-bell"
-          className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--chat-text-secondary)] outline-none transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:h-11 pointer-coarse:w-11"
-        >
-          <span className="relative">
-            <Bell className="h-4 w-4" aria-hidden />
-            {feed.unreadCount > 0 && (
-              <span
-                aria-hidden
-                className="absolute -end-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-compact bg-primary px-1 text-xs font-semibold leading-none text-primary-foreground"
-              >
-                {badge}
-              </span>
-            )}
-          </span>
-        </button>
-      </PopoverTrigger>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverAnchor asChild>
+        <div className="flex min-w-0 flex-1">
+          <AccountNotificationsContext.Provider value={notifications}>
+            {children}
+          </AccountNotificationsContext.Provider>
+        </div>
+      </PopoverAnchor>
       <PopoverContent
-        align="end"
-        side={side}
+        align="start"
+        side="top"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          returnFocus();
+        }}
         aria-label={PANEL_TITLE}
         data-testid="notification-panel"
         className="w-[min(22rem,calc(100vw-2rem))] p-0"
@@ -151,7 +196,7 @@ function AccountNotificationBell({ side }: Required<NotificationBellProps>) {
               onClick={() => void markAll()}
               className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-[var(--chat-text-secondary)] outline-none transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11"
             >
-              <CheckCheck className="h-3.5 w-3.5" aria-hidden />
+              <Check className="h-3.5 w-3.5" aria-hidden />
               Mark all as read
             </button>
           )}

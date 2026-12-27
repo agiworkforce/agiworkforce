@@ -3183,11 +3183,6 @@
           "kind": "test",
           "file": "apps/web/features/chat/components/approvals/ToolApprovalCard.test.tsx",
           "name": "turns an expired request into a notice and offers no decision"
-        },
-        {
-          "kind": "test",
-          "file": "apps/web/features/chat/components/approvals/ApprovalInbox.test.tsx",
-          "name": "shows every recipient and the whole message, the way the card does"
         }
       ]
     },

@@ -235,7 +235,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `packages/ui/ui/src/sidebar/__tests__/SessionItem.rowState.test.tsx`: Title, untitled placeholder, project note, current-page mark, opening a row
 - `packages/ui/ui/src/sidebar/__tests__/Sidebar.runState.test.tsx`: Running mark present or absent
 - `packages/ui/ui/src/sidebar/__tests__/Sidebar.agiWorkBadge.test.tsx`: Work task mark
-- `packages/ui/ui/src/sidebar/__tests__/Sidebar.unreadRailDot.test.tsx`: Unread dot on rail toggle
+- `packages/ui/ui/src/sidebar/__tests__/Sidebar.folded.test.tsx`: The folded list and its waiting dot
 - `apps/web/shared/stores/unread-conversations-store.test.ts`: Unread store
 - `apps/web/shared/hooks/use-unread-conversations.test.ts`: Unread hook
 - `apps/mobile/__tests__/DrawerContent.test.tsx`: Drawer rows (renders projects and recents)

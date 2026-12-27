@@ -122,7 +122,7 @@ describe('shared Code session ownership', () => {
 });
 
 describe('shared Code session history window', () => {
-  const NOTICE = 'Earlier turns of this session are not shown here.';
+  const NOTICE = 'Earlier messages of this chat are not shown here.';
 
   it('says earlier turns are missing when the server returned only the newest ones', async () => {
     const api = {

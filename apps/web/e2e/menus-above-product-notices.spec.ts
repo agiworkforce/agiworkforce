@@ -229,7 +229,7 @@ test.describe('the product notice at narrow widths', () => {
     const notice = page.getByRole('alert').filter({ hasText: INCIDENT_MESSAGE });
     const message = notice.getByText(INCIDENT_MESSAGE, { exact: true });
     const status = notice.getByRole('link', { name: 'Status' });
-    const dismiss = notice.getByRole('button', { name: 'Dismiss this notice' });
+    const dismiss = notice.getByRole('button', { name: 'Not now' });
     await expect(notice).toBeVisible();
     await expect(status).toHaveAttribute('href', '/status');
     const cardBox = (await notice.boundingBox())!;

@@ -167,7 +167,7 @@ export function ApprovalCard({
 }: {
   label: string;
   question: string;
-  reason: string;
+  reason?: string;
   change: Readonly<Record<string, string>>;
   deny: CardAnswer;
   allow: CardAnswer;
@@ -185,7 +185,7 @@ export function ApprovalCard({
     <Piece label={label} operable className={styles['card']}>
       <div className={styles['cardHead']}>
         <b>{question}</b>
-        <span>{reason}</span>
+        {reason ? <span>{reason}</span> : null}
       </div>
       <dl className={styles['change']}>
         {Object.entries(change).map(([field, value]) => (

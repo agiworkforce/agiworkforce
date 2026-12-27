@@ -168,13 +168,17 @@ describe('the Projects section', () => {
   ];
   const recent: SidebarSession = { id: 'r', title: 'Loose', updatedAt: minutesAgo(1) };
 
-  it('makes every project a heading of the same level, the pinned one first', () => {
+  it('puts a pinned project under Pinned and the others under Projects, as rows of the list', () => {
     renderSidebar({ projects, ...projectHandlers, sessions: [recent] });
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(['Atlas', 'Project 0', 'Project 1', 'Project 2', 'Recents']);
-    expect(document.querySelectorAll('h1, h3, h4')).toHaveLength(0);
-    expect(screen.getByRole('button', { name: 'New project' })).toBeTruthy();
+    ).toEqual(['Pinned', 'Projects', 'Recents']);
+    const names = (section: string) =>
+      within(screen.getByRole('region', { name: section }))
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => heading.textContent);
+    expect(names('Pinned')).toEqual(['Atlas']);
+    expect(names('Projects')).toEqual(['Project 0', 'Project 1', 'Project 2']);
   });
   it('asks the host to create a project rather than inventing one', () => {
     const onProjectCreate = vi.fn();
@@ -188,11 +192,10 @@ describe('the Projects section', () => {
   it('collapses the whole section and brings it back', () => {
     renderSidebar({ projects, ...projectHandlers });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Organize chats' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Collapse projects' }));
-    expect(screen.queryByText('Atlas')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Projects', expanded: true }));
+    expect(screen.queryByText('Project 0')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Projects', expanded: false }));
-    expect(screen.getByText('Atlas')).toBeTruthy();
+    expect(screen.getByText('Project 0')).toBeTruthy();
   });
 
   /**
@@ -273,15 +276,5 @@ describe('the Search entry', () => {
     expect(
       document.querySelector('[data-sidebar-session-index] [aria-current="page"]'),
     ).toBeTruthy();
-  });
-
-  it('offers the same entry from the collapsed rail', () => {
-    const onOpenSearch = vi.fn();
-    const { container } = renderSidebar({ collapsed: true, onOpenSearch });
-    const rail = container.querySelector('[data-sidebar-region="rail"]') as HTMLElement;
-
-    fireEvent.click(within(rail).getByRole('button', { name: 'Search' }));
-
-    expect(onOpenSearch).toHaveBeenCalledTimes(1);
   });
 });

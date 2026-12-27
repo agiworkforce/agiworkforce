@@ -18,12 +18,13 @@ import {
 } from '@agiworkforce/icons';
 import { cn } from '../cn';
 import { RunningRing } from '../primitives/RunningRing';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../primitives/Tooltip';
 import { useUiTranslation } from '../i18n';
 import { isImeComposingKey } from '../lib/ime-composition';
 import { Menu, MenuItem, MenuSeparator, MenuSubmenu } from './Menu';
 import { INLINE_EDIT_ATTRIBUTE } from './escape-guard';
 import { resolveProjectIcon, resolveProjectAccentHex, hasKnownProjectIcon } from './project-icons';
-import { compactAgo, toSafeDate } from './temporal';
+import { timeAgo, toSafeDate } from './temporal';
 import type { SidebarProject, SidebarSession } from './types';
 
 function ProjectFlyoutIcon({ project }: { project: SidebarProject }) {
@@ -63,7 +64,11 @@ export interface SessionItemProps extends SessionItemHandlers {
   projects?: SidebarProject[];
   simple?: boolean;
   href?: string;
+  /** The row stands under its project, its words in line with the project's name. */
+  underProject?: boolean;
 }
+
+const ROW_TOOLTIP_DELAY_MS = 500;
 
 // What the chat asks for stands at the end of its row and gives its place to the row's buttons.
 const ROW_STATE_CLASS =
@@ -86,6 +91,7 @@ function SessionItemBase({
   projects,
   simple = false,
   href,
+  underProject = false,
   onSelect,
   onRename,
   onDelete,
@@ -143,9 +149,6 @@ function SessionItemBase({
   };
 
   const rowLabel = session.title || t('sidebar.untitled', 'Untitled');
-  const rowTitle = projectName
-    ? `${rowLabel} (${t('sidebar.inProject', 'in {{name}}', { name: projectName })})`
-    : rowLabel;
 
   const handleRowActivate = (event: MouseEvent) => {
     if (
@@ -166,8 +169,9 @@ function SessionItemBase({
     <div className="flex w-full min-w-0 items-center gap-1.5">
       {session.starred && <Star className="h-3 w-3 shrink-0 fill-warning-fill text-warning-text" />}
       <span
+        dir="auto"
         className={cn(
-          'truncate text-sm text-foreground',
+          'fade-end min-w-0 flex-1 text-sm leading-5 text-foreground',
           session.unread ? 'font-semibold' : 'font-normal',
         )}
       >
@@ -185,6 +189,11 @@ function SessionItemBase({
       {session.runState === 'running' && !session.needsYou && (
         <RunningState testId={`session-running-${session.id}`} className={ROW_STATE_CLASS} />
       )}
+      {session.runState === 'failed' && !session.needsYou && (
+        <span className={ROW_STATE_CLASS} aria-hidden="true">
+          {t('sidebar.failed', 'Failed')}
+        </span>
+      )}
     </div>
   );
 
@@ -195,22 +204,35 @@ function SessionItemBase({
     session.agiWork ? t('sidebar.agiWork', 'Task') : null,
     session.needsYou ? t('sidebar.needsYou', 'Needs you') : null,
     session.runState === 'running' ? t('sidebar.running', 'Running') : null,
+    session.runState === 'failed' ? t('sidebar.failed', 'Failed') : null,
     session.unread ? t('sidebar.unread', 'Unread') : null,
   ].filter((part): part is string => Boolean(part));
   const rowAccessibleName = rowNameParts.length > 1 ? rowNameParts.join(', ') : undefined;
   const updatedAt = toSafeDate(session.updatedAt);
+  const usedAt = updatedAt.getTime() > 0;
+  const inProject = projectName
+    ? t('sidebar.inProject', 'in {{name}}', { name: projectName })
+    : null;
+  const ago = usedAt ? timeAgo(updatedAt, Date.now(), i18next.resolvedLanguage) : null;
 
-  const rowClassName = cn(
-    'flex h-8 min-w-0 flex-1 items-center overflow-hidden rounded-md px-2.5 text-start focus-visible:ring-inset pointer-coarse:h-11',
-    ROW_FOCUS_RING,
-  );
+  const rowProps = {
+    onDoubleClick: startRename,
+    'aria-current': isActive ? ('page' as const) : undefined,
+    'aria-label': rowAccessibleName,
+    'aria-describedby': usedAt || inProject ? agoId : undefined,
+    className: cn(
+      'flex h-8 min-w-0 flex-1 items-center overflow-hidden rounded-md px-2.5 text-start focus-visible:ring-inset pointer-coarse:h-11',
+      underProject && 'ps-9',
+      ROW_FOCUS_RING,
+    ),
+  };
 
   const titleLimit = session.titleMaxLength;
   const atTitleLimit = titleLimit !== undefined && renameValue.length >= titleLimit;
 
   if (isRenaming) {
     return (
-      <div className="mb-px py-0.5">
+      <div className={cn('py-0.5', underProject && 'ps-7')}>
         <input
           ref={inputRef}
           {...{ [INLINE_EDIT_ATTRIBUTE]: '' }}
@@ -250,44 +272,58 @@ function SessionItemBase({
   return (
     <div
       className={cn(
-        'group relative mb-px rounded-md transition-colors',
+        'group relative rounded-md transition-colors',
         isActive ? 'bg-[var(--chat-surface-selected)]' : 'hover:bg-accent',
         session.incognito && 'ring-1 ring-border',
       )}
     >
       <div className="flex items-center">
-        {href ? (
-          <a
-            ref={(el) => {
-              selectButtonRef.current = el;
-            }}
-            href={href}
-            onClick={handleRowActivate}
-            onDoubleClick={startRename}
-            aria-current={isActive ? 'page' : undefined}
-            aria-label={rowAccessibleName}
-            aria-describedby={updatedAt.getTime() > 0 ? agoId : undefined}
-            title={rowTitle}
-            className={rowClassName}
-          >
-            {rowContent}
-          </a>
-        ) : (
-          <button
-            ref={(el) => {
-              selectButtonRef.current = el;
-            }}
-            type="button"
-            onClick={() => onSelect(session.id)}
-            onDoubleClick={startRename}
-            aria-current={isActive ? 'page' : undefined}
-            aria-label={rowAccessibleName}
-            aria-describedby={updatedAt.getTime() > 0 ? agoId : undefined}
-            title={rowTitle}
-            className={rowClassName}
-          >
-            {rowContent}
-          </button>
+        <TooltipProvider delayDuration={ROW_TOOLTIP_DELAY_MS}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              {href ? (
+                <a
+                  ref={(el) => {
+                    selectButtonRef.current = el;
+                  }}
+                  href={href}
+                  onClick={handleRowActivate}
+                  {...rowProps}
+                >
+                  {rowContent}
+                </a>
+              ) : (
+                <button
+                  ref={(el) => {
+                    selectButtonRef.current = el;
+                  }}
+                  type="button"
+                  onClick={() => onSelect(session.id)}
+                  {...rowProps}
+                >
+                  {rowContent}
+                </button>
+              )}
+            </TooltipTrigger>
+            <TooltipContent side="right" sideOffset={44} className="max-w-80">
+              <span className="block">{rowLabel}</span>
+              {(inProject || ago) && (
+                <span className="block text-muted-foreground">
+                  {[inProject, ago].filter(Boolean).join(', ')}
+                </span>
+              )}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+        {(usedAt || inProject) && (
+          <span id={agoId} className="sr-only">
+            {inProject}{' '}
+            {usedAt && (
+              <time dateTime={updatedAt.toISOString()} suppressHydrationWarning>
+                {ago}
+              </time>
+            )}
+          </span>
         )}
 
         {/*
@@ -304,22 +340,6 @@ function SessionItemBase({
             menuOpen && 'w-auto overflow-visible px-1 opacity-100',
           )}
         >
-          {updatedAt.getTime() > 0 && (
-            <span
-              id={agoId}
-              className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground [@media(hover:none)]:hidden"
-            >
-              <time dateTime={updatedAt.toISOString()} suppressHydrationWarning>
-                {compactAgo(updatedAt, Date.now(), i18next.resolvedLanguage)}
-              </time>
-              {projectName && (
-                <span className="sr-only">
-                  {' '}
-                  {t('sidebar.inProject', 'in {{name}}', { name: projectName })}
-                </span>
-              )}
-            </span>
-          )}
           <Menu
             align="end"
             onOpenChange={setMenuOpen}

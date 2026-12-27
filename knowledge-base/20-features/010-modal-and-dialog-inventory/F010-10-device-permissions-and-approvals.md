@@ -80,7 +80,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Chrome microphone notice buttons 'Not now' and 'Continue' (apps/extension/_locales/en/messages.json:836)
 - Chrome browser-control headline 'This grants full DevTools-Protocol control' (apps/extension/src/features/computer-use/browserControlConsent.ts:8)
 - CLI buttons Yes, No, Allow Session, Always allow, Deny All, Allow All with keys y n s a d t (apps/cli/src/tui/widgets/approval_overlay.rs:104)
-- Web and mobile tool card: Allow and Deny; labels also include 'Allow once', 'Allow for this chat', 'Always allow' (packages/contracts/types/src/tool-approval-policy.ts:21)
+- Web and mobile tool card: Allow and Deny; labels also include 'Allow once', 'Allow in this chat', 'Always allow' (packages/contracts/types/src/tool-approval-policy.ts:21)
 - Pairing: QR image, code, 'Refresh pairing code', 'Cancel pairing' (apps/web/features/desktop-host/components/RemoteControlSection.tsx:193, :315)
 
 **Journey**
@@ -127,7 +127,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - A Deny on desktop is stored with duration 'session', so the person is asked again next session; only 'Never allow' (high-impact only) is persistent (apps/desktop/electron/runtime/permissionManager.ts:394, :405)
-- Approvals are wider than one call: Allow this session, Always allow, Allow for this chat, Allow All (apps/desktop/electron/runtime/permissionManager.ts:371, apps/cli/src/tui/widgets/approval_overlay.rs:104)
+- Approvals are wider than one call: Allow this session, Always allow, Allow in this chat, Allow All (apps/desktop/electron/runtime/permissionManager.ts:371, apps/cli/src/tui/widgets/approval_overlay.rs:104)
 - Desktop and web microphone: audio capture is decided by Chromium handlers, with no explanatory dialog found (apps/desktop/electron/runtime/permissionManager.ts:263, apps/desktop/electron/main.ts:844)
 - Mobile pairing copy says 'accounts are not compared' while the claim route does bind the account (apps/mobile/src/features/companion/components/ConnectionStateViews.tsx:122, apps/web/app/api/pair/claim/route.ts:40)
 

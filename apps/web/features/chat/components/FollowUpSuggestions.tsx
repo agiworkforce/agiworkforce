@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ChevronDown, Compass, GitFork, Play, X } from 'lucide-react';
+import { CornerDownRight, X } from 'lucide-react';
 import {
   deriveFollowUps,
   followUpAsksForWebSearch,
@@ -34,12 +34,8 @@ export interface FollowUpSuggestionsProps {
   className?: string;
 }
 
-const TYPE_ICONS: Record<FollowUpType, typeof ChevronDown> = {
-  deeper: ChevronDown,
-  alternative: GitFork,
-  apply: Play,
-  discover: Compass,
-};
+const ROW_CLASS =
+  '-ms-2 flex min-h-8 w-fit max-w-full items-center gap-2 rounded-md px-2 py-1 text-start text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11';
 
 export function FollowUpSuggestions({
   lastAssistantContent,
@@ -91,7 +87,7 @@ export function FollowUpSuggestions({
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center gap-2 pt-2 pb-1',
+        'flex flex-col pt-2 pb-1',
         'animate-in fade-in duration-moved ease-reveal motion-reduce:animate-none',
         isUserTyping && 'pointer-events-none opacity-0',
         className,
@@ -99,41 +95,19 @@ export function FollowUpSuggestions({
       role="group"
       aria-label="Follow-up suggestions"
     >
-      {followUps.map((fu) => {
-        const Icon = TYPE_ICONS[fu.type];
-        return (
-          <button
-            key={fu.id}
-            type="button"
-            onClick={() => onSelect(fu.text)}
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5',
-              'pointer-coarse:min-h-11',
-              'border border-border bg-card',
-              'text-sm font-medium text-muted-foreground',
-              'transition-[background-color,border-color,color,box-shadow,transform] duration-quick',
-              'hover:border-input hover:bg-muted hover:text-foreground',
-              'active:scale-[0.97]',
-            )}
-          >
-            <Icon className="h-3 w-3 shrink-0 opacity-60" />
-            <span>{fu.text}</span>
-          </button>
-        );
-      })}
+      {followUps.map((fu) => (
+        <button key={fu.id} type="button" onClick={() => onSelect(fu.text)} className={ROW_CLASS}>
+          <CornerDownRight className="h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+          <span className="min-w-0 break-words">{fu.text}</span>
+        </button>
+      ))}
       <button
         type="button"
         onClick={() => setDismissed(true)}
-        className={cn(
-          'inline-flex items-center gap-1 rounded-md px-2.5 py-1.5',
-          'pointer-coarse:min-h-11',
-          'text-sm text-muted-foreground',
-          'transition-colors duration-quick',
-          'hover:text-muted-foreground hover:bg-muted',
-        )}
+        className={ROW_CLASS}
         aria-label="Hide suggestions"
       >
-        <X className="h-3 w-3" />
+        <X className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>Hide</span>
       </button>
     </div>

@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 
 const IN_FLOW = 'flow';
+const AT_THE_BOX = 'box';
 
 let host: HTMLElement | null = null;
 const listeners = new Set<() => void>();
@@ -37,19 +38,31 @@ export function useProductNoticeHost(): HTMLElement | null {
 
 /** True where the notices push the page down instead of floating over it. */
 export function noticesTakeTheirOwnBand(noticeHost: HTMLElement | null): boolean {
-  return noticeHost === null || noticeHost.dataset['productNoticeHost'] === IN_FLOW;
+  return noticeHost === null || noticeHost.dataset['productNoticeHost'] !== '';
+}
+
+/** True where the notices stand among the other notices above the message box. */
+export function noticesStandAtTheBox(noticeHost: HTMLElement | null): boolean {
+  return noticeHost?.dataset['productNoticeHost'] === AT_THE_BOX;
 }
 
 /**
  * `inFlow` is for a column whose header and content follow one another: the
- * notices take their own band between them. Without it they float below the
+ * notices take their own band between them. `atTheBox` is for the chat, where a
+ * notice stands above the message box and its width. Without either they float below the
  * header and the shell reserves their height through `--agi-product-notice-inset`.
  */
-export function ProductNoticeHost({ inFlow = false }: { inFlow?: boolean }) {
+export function ProductNoticeHost({
+  inFlow = false,
+  atTheBox = false,
+}: {
+  inFlow?: boolean;
+  atTheBox?: boolean;
+}) {
   return (
     <div
       ref={attachHost}
-      data-product-notice-host={inFlow ? IN_FLOW : ''}
+      data-product-notice-host={atTheBox ? AT_THE_BOX : inFlow ? IN_FLOW : ''}
       className={inFlow ? 'shrink-0' : 'contents'}
     />
   );

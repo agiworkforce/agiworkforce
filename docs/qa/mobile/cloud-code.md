@@ -246,7 +246,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Tap "Start session" on a filled sheet; BLOCKED without a sandbox | "Starting…", then the session screen with "Go back", the title, a state badge and "Changes" | 120 s |
-| 2 | Look while the agent works; BLOCKED | Your task as a bubble, "Working", the field "The agent is working. Your next task can wait here." and a stop button | 30 s |
+| 2 | Look while the agent works; BLOCKED | Your task as a bubble, "Working", the field "You can write your next message. Send it when this is done." and a stop button | 30 s |
 | 3 | Look at the message box; BLOCKED | "Describe a task or ask a question" (read "Message for this session"), "Send to this session", a microphone, a button read "Task options and usage", and a line with the number of files "changed." | 10 s |
 | 4 | Tap the microphone; BLOCKED | Dictation; a failure says "Didn't catch that" with "Audio isn't saved, so say it again." or "Voice input unavailable" | 15 s |
 | 5 | Look at an approval card; BLOCKED | "Approval required" with "Approve and continue" and "Deny" | 30 s |

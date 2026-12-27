@@ -1,15 +1,22 @@
 export {
   Sidebar,
-  SidebarTopRow,
   SidebarRow,
   SidebarUsage,
   MOBILE_NAV_DRAWER_WIDTH,
-  OPEN_SEARCH_SHORTCUT,
+  newChatShortcutLabel,
+  openSearchAriaKeyShortcuts,
   openSearchShortcutLabel,
-  TOGGLE_SIDEBAR_SHORTCUT,
   type SidebarProps,
 } from './Sidebar';
-export { SIDEBAR_EXPANDED_WIDTH, SIDEBAR_RAIL_WIDTH } from './width';
+export {
+  FoldedListRow,
+  SidebarTopRow,
+  type FoldedListRowProps,
+  type SidebarTopRowProps,
+} from './SidebarHead';
+export { NEW_CHAT_SHORTCUT, OPEN_SEARCH_SHORTCUT, TOGGLE_SIDEBAR_SHORTCUT } from './searchShortcut';
+export type { SidebarSectionId } from './section-order';
+export { SIDEBAR_EXPANDED_WIDTH, SIDEBAR_WINDOW_MIN_WIDTH } from './width';
 export { SurfaceSwitch, type ProductSurface, type SurfaceSwitchProps } from './SurfaceSwitch';
 export { SessionItem, type SessionItemProps, type SessionItemHandlers } from './SessionItem';
 export { Menu, MenuItem, MenuSeparator, type MenuProps, type MenuItemProps } from './Menu';

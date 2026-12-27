@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import type { Message } from '@shared/stores/web-chat-store';
 import { WorkSessionPanel } from './WorkSessionPanel';
 import { buildTaskDockSummary } from './taskDockSummary';
@@ -84,9 +84,8 @@ describe('task dock · source urls that are not http(s)', () => {
   });
 
   it('renders a refused source as plain text with no link and no favicon', () => {
-    render(<WorkSessionPanel messages={unsafeSourceMessages()} open onClose={vi.fn()} agiWork />);
-    fireEvent.click(screen.getByText('Sources'));
-    const sources = screen.getByTestId('task-dock-sources');
+    render(<WorkSessionPanel messages={unsafeSourceMessages()} agiWork />);
+    const sources = screen.getByRole('region', { name: 'Sources' });
 
     for (const title of ['Script source', 'Data source', 'Hostless source']) {
       expect(within(sources).getByText(title).closest('a')).toBeNull();
@@ -97,9 +96,6 @@ describe('task dock · source urls that are not http(s)', () => {
     expect(links[0]).toHaveAttribute('href', SAFE_URL);
 
     const favicons = [...sources.querySelectorAll('img')].map((img) => img.getAttribute('src'));
-    expect(favicons).toEqual([
-      '/api/favicon?domain=example.org',
-      '/api/favicon?domain=example.org',
-    ]);
+    expect(favicons).toEqual(['/api/favicon?domain=example.org']);
   });
 });

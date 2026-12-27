@@ -35,7 +35,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium` (Set up SIGN-IN premium), window 1280 by 800, gate on Normal.
 - State: Chrome has not decided about the microphone for this address (the padlock in the address bar shows no microphone line). The message box is empty.
-- Anchors: at the bottom right of the message box a round button with sound bars ("Start voice mode"); the greeting above; the sidebar on the left.
+- Anchors: at the right end of the message box sound bars ("Start voice mode"); the question "What do you want to get done?" above; the sidebar on the left.
 
 ### Steps
 

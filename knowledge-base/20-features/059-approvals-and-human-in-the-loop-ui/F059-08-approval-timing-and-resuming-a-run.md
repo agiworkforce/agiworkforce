@@ -251,7 +251,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/api/llm/v1/chat/completions/approve/route.test.ts`: Approve route, lease release on failure
 - `apps/web/app/api/llm/v1/chat/completions/approve/route.degraded-transport.test.ts`: Inline fallback when the durable workflow is down
 - `apps/web/lib/hooks/useChatStream.approval.test.tsx`: Resume flow, expired older approval, remote answer
-- `apps/web/features/chat/components/approvals/ApprovalInbox.test.tsx`: Expired approvals stay visible without buttons (line 180)
+- `apps/web/features/chat/components/approvals/pending-approvals.test.ts`: Expired approvals stay visible without buttons (line 180)
 - `packages/ui/unified-chat/src/components/tasks/__tests__/TasksPage.approvals.test.tsx`: Race and expiry messages (lines 117,132)
 - `apps/web/lib/services/__tests__/cloud-agent-device-checkpoint.test.ts`: Device checkpoint
 - `apps/mobile/__tests__/cloud-tool-approval-expired.test.ts`: Live and expired approval state, cold start rehydrate

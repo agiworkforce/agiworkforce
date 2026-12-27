@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Settings2, X } from 'lucide-react';
+import { Settings2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button, Sheet, SheetContent, SheetDescription, SheetTitle } from '@agiworkforce/ui';
+import { Button } from '@agiworkforce/ui';
 import {
   isCloudAgentRunSteerable,
   type CloudAgentRun,
@@ -20,12 +20,6 @@ import {
   type AgentPanelTab,
 } from '@agiworkforce/unified-chat';
 import { pollWhileWatched } from '@agiworkforce/client-runtime';
-import { cn } from '@shared/lib/utils';
-import { useOverlayLayout } from '@features/chat/hooks/use-overlay-dialog';
-import {
-  SidePanelResizeHandle,
-  useSidePanelWidth,
-} from '@features/chat/components/SidePanelResizeHandle';
 import { agentComputerTab } from '@/features/agent-computer/lib/AgentComputerTab';
 import { scheduleApi } from '@/features/schedules/services/schedule-api';
 import { formatFileSize } from '@/features/projects/lib/format-file-size';
@@ -221,92 +215,44 @@ function AgentPanelBody({
 }
 
 /**
- * The agent's right panel in its thread: what it is doing, what is coming up,
- * what it remembers, the files it made and, for an agent with one, its cloud
- * computer. A sheet on a phone, a resizable side panel on a wide screen.
+ * The agent's page of the side panel in its thread: what it is doing, what is
+ * coming up, what it remembers, the files it made and, for an agent with one,
+ * its cloud computer.
  */
 export function AgentThreadPanel({
   agentId,
-  onClose,
   api = agentsApi,
 }: {
   agentId: string;
-  onClose: () => void;
   api?: AgentsApi;
 }) {
   const agent = useAgentRosterStore(
     (state) => state.agents?.find((entry) => entry.id === agentId) ?? null,
   );
-  const layout = useOverlayLayout();
-  const panelWidth = useSidePanelWidth();
   const [tab, setTab] = useState<AgentPanelTab>('activity');
   if (!agent) return null;
 
-  const settingsLink = agent.isOwner ? (
-    <Button asChild variant="ghost" size="sm" className="h-9 gap-1.5 pointer-coarse:min-h-11">
-      <Link href={agentEditHref(agent.id)}>
-        <Settings2 className="h-4 w-4" aria-hidden="true" />
-        Settings
-      </Link>
-    </Button>
-  ) : null;
-  const body = <AgentPanelBody agent={agent} api={api} tab={tab} onTabChange={setTab} />;
-
-  if (layout === 'mobile') {
-    return (
-      <Sheet
-        open
-        onOpenChange={(open) => {
-          if (!open) onClose();
-        }}
-      >
-        <SheetContent
-          side="right"
-          className="flex w-full flex-col gap-0 p-0 sm:max-w-none"
-          data-testid="agent-thread-panel"
-        >
-          <div className="flex min-w-0 items-center gap-2 border-b border-border py-2 ps-4 pe-12">
-            <SheetTitle className="min-w-0 flex-1 truncate text-base font-medium">
-              {agent.name}
-            </SheetTitle>
-            {settingsLink}
-          </div>
-          <SheetDescription className="sr-only">
-            What {agent.name} is doing, what is coming up, what it remembers and the files it made.
-          </SheetDescription>
-          <div className="flex min-h-0 flex-1 flex-col px-4 py-3">{body}</div>
-        </SheetContent>
-      </Sheet>
-    );
-  }
-
   return (
-    <aside
-      className={cn(
-        'relative flex min-w-[280px] shrink flex-col border-s border-[var(--chat-border-subtle)] bg-background',
-        'animate-in slide-in-from-right duration-moved',
-      )}
-      style={{ width: layout === 'desktop' ? panelWidth : 360 }}
+    <div
+      className="flex min-h-0 flex-1 flex-col px-4 py-3"
+      role="region"
       aria-label={`${agent.name} panel`}
       data-testid="agent-thread-panel"
     >
-      {layout === 'desktop' && <SidePanelResizeHandle label={`Resize ${agent.name} panel`} />}
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--chat-border-subtle)] ps-4 pe-2">
-        <span className="min-w-0 flex-1 truncate text-base font-medium text-foreground">
-          {agent.name}
-        </span>
-        {settingsLink}
+      {agent.isOwner ? (
         <Button
+          asChild
           variant="ghost"
-          size="icon"
-          className="h-9 w-9 pointer-coarse:h-11 pointer-coarse:w-11"
-          onClick={onClose}
-          aria-label={`Close ${agent.name} panel`}
+          size="sm"
+          className="mb-2 h-8 self-end gap-1.5 pointer-coarse:min-h-11"
         >
-          <X className="h-4 w-4" aria-hidden="true" />
+          <Link href={agentEditHref(agent.id)}>
+            <Settings2 className="h-4 w-4" aria-hidden="true" />
+            Settings
+          </Link>
         </Button>
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col px-4 py-3">{body}</div>
-    </aside>
+      ) : null}
+      <AgentPanelBody agent={agent} api={api} tab={tab} onTabChange={setTab} />
+    </div>
   );
 }

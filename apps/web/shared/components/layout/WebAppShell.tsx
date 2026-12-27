@@ -20,16 +20,17 @@ import { usePathname } from 'next/navigation';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from '@/lib/identity/client';
-import { Menu } from '@agiworkforce/icons';
 import {
   Sheet,
   SheetContent,
   SheetTitle,
   Sidebar,
   SidebarUsage,
+  SIDEBAR_WINDOW_MIN_WIDTH,
   MOBILE_NAV_DRAWER_WIDTH,
   keepOpenForMenuEscape,
   useConfirmAction,
+  shortcutLabel,
   type SidebarSession,
   type SidebarProject,
   type SidebarNavItem,
@@ -96,34 +97,31 @@ import {
   useKeyboardShortcuts,
 } from '@/features/chat/hooks/use-keyboard-shortcuts';
 import { onAppCommand, upgradeDialogArgsFrom } from '@shared/lib/app-commands';
+import { DesktopUpdateReadyRow, useDesktopHost } from '@/features/desktop-host';
 import { useAgentNavPins } from '@/features/agents/hooks/use-agent-nav-pins';
 import { resolveAccountIdentity, type AccountIdentity } from './account-identity';
-import { AccountFooter, AccountFooterProvider, AccountRail } from './AccountFooter';
+import { AccountFooter, AccountFooterProvider } from './AccountFooter';
+import { useFailedConversationIds } from './use-failed-conversations';
 
 // A stable empty list, so the nav memoization below keeps its identity.
 const EMPTY_NAV_IDS: string[] = [];
 
 export const CONTENT_OVERLAY_ROOT_ID = 'webappshell-content-overlay-root';
+const LIST_SHEET_ID = 'webappshell-mobile-nav';
 
 interface WebAppShellProps {
   children: React.ReactNode;
-  /** Rendered inside the narrow-viewport header, after the wordmark. */
-  narrowHeaderSlot?: React.ReactNode;
   /**
    * A surface that owns its own left column sets this to false: it keeps every
    * provider, dialog and overlay this shell mounts and loses only the app
-   * navigation, which would otherwise render as a second sidebar beside it.
+   * navigation, which would otherwise render as a second sidebar beside it. Such a
+   * surface places the product notices too, so they never push its first row down.
    */
   rail?: boolean;
   onToggleSidebar?: () => void;
 }
 
-export function WebAppShell({
-  children,
-  narrowHeaderSlot,
-  rail = true,
-  onToggleSidebar,
-}: WebAppShellProps) {
+export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppShellProps) {
   const router = useGuardedRouter();
   const pathname = usePathname();
   const { openSettings, prepareSettings } = useSettingsModal();
@@ -160,7 +158,6 @@ export function WebAppShell({
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [searchDialogOpen, setSearchDialogOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const mobileNavTriggerRef = useRef<HTMLButtonElement>(null);
   const navOpenerRef = useRef<HTMLElement | null>(null);
   const restoreMobileNavFocusRef = useRef(true);
   const openMobileNav = useCallback(() => {
@@ -192,14 +189,11 @@ export function WebAppShell({
 
   const { confirm: confirmDestructive, dialog: destructiveConfirmDialog } = useConfirmAction();
 
-  // Compact viewports get a header with an "Open navigation" control and a
-  // modal drawer; a tablet in portrait keeps the icon rail and expands it over
-  // the content; wider windows keep the persistent/collapsible sidebar.
-  // Tracked separately from the manual collapse toggle so widening the window
-  // restores the user's choice.
+  // In a narrow window the list opens over the page. That is tracked apart from
+  // the person's own folding, so widening the window restores their choice.
   const shellLayout = useShellLayout();
-  const isNarrowViewport = shellLayout.tier === 'compact';
-  const showsRail = rail && shellLayout.sidebarMode !== 'drawer';
+  const listOverPage = shellLayout.sidebarMode === 'drawer';
+  const desktopHost = useDesktopHost();
 
   // Close the drawer after any navigation so it never lingers over the new route.
   useEffect(() => {
@@ -277,6 +271,7 @@ export function WebAppShell({
     [loadingConversationIds, streamingConversationIds],
   );
 
+  const failedConversationIds = useFailedConversationIds();
   const sidebarSessions = useMemo<SidebarSession[]>(
     () =>
       toSidebarSessions(conversations, {
@@ -285,11 +280,21 @@ export function WebAppShell({
           ...(c.workMode === AGI_WORK_MODE || workModeByConversation[c.id] === AGI_WORK_MODE
             ? { agiWork: true }
             : {}),
-          ...(runningConversationIds.has(c.id) ? { runState: 'running' as const } : {}),
+          ...(runningConversationIds.has(c.id)
+            ? { runState: 'running' as const }
+            : failedConversationIds.has(c.id)
+              ? { runState: 'failed' as const }
+              : {}),
           ...(c.needsYou ? { needsYou: true } : {}),
         }),
       }),
-    [conversations, isUnread, runningConversationIds, workModeByConversation],
+    [
+      conversations,
+      failedConversationIds,
+      isUnread,
+      runningConversationIds,
+      workModeByConversation,
+    ],
   );
 
   const sidebarProjects = useMemo<SidebarProject[]>(
@@ -454,7 +459,7 @@ export function WebAppShell({
   // The collapse control and Cmd/Ctrl+B mean the same thing: with no persistent
   // rail there is nothing to collapse, so both toggle the drawer instead.
   const handleToggleSidebar = useCallback(() => {
-    if (shellLayout.sidebarMode === 'persistent') {
+    if (!listOverPage) {
       setSidebarCollapsed(!collapsed);
       return;
     }
@@ -463,7 +468,7 @@ export function WebAppShell({
       return;
     }
     openMobileNav();
-  }, [collapsed, mobileNavOpen, openMobileNav, setSidebarCollapsed, shellLayout.sidebarMode]);
+  }, [collapsed, listOverPage, mobileNavOpen, openMobileNav, setSidebarCollapsed]);
 
   const handleShowShortcuts = useCallback(
     () => openAfterMobileNavClose(() => setKeyboardShortcutsOpen(true)),
@@ -523,10 +528,6 @@ export function WebAppShell({
   const isAccountLoading =
     !isAuthInitialized || isAuthLoading || !isBillingInitialized || isBillingLoading;
 
-  // Shared between the expanded footer's dropdown and the collapsed rail's
-  // compact trigger, and with WebChatPage's account menu via the shared
-  // AccountMenuItems component, so none of them can drift into a different
-  // menu.
   const accountMenuItems = (
     <AccountMenuItems
       email={accountUser?.email}
@@ -556,15 +557,6 @@ export function WebAppShell({
     />
   );
 
-  const collapsedFooterSlot = (
-    <AccountRail
-      loading={isAccountLoading}
-      displayName={displayName}
-      initial={userInitial}
-      menuItems={accountMenuItems}
-    />
-  );
-
   const showUsageWidget = currentTier !== undefined && !isFreeTier && managedUsageSummary !== null;
   const usage = {
     budgetPercent: managedBudget.percent,
@@ -574,7 +566,6 @@ export function WebAppShell({
   };
   const sharedSidebarProps = {
     sessions: sidebarSessions,
-    hasUnreadConversations: sidebarSessions.some((session) => session.unread && !session.archived),
     projects: sidebarProjects,
     // The conversations hook cannot start until auth settles. Treat that
     // bootstrap interval as loading too, otherwise a signed-in reload briefly
@@ -589,8 +580,10 @@ export function WebAppShell({
     headerSlot: <SidebarWordmark />,
     navItems: sidebarNavItems,
     ...navOverflow,
+    narrowest: desktopHost ? SIDEBAR_WINDOW_MIN_WIDTH : undefined,
+    newChatShortcut: desktopHost ? shortcutLabel('N') : undefined,
+    navExtraSlot: <DesktopUpdateReadyRow />,
     footerSlot,
-    collapsedFooterSlot,
     getSessionHref: (session: SidebarSession) => conversationHref(session.id),
     onNewChat: handleNewChat,
     onOpenCode: disabledFeatures.includes('code') ? undefined : handleOpenCode,
@@ -631,13 +624,11 @@ export function WebAppShell({
         onOpenChange={setKeyboardShortcutsOpen}
         shortcuts={KEYBOARD_SHORTCUT_DOCS}
       />
-      {/* Desktop: persistent/collapsible sidebar. Tablet portrait: the icon
-          rail, expanding into the drawer. Compact: the header trigger + modal
-          drawer below. */}
-      {showsRail && (
+      {rail && (
         <Sidebar
           {...sharedSidebarProps}
-          collapsed={shellLayout.sidebarMode === 'rail' ? true : collapsed}
+          collapsed={listOverPage || collapsed}
+          sheet={listOverPage ? { open: mobileNavOpen, id: LIST_SHEET_ID } : undefined}
           width={sidebarWidth}
           onWidthChange={setSidebarWidth}
           onToggleCollapse={handleToggleSidebar}
@@ -649,32 +640,9 @@ export function WebAppShell({
         aria-hidden={rail && mobileNavOpen ? true : undefined}
         inert={rail && mobileNavOpen ? true : undefined}
       >
-        {isNarrowViewport && (
-          <header
-            data-app-header=""
-            className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-2"
-          >
-            {rail && (
-              <button
-                ref={mobileNavTriggerRef}
-                type="button"
-                aria-label="Open navigation"
-                aria-expanded={mobileNavOpen}
-                aria-controls="webappshell-mobile-nav"
-                onClick={openMobileNav}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.05] outline-none focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:h-11 pointer-coarse:w-11"
-              >
-                <Menu className="h-5 w-5" aria-hidden="true" />
-              </button>
-            )}
-            <SidebarWordmark />
-            {/* A surface with its own left column puts its title and drawer
-                trigger here rather than stacking a second bar underneath. */}
-            {narrowHeaderSlot}
-          </header>
-        )}
+        {rail && <div data-shell-first-row="" className="shrink-0" />}
 
-        <ProductNoticeHost inFlow />
+        {rail && <ProductNoticeHost inFlow />}
         {/* Content area, scrolls inside the shell (the outer wrapper is fixed). */}
         <div
           id="main-content"
@@ -702,10 +670,10 @@ export function WebAppShell({
         <div id={CONTENT_OVERLAY_ROOT_ID} className="pointer-events-none absolute inset-0" />
       </div>
 
-      {rail && shellLayout.sidebarMode !== 'persistent' && (
+      {rail && listOverPage && (
         <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
           <SheetContent
-            id="webappshell-mobile-nav"
+            id={LIST_SHEET_ID}
             side="left"
             hideCloseButton
             tabIndex={-1}
@@ -723,8 +691,8 @@ export function WebAppShell({
                 return;
               }
               const opener = navOpenerRef.current;
-              if (opener?.isConnected) opener.focus();
-              else mobileNavTriggerRef.current?.focus();
+              if (opener?.isConnected && opener !== document.body) opener.focus();
+              else document.querySelector<HTMLElement>('[data-folded-list] button')?.focus();
             }}
           >
             <SheetTitle className="sr-only">Navigation</SheetTitle>

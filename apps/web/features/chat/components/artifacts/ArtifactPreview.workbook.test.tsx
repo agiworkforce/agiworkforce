@@ -241,7 +241,6 @@ describe('ArtifactPreview · one header above the sheet', () => {
     render(
       <ArtifactPreview
         variant="panel"
-        onClose={vi.fn()}
         artifact={workbookArtifact({ content: BUDGET[0]!.csv, title: 'monthly_budget.xlsx' })}
       />,
     );
@@ -265,13 +264,11 @@ describe('ArtifactPreview · one header above the sheet', () => {
     expect(screen.getByTestId('spreadsheet-cell-contents').textContent).toBe('400.50');
   });
 
-  it('keeps only download, expand, more and close in the bar and moves share into More', async () => {
-    render(<ArtifactPreview variant="panel" onClose={vi.fn()} artifact={workbookArtifact()} />);
+  it('keeps only download and more in the bar and moves share into More', async () => {
+    render(<ArtifactPreview variant="panel" artifact={workbookArtifact()} />);
     await screen.findByRole('tablist', { name: 'Worksheets' });
 
     expect(screen.getByRole('button', { name: 'Download artifact' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Enter fullscreen' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Close artifact viewer' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Share artifact' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Copy contents' })).toBeNull();
 

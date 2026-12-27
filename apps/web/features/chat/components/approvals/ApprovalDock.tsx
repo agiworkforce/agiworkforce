@@ -10,11 +10,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { describeMcpTool } from '@agiworkforce/cloud-contracts';
 import { TOOL_APPROVAL_ACTION_LABELS, TOOL_APPROVAL_HIGH_RISK_NOTICE } from '@agiworkforce/types';
 import { useUiTranslation, type ApprovalFurtherAnswer } from '@agiworkforce/ui';
 import type { Message } from '@shared/stores/web-chat-store';
-import { toolApprovalLabel } from '@/lib/tool-copy';
 import {
   isApprovalTurnLive,
   isPausedAnswerUnsent,
@@ -24,7 +22,12 @@ import {
 } from '@/lib/hooks/useChatStream';
 import { approvalPosition, isHighRiskApproval } from '../../lib/approval-queue';
 import { useChatToolAllowanceStore } from '../../stores/chat-tool-allowance-store';
-import { approvalKey, collectPendingApprovals, type PendingApprovalItem } from './ApprovalInbox';
+import {
+  approvalKey,
+  collectPendingApprovals,
+  type PendingApprovalItem,
+} from './pending-approvals';
+import { approvalWords } from './approval-words';
 import { DockedApproval } from './DockedApproval';
 
 /** The requests that are asked at the message box, so the transcript only says that it waits. */
@@ -52,17 +55,6 @@ export interface ApprovalDockOptions {
     toolCallId: string,
     decision: ToolApprovalDecision,
   ) => Promise<void>;
-}
-
-function questionLabel(item: PendingApprovalItem) {
-  const described = describeMcpTool(item.name);
-  return described
-    ? {
-        label: `${described.toolLabel} in ${described.serverLabel}`,
-        connectorName: described.serverLabel,
-        toolLabel: described.toolLabel,
-      }
-    : { label: toolApprovalLabel(item.name) ?? item.name };
 }
 
 function useSteady<T>(value: T): T {
@@ -148,7 +140,7 @@ export function useApprovalDockState({
         ? [
             {
               id: 'chat',
-              label: TOOL_APPROVAL_ACTION_LABELS.allowForChat,
+              label: t('approval.forChat', TOOL_APPROVAL_ACTION_LABELS.allowForChat),
               onChoose: () => {
                 allowForChat(conversationId, shown.name);
                 void onResolve(shown.assistantMessageId, shown.toolCallId, 'approved');
@@ -158,7 +150,7 @@ export function useApprovalDockState({
         : []),
       {
         id: 'write',
-        label: t('question.writeInstead', 'Write a message instead'),
+        label: t('question.writeInstead', 'Say what to change'),
         hint: t('question.writeInsteadHint', 'Sending it closes this question.'),
         onChoose: () => setSetAsideMessageId(shown.assistantMessageId),
       },
@@ -167,7 +159,7 @@ export function useApprovalDockState({
       <DockedApproval
         key={approvalKey(shown)}
         toolCallId={shown.toolCallId}
-        {...questionLabel(shown)}
+        {...approvalWords(shown.name, t)}
         {...(shown.parameters ? { parameters: shown.parameters } : {})}
         {...(shown.review ? { review: shown.review } : {})}
         {...(shown.request ? { request: shown.request } : {})}
@@ -179,7 +171,9 @@ export function useApprovalDockState({
               }),
             }
           : {})}
-        {...(unreviewed && highRisk ? { notice: TOOL_APPROVAL_HIGH_RISK_NOTICE } : {})}
+        {...(unreviewed && highRisk
+          ? { notice: t('approval.leavesAgi', TOOL_APPROVAL_HIGH_RISK_NOTICE) }
+          : {})}
         {...(unsent
           ? { problem: t('question.sendFailed', 'Your answer was not sent. Try again.') }
           : {})}

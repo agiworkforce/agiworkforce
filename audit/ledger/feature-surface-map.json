@@ -3099,14 +3099,14 @@
         "web": {
           "reach": {
             "via": "import",
-            "entry": "apps/web/features/chat/components/approvals/ApprovalInbox.tsx",
+            "entry": "apps/web/features/chat/components/approvals/ApprovalDock.tsx",
             "mount": "apps/web/features/chat/pages/WebChatPage.tsx"
           }
         },
         "desktop": {
           "reach": {
             "via": "import",
-            "entry": "apps/web/features/chat/components/approvals/ApprovalInbox.tsx",
+            "entry": "apps/web/features/chat/components/approvals/ApprovalDock.tsx",
             "mount": "apps/web/features/chat/pages/WebChatPage.tsx"
           }
         },

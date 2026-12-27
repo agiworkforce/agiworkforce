@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowUp, Square } from '@agiworkforce/icons';
-import { Spinner } from '@agiworkforce/ui';
+import { Spinner, useUiTranslation } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
 import { useId } from 'react';
 
@@ -14,27 +14,36 @@ export interface SendButtonProps {
   disabled?: boolean;
   /** Why the control is shut, announced to assistive technology. */
   disabledReason?: string;
-  /** Messages waiting for the running response to finish. */
-  queuedCount?: number;
+  /** Stop beside Send, in the weaker colour of the two. */
+  quiet?: boolean;
+  /** What the button is called where the sending is not of a chat message. */
+  label?: string;
+  keyShortcuts?: string;
   onClick: () => void;
   className?: string;
 }
 
 export const SEND_EMPTY_REASON = 'Send is off until you type a message or attach a file.';
 
-const QUEUED_CHIP_LABEL = 'Queued';
-const QUEUED_CHIP_CLASS =
-  'shrink-0 rounded-compact bg-muted px-1.5 py-0.5 text-xs font-medium leading-none text-muted-foreground';
+const MAIN_BUTTON_CLASS =
+  "relative flex h-7 min-h-0 w-7 shrink-0 items-center justify-center rounded-md transition-[background-color,color,filter] duration-quick focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--chat-input-bg)] pointer-coarse:after:absolute pointer-coarse:after:-inset-2 pointer-coarse:after:content-['']";
+const SEND_COLOUR_CLASS =
+  'bg-[var(--chat-accent-primary)] text-[var(--chat-accent-on-primary)] hover:brightness-110';
+const SHUT_COLOUR_CLASS = 'cursor-not-allowed bg-muted text-muted-foreground';
 
-function SendControl({
+export function SendButton({
   mode,
   isSending = false,
   hasContent = false,
   disabled = false,
   disabledReason,
+  quiet = false,
+  label,
+  keyShortcuts,
   onClick,
   className,
-}: Omit<SendButtonProps, 'queuedCount'>) {
+}: SendButtonProps) {
+  const { t } = useUiTranslation('chat');
   const reasonId = useId();
 
   if (mode === 'stop') {
@@ -42,43 +51,51 @@ function SendControl({
       <button
         type="button"
         onClick={onClick}
+        disabled={disabled}
+        aria-keyshortcuts={keyShortcuts}
         className={cn(
-          'flex h-8 min-h-0 w-8 shrink-0 items-center justify-center rounded-md bg-foreground text-background transition-colors duration-quick hover:bg-foreground/90 sm:h-9 sm:w-9 pointer-coarse:h-11 pointer-coarse:w-11',
+          MAIN_BUTTON_CLASS,
+          'disabled:cursor-progress disabled:opacity-70',
+          quiet
+            ? 'bg-muted text-foreground hover:bg-surface-active'
+            : 'bg-foreground text-background hover:bg-foreground/90',
           className,
         )}
-        title="Stop generation"
-        aria-label="Stop the current response"
+        title={label ?? t('composer.stopGeneration', 'Stop generation')}
+        aria-label={label ?? t('composer.stopCurrentResponse', 'Stop the current response')}
       >
-        <Square className="h-4 w-4" fill="currentColor" aria-hidden="true" />
+        {isSending ? (
+          <Spinner size="sm" />
+        ) : (
+          <Square className="h-4 w-4" fill="currentColor" aria-hidden="true" />
+        )}
       </button>
     );
   }
 
   if (mode === 'queue') {
-    // Design revision 3, R3-2: while a turn runs, a typed update is sent with
-    // this button; it is delivered when the current reply finishes.
     return (
       <button
         type="button"
         onClick={onClick}
         disabled={disabled}
         className={cn(
-          'flex h-8 min-h-0 shrink-0 items-center justify-center gap-1.5 rounded-md ps-2.5 pe-3.5 text-sm font-medium transition-[background-color,color,filter] duration-quick sm:h-9 pointer-coarse:h-11',
-          disabled
-            ? 'bg-muted text-muted-foreground cursor-not-allowed'
-            : 'bg-[var(--chat-accent-primary)] text-[var(--chat-accent-on-primary)] hover:brightness-110',
+          MAIN_BUTTON_CLASS,
+          disabled ? SHUT_COLOUR_CLASS : SEND_COLOUR_CLASS,
           className,
         )}
-        title="Delivered when the current reply finishes"
+        title={t('composer.sendUpdateHint', 'Delivered when the current reply finishes')}
+        aria-label={t('composer.sendUpdate', 'Send update')}
       >
         <ArrowUp className="h-4 w-4" aria-hidden="true" />
-        Send update
       </button>
     );
   }
 
   const canSend = hasContent && !disabled && !isSending;
-  const reason = canSend ? null : (disabledReason ?? (hasContent ? null : SEND_EMPTY_REASON));
+  const reason = canSend
+    ? null
+    : (disabledReason ?? (hasContent ? null : t('composer.sendEmptyReason', SEND_EMPTY_REASON)));
 
   return (
     <>
@@ -86,18 +103,27 @@ function SendControl({
         type="button"
         onClick={onClick}
         disabled={!canSend}
+        aria-keyshortcuts={keyShortcuts}
         aria-describedby={reason ? reasonId : undefined}
         className={cn(
-          'flex h-8 min-h-0 w-8 shrink-0 items-center justify-center rounded-md transition-[background-color,color,filter] duration-quick sm:h-9 sm:w-9 pointer-coarse:h-11 pointer-coarse:w-11',
-          canSend
-            ? 'bg-[var(--chat-accent-primary)] text-[var(--chat-accent-on-primary)] hover:brightness-110'
-            : 'bg-muted text-muted-foreground cursor-not-allowed',
+          MAIN_BUTTON_CLASS,
+          canSend ? SEND_COLOUR_CLASS : SHUT_COLOUR_CLASS,
           className,
         )}
-        title={isSending ? 'Sending…' : 'Send message'}
-        aria-label={isSending ? 'Sending message…' : 'Send message'}
+        title={
+          label ??
+          (isSending
+            ? t('composer.sending', 'Sending…')
+            : t('composer.sendMessage', 'Send message'))
+        }
+        aria-label={
+          label ??
+          (isSending
+            ? t('composer.sendingMessage', 'Sending message…')
+            : t('composer.sendMessage', 'Send message'))
+        }
       >
-        {isSending ? <Spinner size="sm" /> : <ArrowUp className="h-5 w-5" aria-hidden="true" />}
+        {isSending ? <Spinner size="sm" /> : <ArrowUp className="h-4 w-4" aria-hidden="true" />}
       </button>
       {reason ? (
         <span id={reasonId} className="sr-only" data-testid="composer-send-disabled-reason">
@@ -105,17 +131,5 @@ function SendControl({
         </span>
       ) : null}
     </>
-  );
-}
-
-export function SendButton({ queuedCount = 0, ...control }: SendButtonProps) {
-  if (queuedCount <= 0) return <SendControl {...control} />;
-  return (
-    <span className="flex shrink-0 items-center gap-1.5">
-      <span className={QUEUED_CHIP_CLASS} data-testid="composer-queued-chip">
-        {queuedCount > 1 ? `${QUEUED_CHIP_LABEL} ${queuedCount}` : QUEUED_CHIP_LABEL}
-      </span>
-      <SendControl {...control} />
-    </span>
   );
 }

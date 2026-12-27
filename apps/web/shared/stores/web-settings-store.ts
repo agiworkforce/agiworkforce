@@ -63,6 +63,8 @@ interface SettingsState {
   pinnedNavIds: string[];
   /** The sidebar's More row is open. */
   navMoreOpen: boolean;
+  /** Pinned, Projects and Recents in the order the person dragged them to. */
+  sidebarSectionOrder: string[];
   /** Code rail items the user pinned (true) or moved under More (false), by item id. */
   codeRailPins: Record<string, boolean>;
   /** The Code first-run setup was finished, skipped, or found unnecessary. */
@@ -106,6 +108,7 @@ interface SettingsState {
   setNavItemVisible: (id: string, visible: boolean) => void;
   setNavItemPinned: (id: string, pinned: boolean) => void;
   setNavMoreOpen: (open: boolean) => void;
+  setSidebarSectionOrder: (order: string[]) => void;
   setCodeRailItemPinned: (id: string, pinned: boolean) => void;
   setCodeFirstRunCompleted: (completed: boolean) => void;
   setNewChatsTemporary: (temporary: boolean) => void;
@@ -139,6 +142,7 @@ export const useSettingsStore = create<SettingsState>()(
       hiddenNavIds: [],
       pinnedNavIds: [],
       navMoreOpen: false,
+      sidebarSectionOrder: [],
       codeRailPins: {},
       codeFirstRunCompleted: false,
       newChatsTemporary: false,
@@ -196,6 +200,7 @@ export const useSettingsStore = create<SettingsState>()(
           };
         }),
       setNavMoreOpen: (navMoreOpen) => set({ navMoreOpen }),
+      setSidebarSectionOrder: (sidebarSectionOrder) => set({ sidebarSectionOrder }),
       setCodeRailItemPinned: (id, pinned) =>
         set((s) => ({ codeRailPins: { ...s.codeRailPins, [id]: pinned } })),
       setCodeFirstRunCompleted: (codeFirstRunCompleted) => set({ codeFirstRunCompleted }),

@@ -1,19 +1,28 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DropdownMenuItem } from '@agiworkforce/ui';
-import {
-  AccountFooter,
-  AccountFooterProvider,
-  AccountRail,
-  useAccountFooter,
-} from './AccountFooter';
+import { NotificationsMenuItem } from '@/features/notifications/components/NotificationBell';
+import { AccountFooter, AccountFooterProvider, useAccountFooter } from './AccountFooter';
 
-vi.mock('@/features/notifications/components/NotificationBell', () => ({
-  NotificationBell: ({ side = 'top' }: { side?: string }) => (
-    <button type="button">{`Notifications, 3 unread, opens ${side}`}</button>
-  ),
+const feed = vi.hoisted(() => ({ unreadCount: 3, refresh: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('@/lib/identity/client', () => ({
+  useSession: () => ({ isLoaded: true, isSignedIn: true, userId: 'user-a' }),
 }));
+vi.mock('@/features/notifications/hooks/use-notification-feed', () => ({
+  useNotificationFeed: () => ({
+    status: 'ready',
+    notifications: [],
+    markRead: vi.fn(),
+    markAllRead: vi.fn(),
+    ...feed,
+  }),
+}));
+
+beforeEach(() => {
+  feed.unreadCount = 0;
+});
 
 const baseProps = {
   loading: false,
@@ -39,20 +48,38 @@ describe('AccountFooter', () => {
     expect(await screen.findByRole('menuitem', { name: 'Settings' })).toBeInTheDocument();
   });
 
-  it('keeps the bell in the row, at its end, with the account there or not', () => {
-    const { rerender, container } = render(<AccountFooter {...baseProps} />);
-    const bell = () => screen.getByRole('button', { name: /^Notifications, 3 unread/ });
-    expect(bell()).toHaveAccessibleName(/opens top$/);
-    expect(container.firstElementChild!.lastElementChild).toBe(bell());
-    rerender(<AccountFooter {...baseProps} loading />);
-    expect(container.firstElementChild!.lastElementChild).toBe(bell());
+  it('says that something is new with a dot on the picture and in the name of the button', () => {
+    const { rerender } = render(<AccountFooter {...baseProps} />);
+    expect(screen.queryByTestId('account-news-dot')).toBeNull();
+    feed.unreadCount = 3;
+    rerender(<AccountFooter {...baseProps} displayName="Ada" />);
+    expect(screen.getByTestId('account-news-dot')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Account menu for Ada, Max, Notifications, 3 new' }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens the notifications from the menu and gives the focus back when they close', async () => {
+    const user = userEvent.setup();
+    feed.unreadCount = 3;
+    render(<AccountFooter {...baseProps} menuItems={<NotificationsMenuItem />} />);
+    const person = screen.getByRole('button', { name: /^Account menu/ });
+    await user.click(person);
+    const row = await screen.findByRole('menuitem', { name: 'Notifications, 3 new' });
+    expect(row).toHaveTextContent('Notifications3');
+    await user.click(row);
+    expect(await screen.findByTestId('notification-panel')).toBeInTheDocument();
+    expect(feed.refresh).toHaveBeenCalledOnce();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByTestId('notification-panel')).toBeNull());
+    expect(person).toHaveFocus();
   });
 
   it('is one row of the same height before and after the account loads, on every plan', () => {
     const { rerender, container } = render(<AccountFooter {...baseProps} loading />);
     const row = () => container.firstElementChild!;
     const loading = row().className;
-    expect(loading).toContain('h-12');
+    expect(loading).toContain('h-11');
     for (const plan of [{}, { tierLabel: 'Free', isFreeTier: true }, { tierLabel: null }]) {
       rerender(<AccountFooter {...baseProps} {...plan} />);
       expect(row().className).toBe(loading);
@@ -89,18 +116,6 @@ describe('AccountFooter', () => {
     render(<AccountFooter {...baseProps} loading />);
     expect(screen.getByRole('status', { name: 'Loading account' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Account menu/ })).toBeNull();
-  });
-});
-
-describe('AccountRail', () => {
-  it('keeps the bell and the account menu while the list is folded', async () => {
-    const user = userEvent.setup();
-    render(<AccountRail {...baseProps} />);
-    expect(
-      screen.getByRole('button', { name: /^Notifications, 3 unread, opens right$/ }),
-    ).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Account menu for Ada Lovelace' }));
-    expect(await screen.findByRole('menuitem', { name: 'Settings' })).toBeInTheDocument();
   });
 });
 

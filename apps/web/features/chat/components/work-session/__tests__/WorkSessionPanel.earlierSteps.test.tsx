@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { Message } from '@shared/stores/web-chat-store';
+import { useSidePanelStore } from '../../side-panel/side-panel-store';
 import { WorkSessionPanel } from '../WorkSessionPanel';
 
 vi.mock('../../../utils/downloadArtifacts', () => ({
@@ -44,14 +45,14 @@ const planStep = (index: number, status: string) => ({
   ...(status === 'completed' ? { completedAtMs: NOW - 5_000 } : {}),
 });
 
+beforeEach(() => useSidePanelStore.setState({ overviewFolded: [] }));
+
 describe('WorkSessionPanel progress folds earlier steps', () => {
   it('keeps the two latest finished steps and the current one, and reveals the rest on request', () => {
     const steps = [1, 2, 3, 4, 5, 6].map((i) => planStep(i, 'completed'));
     render(
       <WorkSessionPanel
         messages={run([...steps, planStep(7, 'running'), planStep(8, 'pending')])}
-        open
-        onClose={vi.fn()}
         agiWork
       />,
     );
@@ -74,8 +75,6 @@ describe('WorkSessionPanel progress folds earlier steps', () => {
     render(
       <WorkSessionPanel
         messages={run([planStep(1, 'completed'), planStep(2, 'completed'), planStep(3, 'running')])}
-        open
-        onClose={vi.fn()}
         agiWork
       />,
     );

@@ -169,9 +169,7 @@ async function skipFirstRun(page: Page) {
 
 async function openCode(page: Page) {
   await page.goto('/code', { waitUntil: 'domcontentloaded' });
-  await expect(
-    page.getByRole('textbox', { name: 'Describe a task or ask a question' }),
-  ).toBeVisible({
+  await expect(page.getByRole('textbox', { name: 'Message input' })).toBeVisible({
     timeout: 30_000,
   });
 }
@@ -229,7 +227,7 @@ test.describe('AGI Code GitHub connection and repository URL', () => {
     );
     await openCode(page);
     await expect(page.getByTestId('code-home')).toBeEmpty();
-    const composer = page.getByRole('textbox', { name: 'Describe a task or ask a question' });
+    const composer = page.getByRole('textbox', { name: 'Message input' });
     await composer.fill('Keep this draft during authorization');
     await openPicker(page);
     const authorization = page.getByRole('link', { name: 'Finish GitHub authorization' });
@@ -310,9 +308,7 @@ test.describe('AGI Code GitHub connection and repository URL', () => {
     await page.getByRole('button', { name: 'Use a repository URL instead' }).click();
     await page.getByLabel('Repository URL').fill('https://github.com/acme/widgets.git/');
     await page.getByLabel('Branch').fill('release');
-    await page
-      .getByRole('textbox', { name: 'Describe a task or ask a question' })
-      .fill('run the tests');
+    await page.getByRole('textbox', { name: 'Message input' }).fill('run the tests');
     await page.getByRole('button', { name: 'Start the task' }).click();
 
     await expect
@@ -337,18 +333,14 @@ test.describe('AGI Code GitHub connection and repository URL', () => {
 
     await page.getByRole('button', { name: 'Select repository' }).click();
     await page.getByLabel('Repository URL').fill('https://example.com/acme/widgets');
-    await page
-      .getByRole('textbox', { name: 'Describe a task or ask a question' })
-      .fill('run the tests');
+    await page.getByRole('textbox', { name: 'Message input' }).fill('run the tests');
     await page.getByRole('button', { name: 'Start the task' }).click();
 
     await expect(page.getByTestId('code-notices').getByRole('alert')).toContainText(
       'Only public HTTPS GitHub repository URLs in owner/repository form are supported.',
     );
     await expect
-      .poll(() =>
-        page.getByRole('textbox', { name: 'Describe a task or ask a question' }).inputValue(),
-      )
+      .poll(() => page.getByRole('textbox', { name: 'Message input' }).inputValue())
       .toBe('run the tests');
     expect(api.creates).toHaveLength(0);
   });
@@ -403,9 +395,9 @@ test.describe('AGI Code GitHub connection and repository URL', () => {
           return fulfillJson(route, repositoryList(status));
         });
         await page.goto('/code', { waitUntil: 'domcontentloaded' });
-        await expect(
-          page.getByRole('textbox', { name: 'Describe a task or ask a question' }),
-        ).toBeVisible({ timeout: 30_000 });
+        await expect(page.getByRole('textbox', { name: 'Message input' })).toBeVisible({
+          timeout: 30_000,
+        });
         await page.evaluate((theme) => {
           document.documentElement.classList.remove('light', 'dark');
           document.documentElement.classList.add(theme);

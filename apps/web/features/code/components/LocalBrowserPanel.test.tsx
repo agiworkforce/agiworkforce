@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLOSED_BROWSER_PANE, type BrowserPaneState } from '@agiworkforce/local-runtime-contract';
-type DesktopHost = typeof import('@/features/desktop-host');
+type RuntimeClient = typeof import('@/features/desktop-host/lib/runtime-client');
 
 const openBrowserPane = vi.fn();
 const navigateBrowserPane = vi.fn();
@@ -10,8 +10,8 @@ const setBrowserPaneBounds = vi.fn();
 const hideBrowserPane = vi.fn();
 let emitState: (state: BrowserPaneState) => void = () => undefined;
 
-vi.mock('@/features/desktop-host', async (importOriginal) => ({
-  ...(await importOriginal<DesktopHost>()),
+vi.mock('@/features/desktop-host/lib/runtime-client', async (importOriginal) => ({
+  ...(await importOriginal<RuntimeClient>()),
   openBrowserPane,
   navigateBrowserPane,
   stepBrowserPane,
