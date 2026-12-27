@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -58,6 +58,24 @@ describe('characters a person cannot see', () => {
     expect(insertableText(['pay', 'ment'].join(hidden))).toBe('payment');
   });
 
+  it('keeps one mark that chooses how an emoji or a Chinese character is drawn', () => {
+    for (const text of [
+      '\u{2764}\u{fe0f}',
+      '1\u{fe0f}\u{20e3}',
+      '\u{845b}\u{e0100}',
+      '\u{845b}\u{fe00}',
+    ]) {
+      expect(insertableText(text)).toBe(text);
+    }
+  });
+
+  it('drops such marks where they only hide something', () => {
+    expect(insertableText('\u{2764}\u{fe0f}\u{fe01}\u{e0101}')).toBe('\u{2764}\u{fe0f}');
+    expect(insertableText('\u{845b}\u{e0100}\u{e0101}')).toBe('\u{845b}\u{e0100}');
+    expect(insertableText('\u{1f600}\u{e0100}')).toBe('\u{1f600}');
+    expect(insertableText('pay\u{fe0f}\u{e0100}pal')).toBe('paypal');
+  });
+
   it('keeps tabs, and the edges only of text that takes the place of a selection', () => {
     expect(insertableText(' \ta\tb\n')).toBe('a\tb');
     expect(insertableText(' \ta\tb\r\n', true)).toBe(' \ta\tb\n');
@@ -105,6 +123,17 @@ describe('words put next to other words', () => {
   });
 });
 
+describe('a mark that chooses how the character before it is drawn', () => {
+  const mark = String.fromCodePoint(0xfe0f);
+
+  it('stays on a heart and in a digit key, and carries nothing on a plain digit', () => {
+    const heart = `${String.fromCodePoint(0x2764)}${mark}`;
+    const key = `1${mark}${String.fromCodePoint(0x20e3)}`;
+    expect(insertableText(`${heart} ${key}`)).toBe(`${heart} ${key}`);
+    expect(insertableText(`1${mark}2${mark}3${mark}`)).toBe('123');
+  });
+});
+
 describe('the saved list on disk', () => {
   const cipher = {
     available: () => true,
@@ -141,6 +170,45 @@ describe('the saved list on disk', () => {
     expect(plain.list()).toEqual([]);
     writeFileSync(file, 'not a list');
     expect(createQuickWriteHistory(file, cipher).list()).toEqual([]);
+  });
+
+  it('is put aside when it cannot be read, and gone when everything is deleted', () => {
+    const file = place();
+    writeFileSync(file, 'locked');
+    const locked = {
+      ...cipher,
+      decrypt: () => {
+        throw new Error('the keychain is locked');
+      },
+    };
+    const history = createQuickWriteHistory(file, locked);
+    history.add(entry, new Date(0));
+    expect(history.list()).toHaveLength(1);
+    const [list, aside] = readdirSync(path.dirname(file)).sort();
+    expect([list, aside]).toEqual(['history', expect.stringMatching(/^history\.unreadable-\d+$/u)]);
+    expect(readFileSync(path.join(path.dirname(file), aside ?? ''), 'utf8')).toBe('locked');
+    history.clear();
+    expect(readdirSync(path.dirname(file))).toEqual([]);
+  });
+
+  it('comes back once the keychain is open again, joined with what was added meanwhile', () => {
+    const file = place();
+    createQuickWriteHistory(file, cipher).add({ ...entry, text: 'before' }, new Date(1));
+    let open = false;
+    const keychain = {
+      ...cipher,
+      decrypt: (data: Buffer) => {
+        if (!open) throw new Error('the keychain is locked');
+        return cipher.decrypt(data);
+      },
+    };
+    createQuickWriteHistory(file, keychain).add({ ...entry, text: 'meanwhile' }, new Date(2));
+    open = true;
+    const later = createQuickWriteHistory(file, keychain);
+    expect(later.list().map((record) => record.text)).toEqual(['meanwhile', 'before']);
+    expect(readdirSync(path.dirname(file))).toEqual(['history']);
+    later.clear();
+    expect(createQuickWriteHistory(file, keychain).list()).toEqual([]);
   });
 
   it('drops the oldest past its limit', () => {

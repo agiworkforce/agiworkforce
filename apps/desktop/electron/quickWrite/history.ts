@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   QUICK_WRITE_APP_KINDS,
@@ -38,29 +38,63 @@ function readRecord(raw: unknown): QuickWriteRecord | null {
 export function createQuickWriteHistory(file: string, cipher: HistoryCipher) {
   let records: QuickWriteRecord[] | null = null;
 
-  const load = (): QuickWriteRecord[] => {
-    if (records) return records;
-    records = [];
-    if (!cipher.available()) return records;
+  /** Null when the file is there and cannot be read, which a locked keychain also causes. */
+  const read = (from: string): QuickWriteRecord[] | null => {
     let data: Buffer;
     try {
-      data = readFileSync(file);
+      data = readFileSync(from);
     } catch {
-      return records;
+      return [];
     }
     try {
       const parsed: unknown = JSON.parse(cipher.decrypt(data));
-      if (Array.isArray(parsed)) {
-        records = parsed.map(readRecord).filter((entry): entry is QuickWriteRecord => !!entry);
-      }
+      if (!Array.isArray(parsed)) return [];
+      return parsed.map(readRecord).filter((entry): entry is QuickWriteRecord => entry !== null);
     } catch (error) {
       console.warn('[quick-write] the saved list could not be read:', error);
-      // The next entry would write over it, and a locked keychain can open again.
+      return null;
+    }
+  };
+
+  /** Lists that could not be read once, oldest first. */
+  const setAside = (): string[] => {
+    try {
+      const prefix = `${path.basename(file)}${UNREADABLE}`;
+      return readdirSync(path.dirname(file))
+        .filter((name) => name.startsWith(prefix))
+        .sort()
+        .map((name) => path.join(path.dirname(file), name));
+    } catch {
+      return [];
+    }
+  };
+
+  const load = (): QuickWriteRecord[] => {
+    if (records) return records;
+    if (!cipher.available()) return [];
+    const current = read(file);
+    if (current === null) {
+      // The next entry would write over it.
       try {
-        renameSync(file, `${file}${UNREADABLE}`);
+        renameSync(file, `${file}${UNREADABLE}-${Date.now()}`);
       } catch {
-        // It stays where it is.
+        return [];
       }
+      records = [];
+      return records;
+    }
+    records = current;
+    for (const aside of setAside()) {
+      const found = read(aside);
+      if (found === null) continue;
+      const known = new Set(records.map((entry) => entry.id));
+      const missing = found.filter((entry) => !known.has(entry.id));
+      save(
+        [...records, ...missing]
+          .sort((left, right) => right.at.localeCompare(left.at))
+          .slice(0, MAX_QUICK_WRITE_RECORDS),
+      );
+      rmSync(aside, { force: true });
     }
     return records;
   };
@@ -102,7 +136,7 @@ export function createQuickWriteHistory(file: string, cipher: HistoryCipher) {
     },
 
     clear(): void {
-      rmSync(`${file}${UNREADABLE}`, { force: true });
+      for (const aside of setAside()) rmSync(aside, { force: true });
       save([]);
     },
   };

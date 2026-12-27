@@ -237,6 +237,25 @@ describe('two taps', () => {
     expect(handlers.begin).toHaveBeenCalledTimes(2);
   });
 
+  it('end when the key comes up, when the second tap was a hold', () => {
+    const gestures = listening(true);
+    tap(gestures);
+    gestures.keys(COMMAND);
+    vi.advanceTimersByTime(DOUBLE_TAP_MS);
+    expect(handlers.finish).not.toHaveBeenCalled();
+    gestures.keys([]);
+    expect(handlers.finish).toHaveBeenCalledOnce();
+
+    vi.clearAllMocks();
+    vi.advanceTimersByTime(DOUBLE_TAP_MS + 1);
+    tap(gestures);
+    gestures.keys(COMMAND);
+    vi.advanceTimersByTime(DOUBLE_TAP_MS - 1);
+    gestures.keys([]);
+    expect(handlers.begin).toHaveBeenCalledOnce();
+    expect(handlers.finish).not.toHaveBeenCalled();
+  });
+
   it('are two single taps when they are too far apart, and nothing when it is off', () => {
     const slow = listening(true);
     tap(slow);
@@ -363,6 +382,21 @@ describe('the keys being changed while someone speaks', () => {
     vi.advanceTimersByTime(HOLD_TO_TYPE_MS);
     gestures.setChords(CHORDS);
     expect(handlers.finish).not.toHaveBeenCalled();
+  });
+});
+
+describe('a tap and then a long hold', () => {
+  it('ends when something else is pressed after a second, and not again on release', () => {
+    const gestures = listening(true);
+    gestures.keys(COMMAND);
+    gestures.keys([]);
+    gestures.keys(COMMAND);
+    vi.advanceTimersByTime(SHORTCUT_WINDOW_MS + 1);
+    gestures.otherKey();
+    expect(handlers.finish).toHaveBeenCalledOnce();
+    gestures.keys([]);
+    expect(handlers.finish).toHaveBeenCalledOnce();
+    expect(handlers.abandon).not.toHaveBeenCalled();
   });
 });
 

@@ -180,10 +180,15 @@ export function createGestures(handlers: GestureHandlers, now: () => number = Da
       }
       if (state.at === 'hands-free') {
         // Typing and clicking are what hands-free leaves the hands for.
-        if (state.tap === 'first' && now() - state.since < SHORTCUT_WINDOW_MS) {
-          state = { at: 'draining' };
-          handlers.abandon();
-        } else state = { ...state, tap: null };
+        if (state.tap !== 'first') {
+          state = { ...state, tap: null };
+          return;
+        }
+        // The key is still down from the start, so this is a hold like any other.
+        const early = now() - state.since < SHORTCUT_WINDOW_MS;
+        state = { at: 'draining' };
+        if (early) handlers.abandon();
+        else handlers.finish();
         return;
       }
       if (state.at === 'active' && state.mode !== 'type') {

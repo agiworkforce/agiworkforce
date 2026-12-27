@@ -2,6 +2,8 @@ import { MAX_QUICK_WRITE_TEXT_LENGTH } from '@agiworkforce/local-runtime-contrac
 
 const LINE_FEED = 0x0a;
 const TAB = 0x09;
+/** Makes a digit with a form mark before it into a key. */
+const KEYCAP = 0x20e3;
 /** Joins letters of Persian and Indic words, and the parts of one emoji. */
 const JOINERS: ReadonlySet<number> = new Set([0x200c, 0x200d]);
 /** Zero-width, direction-changing, filler, byte-order and tag characters, first and last. */
@@ -49,8 +51,9 @@ function kept(char: string, index: number, all: readonly string[]): string {
   if (choosesForm(code)) {
     // One after a character that has such forms. More of them, or one elsewhere, only hide data.
     const base = all[index - 1] ?? '';
-    const drawn = code > 0xffff ? /\p{Script=Han}/u : /[\p{Emoji}\p{Script=Han}]/u;
-    return drawn.test(base) ? char : '';
+    const isKeycap = /[0-9#*]/u.test(base) && codeOf(all[index + 1]) === KEYCAP;
+    const drawn = code > 0xffff ? /\p{Script=Han}/u : /[\p{Extended_Pictographic}\p{Script=Han}]/u;
+    return isKeycap || drawn.test(base) ? char : '';
   }
   if (JOINERS.has(code)) {
     return canBeJoined(all[index - 1]) && canBeJoined(all[index + 1]) ? char : '';

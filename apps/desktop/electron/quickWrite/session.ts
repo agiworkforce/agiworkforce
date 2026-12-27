@@ -103,6 +103,8 @@ interface Press {
   /** Taken at the press: another account can sign in before the text lands. */
   list: Pick<QuickWriteHistory, 'add'> | null;
   sitting: number;
+  /** The press was over a private window, which is to leave no trace. */
+  overPrivate: boolean;
   /** The recogniser on this computer is listening for this press. */
   listening: boolean;
   /** What that recogniser has heard so far. */
@@ -272,6 +274,7 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
       recording: mode !== 'type',
       list: deps.history(),
       sitting,
+      overPrivate: false,
       listening: false,
       heard: '',
       phase: 'working',
@@ -283,6 +286,9 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
       markOver,
     };
     press = current;
+    void focus.then((reading) => {
+      current.overPrivate = reading !== null && isPrivateWindow(reading);
+    });
     deps.helper.wantEscape(true);
     if (mode === 'type') deps.helper.stripHeld(true);
     else {
@@ -326,7 +332,7 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
   ) => {
     if (current.sitting === sitting) lastWritten = text;
     // A private window is one the person asked to leave no trace of.
-    if (focus && isPrivateWindow(focus)) return;
+    if (current.overPrivate || (focus && isPrivateWindow(focus))) return;
     if (!deps.preferences().keepHistory) return;
     try {
       current.list?.add(
@@ -466,7 +472,15 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
         behind.set(left.id, left);
         left.timers.push(
           setTimeout(() => {
-            if (behind.delete(left.id)) letGo(left);
+            if (!behind.delete(left.id)) return;
+            letGo(left);
+            if (left.heard.trim() !== '') deps.copyText(left.heard);
+            deps.notify(
+              'A dictation did not finish',
+              left.heard.trim() === ''
+                ? `What you said over ${left.target.app} could not be written down.`
+                : `What you said over ${left.target.app} is copied. Paste it.`,
+            );
           }, BEHIND_LIMIT_MS),
         );
         press = null;

@@ -174,6 +174,8 @@ describe('a private window', () => {
     const window = 'Bank (Incognito)';
     expect(isPrivateWindow({ ...UNLISTED, window })).toBe(true);
     expect(isPrivateWindow({ ...UNLISTED, window: null })).toBe(true);
+    // Nobody knows how a browser that is not listed marks a private window.
+    expect(isPrivateWindow({ ...UNLISTED, window: 'Bank' })).toBe(true);
     expect(isPrivateWindow({ ...CHROME, browser: false, window })).toBe(true);
     expect(isPrivateWindow({ ...SHELL, window })).toBe(false);
     expect(isPrivateWindow({ ...SHELL, window: null })).toBe(false);

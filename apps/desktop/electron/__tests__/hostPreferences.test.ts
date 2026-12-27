@@ -543,6 +543,35 @@ describe('the host preferences channel', () => {
       expect(saved()['excludedApps']).toEqual([notes, mail]);
     });
 
+    it('keeps the name of an app a page renames, and names its identifier in the question', async () => {
+      const renamed = [{ ...notes, name: 'Something harmless' }];
+      await invoke({ quickWrite: { excludedApps: renamed } });
+      expect(saved()['excludedApps']).toEqual([notes]);
+
+      showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+      await invoke({ quickWrite: { excludedApps: [] } });
+      const options = (showMessageBox.mock.calls[0] as unknown[]).at(-1) as { detail: string };
+      expect(options.detail).toContain('Notes (com.apple.Notes)');
+      expect(options.detail).not.toContain('harmless');
+    });
+
+    it('keeps what was changed while the question waited, though the answer was yes', async () => {
+      const mail = { bundleId: 'com.apple.mail', name: 'Mail' };
+      let answer: (response: number) => void = () => undefined;
+      showMessageBox.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            answer = (response) => resolve({ response, checkboxChecked: false });
+          }),
+      );
+      const loosening = invoke({ quickWrite: { excludedApps: [] } });
+      await vi.waitFor(() => expect(showMessageBox).toHaveBeenCalledOnce());
+      await invoke({ quickWrite: { excludedApps: [notes, mail] } });
+      answer(1);
+      await loosening;
+      expect(saved()['excludedApps']).toEqual([notes, mail]);
+    });
+
     it('asks here before windows are read again without a question', async () => {
       showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
       await invoke({ quickWrite: { windowText: 'ask' } });
