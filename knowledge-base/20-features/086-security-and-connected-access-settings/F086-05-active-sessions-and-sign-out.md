@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Errors: 'Unable to load active sessions.', 'Active sessions took too long to load. Please try again.', 'Unable to revoke this session.' (AccountSection.tsx:319-363).
 - Partial failure: 502 'Ended X of Y sessions, try again to finish.' (sessions/route.ts:230).
 - CLI message 'Logged out from 1 provider.' plus a warning when AGI Cloud did not confirm (cli/src/app_server/account.rs:662-679).
-- Chrome: 'Signed out here. The web session could not be ended.' variants (options.ts:1718-1727).
+- Chrome: 'AGI could not confirm the log out, so nothing here was changed. Check your connection, then try again.' (apps/extension/src/features/options/logout-control.ts).
 
 **Settings**
 
@@ -164,7 +164,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | screen | AccountSection sessions | `apps/web/features/settings/sections/AccountSection.tsx` | Web list and per-session end. |
 | component | SessionsPanel | `apps/web/features/settings/sections/SecuritySection.tsx` | Log out of all devices panel. |
-| hook | useStepUp | apps/web/features/settings/hooks/useStepUp.ts (not found) (not found) | Prompts for the re-check around the DELETE call. |
+| hook | useStepUp | `apps/web/features/settings/hooks/useStepUp.ts` (not found) | Prompts for the re-check around the DELETE call. |
 | endpoint | GET and DELETE /api/settings/sessions | `apps/web/app/api/settings/sessions/route.ts` | List and revoke all. |
 | endpoint | DELETE /api/settings/sessions/[sessionId] | `apps/web/app/api/settings/sessions/[sessionId]/route.ts` | Revoke one. |
 | service | resolveSessionsPrincipal | `apps/web/app/api/settings/sessions/session-principal.ts` | Resolves the account and current session id. |

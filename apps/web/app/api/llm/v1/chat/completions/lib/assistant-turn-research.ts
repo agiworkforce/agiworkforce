@@ -21,14 +21,16 @@ import 'server-only';
 
 import {
   isPausedResearchReport,
+  type ClarifyQuestion,
   type ResearchRunConfig,
   type ResearchStep,
 } from '@agiworkforce/types';
 import type { PersistedResearchReport } from '@/lib/services/research-report-service';
+import type { ProposedResearchPlan } from './research-loop';
 
 /** The `MessageResearchState` fields a reloaded run can be rebuilt from. */
 export interface PersistedTurnResearch {
-  phase: 'complete' | 'error' | 'interrupted' | 'paused';
+  phase: 'complete' | 'error' | 'interrupted' | 'paused' | 'awaiting_approval';
   sources: number;
   steps?: ResearchStep[];
   elapsedMs?: number;
@@ -36,6 +38,11 @@ export interface PersistedTurnResearch {
   credits?: number;
   error?: string;
   runConfig?: ResearchRunConfig;
+  /** Only on a turn that stopped on its plan. */
+  questions?: readonly string[];
+  clarify?: readonly ClarifyQuestion[];
+  planTitle?: string;
+  runId?: string;
 }
 
 /** Well past the step count a bounded run plans, and still a bound on the row. */
@@ -71,4 +78,18 @@ export function buildPersistedTurnResearch(report: PersistedResearchReport): Per
     research.runConfig = { sources: report.sourceSelection, deliverable: report.deliverable };
   }
   return research;
+}
+
+/** A run that stopped on its plan has no report; the plan is what a reload has to bring back. */
+export function buildProposedTurnResearch(plan: ProposedResearchPlan): PersistedTurnResearch {
+  return {
+    phase: 'awaiting_approval',
+    sources: 0,
+    steps: plan.steps.slice(0, MAX_PERSISTED_TURN_RESEARCH_STEPS),
+    runConfig: plan.runConfig,
+    ...(plan.questions.length > 0 ? { questions: plan.questions } : {}),
+    ...(plan.clarify.length > 0 ? { clarify: plan.clarify } : {}),
+    ...(plan.title ? { planTitle: plan.title } : {}),
+    ...(plan.runId ? { runId: plan.runId } : {}),
+  };
 }

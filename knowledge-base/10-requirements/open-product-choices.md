@@ -570,7 +570,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 ### [Voice, images and video](../40-systems/voice-and-media.md)
 
 - Is the Free daily media offer (10 images, 5 videos) serving anything today? The terms review standing, the console check record and remaining allowances were not read, and most inventory entries show an expiry of 2026-10-21.
-- Does the mobile image status poll (every 2 s) hit the 10 per minute image rate bucket in production? The identifier used by the limiter and the production rate-limit scale were not checked.
+- Answered on 2026-12-26: the mobile image status poll does not use the image rate bucket. It has its own, `image-status` (`rateLimitConfigs` in apps/web/lib/rate-limit.ts; apps/web/app/api/media/image/status/route.ts).
 - Is it intended that Max (not Ultra) has video slots and a 300-second monthly cap in the tier policy while the capability table admits only Ultra and Enterprise?
 - Is read-aloud meant to be outside the Free 10-minute voice pool? The code reserves usage money but never checks voice minutes.
 - Do mobile on-device dictation and device read-aloud require sign-in? Not established.

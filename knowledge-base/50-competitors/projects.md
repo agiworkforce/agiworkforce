@@ -191,7 +191,7 @@ When project files exceed the context window, the product searches them instead 
 
 - Capability ledger items: none matched
 - Comparison list ids: WP244
-- Code: apps/web/lib/server/project-knowledge-retrieval.ts (not found) (not found); apps/web/lib/server/project-knowledge-passages.ts (not found) (not found); `packages/contracts/types/src/project-file-citations.ts:29`; `apps/web/features/projects/components/KnowledgeIndexStatus.tsx:7`
+- Code: `apps/web/lib/server/project-knowledge-retrieval.ts` (not found); `apps/web/lib/server/project-knowledge-passages.ts` (not found); `packages/contracts/types/src/project-file-citations.ts:29`; `apps/web/features/projects/components/KnowledgeIndexStatus.tsx:7`
 
 **Gap.** I did not read how retrieval ranks or when it switches on. Local-mode retrieval and a visible searching indicator are unverified.
 

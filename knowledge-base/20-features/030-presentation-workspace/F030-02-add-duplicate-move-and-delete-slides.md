@@ -162,7 +162,7 @@ From reading the code. Not a test result.
 | store | artifacts-store | `apps/web/features/chat/stores/artifacts-store.ts` | Holds artifacts and version history; persisted with zustand persist |
 | component | requestRestore | `apps/web/features/chat/components/artifacts/ArtifactPreview.tsx` | Confirm-and-restore of an older version (line 1008) |
 | component | PresentationDeckView slide actions | `apps/mobile/src/features/chat/components/artifact-viewers/presentation/PresentationDeckView.tsx` | Mobile action sheet, commit and delete alert |
-| component | ActionMenuSheet / useActionMenu | apps/mobile/src/shared/hooks/useActionMenu (not found) (not found) | Android sheet for the actions (imported at lines 59-60) |
+| component | ActionMenuSheet / useActionMenu | `apps/mobile/src/shared/hooks/useActionMenu` (not found) | Android sheet for the actions (imported at lines 59-60) |
 | component | ArtifactFullScreen handleDeckSave | `apps/mobile/src/features/chat/components/ArtifactFullScreen.tsx` | Passes onSave to the viewer (line 1698) |
 | component | ArtifactViewer | `apps/mobile/src/features/chat/components/artifact-viewers/ArtifactViewer.tsx` | Forwards onSave and handEdited |
 | test | PresentationWorkspace.test | `apps/web/features/chat/components/artifacts/presentation/PresentationWorkspace.test.tsx` | Delete, duplicate, reorder and add tests (lines 172-215) |

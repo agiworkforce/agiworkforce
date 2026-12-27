@@ -13,6 +13,7 @@ import { mintConversationAccessToken } from '@/lib/support/conversation';
 import { SITE_URL } from '@/lib/seo/site';
 import { getHandoffConfig } from '@/lib/support/handoff/config';
 import { sendSupportEmail } from '@/lib/support/handoff/resend-client';
+import { UNPROVEN_REQUESTER_REASONS } from '@/lib/support/tickets/case-words';
 
 import { buildCustomerEmail, buildStaffAlertEmail } from './content';
 import { isStaffNotificationEvent, isSupportNotificationEvent, NOT_WAITING } from './outbox';
@@ -41,8 +42,6 @@ export const DESK_PATH = '/admin/support';
 export const MESSENGER_PATH = '/support';
 
 const FINISHED_CASE: ReadonlySet<string> = new Set(['resolved', 'closed']);
-
-const LINK_WITHOUT_SIGN_IN: ReadonlySet<string> = new Set(['recovery', 'appeal']);
 
 type Db = Pick<DatabaseAdapter, 'query' | 'transaction'>;
 
@@ -97,7 +96,7 @@ export function conversationLinkKind(
     row.ticket_status === 'resolved' ||
     row.ticket_status === 'closed';
   if (finished) return row.owner_user_id !== null ? 'signed_in' : 'none';
-  if (row.owner_user_id !== null && !LINK_WITHOUT_SIGN_IN.has(row.escalation_reason ?? '')) {
+  if (row.owner_user_id !== null && !UNPROVEN_REQUESTER_REASONS.has(row.escalation_reason ?? '')) {
     return 'signed_in';
   }
   return 'access_link';

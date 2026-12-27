@@ -1,3 +1,4 @@
+import { readHostApp } from '@/features/desktop-host/lib/host';
 import { addCsrfHeaders, clearCsrfToken } from '@/lib/client/csrf';
 import { isCsrfRejection } from '@/lib/client/csrf-rejection';
 import { collectDiagnostics } from '@/lib/support/diagnostics/collect';
@@ -101,10 +102,11 @@ function asThread(payload: Record<string, unknown>): SupportTicketThread {
 }
 
 export async function reviewSupportDiagnostics(): Promise<DiagnosticsExport> {
+  const app = readHostApp();
   const payload = await mutate(
     DIAGNOSTICS_EXPORT_PATH,
     'POST',
-    { diagnostics: collectDiagnostics({ surface: 'web' }) },
+    { diagnostics: collectDiagnostics({ surface: app.surface, appVersion: app.version }) },
     'The diagnostics could not be prepared.',
   );
   const summary = payload['summary'];

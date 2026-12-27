@@ -74,14 +74,14 @@ revision: "f51d16e747"
 
 **Connected personalization sources.** The user can connect outside sources (mail, calendar, docs) that the assistant reads in the background to personalize answers, and disconnect them.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F085-12 Clear device data, and options that are not offered](../../20-features/085-personalization-and-data-settings/F085-12-clear-device-data-and-options-that-are-not-offered.md)
 
 ## S85.09
 
 **Location-use preference.** The user can allow or block use of their location to personalize answers.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F085-12 Clear device data, and options that are not offered](../../20-features/085-personalization-and-data-settings/F085-12-clear-device-data-and-options-that-are-not-offered.md)
 
 ## S85.10
@@ -112,7 +112,7 @@ revision: "f51d16e747"
 
 **Feedback-data choice.** When sending feedback (thumbs, reports), the user can choose whether the conversation content is shared with it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F085-10 Privacy choices: training, crash reports, feedback](../../20-features/085-personalization-and-data-settings/F085-10-privacy-choices-training-crash-reports-feedback.md)
 - Competitor trace: CAP-settings-18, CAP-privacy-and-data-controls-02
 
@@ -129,7 +129,7 @@ revision: "f51d16e747"
 
 **Voice recording retention.** The user can see and control how long voice recordings are kept, or delete them.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F085-12 Clear device data, and options that are not offered](../../20-features/085-personalization-and-data-settings/F085-12-clear-device-data-and-options-that-are-not-offered.md)
 - Competitor trace: CAP-settings-19, CAP-privacy-and-data-controls-18
 
@@ -207,7 +207,7 @@ revision: "f51d16e747"
 
 **Clear browser data.** The user can clear cookies and browsing data held by an AGI-controlled browser.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F085-12 Clear device data, and options that are not offered](../../20-features/085-personalization-and-data-settings/F085-12-clear-device-data-and-options-that-are-not-offered.md)
 - Competitor trace: CAP-settings-27
 
@@ -215,7 +215,7 @@ revision: "f51d16e747"
 
 **Reset personalization.** One action resets personalization (instructions, style, memory) to defaults after confirmation.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F085-02 Custom instructions and reply style](../../20-features/085-personalization-and-data-settings/F085-02-custom-instructions-and-reply-style.md)
 
 ## S85.26

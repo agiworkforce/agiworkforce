@@ -90,7 +90,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Settings**
 
 - Chrome permission mode stored under agi_cu_ask_before_acting; default Auto (askBeforeActing.ts:3-11).
-- Chrome per-site allowlist and one-time grants (oneTimeSiteGrants.ts; browserControlConsent.ts).
+- Chrome per-site allowlist and sites allowed for one task (taskSiteGrants.ts; browserControlConsent.ts).
 
 ## 3. Current implementation
 

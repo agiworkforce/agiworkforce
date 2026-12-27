@@ -52,6 +52,8 @@ import {
 } from '@features/chat/lib/live-voice-session';
 import { INITIAL_VOICE_SESSION_STATE, VOICE_SESSION_STATUS } from '@agiworkforce/unified-chat';
 import { useChatStore } from '@shared/stores/web-chat-store';
+import { SPOKEN_TURN_EVENT } from '@shared/stores/session-note';
+import { ACCOUNT_COVERED_ATTRIBUTE } from '@shared/lib/account-cover';
 
 const SETTLEMENT = { ceilingSeconds: 600 };
 
@@ -183,6 +185,36 @@ describe('useVoiceSession', () => {
     });
     await waitFor(() => expect(live.start).toHaveBeenCalledTimes(1));
     expect(live.start.mock.calls[0]?.[0]).toMatchObject({ conversationId: 'conv-1' });
+  });
+
+  it('ends the call when the account is covered, so nobody else can talk to it', async () => {
+    const { result } = mount('conv-1');
+    await enterAndStart(result);
+    expect(result.current.active).toBe(true);
+
+    document.documentElement.setAttribute(ACCOUNT_COVERED_ATTRIBUTE, '');
+    try {
+      await waitFor(() => expect(result.current.active).toBe(false));
+      expect(live.close).toHaveBeenCalledOnce();
+    } finally {
+      document.documentElement.removeAttribute(ACCOUNT_COVERED_ATTRIBUTE);
+    }
+  });
+
+  it('counts what the person says as use of the page, and not what the assistant says', async () => {
+    const { result } = mount('conv-1');
+    await enterAndStart(result);
+    const spoke = vi.fn();
+    window.addEventListener(SPOKEN_TURN_EVENT, spoke);
+    try {
+      const turn = { turnId: 't1', text: 'Hello', final: false };
+      act(() => lastCallbacks().onTranscript({ ...turn, role: 'assistant' }));
+      expect(spoke).not.toHaveBeenCalled();
+      act(() => lastCallbacks().onTranscript({ ...turn, role: 'user' }));
+      expect(spoke).toHaveBeenCalledOnce();
+    } finally {
+      window.removeEventListener(SPOKEN_TURN_EVENT, spoke);
+    }
   });
 
   it('discards a conversation it created when the voice session fails to start', async () => {

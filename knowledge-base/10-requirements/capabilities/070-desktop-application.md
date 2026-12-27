@@ -127,7 +127,7 @@ revision: "f51d16e747"
 
 **Local agent daemon.** A local agent service runs on the machine and keeps accepting work in the background.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F070-12 Planned or not applicable items](../../20-features/070-desktop-application/F070-12-planned-or-not-applicable-items.md)
 
 ## S70.17
@@ -157,7 +157,7 @@ revision: "f51d16e747"
 
 **Cross-application dictation.** Dictation started by a global shortcut inserts text into whichever application the user is using.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F070-12 Planned or not applicable items](../../20-features/070-desktop-application/F070-12-planned-or-not-applicable-items.md)
 
 ## S70.21
@@ -179,7 +179,7 @@ revision: "f51d16e747"
 
 **Local model management where offered.** Where local models are offered, the desktop app lets the user list, choose and configure them.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F070-12 Planned or not applicable items](../../20-features/070-desktop-application/F070-12-planned-or-not-applicable-items.md)
 - Competitor trace: CAP-apps-and-install-30
 

@@ -111,14 +111,14 @@ revision: "f51d16e747"
 
 **Supported negative-prompt control.** User enters a negative prompt (what to avoid) on models that support it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F044-05 Repeatable results: seed and negative prompt](../../20-features/044-image-generation-studio/F044-05-repeatable-results-seed-and-negative-prompt.md)
 
 ## S44.14
 
 **Generation-cost indication.** Before or after generating, the user sees what the image costs (credits or money).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F044-06 Cost and allowance](../../20-features/044-image-generation-studio/F044-06-cost-and-allowance.md)
 - Competitor trace: CAP-images-and-video-18
 
@@ -126,7 +126,7 @@ revision: "f51d16e747"
 
 **Remaining-generation allowance.** User sees how many image generations remain in their allowance before hitting a limit.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F044-06 Cost and allowance](../../20-features/044-image-generation-studio/F044-06-cost-and-allowance.md)
 - Competitor trace: CAP-images-and-video-18
 
@@ -134,7 +134,7 @@ revision: "f51d16e747"
 
 **Generation queue.** User can queue several image generations and see their status in a queue view.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F044-07 Progress, cancel and retry](../../20-features/044-image-generation-studio/F044-07-progress-cancel-and-retry.md)
 
 ## S44.17

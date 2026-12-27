@@ -26,6 +26,7 @@ import {
 import { lockIssueCreation, needsInvestigation, readMatchedIssue } from './apply-verdict';
 import { enqueueAnalysis } from './queue-report';
 import { cleanText } from './sanitize';
+import { REPORT_WORDS_WRITTEN_AT_SQL } from './sources';
 import { decideVerdict } from './verdict';
 
 /**
@@ -108,11 +109,7 @@ async function lockForCorrection(
   const [row] = await tx.query<CorrectedReportRow>(
     `select r.id, r.state, r.issue_id, r.surface, r.app_version, r.release_sha, r.kind, r.severity,
             r.observed, r.expected, r.suspicious,
-            coalesce(
-              (select least(coalesce(f.written_at, f.created_at), f.created_at)
-                 from public.feedback f where f.id = r.feedback_id),
-              (select t.created_at from public.support_tickets t where t.id = r.ticket_id),
-              r.created_at) as written_at
+            ${REPORT_WORDS_WRITTEN_AT_SQL} as written_at
        from public.improvement_reports r where r.id = $1::uuid for update of r`,
     [reportId],
   );

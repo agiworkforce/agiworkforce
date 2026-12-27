@@ -361,7 +361,7 @@ First run: to confirm
 | 8 | Click the x ("Dismiss notification prompt") | The bar is gone. Do not click "Enable": it asks a system permission | 3 s |
 | 9 | Press Escape | The answer stops | 3 s |
 | 10 | Open `http://localhost:3000/chat` | An empty chat | 10 s |
-| 11 | Click the plus ("More composer options") | The menu of the message box | 3 s |
+| 11 | Click the plus ("Add attachments and tools") | The menu of the message box | 3 s |
 | 12 | Click "More" | "Use incognito" among the lines | 2 s |
 | 13 | Click "Use incognito" | At the top "Temporary chat", "Not saved to your history, search or memory." and a switch "Personalized" | 5 s |
 | 14 | Hover "Personalized" | "Personalized uses your profile, instructions and response style." | 3 s |
@@ -404,7 +404,7 @@ First run: to confirm
 | 46 | Session ends mid-action | Type `Half a thought` | The words are in the box | 2 s |
 | 47 | Session ends mid-action | Set up SESSION-END | The first tab is in front again | 20 s |
 | 48 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 49 | Session ends mid-action | Open the same chat | The box is empty: logging out erases unsent words | 15 s |
+| 49 | Session ends mid-action | Open the same chat | "Half a thought" is in the box again: the draft of a saved chat belongs to the account | 15 s |
 | 50 | Input limits | Resize the window to 390 by 844 | A top row with "Open navigation"; no control lies over another and nothing scrolls sideways | 5 s |
 | 51 | Input limits | Resize the window to 1280 by 800 | The sidebar is back | 5 s |
 | 52 | Empty | Open `http://localhost:3000/chat` | No "Share" button and no error line | 10 s |

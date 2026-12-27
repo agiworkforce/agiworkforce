@@ -937,6 +937,94 @@ describe('WebChatPage paid image transcript recovery', () => {
     const savedRoles = (fetchMock: ReturnType<typeof vi.fn>) =>
       savedRows(fetchMock).map((body) => body['role']);
 
+    const shownIds = () => useChatStore.getState().messages.map((message) => message.id);
+
+    it.each([
+      ['picture', 'Trigger image generation', mocks.generateImage],
+      ['video', 'Trigger video generation', mocks.startVideoGeneration],
+    ])(
+      'shows a %s request and its working card, and saves both where they show',
+      async (_kind, name, provider) => {
+        const fetchMock = savesEveryRow();
+        vi.stubGlobal('fetch', fetchMock);
+        provider.mockReturnValue(new Promise(() => undefined));
+        render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+        fireEvent.click(screen.getByRole('button', { name }));
+
+        await waitFor(() => expect(provider).toHaveBeenCalledTimes(1));
+        const request = shownUserMessage();
+        const working = useChatStore.getState().messages.at(-1);
+        expect(shownIds()).toEqual([EARLIER_ID, request?.id, working?.id]);
+        expect(working).toMatchObject({ role: 'assistant', isStreaming: true });
+        expect(savedUserRow(fetchMock)?.['parentId']).toBe(EARLIER_ID);
+      },
+    );
+
+    it('keeps the answer under its request when another version was opened meanwhile', async () => {
+      const fetchMock = savesEveryRow();
+      vi.stubGlobal('fetch', fetchMock);
+      let finish!: (result: ReturnType<typeof generatedImageResult>) => void;
+      mocks.generateImage.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      fireEvent.click(screen.getByRole('button', { name: 'Trigger image generation' }));
+      await waitFor(() => expect(mocks.generateImage).toHaveBeenCalledTimes(1));
+      act(() => useChatStore.getState().setActiveLeaf(CONVERSATION_ID, EARLIER_ID));
+
+      await act(async () => finish(generatedImageResult()));
+
+      await waitFor(() => expect(savedRoles(fetchMock)).toEqual(['user', 'assistant']));
+      expect(savedRows(fetchMock).at(-1)?.['parentId']).toBe(shownUserMessage()?.id);
+    });
+
+    it('retries an unsaved request while the reader is on another version, and shows it', async () => {
+      let serverFails = true;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+          if (serverFails) return jsonResponse(403, { error: { message: 'refused' } });
+          const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+          return jsonResponse(200, { message: { id: body['id'] } });
+        }),
+      );
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      fireEvent.click(screen.getByRole('button', { name: 'Trigger image generation' }));
+      const retry = await screen.findByRole('button', { name: 'Retry save and create image' });
+      act(() => useChatStore.getState().setActiveLeaf(CONVERSATION_ID, EARLIER_ID));
+
+      serverFails = false;
+      fireEvent.click(retry);
+
+      await waitFor(() => expect(mocks.generateImage).toHaveBeenCalledTimes(1));
+      expect(shownIds()).toEqual([
+        EARLIER_ID,
+        shownUserMessage()?.id,
+        useChatStore.getState().messagesByConversation[CONVERSATION_ID]?.at(-1)?.id,
+      ]);
+    });
+
+    it('sends the next request after one that was never saved', async () => {
+      const unsaved = '00000000-0000-4000-8000-000000000405';
+      useChatStore
+        .getState()
+        .addMessage(
+          { id: unsaved, role: 'user', content: 'never saved', createdAt: '2026-08-11' },
+          CONVERSATION_ID,
+        );
+      const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+        return body['parentId'] === unsaved
+          ? jsonResponse(404, { error: { message: 'Parent message not found' } })
+          : jsonResponse(200, { message: { id: body['id'] } });
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Trigger image generation' }));
+
+      await waitFor(() => expect(mocks.generateImage).toHaveBeenCalledTimes(1));
+    });
+
     it('saves the answer after the picture', async () => {
       const fetchMock = savesEveryRow();
       vi.stubGlobal('fetch', fetchMock);

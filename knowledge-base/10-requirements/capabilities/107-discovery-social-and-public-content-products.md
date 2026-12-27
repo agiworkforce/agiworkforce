@@ -137,14 +137,14 @@ revision: "f51d16e747"
 
 **Sponsored-content labeling where applicable.** Any sponsored or paid content is clearly labelled as such.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F107-10 Sponsored content labels and paid ranking rules](../../20-features/107-discovery-social-and-public-content-products/F107-10-sponsored-content-labels-and-paid-ranking-rules.md)
 
 ## S107.19
 
 **Organic versus paid ranking separation.** Organic results are ranked separately from anything paid, and paid placement never changes organic order.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F107-10 Sponsored content labels and paid ranking rules](../../20-features/107-discovery-social-and-public-content-products/F107-10-sponsored-content-labels-and-paid-ranking-rules.md)
 
 ## S107.20

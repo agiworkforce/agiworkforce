@@ -8,6 +8,8 @@ import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { LLMCostCalculator, type TokenUsage } from '@/lib/services/llm-cost-calculator';
 import { admitManagedCloudRoute } from '@/lib/server/managed-cloud-routing/admission';
 import { buildServerProviderAdapter } from '@/lib/services/provider-adapter-service';
+import { toUpstreamError } from '@/app/api/llm/v1/chat/completions/lib/adapter-errors';
+import { withSameRouteRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import { matchDenylistedSha256, sha256Hex, sha256HexFromFile } from './hash-denylist';
 import { inspectImageBytes, type ImageStructureRejection } from './image-structure';
 import { recordModerationEvent } from './reporting';
@@ -228,7 +230,9 @@ async function classifyGeneratedImage(
   input.signal?.addEventListener('abort', () => controller.abort(), { once: true });
   let usage: TokenUsage | null = null;
   try {
-    const adapter = buildServerProviderAdapter(model.providerId);
+    const adapter = withSameRouteRetry(buildServerProviderAdapter(model.providerId), {
+      withinMs: CLASSIFIER_TIMEOUT_MS,
+    });
     let text = '';
     for await (const chunk of adapter.stream(
       {
@@ -240,6 +244,7 @@ async function classifyGeneratedImage(
       },
       controller.signal,
     )) {
+      if (chunk.type === 'error') throw toUpstreamError(chunk);
       if (chunk.type === 'usage') usage = classifierUsage(chunk);
       const delta = textDelta(chunk);
       if (delta) text += delta;

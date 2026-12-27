@@ -31,6 +31,20 @@ export function useDesktopHost(): HostBridge | null {
   return useSyncExternalStore(subscribe, readHost, readServerHost);
 }
 
+export interface HostApp {
+  surface: 'desktop' | 'web';
+  /** The installed app's version. A page in a browser has none of its own. */
+  version: string | null;
+}
+
+/** Which app this page is open in, for a support form: the Desktop window, or a browser. */
+export function readHostApp(): HostApp {
+  const host = getHostBridge();
+  return host
+    ? { surface: 'desktop', version: host.appVersion || null }
+    : { surface: 'web', version: null };
+}
+
 export function isDesktopHost(): boolean {
   return getHostBridge() !== null;
 }

@@ -29,6 +29,7 @@ import { useAuthCopy } from './authCopy';
 import { rememberAuthMethod } from './lastUsedMethod';
 import {
   AUTH_ACCOUNT_CHECK_TIMEOUT_MS,
+  AUTH_RESEND_COOLDOWN_SECONDS,
   type AuthEntry,
   type AuthMethodId,
   type AuthPhase,
@@ -306,7 +307,9 @@ export function AuthFlow({
         phase={visiblePhase}
         error={error}
         fieldError={fieldError}
-        resendBlockedSeconds={errorKind === 'rate_limited' ? retryAfterSeconds : null}
+        resendBlockedSeconds={
+          errorKind === 'rate_limited' ? (retryAfterSeconds ?? AUTH_RESEND_COOLDOWN_SECONDS) : null
+        }
         methods={step.methods.filter((method) => method !== 'email_code')}
         onSubmit={(code) => void run(() => client.submitCode(code, step.purpose), 'verifying')}
         onResend={() => void run(() => client.resendCode(step.purpose), 'sending_code')}

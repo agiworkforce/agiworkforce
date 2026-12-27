@@ -169,7 +169,7 @@ From reading the code. Not a test result.
 | service | voiceOutput and readAloudAvailability | `apps/mobile/src/features/voice/services/readAloudAvailability.ts` | Read-aloud owner check and unavailable reasons. |
 | hook | useCopyAction | `apps/mobile/src/shared/hooks/useCopyAction.ts` | Clipboard copy with copied or failed state. |
 | other | markdownPlainText | `apps/mobile/src/features/chat/utils/markdownPlainText.ts` | Turns an answer into plain text for copy and share. |
-| component | ReportSheet | apps/mobile/src/features/chat/components/ReportSheet.tsx (not found) (not found) | Report this response. |
+| component | ReportSheet | `apps/mobile/src/features/chat/components/ReportSheet.tsx` (not found) | Report this response. |
 | test | Answer controls tests | `apps/mobile/__tests__/MessageBubbleAnswerControls.test.tsx` | Copy, select text, double-tap rating. |
 | test | Read-aloud reason tests | `apps/mobile/__tests__/MessageBubbleReadAloudReason.test.tsx` | Read aloud availability reasons. |
 

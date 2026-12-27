@@ -76,6 +76,7 @@ const harness = vi.hoisted(() => {
     storage: { local: area(localStore), sync: area({}), session: area({}), onChanged: event() },
     tabs: {
       query: vi.fn(() => Promise.resolve([])),
+      onCreated: event(),
       onRemoved: event(),
       onUpdated: event(),
       onActivated: event(),

@@ -235,7 +235,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/lib/server/__tests__/refresh-token-family.test.ts`: Family revoke.
 - `apps/web/lib/server/__tests__/session-revocation.test.ts`: Session revocation.
 - `apps/web/lib/server/identity-account.test.ts`: Identity resolution.
-- apps/web/app/api/me/__tests__/route.test.ts (not found) (not found): GET /api/me.
+- `apps/web/app/api/me/__tests__/route.test.ts` (not found): GET /api/me.
 - `apps/web/app/api/settings/devices/__tests__/route.test.ts`: Device list and unlink.
 - `apps/web/db/neon/device-registrations-migration.test.ts`: Registry migration shape.
 - `apps/web/features/settings/components/__tests__/LinkedDevicesPanel.test.tsx`: Panel UI.

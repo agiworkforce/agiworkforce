@@ -988,7 +988,7 @@ The assistant reads or creates calendar events and reminders, drafts messages, a
 
 - Capability ledger items: none matched
 - Comparison list ids: M141, M142, M148, M149, M150, MP75
-- Code: apps/mobile/src/features/integrations/services/phoneDeviceStore (not found) (not found)
+- Code: `apps/mobile/src/features/integrations/services/phoneDeviceStore` (not found)
 
 **Gap.** Message drafting, alarms, location and Maps, health data.
 

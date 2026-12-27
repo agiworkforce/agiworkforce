@@ -1,10 +1,10 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronRight, NotebookPen } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, Spinner, useConfirmAction, useUnsavedChangesGuard } from '@agiworkforce/ui';
+import { onDemand } from '@shared/components/OnDemand';
 import { PROJECT_NOTES_FILE_NAME } from '@/lib/project-notes';
 import { toUserMessage } from '@/lib/user-error-message';
 import { readChatMutationError } from '@features/chat/lib/chatMutationError';
@@ -13,14 +13,13 @@ import {
   uploadProjectKnowledgeFile,
 } from '../services/project-knowledge-upload';
 
-const NotesEditor = dynamic(
+const NotesEditor = onDemand(
   () =>
     import('@features/chat/components/artifacts/ArtifactDocumentEditor').then(
       (module) => module.ArtifactDocumentEditor,
     ),
   {
-    ssr: false,
-    loading: () => (
+    Loading: () => (
       <div className="flex justify-center p-4">
         <Spinner size="sm" aria-label="Opening the notes" />
       </div>

@@ -3,16 +3,9 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { creditsFromMicrousd } from '@agiworkforce/types';
-import {
-  describeDiagnostics,
-  supportDiagnosticsSchema,
-} from '@agiworkforce/cloud-contracts/support';
 
 import { getNeonDb } from '@/lib/server/neon-db';
-import {
-  isFeedbackTriageStatus,
-  type FeedbackTriageStatus,
-} from '@/features/admin/lib/feedback-triage';
+import { FEEDBACK_IS_REPORT_SQL } from '@/lib/support/feedback-report';
 import {
   bonusCreditExpiry,
   grantBonusCredits as grantBonusCreditLot,
@@ -33,62 +26,6 @@ export interface OperatorOverview {
   growth: GrowthPoint[];
 }
 
-const FEEDBACK_CONTEXT_FIELDS = [
-  'source',
-  'type',
-  'platform',
-  'version',
-  'server_release',
-  'feedback_context',
-  'finish_reason',
-  'conversation_id',
-  'message_id',
-  'run_id',
-] as const;
-
-export type FeedbackContextField = (typeof FEEDBACK_CONTEXT_FIELDS)[number];
-
-export type FeedbackReportContext = Partial<Record<FeedbackContextField, string>>;
-
-const FEEDBACK_CONTEXT_VALUE_MAX_CHARS = 200;
-
-export interface FeedbackRow {
-  id: string;
-  userId: string | null;
-  email: string | null;
-  subject: string | null;
-  message: string;
-  createdAt: string;
-  pagePath: string | null;
-  screenshotKey: string | null;
-  context: FeedbackReportContext;
-  diagnostics: string | null;
-  triageStatus: FeedbackTriageStatus;
-  triagedAt: string | null;
-  triagedBy: string | null;
-  supportTicketId: string | null;
-}
-
-function feedbackReportContext(metadata: Record<string, unknown> | null): FeedbackReportContext {
-  const context: FeedbackReportContext = {};
-  for (const field of FEEDBACK_CONTEXT_FIELDS) {
-    const value = metadata?.[field];
-    if (typeof value === 'string' && value.length > 0) {
-      context[field] = value.slice(0, FEEDBACK_CONTEXT_VALUE_MAX_CHARS);
-    }
-  }
-  return context;
-}
-
-/**
- * Re-validated on read: the row is shared with older writers, so only a bundle
- * that still matches the contract is shown, as the summary support exports.
- */
-function feedbackDiagnosticsSummary(metadata: Record<string, unknown> | null): string | null {
-  const parsed = supportDiagnosticsSchema.safeParse(metadata?.['diagnostics']);
-  return parsed.success ? describeDiagnostics(parsed.data) : null;
-}
-
 export interface UserRow {
   id: string;
   email: string | null;
@@ -107,7 +44,8 @@ function asNumber(value: unknown): number {
 
 /**
  * Accounts, plans and signups count customers only (`stats-population.ts`).
- * Feedback and beta applications are work queues, so every row counts there.
+ * Reports and beta applications are work queues, so every one counts there; a rating of an
+ * answer is no report, as in the inbox.
  */
 export async function readOperatorOverview(
   db: DatabaseAdapter = getNeonDb(),
@@ -129,8 +67,9 @@ export async function readOperatorOverview(
          where created_at > now() - interval '7 days' and ${countedAccount('profiles.id', '$1')}) as users_7,
        (select count(*) from public.profiles
          where created_at > now() - interval '30 days' and ${countedAccount('profiles.id', '$1')}) as users_30,
-       (select count(*) from public.feedback) as feedback_total,
-       (select count(*) from public.feedback where created_at > now() - interval '7 days') as feedback_7`,
+       (select count(*) from public.feedback f where ${FEEDBACK_IS_REPORT_SQL}) as feedback_total,
+       (select count(*) from public.feedback f
+         where f.created_at > now() - interval '7 days' and ${FEEDBACK_IS_REPORT_SQL}) as feedback_7`,
     [adminIds],
   );
 
@@ -194,48 +133,6 @@ export async function readOperatorOverview(
     beta: betaCounts,
     growth: growth.map((row) => ({ day: row.day, signups: asNumber(row.signups) })),
   };
-}
-
-export async function readRecentFeedback(limit = 50): Promise<FeedbackRow[]> {
-  const db = getNeonDb();
-  const rows = await db.query<{
-    id: string;
-    user_id: string | null;
-    email: string | null;
-    subject: string | null;
-    message: string;
-    created_at: string;
-    metadata: Record<string, unknown> | null;
-    triage_status: string;
-    triaged_at: string | null;
-    triaged_by: string | null;
-    support_ticket_id: string | null;
-  }>(
-    `select f.id, f.user_id, p.email, f.subject, f.message, f.created_at, f.metadata,
-            f.triage_status, f.triaged_at, f.triaged_by, f.support_ticket_id
-       from public.feedback f
-       left join public.profiles p on p.id = f.user_id
-      order by f.created_at desc
-      limit $1`,
-    [Math.min(Math.max(limit, 1), 200)],
-  );
-  return rows.map((row) => ({
-    id: row.id,
-    userId: row.user_id,
-    email: row.email,
-    subject: row.subject,
-    message: row.message,
-    createdAt: new Date(row.created_at).toISOString(),
-    pagePath: typeof row.metadata?.['page_path'] === 'string' ? row.metadata['page_path'] : null,
-    screenshotKey:
-      typeof row.metadata?.['screenshot_key'] === 'string' ? row.metadata['screenshot_key'] : null,
-    context: feedbackReportContext(row.metadata),
-    diagnostics: feedbackDiagnosticsSummary(row.metadata),
-    triageStatus: isFeedbackTriageStatus(row.triage_status) ? row.triage_status : 'new',
-    triagedAt: row.triaged_at ? new Date(row.triaged_at).toISOString() : null,
-    triagedBy: row.triaged_by,
-    supportTicketId: row.support_ticket_id,
-  }));
 }
 
 /** Newest customer accounts; staff and test accounts are found by the account lookup. */

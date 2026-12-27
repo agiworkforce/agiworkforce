@@ -1295,6 +1295,12 @@
         "text": "Use the Slack app: in the web app, open Settings and go to Slack app, which walks you through adding it to your workspace. After that, your team can message me in Slack."
       }
     },
+    "chat-prompt/edit-done-after-tool-result": {
+      "fingerprint": "bb3b2df648c7c5bfa8547eb3b1037b7a5db1420368c820bd55709bf39346e525",
+      "response": {
+        "text": "done"
+      }
+    },
     "chat-free-plan/daily-reminder": {
       "fingerprint": "95135504dc6b98fd95400a0cd27df157708197255dc94493cffa0972d3a34a1e",
       "response": {

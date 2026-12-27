@@ -74,6 +74,15 @@ export async function loadShortcuts(accountId?: string | null): Promise<SavedSho
   return visibleShortcuts(await readShortcutStore(), accountId);
 }
 
+/** Stored recordings the signed-in account may not see; `undefined` when it could not be read. */
+export async function recordingIdsHiddenFrom(
+  accountId: string | null | undefined,
+): Promise<ReadonlySet<string>> {
+  const stored = await readShortcutStore();
+  const visible = new Set(visibleShortcuts(stored, accountId).map(({ id }) => id));
+  return new Set(stored.map(({ id }) => id).filter((id) => !visible.has(id)));
+}
+
 /**
  * Recordings can carry what the user typed, so they belong to the account
  * that made them. One made while signed out goes to the first authenticated account.

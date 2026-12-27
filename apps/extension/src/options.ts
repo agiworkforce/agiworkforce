@@ -1,6 +1,10 @@
 import { agiWebUrl } from './lib/webOrigin';
 import { t } from './i18n';
-import { createLogoutControl, logoutHint } from './features/options/logout-control';
+import {
+  autofillProfileHint,
+  createLogoutControl,
+  logoutHint,
+} from './features/options/logout-control';
 import {
   browserShortcutsDependencies,
   createShortcutsSection,
@@ -40,6 +44,8 @@ import { getExtensionTokensCssAuto } from './tokens';
 import {
   FREE_TRIAL_GATEWAY,
   getAuthToken,
+  getManagedCloudAuthContextOrThrow,
+  ShownAccountChangedError,
   signOutOfAccount,
 } from './features/cloud-bridge/freeTrialClient';
 import { createApprovalHistorySection } from './features/options/approval-history-section';
@@ -49,7 +55,10 @@ import {
   openClerkSignIn,
   watchSyncHostSession,
 } from './features/cloud-bridge/clerkAuth';
-import { beginOptionsAccountRefresh } from './features/options/account-state';
+import {
+  beginOptionsAccountRefresh,
+  type OptionsAccountState,
+} from './features/options/account-state';
 import {
   normalizeApprovedSiteOrigin,
   sanitizeApprovedSiteOrigins,
@@ -93,7 +102,7 @@ import {
   isExtensionAccountOrigin,
 } from './features/computer-use/accountOrigins';
 import {
-  autofillProfileHidden,
+  AUTOFILL_PROFILE_STORAGE_KEY as AUTOFILL_PROFILE_KEY,
   clearAutofillProfile,
   loadAutofillProfile,
   saveAutofillProfile,
@@ -1785,8 +1794,14 @@ function buildPage(): void {
     'aria-live': 'polite',
   });
   accountSection.appendChild(accountStatus);
-  const renderAccountRow = (signedIn: boolean, unavailable = false, loading = false): void => {
-    if (signedIn) accountStatus.textContent = '';
+  const refreshAccountRow = (onUnavailable?: () => void): Promise<void> =>
+    beginOptionsAccountRefresh(
+      async () => (await getManagedCloudAuthContextOrThrow())?.owner ?? null,
+      renderAccountRow,
+      onUnavailable,
+    );
+  const renderAccountRow = ({ owner, unavailable, loading }: OptionsAccountState): void => {
+    if (owner) accountStatus.textContent = '';
     accountSection.querySelector('.opt-row')?.remove();
     const accountRow = el('div', { class: 'opt-row' });
     const accountLeft = el('div');
@@ -1799,7 +1814,7 @@ function buildPage(): void {
       return;
     }
 
-    if (!signedIn) {
+    if (!owner) {
       accountLeft.appendChild(el('div', { class: 'opt-row-label' }, 'Sign in'));
       accountLeft.appendChild(
         el(
@@ -1834,10 +1849,7 @@ function buildPage(): void {
             return;
           }
 
-          await beginOptionsAccountRefresh(
-            getAuthToken,
-            ({ signedIn: s2, unavailable: u2, loading: l2 }) => renderAccountRow(s2, u2, l2),
-          );
+          await refreshAccountRow();
         } catch {
           signInBtn.textContent = action === 'open' ? 'Sign in' : 'Check sign-in';
           signInBtn.disabled = false;
@@ -1853,10 +1865,15 @@ function buildPage(): void {
     accountRow.appendChild(accountLeft);
 
     const logout = createLogoutControl({
-      signOut: signOutOfAccount,
+      signOut: () =>
+        signOutOfAccount(owner).catch((error: unknown) => {
+          // The row is about an account that is no longer the one signed in.
+          if (error instanceof ShownAccountChangedError) void refreshAccountRow();
+          throw error;
+        }),
       signedOut: () => {
         shortcutsSection?.accountChanged();
-        renderAccountRow(false);
+        renderAccountRow({ owner: null, unavailable: false, loading: false });
       },
       status: accountStatus,
       t,
@@ -1877,20 +1894,9 @@ function buildPage(): void {
     el('h2', { class: 'opt-section-title' }, 'Autofill profile (optional)'),
   );
   profileHeader.appendChild(
-    el(
-      'div',
-      { class: 'opt-row-hint', style: 'padding-top:4px' },
-      'Saved on this device. When you ask chat to use it on a form, contact details are sent with that request. Log out, Delete profile or another account signing in removes the saved copy.',
-    ),
+    el('div', { class: 'opt-row-hint', style: 'padding-top:4px' }, autofillProfileHint(t)),
   );
   profileSection.appendChild(profileHeader);
-  const profileHiddenNotice = el(
-    'p',
-    { class: 'opt-row-hint', id: 'opt-profile-hidden', role: 'status', style: 'padding:12px 0' },
-    'Your saved profile is hidden while you are signed out. Sign in to the same account, then reload this page to see it.',
-  );
-  profileHiddenNotice.hidden = true;
-  profileSection.appendChild(profileHiddenNotice);
 
   type ProfileKey =
     | 'firstName'
@@ -1983,9 +1989,8 @@ function buildPage(): void {
   profileSection.appendChild(profileActions);
   let profileStatusTimer: ReturnType<typeof setTimeout> | null = null;
 
-  void Promise.all([loadAutofillProfile({ throwOnError: true }), autofillProfileHidden()])
-    .then(([saved, hidden]) => {
-      profileHiddenNotice.hidden = !hidden;
+  void loadAutofillProfile({ throwOnError: true })
+    .then((saved) => {
       for (const field of PROFILE_FIELDS) {
         const input = profileInputs[field.key];
         if (input && saved[field.key]) input.value = String(saved[field.key]);
@@ -1995,37 +2000,14 @@ function buildPage(): void {
       saveStatus.textContent = 'Could not load the saved profile.';
       saveStatus.className = 'opt-save-status error';
     });
-
-  let replaceProfileTimer: ReturnType<typeof setTimeout> | null = null;
-  const resetReplaceProfile = (): void => {
-    if (replaceProfileTimer !== null) clearTimeout(replaceProfileTimer);
-    replaceProfileTimer = null;
-    saveProfileBtn.classList.remove('is-confirm');
-    saveProfileBtn.textContent = 'Save profile';
-    saveProfileBtn.removeAttribute('aria-describedby');
-  };
-  // The notice stands for the fields being empty: signing in elsewhere does not fill this open page.
-  const replacesHiddenProfile = async (): Promise<boolean> =>
-    !profileHiddenNotice.hidden || (await autofillProfileHidden().catch(() => false));
+  // The profile goes with its account, and a form still showing it could save it for the next one.
+  chrome.storage.onChanged?.addListener((changes, area) => {
+    const change = changes[AUTOFILL_PROFILE_KEY];
+    if (area !== 'local' || !change || change.newValue !== undefined) return;
+    for (const input of Object.values(profileInputs)) input.value = '';
+  });
 
   saveProfileBtn.addEventListener('click', async () => {
-    if (!saveProfileBtn.classList.contains('is-confirm') && (await replacesHiddenProfile())) {
-      if (profileStatusTimer !== null) clearTimeout(profileStatusTimer);
-      profileStatusTimer = null;
-      resetReplaceProfile();
-      saveProfileBtn.classList.add('is-confirm');
-      saveProfileBtn.textContent = 'Click again to replace';
-      saveProfileBtn.setAttribute('aria-describedby', saveStatus.id);
-      saveStatus.textContent =
-        'Click again to replace the hidden profile with these fields. It cannot be recovered.';
-      saveStatus.className = 'opt-save-status';
-      replaceProfileTimer = setTimeout(() => {
-        resetReplaceProfile();
-        saveStatus.textContent = '';
-      }, 4000);
-      return;
-    }
-    resetReplaceProfile();
     const profile: Partial<Record<ProfileKey, string>> = {};
     for (const field of PROFILE_FIELDS) {
       const input = profileInputs[field.key];
@@ -2040,7 +2022,6 @@ function buildPage(): void {
     saveStatus.className = 'opt-save-status';
     try {
       await saveAutofillProfile(profile);
-      profileHiddenNotice.hidden = true;
       saveStatus.textContent = 'Saved';
       saveStatus.className = 'opt-save-status saved';
       profileStatusTimer = setTimeout(() => {
@@ -2090,7 +2071,6 @@ function buildPage(): void {
     saveStatus.className = 'opt-save-status';
     try {
       await clearAutofillProfile();
-      profileHiddenNotice.hidden = true;
       for (const field of PROFILE_FIELDS) {
         const input = profileInputs[field.key];
         if (input) input.value = '';
@@ -2183,8 +2163,11 @@ function buildPage(): void {
   const schedules = buildSchedulesSection();
   shortcutsSection = createShortcutsSection(browserShortcutsDependencies(schedules));
   page.appendChild(shortcutsSection.element);
-  const stopWatchingShortcuts = watchSyncHostSession(() => shortcutsSection?.accountChanged());
-  window.addEventListener('pagehide', stopWatchingShortcuts, { once: true });
+  const stopWatchingAccount = watchSyncHostSession(() => {
+    shortcutsSection?.accountChanged();
+    void refreshAccountRow();
+  });
+  window.addEventListener('pagehide', stopWatchingAccount, { once: true });
 
   const helpSection = el('section', { class: 'opt-section', id: 'opt-help' });
   const helpHeader = el('div', { class: 'opt-section-header' });
@@ -2314,10 +2297,8 @@ function buildPage(): void {
       schedules.openWithDraft(draft);
     })
     .catch((error) => console.warn('[Options] schedule draft failed:', error));
-  void beginOptionsAccountRefresh(
-    getAuthToken,
-    ({ signedIn, unavailable, loading }) => renderAccountRow(signedIn, unavailable, loading),
-    () => console.warn('[Options] AGI account status is temporarily unavailable'),
+  void refreshAccountRow(() =>
+    console.warn('[Options] AGI account status is temporarily unavailable'),
   );
 }
 

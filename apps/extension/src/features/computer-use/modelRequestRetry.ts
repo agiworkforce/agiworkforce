@@ -1,0 +1,63 @@
+import {
+  readRetryAfterMs,
+  RetryStoppedError,
+  runWithRetryPolicy,
+  type RetryPolicy,
+} from '@agiworkforce/utils/retry-policy';
+import { classifyManagedQuotaErrorCode } from '@agiworkforce/types';
+import { FREE_ALLOWANCE_EXHAUSTED_CODE } from '@agiworkforce/cloud-contracts';
+import { CloudAgentGatewayError } from './cloudAgentClient';
+
+/** Waits of about 1, 2, 4, 8 and 16 seconds, or what the server asks for up to its cap. */
+const MODEL_REQUEST_RETRY = {
+  maxAttempts: 6,
+  baseDelayMs: 1_000,
+  jitter: 'equal',
+  maxRetryAfterMs: 120_000,
+} satisfies RetryPolicy;
+
+// Refusals sent with a status that looks passing, though asking again soon changes nothing.
+const LASTING_REFUSALS: ReadonlySet<string> = new Set([
+  FREE_ALLOWANCE_EXHAUSTED_CODE,
+  'provider_quota_exhausted',
+  'provider_billing_exhausted',
+]);
+
+function isPassingFailure(error: unknown): boolean {
+  if (!(error instanceof CloudAgentGatewayError) || !error.canPass) return false;
+  if (error.code && LASTING_REFUSALS.has(error.code)) return false;
+  const quota = classifyManagedQuotaErrorCode(error.code);
+  return quota === null || quota.kind === 'rate_limit';
+}
+
+/**
+ * Asks the model again after a busy, server or connection failure. A request that failed gave no
+ * action to run, so asking again never repeats one. An abort of `signal` ends the wait at once.
+ */
+export async function requestModelWithRetry<T>(
+  request: () => Promise<T>,
+  signal: AbortSignal | undefined,
+  onWait: (waitMs: number) => void,
+): Promise<T> {
+  try {
+    return await runWithRetryPolicy(request, {
+      ...MODEL_REQUEST_RETRY,
+      ...(signal ? { signal } : {}),
+      operation: 'browser-task-model',
+      classify: (error) => {
+        if (!isPassingFailure(error)) return { disposition: 'terminal', reason: 'lasting' };
+        const retryAfterMs = readRetryAfterMs(error);
+        return {
+          disposition: 'retry',
+          reason: 'passing',
+          ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
+        };
+      },
+      onEvent: (event) => {
+        if (event.type === 'scheduled') onWait(event.delayMs);
+      },
+    });
+  } catch (error) {
+    throw error instanceof RetryStoppedError ? error.lastError : error;
+  }
+}

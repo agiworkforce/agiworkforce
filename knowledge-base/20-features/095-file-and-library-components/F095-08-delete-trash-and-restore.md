@@ -245,7 +245,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Existing tests**
 
 - `apps/web/app/api/media/route.test.ts`: Soft delete by default, permanent only when explicit, invalid mode rejected.
-- apps/web/lib/server/media-assets.test.ts (not found) (not found): Media asset queries (file exists; case list not read).
+- `apps/web/lib/server/media-assets.test.ts` (not found): Media asset queries (file exists; case list not read).
 - `apps/web/app/api/cron/purge-deleted-media/__tests__/route.test.ts`: Unauthorized refusal, orphan multipart sweep, relay segments, feedback screenshots, purge continues when sweeps fail.
 - `apps/web/lib/resources/__tests__/deletion-semantics.test.ts`: Every soft-deletable table has a policy and index, derived index removed with source.
 - `apps/web/lib/resources/__tests__/purge-soft-deleted.test.ts`: Purge order, bounds, window, counts, failure continuation.

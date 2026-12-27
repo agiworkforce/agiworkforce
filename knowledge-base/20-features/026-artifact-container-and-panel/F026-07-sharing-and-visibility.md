@@ -276,9 +276,9 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/api/artifacts/publish/[token]/route.visibility.test.ts`: Audience change route.
 - `apps/web/app/api/artifacts/publish/[token]/route.rename.test.ts`: Title change on a published artifact (server).
 - `apps/web/app/api/artifacts/publish/[token]/viewers/route.test.ts`: Invited viewers route.
-- apps/web/lib/services/published-artifact-service.visibility.test.ts (not found) (not found): Service visibility rules.
-- apps/web/lib/services/published-artifact-service.quota-admission.test.ts (not found) (not found): Publication cap.
-- apps/web/lib/services/org-shared-artifact-service.audience.test.ts (not found) (not found): Workspace audience rules.
+- `apps/web/lib/services/published-artifact-service.visibility.test.ts` (not found): Service visibility rules.
+- `apps/web/lib/services/published-artifact-service.quota-admission.test.ts` (not found): Publication cap.
+- `apps/web/lib/services/org-shared-artifact-service.audience.test.ts` (not found): Workspace audience rules.
 - `apps/web/features/settings/sections/PublishedArtifactsSection.authority.test.tsx`: Settings list and unpublish.
 - `packages/platform/artifacts/src/__tests__/artifacts.test.ts`: Shared publish trust-boundary rules.
 - `apps/mobile/__tests__/ArtifactPublicationControls.test.tsx`: Mobile audience controls.

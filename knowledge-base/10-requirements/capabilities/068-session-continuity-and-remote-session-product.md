@@ -86,7 +86,7 @@ revision: "f51d16e747"
 
 **Read-only session attachment.** A client can attach to a running session read-only, watching without being able to act.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F068-02 Live view of a running turn](../../20-features/068-session-continuity-and-remote-session-product/F068-02-live-view-of-a-running-turn.md)
 
 ## S68.11
@@ -227,14 +227,14 @@ revision: "f51d16e747"
 
 **Summary-only transfer as a separate option.** When moving a session, the user may choose to carry only a summary instead of the full transcript.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F068-05 Hand a local session to the cloud](../../20-features/068-session-continuity-and-remote-session-product/F068-05-hand-a-local-session-to-the-cloud.md)
 
 ## S68.29
 
 **Transcript branch as a separate option.** When moving a session, the user may instead branch the transcript into a new session.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F068-05 Hand a local session to the cloud](../../20-features/068-session-continuity-and-remote-session-product/F068-05-hand-a-local-session-to-the-cloud.md)
 
 ## S68.30

@@ -89,8 +89,6 @@ vi.mock('@/lib/services/managed-memory-context-service', () => ({
   memoryWriteAdmission: vi.fn(),
   normalizeMemoryExclusions: vi.fn(),
   normalizeSuppressedMemorySources: vi.fn(),
-  organizationAllowsMemory: vi.fn(),
-  organizationMemoryGate: vi.fn(),
   parseMemoryExpiry: vi.fn(),
   persistManagedAutoMemoryFacts: vi.fn(),
   rankMemoriesByRelevance: vi.fn(),

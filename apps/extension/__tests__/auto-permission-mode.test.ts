@@ -297,6 +297,11 @@ describe('Auto acts on its own and stops only when a step looks unsafe', () => {
       args: { tabId: 7 },
       tabPlan: { targetUrl: 'https://www.mychart.com/' },
     },
+    {
+      toolName: 'close_tab',
+      args: { tabId: 7, returnToTabId: 8 },
+      tabPlan: { targetUrl: PAGE, returnUrl: 'https://www.mychart.com/' },
+    },
   ])('asks in every mode before $toolName lands on a sensitive site', async (action) => {
     const input = { ...action, pageUrl: PAGE } as Parameters<typeof approvalRequirement>[0];
     for (const mode of ['auto', 'ask', 'yolo'] as const)

@@ -61,6 +61,8 @@ The three account policies are in `packages/contracts/types/src/tool-approval-po
 
 The Chrome extension has its own gate for browser tasks. It stores three modes, `ask`, `auto` and `yolo`, with Auto as the default (`apps/extension/src/features/computer-use/askBeforeActing.ts`). The menu offers Auto and Ask first and hides `yolo`. An older stored value for Full access is read as Auto. Payments, publishing and other crucial steps are in `apps/extension/src/features/computer-use/crucialActions.ts`.
 
+A browser task pauses after 100 steps (`BROWSER_TASK_STEPS_BEFORE_PAUSE` in `agentLoop.ts`), keeps what it did and goes on when the person chooses Continue. When the cloud is busy or cannot be reached, it asks again with growing waits (`modelRequestRetry.ts`, both in the same folder).
+
 ## Where the work happens
 
 All hosted abilities belong to the Cloud trust boundary: our servers, a sandbox we rent, or a model provider we pay. Two cases surprise people:
@@ -94,6 +96,7 @@ The rules are in `apps/web/lib/services/managed-workbook-cells.ts` and `apps/web
 | A scheduled task waits and then stops | Nobody answered the approval in time | agent-runtime.md, Waiting for a person |
 | A schedule did not run | The sweep was late, low-power mode is on, the plan's cap was passed, the owner may not run unattended work, or a one-time task was more than a day late | `scheduled_task_runs`; background-work-and-events.md, When something did not run |
 | A Chrome task will not start | The chosen model lacks tools, image input or streaming | `apps/extension/src/features/computer-use/cloudAgentClient.ts` |
+| A Chrome task stopped to ask whether to go on | It reached its 100 steps | `apps/extension/src/features/computer-use/agentLoop.ts` |
 | A connector tool is missing | The connector is not released, or the run is a scheduled one | extensions.md, Connectors |
 
 ## Known gaps

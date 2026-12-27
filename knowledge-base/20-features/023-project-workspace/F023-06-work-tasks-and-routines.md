@@ -170,7 +170,7 @@ From reading the code. Not a test result.
 | component | StartWorkSheet | `apps/mobile/src/features/tasks/components/StartWorkSheet.tsx` | Start a task. |
 | component | ProjectRoutinesTab | `apps/mobile/src/features/projects/components/ProjectRoutinesTab.tsx` | Mobile routines for the project. |
 | store | useScheduleStore | `apps/mobile/src/features/schedules` | Schedules fetch used by routines tab. |
-| service | createMobileCloudAgentRunClient | apps/mobile/services/streaming (not found) (not found) | Run listing client. |
+| service | createMobileCloudAgentRunClient | `apps/mobile/services/streaming` (not found) | Run listing client. |
 | service | background runs | `apps/cli/src/background.rs` | start, spawn_thread, threads_summary, gather_prompt. |
 | command | slash commands thread, threads, gather, bg | `apps/cli/src/claude_parity.rs` | Command routing (lines 140-150). |
 | command | agi background | `apps/cli/src/lib.rs` | Background subcommands (line 910). |

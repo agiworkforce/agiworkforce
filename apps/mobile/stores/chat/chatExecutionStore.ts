@@ -1798,8 +1798,8 @@ function continuationFailure(error: unknown): ContinuationFailure {
  * absence as `null` would file the revision under the root instead of beside
  * the question it revises.
  *
- * Runs only while no row has a parent and no leaf is recorded, as the server's
- * `stampLinearParents` does: every root of a sibling group is null-parented on purpose, and chaining
+ * Runs only while no leaf is recorded and the turns stand one after another, as the
+ * server's `stampLinearParents` does: every root of a sibling group is null-parented on purpose, and chaining
  * it onto whichever row precedes it would fold separate versions into one line.
  * A Local transcript is chained in the order it is held, because a question and
  * its answer are written in the same millisecond and their random ids would
@@ -1819,10 +1819,10 @@ function ensureLocalThreadParents(conversationId: string): ChatMessage[] {
 
 function withThreadParents(conversationId: string, rows: ChatMessage[]): ChatMessage[] {
   const leaf = activeLeafOf(conversationId);
-  if (!isUnbranchedThread(rows, leaf)) return rows;
-  return getConversationMessageStore(conversationId) === useChatCloudMessageStore
-    ? stampLinearParents(rows, leaf)
-    : chainInHeldOrder(rows);
+  if (getConversationMessageStore(conversationId) === useChatCloudMessageStore) {
+    return stampLinearParents(rows, leaf);
+  }
+  return isUnbranchedThread(rows, leaf) ? chainInHeldOrder(rows) : rows;
 }
 
 function chainInHeldOrder(rows: ChatMessage[]): ChatMessage[] {

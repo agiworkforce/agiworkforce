@@ -204,7 +204,7 @@ revision: "f51d16e747"
 
 **Design-to-code handoff.** A developer can get the code/specs for a design (inspect, copy or export the implementation).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F032-10 Handoff and sync with code and Figma](../../20-features/032-design-workspace/F032-10-handoff-and-sync-with-code-and-figma.md)
 
 ## S32.29
@@ -232,7 +232,7 @@ revision: "f51d16e747"
 
 **Export to PDF.** The user can export the design as a PDF.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F032-11 Export the design](../../20-features/032-design-workspace/F032-11-export-the-design.md)
 
 ## S32.33

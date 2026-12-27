@@ -165,7 +165,7 @@ From reading the code. Not a test result.
 | component | RequestPlayground | `apps/web/features/developers/components/RequestPlayground.tsx` | Form, send, result view, curl builder, copy. |
 | hook | useGatewayModels | `apps/web/features/developers/hooks/use-gateway-models.ts` | Model dropdown data and retirement formatting. |
 | service | sendAuthorizedJson | `apps/web/features/auth/step-up-fetch.ts` | Authenticated JSON POST with session, line 169. |
-| service | managed chat idempotency key | packages/utils/managed-chat-idempotency (not found) (not found) | createManagedChatIdempotencyKey used for the send (import at RequestPlayground.tsx:20). |
+| service | managed chat idempotency key | `packages/utils/managed-chat-idempotency` (not found) | createManagedChatIdempotencyKey used for the send (import at RequestPlayground.tsx:20). |
 | screen | DeveloperConsolePage | `apps/web/features/developers/components/DeveloperConsolePage.tsx` | Mounts the card (line 70). |
 | endpoint | POST /api/llm/v1/chat/completions | `apps/web/app/api/llm/v1/chat/completions/route.ts` | The gateway the card calls. |
 | service | chat auth gate | `apps/web/app/api/llm/v1/chat/completions/lib/auth-gate.ts` | CSRF, rate limit, terms, age gate for session callers (lines 270-293). |

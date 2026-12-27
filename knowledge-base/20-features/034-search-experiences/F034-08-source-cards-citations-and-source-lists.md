@@ -256,9 +256,9 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - `packages/ui/unified-chat/src/components/markdown/CitationChip.card.test.tsx`: Hover card content for the citation chip.
 - `packages/ui/unified-chat/src/components/markdown/citationMarkers.test.ts`: Citation marker parsing.
-- apps/web/features/chat/components/research/__tests__/ResearchPanel.sourcesNumbering.test.tsx (not found) (not found): Numbering of sources in the panel.
-- apps/web/features/chat/components/research/__tests__/ResearchPanel.sourceTitle.test.ts (not found) (not found): Title fallback for sources.
-- apps/web/features/chat/components/research/__tests__/ResearchPanel.memorySources.test.tsx (not found) (not found): Memory list in the panel.
+- `apps/web/features/chat/components/research/__tests__/ResearchPanel.sourcesNumbering.test.tsx` (not found): Numbering of sources in the panel.
+- `apps/web/features/chat/components/research/__tests__/ResearchPanel.sourceTitle.test.ts` (not found): Title fallback for sources.
+- `apps/web/features/chat/components/research/__tests__/ResearchPanel.memorySources.test.tsx` (not found): Memory list in the panel.
 - `apps/mobile/__tests__/SourceControls.test.tsx`: Mobile Sources sheet (CollapsibleSources).
 - `apps/mobile/__tests__/cloud-chat-sources-persistence.test.ts`: Sources kept after reopening a chat (by file name).
 - `apps/mobile/src/features/chat/components/__tests__/MessageContentRenderer.inlineCitations.test.tsx`: Inline citation rendering on Mobile.

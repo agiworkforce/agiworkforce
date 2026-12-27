@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 import {
   SUPPORT_REVIEW_KINDS,
@@ -13,77 +13,13 @@ import {
 
 import { toUserMessage } from '@/lib/user-error-message';
 
-import {
-  DeskRequestError,
-  fetchReviewItems,
-  fetchStaffConversation,
-  markReviewed,
-} from '../lib/desk-api';
+import { DeskRequestError, fetchReviewItems, markReviewed } from '../lib/desk-api';
 import { formatDateTime } from '../lib/desk-format';
-import { DeskThread } from './DeskThread';
+import { ConversationPreview } from './ConversationPreview';
+import { chip } from './desk-chip';
 
 const REVIEW_KEY = ['support-desk', 'review'] as const;
 const NOTE_MAX = 2_000;
-
-const CHIP_CLASS =
-  'min-h-8 rounded-md border px-3 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-
-function chip(active: boolean): string {
-  return `${CHIP_CLASS} ${
-    active
-      ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
-      : 'border-border text-muted-foreground hover:text-foreground'
-  }`;
-}
-
-/** A read-only look at a conversation that has no case, beside the queue. */
-function ConversationPreview({
-  conversationId,
-  onClose,
-}: {
-  conversationId: string;
-  onClose: () => void;
-}) {
-  const conversation = useQuery({
-    queryKey: ['support-desk', 'conversation', conversationId],
-    queryFn: () => fetchStaffConversation(conversationId),
-  });
-  return (
-    <section
-      aria-label="Conversation, read only"
-      className="flex min-h-0 flex-1 flex-col border-t border-border lg:border-l lg:border-t-0"
-    >
-      <div className="flex items-center justify-between gap-2 border-b border-border p-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium">Conversation, read only</p>
-          {conversation.data ? (
-            <p className="font-mono text-xs text-muted-foreground">
-              {conversation.data.referenceId}
-            </p>
-          ) : null}
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-9 rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Close
-        </button>
-      </div>
-      {conversation.isPending ? (
-        <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
-          <Spinner size="sm" /> Loading the conversation
-        </div>
-      ) : conversation.isError ? (
-        <p role="alert" className="p-4 text-sm">
-          {toUserMessage(conversation.error, 'The conversation could not be loaded.')}
-        </p>
-      ) : (
-        <DeskThread messages={conversation.data.messages} viewerId={null} />
-      )}
-    </section>
-  );
-}
 
 function ReviewEntry({
   item,

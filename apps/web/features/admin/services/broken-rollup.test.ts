@@ -58,6 +58,8 @@ vi.mock('@/lib/server/neon-db', () => ({
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
+import { FEEDBACK_IS_REPORT_SQL } from '@/lib/support/feedback-report';
+
 import { BROKEN_PARTS, readBrokenRollup, type BrokenPart } from './broken-rollup';
 
 const NOW = new Date('2026-12-08T12:00:00.000Z');
@@ -176,6 +178,11 @@ describe('readBrokenRollup', () => {
       state: 'value',
       value: { newFeedback: 3, unresolvedTickets: 5 },
     });
+    // A rating waits for nobody, so it is not new feedback to handle.
+    expect(db.query).toHaveBeenCalledWith(
+      expect.stringContaining(`triage_status = 'new' and ${FEEDBACK_IS_REPORT_SQL}`),
+      expect.anything(),
+    );
     expect(rollup.security).toEqual({
       state: 'value',
       value: { triggeredAlerts: 2, criticalEvents24h: 2, highSeverityEvents24h: 5 },

@@ -10,10 +10,10 @@ import {
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import {
-  conversationIsUnbranched,
-  resolveLinearTail,
+  RECORDED_LEAF_SQL,
+  resolveShownEnd,
+  resolveThreadEnd,
   setActiveLeaf,
-  stampLinearParents,
 } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
 import { isAppError } from '@/lib/errors';
 import { getOrCreateAgentThread } from '@/lib/services/custom-agent-service';
@@ -150,7 +150,7 @@ export async function postAgentThreadCard(
       organization_id: string | null;
       active_leaf_message_id: string | null;
     }>(
-      `select organization_id, active_leaf_message_id
+      `select organization_id, ${RECORDED_LEAF_SQL}
          from web_conversations
         where id = $1 and user_id = $2 and deleted_at is null
         limit 1
@@ -176,26 +176,27 @@ export async function postAgentThreadCard(
       userId: input.userId,
       organizationId: conversation.organization_id,
     };
-    let leafId = conversation.active_leaf_message_id;
-    if (leafId === null && (await conversationIsUnbranched(tx, conversationId))) {
-      await stampLinearParents(tx, conversationId);
-      leafId = await resolveLinearTail(tx, conversationId);
-    }
+    const leafId = await resolveThreadEnd(tx, conversationId, conversation.active_leaf_message_id);
     const streaming = leafId ? await streamingQuestion(tx, scope, leafId) : null;
+    const parentId = streaming
+      ? streaming.parentId
+      : await resolveShownEnd(tx, conversationId, leafId);
     const [inserted] = await tx.query<{ id: string }>(INSERT_CARD_SQL, [
       messageId,
       conversationId,
       cardText(card),
       JSON.stringify({ [AGENT_THREAD_CARD_METADATA_KEY]: card }),
-      streaming ? streaming.parentId : leafId,
+      parentId,
     ]);
     if (!inserted) return { status: 'duplicate' as const, conversationId, messageId };
     if (streaming) {
-      // The question stays the end of the path, so its answer still hangs off it.
+      // The question stays the end of the path, so its answer still hangs off it. The end
+      // is recorded, because the chat may just have been given its parents.
       await tx.execute(
         `update web_messages set parent_id = $1 where id = $2 and conversation_id = $3`,
         [messageId, streaming.id, conversationId],
       );
+      await setActiveLeaf(tx, scope, streaming.id);
     } else {
       await setActiveLeaf(tx, scope, messageId);
     }

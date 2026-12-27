@@ -10,8 +10,8 @@ import {
   type SupportDeskReply,
 } from '@agiworkforce/cloud-contracts/support';
 
-import { addNote, sendReply } from '../lib/desk-api';
-import { applyMutation, deskKeys } from '../lib/use-desk-queries';
+import { addNote, isUnseenMessage, sendReply } from '../lib/desk-api';
+import { applyMutation, deskKeys, reloadCase } from '../lib/use-desk-queries';
 import { useDeskDraft, type DraftMode } from '../lib/use-desk-draft';
 
 const MODES: readonly DraftMode[] = ['reply', 'note'];
@@ -22,6 +22,9 @@ const THEN_LABEL: Record<SupportDeskReply['then'], string> = {
   in_progress: 'Send, keep in progress',
   resolved: 'Send and resolve',
 };
+
+const UNSEEN_MESSAGE_NOTICE =
+  'The customer wrote again before this was sent, so nothing was sent and the case is still open. Read their message, then send again. Your text is kept.';
 
 /**
  * Two composers, never one with a switch on the same text: a public reply goes into
@@ -108,10 +111,20 @@ function ReplyBox({ detail }: { detail: SupportDeskCaseDetail }) {
     setError(null);
     draft.markAttempted();
     try {
-      const response = await sendReply(ticketId, { clientMessageId: draft.clientId, body, then });
+      const response = await sendReply(ticketId, {
+        clientMessageId: draft.clientId,
+        body,
+        then,
+        lastSeenSeq: detail.nextAfter,
+      });
       await applyMutation(client, ticketId, response);
       draft.clear();
     } catch (sendError) {
+      if (isUnseenMessage(sendError)) {
+        await reloadCase(client, ticketId).catch(() => undefined);
+        setError(UNSEEN_MESSAGE_NOTICE);
+        return;
+      }
       setError(
         `${toUserMessage(sendError, 'The reply was not sent.')} Your text is kept; sending again will not post it twice.`,
       );

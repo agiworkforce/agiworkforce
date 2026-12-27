@@ -73,8 +73,8 @@ Requirement items for this area: [10-requirements/capabilities/002-public-websit
 
 Plan gates, flags and settings that turn parts of this area on or off.
 
-- **NEXT_PUBLIC_CHECKOUT_ENABLED**: Set to 0, false or off to hide and disable checkout in the browser. Must match the server flag per the comment. (apps/web/features/billing/lib/localized-pricing.ts:20-27)
-- **STRIPE_CHECKOUT_ENABLED**: Server-side checkout kill switch. Same off values as the browser flag. (apps/web/app/api/checkout/route.ts:59)
+- **NEXT_PUBLIC_CHECKOUT_ENABLED**: Set to 0, false, off or no to hold checkout closed in the browser. It cannot open checkout; the server's price answer does. (apps/web/features/billing/lib/localized-pricing.ts, checkoutState)
+- **STRIPE_CHECKOUT_ENABLED**: Server-side checkout switch under the founder console's own. Not set means closed. (apps/web/lib/billing/checkout-switch.ts)
 - **Payment provider secret key**: If missing, checkout is refused with a not-available message. (apps/web/app/api/checkout/route.ts:180)
 - **Plan-change rule**: Blocks a checkout when the account may not change plan. (apps/web/app/api/checkout/route.ts (assertPlanChangeAllowed call, after the rate limit))
 - **Signed-in session cookie**: Decides whether a marketing route is rewritten into the product. (apps/web/proxy.ts:92-94, 115-119)

@@ -10,6 +10,7 @@ import {
   buildServerProviderAdapter,
   toGenericUpstreamError,
 } from '@/lib/services/provider-adapter-service';
+import { withShortCallRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import { resolveWireMode } from '@/app/api/llm/v1/chat/completions/lib/adapter-providers';
 import { drainToLlmResponse } from '@/app/api/llm/v1/chat/completions/lib/adapter-response';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
@@ -173,7 +174,7 @@ export async function transcribeScannedPages(
   try {
     await markManagedUsageProviderStarted(reservation);
     const response = await drainToLlmResponse(
-      buildServerProviderAdapter(dispatchProvider).stream(
+      withShortCallRetry(buildServerProviderAdapter(dispatchProvider)).stream(
         chatRequest,
         new AbortController().signal,
       ),

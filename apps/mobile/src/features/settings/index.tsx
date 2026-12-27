@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
+import { useAccountHidden } from '@/src/features/auth/hooks/useAccountHidden';
 import { useAuthStore } from '@/src/features/auth/store';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
 import type { PostAuthDestination } from '@/src/features/auth/services/postAuthIntent';
@@ -335,6 +336,7 @@ export default function SettingsTabScreen() {
   const openCloudRoute = useOpenCloudRoute();
   const hasClerkSession = clerkUser != null;
   const deviceAccounts = useDeviceAccounts();
+  const accountHidden = useAccountHidden();
   const signedInAccount = deviceAccounts.multiSession ? activeDeviceAccount(deviceAccounts) : null;
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
   const infoMenu = useActionMenu();
@@ -537,7 +539,7 @@ export default function SettingsTabScreen() {
           },
         ],
       },
-      ...(isClerkSignedIn || hasClerkSession
+      ...((isClerkSignedIn || hasClerkSession) && !accountHidden
         ? [
             {
               rows: [
@@ -558,6 +560,7 @@ export default function SettingsTabScreen() {
         : []),
     ];
   }, [
+    accountHidden,
     accountValue,
     cloudTo,
     handleSignOut,

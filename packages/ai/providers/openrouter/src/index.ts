@@ -26,7 +26,10 @@ import {
   classifyError,
   toStreamErrorClassification,
   resolveValidatedBaseUrl,
+  endableRequest,
   withStreamIdleWatchdog,
+  PROVIDER_SDK_MAX_RETRIES,
+  withReconnect,
 } from '@agiworkforce/provider-runtime';
 import { translateChatRequest, translateOpenAIStream } from '@agiworkforce/providers-openai';
 
@@ -120,9 +123,10 @@ export function createOpenRouterAdapter(config: OpenRouterAdapterConfig = {}): P
   const anthropicCacheRetention = config.anthropicCacheRetention ?? 'short';
 
   const sdk = new OpenAI({
+    maxRetries: PROVIDER_SDK_MAX_RETRIES,
     ...(config.apiKey ? { apiKey: config.apiKey } : {}),
     baseURL: baseUrl,
-    ...(config.fetch ? { fetch: config.fetch } : {}),
+    fetch: withReconnect(config.fetch),
     defaultHeaders: {
       'HTTP-Referer': config.siteUrl ?? OPENROUTER_DEFAULT_SITE_URL,
       'X-Title': config.appTitle ?? OPENROUTER_DEFAULT_APP_TITLE,
@@ -192,10 +196,11 @@ export function createOpenRouterAdapter(config: OpenRouterAdapterConfig = {}): P
 
         params.stream_options = { include_usage: true };
 
+        const request = endableRequest(signal);
         const sdkStream = await createWithEndpointPoolRetry(() =>
           sdk.chat.completions.create(
             params as unknown as Parameters<typeof sdk.chat.completions.create>[0],
-            { signal },
+            { signal: request.signal },
           ),
         );
         const normalizedSource = normalizer.normalizeSource(
@@ -203,7 +208,7 @@ export function createOpenRouterAdapter(config: OpenRouterAdapterConfig = {}): P
         );
         const translated = translateOpenAIStream(normalizedSource);
         const enriched = normalizer.enrichOutput(translated);
-        const watched = withStreamIdleWatchdog(enriched);
+        const watched = withStreamIdleWatchdog(enriched, { request });
         for await (const chunk of watched) {
           yield chunk;
         }

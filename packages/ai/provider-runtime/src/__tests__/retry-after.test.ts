@@ -39,6 +39,13 @@ describe('parseRetryAfter', () => {
     expect(parseRetryAfter({ 'retry-after': '' })).toBeUndefined();
   });
 
+  it('reads a wait named in milliseconds only, rounded up to the second', () => {
+    expect(parseRetryAfter(new Headers({ 'retry-after-ms': '1200' }))).toBe(2);
+    expect(parseRetryAfter({ 'retry-after-ms': '30000' })).toBe(30);
+    expect(parseRetryAfter({ 'retry-after': '7', 'retry-after-ms': '6500' })).toBe(7);
+    expect(parseRetryAfter({ 'retry-after-ms': 'soon' })).toBeUndefined();
+  });
+
   it('handles array-valued header objects', () => {
     expect(parseRetryAfter({ 'retry-after': ['12', '99'] })).toBe(12);
   });

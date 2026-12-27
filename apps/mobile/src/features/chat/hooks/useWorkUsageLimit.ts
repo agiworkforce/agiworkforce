@@ -31,6 +31,8 @@ export function exhaustedUsageRecoveryFromSnapshot(
   snapshot: UsageSnapshot,
   now: number = Date.now(),
 ): WorkUsageRecovery | null {
+  // Nothing of the account's own is spent, and the notice above the message box says what is.
+  if (snapshot.programStop) return null;
   return resolveExhaustedUsageRecovery(
     {
       planTier: snapshot.planTier,
@@ -70,6 +72,7 @@ export function useWorkUsageLimit({
   const refresh = useCloudUsageStore((s) => s.refresh);
   const dismissals = useUsageWarningDismissals(clerkUserId);
   const [now, setNow] = useState(() => Date.now());
+  const [dismissedStop, setDismissedStop] = useState<string | null>(null);
 
   useEffect(() => {
     if (metered && !isStreaming) void refresh();
@@ -100,8 +103,13 @@ export function useWorkUsageLimit({
   );
   const exhaustedRecovery =
     snapshot && usageError === null ? exhaustedUsageRecoveryFromSnapshot(snapshot, now) : null;
-  const nextResetAt =
-    snapshot && exhaustedRecovery
+  const programStop = snapshot?.programStop;
+  const stopKey = programStop ? `${programStop.reason}|${programStop.resets_at ?? ''}` : null;
+  const nextResetAt = programStop
+    ? programStop.resets_at
+      ? Date.parse(programStop.resets_at)
+      : null
+    : snapshot && exhaustedRecovery
       ? earliestExhaustedUsageResetAt(usageReadingsFromSnapshot(snapshot))
       : null;
 
@@ -126,15 +134,23 @@ export function useWorkUsageLimit({
 
   const dismissWarning = useCallback(() => {
     if (!liveWarning || !snapshot) return;
+    if (stopKey) {
+      setDismissedStop(stopKey);
+      return;
+    }
     saveUsageWarningDismissals(
       clerkUserId,
       dismissUsageWarning(dismissals, liveWarning, usageReadingsFromSnapshot(snapshot)),
     );
-  }, [clerkUserId, dismissals, liveWarning, snapshot]);
+  }, [clerkUserId, dismissals, liveWarning, snapshot, stopKey]);
+
+  const dismissed = stopKey
+    ? dismissedStop === stopKey
+    : liveWarning !== null && isUsageWarningDismissed(dismissals, liveWarning);
 
   return {
     snapshot,
-    warning: liveWarning && !isUsageWarningDismissed(dismissals, liveWarning) ? liveWarning : null,
+    warning: dismissed ? null : liveWarning,
     exhaustedRecovery,
     actionLabel:
       NATIVE_PURCHASES_AVAILABLE && recovery ? workUsageRecoveryActionLabel(recovery) : null,

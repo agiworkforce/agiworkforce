@@ -39,7 +39,7 @@ revision: "f51d16e747"
 
 **Download generated speech.** Generated speech can be downloaded as an audio file.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F050-03 Download generated speech](../../20-features/050-audio-overviews-speech-generation-and-music/F050-03-download-generated-speech.md)
 
 ## S50.05
@@ -228,7 +228,7 @@ revision: "f51d16e747"
 
 **Custom-voice creation as a separately governed product.** Custom voices (cloned or designed) are a separate, governed product with its own consent and access rules.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F050-12 Custom voices and voice consent](../../20-features/050-audio-overviews-speech-generation-and-music/F050-12-custom-voices-and-voice-consent.md)
 
 ## S50.32

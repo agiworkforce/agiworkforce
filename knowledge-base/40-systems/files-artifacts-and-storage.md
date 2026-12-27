@@ -130,7 +130,7 @@ The account-wide artifact index (migration 0121) holds metadata only; an artifac
 
 **Environment settings** (names only): `UPLOAD_SCAN_WEBHOOK_URL`, `UPLOAD_SCAN_WEBHOOK_TOKEN`, `UPLOAD_SCAN_REQUIRED` (web); `UPLOAD_SCAN_WEBHOOK_TOKEN_PREVIOUS`, `UPLOAD_SCAN_SOURCE_HOSTS` (scanner); `CHAT_LARGE_FILES_ENABLED`; `NEXT_PUBLIC_SANDBOX_ORIGIN` (read at build time on web); `UPLOAD_STORAGE_CORS_ORIGINS`. [code]
 
-**Device stores.** No store:<name> device store for files or artifacts was established in this pass. [unknown] Local-mode phone attachments are parsed on the device by services/docParser (not found). [code] (apps/mobile/src/features/chat/utils/attachmentValidation.ts)
+**Device stores.** No store:<name> device store for files or artifacts was established in this pass. [unknown] Local-mode phone attachments are parsed on the device by `services/docParser`. [code] (apps/mobile/src/features/chat/utils/attachmentValidation.ts)
 
 ## Rules: access, plans, modes
 

@@ -38,6 +38,7 @@ import {
 import { DICTATION_STATUS } from '@features/chat/lib/dictation-machine';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
+import { ACCOUNT_COVERED_ATTRIBUTE } from '@shared/lib/account-cover';
 
 const TRANSCRIPT = 'ship the dictation bar';
 
@@ -160,6 +161,21 @@ describe('useDictation', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.clearAllMocks();
+  });
+
+  it('closes the microphone when the account is covered, and keeps what was said', async () => {
+    const { result, onInsert, onSend } = mount();
+    await act(async () => result.current.start());
+    expect(currentRecorder.stop).not.toHaveBeenCalled();
+
+    document.documentElement.setAttribute(ACCOUNT_COVERED_ATTRIBUTE, '');
+    try {
+      await waitFor(() => expect(onInsert).toHaveBeenCalledWith(TRANSCRIPT, expect.anything()));
+      expect(currentRecorder.stop).toHaveBeenCalledOnce();
+      expect(onSend).not.toHaveBeenCalled();
+    } finally {
+      document.documentElement.removeAttribute(ACCOUNT_COVERED_ATTRIBUTE);
+    }
   });
 
   it('drops an in-flight transcript when its destination changes', async () => {

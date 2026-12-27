@@ -197,7 +197,7 @@ revision: "f51d16e747"
 
 **Effective-capability inspector.** A view shows what is effectively available to this user on this surface and why anything is not.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F078-99 Other items in UI gating and adaptation components](../../20-features/078-ui-gating-and-adaptation-components/F078-99-other-items.md)
 
 ## S78.28

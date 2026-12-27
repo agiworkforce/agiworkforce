@@ -1,7 +1,8 @@
 import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
 import { CHAT_TOOL_FENCE_RESERVE_CHARS, MAX_CHAT_TOOL_RESULT_CHARS } from './chatBrowserTools';
 import { WORKER_RESTARTED_REASON } from './runMarker';
-import { USER_TAKEOVER_MAX_MINUTES } from './runOwnership';
+import { LONGEST_TASK_SILENCE_MS, USER_TAKEOVER_MAX_MINUTES } from './runOwnership';
+import { t } from '../../i18n';
 
 /**
  * The words a chat model and the user get for a browser task that a chat started. The side panel
@@ -33,6 +34,8 @@ const CANCELLATION_REASON_COPY: Record<string, string> = {
     'The page moved to a local or private-network page that has not been approved, so the run was stopped before acting.',
   site_not_approved:
     'The page moved to a site AGI has not been given access to, so the run was stopped before acting. Turn on “Let AGI work on any website” and start the task again.',
+  site_task_approval_ended:
+    'You allowed AGI to work on this site for one task only, and that permission has ended, so the run was stopped. Start the task again and allow the site to continue.',
   superseded: 'A newer run replaced this one.',
   tab_intent_changed:
     'The tab left the page this run was approved for, so the run was stopped before acting. Go back to that page and start the task again.',
@@ -45,6 +48,8 @@ const CANCELLATION_REASON_COPY: Record<string, string> = {
 };
 
 export function describeCancellationReason(reason: unknown): string | null {
+  if (reason === 'task_silent')
+    return t('cuTaskSilent', [String(LONGEST_TASK_SILENCE_MS / 60_000)]);
   return typeof reason === 'string' ? (CANCELLATION_REASON_COPY[reason] ?? null) : null;
 }
 

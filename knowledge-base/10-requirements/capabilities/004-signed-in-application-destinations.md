@@ -228,7 +228,7 @@ revision: "f51d16e747"
 
 **Video studio.** A dedicated video studio where the user prompts, configures and generates videos and sees results/history in one place.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F004-99 Other items in Signed-in application destinations](../../20-features/004-signed-in-application-destinations/F004-99-other-items.md)
 
 ## S4.30

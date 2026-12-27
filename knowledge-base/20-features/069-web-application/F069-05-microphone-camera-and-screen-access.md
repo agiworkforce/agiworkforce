@@ -175,7 +175,7 @@ From reading the code. Not a test result.
 | test | voice-input-store test | `apps/web/features/chat/stores/voice-input-store.test.ts` | Dictation store. |
 | test | live-voice-session test | `apps/web/features/chat/lib/live-voice-session.test.ts` | Live voice session. |
 | test | VoiceModeSurface test | `apps/web/features/chat/components/Voice/VoiceModeSurface.test.tsx` | Voice UI including camera control when a sink is passed (lines 447-464). |
-| test | visual-session-capture test | packages/contracts/types/src/visual-session-capture.test.ts (not found) (not found) | Capture module (file found under packages/contracts/types/src). |
+| test | visual-session-capture test | `packages/contracts/types/src/visual-session-capture.test.ts` (not found) | Capture module (file found under packages/contracts/types/src). |
 | test | ComposerFeedbackDialog test | `apps/web/features/chat/components/Composer/ComposerFeedbackDialog.test.tsx` | Feedback dialog. |
 
 ## 6. Execution and data flow
@@ -243,7 +243,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/features/chat/components/Voice/VoiceModeSurface.test.tsx`: Voice surface; camera toggle when a sink is passed.
 - `apps/web/features/chat/components/Composer/VoiceInputButton.test.tsx`: Microphone button.
 - `apps/web/features/chat/components/Composer/ComposerFeedbackDialog.test.tsx`: Feedback dialog.
-- packages/contracts/types/src/visual-session-capture.test.ts (not found) (not found): Visual capture module.
+- `packages/contracts/types/src/visual-session-capture.test.ts` (not found): Visual capture module.
 
 **Test scenarios**
 

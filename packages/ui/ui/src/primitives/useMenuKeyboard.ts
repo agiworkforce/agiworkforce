@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, type RefObject } from 'react';
 
+import { useRememberMenuButton } from './focusReturn';
+
 const NAV_KEYS = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
 const DEFAULT_ITEM_SELECTOR = '[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"]';
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -64,6 +66,8 @@ export function useMenuKeyboard({
     const owner = active.closest('[role="menu"]');
     return owner !== null && !panel.contains(owner) && !owner.contains(panel);
   }, [panelRef]);
+
+  useRememberMenuButton(open);
 
   useIsomorphicLayoutEffect(() => {
     if (!open || !autoFocusFirstItem) return;

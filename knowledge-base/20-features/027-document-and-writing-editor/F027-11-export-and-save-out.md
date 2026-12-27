@@ -164,7 +164,7 @@ From reading the code. Not a test result.
 | component | ArtifactPreview download menu | `apps/web/features/chat/components/artifacts/ArtifactPreview.tsx` | Builds download items (2366), handleDownload (1381), handleExportDocument (1655), Download button (2782). |
 | service | document-export-service | `apps/web/features/chat/services/document-export-service.ts` | exportDocument: markdown, pdf, docx on the device (68). |
 | service | export-docx / export-pdf | `apps/web/features/chat/services/export-docx.ts` | Builds Word (docx library) and PDF (jsPDF; export-pdf.ts) from document blocks. |
-| service | markdownToDocumentBlocks | packages/ui/unified-chat/src/lib/markdown-document.ts (not found) (not found) | Shared markdown to blocks used by web and the Google Docs route (module imported as '@agiworkforce/unified-chat/markdown-document'; file path assumed, not opened). |
+| service | markdownToDocumentBlocks | `packages/ui/unified-chat/src/lib/markdown-document.ts` (not found) | Shared markdown to blocks used by web and the Google Docs route (module imported as '@agiworkforce/unified-chat/markdown-document'; file path assumed, not opened). |
 | endpoint | POST /api/artifacts/export/google-docs | `apps/web/app/api/artifacts/export/google-docs/route.ts` | Builds a docx and creates a Google Doc; refused unless connectors released. |
 | endpoint | POST /api/artifacts/save-to-drive | `apps/web/app/api/artifacts/save-to-drive/route.ts` | Saves to Google Drive; same release guard. |
 | endpoint | POST /api/artifacts/save-to-onedrive | `apps/web/app/api/artifacts/save-to-onedrive/route.ts` | Saves to OneDrive; same release guard. |

@@ -414,7 +414,7 @@ export function ProjectGallery({
       )}
 
       {/* Project list */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="-m-1 flex-1 overflow-y-auto p-1">
         {visibleProjects.length === 0 ? (
           filteredEmpty ? (
             <EmptyState

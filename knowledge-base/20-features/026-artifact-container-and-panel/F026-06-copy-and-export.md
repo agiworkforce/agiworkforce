@@ -164,7 +164,7 @@ From reading the code. Not a test result.
 | component | ArtifactPreview copy and download | `apps/web/features/chat/components/artifacts/ArtifactPreview.tsx` | handleCopy, download menu, format handlers |
 | service | downloadArtifacts | `apps/web/features/chat/utils/downloadArtifacts.ts` | downloadArtifactFile and downloadAllArtifacts (zip) |
 | service | document-export-service | `apps/web/features/chat/services/document-export-service.ts` | Word and PDF export |
-| other | spreadsheetSafeExport | packages/ui/unified-chat/src/tabular.ts (not found) (not found) | Guards formulas in CSV exports [inferred from import path '@agiworkforce/unified-chat/tabular'; exact file not opened] |
+| other | spreadsheetSafeExport | `packages/ui/unified-chat/src/tabular.ts` (not found) | Guards formulas in CSV exports [inferred from import path '@agiworkforce/unified-chat/tabular'; exact file not opened] |
 | component | ArtifactCard download button | `apps/web/features/chat/components/artifacts/ArtifactCard.tsx` | Download from the card (lines 41-61,151-159) |
 | component | ArtifactFullScreen copy and export | `apps/mobile/src/features/chat/components/ArtifactFullScreen.tsx` | Mobile copy (641) and export (690-725) |
 | component | ArtifactExportSheet | `apps/mobile/src/features/chat/components/ArtifactExportSheet.tsx` | Mobile 'Download as' sheet |

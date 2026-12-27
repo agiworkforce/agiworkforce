@@ -147,7 +147,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | config | RESPONSE_LANGUAGE_AUTO and readResponseLanguage | `packages/contracts/types/src/response-style-preferences.ts` | Validates and renders the language line. |
 | component | PersonalizationSection language select | `apps/web/features/settings/sections/PersonalizationSection.tsx` | Web control. |
-| config | SELECTABLE_LANGUAGES | apps/web/app/i18n/index (not found) (not found) | Languages offered in the select (imported at PersonalizationSection.tsx:15). |
+| config | SELECTABLE_LANGUAGES | `apps/web/app/i18n/index` (not found) | Languages offered in the select (imported at PersonalizationSection.tsx:15). |
 | service | formatResponseStyleLines | `apps/web/lib/server/user-identity.ts` | Produces the line on the server. |
 | screen | Personalization (mobile) language chips | `apps/mobile/src/features/settings/personalization/index.tsx` | Mobile control. |
 | service | cloudSettingsMapping | `apps/mobile/services/cloudSettingsMapping.ts` | Syncs responseLanguage. |

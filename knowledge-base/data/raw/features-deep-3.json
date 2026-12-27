@@ -109372,9 +109372,9 @@
               },
               {
                 "kind": "service",
-                "name": "oneTimeSiteGrants",
-                "path": "apps/extension/src/features/computer-use/oneTimeSiteGrants.ts",
-                "role": "One-time grant records."
+                "name": "taskSiteGrants",
+                "path": "apps/extension/src/features/computer-use/taskSiteGrants.ts",
+                "role": "The one owner of 'Allow for this task': who may create, use, renew and end a grant."
               },
               {
                 "kind": "service",
@@ -138224,7 +138224,7 @@
               "feedback_and_outputs": [
                 "Loading notice 'Loading usage history'; empty text 'No settled usage in this period.'; error text 'Could not load your usage history.' with a Retry button (UsageSection.tsx:1081, 1122, 1125; RetryNotice at line 276).",
                 "CSV file named usage-<from date>-to-<to date>.csv (apps/web/app/api/usage/export/route.ts:85).",
-                "After filing: 'Report filed as ...' plus 'Support has been notified. Replies and status updates appear under Help.' or a line saying the notification did not send (UsageSection.tsx, filed branch of DiscrepancyReportForm).",
+                "After filing: 'Report filed as ...' plus 'Support can see it now. Replies and status updates appear under Help.' (UsageSection.tsx, filed branch of DiscrepancyReportForm).",
                 "Validation text 'Describe what looks wrong so support knows what to check.' (UsageSection.tsx:923)."
               ],
               "settings": [
@@ -138504,9 +138504,9 @@
                 "evidence": "discrepancy/route.ts:173-175"
               },
               {
-                "state": "Staff notice failed",
-                "behaviour": "Ticket is saved; the page says the notification did not send and points to Help.",
-                "evidence": "UsageSection.tsx (filed branch); discrepancy/route.ts:177-186 returns staffNotified"
+                "state": "Support inbox alert not sent",
+                "behaviour": "Ticket is saved and in the support desk; the page claims no email and points to Help.",
+                "evidence": "UsageSection.tsx (filed branch); apps/web/lib/support/tickets/service.ts (openTicket)"
               },
               {
                 "state": "Offline or timeout",
@@ -138735,7 +138735,8 @@
               "Whether the mobile cloud usage test covers the history card.",
               "Whether Electron desktop loads the web Settings > Usage page unchanged (stated in AGENTS.md section 5; not re-checked in the Electron main process here).",
               "Whether week grouping starts on Monday is shown by usageHistoryWindowStart; the SQL date_trunc week rule is assumed to be Postgres Monday [inferred]."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F082-08",

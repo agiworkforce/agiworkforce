@@ -68,7 +68,7 @@ revision: "f51d16e747"
 
 **Search within specified websites.** The user can restrict a web search to one or more named websites and get results only from them.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F034-04 Assistant searches the public web](../../20-features/034-search-experiences/F034-04-assistant-searches-the-public-web.md)
 - Competitor trace: CAP-search-16
 
@@ -76,7 +76,7 @@ revision: "f51d16e747"
 
 **Search by source type.** The user can choose which kinds of sources a search covers (e.g. web, news, academic, files, chats) and get results only of those kinds.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F034-09 Empty and unavailable search states](../../20-features/034-search-experiences/F034-09-empty-and-unavailable-search-states.md)
 
 ## S34.10
@@ -140,7 +140,7 @@ revision: "f51d16e747"
 
 **Include/exclude domains.** The user can include or exclude specific domains for a search and results respect it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F034-04 Assistant searches the public web](../../20-features/034-search-experiences/F034-04-assistant-searches-the-public-web.md)
 - Competitor trace: CAP-search-16
 
@@ -217,21 +217,21 @@ revision: "f51d16e747"
 
 **Add source to answer.** The user can add a specific source to an answer so it is used/cited.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F034-09 Empty and unavailable search states](../../20-features/034-search-experiences/F034-09-empty-and-unavailable-search-states.md)
 
 ## S34.29
 
 **Remove source from answer.** The user can remove/exclude a source from an answer and have it regenerated without it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F034-09 Empty and unavailable search states](../../20-features/034-search-experiences/F034-09-empty-and-unavailable-search-states.md)
 
 ## S34.30
 
 **Save source to Project or notebook.** The user can save a cited source into a Project or notebook for later use.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F034-09 Empty and unavailable search states](../../20-features/034-search-experiences/F034-09-empty-and-unavailable-search-states.md)
 
 ## S34.31

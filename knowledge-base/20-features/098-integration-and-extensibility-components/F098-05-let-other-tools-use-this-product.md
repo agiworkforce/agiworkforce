@@ -153,8 +153,8 @@ From reading the code. Not a test result.
 | service | mcp_server_tools | `apps/cli/src/app_server.rs` | Builds the advertised tool list (line 165). |
 | service | call_cli_tool | `apps/cli/src/app_server.rs` | Checks the tool is advertised, then runs the executor (line 188). |
 | config | MCP_SERVER_CORE_TOOLS | `apps/cli/src/app_server.rs` | Fixed list of core tool names (line 105). |
-| service | Tool catalog | apps/cli/src/runtime/tool_catalog.rs (not found) (not found) | built_in_tool_definitions and git_tool_definitions (named in app_server.rs:166). |
-| service | Tool executor | apps/cli/src/tools (not found) (not found) | execute_tool_with_opts runs the call (app_server.rs:214). |
+| service | Tool catalog | `apps/cli/src/runtime/tool_catalog.rs` (not found) | built_in_tool_definitions and git_tool_definitions (named in app_server.rs:166). |
+| service | Tool executor | `apps/cli/src/tools` (not found) | execute_tool_with_opts runs the call (app_server.rs:214). |
 | service | MCP server helpers | `crates/agiworkforce-mcp/src/server.rs` | initialize_result, discover_result, classify_request, success, cacheable. |
 | service | MCP protocol constants | `crates/agiworkforce-mcp/src/protocol.rs` | Error codes, protocol versions. |
 | test | mcp_server_does_not_advertise_unwired_exec_tool | `apps/cli/src/app_server.rs` | Unit test at line 319-343. |

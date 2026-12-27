@@ -150,6 +150,7 @@ import {
   INTERACTIVE_CARDS_MAX_PER_MESSAGE,
   AGENT_EVENT_SCHEMA_VERSION,
   SAFETY_DECLINED_ANSWER,
+  DEFAULT_RESEARCH_DELIVERABLE,
 } from '@agiworkforce/types';
 import type { AgentEvent } from '@agiworkforce/types/protocol';
 
@@ -1601,6 +1602,62 @@ describe('managed agent stream', () => {
     // The deterministic link back to `research_reports`: same request id, same
     // user, which is exactly what `/api/research/reports?requestId=` reads by.
     expect(metadata['requestId']).toBe('request-research-report-fixture');
+  });
+
+  it('keeps the plan a research run stopped on, and does not call that reply empty', async () => {
+    persistenceMocks.execute.mockClear();
+    const steps = [
+      { id: 'plan-1', type: 'search', description: 'pilot lines 2026', status: 'pending' } as const,
+    ];
+    const runConfig = {
+      sources: { files: false, allowDomains: [], denyDomains: [], connectors: [] },
+      deliverable: DEFAULT_RESEARCH_DELIVERABLE,
+    };
+    await readAll(
+      buildManagedAgentStream({
+        generator: (async function* () {
+          yield new TextEncoder().encode('data: [DONE]\n\n');
+        })(),
+        processed: {
+          ...processed,
+          requestId: 'request-research-plan-fixture',
+          conversationId: '0190a000-0000-7000-8000-00000000000e',
+          assistantMessageId: '0190a000-0000-7000-8000-00000000000f',
+          conversationIsTemporary: false,
+        } as ProcessedRequest,
+        usage: createObservedProviderUsage(),
+        completionReason: 'research_loop_completed',
+        cancellationReason: 'client_cancelled_research_loop',
+        userId: 'user-fixture',
+        getResearchReport: () => null,
+        getProposedResearchPlan: () => ({
+          steps: [...steps],
+          runConfig,
+          questions: [],
+          clarify: [],
+          title: 'Pilot lines',
+          runId: 'counted-run-1',
+        }),
+      }),
+    );
+
+    const call = persistenceMocks.execute.mock.calls.find(([sql]) =>
+      String(sql).includes('insert into web_messages'),
+    );
+    const metadata = JSON.parse(String((call?.[1] as unknown[] | undefined)?.[7])) as Record<
+      string,
+      unknown
+    >;
+    expect(metadata['research']).toEqual({
+      phase: 'awaiting_approval',
+      sources: 0,
+      steps,
+      runConfig,
+      planTitle: 'Pilot lines',
+      runId: 'counted-run-1',
+    });
+    expect(metadata['truncated']).toBe(false);
+    expect(metadata['streamError']).toBeUndefined();
   });
 
   it('records a run that stopped before its report as interrupted, not complete', async () => {

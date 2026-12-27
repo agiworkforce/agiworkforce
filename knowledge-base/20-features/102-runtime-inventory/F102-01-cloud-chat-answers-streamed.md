@@ -173,7 +173,7 @@ From reading the code. Not a test result.
 | component | ChatInput | `packages/ui/unified-chat/src/components/ChatInput.tsx` | Shared composer: send, stop, Research toggle. |
 | config | local inference refusal | `apps/desktop/electron/runtime/dispatcher.ts` | Refuses local-inference commands in the Electron shell (lines 3236-3244, 3358-3365). |
 | config | desktop cloud origin | `apps/desktop/electron/config.ts` | Production origin the desktop window loads; header comment says desktop chat has no Local mode. |
-| service | free quota lanes | apps/web/app/api/llm/v1/chat/completions/lib/free-lane/runtime-state-service.ts (not found) (not found) | Free-tier serving state imported by the route (route.ts:31) [path inferred from import]. |
+| service | free quota lanes | `apps/web/app/api/llm/v1/chat/completions/lib/free-lane/runtime-state-service.ts` (not found) | Free-tier serving state imported by the route (route.ts:31) [path inferred from import]. |
 | event | sse_stream_disconnected | `apps/web/app/api/llm/v1/chat/completions/lib/sse-heartbeat.ts` | Log event and stream_disconnected failure counter on client drop. |
 
 ## 6. Execution and data flow

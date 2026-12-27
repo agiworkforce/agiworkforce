@@ -244,6 +244,54 @@ describe('CapabilitiesSection artifacts and inline visualizations', () => {
     expect(screen.queryByRole('switch', { name: 'Inline visualizations' })).toBeNull();
   });
 
+  it('keeps the switches when only the workspace memory policy could not be read', async () => {
+    transport.mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({ organizationMemoryAllowed: null, availableSwitches: ['artifacts'] }),
+        ),
+    );
+    render(<CapabilitiesSection />, { wrapper: cloud.wrapper });
+
+    expect(await screen.findByRole('switch', { name: 'Artifacts' })).toBeInTheDocument();
+    expect(screen.queryByText(/could not be loaded/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('says when the server could not be asked which switches there are, and asks again', async () => {
+    transport.mockImplementation(async () => new Response('{}', { status: 500 }));
+    render(<CapabilitiesSection />, { wrapper: cloud.wrapper });
+
+    expect(await screen.findByText(/Some of these settings could not be loaded/)).toBeVisible();
+    expect(screen.queryByText('Synced to your account')).toBeNull();
+    expect(
+      screen.getByRole('switch', { name: 'Cloud code execution and file creation' }),
+    ).toBeEnabled();
+
+    reportSwitches(['artifacts']);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('switch', { name: 'Artifacts' })).toBeInTheDocument();
+    expect(screen.queryByText(/could not be loaded/)).toBeNull();
+  });
+
+  it('keeps a refused choice to try again while it asks for the switches again', async () => {
+    transport.mockImplementation(async () => new Response('{}', { status: 500 }));
+    savePreferenceNamespace.mockRejectedValueOnce(new Error('The save did not arrive.'));
+    render(<CapabilitiesSection />, { wrapper: cloud.wrapper });
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    const code = screen.getByRole('switch', { name: 'Cloud code execution and file creation' });
+    await waitFor(() => expect(code).toBeEnabled());
+    fireEvent.click(code);
+    await screen.findByRole('button', { name: 'Try saving again' });
+
+    reportSwitches(['artifacts']);
+    fireEvent.click(again);
+
+    await screen.findByRole('switch', { name: 'Artifacts' });
+    expect(screen.getByRole('button', { name: 'Try saving again' })).toBeInTheDocument();
+  });
+
   it('holds Artifacts on while code execution is on and saves Inline visualizations', async () => {
     reportSwitches(['artifacts', 'inlineVisualizations']);
     render(<CapabilitiesSection />, { wrapper: cloud.wrapper });

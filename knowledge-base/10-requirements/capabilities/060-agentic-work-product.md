@@ -15,7 +15,7 @@ revision: "f51d16e747"
 
 **Work-task composer.** Retired on 2026-12-24 (D-2026-12-24-01): there is no separate entry for a task. A task starts from the one message box (S12.15).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F060-01 Start a task from a goal](../../20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md)
 - Competitor trace: CAP-agent-actions-01
 

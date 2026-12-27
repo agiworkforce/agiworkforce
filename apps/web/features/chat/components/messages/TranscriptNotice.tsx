@@ -52,6 +52,7 @@ export function TranscriptNotice({
 }: TranscriptNoticeProps) {
   const ActionIcon = action?.icon;
   const hasTrailing = Boolean(action || actionSlot);
+  const slotWraps = Boolean(actionSlot);
   const Container = hasTrailing ? 'div' : 'p';
 
   return (
@@ -59,6 +60,7 @@ export function TranscriptNotice({
       role={role}
       className={cn(
         'flex items-center gap-2 text-muted-foreground',
+        slotWraps && 'flex-wrap',
         SURFACE_CLASSES[surface],
         className,
       )}
@@ -67,9 +69,14 @@ export function TranscriptNotice({
         className={cn('shrink-0', SURFACE_ICON_CLASSES[surface], TONE_ICON_CLASSES[tone])}
         aria-hidden="true"
       />
-      <span>{message}</span>
+      <span className={slotWraps ? 'min-w-0 grow basis-48' : undefined}>{message}</span>
       {hasTrailing && (
-        <div className="ms-auto flex shrink-0 items-center gap-2">
+        <div
+          className={cn(
+            'ms-auto flex items-center gap-2',
+            slotWraps ? 'min-w-0 flex-wrap justify-end' : 'shrink-0',
+          )}
+        >
           {actionSlot}
           {action && (
             <button

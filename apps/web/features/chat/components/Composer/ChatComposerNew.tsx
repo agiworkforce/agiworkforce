@@ -723,6 +723,7 @@ const VIDEO_CHECKING_NOTICE = 'Checking video model availability…';
 const CHECK_NOTICES: ReadonlySet<string | null> = new Set([
   PLAN_CHECKING_NOTICE,
   PLAN_RETRYING_NOTICE,
+  PLAN_UNVERIFIED_NOTICE,
   IMAGE_CHECKING_NOTICE,
   VIDEO_CHECKING_NOTICE,
 ]);
@@ -1246,7 +1247,9 @@ const ChatComposerNewComponent = ({
   const billingUserId = useBillingStore((s) => s.user?.id ?? null);
   const entitlementTier = isFreeTrial ? normalizeBillingPlanTier(null) : subscriptionTier;
   const billingPolicyReady = useBillingStore(isBillingPolicyReady);
-  const billingPolicyError = useBillingStore((s) => s.error);
+  // The store keeps a failure until the server answers the next read, so while one runs it is
+  // the last read's: a press that waits for this one is answered when it comes back failed.
+  const billingPolicyError = useBillingStore((s) => (s.isLoading ? null : s.error));
   const refreshBillingPolicy = useBillingStore((s) => s.refreshUser);
   const videoCapability = useCapability('canUseVideoGeneration');
   const imageDecision = useCapabilityDecision('canUseImages');
@@ -3271,6 +3274,10 @@ const ChatComposerNewComponent = ({
   useEffect(() => {
     if (awaitedMediaModeRef.current === 'video') handleCreateVideoFromMenu();
   }, [handleCreateVideoFromMenu]);
+  useEffect(() => {
+    if (!billingPolicyError) return;
+    setLocalNotice((notice) => (notice === PLAN_RETRYING_NOTICE ? PLAN_UNVERIFIED_NOTICE : notice));
+  }, [billingPolicyError]);
   useEffect(() => {
     if (billingPolicyReady && awaitedMediaModeRef.current === null) {
       setLocalNotice(withoutCheckNotice);

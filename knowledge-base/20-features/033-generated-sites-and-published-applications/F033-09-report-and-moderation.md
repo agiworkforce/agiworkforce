@@ -182,8 +182,8 @@ From reading the code. Not a test result.
 | endpoint | POST /api/artifacts/publish | `apps/web/app/api/artifacts/publish/route.ts` | Calls the policy before saving (line 63). |
 | endpoint | Version restore route | `apps/web/app/api/artifacts/publish/[token]/versions/[version]/route.ts` | Calls the policy on restore (line 69). |
 | service | moderateManagedPrompt | `apps/web/lib/moderation` | Text filter used with surface 'published-artifact' (imported at publication-policy.ts:9). Exact file not opened. |
-| service | logSecurityEvent | apps/web/lib/security-audit (not found) (not found) | Writes content_notice and admin_action events. |
-| service | sendSupportEmail | apps/web/lib/support/handoff/resend-client (not found) (not found) | Emails the operator alert. |
+| service | logSecurityEvent | `apps/web/lib/security-audit` (not found) | Writes content_notice and admin_action events. |
+| service | sendSupportEmail | `apps/web/lib/support/handoff/resend-client` (not found) | Emails the operator alert. |
 | table | published_artifacts | `apps/web/db/neon` | Row deleted by takedown (takedown/route.ts:101-107). |
 | test | Takedown tests | `apps/web/app/api/admin/takedown/__tests__/route.test.ts` | Operator-only removal and audit. |
 | test | Notice intake tests | `apps/web/app/api/copyright-notice/__tests__/route.test.ts` | Intake rules. |

@@ -5,7 +5,7 @@ title: "cli app"
 basis: "code inspection, project documents, verification records and a read-only GitHub release listing"
 second_reader: "not challenged; refreshed against the tree on 2026-12-05"
 last_reviewed: "2026-12-05"
-revision: "main after PR 742, 2026-12-26"
+revision: "main after PR 746, 2026-12-26"
 corrected_on: "2026-12-26"
 ---
 # cli app
@@ -24,7 +24,7 @@ The cli app is `agi`, a Rust terminal coding agent (crate `agiworkforce-cli`, pr
 | Installer end to end against the published release | Not run for this page. `apps/web/public/install.sh` pins a release key and the release carries `SHA256SUMS.sig`; whether the installer verifies and installs 0.0.1 on each platform is unknown here. | [unknown]; WEB-CLI-ARCHIVE-SMOKE-COVERAGE-01 (release smoke starts three of six archives) |
 | Anything against production | No CLI run against production is recorded. All runs are local. | verification records (surface cli), 2026-12-04 and 2026-12-05 |
 | A completed Local turn on a real Ollama or LM Studio | Done on LM Studio on 2026-12-26 with `agi --print`: a one-step turn, and a seven-file turn that outgrew an 8,192-token window and finished in 12 of 19 runs; the others reread files until the window was full (4) or were stopped by the tester (3). Never done on Ollama, which is covered by fixture-server tests only. | S78.24 (partial) |
-| A paid-plan Managed turn | Never run. Only Free refusals were seen on the Managed path. The server's 403 was seen once, from a local 0.0.2 debug build; on 0.0.11 the CLI refuses before any request, so the server gate was not reached on 0.0.11. | S78.19 (cli, 2026-12-04 and 2026-12-05); apps/web/app/api/llm/v1/chat/completions/__tests__/auth-gate-free-surfaces.test.ts |
+| A paid-plan Managed turn | Run on 2026-12-26 in the terminal on a local stack with a test account; those records do not name its plan. An earlier one names Premium, but records only the approval prompt (S72.27). None ran against production. For Free, the server's 403 was seen once, from a local 0.0.2 debug build; on 0.0.11 the CLI refuses before any request, so the server gate was not reached on 0.0.11. | `test:apps/cli/src/cloud/sync_tests.rs` (cli, 2026-12-26); S72.27 (cli, 2026-12-06); S78.19 (cli, 2026-12-04 and 2026-12-05); apps/web/app/api/llm/v1/chat/completions/__tests__/auth-gate-free-surfaces.test.ts |
 | Approval modes | Only default exec and bypass were driven. Auto-approve-safe and the TUI mode picker were not. | S59.08 (partial) |
 | Free usage screen | `agi usage` and `/usage` show a Free account its plan and an Upgrade link to the pricing page only, with no meter, credit figure, history or session credit estimate. Seen on a release build in the visual QA re-shoot of 2026-12-06 (plain and full-screen, 120x36 and 80x24; no Free frame shows a credit figure); a Free sign-in is labelled Managed with the plan notice, not Your key. Not seen: an aged tier cache, a real light terminal. | S72.18, S72.10 (pass) |
 | Cloud in the CLI for Free | Open founder question 18; option A (Premium and up) is what runs today. | audit/decisions/open-questions.md |
@@ -142,6 +142,9 @@ The CLI names its three trust boundaries `PrivacyMode::{Local, Byok, Managed}` (
 | What is copied | A session on AGI Cloud is pushed to the account's chat history after each turn, and a follow-up made on the web is taken in when the session is opened again | [code] (`sync_to_account` in agent/mod.rs; `adopt_account_conversation` in app_server/developer_host.rs) |
 | Is that intended | Open. CLI-SYNC-001 says it must not happen without a handoff | docs/product/requirements.md, section 25 |
 | What a rewind removes | The local messages and, in a Cloud session, their copies in the account. What did not get through waits in `cloud/removals.json` and goes on after a restart. The published CLI 0.0.1 removes only the local ones | [code] (apps/cli/src/cloud/removals.rs; platform/runtime/account_copy.rs) |
+| Which account a Cloud chat goes on in | The one it was begun in, even if it never got there. Another account signed in to later is not given it; `/fork` makes a copy that belongs to the account that runs it. On main, not in 0.0.1 | [code] (`goes_on_in` in platform/runtime/account_copy.rs; `sync_in` in cloud/mod.rs) |
+| What a change on the website does | A chat moved to another project, or taken out of one, stays there. One deleted there is not made again. One renamed there keeps that name. On main, not in 0.0.1 | [code] (`may_be_put_in` in platform/runtime/account_copy.rs; `NO_VERSION` and `file_under` in cloud/chat.rs) |
+| When a linked folder's project is used | `agi projects link` links a folder to an account project. The server adds its files while the account keeps the chat in it. When it does not, or the project is archived or deleted, the terminal says why and answers without the files; the instructions stay in the prompt, but as background (CLI-PROJECT-INSTRUCTIONS-READ-AS-BACKGROUND-01), and a session started after the project was deleted has none. A restored project is used again when the chat is opened, or with a message a minute or more later. The notice, the answer without an archived project and the second try are on main; in 0.0.1 an archived project fails the turn | [code] (`turn_project` in agent/chat.rs; `tell_account_standing` in agent/mod.rs; `adopt` in cloud/projects.rs; `REFUSAL_STANDS` in platform/runtime/account_copy.rs) |
 | Cloud Code sessions | `agi code start`, `handoff`, `list`, `show`, `open`, `approvals`; `agi resume --teleport` brings one down | [code] (`CodeSubcommand` in lib.rs; cloud/code_push.rs, cloud/code_teleport.rs) |
 
 ## Reports to the team
@@ -198,15 +201,17 @@ First-run setup saves each answer as it is given (`.setup_progress.json` in the 
 Quote a row from `audit/registers/known-flaws.md` by ID before reporting anything new. The families that matter for launch:
 
 - Approval and command safety: CLI-NEVER-RUN-FLOOR-SPELLINGS-01, CLI-SAFE-RUNTIME-PROC-ENVIRON-01, CLI-WINDOWS-COMMAND-APPROVAL-UNAVAILABLE-01.
-- Free and plan display: CLI-MANAGED-DEFAULT-MODEL-PLAN-01, CLI-CLOSED-TOPUP-RECOVERY-COPY-01.
+- Free and plan display: CLI-MANAGED-DEFAULT-MODEL-PLAN-01, CLI-CLOSED-TOPUP-RECOVERY-COPY-01, CLI-RESUME-NAMES-WRONG-MODEL-01.
+- Account copy and projects: CLI-ACCOUNT-NOTICES-TERMINAL-ONLY-01, CLI-FIRST-RELEASE-REWIND-REMAINDERS-01, CLI-PROJECT-INSTRUCTIONS-READ-AS-BACKGROUND-01, CLI-MEMORY-WORKSPACE-CURSOR-01.
+- Lost answers: CLI-MCP-LOST-REPLY-OUTCOME-01, CLI-IMAGE-CUTOFF-LOSES-JOB-01. `agi schedules run` does say it: when the answer is lost it names the run history to check before another run (on main, not in 0.0.1).
 - Local models: CLI-OLLAMA-CONTEXT-WINDOW-01.
-- Release and install: WEB-CLI-DISTRIBUTION-STATUS-COPY-01, WEB-CLI-ARCHIVE-INTEGRITY-UX-01, WEB-CLI-ARCHIVE-SMOKE-COVERAGE-01, CLI-RELEASE-MANIFEST-VERSION-UNBOUND-01, CLI-UPDATE-INSTALL-METHOD-01.
-- Data safety: CLI-FILE-WRITE-TRUNCATES-FIRST-01, CLI-MEMORY-SECRET-REDACTION-01.
+- Release and install: WEB-CLI-DISTRIBUTION-STATUS-COPY-01, WEB-CLI-ARCHIVE-INTEGRITY-UX-01, WEB-CLI-ARCHIVE-SMOKE-COVERAGE-01, CLI-RELEASE-MANIFEST-VERSION-UNBOUND-01, CLI-UPDATE-INSTALL-METHOD-01, CLI-UPDATE-REQUIRED-WORDING-01.
+- Data safety: CLI-FILE-WRITE-TRUNCATES-FIRST-01, CLI-MEMORY-REDACT-PASSWORD-LINE-01.
 - Dependencies: RUST-DEPENDENCY-ADVISORIES-01.
 
 ## Verification record (surface cli)
 
-Runs on 2026-12-05 used a release build of 0.0.11 from a local worktree, a local compiled web build, a seeded Free account, a throwaway config root and a counting proxy in front of the server. Records S72.10 (sign-in and logout, pass; the 2026-12-06 visual QA re-shoot added a pass for the Free plan notice), S72.27 (light-terminal overlays under `COLORFGBG`, pass; a real OSC 11 terminal is not seen), S72.14 (model picker on the Managed row, pass), S72.01 (the narrow-terminal prompt and the Ollama pull hint, pass), S78.19 (Cloud refusal, pass), S15.28 (own-key turn, pass), S72.18 (usage, partial), S59.08 (approvals, partial) and S78.24 (explicit provider choices, partial) are in `audit/ledger/verification-records.jsonl`. The never-run floor refused `rm -rf /` twice in bypass mode (S59.08); the floor is a best-effort tripwire (E33). Level reached: seen working locally on one platform (macOS arm64). Not reached: production, Linux, Windows, a paid plan, a real local model.
+Runs on 2026-12-05 used a release build of 0.0.11 from a local worktree, a local compiled web build, a seeded Free account, a throwaway config root and a counting proxy in front of the server. Records S72.10 (sign-in and logout, pass; the 2026-12-06 visual QA re-shoot added a pass for the Free plan notice), S72.27 (light-terminal overlays under `COLORFGBG`, pass; a real OSC 11 terminal is not seen), S72.14 (model picker on the Managed row, pass), S72.01 (the narrow-terminal prompt and the Ollama pull hint, pass), S78.19 (Cloud refusal, pass), S15.28 (own-key turn, pass), S72.18 (usage, partial), S59.08 (approvals, partial) and S78.24 (explicit provider choices, partial) are in `audit/ledger/verification-records.jsonl`. The never-run floor refused `rm -rf /` twice in bypass mode (S59.08); the floor is a best-effort tripwire (E33). On 2026-12-26 builds from source passed two runs in the terminal on a local stack: a Cloud chat passed back and forth with 0.0.1, and a linked folder whose project was archived and restored (records on `test:apps/cli/src/cloud/sync_tests.rs`). Level reached: seen working locally on one platform (macOS arm64). Not reached: production, Linux, Windows, a finished turn whose record names a paid plan, a real local model.
 
 ## How to verify
 

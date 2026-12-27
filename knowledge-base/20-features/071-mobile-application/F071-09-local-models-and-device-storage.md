@@ -167,7 +167,7 @@ From reading the code. Not a test result.
 | service | modelStoragePaths | `apps/mobile/services/modelStoragePaths.ts` | Model file locations. |
 | table | installed_models | `apps/mobile/storage/installedModels.ts` | Local SQLite record of installed models. |
 | service | Local model runtime resolver | `apps/mobile/src/features/model-picker/localModelRuntime.ts` | Chooses installed model or system model. |
-| service | Local LLM package | packages/ai/local-llm/src (not found) (not found) | Runtime abstraction (imported as @agiworkforce/local-llm). |
+| service | Local LLM package | `packages/ai/local-llm/src` (not found) | Runtime abstraction (imported as @agiworkforce/local-llm). |
 | store | chatExecutionStore | `apps/mobile/stores/chat/chatExecutionStore.ts` | Local versus cloud send rules and local turn. |
 | component | ModelPickerSheet | `apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx` | Picker with download buttons. |
 | service | Download confirmation | `apps/mobile/src/features/model-picker/downloadConfirmation.ts` | 'Wi-Fi needed' and size alerts. |

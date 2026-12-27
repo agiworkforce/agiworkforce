@@ -110,6 +110,7 @@ const account = vi.hoisted(() => ({
   failure: null as Error | null,
   sessionGone: false,
   endSessionOnRead: false,
+  replacement: null as { accountId: string; authIncarnation: string } | null,
   onChange: undefined as (() => void) | undefined,
   owner: { accountId: 'account-fixture', authIncarnation: 'session-fixture' },
   clearedTokens: 0,
@@ -139,6 +140,11 @@ vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) =
     > => {
       account.accessReads += 1;
       if (account.endSessionOnRead) account.sessionGone = true;
+      if (account.replacement) {
+        account.owner = account.replacement;
+        account.replacement = null;
+        throw new actual.ManagedAccessAuthRequiredError();
+      }
       if (account.failure) throw account.failure;
       return {
         subscriptionTier: 'premium',
@@ -289,6 +295,21 @@ describe('a failed account read in the side panel', () => {
     expect(byId('sp-cloud-gate-message').textContent).not.toBe(
       catalogMessage('spCloudSessionExpired', []),
     );
+  });
+
+  it('goes on with the account that signed in while the earlier one was being refused', async () => {
+    const earlier = account.owner;
+    account.replacement = { accountId: 'account-next', authIncarnation: 'session-next' };
+    const sendMessage = vi.mocked(chrome.runtime.sendMessage as (message: unknown) => unknown);
+    sendMessage.mockClear();
+    await refreshWith(null);
+
+    await vi.waitFor(() => expect(byId('sp-composer-shell').hidden).toBe(false));
+    expect(account.clearedTokens).toBe(0);
+    const left = sendMessage.mock.calls
+      .map(([message]) => message as { type?: string; previousOwner?: unknown })
+      .filter(({ type }) => type === 'MANAGED_CLOUD_AUTH_CHANGED');
+    expect(left.map(({ previousOwner }) => previousOwner)).toEqual([earlier]);
   });
 
   it('offers one sign-in action in the signed-out composer area', async () => {

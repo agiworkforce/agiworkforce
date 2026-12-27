@@ -143,21 +143,21 @@ revision: "f51d16e747"
 
 **Video-generation tool.** The assistant can call a video-generation tool and the generated video appears in the conversation.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F057-06 Images and video](../../20-features/057-tool-catalog-and-invocation-experience/F057-06-images-and-video.md)
 
 ## S57.19
 
 **Transcription tool.** The assistant can transcribe an audio recording into text (a transcription tool or endpoint), beyond composer dictation.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F057-07 Speech in and out](../../20-features/057-tool-catalog-and-invocation-experience/F057-07-speech-in-and-out.md)
 
 ## S57.20
 
 **Speech-generation tool.** The assistant can generate spoken audio from text (a speech tool or endpoint) and play or return it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F057-07 Speech in and out](../../20-features/057-tool-catalog-and-invocation-experience/F057-07-speech-in-and-out.md)
 
 ## S57.21
@@ -294,6 +294,6 @@ revision: "f51d16e747"
 
 **Per-tool cost and usage where exposed.** Where the product exposes costs, the user can see the cost or usage attributable to each tool call.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F057-12 Tool call records: cards, details, errors and receipts](../../20-features/057-tool-catalog-and-invocation-experience/F057-12-tool-call-records-cards-details-errors-and-receipt.md)
 - Competitor trace: CAP-tools-and-code-execution-28

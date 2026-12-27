@@ -153,7 +153,7 @@ function parsePairedDesktopRecord(stored: unknown): PairedDesktopRecord | null {
   return { fingerprint, accountId, token };
 }
 
-async function readPairedDesktopRecord(): Promise<PairedDesktopRecord | null> {
+export async function readPairedDesktopRecord(): Promise<PairedDesktopRecord | null> {
   try {
     return parsePairedDesktopRecord(await readLocal(STORAGE_KEY_PAIRED_DESKTOP));
   } catch {

@@ -175,8 +175,8 @@ From reading the code. Not a test result.
 | service | requireStepUp | `apps/web/lib/server/step-up-auth.ts` | Reads the x-step-up-token header and refuses with StepUpRequiredError when missing or stale. |
 | service | readSecondFactorStatus | `apps/web/lib/server/step-up/second-factor.ts` | Decides whether a second factor exists, to choose the re-check level. |
 | service | revokeEveryOtherSession and revokeEveryDeviceRefreshCredential | `apps/web/lib/server/session-revocation.ts` | Ends other identity sessions; device credentials are revoked in refresh-token-family.ts. |
-| service | handleIdentitySecurityEvent | apps/web/lib/services/identity-events.ts (not found) (not found) | Audit and notice for identity_unlinked and related events (called at identities/route.ts:103). |
-| hook | useStepUp | apps/web/features/settings/hooks/useStepUp.ts (not found) (not found) | Client hook that runs a request with a step-up prompt. |
+| service | handleIdentitySecurityEvent | `apps/web/lib/services/identity-events.ts` (not found) | Audit and notice for identity_unlinked and related events (called at identities/route.ts:103). |
+| hook | useStepUp | `apps/web/features/settings/hooks/useStepUp.ts` (not found) | Client hook that runs a request with a step-up prompt. |
 | screen | Mobile Account security | `apps/mobile/src/features/settings/account-security/index.tsx` | Lists methods, password row, opens web for add or remove. |
 | component | ChangePasswordModal | `apps/mobile/src/features/settings/account-security/ChangePasswordModal.tsx` | Phone password form. |
 | service | Mobile account-security service | `apps/mobile/src/features/settings/account-security/service.ts` | fetchSignInMethods and changeAccountPassword calls to the web API. |

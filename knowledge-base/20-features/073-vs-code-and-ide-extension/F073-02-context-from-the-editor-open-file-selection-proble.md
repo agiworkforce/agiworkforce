@@ -163,7 +163,7 @@ From reading the code. Not a test result.
 | service | lastTextEditor | `apps/extension-vscode/src/platform/lastTextEditor.ts` | Remembers the working editor when focus is in the chat. |
 | service | terminalOutput | `apps/extension-vscode/src/data/terminalOutput.ts` | Holds the latest terminal command output. |
 | store | ChatStateManager editor context tracking | `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` | Debounced pushEditorContext, dismissal set, attaches context at send (lines 1106, 3600-3616, 5016). |
-| service | sentContext | apps/extension-vscode/src/data/sentContext.ts (not found) (not found) | Builds the list of what was sent with a turn. |
+| service | sentContext | `apps/extension-vscode/src/data/sentContext.ts` (not found) | Builds the list of what was sent with a turn. |
 | command | agi-workforce.explain and sendSelectionToNewSession | `apps/extension-vscode/src/core/commandSetup.ts` | Selection commands (lines 880-906, 1145-1147). |
 | config | editorContext settings | `apps/extension-vscode/package.json` | Auto-attach and related switches (lines 1292-1322). |
 | service | Config | `apps/extension-vscode/src/platform/config.ts` | Reads settings and applies the trust rule (user-only turn-on). |

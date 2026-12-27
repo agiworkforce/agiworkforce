@@ -12,12 +12,17 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { approvalRequirement } from '../src/features/computer-use/approvalPolicy';
 import { describeComputerUseAction } from '../src/features/computer-use/describeAction';
 import { BROWSER_TOOL_DEFINITIONS } from '../src/features/computer-use/cloudAgentClient';
 import { describeCancellationReason } from '../src/features/side-panel/computerUsePanel';
+import messages from '../_locales/en/messages.json';
+
+vi.stubGlobal('chrome', {
+  i18n: { getMessage: (key: keyof typeof messages) => messages[key].message },
+});
 
 const APP_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -125,9 +130,11 @@ describe('every way a run can end has something that ends it', () => {
     'site_declined',
     'site_local_page',
     'site_not_approved',
+    'site_task_approval_ended',
     'superseded',
     'tab_intent_changed',
     'tab_removed',
+    'task_silent',
     'takeover_expired',
     'user_cleared',
     'user_stopped',

@@ -97,6 +97,8 @@
   "logOutLosesWorkTitle": "Abmelden und nicht gespeicherte Änderungen verlieren?",
   "logOutLosesArtifactChanges": "Noch nicht in Ihrem Konto gespeichert: {{titles}}. Beim Abmelden werden diese Änderungen aus diesem Browser gelöscht und können nicht wiederhergestellt werden.",
   "logOutAnyway": "Trotzdem abmelden",
+  "logOutFailed": "Wir konnten Sie nicht abmelden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+  "loggingOut": "Sie werden abgemeldet…",
   "untitledArtifact": "Ohne Titel",
   "navProjects": "Projekte",
   "navLibrary": "Bibliothek",

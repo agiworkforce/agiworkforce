@@ -143,9 +143,9 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | component | PresentationWorkspace presenting dialog | `apps/web/features/chat/components/artifacts/presentation/PresentationWorkspace.tsx` | Current web present mode |
-| hook | useOverlayDialog | apps/web/features/chat/hooks/use-overlay-dialog (not found) (not found) | Escape and focus handling for the present dialog |
+| hook | useOverlayDialog | `apps/web/features/chat/hooks/use-overlay-dialog` (not found) | Escape and focus handling for the present dialog |
 | component | PresentationDeckView presenting modal | `apps/mobile/src/features/chat/components/artifact-viewers/presentation/PresentationDeckView.tsx` | Current mobile present mode |
-| hook | useLandscapeWhileOpen | apps/mobile/src/shared/hooks/useLandscapeWhileOpen (not found) (not found) | Rotates to landscape while presenting |
+| hook | useLandscapeWhileOpen | `apps/mobile/src/shared/hooks/useLandscapeWhileOpen` (not found) | Rotates to landscape while presenting |
 | service | parseDeck / slideSegments | `packages/ui/unified-chat/src/lib/deck-model.ts` | Deck format with no notes field; VisualKind lists chart, mermaid, shapes, kpi, insights only (line 80) |
 | component | PresentationArtifact | `packages/ui/unified-chat/src/components/artifact-components/PresentationArtifact.tsx` | Read-only viewer with fullscreen toggle; no notes |
 | service | deck-request | `packages/ui/unified-chat/src/lib/deck-request.ts` | Builds assistant edit requests; has no notes instruction |

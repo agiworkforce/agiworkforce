@@ -13,6 +13,7 @@ import {
   type ProjectKnowledgeIndexState,
 } from '@agiworkforce/types';
 import { FilePreviewModal } from './FilePreviewModal';
+import { ProjectLoadError } from './ProjectLoadError';
 import {
   INDEX_POLL_INTERVAL_MS,
   KnowledgeIndexStatus,
@@ -67,6 +68,7 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
     limitBytes: number | null;
   } | null>(null);
   const [loadState, setLoadState] = useState<LoadState>('loading');
+  const [retryToken, setRetryToken] = useState(0);
   const [uploadState, setUploadState] = useState<UploadState>({ status: 'idle' });
   const [isDragging, setIsDragging] = useState(false);
   const [previewFile, setPreviewFile] = useState<ProjectKnowledgeFile | null>(null);
@@ -109,7 +111,7 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
     return () => {
       signal.cancelled = true;
     };
-  }, [fetchFiles]);
+  }, [fetchFiles, retryToken]);
 
   const indexingInProgress = files.some(isIndexInProgress);
   useEffect(() => {
@@ -411,16 +413,10 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
       )}
 
       {loadState === 'error' && (
-        <p
-          style={{
-            fontSize: 12,
-            color: 'var(--agi-ink-2)',
-            textAlign: 'center',
-            padding: 'var(--space-5) 0',
-          }}
-        >
-          Failed to load knowledge files.
-        </p>
+        <ProjectLoadError
+          message="Failed to load knowledge files."
+          onRetry={() => setRetryToken((token) => token + 1)}
+        />
       )}
 
       {/* File list */}

@@ -29,13 +29,20 @@ jest.mock('@/src/features/auth/services/signOutPushTokenCleanup', () => ({
 
 import { PushTokenCleanupCredentialRejectedError } from '@/src/features/auth/services/signOutPushTokenCleanup';
 import {
+  beginPendingSignOut,
+  endPendingSignOut,
+} from '@/src/features/auth/services/pendingSignOut';
+import {
   __resetPushTokenAccountLifecycleForTests,
   beginPushTokenAccountSession,
   clearPushTokenAccountSession,
   markPushSessionEnding,
   pendingPushDeviceReleases,
   releasePushDeviceForAccountChange,
+  holdPushForSignOut,
   releasePushDeviceForSignOut,
+  resumePushAfterSignOut,
+  usePushRegistrationRequestStore,
   settlePendingPushDeviceReleases,
 } from '../src/features/auth/services/pushTokenAccountLifecycle';
 
@@ -52,6 +59,8 @@ function deferred<T>(): {
   });
   return { promise, resolve, reject };
 }
+
+const LEAVING_A = { token: 'jwt-a', surfaceProof: null };
 
 describe('push-token account lifecycle', () => {
   beforeEach(() => {
@@ -264,7 +273,7 @@ describe('push-token account lifecycle', () => {
     await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
     mockUnregisterPushToken.mockRejectedValueOnce(new Error('HTTP 503'));
 
-    await expect(releasePushDeviceForSignOut('jwt-a', markPushSessionEnding())).rejects.toThrow(
+    await expect(releasePushDeviceForSignOut(LEAVING_A, markPushSessionEnding())).rejects.toThrow(
       'HTTP 503',
     );
     expect(pendingPushDeviceReleases()).toEqual(['account-a']);
@@ -282,7 +291,7 @@ describe('push-token account lifecycle', () => {
     try {
       const ending = markPushSessionEnding();
       await expect(clearPushTokenAccountSession()).rejects.toThrow('HTTP 503');
-      await expect(releasePushDeviceForSignOut('jwt-a', ending)).rejects.toThrow('HTTP 503');
+      await expect(releasePushDeviceForSignOut(LEAVING_A, ending)).rejects.toThrow('HTTP 503');
     } finally {
       warn.mockRestore();
     }
@@ -298,8 +307,8 @@ describe('push-token account lifecycle', () => {
     const accountB = await beginPushTokenAccountSession('account-b', async () => 'jwt-b');
 
     // A hand-over sign-out whose first release failed releases a second time.
-    await releasePushDeviceForSignOut('jwt-a', ending);
-    await releasePushDeviceForSignOut('jwt-a', ending);
+    await releasePushDeviceForSignOut(LEAVING_A, ending);
+    await releasePushDeviceForSignOut(LEAVING_A, ending);
 
     expect(accountB?.isCurrent()).toBe(true);
     await clearPushTokenAccountSession();
@@ -316,7 +325,7 @@ describe('push-token account lifecycle', () => {
     const ending = markPushSessionEnding();
     const accountB = await beginPushTokenAccountSession('account-b', async () => 'jwt-b');
 
-    await releasePushDeviceForSignOut('jwt-a', ending);
+    await releasePushDeviceForSignOut(LEAVING_A, ending);
 
     expect(accountB?.isCurrent()).toBe(true);
     expect(pendingPushDeviceReleases()).toEqual([]);
@@ -325,9 +334,9 @@ describe('push-token account lifecycle', () => {
   it('owes a sign-out release that had no credential to send', async () => {
     await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
 
-    await expect(releasePushDeviceForSignOut(null, markPushSessionEnding())).rejects.toThrow(
-      'credential',
-    );
+    await expect(
+      releasePushDeviceForSignOut({ token: null, surfaceProof: null }, markPushSessionEnding()),
+    ).rejects.toThrow('credential');
 
     expect(mockUnregisterPushToken).not.toHaveBeenCalled();
     expect(pendingPushDeviceReleases()).toEqual(['account-a']);
@@ -336,11 +345,43 @@ describe('push-token account lifecycle', () => {
   it('does not release again after a sign-out release went through', async () => {
     await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
 
-    await releasePushDeviceForSignOut('jwt-a', markPushSessionEnding());
+    await releasePushDeviceForSignOut(LEAVING_A, markPushSessionEnding());
     await clearPushTokenAccountSession();
 
     expect(mockReleaseKind.mock.calls).toEqual([['session']]);
     expect(pendingPushDeviceReleases()).toEqual([]);
+  });
+
+  it('turns delivery off while a sign-out is under way without ending the session on the server', async () => {
+    await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
+
+    await holdPushForSignOut(markPushSessionEnding(), Promise.resolve(LEAVING_A));
+
+    expect(mockStopPushDelivery).toHaveBeenCalledTimes(1);
+    expect(mockReleaseKind.mock.calls).toEqual([['device']]);
+    expect(pendingPushDeviceReleases()).toEqual(['account-a']);
+  });
+
+  it('registers again after a sign-out that did not happen, but never for a later account', async () => {
+    await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
+    markPushSessionEnding();
+    const before = usePushRegistrationRequestStore.getState().generation;
+
+    await resumePushAfterSignOut(Promise.resolve(), () => true);
+    expect(usePushRegistrationRequestStore.getState().generation).toBe(before + 1);
+
+    await resumePushAfterSignOut(Promise.resolve(), () => false);
+    expect(usePushRegistrationRequestStore.getState().generation).toBe(before + 1);
+  });
+
+  it('binds nothing to an account whose log out has no answer yet, and leaves others alone', async () => {
+    beginPendingSignOut({ sessionIds: ['sess_a'], ownerId: 'account-a', keepUnsentWork: false });
+
+    expect(await beginPushTokenAccountSession('account-a', async () => 'jwt-a')).toBeNull();
+    expect(await beginPushTokenAccountSession('account-b', async () => 'jwt-b')).not.toBeNull();
+
+    endPendingSignOut();
+    expect(await beginPushTokenAccountSession('account-a', async () => 'jwt-a')).not.toBeNull();
   });
 
   it('keeps an account switch a device release that owes nothing when it fails', async () => {

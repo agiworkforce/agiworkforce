@@ -9,18 +9,12 @@ import {
 
 export const RENAME_ARTIFACT_LABEL = 'Rename';
 
-export function ArtifactTitleField({
+function ArtifactTitleInput({
   title,
-  editing,
-  canRename,
-  onStartEditing,
   onRename,
   onDone,
 }: {
   title: string;
-  editing: boolean;
-  canRename: boolean;
-  onStartEditing: () => void;
   onRename: (title: string) => void;
   onDone: () => void;
 }) {
@@ -29,13 +23,9 @@ export function ArtifactTitleField({
   const settledRef = useRef(false);
 
   useEffect(() => {
-    if (!editing) return;
-    settledRef.current = false;
-    setDraft(title);
-    const input = inputRef.current;
-    input?.focus();
-    input?.select();
-  }, [editing, title]);
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, []);
 
   const commit = () => {
     if (settledRef.current) return;
@@ -62,21 +52,37 @@ export function ArtifactTitleField({
     }
   };
 
-  if (editing) {
-    return (
-      <input
-        ref={inputRef}
-        value={draft}
-        maxLength={ARTIFACT_TITLE_MAX_CHARS}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={onKeyDown}
-        onBlur={commit}
-        aria-label="Artifact name"
-        className="h-6 min-w-0 rounded-compact border border-[var(--chat-border-strong)] bg-background px-1.5 text-sm font-semibold leading-5 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        data-testid="artifact-title-input"
-      />
-    );
-  }
+  return (
+    <input
+      ref={inputRef}
+      value={draft}
+      maxLength={ARTIFACT_TITLE_MAX_CHARS}
+      onChange={(event) => setDraft(event.target.value)}
+      onKeyDown={onKeyDown}
+      onBlur={commit}
+      aria-label="Artifact name"
+      className="h-6 min-w-0 rounded-compact border border-[var(--chat-border-strong)] bg-background px-1.5 text-sm font-semibold leading-5 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      data-testid="artifact-title-input"
+    />
+  );
+}
+
+export function ArtifactTitleField({
+  title,
+  editing,
+  canRename,
+  onStartEditing,
+  onRename,
+  onDone,
+}: {
+  title: string;
+  editing: boolean;
+  canRename: boolean;
+  onStartEditing: () => void;
+  onRename: (title: string) => void;
+  onDone: () => void;
+}) {
+  if (editing) return <ArtifactTitleInput title={title} onRename={onRename} onDone={onDone} />;
 
   if (!canRename) {
     return (

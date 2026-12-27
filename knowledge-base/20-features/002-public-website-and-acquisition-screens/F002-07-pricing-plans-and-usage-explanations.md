@@ -131,7 +131,7 @@ From reading the code. Not a test result.
 **Present but disconnected or switched off**
 
 - Paid purchase is closed by default for accounts without access: the gate returns 403 until the operator opens upgrades (flag billing.upgrades_open, forced open by AGI_BILLING_WAITLIST_OPEN=1) or the user redeemed a code (beta_redemptions) (apps/web/lib/server/billing-waitlist-access.ts:28-54; doc: docs/product/commercial.md).
-- Both checkout flags default to on and turn off on 0, false or off (page: localized-pricing.ts:26-30; route.ts:58-62). They must be kept equal by hand (localized-pricing.ts:22-25).
+- The server decides whether checkout is open: the founder console's checkout switch, with STRIPE_CHECKOUT_ENABLED under it, and a Stripe key. With neither set it is closed (apps/web/lib/billing/checkout-switch.ts). NEXT_PUBLIC_CHECKOUT_ENABLED can only hold the page closed; it cannot open what the server refuses (localized-pricing.ts, checkoutState).
 
 **Not available**
 
@@ -167,7 +167,7 @@ From reading the code. Not a test result.
 **Proposed improvements** (suggestions, not requirements)
 
 - [proposed] Add a test that compares every table cell with the server-side entitlement check.
-- [proposed] Derive the public and server checkout flags from one setting so they cannot diverge.
+- The page takes the state of checkout from the server's price answer (`checkoutOpen`), so the two can no longer disagree about being open.
 
 ## 5. Implementation map
 
@@ -264,7 +264,7 @@ What has actually been seen by a person is in the Status table above. This secti
   3. Call POST /api/checkout directly with a valid CSRF token.
   - Expected: UI offers waitlist or access code; the API answers 403 with the 'opening in stages' message; no Stripe session exists.
 - **Flag off**
-  1. Set NEXT_PUBLIC_CHECKOUT_ENABLED and STRIPE_CHECKOUT_ENABLED to 0.
+  1. Leave STRIPE_CHECKOUT_ENABLED unset or set it to 0, with the console's checkout switch off.
   2. Open /pricing.
   - Expected: Unavailable notice, disabled paid buttons; API returns 'Paid-plan checkout is not available yet. AGI charges nothing for local models or your own key.'
 - **Team seats and total**
@@ -297,7 +297,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Test title says 'keeps Team sales-assisted until seat and organization provisioning is wired', yet the route and page support per-seat Team checkout. The test posts no seats, so it fails on the seat-required rule, not on a sales hand-off.** Affects: Test readers (web). Evidence: apps/web/__tests__/api/checkout.test.ts:180-191; apps/web/lib/validations/checkout.ts:40-46. Work needed: Rename the test and add a Team case with seats.
 - **Plan copy versus enforcement is unverified.** Affects: Buyers on all plans (web). Evidence: brief S2.22 and S2.25 'not checked'; cells derive from catalog functions at page.tsx:745-868. Work needed: Trace each table row to its server enforcement call and add an automated comparison.
 - **Release-note copy names old plan labels (Pro, Max 5x, Max 20x) while the catalog labels are Premium, Max and Ultra.** Affects: Visitors reading /release-notes (web). Evidence: apps/web/lib/changelog-entries.ts:14; packages/contracts/types/src/billing-catalog.ts:193-205. Work needed: Decide whether history keeps old names, and note the rename.
-- **Two checkout flags are set by hand and can diverge.** Affects: Operators (web). Evidence: apps/web/features/billing/lib/localized-pricing.ts:20-25. Work needed: Use one source or add a deploy check.
+- **Closed on `main`: two checkout flags could diverge.** The page now follows the server, and the build flag can only hold it closed. Evidence: apps/web/features/billing/lib/localized-pricing.ts, checkoutState. Not deployed on 2026-12-26.
 - **No paid acquisition for new buyers until the operator opens upgrades; for most visitors the page ends at a waitlist.** Affects: Prospective buyers (web). Evidence: apps/web/lib/server/billing-waitlist-access.ts:42-54; doc: docs/product/commercial.md. Work needed: Operator decision; no code change.
 
 **Depends on**

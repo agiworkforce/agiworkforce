@@ -231,7 +231,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- apps/web/app/api/github/webhook/__tests__/github-events.test.ts (not found) (not found): GitHub event handling in the webhook folder (file named; contents not read).
+- `apps/web/app/api/github/webhook/__tests__/github-events.test.ts` (not found): GitHub event handling in the webhook folder (file named; contents not read).
 - `apps/web/app/api/github/webhook/webhook-router.test.ts`: Event routing.
 - `apps/web/app/api/github/webhook/delivery-dedup.test.ts`: Delivery de-duplication.
 - `apps/web/app/api/github/webhook/pr-diff-prompt.test.ts`: Prompt building and escaping.

@@ -203,7 +203,7 @@ the unit figures built on the ledger count everybody.
 | Usage against cost              | daily, `reconcile-provider-costs` | Each settled turn against its cost row. Findings: `cost_without_usage`, `usage_without_cost`, `negative_margin`                                                                                                         | Log event `managed_usage_reconciliation_findings`                                                |
 | Ledger against provider reports | the same job                      | The previous day's cost as the provider's admin report states it, for the providers that offer one and whose admin key is set. Earlier missing days are fetched again for six days                                      | `provider_cost_reconciliation_days`, and the gap list in Money                                   |
 | Stripe money                    | daily, `reconcile-credits`        | Imports fees, refunds, chargebacks and reserves from Stripe's balance transactions, and discounts from its invoices. `stripe_cogs_import_coverage` records how far the import is complete; a failed range is read again | `cogs_adjustments`; failure `cogs_import_coverage_behind`                                        |
-| Stripe subscriptions            | the same job                      | Our stored status and period against Stripe, repaired from Stripe                                                                                                                                                       | Mail when more than a set share of a large enough sample differs                                 |
+| Stripe subscriptions            | the same job                      | Our stored status and period against Stripe, repaired from Stripe. Paid plans in Stripe that no account here holds, applied when safe                                                                                   | Mail when more than a set share of a large sample differs; report on plans it could not apply    |
 | Charged price against plan      | daily, `reconcile-billed-plans`   | The price Stripe charges against the plan we give. Repairs nothing                                                                                                                                                      | Mail on the same condition; with fewer subscriptions, only the log line `billed_plan_divergence` |
 
 A provider without a report endpoint is logged as `provider_cost_report_unknown`, and one without a key
@@ -255,7 +255,7 @@ Today no paid plan is sold, so steps 4, 6 and 7 have nothing to compare yet. The
 
 - The derived revenue ignores refunds, chargebacks, discounts and tax. It counts one price for each
   subscription row, so extra Team seats are missing, and it counts an Enterprise contract as unpriced
-  and a yearly plan at the monthly price.
+  and a yearly plan at the monthly price (ADMIN-REVENUE-ESTIMATE-GAPS-01).
 - Money Stripe gives back after a dispute is won, or after a refund fails, is not recorded:
   `importStripeCogsAdjustments` keeps only the amounts that leave the balance. Chargebacks are then too
   high until a person corrects for it.
@@ -269,6 +269,8 @@ Today no paid plan is sold, so steps 4, 6 and 7 have nothing to compare yet. The
 - Granted credits write no adjustment. Their cost shows when they are used, without the reason.
 - Free search and sandbox rows carry no funding class: WEB-FREE-TOOL-COGS-UNCLASSIFIED-01.
 - Some data tools record no cost at all: WEB-DATA-TOOLS-UNMETERED-01.
+- Live voice records slightly too little for the model behind a call, and nothing for a reply that ends long after the call:
+  WEB-VOICE-BACKEND-CACHE-WRITE-UNPRICED-01 and WEB-VOICE-LATE-BACKEND-REPLY-UNCOUNTED-01.
 - What a Free route records as its provider was never checked:
   WEB-FREE-PROVIDER-ATTRIBUTION-UNVERIFIED-01.
 - The method was read in the code. No month has been closed with it.

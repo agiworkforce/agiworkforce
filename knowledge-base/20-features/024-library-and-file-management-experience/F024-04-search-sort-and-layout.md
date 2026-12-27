@@ -158,7 +158,7 @@ From reading the code. Not a test result.
 | service | listLibraryAssets | `apps/web/lib/server/media-assets.ts` | Search ILIKE and ORDER BY. |
 | schema | LibraryListQuerySchema, LIBRARY_SORTS | `packages/contracts/cloud-contracts/src/library.ts` | q max 200, sort enum. |
 | endpoint | GET /api/library | `apps/web/app/api/library/route.ts` | Carries q and sort. |
-| config | SEARCH_INPUT_DEBOUNCE_MS | packages/utils (not found) (not found) | Web search delay constant (value not opened). |
+| config | SEARCH_INPUT_DEBOUNCE_MS | `packages/utils` (not found) | Web search delay constant (value not opened). |
 | screen | Mobile LibraryScreen | `apps/mobile/src/features/library/index.tsx` | Search debounce, sort sheet, local artifact search. |
 | component | BottomSearchBar | `apps/mobile/src/shared/components/BottomSearchBar.tsx` | Mobile search field. |
 | service | libraryListPath | `apps/mobile/src/features/library/libraryClient.ts` | Builds q, sort, origin, kind, deleted, limit, offset. |

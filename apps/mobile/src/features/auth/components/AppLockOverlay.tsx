@@ -13,6 +13,9 @@ import { usePromptHold } from '@/src/features/onboarding/promptCoordinator';
 // The surface lives in its own native window because every React Native Modal
 // already open (the message editor, sheets, viewers) is a separate window that
 // a view in the activity cannot cover; a window created later sits above them.
+// It is drawn in the app's own window as well: an iPhone does not open a second
+// window over one that is already open, and never tries again, so when that one
+// closes the lock has to be there already.
 export function AppLockOverlay({
   onUnlock,
   onReset,
@@ -85,22 +88,32 @@ export function AppLockOverlay({
 
 function LockWindow({ children }: { children: ReactNode }) {
   return (
-    <Modal
-      visible
-      transparent
-      animationType="none"
-      statusBarTranslucent
-      navigationBarTranslucent
-      onRequestClose={dismissNothing}
-    >
-      {children}
-    </Modal>
+    <>
+      <View
+        testID="app-lock-in-app"
+        accessibilityViewIsModal
+        style={[StyleSheet.absoluteFill, styles.inApp]}
+      >
+        {children}
+      </View>
+      <Modal
+        visible
+        transparent
+        animationType="none"
+        statusBarTranslucent
+        navigationBarTranslucent
+        onRequestClose={dismissNothing}
+      >
+        {children}
+      </Modal>
+    </>
   );
 }
 
 function dismissNothing() {}
 
 const styles = StyleSheet.create({
+  inApp: { zIndex: zIndex.fullscreen },
   root: { alignItems: 'center', justifyContent: 'center', gap: 16, zIndex: zIndex.fullscreen },
   title: { fontSize: typeScale.headline, fontWeight: '600' },
   subtitle: { fontSize: typeScale.subhead },

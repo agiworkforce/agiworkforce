@@ -262,7 +262,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/api/llm/v1/chat/completions/lib/approval-checkpoint-request.test.ts`: Checkpoint request handling (by file name)
 - `apps/web/lib/services/cloud-agent-run-service.test.ts`: Run service (by file name)
 - `apps/web/app/api/llm/v1/chat/completions/lib/__tests__/documented-approval-posture.test.ts`: Document and code agree on approval posture (by file name)
-- apps/web/features/chat/components/messages/__tests__/MessageList.toolApproval.test.tsx (not found) (not found): Approval UI in the message list (by file name)
+- `apps/web/features/chat/components/messages/__tests__/MessageList.toolApproval.test.tsx` (not found): Approval UI in the message list (by file name)
 
 **Test scenarios**
 

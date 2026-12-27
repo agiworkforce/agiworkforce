@@ -133,7 +133,6 @@ function tabContextEvents(source: PageContextSource, tabs: readonly { tabId: num
     fenceUntrustedContent,
     MAX_PAGE_TEXT_CHARACTERS,
     editableRewrites: { invalidateTab: vi.fn() },
-    taskSiteGrants: { releaseTab: vi.fn(async () => {}) },
     updateAttachmentPreview,
     updateContextButton: vi.fn(),
     refreshPageHostname: vi.fn(),

@@ -23,8 +23,9 @@ const mocks = vi.hoisted(() => ({
   readTicket: vi.fn(),
   replyToTicket: vi.fn(),
   closeTicket: vi.fn(),
-  normalizeDiagnostics: vi.fn(() => null),
+  normalizeDiagnostics: vi.fn(() => null as unknown),
   getIdentityUser: vi.fn(),
+  dispatch: vi.fn(),
 }));
 
 vi.mock('@/lib/api-auth', async (importOriginal) => ({
@@ -61,9 +62,14 @@ vi.mock('@/lib/support/tickets/service', async () => {
   };
 });
 
+vi.mock('@/lib/support/notifications/after-response', () => ({
+  dispatchSupportNotificationsAfterResponse: mocks.dispatch,
+}));
+
 import { GET as listTicketsRoute, POST as createTicketRoute } from '../route';
 import { GET as readTicketRoute, PATCH as patchTicketRoute } from '../[ticketId]/route';
-import { TicketClosedError, TicketNotFoundError } from '@/lib/support/tickets/service';
+import { SupportConversationError } from '@/lib/support/conversation/errors';
+import { TicketNotFoundError } from '@/lib/support/tickets/service';
 
 const TICKET = {
   id: '0b4a4c1e-6f3b-4c0a-9f36-6b3e1f2a7c55',
@@ -97,7 +103,7 @@ describe('support ticket routes', () => {
     mocks.requireCsrfToken.mockResolvedValue(null);
     mocks.withRateLimit.mockResolvedValue(null);
     mocks.listTicketsPage.mockResolvedValue({ tickets: [TICKET], nextOffset: null });
-    mocks.openTicket.mockResolvedValue({ ticket: TICKET, staffNotified: true });
+    mocks.openTicket.mockResolvedValue({ ticket: TICKET, staffNotified: false });
     mocks.readTicket.mockResolvedValue({ ticket: TICKET, replies: [] });
     mocks.normalizeDiagnostics.mockReturnValue(null);
   });
@@ -135,24 +141,91 @@ describe('support ticket routes', () => {
     }
   });
 
-  it('answers 201 with the created ticket and whether the support team was told', async () => {
+  it('answers 201 with the created ticket', async () => {
     const response = await createTicketRoute(
       post({ subject: 'Invoice doubled', message: 'twice what it should be' }) as never,
     );
 
     expect(response.status).toBe(201);
-    await expect(response.json()).resolves.toEqual({ ticket: TICKET, staffNotified: true });
+    await expect(response.json()).resolves.toEqual({ ticket: TICKET, staffNotified: false });
   });
 
-  it('says so when the support team was not told', async () => {
-    mocks.openTicket.mockResolvedValue({ ticket: TICKET, staffNotified: false });
-
+  it('says the team was told only when the alert went out', async () => {
+    mocks.openTicket.mockResolvedValue({ ticket: TICKET, staffNotified: true });
     const response = await createTicketRoute(
       post({ subject: 'Invoice doubled', message: 'twice what it should be' }) as never,
     );
 
-    await expect(response.json()).resolves.toEqual({ ticket: TICKET, staffNotified: false });
+    await expect(response.json()).resolves.toEqual({ ticket: TICKET, staffNotified: true });
   });
+
+  it('opens nothing, and so tells nobody, when the form is refused', async () => {
+    const response = await createTicketRoute(post({ subject: 'Invoice doubled' }) as never);
+    expect(response.status).toBe(400);
+    expect(mocks.openTicket).not.toHaveBeenCalled();
+  });
+
+  it('passes a reply on with the id its app gave it, then sends the queued alert', async () => {
+    mocks.replyToTicket.mockResolvedValue({ ticket: TICKET, replies: [] });
+    const response = await patchTicketRoute(
+      patch({ reply: 'Still broken', clientMessageId: 'phone-reply-1' }) as never,
+      context as never,
+    );
+    expect(response.status).toBe(200);
+    expect(mocks.replyToTicket).toHaveBeenCalledWith({
+      ticketId: TICKET.id,
+      userId: 'user_1',
+      message: 'Still broken',
+      clientMessageId: 'phone-reply-1',
+    });
+    expect(mocks.dispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('still takes a reply from an app that sends no id', async () => {
+    mocks.replyToTicket.mockResolvedValue({ ticket: TICKET, replies: [] });
+    const response = await patchTicketRoute(
+      patch({ reply: 'Still broken' }) as never,
+      context as never,
+    );
+    expect(response.status).toBe(200);
+    expect(mocks.replyToTicket).toHaveBeenCalledWith({
+      ticketId: TICKET.id,
+      userId: 'user_1',
+      message: 'Still broken',
+    });
+  });
+
+  it('answers a reply id used for other words with a conflict', async () => {
+    mocks.replyToTicket.mockRejectedValue(
+      new SupportConversationError('client_id_reused', 'That message id was already used.'),
+    );
+    const response = await patchTicketRoute(
+      patch({ reply: 'Other words', clientMessageId: 'phone-reply-1' }) as never,
+      context as never,
+    );
+    expect(response.status).toBe(409);
+  });
+
+  it.each([
+    ['ios 27.1', {}, 'ios'],
+    ['android 16', {}, 'android'],
+    [null, { 'x-agi-surface': 'mobile', 'user-agent': 'okhttp/5.1.0' }, 'android'],
+    [null, { 'x-agi-surface': 'desktop' }, 'desktop'],
+    [null, {}, null],
+  ] as const)(
+    'files the app it came from (diagnostics on %s, headers %o) as %s',
+    async (platform, headers, expected) => {
+      mocks.normalizeDiagnostics.mockReturnValue(platform ? { surface: 'mobile', platform } : null);
+
+      const request = post({ subject: 'Crash', message: 'On start' });
+      for (const [name, value] of Object.entries(headers)) request.headers.set(name, value);
+      await createTicketRoute(request as never);
+
+      expect(mocks.openTicket).toHaveBeenCalledWith(
+        expect.objectContaining({ productSurface: expected }),
+      );
+    },
+  );
 
   describe('from a native app session, whose token carries no email claim', () => {
     const NATIVE_SESSION = {
@@ -272,19 +345,6 @@ describe('support ticket routes', () => {
     );
 
     expect(response.status).toBe(404);
-  });
-
-  it('tells a caller what to do instead when the ticket is closed', async () => {
-    mocks.replyToTicket.mockRejectedValue(new TicketClosedError());
-
-    const response = await patchTicketRoute(
-      patch({ reply: 'still broken' }) as never,
-      context as never,
-    );
-    const body = await response.json();
-
-    expect(response.status).toBe(400);
-    expect(JSON.stringify(body)).toMatch(/Raise a new one/u);
   });
 
   it('refuses a patch that sends both a status and a reply', async () => {

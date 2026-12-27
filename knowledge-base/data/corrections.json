@@ -160,6 +160,14 @@
      "to": [
       "- `apps/web/db/neon/organization-spend-ceiling.live.test.ts`: the organization spend ceiling at reservation against real PostgreSQL (customer limit, workspace policy cap, contract ceiling, billing states, concurrent members, injected faults)"
      ]
+    },
+    {
+     "from": [
+      "- Project cap refusal body: type insufficient_quota, code project_spend_limit_reached, project_id, reset_at, status 429 (project-spend.ts:73-85)."
+     ],
+     "to": [
+      "- Project cap refusal body, status 429: type insufficient_quota, code project_spend_limit_reached, project_id, reset_at when the limit is spent; type rate_limit_error, code project_spend_limit_held, project_id and a Retry-After header when running requests hold the rest of it (project-spend.ts)."
+     ]
     }
    ]
   },
@@ -1901,7 +1909,7 @@
    ]
   },
   "40-systems/voice-and-media.md": {
-   "why": "statements corrected against the code on 2026-12-26; joined on 2026-12-26",
+   "why": "statements corrected against the code on 2026-12-26; joined on 2026-12-26; statements corrected against the code on 2026-12-26; joined with main on 2026-12-26; statements corrected against the code on 2026-12-26; joined with the page as main changed it on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -2287,7 +2295,7 @@
    ]
   },
   "40-systems/memory-projects-and-context.md": {
-   "why": "statements corrected against the code on 2026-12-26; joined on 2026-12-26",
+   "why": "statements corrected against the code on 2026-12-26; joined on 2026-12-26; statements corrected against the code on 2026-12-26; joined with main on 2026-12-26; statements corrected against the code on 2026-12-26; joined with the page as main changed it on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -2628,7 +2636,7 @@
    ]
   },
   "40-systems/inference-providers.md": {
-   "why": "statements corrected against the code on 2026-12-26",
+   "why": "statements corrected against the code on 2026-12-26; the repeats of a provider call, corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -2641,12 +2649,12 @@
     },
     {
      "from": [
-      "## What it is and why it exists"
+      "The product reaches models through one adapter contract (ProviderAdapter in @agiworkforce/types). Shared helper packages (provider-protocol, provider-runtime) and 17 provider packages plus a factory implement it. Web owns retry, failover and deadlines for managed cloud. The Rust CLI and desktop use their own engine (agiworkforce-llm). Gateways are declared as data in the model registry. Images, speech and search mostly bypass the provider packages. Local mobile inference uses a separate package. Mobile cloud models are gated by a cloud-unlocked flag and plan tier, and mobile also lists provider-funded Free quota chat models that run in the cloud."
      ],
      "to": [
-      "How the registry records a developer, a provider, a host and a route: [model-registry.md](../../docs/architecture/model-registry.md). What to do when a provider fails: [provider-outage.md](../../docs/runbooks/provider-outage.md). This page keeps the adapters and their behaviour.",
+      "The product reaches models through one adapter contract (ProviderAdapter in @agiworkforce/types). Shared helper packages (provider-protocol, provider-runtime) and 17 provider packages plus a factory implement it. Web owns retry, failover and deadlines for managed cloud. The Rust CLI and desktop use their own engine (agiworkforce-llm). Gateways are declared as data in the model registry. Images, speech and search mostly bypass the provider packages. Local mobile inference uses a separate package. Mobile cloud models are gated by a cloud-unlocked flag and plan tier, and mobile also lists provider-funded Free quota chat models that run in the cloud.",
       "",
-      "## What it is and why it exists"
+      "How the registry records a developer, a provider, a host and a route: [model-registry.md](../../docs/architecture/model-registry.md). What to do when a provider fails: [provider-outage.md](../../docs/runbooks/provider-outage.md). This page keeps the adapters and their behaviour."
      ]
     },
     {
@@ -2659,12 +2667,22 @@
     },
     {
      "from": [
+      "- **Same-route retry** happens only before any chunk reaches the client: the first chunk is peeked, and a failure there is retried on the same route. Max attempts are 2 for most retryable classes, `MAX_OVERLOAD_RETRIES` (3) for `server_overload`. Never retried on the same route: `auth`, `context_overflow`. [code] (provider-deadlines.ts:27,184-228,241-250; provider-runtime/src/retry.ts:10-14)",
       "- **Rotation** to another route happens above that, in `managed-failover.ts`. Eligible classes: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input; plus credential rejection (`auth`), which blocks that provider's remaining routes. Never rotated: billing_exhausted, safety, content_blocked. [code] (managed-failover.ts:102-150,234-248)",
       "- **Auto vs named model.** Across models only for Auto. A named model may rotate to other routes of the same model; it is never answered by a different model. An unfunded account may rotate once, for Auto only. [code] (managed-failover.ts:1-60,171-180)"
      ],
      "to": [
+      "- **Same-route retry** happens only before any chunk reaches the client: the first chunk is peeked, and a failure there is retried on the same route. Max attempts are 2 for most retryable classes, `MAX_OVERLOAD_RETRIES` (3) for `server_overload`. Never retried on the same route: `auth`, `context_overflow`, and a failure marked `sameRouteSpent`. The non-streaming route starts the same way. Inside a tool turn or a research turn, a step no other route can take is asked again by the same rule; a Free turn has its own single retry. [code] (same-route-retry.ts, provider-deadlines.ts, tool-loop.ts, research-loop.ts)",
       "- **Rotation** to another route happens above that, in `managed-failover.ts`. Eligible classes: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input; plus credential rejection (`auth`), which blocks that provider's remaining routes. Never rotated: safety, content_blocked. An unfunded provider account (billing_exhausted) rotates only as the next point says. [code] (`NEVER_ROTATE_CATEGORIES` and `billingRotationScope` in managed-failover.ts)",
       "- **Auto vs named model.** Across models only for Auto. A named model may rotate to other routes of the same model; it is never answered by a different model. When our account at a provider is out of funds, a turn whose provider the person did not pin may move to another route of the same model, and Auto may also cross to another model once. [code] (`billingRotationScope` in managed-failover.ts)"
+     ]
+    },
+    {
+     "from": [
+      "| Deadlines and same-route retry | apps/web/app/api/llm/v1/chat/completions/lib/provider-deadlines.ts; apps/web/lib/deadline-policy.ts | [code] |"
+     ],
+     "to": [
+      "| Deadlines and same-route retry | apps/web/app/api/llm/v1/chat/completions/lib/provider-deadlines.ts, same-route-retry.ts; apps/web/lib/deadline-policy.ts | [code] |"
      ]
     },
     {
@@ -2677,10 +2695,46 @@
     },
     {
      "from": [
+      "- **Plans on web.** Plan-based access to models is checked by `canAccessModel` (`apps/web/lib/model-tiers`) during rotation; a tier-restricted refusal rotates. [code] (managed-failover.ts:60-75, 'model_tier_restricted'). The plan names and quotas live in the subscription system (see SYS-subscription-entitlements, id not verified)."
+     ],
+     "to": [
+      "- **Plans on web.** Plan-based access to models is checked by `canAccessModel` (apps/web/lib/model-tiers (not found)) during rotation; a tier-restricted refusal rotates. [code] (managed-failover.ts:60-75, 'model_tier_restricted'). The plan names and quotas live in the subscription system (see SYS-subscription-entitlements, id not verified)."
+     ]
+    },
+    {
+     "from": [
+      "- **Retry-After.** A provider-requested wait longer than the ceiling, or longer than the turn's remaining first-token room, ends the retry. [code] (provider-deadlines.ts:198-228)"
+     ],
+     "to": [
+      "- **Retry-After.** A provider-requested wait longer than the ceiling, or one that would leave too little of the remaining first-token room for the answer (5 s after a long wait, as much as was waited after a shorter one), ends the retry at once with the provider's own refusal. In a tool step and a research turn the room is what is left of that route's 25 s first-token limit, and a repeat gets the rest of it, not a fresh one. [code] (same-route-retry.ts; tool-loop.ts; research-loop.ts)",
+      "- **One step is one observation.** However often a step asks one route again, it tells the shared route and credential health of each kind of failure once, so one person's repeats cannot open a breaker for everybody. [code] (`countFailuresOncePerStep` in managed-failover.ts)"
+     ]
+    },
+    {
+     "from": [
+      "- **Stream idle.** TS adapters raise `StreamIdleTimeoutError` after the idle window; Rust has `IdleWatchdog` and the CLI sets 300 s. [code] (watchdog.ts; crates/agiworkforce-llm/src/watchdog.rs; apps/cli/src/models/mod.rs:31)"
+     ],
+     "to": [
+      "- **Stream idle.** TS adapters raise `StreamIdleTimeoutError` after the idle window and end the request to the provider (`endableRequest`). The route counts as spent, so no layer sends it there again; Rust has `IdleWatchdog` and the CLI sets 300 s. [code] (watchdog.ts; crates/agiworkforce-llm/src/watchdog.rs; apps/cli/src/models/mod.rs:31)"
+     ]
+    },
+    {
+     "from": [
+      "- **Adapter retries by SDK.** Adapters pass no retry setting to the OpenAI or Anthropic SDK constructors, so any default SDK retry applies underneath web's own retry. Not verified in the SDK source. [inferred]",
       "- **Worked example.** A managed Auto turn gets a 529 on the first route: it retries the same route up to the overload limit within the 40 s first-token budget, then rotates to the next admitted route, even to another model. A pinned model rotates only to another route of the same model. If the error was billing_exhausted it does not rotate (except one Auto exception). [code] (provider-deadlines.ts; managed-failover.ts)"
      ],
      "to": [
+      "- **Adapter retries by SDK.** None. Every OpenAI and Anthropic SDK client is built with `PROVIDER_SDK_MAX_RETRIES` (0), so a 429 or an overload reaches web's rules on the first answer with the wait it named. The shared fetch (`withReconnect`) opens a connection that dropped before any answer once more and never repeats a refusal. When that second try fails too, or the provider took the request and never sent headers or went quiet for the whole idle window, the failure is marked `sameRouteSpent`: another route may serve the request, and no layer sends it to the same route again. Ollama uses a bare fetch and has neither. [code] (provider-runtime/src/retry.ts, provider-runtime/src/reconnect.ts, providers/factory/src/provider-refusal-passthrough.test.ts)",
+      "- **Work with no turn above it.** Coding turns, scheduled completions, code review and the security scan wrap their adapter in `withSameRouteRetry`, the same rule as the chat's same-route retry without a first-token budget. Short calls that something waits on (the image checks, titles, follow-ups, history and memory summaries, memory extraction, scanned pages, support, guest chat, artifact completions, embeddings on both routes) use the same rule and wait 10 s in all, or their own time limit. The ad classifier and shadow measurements are not repeated. [code] (same-route-retry.ts)",
       "- **Worked example.** A managed Auto turn gets a 529 on the first route: it retries the same route up to the overload limit within the 40 s first-token budget, then rotates to the next admitted route, even to another model. A pinned model rotates only to another route of the same model. If the error was billing_exhausted, an unpinned turn moves to another route of the same model, and Auto may change model once. [code] (provider-deadlines.ts; managed-failover.ts)"
+     ]
+    },
+    {
+     "from": [
+      "- Stale docs should be fixed: the code comment pointing at `services/api-gateway` and the provider-runtime header claim about mobile and the Chrome extension (see outdated_documents)."
+     ],
+     "to": [
+      "- Stale docs should be fixed: the code comment pointing at services/api-gateway (not found) and the provider-runtime header claim about mobile and the Chrome extension (see outdated_documents)."
      ]
     },
     {
@@ -2690,6 +2744,12 @@
      "to": [
       "| Rotation categories: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input. Never rotated: safety, content_blocked. billing_exhausted moves an unpinned turn to another route of the same model, and Auto to another model once. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts` |"
      ]
+    },
+    {
+     "from": [
+      "- Do the OpenAI and Anthropic SDK constructors apply their own default retries under web's retry? Not verified in SDK source."
+     ],
+     "to": []
     }
    ]
   },
@@ -2754,7 +2814,7 @@
       "Monitoring covers the web app only in depth. Production emits structured pino logs with trace and request ids, OpenTelemetry metrics and spans, and optional Sentry errors. Vercel crons (on the Mac Studio, its own scheduler) probe health every 10 minutes and burn-rate alerts every 30. Alerts go through one dispatcher by email, pager and channel. Read a request by its x-request-id. Desktop, mobile, CLI and extension have only crash or error reporting."
      ],
      "to": [
-      "Monitoring covers the web app only in depth. Production emits structured pino logs with trace and request ids, OpenTelemetry metrics and spans, and optional Sentry errors. Vercel crons (on the Mac Studio, its own scheduler) probe health every 10 minutes and evaluate burn-rate alerts every hour. Alerts go through one dispatcher by email, pager and channel. Read a request by its x-request-id. Desktop, mobile, CLI and extension have only crash or error reporting."
+      "Monitoring covers the web app only in depth. Production emits structured pino logs with trace and request ids, OpenTelemetry metrics and spans, and optional Sentry errors. Vercel crons (on the Mac Studio, its own scheduler) probe health every 10 minutes and evaluate burn-rate alerts every hour. Most alerts go through one dispatcher by email, pager and channel. Read a request by its x-request-id. Desktop, mobile, CLI and extension have only crash or error reporting."
      ]
     },
     {
@@ -2828,7 +2888,7 @@
       "| vercel.json defines 47 cron jobs; health-probe runs every 10 minutes and evaluate-slo-burn at :05 and :35. | read in the code | `vercel.json crons` |"
      ],
      "to": [
-      "| vercel.json defines 47 cron jobs; health-probe runs every 10 minutes and evaluate-slo-burn once an hour, at :05. | read in the code | `vercel.json crons` |"
+      "| vercel.json defines 48 cron jobs; health-probe runs every 10 minutes and evaluate-slo-burn once an hour, at :05. | read in the code | `vercel.json crons` |"
      ]
     },
     {
@@ -2853,6 +2913,112 @@
      "to": [
       "- **Detection latency is up to 20 minutes, and up to about 70 with `AGI_DB_LOW_POWER=1`.** The probe runs every 10 minutes and pages only on the second consecutive miss; in low-power mode it runs only at :00 and :10 of each hour [requirement] (incident-response.md) and [code] (apps/web/app/api/cron/health-probe/route.ts:~20-25, `CONSECUTIVE_FAILURES_BEFORE_PAGE = 2`)."
      ]
+    },
+    {
+     "from": [
+      "**Implementation status vs verification status.** Everything below that is tagged [code] is present in the repository. None of it is recorded as executed against production in any document I read. The incident runbook describes an alert drill but records no result of one [unknown]. Capacity numbers are all marked unmeasured in `docs/runbooks/capacity-and-load-testing.md` [requirement]."
+     ],
+     "to": [
+      "**Implementation status vs verification status.** Everything below that is tagged [code] is present in the repository. None of it is recorded as executed against production in any document I read. What was merged after the last web deployment is not in production yet ([release-architecture.md](../../docs/architecture/release-architecture.md), \"Current state\"). The incident runbook describes an alert drill but records no result of one [unknown]. Capacity numbers are all marked unmeasured in `docs/runbooks/capacity-and-load-testing.md` [requirement]."
+     ]
+    },
+    {
+     "from": [
+      "| Alerts | Probe, SLO burn, security anomaly, credit and quota crons | Email, pager webhook, incident channel webhook | [code] (apps/web/lib/server/incident/dispatch.ts) and [requirement] (docs/runbooks/incident-response.md) |"
+     ],
+     "to": [
+      "| Alerts | Probe, SLO burn, queue health, security anomaly, lost Stripe event, credit and quota crons; provider accounts that refuse our calls | Email, pager webhook, incident channel webhook | [code] (apps/web/lib/server/incident/dispatch.ts) and [requirement] (docs/runbooks/incident-response.md) |"
+     ]
+    },
+    {
+     "from": [
+      "2. Match the subject to the triage section in `docs/runbooks/incident-response.md` (database, cache, search, vector, environment, stripe, probe_failed, credit settlement drift) [requirement]."
+     ],
+     "to": [
+      "2. Match the subject to the triage section in `docs/runbooks/incident-response.md` (database, cache, search, vector, environment, stripe, probe_failed, credit settlement drift, Stripe events or paid plans not applied, service levels that could not be read, security anomaly) [requirement]."
+     ]
+    },
+    {
+     "from": [
+      "- **SLO alerts stay silent under 20 samples.** Fast burn: 1 hour window, rate 14.4, critical. Slow burn: 6 hour window, rate 6, warning [code] (apps/web/lib/server/slo/attainment.ts:211-215). Objectives exist only in `apps/web/lib/server/slo/catalogue.ts`. Some objectives have no source yet and say what instrument is missing [code] (catalogue.ts:SloDefinition.missingInstrument)."
+     ],
+     "to": [
+      "- **Under 20 samples an SLO alert needs more than a burn rate.** Fast burn: 1 hour window, rate 14.4, critical. Slow burn: 6 hour window, rate 6, warning. With fewer than 20 samples the rate is not used: it warns only when at least `FEW_SAMPLES_MIN` requests ran in 6 hours and none worked, or when one Stripe event or credit settlement failed [code] (apps/web/lib/server/slo/attainment.ts:BURN_RATE_THRESHOLDS, fewSampleSeverity). Objectives exist only in `apps/web/lib/server/slo/catalogue.ts`. Authentication, search and notifications have no source yet and say what instrument is missing [code] (catalogue.ts:SloDefinition.missingInstrument).",
+      "- **A service level that cannot be read is an alert.** The evaluator warns through the dispatcher and names it; the reason is in the log of that run [code] (apps/web/app/api/cron/evaluate-slo-burn/route.ts:reportUnread).",
+      "- **An unchanged alert is not sent on every run.** How long it is held back is `repeatAfterMs`; a new or worse condition is sent at once [code] (apps/web/lib/server/incident/dispatch.ts). So the absence of a new mail does not mean that the condition is gone."
+     ]
+    },
+    {
+     "from": [
+      "| Cron schedules (47 entries) | `vercel.json`, key `crons` [code] |"
+     ],
+     "to": [
+      "| Cron schedules (48 entries) | `vercel.json`, key `crons` [code] |"
+     ]
+    },
+    {
+     "from": [
+      "- **The incident runbook table lists five detectors, but more crons exist.** Examples are `drain-background-jobs`, `reap-agent-runs`, `evaluate-model-rollout` and `recover-reservations` in `vercel.json`. They are mentioned in the reconciler table only in part."
+     ],
+     "to": [
+      "- **A scheduled job that fails is only in the scheduler's log.** The incident runbook's detector table lists the jobs that alert a person about what they find. When a job itself fails, listed there or not, usually nobody is told (`INFRA-SCHEDULED-JOB-FAILURE-UNSEEN-01`)."
+     ]
+    },
+    {
+     "from": [
+      "| All alerts go through apps/web/lib/server/incident/dispatch.ts to email (Resend), a pager webhook (PAGER_WEBHOOK_URL) and an incident channel webhook (INCIDENT_CHANNEL_WEBHOOK_URL). | stated requirement | `docs/runbooks/incident-response.md, Where the alert lands` |"
+     ],
+     "to": [
+      "| Most alerts go through apps/web/lib/server/incident/dispatch.ts to email (Resend), a pager webhook (PAGER_WEBHOOK_URL) and an incident channel webhook (INCIDENT_CHANNEL_WEBHOOK_URL). The runbook names those that send their own mail. | stated requirement | `docs/runbooks/incident-response.md, Where the alert lands` |"
+     ]
+    },
+    {
+     "from": [
+      "| SLO burn alerts use a fast window (1 h, rate 14.4, critical) and a slow window (6 h, rate 6, warning) and stay silent under 20 samples. | read in the code | `apps/web/lib/server/slo/attainment.ts:199-215` |"
+     ],
+     "to": [
+      "| SLO burn alerts use a fast window (1 h, rate 14.4, critical) and a slow window (6 h, rate 6, warning). Under 20 samples they warn only when nothing worked, or when one Stripe event or credit settlement failed. | read in the code | `apps/web/lib/server/slo/attainment.ts` (`BURN_RATE_THRESHOLDS`, `fewSampleSeverity`) |"
+     ]
+    },
+    {
+     "from": [
+      "| Alert path drill on a preview | Remove `DATABASE_URL` and `AGI_DATABASE_URL` from the preview, call the probe twice, expect `\"alerted\":true,\"delivery\":\"delivered\"` | [requirement] (incident-response.md, drill section). Not recorded as run [unknown]. |"
+     ],
+     "to": [
+      "| Alert path drill on a preview | Set `AGI_ALLOW_INVALID_ENV=1` and `AGI_ALLOW_NON_PRODUCTION_EMAIL=1` on the preview, remove `DATABASE_URL` and `AGI_DATABASE_URL`, call the probe twice, expect `\"alerted\":true,\"delivery\":\"delivered\"` | [requirement] (incident-response.md, drill section). Not recorded as run [unknown]. |"
+     ]
+    },
+    {
+     "from": [
+      "- **Email needs both `RESEND_API_KEY` and a valid `AGI_SUPPORT_FROM_EMAIL`.** Pager needs `PAGER_WEBHOOK_URL`. Channel needs `INCIDENT_CHANNEL_WEBHOOK_URL` [requirement] (incident-response.md)."
+     ],
+     "to": [
+      "- **Email needs `RESEND_API_KEY` and a sender on a domain verified at Resend.** `AGI_SUPPORT_FROM_EMAIL` sets the sender; without it the support address is used. Pager needs `PAGER_WEBHOOK_URL`. Channel needs `INCIDENT_CHANNEL_WEBHOOK_URL` [requirement] (incident-response.md)."
+     ]
+    },
+    {
+     "from": [
+      "- **Low-power mode delays crons.** With `AGI_DB_LOW_POWER=1`, crons that run more than once an hour do work only in the first 15 UTC minutes of each hour and otherwise answer `{\"skipped\":\"db_low_power\"}`. The health probe calls this skip, so in that mode probing is hourly, not every 10 minutes [code] (apps/web/lib/server/cron-low-power.ts:5-19; health-probe/route.ts:196-197) and [requirement] (capacity-and-load-testing.md). The `.env.example` default is `0` [code] (apps/web/.env.example:31). Whether production has it on is [unknown]."
+     ],
+     "to": [
+      "- **Low-power mode delays crons.** With `AGI_DB_LOW_POWER=1`, crons that call `lowPowerCronSkip` do work only in the first 15 UTC minutes of each hour and otherwise answer `{\"skipped\":\"db_low_power\"}`; `page-security-anomalies` does not call it. The health probe does, so in that mode it runs only at :00 and :10 of each hour [code] (apps/web/lib/server/cron-low-power.ts; health-probe/route.ts) and [requirement] (capacity-and-load-testing.md). The `.env.example` default is `0` [code] (apps/web/.env.example:31). Whether production has it on is [unknown]."
+     ]
+    },
+    {
+     "from": [
+      "| AGI_DB_LOW_POWER=1 restricts multi-per-hour crons, including the health probe, to the first 15 UTC minutes of each hour; .env.example default is 0; production value unknown. | read in the code | `apps/web/lib/server/cron-low-power.ts:5-19`; `apps/web/app/api/cron/health-probe/route.ts:196-197`; `apps/web/.env.example:31` |"
+     ],
+     "to": [
+      "| AGI_DB_LOW_POWER=1 restricts the crons that call lowPowerCronSkip, the health probe among them, to the first 15 UTC minutes of each hour; .env.example default is 0; production value unknown. | read in the code | `apps/web/lib/server/cron-low-power.ts:5-19`; `apps/web/app/api/cron/health-probe/route.ts:196-197`; `apps/web/.env.example:31` |"
+     ]
+    },
+    {
+     "from": [
+      "- Is AGI_DB_LOW_POWER=1 set in production? If so, health probing is hourly, not every 10 minutes."
+     ],
+     "to": [
+      "- Is AGI_DB_LOW_POWER=1 set in production? If so, the health probe runs only at :00 and :10 of each hour, not every 10 minutes."
+     ]
     }
    ]
   },
@@ -2867,6 +3033,30 @@
       "This is the list as it was found on 2026-11-24, kept as a record. Most of the documents in it have been rewritten since, many of them on 2026-12-26, so read a document itself before you act on a line here. A finding that is still open belongs in `audit/doc-corrections/contradictions-register.md`.",
       "",
       "112 places in 101 project documents (and code comments) that no longer match the code, found while writing the system, app and engineering pages. Each names what is outdated, what the code says, and where. On main since 2026-11-24, 26 of these, in 23 documents, are corrected; each was confirmed against the code by a second reader. Sixteen other corrections were made and then taken back because they were not plain facts or did not hold. Findings about decision records, generated documents, the known-flaws register, the pinned design skill and `AGENTS.md` itself were not applied. The project's own register for such findings is `audit/doc-corrections/contradictions-register.md`."
+     ]
+    },
+    {
+     "from": [
+      "- **Outdated:** Messages list targets local|ci|branch|production. **The code says:** Allowed targets also include staging, and the staging workflow uses it. (scripts/lib/neon-migrations.mjs:16; scripts/neon-migrate.mjs:111,126; .github/workflows/deploy-staging.yml:145; found by ENG-deployment)"
+     ],
+     "to": [
+      "- **Corrected since, read on 2026-12-26: the text now names staging.** It was outdated: Messages list targets local|ci|branch|production. **The code says:** Allowed targets also include staging, and the staging workflow uses it. (scripts/lib/neon-migrations.mjs:16; scripts/neon-migrate.mjs:111,126; .github/workflows/deploy-staging.yml:145; found by ENG-deployment)"
+     ]
+    },
+    {
+     "from": [
+      "- **Outdated:** Lists targets local, ci, branch and production only. **The code says:** MIGRATION_TARGETS also includes staging, and the staging deploy workflow uses it. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145; found by SYS-data-model-and-migrations)"
+     ],
+     "to": [
+      "- **Corrected since, read on 2026-12-26: the text now names staging.** It was outdated: Lists targets local, ci, branch and production only. **The code says:** MIGRATION_TARGETS also includes staging, and the staging deploy workflow uses it. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145; found by SYS-data-model-and-migrations)"
+     ]
+    },
+    {
+     "from": [
+      "- **Outdated:** Lists targets local|ci|branch|production. **The code says:** MIGRATION_TARGETS also includes staging, used by the staging workflow. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145; found by ENG-migrations)"
+     ],
+     "to": [
+      "- **Corrected since, read on 2026-12-26: the text now names staging.** It was outdated: Lists targets local|ci|branch|production. **The code says:** MIGRATION_TARGETS also includes staging, used by the staging workflow. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145; found by ENG-migrations)"
      ]
     }
    ]
@@ -2897,6 +3087,30 @@
       "| 6 | Free-quota-first | Optional replay lane: a Free request may first be tried on a free-quota route, and a refusal can fall back to it. | route.ts:1488-1512 |"
      ],
      "to": []
+    },
+    {
+     "from": [
+      "| 7 | Request processing | `processRequest`: idempotency key to requestId; body size cap (413); JSON + zod schema parse; model-tier and workspace-policy checks; persist the user message BEFORE any model call (failure returns 503 `user_message_persistence_failed`, no model request sent); hydrate attachments; resolve context; select model and route; check credits; reserve usage; apply custom instructions; compact the context window. | lib/request-processor.ts:3386-6770 (phases listed in lib/turn-phases.ts) |"
+     ],
+     "to": [
+      "| 7 | Request processing | `processRequest`: idempotency key to requestId; body size cap (413); JSON + zod schema parse; model-tier and workspace-policy checks; persist the user message BEFORE any model call (failure returns 503 `user_message_persistence_failed`, no model request sent), except a message that replaces an earlier turn, which is saved only once nothing can refuse the turn any more (`commitReplacedTurn`); hydrate attachments; resolve context; select model and route; check credits; reserve usage; apply custom instructions; compact the context window. | lib/request-processor.ts:3386-6770 (phases listed in lib/turn-phases.ts) |"
+     ]
+    },
+    {
+     "from": [
+      "| table:web_messages | User row (saved by the route before the model call) and assistant row (upsert by client-supplied id with `on conflict`, so server and client writes converge). Holds content, model, provider, token counts, metadata JSON, parent_id (branching). | assistant-turn-persistence.ts:56-75 |"
+     ],
+     "to": [
+      "| table:web_messages | User row (saved by the route before the model call, or, when it replaces an earlier turn, once nothing can refuse the turn any more) and assistant row (upsert by client-supplied id with `on conflict`, so server and client writes converge). Holds content, model, provider, token counts, metadata JSON, parent_id (branching). | assistant-turn-persistence.ts:56-75 |"
+     ]
+    },
+    {
+     "from": [
+      "| The user message is persisted before any model call; if that fails the route returns 503 user_message_persistence_failed and sends no model request. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4083-4122` |"
+     ],
+     "to": [
+      "| The user message is persisted before any model call; if that fails the route returns 503 user_message_persistence_failed and sends no model request. A message that replaces an earlier turn is saved later, once nothing can refuse the turn any more. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4083-4122` |"
+     ]
     }
    ]
   },
@@ -2931,7 +3145,7 @@
    ]
   },
   "20-features/010-modal-and-dialog-inventory/F010-06-sources-uploads-and-screen-share.md": {
-   "why": "joined on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -2952,7 +3166,7 @@
    ]
   },
   "20-features/017-assistant-message-components/F017-05-copy-read-aloud-share-export-and-save.md": {
-   "why": "joined on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -2973,7 +3187,7 @@
    ]
   },
   "20-features/037-notebook-and-knowledge-workspace-product/F037-09-notebook-notes.md": {
-   "why": "joined on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3002,7 +3216,7 @@
    ]
   },
   "20-features/046-video-generation-studio/F046-03-progress-and-stop.md": {
-   "why": "joined on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3023,7 +3237,7 @@
    ]
   },
   "20-features/063-routines-schedules-and-triggers/F063-05-event-triggers-and-webhooks.md": {
-   "why": "joined on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3045,7 +3259,7 @@
    ]
   },
   "20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md": {
-   "why": "joined on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3059,7 +3273,7 @@
    ]
   },
   "20-features/066-coding-workspace-frontend/F066-03-files-search-editor-diagnostics-and-selected-code.md": {
-   "why": "joined on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3084,7 +3298,7 @@
    ]
   },
   "20-features/066-coding-workspace-frontend/F066-12-continue-share-and-move-sessions.md": {
-   "why": "joined on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3097,7 +3311,7 @@
    ]
   },
   "20-features/082-usage-dashboard-and-limit-ui/F082-02-usage-meters-and-reset-times.md": {
-   "why": "joined on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3110,7 +3324,7 @@
    ]
   },
   "20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-06-projects-saved-sources-and-answers.md": {
-   "why": "joined on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3181,7 +3395,7 @@
    ]
   },
   "20-features/005-application-shell-and-navigation-components/F005-07-breadcrumbs-back-and-forward-and-links.md": {
-   "why": "joined on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3202,7 +3416,7 @@
    ]
   },
   "20-features/005-application-shell-and-navigation-components/F005-09-notification-center.md": {
-   "why": "joined on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3231,7 +3445,7 @@
    ]
   },
   "20-features/006-visual-foundations-and-spacing-conventions/F006-12-brand-marks-and-app-icons.md": {
-   "why": "joined on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3270,7 +3484,7 @@
    ]
   },
   "20-features/009-compound-interface-components/F009-11-activity-feed-notification-inbox-command-palette-a.md": {
-   "why": "joined on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3291,7 +3505,7 @@
    ]
   },
   "20-features/035-research-workspace/F035-10-schedule-and-notify.md": {
-   "why": "joined on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3312,7 +3526,7 @@
    ]
   },
   "20-features/069-web-application/F069-02-responsive-layout.md": {
-   "why": "joined on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3320,6 +3534,319 @@
      ],
      "to": [
       "| component | SidebarWordmark | `apps/web/shared/components/agi/SidebarWordmark.tsx` | Brand mark in the top row of the sidebar. |"
+     ]
+    }
+   ]
+  },
+  "20-features/064-browser-assistant-experience/F064-07-open-pages-and-manage-tabs.md": {
+   "why": "browser tasks in Chrome, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Chrome: back and forward are verified by reversing the history lookup and comparing entry ids and URL (apps/extension/src/features/computer-use/agentLoop.ts:480-494)."
+     ],
+     "to": [
+      "- Chrome: back and forward are verified by reversing the history lookup and comparing entry ids and URL (apps/extension/src/features/computer-use/agentLoop.ts:480-494).",
+      "- Chrome extension: a tab that a click, key press or form step of the task opened joins the task: the step's result names it and its address, list_tabs lists it, and switch_tab goes there on the same site approval as navigate, asking the same questions for a sensitive or local site. open_tab and a close_tab that returns to another tab ask the same way, and another task's 'Allow for this task' never answers for this one. The addresses reach the model as untrusted text, shortened; one action names at most three. A tab the person opens never joins, and a separate window is only named (apps/extension/src/features/browser-tools/openedTabs.ts; taskTabs.ts, joinOpened)."
+     ]
+    },
+    {
+     "from": [
+      "| Limits and metering | Chrome: a step cap per run (DEFAULT_MAX_AGENT_STEPS, apps/extension/src/features/computer-use/agentLoop.ts:55, 1294-1296); managed quota errors are classified (apps/extension/src/features/computer-use/cloudAgentClient.ts:370). Desktop: 45 s command timeout (packages/contracts/types/src/browser-bridge.ts:178); CLI 60 s (apps/cli/src/browser_bridge.rs:25). Pane site lists capped at 200 (packages/contracts/local-runtime/src/browser-pane.ts:20). |"
+     ],
+     "to": [
+      "| Limits and metering | Chrome: the task pauses to ask after 100 steps (BROWSER_TASK_STEPS_BEFORE_PAUSE, packages/contracts/cloud-contracts/src/tool-call-limits.ts); managed quota errors are classified (apps/extension/src/features/computer-use/cloudAgentClient.ts:370). Desktop: 45 s command timeout (packages/contracts/types/src/browser-bridge.ts:178); CLI 60 s (apps/cli/src/browser_bridge.rs:25). Pane site lists capped at 200 (packages/contracts/local-runtime/src/browser-pane.ts:20). |"
+     ]
+    }
+   ]
+  },
+  "20-features/064-browser-assistant-experience/F064-08-act-on-a-website.md": {
+   "why": "browser tasks in Chrome, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Chrome: click, type, hover, press_key, scroll, drag, swipe, select_option, find, read_dom, screenshot, discover_site_tools and call_site_tool are defined (apps/extension/src/features/computer-use/browserToolDefinitions.ts)."
+     ],
+     "to": [
+      "- Chrome: click, type, hover, press_key, scroll, drag, swipe, select_option, find, wait, read_dom, screenshot, discover_site_tools and call_site_tool are defined (apps/extension/src/features/computer-use/browserToolDefinitions.ts).",
+      "- Chrome: read_dom lists what is in and near the view first and says how much more the page holds; the model reads on with start or element, or looks words up in the whole page with find (apps/extension/src/features/content/domPageRead.ts).",
+      "- Chrome: wait holds one step until a text appears, a named control can be used, or either goes away, for 15 seconds by default and at most 60; its answer tells a met wait, a time-out and an interruption by the person apart (agentLoop.ts, case 'wait').",
+      "- Chrome: an action is followed as soon as the page has settled: its own changes and the requests the action started, not a fixed time; when the page is still changing at the limit the result says so (apps/extension/src/features/computer-use/pageSettling.ts). A press whose request is still unanswered holds the later actions of that turn, except reads and wait (agentLoop.ts, skippedWhileSending); in a later turn the task waits up to 10 seconds for that answer before it leaves the page (pageSettling.ts, waitForAnswer).",
+      "- Chrome: a field that only formats the typed text (brackets, dashes, slashes, capitals, thousands commas) counts as filled and the result says what it shows; a changed amount or a lost character does not (cdpDriver.ts, holdsFormatted)."
+     ]
+    },
+    {
+     "from": [
+      "| The tool result goes back to the model to decide the next step, until it reports or hits the step cap. | our servers | apps/extension/src/features/computer-use/agentLoop.ts:1149-1180, 1294-1296 |"
+     ],
+     "to": [
+      "| The tool result goes back to the model to decide the next step, until it reports or pauses at its step limit. | our servers | apps/extension/src/features/computer-use/agentLoop.ts:1149-1180, 1294-1296 |"
+     ]
+    }
+   ]
+  },
+  "20-features/064-browser-assistant-experience/F064-09-see-and-control-a-run.md": {
+   "why": "browser tasks in Chrome, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Limits and metering | Desktop activity list 200 entries; Chrome step cap per run; approval cards time out (computerUsePanel.ts:949). |"
+     ],
+     "to": [
+      "| Limits and metering | Desktop activity list 200 entries; a Chrome task pauses to ask after 100 steps; it ends when its page answers nothing for 30 seconds (debuggerSession.ts) or it reports no step for 15 minutes (runOwnership.ts); approval cards time out (computerUsePanel.ts:949). |"
+     ]
+    }
+   ]
+  },
+  "20-features/074-browser-extension/F074-06-site-access-and-site-permissions.md": {
+   "why": "browser tasks in Chrome, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Limits and metering | none found in the code. |"
+     ],
+     "to": [
+      "| Limits and metering | An 'Allow for this task' grant belongs to the reply it was given for and counts for that reply's own tasks only, whichever chat is open. It ends with the reply, when its panel closes, or by itself after 30 minutes when none of its tasks runs; a task that is paused, waits in line or reported a step in the last 15 minutes keeps it (taskSiteGrants.ts). The card says how long it lasts. |"
+     ]
+    }
+   ]
+  },
+  "20-features/074-browser-extension/F074-07-browser-control-the-assistant-acts-on-a-page.md": {
+   "why": "browser tasks in Chrome, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Step log, approval cards (Allow / Allow for task / Skip) and a usage meter 'Steps: 0/20' (computerUsePanel.ts:1660-1700; apps/extension/src/features/computer-use/agentLoop.ts:55)."
+     ],
+     "to": [
+      "- Step log, approval cards (Allow / Allow for task / Skip) and a usage meter 'Steps: 0/100' (computerUsePanel.ts:1660-1700; apps/extension/src/features/computer-use/agentLoop.ts:55)."
+     ]
+    },
+    {
+     "from": [
+      "- Step-by-step log and usage meter (steps used of 20, tokens)."
+     ],
+     "to": [
+      "- Step-by-step log and usage meter (steps used of the steps before the next pause, 100 at first, tokens)."
+     ]
+    },
+    {
+     "from": [
+      "| service | runAgentLoop | `apps/extension/src/features/computer-use/agentLoop.ts` | The step loop: asks the model, runs tools, hand-off tool, approvals, unattended rules, step cap (20). |"
+     ],
+     "to": [
+      "| service | runAgentLoop | `apps/extension/src/features/computer-use/agentLoop.ts` | The step loop: asks the model, runs tools, hand-off tool, approvals, unattended rules, the pause after 100 steps. |"
+     ]
+    },
+    {
+     "from": [
+      "| Limits and metering | Goal 4096 characters; 20 steps (DEFAULT_CALLER_TOOL_MAX_STEPS, packages/contracts/cloud-contracts/src/tool-call-limits.ts:5); take over 15 minutes; approval wait 5 minutes; panel silence check 90 seconds; max_tokens 2048 per turn (cloudAgentClient.ts:326). Usage is metered on the server through the gateway; the panel shows steps and tokens. |"
+     ],
+     "to": [
+      "| Limits and metering | Goal 4096 characters; 100 steps before the task pauses and asks to continue (BROWSER_TASK_STEPS_BEFORE_PAUSE, packages/contracts/cloud-contracts/src/tool-call-limits.ts); take over 15 minutes; approval wait 5 minutes; panel silence check 90 seconds; 2,048 answer tokens per turn, raised to 8,192 and then 32,768 when a turn is cut (BROWSER_TASK_TURN_OUTPUT_TOKENS, same file). Usage is metered on the server through the gateway; the panel shows steps and tokens. |"
+     ]
+    },
+    {
+     "from": [
+      "| Offline | Not handled in a dedicated way; a failed gateway call ends the run as an error with a generic message 'AGI Cloud is temporarily unavailable. Try again later.' | cloudAgentClient.ts:362-372 |"
+     ],
+     "to": [
+      "| Offline, busy or failing server | The same model request is asked again up to 5 times with growing waits, or after the time the server names; no browser action is repeated, the step log says it is waiting, and Stop ends the wait. A refusal that waiting cannot change (sign-in, plan, usage) ends the run at once. | apps/extension/src/features/computer-use/modelRequestRetry.ts |",
+      "| Steps used up | The task keeps everything it did and pauses with 'Continue on <site>?'. Continue gives it 100 more steps; no answer for 15 minutes ends it with its report. | agentLoop.ts (onStepLimit); background.ts |",
+      "| An action fails or is refused | The later actions of that turn are not run and are reported as not run; the page is read again and the model decides. | agentLoop.ts (leavesStepUnfinished) |",
+      "| The same step fails five times in a row | The task ends with the reason and what it did so far; it does not use up its steps on it. Going back and forth between pages counts as no progress only while nothing is typed, chosen or sent on them. | agentLoop.ts (NO_PROGRESS_STOP_FAILURES); readingMemory.ts |",
+      "| An answer cut at the output limit | The turn is asked again with more room, or a long final answer is continued. Three cut turns in a row at the widest room end the run. | agentLoop.ts (turnOutputTokens) |"
+     ]
+    }
+   ]
+  },
+  "20-features/017-assistant-message-components/F017-06-regenerate-retry-continue-branch-and-answer-versio.md": {
+   "why": "the page describes the log out and the provider repeats of 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Variant siblings (parent message id) and branch conversations | Server message and conversation rows; branch groups read from the branches endpoint (use-conversation-branches.ts). Table names not opened. | Yes for cloud chats | Delete this response and what follows is a menu item with confirmation (MessageBubble.tsx:4096-4103). |"
+     ],
+     "to": [
+      "| Variant siblings (parent message id) and branch conversations | Server message and conversation rows; branch groups read from the branches endpoint (use-conversation-branches.ts). Table names not opened. | Yes for cloud chats | A version of an answer or of a question is deleted with what follows it, after a confirmation that says so; a message with one version is deleted alone (MessageBubble.tsx, variantDeleteConfirm.ts). |"
+     ]
+    },
+    {
+     "from": [
+      "| Variant delete | Confirmation before removing a response and what follows. | MessageBubble.tsx:4096-4103 |"
+     ],
+     "to": [
+      "| Variant delete | Confirmation before removing a version of an answer or a question and what follows. | variantDeleteConfirm.ts |"
+     ]
+    }
+   ]
+  },
+  "40-systems/authentication-and-identity.md": {
+   "why": "the page describes the log out and the provider repeats of 2026-12-26; the phone's log out and inactivity limit, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- User-selectable idle sign-out: Security settings hold a `session_timeout` value (minutes). A browser-side timer, `useSessionTimeout`, signs the person out after that much inactivity, with a warning 2 minutes before. It is a browser timer only; the server never reads it, and the mobile app does not enforce it [code] (apps/web/shared/hooks/useSessionTimeout.ts; apps/web/features/settings/sections/SecuritySection.tsx). The page 70-qa/start-here/where-things-stand.md records the fixed behaviour as off unless the person picks a limit (15 minutes is one choice; one person stayed signed in for 62 minutes). The checked-in hook I read still falls back to 60 minutes when no value is stored, so the shipped default is [unknown] until that fix lands; confirm against the build you test."
+     ],
+     "to": [
+      "- User-selectable idle sign-out: Security settings hold a `session_timeout` value (minutes). A browser-side timer, `useSessionTimeout`, signs the person out after that much inactivity, with a warning 2 minutes before. The server reads the setting as well and refuses a request once its own record of activity is past the limit (`assertSessionWithinPickedIdleLimit`). Speaking in a voice call counts as activity. While the log out has not gone through the account is covered: the page is taken out of sight, a voice call, dictation and read aloud stop, and the page raises no system notification. The cover and its retry are mounted by the product runtime and, for every other page that names or acts for a signed-in account, by `AccountPageProviders`; a test walks the import graph for pages without it [code] (apps/web/shared/hooks/useSessionTimeout.ts; apps/web/shared/lib/account-cover.ts; apps/web/app/AccountPageProviders.tsx; apps/web/app/__tests__/account-pages-are-covered.test.ts; apps/web/lib/api-auth.ts; apps/web/features/settings/sections/SecuritySection.tsx). The phone keeps the limit for itself and covers the account from the moment it is up until it is logged out, also without a connection and after a restart; Local stays open [code] (apps/mobile/src/features/auth/hooks/useSessionIdleLimit.ts; apps/mobile/src/features/auth/components/IdleAccountCover.tsx). The page 70-qa/start-here/where-things-stand.md records the fixed behaviour as off unless the person picks a limit (15 minutes is one choice; one person stayed signed in for 62 minutes). The checked-in hook I read still falls back to 60 minutes when no value is stored, so the shipped default is [unknown] until that fix lands; confirm against the build you test.",
+      "- Phone log out: the sign-in service ends the session first, and only then does the phone clear the account. A log out that fails changes nothing; when nobody can say, the phone takes itself off the account's notifications and asks again until it knows. Our own server is told afterwards and nothing waits for it. Other accounts on the phone stay signed in. A log out cut short by closing the app is looked up at the next start [code] (apps/mobile/services/endClerkSession.ts; apps/mobile/src/features/auth/store.ts; apps/mobile/src/features/auth/services/pendingSignOut.ts)."
+     ]
+    },
+    {
+     "from": [
+      "**Notable asymmetries.** Mobile \"sign out of all accounts\" ends sessions on this phone, not on every device; the account-wide action is in Settings, Account security (`DELETE /api/settings/sessions`) [code] (store.ts:277-281; mobile account-security/service.ts:171-186). CLI and VS Code never hold a provider session cookie; they hold a signed developer token the server can revoke by family. Chrome and Mobile tokens are provider tokens, so revocation is by provider session id."
+     ],
+     "to": [
+      "**Notable asymmetries.** Mobile \"sign out of all accounts\" ends sessions on this phone, not on every device; the account-wide action is in Settings, Account security (`DELETE /api/settings/sessions`) [code] (apps/mobile/src/features/auth/store.ts, `signOutAllAccounts`; mobile account-security/service.ts, `revokeAllAccountSessions`). CLI and VS Code never hold a provider session cookie; they hold a signed developer token the server can revoke by family. Chrome and Mobile tokens are provider tokens, so revocation is by provider session id."
+     ]
+    },
+    {
+     "from": [
+      "| A user-selectable idle sign-out (session_timeout in Security settings) is a browser-side timer in useSessionTimeout that the server never reads and mobile does not enforce. The checked-in hook falls back to 60 minutes when no value is stored; 70-qa/start-here/where-things-stand.md records the fixed behaviour as off unless the person picks a limit, so the shipped default is not established. | read in the code | `apps/web/shared/hooks/useSessionTimeout.ts:10`; `apps/web/shared/hooks/useSessionTimeout.ts:93`; `apps/web/features/settings/sections/SecuritySection.tsx:192`; `70-qa/start-here/where-things-stand.md:43` (not found) |"
+     ],
+     "to": [
+      "| A user-selectable idle sign-out (session_timeout in Security settings) is a browser-side timer in useSessionTimeout that the server never reads; the phone enforces it itself. The checked-in hook falls back to 60 minutes when no value is stored; 70-qa/start-here/where-things-stand.md records the fixed behaviour as off unless the person picks a limit, so the shipped default is not established. | read in the code | `apps/web/shared/hooks/useSessionTimeout.ts:10`; `apps/web/shared/hooks/useSessionTimeout.ts:93`; `apps/web/features/settings/sections/SecuritySection.tsx:192`; `70-qa/start-here/where-things-stand.md:43` (not found) |"
+     ]
+    }
+   ]
+  },
+  "20-features/002-public-website-and-acquisition-screens/F002-07-pricing-plans-and-usage-explanations.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Both checkout flags default to on and turn off on 0, false or off (page: localized-pricing.ts:26-30; route.ts:58-62). They must be kept equal by hand (localized-pricing.ts:22-25)."
+     ],
+     "to": [
+      "- The server decides whether checkout is open: the founder console's checkout switch, with STRIPE_CHECKOUT_ENABLED under it, and a Stripe key. With neither set it is closed (apps/web/lib/billing/checkout-switch.ts). NEXT_PUBLIC_CHECKOUT_ENABLED can only hold the page closed; it cannot open what the server refuses (localized-pricing.ts, checkoutState)."
+     ]
+    },
+    {
+     "from": [
+      "- [proposed] Derive the public and server checkout flags from one setting so they cannot diverge."
+     ],
+     "to": [
+      "- The page takes the state of checkout from the server's price answer (`checkoutOpen`), so the two can no longer disagree about being open."
+     ]
+    },
+    {
+     "from": [
+      "  1. Set NEXT_PUBLIC_CHECKOUT_ENABLED and STRIPE_CHECKOUT_ENABLED to 0."
+     ],
+     "to": [
+      "  1. Leave STRIPE_CHECKOUT_ENABLED unset or set it to 0, with the console's checkout switch off."
+     ]
+    },
+    {
+     "from": [
+      "- **Two checkout flags are set by hand and can diverge.** Affects: Operators (web). Evidence: apps/web/features/billing/lib/localized-pricing.ts:20-25. Work needed: Use one source or add a deploy check."
+     ],
+     "to": [
+      "- **Closed on `main`: two checkout flags could diverge.** The page now follows the server, and the build flag can only hold it closed. Evidence: apps/web/features/billing/lib/localized-pricing.ts, checkoutState. Not deployed on 2026-12-26."
+     ]
+    }
+   ]
+  },
+  "20-features/002-public-website-and-acquisition-screens/README.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- **NEXT_PUBLIC_CHECKOUT_ENABLED**: Set to 0, false or off to hide and disable checkout in the browser. Must match the server flag per the comment. (apps/web/features/billing/lib/localized-pricing.ts:20-27)",
+      "- **STRIPE_CHECKOUT_ENABLED**: Server-side checkout kill switch. Same off values as the browser flag. (apps/web/app/api/checkout/route.ts:59)"
+     ],
+     "to": [
+      "- **NEXT_PUBLIC_CHECKOUT_ENABLED**: Set to 0, false, off or no to hold checkout closed in the browser. It cannot open checkout; the server's price answer does. (apps/web/features/billing/lib/localized-pricing.ts, checkoutState)",
+      "- **STRIPE_CHECKOUT_ENABLED**: Server-side checkout switch under the founder console's own. Not set means closed. (apps/web/lib/billing/checkout-switch.ts)"
+     ]
+    }
+   ]
+  },
+  "20-features/083-billing-and-subscription-screens/F083-01-compare-plans-and-pick-monthly-or-yearly.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Client flag NEXT_PUBLIC_CHECKOUT_ENABLED (default on; 0, false or off turns it off) must equal the server flag STRIPE_CHECKOUT_ENABLED (apps/web/features/billing/lib/localized-pricing.ts:17-30)."
+     ],
+     "to": [
+      "- The page follows the server on whether checkout is open (`checkoutOpen`). The build flag NEXT_PUBLIC_CHECKOUT_ENABLED can only hold it closed: 0, false, off or no (apps/web/features/billing/lib/localized-pricing.ts, checkoutState)."
+     ]
+    },
+    {
+     "from": [
+      "| Feature flags | NEXT_PUBLIC_CHECKOUT_ENABLED (client) and STRIPE_CHECKOUT_ENABLED (server) must agree (apps/web/features/billing/lib/localized-pricing.ts:20-24). AGI_BILLING_WAITLIST_OPEN forces paid upgrades open (apps/web/lib/server/billing-waitlist-access.ts:28-30). Mobile: storePurchases.json nativePurchases and FEATURES.billing (apps/mobile/lib/v1FeatureFlags.ts:8). |"
+     ],
+     "to": [
+      "| Feature flags | STRIPE_CHECKOUT_ENABLED (server) opens checkout; NEXT_PUBLIC_CHECKOUT_ENABLED (client) can only hold it closed (apps/web/features/billing/lib/localized-pricing.ts, checkoutState). AGI_BILLING_WAITLIST_OPEN forces paid upgrades open (apps/web/lib/server/billing-waitlist-access.ts:28-30). Mobile: storePurchases.json nativePurchases and FEATURES.billing (apps/mobile/lib/v1FeatureFlags.ts:8). |"
+     ]
+    },
+    {
+     "from": [
+      "- Env mismatch between NEXT_PUBLIC_CHECKOUT_ENABLED and STRIPE_CHECKOUT_ENABLED."
+     ],
+     "to": [
+      "- NEXT_PUBLIC_CHECKOUT_ENABLED set to off while the server has checkout open: the page stays closed."
+     ]
+    }
+   ]
+  },
+  "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-01-plan-catalog-and-plan-lineup.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Env flag STRIPE_CHECKOUT_ENABLED (server) must equal NEXT_PUBLIC_CHECKOUT_ENABLED (page); both default to on (apps/web/app/api/checkout/route.ts:58; apps/web/features/billing/lib/localized-pricing.ts:20-30)"
+     ],
+     "to": [
+      "- Checkout is closed until the founder console's switch or STRIPE_CHECKOUT_ENABLED opens it on the server (apps/web/lib/billing/checkout-switch.ts). NEXT_PUBLIC_CHECKOUT_ENABLED can only hold the page closed (apps/web/features/billing/lib/localized-pricing.ts, checkoutState)"
+     ]
+    }
+   ]
+  },
+  "10-requirements/open-product-choices.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Who is allowed to run a production apply, and how is the production connection string supplied? Not stated in the repo."
+     ],
+     "to": [
+      "- Who is allowed to run a production apply? Not stated in the repo."
+     ]
+    },
+    {
+     "from": [
+      "- Which Neon history retention window does production use? The runbook says the repo does not record it."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- What is the Neon history_retention_seconds of the production project today? (One drill saw 21,600 seconds on 2026-09-19.)"
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- Does the mobile image status poll (every 2 s) hit the 10 per minute image rate bucket in production? The identifier used by the limiter and the production rate-limit scale were not checked."
+     ],
+     "to": [
+      "- Answered on 2026-12-26: the mobile image status poll does not use the image rate bucket. It has its own, `image-status` (`rateLimitConfigs` in apps/web/lib/rate-limit.ts; apps/web/app/api/media/image/status/route.ts)."
+     ]
+    }
+   ]
+  },
+  "20-features/105-developer-platform-and-console/F105-01-projects-with-monthly-credit-limits.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- API refusal for a capped key: HTTP 429, error code project_spend_limit_reached, with project_id and reset_at (project-spend.ts:73-83)."
+     ],
+     "to": [
+      "- API refusal for a capped key: HTTP 429, error code project_spend_limit_reached with project_id and reset_at, or project_spend_limit_held with Retry-After while running requests hold the rest of the limit (project-spend.ts)."
      ]
     }
    ]

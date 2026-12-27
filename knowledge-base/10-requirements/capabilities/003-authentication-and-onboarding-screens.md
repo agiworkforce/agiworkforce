@@ -182,7 +182,7 @@ revision: "f51d16e747"
 
 **Language and timezone setup.** During setup the user can choose or confirm their language and time zone (or they are detected and shown for change).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F003-09 Profile and first-chat setup](../../20-features/003-authentication-and-onboarding-screens/F003-09-profile-and-first-chat-setup.md)
 
 ## S3.23
@@ -259,14 +259,14 @@ revision: "f51d16e747"
 
 **Plan selection.** A user can compare plans and select one, reaching a real purchase for the chosen plan.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F003-12 Guest use, plans and trials](../../20-features/003-authentication-and-onboarding-screens/F003-12-guest-use-plans-and-trials.md)
 
 ## S3.34
 
 **Trial activation.** A user can start a trial of a paid plan, sees it marked as a trial, and the trial ends (reverts or bills) on schedule.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F003-12 Guest use, plans and trials](../../20-features/003-authentication-and-onboarding-screens/F003-12-guest-use-plans-and-trials.md)
 
 ## S3.35

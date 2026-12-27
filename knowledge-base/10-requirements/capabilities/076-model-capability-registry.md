@@ -45,7 +45,7 @@ revision: "f51d16e747"
 
 **High-resolution image inspection.** The registry records which models support high-detail image inspection and the product requests high detail where supported.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F076-02 Picture and document input](../../20-features/076-model-capability-registry/F076-02-picture-and-document-input.md)
 
 ## S76.06
@@ -98,7 +98,7 @@ revision: "f51d16e747"
 
 **Video understanding.** The registry records video input per model and the product uses it to show or route video understanding.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F076-09 Video understanding and timestamps](../../20-features/076-model-capability-registry/F076-09-video-understanding-and-timestamps.md)
 
 ## S76.13
@@ -183,14 +183,14 @@ revision: "f51d16e747"
 
 **Structured JSON output.** The registry records native structured JSON output per model and JSON requests use it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F076-05 Structured JSON and schema answers](../../20-features/076-model-capability-registry/F076-05-structured-json-and-schema-answers.md)
 
 ## S76.25
 
 **Schema-constrained output.** The registry records schema-constrained output support and schema requests are honoured on supporting models.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F076-05 Structured JSON and schema answers](../../20-features/076-model-capability-registry/F076-05-structured-json-and-schema-answers.md)
 
 ## S76.26

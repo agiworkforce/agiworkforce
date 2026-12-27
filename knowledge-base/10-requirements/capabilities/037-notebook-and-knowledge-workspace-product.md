@@ -120,14 +120,14 @@ revision: "f51d16e747"
 
 **Saved chat responses.** The user can save a chat response into the notebook (as a note or source) in one action.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F037-09 Notebook notes](../../20-features/037-notebook-and-knowledge-workspace-product/F037-09-notebook-notes.md)
 
 ## S37.17
 
 **Notebook notes.** The notebook holds user notes that can be listed, opened and edited.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F037-09 Notebook notes](../../20-features/037-notebook-and-knowledge-workspace-product/F037-09-notebook-notes.md)
 
 ## S37.18
@@ -253,7 +253,7 @@ revision: "f51d16e747"
 
 **Notebook export.** The user can export a notebook (sources, notes, chats) as a file.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F037-12 Notebook allowance, storage and export](../../20-features/037-notebook-and-knowledge-workspace-product/F037-12-notebook-allowance-storage-and-export.md)
 
 ## S37.36

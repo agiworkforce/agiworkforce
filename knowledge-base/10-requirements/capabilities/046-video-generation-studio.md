@@ -85,28 +85,28 @@ revision: "f51d16e747"
 
 **Camera-motion instructions.** User gives camera-motion instructions (pan, dolly, zoom) for the clip.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F046-12 Items that do not apply](../../20-features/046-video-generation-studio/F046-12-items-that-do-not-apply.md)
 
 ## S46.11
 
 **Scene/action instructions.** User describes the scene and action the clip should show.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F046-12 Items that do not apply](../../20-features/046-video-generation-studio/F046-12-items-that-do-not-apply.md)
 
 ## S46.12
 
 **Dialogue instructions.** User writes dialogue lines the characters should speak.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F046-12 Items that do not apply](../../20-features/046-video-generation-studio/F046-12-items-that-do-not-apply.md)
 
 ## S46.13
 
 **Generated-audio option.** User chooses whether the clip is generated with audio.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F046-12 Items that do not apply](../../20-features/046-video-generation-studio/F046-12-items-that-do-not-apply.md)
 
 ## S46.14
@@ -190,7 +190,7 @@ revision: "f51d16e747"
 
 **Generation queue.** User sees a queue of pending video jobs and their order.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F046-12 Items that do not apply](../../20-features/046-video-generation-studio/F046-12-items-that-do-not-apply.md)
 
 ## S46.26
@@ -260,7 +260,7 @@ revision: "f51d16e747"
 
 **Save to Project.** User saves a finished clip to a Project.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F046-12 Items that do not apply](../../20-features/046-video-generation-studio/F046-12-items-that-do-not-apply.md)
 
 ## S46.35

@@ -251,7 +251,7 @@ revision: "f51d16e747"
 
 **Commerce checkout.** The assistant completes a purchase for the user (cart, payment, order confirmation) inside the product.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F108-11 Shopping comparisons and travel planning](../../20-features/108-specialist-workspaces/F108-11-shopping-comparisons-and-travel-planning.md)
 
 ## S108.35

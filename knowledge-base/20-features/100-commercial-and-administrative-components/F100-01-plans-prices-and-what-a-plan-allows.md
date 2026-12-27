@@ -179,7 +179,7 @@ From reading the code. Not a test result.
 | component | UpgradeOrderPanel | `apps/web/features/billing/components/UpgradeOrderPanel.tsx` | Order details, tax note, payment method and Subscribe button. |
 | screen | UpgradeWelcome | `apps/web/app/billing/UpgradeWelcome.tsx` | Shows the activated plan with its catalog label and price. |
 | service | billing-waitlist-access | `apps/web/lib/server/billing-waitlist-access.ts` | Decides whether an account may start a paid purchase. |
-| table | subscriptions | apps/web/db/neon/0300_subscription_plan_catalog_version.sql (not found) (not found) | Stores plan_tier, status, stripe ids and plan_catalog_version per user (column added in migration 0300 per doc: docs/product/commercial.md). |
+| table | subscriptions | `apps/web/db/neon/0300_subscription_plan_catalog_version.sql` (not found) | Stores plan_tier, status, stripe ids and plan_catalog_version per user (column added in migration 0300 per doc: docs/product/commercial.md). |
 | table | organizations / organization_members | `apps/web/lib/services/entitlement-resolution.ts` | Seat lookup reads billing_plan_tier, licensed_seats and membership order (lines 62-93). |
 | service | auth-gate (chat) | `apps/web/app/api/llm/v1/chat/completions/lib/auth-gate.ts` | Calls resolveEffectiveSubscription and serves a lapsed plan as Free (lines 264, 343-352). |
 | command | CLI /pricing and /upgrade | `apps/cli/src/claude_parity.rs` | Prints or opens the web pricing URL (lines 219, 785-797). |

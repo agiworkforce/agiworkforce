@@ -16,6 +16,7 @@ import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
 import { buildServerProviderAdapter } from '@/lib/services/provider-adapter-service';
+import { withSameRouteRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import { parseClassifierVerdict } from './output-moderation';
 import { recordModerationEvent } from './reporting';
 
@@ -279,7 +280,12 @@ export async function screenImageRequest(
   let text = '';
   const usage = { inputTokens: 0, outputTokens: 0, costUsd: undefined as number | undefined };
   try {
-    const adapter = (input.adapterFor ?? buildServerProviderAdapter)(model.providerId);
+    const adapter = withSameRouteRetry(
+      (input.adapterFor ?? buildServerProviderAdapter)(model.providerId),
+      {
+        withinMs: CLASSIFIER_TIMEOUT_MS,
+      },
+    );
     for await (const chunk of adapter.stream(
       {
         model: model.apiModelId,

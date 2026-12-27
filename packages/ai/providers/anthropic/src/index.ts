@@ -40,8 +40,12 @@ import {
 import {
   classifyError,
   toStreamErrorClassification,
+  endableRequest,
+  type EndableRequest,
   withStreamIdleWatchdog,
   parseRetryAfterFromError,
+  PROVIDER_SDK_MAX_RETRIES,
+  withReconnect,
 } from '@agiworkforce/provider-runtime';
 
 import { ANTHROPIC_MODEL_CATALOG } from './catalog';
@@ -156,10 +160,11 @@ export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): Pro
     ...config.extraHeaders,
   };
   const sdk = new Anthropic({
+    maxRetries: PROVIDER_SDK_MAX_RETRIES,
     openTelemetry: false,
     ...(config.apiKey ? { apiKey: config.apiKey } : {}),
     ...(config.baseUrl ? { baseURL: config.baseUrl } : {}),
-    ...(config.fetch ? { fetch: config.fetch } : {}),
+    fetch: withReconnect(config.fetch),
     ...(Object.keys(defaultHeaders).length > 0
       ? {
           defaultHeaders,
@@ -209,33 +214,34 @@ export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): Pro
       );
 
       // Read per attempt: a retry may have taken the binding control off the payload.
-      const requestOptions = () => {
+      const requestOptions = (request: EndableRequest) => {
         const requestBetas = [
           ...(translated.speed === 'fast' ? [ANTHROPIC_FAST_MODE_BETA] : []),
-          ...(translated.messages.some((message) => message.role === 'system')
+          ...(translated.messages.some((message) => 'output_config' in message)
             ? [ANTHROPIC_PER_MESSAGE_EFFORT_BETA]
             : []),
           ...(sendsThinkingBinding(payload) ? [ANTHROPIC_THINKING_BINDING_BETA] : []),
         ];
         return requestBetas.length > 0
           ? {
-              signal,
+              signal: request.signal,
               headers: {
                 'anthropic-beta': [...(config.betaFeatures ?? []), ...requestBetas].join(','),
               },
             }
-          : { signal };
+          : { signal: request.signal };
       };
 
       let mayRetryWithoutCache = payloadHasCacheBreakpoints(payload);
       for (;;) {
         let yielded = false;
         try {
+          const request = endableRequest(signal);
           const sdkStream = sdk.messages.stream(
             translated as unknown as Anthropic.MessageStreamParams,
-            requestOptions(),
+            requestOptions(request),
           );
-          const watched = withStreamIdleWatchdog(translateAnthropicStream(sdkStream));
+          const watched = withStreamIdleWatchdog(translateAnthropicStream(sdkStream), { request });
           for await (const chunk of watched) {
             yielded = true;
             yield chunk;

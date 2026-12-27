@@ -93,7 +93,7 @@ revision: "f51d16e747"
 
 **Service-account authorization.** A connector can be authorized with a service account (a non-personal credential) and it is shown as such.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F055-12 Not built or not applicable](../../20-features/055-connector-setup-and-account-management/F055-12-not-built-or-not-applicable.md)
 
 ## S55.11
@@ -108,7 +108,7 @@ revision: "f51d16e747"
 
 **Multiple accounts per connector.** The user can connect more than one account for the same connector and keep both.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F055-12 Not built or not applicable](../../20-features/055-connector-setup-and-account-management/F055-12-not-built-or-not-applicable.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-13
 
@@ -130,7 +130,7 @@ revision: "f51d16e747"
 
 **Default-account selection.** With several accounts for one connector, the user picks which is used by default.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F055-12 Not built or not applicable](../../20-features/055-connector-setup-and-account-management/F055-12-not-built-or-not-applicable.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-13
 
@@ -163,7 +163,7 @@ revision: "f51d16e747"
 
 **Last synchronization time.** Each connection shows when it last synchronized or was last used.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F055-12 Not built or not applicable](../../20-features/055-connector-setup-and-account-management/F055-12-not-built-or-not-applicable.md)
 
 ## S55.20
@@ -252,7 +252,7 @@ revision: "f51d16e747"
 
 **Organization approval flow.** A member can request a connector and an organization admin approves or denies it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F055-12 Not built or not applicable](../../20-features/055-connector-setup-and-account-management/F055-12-not-built-or-not-applicable.md)
 
 ## S55.32

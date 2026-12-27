@@ -150,7 +150,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | component | AccountMenuItems | `apps/web/shared/components/layout/AccountMenuItems.tsx` | The one account menu |
 | component | WebAppShell | `apps/web/shared/components/layout/WebAppShell.tsx` | Builds menu props and renders footer |
-| hook | useUpgradePlanFlow | apps/web/features/billing/hooks/useUpgradePlanFlow.ts (not found) (not found) | Upgrade dialogs, checkout, waitlist |
+| hook | useUpgradePlanFlow | `apps/web/features/billing/hooks/useUpgradePlanFlow.ts` (not found) | Upgrade dialogs, checkout, waitlist |
 | component | UpgradeWaitlistDialog | `apps/web/features/billing/components/UpgradeWaitlistDialog.tsx` | Waitlist or access code dialog (imported by hook) |
 | service | billing-waitlist-access | `apps/web/lib/server/billing-waitlist-access.ts` | Gate: env, flag, access code |
 | service | billing-upgrade-gate | `apps/web/lib/feature-flags/billing-upgrade-gate.ts` | readBillingUpgradesOpen run-time flag (imported) |

@@ -167,7 +167,7 @@ From reading the code. Not a test result.
 | endpoint | POST /api/llm/v1/chat/completions | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` | Offers the image tools (1444-1450). |
 | config | image tool names and card kind | `packages/contracts/types/src/interactive-cards.ts` | GENERATE_IMAGE_TOOL_NAME, EDIT_IMAGE_TOOL_NAME, IMAGE_CARD_KIND. |
 | config | plan capability table | `packages/contracts/types/src/billing-catalog.ts` | image_generation tiers (356). |
-| service | intent classifier | packages/routing (not found) (not found) | classifyImageToolIntent decides if a picture is wanted (imported at image-chat-tools.ts:9). |
+| service | intent classifier | `packages/routing` (not found) | classifyImageToolIntent decides if a picture is wanted (imported at image-chat-tools.ts:9). |
 | component | web InteractiveCardBlock | `apps/web/features/chat/components/messages/InteractiveCardBlock.tsx` | Renders the image card. |
 | component | web composer | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Image mode, upgrade, attachment rules. |
 | component | mobile InteractiveCardBlock | `apps/mobile/src/features/chat/components/InteractiveCardBlock.tsx` | Image card on Mobile. |

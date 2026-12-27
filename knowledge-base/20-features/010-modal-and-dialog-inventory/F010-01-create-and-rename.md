@@ -241,7 +241,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Existing tests**
 
 - `apps/web/features/chat/components/dialogs/CreateProjectDialog.templates.test.tsx`: Create dialog template behaviour (inferred from file name; contents not read)
-- apps/web/shared/components/layout/__tests__/sidebar-session-actions.test.ts (not found) (not found): Row action failure copy and archive toast helper (inferred from file name; contents not read)
+- `apps/web/shared/components/layout/__tests__/sidebar-session-actions.test.ts` (not found): Row action failure copy and archive toast helper (inferred from file name; contents not read)
 - `apps/web/app/api/projects/__tests__/route.keyset-pagination.test.ts`: Projects list paging (inferred)
 - `apps/cli/src/repl/registry.rs`: Inline rename_tests: usage error for a missing title and a failure message for an unknown session id (read)
 - `apps/mobile/src/features/projects/__tests__`: Mobile project features such as instructions and memory (inferred from folder content; create/rename coverage unknown)

@@ -182,8 +182,8 @@ From reading the code. Not a test result.
 | service | host-headers | `apps/web/lib/device-steps/host-headers.ts` | Builds the declaration header for desktop chat requests (host-headers.ts:34-57). |
 | service | capture picker | `apps/desktop/electron/main.ts` | 'Share a screen or window' picker for in-page capture (main.ts:855-885). |
 | test | screenshot test | `apps/desktop/electron/__tests__/screenshot.test.ts` | Clipboard cleanup and paste destination. |
-| test | computerUseSession test | apps/desktop/electron/runtime/__tests__/computerUseSession.test.ts (not found) (not found) | Session phases and stop. |
-| test | computerUseLoop test | apps/desktop/electron/runtime/__tests__/computerUseLoop.test.ts (not found) (not found) | Loop detection. |
+| test | computerUseSession test | `apps/desktop/electron/runtime/__tests__/computerUseSession.test.ts` (not found) | Session phases and stop. |
+| test | computerUseLoop test | `apps/desktop/electron/runtime/__tests__/computerUseLoop.test.ts` (not found) | Loop detection. |
 | test | ComputerUseSettings test | `apps/web/features/desktop-host/__tests__/ComputerUseSettings.test.tsx` | Settings section. |
 
 ## 6. Execution and data flow
@@ -243,11 +243,11 @@ What has actually been seen by a person is in the Status table above. This secti
 **Existing tests**
 
 - `apps/desktop/electron/__tests__/screenshot.test.ts`: Clipboard take-back, text restore, paste destination checks.
-- apps/desktop/electron/runtime/__tests__/computerUseSession.test.ts (not found) (not found): Session phases, stop, take over, hand back.
-- apps/desktop/electron/runtime/__tests__/computerUseLoop.test.ts (not found) (not found): Repeat and cycle detection.
-- apps/desktop/electron/runtime/__tests__/computerUseSteps.test.ts (not found) (not found): Screen step handling.
-- apps/desktop/electron/runtime/__tests__/computerUseProtocol.test.ts (not found) (not found): Helper protocol.
-- apps/desktop/electron/runtime/__tests__/computerUseServiceSecureInput.test.ts (not found) (not found): Secure input handling.
+- `apps/desktop/electron/runtime/__tests__/computerUseSession.test.ts` (not found): Session phases, stop, take over, hand back.
+- `apps/desktop/electron/runtime/__tests__/computerUseLoop.test.ts` (not found): Repeat and cycle detection.
+- `apps/desktop/electron/runtime/__tests__/computerUseSteps.test.ts` (not found): Screen step handling.
+- `apps/desktop/electron/runtime/__tests__/computerUseProtocol.test.ts` (not found): Helper protocol.
+- `apps/desktop/electron/runtime/__tests__/computerUseServiceSecureInput.test.ts` (not found): Secure input handling.
 - `apps/web/features/desktop-host/__tests__/ComputerUseSettings.test.tsx`: Settings section.
 - `packages/contracts/local-runtime/src/__tests__/device-steps.test.ts`: Device step contract.
 

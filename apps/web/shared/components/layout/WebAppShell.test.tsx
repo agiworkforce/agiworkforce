@@ -35,6 +35,7 @@ const routerState = vi.hoisted(() => ({
   pathname: '/chat/projects',
 }));
 
+const shellLogout = vi.hoisted(() => vi.fn());
 const shellState = vi.hoisted(() => ({
   auth: {
     user: { id: 'user-1', name: 'Sid', email: 'sid@example.com' } as {
@@ -72,7 +73,7 @@ const shellState = vi.hoisted(() => ({
   // throwing, which is what the shell has to notice.
   updateConversation: vi.fn<(id: string, updates: unknown) => Promise<boolean>>(),
   deleteConversation: vi.fn<(id: string) => Promise<boolean>>(),
-  projects: [] as Array<{ id: string; name: string }>,
+  projects: [] as Array<{ id: string; name: string; isArchived?: boolean; starred?: boolean }>,
   usage: null as { percent: number } | null,
 }));
 
@@ -142,7 +143,6 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/lib/identity/client', async (importOriginal) => ({
   ...(await importOriginal<ClientModule>()),
-  useSignOut: () => vi.fn(),
   useCurrentUser: () => ({ user: providerState.user }),
   useSession: () => ({ isLoaded: true, isSignedIn: true, userId: 'user-1' }),
 }));
@@ -234,7 +234,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
       budgetWindowLabel?: string;
       budgetWindow?: string;
       sessions?: unknown[];
-      projects?: unknown[];
+      projects?: Array<{ name: string }>;
       navItems?: Array<{ id: string }>;
       footerSlot?: React.ReactNode;
     }) => (
@@ -245,6 +245,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
         data-list-error={props.error ?? ''}
         data-sessions={String(props.sessions?.length ?? 0)}
         data-projects={String(props.projects?.length ?? 0)}
+        data-project-names={(props.projects ?? []).map((project) => project.name).join(',')}
         data-nav-items={(props.navItems ?? []).map((item) => item.id).join(',')}
       >
         <button type="button" onClick={props.onNewChat}>
@@ -475,7 +476,7 @@ vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
   ...(await importOriginal<AuthenticationStoreModule>()),
   useAuthStore: () => ({
     ...shellState.auth,
-    logout: vi.fn(),
+    logout: shellLogout,
   }),
 }));
 
@@ -511,7 +512,9 @@ vi.mock('@shared/components/agi/SidebarWordmark', () => ({
   SidebarWordmark: () => <div data-testid="wordmark" />,
 }));
 
-const toastState = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }));
+const toastState = vi.hoisted(() =>
+  Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), dismiss: vi.fn() }),
+);
 
 vi.mock('sonner', () => ({ toast: toastState }));
 vi.mock('@/features/agents/hooks/use-agent-nav-pins', () => ({ useAgentNavPins: () => [] }));
@@ -584,6 +587,19 @@ beforeEach(() => {
 const LIST_FAILURE = 'Too many requests. Please wait before trying again.';
 
 describe('WebAppShell responsive navigation', () => {
+  it('leaves an archived project out of the sidebar, starred or not', () => {
+    shellState.projects = [
+      { id: 'p1', name: 'Atlas' },
+      { id: 'p2', name: 'Beta', isArchived: true, starred: true },
+    ];
+    render(
+      <WebAppShell>
+        <p>content</p>
+      </WebAppShell>,
+    );
+    expect(screen.getByTestId('app-sidebar')).toHaveAttribute('data-project-names', 'Atlas');
+  });
+
   it('settles the account footer from canonical profile and provider email', () => {
     shellState.auth.user = { id: 'user-1', name: 'User', email: '' };
     shellState.billing.user = {
@@ -1067,6 +1083,24 @@ describe('WebAppShell responsive navigation', () => {
    * Asserted by href against the canonical route constants rather than by label,
    * so renaming a menu item is allowed and dropping the route is not.
    */
+  it('says so when a log out from the account menu left the session alive', async () => {
+    shellLogout.mockRejectedValueOnce(new Error('still active'));
+    render(
+      <WebAppShell>
+        <main>content</main>
+      </WebAppShell>,
+    );
+
+    fireEvent.click(screen.getAllByRole('button', { name: /navLogOut/ })[0]!);
+
+    await waitFor(() =>
+      expect(toastState.error).toHaveBeenCalledWith(
+        'We could not log you out. Check your connection and try again.',
+        expect.objectContaining({ action: expect.anything() }),
+      ),
+    );
+  });
+
   it('reaches the policy set from the account menu', async () => {
     render(
       <WebAppShell>

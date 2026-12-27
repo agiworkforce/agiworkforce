@@ -24,7 +24,7 @@ revision: "f51d16e747"
 
 **Timezone.** The user can see and set the timezone used for schedules, reminders and quiet hours.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F084-09 Notifications, quiet hours and timezone](../../20-features/084-general-and-appearance-settings/F084-09-notifications-quiet-hours-and-timezone.md)
 - Competitor trace: CAP-settings-11
 
@@ -219,7 +219,7 @@ revision: "f51d16e747"
 
 **Restore defaults.** Settings offer a restore-defaults action that resets preferences.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
 - Feature: [F084-12 Experimental features and restore defaults](../../20-features/084-general-and-appearance-settings/F084-12-experimental-features-and-restore-defaults.md)
 
 ## S84.27
