@@ -1,6 +1,7 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { diffLineBlocks, diffStat, type DiffBlock } from '@agiworkforce/utils';
 import * as vscode from 'vscode';
+import { noticeText } from '../platform/noticeText';
 import { t } from '../l10n';
 import { PROPOSAL_SCHEME, standInUri } from '../platform/lastTextEditor';
 import {
@@ -566,19 +567,25 @@ export class DiffDecorationProvider implements vscode.Disposable {
     }
     if (total.stale > 0) {
       vscode.window.showWarningMessage(
-        total.stale === 1
-          ? STALE_DIFF_MESSAGE
-          : `${PRODUCT_NAMES.code}: ${total.stale} edits were not applied because those files changed since they were proposed. Ask again to get fresh edits.`,
+        noticeText(
+          total.stale === 1
+            ? STALE_DIFF_MESSAGE
+            : `${PRODUCT_NAMES.code}: ${total.stale} edits were not applied because those files changed since they were proposed. Ask again to get fresh edits.`,
+        ),
       );
     }
     if (total.conflicting > 0) {
       vscode.window.showWarningMessage(
-        `${PRODUCT_NAMES.code}: ${total.conflicting} ${total.conflicting === 1 ? 'edit was' : 'edits were'} not applied because ${total.conflicting === 1 ? 'it overlaps' : 'they overlap'} another edit in the same place. Accept ${total.conflicting === 1 ? 'it' : 'them'} one at a time.`,
+        noticeText(
+          `${PRODUCT_NAMES.code}: ${total.conflicting} ${total.conflicting === 1 ? 'edit was' : 'edits were'} not applied because ${total.conflicting === 1 ? 'it overlaps' : 'they overlap'} another edit in the same place. Accept ${total.conflicting === 1 ? 'it' : 'them'} one at a time.`,
+        ),
       );
     }
     if (total.failed > 0) {
       vscode.window.showWarningMessage(
-        `${PRODUCT_NAMES.code}: ${total.failed} ${total.failed === 1 ? 'edit' : 'edits'} could not be applied and ${total.failed === 1 ? 'is' : 'are'} still waiting for review.`,
+        noticeText(
+          `${PRODUCT_NAMES.code}: ${total.failed} ${total.failed === 1 ? 'edit' : 'edits'} could not be applied and ${total.failed === 1 ? 'is' : 'are'} still waiting for review.`,
+        ),
       );
     }
   }

@@ -9,6 +9,7 @@ import {
   type ManagedCloudAgentRunClient,
 } from '@agiworkforce/cloud-contracts';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
+import { noticeText } from '../../platform/noticeText';
 import {
   cloudRunAgeLabel,
   cloudRunDeviceWaitLabel,
@@ -223,7 +224,9 @@ export async function showCloudRunDetail(
     snapshot = await client.getRun(runId);
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: this cloud task could not be opened, ${describeCloudRunFailure(error)}`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: this cloud task could not be opened, ${describeCloudRunFailure(error)}`,
+      ),
     );
     return;
   }
@@ -348,10 +351,10 @@ async function runCloudRunMutation(
 ): Promise<void> {
   try {
     await mutate();
-    void vscode.window.showInformationMessage(`${PRODUCT_NAMES.code}: ${success}`);
+    void vscode.window.showInformationMessage(noticeText(`${PRODUCT_NAMES.code}: ${success}`));
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: ${failure}, ${describeCloudRunFailure(error)}`,
+      noticeText(`${PRODUCT_NAMES.code}: ${failure}, ${describeCloudRunFailure(error)}`),
     );
   } finally {
     host.onChanged();

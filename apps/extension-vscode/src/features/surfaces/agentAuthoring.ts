@@ -1,6 +1,7 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { noticeText } from '../../platform/noticeText';
 import { pickAuthoringRoot } from './skillAuthoring';
 
 const AGENT_NAME_RE = /^[a-z0-9][a-z0-9-]{0,63}$/u;
@@ -68,7 +69,7 @@ export async function createAgent(): Promise<boolean> {
   try {
     await vscode.workspace.fs.stat(file);
     void vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: an agent named ${name} already exists there.`,
+      noticeText(`${PRODUCT_NAMES.code}: an agent named ${name} already exists there.`),
     );
     return false;
   } catch {

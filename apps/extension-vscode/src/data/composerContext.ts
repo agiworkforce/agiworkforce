@@ -2,6 +2,7 @@ import { PRODUCT_NAMES, type UserInput } from '@agiworkforce/types';
 import * as vscode from 'vscode';
 import { realpath } from 'node:fs/promises';
 import { resolveContained } from '@agiworkforce/utils/path-containment';
+import { noticeText } from '../platform/noticeText';
 import { getContextBuilder, type EditorContextSource } from './contextBuilder';
 import { CONTEXT_ATTACHMENT_KINDS, type ContextAttachmentKind } from '../protocol/webviewMessages';
 import { Config } from '../platform/config';
@@ -334,7 +335,9 @@ async function webPage(): Promise<ContextAttachment | undefined> {
     return { name: new URL(url).host, text: `Content of ${url}:\n${clipped}` };
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: ${url} could not be read, ${error instanceof Error ? error.message : String(error)}.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: ${url} could not be read, ${error instanceof Error ? error.message : String(error)}.`,
+      ),
     );
     return undefined;
   }

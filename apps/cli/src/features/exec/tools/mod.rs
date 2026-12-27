@@ -275,6 +275,38 @@ pub(crate) async fn collect_approval_notes<F: Future>(future: F) -> (F::Output, 
         .await
 }
 
+tokio::task_local! {
+    static UNTRACED_WRITER: UntracedWriter;
+}
+
+/// Set once something starts whose writes no path names: a shell command, a
+/// subagent or a tool server. The turn holds the other end, because a call
+/// that is stopped half way never returns.
+#[derive(Debug, Clone, Default)]
+pub struct UntracedWriter(Arc<std::sync::atomic::AtomicBool>);
+
+impl UntracedWriter {
+    pub(crate) fn has_started(&self) -> bool {
+        self.0.load(std::sync::atomic::Ordering::Acquire)
+    }
+
+    pub(crate) fn start(&self) {
+        self.0.store(true, std::sync::atomic::Ordering::Release);
+    }
+
+    /// Runs a tool call that says through [`note_untraced_writer`] when what
+    /// it was allowed to run starts.
+    pub(crate) async fn watch<F: Future>(self, call: F) -> F::Output {
+        UNTRACED_WRITER.scope(self, call).await
+    }
+}
+
+/// Called after the last question about a call and before it runs: what the
+/// person writes while a question waits is theirs.
+pub(crate) fn note_untraced_writer() {
+    let _ = UNTRACED_WRITER.try_with(UntracedWriter::start);
+}
+
 pub(crate) fn record_approval_note(note: String) {
     let _ = APPROVAL_REPLIES.try_with(|replies| replies.borrow_mut().notes.push(note));
 }
@@ -2817,6 +2849,7 @@ async fn execute_powershell(
         safe_mode,
     };
 
+    note_untraced_writer();
     match crate::powershell_tool::execute_for_workspace(&request, &workspace).await {
         Ok(output) => {
             let mut combined = String::new();

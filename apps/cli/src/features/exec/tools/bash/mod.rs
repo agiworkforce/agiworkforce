@@ -16,7 +16,9 @@ use crate::tui::approval_broker::{ApprovalDecision, ApprovalRequest, ApprovalReq
 use super::common::{
     describe_command, print_tool_status, truncate_output_with_save, COMMAND_TIMEOUT,
 };
-use super::{approval_allows, request_approval, ApprovalCallback, ToolResult};
+use super::{
+    approval_allows, note_untraced_writer, request_approval, ApprovalCallback, ToolResult,
+};
 
 pub(super) async fn execute_run_command(
     args: &HashMap<String, String>,
@@ -122,6 +124,7 @@ pub(super) async fn execute_run_command(
         && command_requests_network(command))
     .then(|| network_blocked_notice(require_confirmation));
     let run_in_dir = working_dir.clone().unwrap_or_else(|| cwd.clone());
+    note_untraced_writer();
     let foreground = crate::terminals::ForegroundCommand::enter();
     let detach_slot = foreground
         .as_ref()
@@ -430,6 +433,7 @@ async fn start_in_background(
         Some((program, args)) => crate::sandbox::Invocation::Program { program, args },
         None => crate::sandbox::Invocation::Shell(command),
     };
+    note_untraced_writer();
     let background = match crate::terminals::start(command, |terminal| {
         crate::sandbox::background_command(manager.as_ref(), invocation, &run_in, terminal)
     }) {
@@ -529,6 +533,7 @@ pub(super) async fn execute_command_output(
     print_tool_status("command_output", &background.id);
     if args.get("input").is_some_and(|input| !input.is_empty()) {
         if background.state() != crate::terminals::CommandState::Running {
+            note_untraced_writer();
             let output = crate::terminals::read_new(&background, std::time::Duration::ZERO).await;
             return Ok(result(
                 false,
@@ -586,9 +591,12 @@ pub(super) async fn execute_command_output(
                 ));
             }
         }
+        note_untraced_writer();
         if let Err(error) = input.send().await {
             return Ok(result(false, format!("{error:#}")));
         }
+    } else {
+        note_untraced_writer();
     }
     let output = crate::terminals::read_new(&background, command_output_wait(args)).await;
     Ok(result(

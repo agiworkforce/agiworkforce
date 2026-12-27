@@ -7188,7 +7188,9 @@ export function getWebviewContent(
       var name = text.split(/\\s/, 1)[0];
       var typed = name.toLowerCase();
       var entry = slashCommands.find(function(command) {
-        return command.name === typed || (command.aliases || []).indexOf(typed) !== -1;
+        return command.name === typed;
+      }) || slashCommands.find(function(command) {
+        return (command.aliases || []).indexOf(typed) !== -1;
       });
       return entry ? { entry: entry, words: text.slice(name.length).trim() } : null;
     }
@@ -10269,10 +10271,14 @@ export function getWebviewContent(
               composerMove.to === composerBinding.revision)) ||
           expectedComposer.epoch !== sessionBinding.epoch
         )) return;
-        userInput.value = msg.payload.text || '';
-        composerAdded = msg.payload.added || [];
+        var keptText = msg.payload.keepsDraft && userInput.value.trim() !== '' ? userInput.value : '';
+        composerAdded = (msg.payload.added || []).concat(keptText === '' ? [] : composerAdded);
+        userInput.value = [msg.payload.text || '', keptText]
+          .filter(function(part) { return part.trim() !== ''; })
+          .join('\\n\\n');
         saveComposerDraft();
         syncSendState();
+        var keptReferences = msg.payload.keepsDraft ? pendingFileReferences : [];
         pendingFileReferences = (msg.payload.references || []).map(function(reference) {
           var range = reference.range;
           var endLine = range && range.endCharacter === 0 && range.endLine > range.startLine
@@ -10280,7 +10286,7 @@ export function getWebviewContent(
             : range ? range.endLine + 1 : 0;
           var suffix = range ? '#L' + (range.startLine + 1) + '-L' + endLine : '';
           return { token: '@' + reference.path + suffix, reference: reference };
-        });
+        }).concat(keptReferences);
         autoResize();
         if (msg.payload.restored) focusUnasked(userInput);
         else userInput.focus();

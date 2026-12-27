@@ -682,11 +682,18 @@ pub fn list_commands(workspace_root: &Path) -> SlashCommandListResponse {
         .map(|entry| entry.skill)
         .collect();
     let registry = registry_from_builtins_skills_and_prompts(&catalog, &[]);
-    let custom: std::collections::HashSet<String> =
-        crate::custom_commands::discover_custom_slash_commands()
-            .into_iter()
-            .map(|command| command.name.to_ascii_lowercase())
-            .collect();
+    let custom = crate::custom_commands::discover_custom_slash_commands();
+    // What `expand_prompt_command` runs under a name, whatever a built-in calls itself.
+    let is_custom = |name: &str| {
+        custom
+            .iter()
+            .any(|command| command.name.eq_ignore_ascii_case(name))
+    };
+    let is_skill = |name: &str| {
+        catalog
+            .iter()
+            .any(|skill| skill.name.eq_ignore_ascii_case(name))
+    };
 
     let mut commands: Vec<SlashCommandSummary> = registry
         .commands()
@@ -701,8 +708,8 @@ pub fn list_commands(workspace_root: &Path) -> SlashCommandListResponse {
                 source,
                 aliases: command.aliases.clone(),
                 runnable: RUNNABLE_COMMANDS.contains(&command.name.as_str()),
-                prompt: source == CommandSourceKind::Skill
-                    || custom.contains(&command.name.to_ascii_lowercase())
+                prompt: is_skill(&command.name)
+                    || is_custom(&command.name)
                     || command.name == SEARCH_COMMAND
                     || command.name == WORKFLOW_COMMAND
                     || BUILTIN_PROMPTS
@@ -711,6 +718,44 @@ pub fn list_commands(workspace_root: &Path) -> SlashCommandListResponse {
             }
         })
         .collect();
+    // The registry leaves out a skill that a built-in's other name shadows, and every command
+    // file. A turn that names one still runs it, so an editor has to know of it.
+    let expanded_by_a_turn = catalog
+        .iter()
+        .map(|skill| {
+            (
+                &skill.name,
+                &skill.description,
+                None,
+                CommandSourceKind::Skill,
+            )
+        })
+        .chain(custom.iter().map(|command| {
+            let hint = command.argument_hint.clone();
+            (
+                &command.name,
+                &command.description,
+                hint,
+                CommandSourceKind::Prompt,
+            )
+        }));
+    for (name, description, args_hint, source) in expanded_by_a_turn {
+        if commands
+            .iter()
+            .any(|listed| listed.name.eq_ignore_ascii_case(name))
+        {
+            continue;
+        }
+        commands.push(SlashCommandSummary {
+            name: name.clone(),
+            description: description.clone(),
+            args_hint,
+            source,
+            aliases: Vec::new(),
+            runnable: false,
+            prompt: true,
+        });
+    }
     commands.sort_by(|left, right| left.name.cmp(&right.name));
     SlashCommandListResponse { commands }
 }
@@ -1777,6 +1822,58 @@ mod tests {
             .find(|command| command.name == "init")
             .expect("init is listed");
         assert!(init.prompt && !init.runnable);
+    }
+
+    #[test]
+    fn a_skill_or_command_that_a_turn_expands_is_listed_beside_a_built_ins_other_name() {
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "app_server::surfaces::tests::a_skill_or_command_that_a_turn_expands_is_listed_beside_a_built_ins_other_name",
+        ) {
+            return;
+        }
+        let workspace = tempdir().expect("workspace");
+        std::env::set_current_dir(workspace.path()).expect("work in it");
+        crate::trust::grant(workspace.path()).expect("trust the folder");
+        let folder = workspace.path().join(".agiworkforce");
+        let skill = CliConfig::config_dir()
+            .expect("config")
+            .join("skills/pricing");
+        std::fs::create_dir_all(&skill).expect("skill folder");
+        std::fs::write(
+            skill.join("SKILL.md"),
+            "---\nname: pricing\ndescription: Set prices\n---\nChoose the tiers.\n",
+        )
+        .expect("skill");
+        std::fs::create_dir_all(folder.join("commands")).expect("commands folder");
+        for name in ["bug", "history", "tidy"] {
+            std::fs::write(
+                folder.join("commands").join(format!("{name}.md")),
+                format!("---\ndescription: My {name}\n---\nDo {name}: $ARGUMENTS\n"),
+            )
+            .expect("command");
+        }
+
+        let listed = list_commands(workspace.path()).commands;
+
+        for name in ["pricing", "bug", "history", "tidy"] {
+            assert!(
+                expand_prompt_command(&format!("/{name} for my app"))
+                    .expect("expands")
+                    .is_some_and(|prompt| prompt.contains("for my app")),
+                "a turn runs /{name}"
+            );
+            let named: Vec<_> = listed
+                .iter()
+                .filter(|command| command.name == name)
+                .collect();
+            assert_eq!(named.len(), 1, "/{name} is listed once: {named:?}");
+            assert!(named[0].prompt, "/{name} takes a request");
+        }
+        let of = |name: &str| listed.iter().find(|command| command.name == name).unwrap();
+        assert_eq!(of("pricing").source, CommandSourceKind::Skill);
+        assert_eq!(of("bug").source, CommandSourceKind::Prompt);
+        assert_eq!(of("bug").description, "My bug");
+        assert!(of("feedback").aliases.contains(&"bug".to_string()));
     }
 
     #[test]

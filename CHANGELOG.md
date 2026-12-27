@@ -44,7 +44,10 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 - After you sign the CLI in as another account, the panel shows that account, its plan and its usage, and nothing of the earlier account goes with the next message.
 - Your messages stay as you typed them after a branch, a fork, a reload or a summary.
-- A reply you stop, or one that fails, lists the files it changed, with Undo and Review.
+- A reply you stop, or one that fails, lists the files it changed, with Undo and Review. That includes the files of a command, a subagent or a connected tool that was still running.
+- A message you steer into a reply that ends before the agent reads it comes back to the message box, with its attachments.
+- Skills and command files that share the name of a built-in command can be typed with a request.
+- Text from outside, such as the name of a file or the answer of a server, can no longer be a link in a notification.
 - Stop ends a command that was moved to the background, keeps its output, and says when a process it started may still be running.
 - Restore code after an earlier Restore conversation returns the file to how it stood just before the prompt you picked.
 - Something you denied is shown as denied, not as failed.

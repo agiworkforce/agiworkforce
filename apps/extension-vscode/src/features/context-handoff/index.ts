@@ -12,6 +12,7 @@ import {
   PRODUCT_NAMES,
 } from '@agiworkforce/types';
 
+import { noticeText } from '../../platform/noticeText';
 import { t, tPlural } from '../../l10n';
 
 export { openDeveloperSessionLink, resumePendingDeveloperSession } from './developerSessionLink';
@@ -276,7 +277,7 @@ export async function resolveGitCheckoutHost(): Promise<CloudResultPullHost> {
       return choice === 'Switch anyway';
     },
     report: (message: string) => {
-      void vscode.window.showInformationMessage(`${PRODUCT_NAMES.code}: ${message}`);
+      void vscode.window.showInformationMessage(noticeText(`${PRODUCT_NAMES.code}: ${message}`));
     },
   };
 }
@@ -303,7 +304,9 @@ export async function handleContextHandoffUri(
   }
   if (uri.path !== VSCODE_CONTEXT_HANDOFF_PATH) {
     void vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: this link asks for "${uri.path}", which this extension does not handle.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: this link asks for "${uri.path}", which this extension does not handle.`,
+      ),
     );
     return false;
   }
@@ -368,7 +371,9 @@ export async function continueCloudWorkHere(
   // in only when the reader asks, and the dirty-tree guard still runs after.
   if (handoff.branch !== null && handoff.repository !== null && resolvePullHost !== undefined) {
     const choice = await vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: this cloud task works on ${handoff.branch} in ${handoff.repository}.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: this cloud task works on ${handoff.branch} in ${handoff.repository}.`,
+      ),
       BRING_CLOUD_BRANCH_IN,
     );
     if (choice === BRING_CLOUD_BRANCH_IN) {

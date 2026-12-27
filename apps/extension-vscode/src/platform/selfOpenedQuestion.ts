@@ -1,5 +1,6 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
+import { noticeText } from './noticeText';
 import { t } from '../l10n';
 
 const openNotices = new Map<string, Promise<boolean>>();
@@ -13,9 +14,8 @@ const openNotices = new Map<string, Promise<boolean>>();
  */
 export function openedFromNotice(question: string): Promise<boolean> {
   const review = t('webview.turnFiles.review');
-  // VS Code turns [label](command:…) in a notice into a link that runs the command.
-  const text = `${PRODUCT_NAMES.code}: ${question}`.replaceAll('](', '] (');
-  const shown = Promise.resolve(vscode.window.showWarningMessage(text, review));
+  const text = `${PRODUCT_NAMES.code}: ${question}`;
+  const shown = Promise.resolve(vscode.window.showWarningMessage(noticeText(text), review));
   const answer: Promise<boolean> = shown.then((choice) => {
     const newest = openNotices.get(text);
     if (choice !== review && newest !== undefined && newest !== answer) return newest;

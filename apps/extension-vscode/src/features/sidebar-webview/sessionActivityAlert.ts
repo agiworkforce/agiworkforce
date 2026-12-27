@@ -4,6 +4,7 @@ import {
   codeSessionActivityNotice,
   type LocalCodeSessionActivityEvent,
 } from '@agiworkforce/cloud-contracts';
+import { noticeText } from '../../platform/noticeText';
 import type { ExtToWebviewMessage } from './ChatStateManager';
 
 const OPEN_CHAT = 'Open chat';
@@ -43,23 +44,25 @@ export function alertSessionActivity(
     const { requestId, summary, question } = message.payload;
     const text = `${PRODUCT_NAMES.code}: ${title}. ${summary}`;
     if (question !== undefined || vscode.window.state.focused) {
-      void vscode.window.showWarningMessage(text, OPEN_CHAT).then((choice) => {
+      void vscode.window.showWarningMessage(noticeText(text), OPEN_CHAT).then((choice) => {
         if (choice === OPEN_CHAT) host.reveal();
       });
       return;
     }
-    void vscode.window.showWarningMessage(text, ALLOW_ONCE, DENY, OPEN_CHAT).then((choice) => {
-      if (choice === ALLOW_ONCE) host.respond(requestId, 'once');
-      else if (choice === DENY) host.respond(requestId, 'deny');
-      else if (choice === OPEN_CHAT) host.reveal();
-    });
+    void vscode.window
+      .showWarningMessage(noticeText(text), ALLOW_ONCE, DENY, OPEN_CHAT)
+      .then((choice) => {
+        if (choice === ALLOW_ONCE) host.respond(requestId, 'once');
+        else if (choice === DENY) host.respond(requestId, 'deny');
+        else if (choice === OPEN_CHAT) host.reveal();
+      });
     return;
   }
   const text = `${PRODUCT_NAMES.code}: ${title}. ${body}`;
   const shown =
     event === 'failed'
-      ? vscode.window.showWarningMessage(text, OPEN_CHAT)
-      : vscode.window.showInformationMessage(text, OPEN_CHAT);
+      ? vscode.window.showWarningMessage(noticeText(text), OPEN_CHAT)
+      : vscode.window.showInformationMessage(noticeText(text), OPEN_CHAT);
   void shown.then((choice) => {
     if (choice === OPEN_CHAT) host.reveal();
   });

@@ -36,6 +36,8 @@ export interface SentMessage {
   /** The parts of `typed` the person did not write. */
   added: readonly string[];
   turnId: string;
+  /** The number of the last message the chat held before this one. */
+  after?: number | undefined;
   context: readonly SentContext[];
 }
 
@@ -44,12 +46,15 @@ interface UnmatchedMessage {
   typed: string;
   added?: readonly string[];
   turnId: string;
+  after?: number;
   context: Array<Omit<SentContext, 'text'> & { excerpt?: { length: number; digest: string } }>;
 }
 
 interface StoredUserMessage {
   role: string;
   text: string;
+  /** Absent once a summary stands for the message. */
+  index?: number | undefined;
   turnId?: string | undefined;
 }
 
@@ -196,13 +201,14 @@ export async function rememberTypedText(
 export async function rememberSentMessage(
   memento: vscode.Memento,
   threadId: string,
-  { typed, added, turnId, context }: SentMessage,
+  { typed, added, turnId, after, context }: SentMessage,
 ): Promise<void> {
   if (typed.length > MAX_TYPED_TEXT_LENGTH) return;
   const unmatched: UnmatchedMessage = {
     typed,
     added,
     turnId,
+    ...(after === undefined ? {} : { after }),
     context: previewSentContext(context).map(({ text, ...entry }) => ({
       ...entry,
       ...(text === undefined || text === ''
@@ -234,32 +240,84 @@ function excerptIn(
   return undefined;
 }
 
-/** Finds the stored message of each one sent from here, so the chat shows it as it was typed. */
+/** Every part of a message is joined to the others by an empty line. */
+function holdsSent(
+  storedText: string,
+  { typed, added }: Pick<UnmatchedMessage, 'typed' | 'added'>,
+): boolean {
+  const parts = messageTextInputs(typed, added);
+  return (
+    parts.length > 0 &&
+    parts.every(({ text }) => `\n${storedText}\n`.includes(`\n${text.trim()}\n`))
+  );
+}
+
+/**
+ * Forgets the newest `count` messages sent into a turn that ended before it read them. They come
+ * back to be sent again, and one of their texts could be a line of a message that was kept.
+ */
+export async function forgetSentMessages(
+  memento: vscode.Memento,
+  threadId: string,
+  turnId: string,
+  count: number,
+): Promise<void> {
+  if (count <= 0) return;
+  await updateStore(memento, (store) => {
+    const thread = store[threadId];
+    const ofTurn = thread?.unmatched?.filter((sent) => sent.turnId === turnId).slice(-count) ?? [];
+    if (thread?.unmatched === undefined || ofTurn.length === 0) return false;
+    thread.unmatched = thread.unmatched.filter((sent) => !ofTurn.includes(sent));
+    return true;
+  });
+}
+
+/**
+ * Finds the stored message of each one sent from here, so the chat shows it as it was typed.
+ *
+ * The CLI can refuse a message before it keeps it. So one that is not there once `endedTurnId`,
+ * its turn, is over never comes, and only a message that is newer than the chat was can be it.
+ */
 export async function matchSentMessages(
   memento: vscode.Memento,
   threadId: string,
   stored: readonly StoredUserMessage[],
+  endedTurnId?: string,
 ): Promise<void> {
   await inProgress.get(memento)?.catch(() => undefined);
   const unmatched = readStore(memento)[threadId]?.unmatched ?? [];
   if (unmatched.length === 0) return;
   const userMessages = [...stored]
     .reverse()
-    .filter((message) => message.role.toLowerCase() === 'user' && message.text.trim() !== '');
+    .filter(
+      (message) =>
+        message.role.toLowerCase() === 'user' &&
+        message.index !== undefined &&
+        message.text.trim() !== '',
+    );
+  const newest = Math.max(-1, ...stored.map(({ index }) => index ?? -1));
   const claimed = new Set<StoredUserMessage>();
-  const matched = new Set<string>();
+  const endedUpTo =
+    endedTurnId === undefined ? -1 : unmatched.map(({ turnId }) => turnId).lastIndexOf(endedTurnId);
+  const settled = new Set(unmatched.slice(0, endedUpTo + 1).map((sent) => JSON.stringify(sent)));
   for (const sent of [...unmatched].reverse()) {
+    // A summary numbers the chat anew, and a number from before it says nothing.
+    const after = sent.after === undefined || sent.after > newest ? -1 : sent.after;
     const candidates = userMessages.filter(
       (message) =>
-        !claimed.has(message) && (message.turnId === undefined || message.turnId === sent.turnId),
+        !claimed.has(message) &&
+        (message.turnId === undefined
+          ? (message.index ?? -1) > after
+          : message.turnId === sent.turnId),
     );
     const message =
-      candidates.find(({ text }) =>
-        messageTextInputs(sent.typed, sent.added).every((piece) => text.includes(piece.text)),
-      ) ?? (sent.typed.trimStart().startsWith('/') ? candidates[0] : undefined);
+      candidates.find(({ text }) => holdsSent(text, sent)) ??
+      (sent.typed.trimStart().startsWith('/') ? candidates[0] : undefined);
     if (message === undefined) continue;
+    const known = entryFor(memento, threadId, message.text);
+    if (known !== undefined && (known.typed ?? message.text) !== sent.typed) continue;
     claimed.add(message);
-    matched.add(JSON.stringify(sent));
+    settled.add(JSON.stringify(sent));
     const context = sent.context.map(({ excerpt, ...entry }) => {
       const text = excerpt === undefined ? undefined : excerptIn(message.text, excerpt);
       return { ...entry, ...(text === undefined ? {} : { text }) };
@@ -273,11 +331,11 @@ export async function matchSentMessages(
       sent.added ?? [sent.typed],
     );
   }
-  if (matched.size === 0) return;
+  if (settled.size === 0) return;
   await updateStore(memento, (store) => {
     const thread = store[threadId];
     if (thread === undefined) return false;
-    const left = (thread.unmatched ?? []).filter((sent) => !matched.has(JSON.stringify(sent)));
+    const left = (thread.unmatched ?? []).filter((sent) => !settled.has(JSON.stringify(sent)));
     if (left.length > 0) thread.unmatched = left;
     else delete thread.unmatched;
     return true;

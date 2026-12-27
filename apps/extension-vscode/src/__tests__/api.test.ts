@@ -1523,6 +1523,7 @@ describe('one sign-in shared with the AGI CLI', () => {
     await expect(borrowedSession(secrets)).resolves.toEqual({
       ownerId: 'a-id',
       email: 'a@example.com',
+      current: true,
     });
 
     signedInAs = accounts[1]!;

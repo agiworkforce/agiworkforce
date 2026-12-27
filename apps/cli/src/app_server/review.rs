@@ -428,7 +428,7 @@ pub(super) async fn record_after_checkpoint(
     // the session's folder.
     let attribution = agiworkforce_worktree::checkpoint::Attribution {
         written: turn_writes.written_within(store.workdir()),
-        ran_commands: turn_writes.ran_commands,
+        ran_commands: turn_writes.untraced.has_started(),
     };
     match store.record_after(turn_id, attribution).await {
         Ok(_) => true,

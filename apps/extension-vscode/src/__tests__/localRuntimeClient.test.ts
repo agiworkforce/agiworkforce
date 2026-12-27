@@ -1307,6 +1307,32 @@ describe('LocalRuntimeClient', () => {
     await client.dispose();
   });
 
+  it('reads how many steered messages a turn ended without', async () => {
+    const runtime = fakeRuntime();
+    const client = new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: 'agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      spawn: runtime.spawn,
+    });
+    const unsent: unknown[] = [];
+    client.onEvent((event) => unsent.push('unsentSteers' in event ? event.unsentSteers : null));
+    await client.initialize();
+    const turn = { threadId: 't', turnId: 'r' };
+    const failed = { response: '', inputTokens: 0, outputTokens: 0, error: 'No answer' };
+    for (const [method, params] of [
+      ['turn/interrupted', { ...turn, status: 'interrupted', unsentSteers: 2 }],
+      ['turn/failed', { ...turn, ...failed, status: 'failed', unsentSteers: 1 }],
+      ['turn/interrupted', { ...turn, status: 'interrupted', unsentSteers: -1 }],
+    ] as const) {
+      runtime.stdout.write(`${JSON.stringify({ method, params })}\n`);
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(unsent).toEqual([2, 1, undefined]);
+    await client.dispose();
+  });
+
   it('keeps a failed turn whose failure names a plan-first code, and one it has never seen', async () => {
     const runtime = fakeRuntime();
     const client = new LocalRuntimeClient({

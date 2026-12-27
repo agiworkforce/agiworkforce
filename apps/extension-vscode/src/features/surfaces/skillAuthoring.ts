@@ -2,6 +2,7 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { noticeText } from '../../platform/noticeText';
 import { getActiveWorkspaceFolderSync } from '../../platform/workspaceFolders';
 
 const SKILL_NAME_RE = /^[a-z0-9][a-z0-9-]{0,63}$/u;
@@ -93,7 +94,7 @@ export async function createSkill(): Promise<boolean> {
   try {
     await vscode.workspace.fs.stat(file);
     void vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: a skill named ${name} already exists there.`,
+      noticeText(`${PRODUCT_NAMES.code}: a skill named ${name} already exists there.`),
     );
     return false;
   } catch {

@@ -33,7 +33,7 @@ const REVIEWED: Record<string, number> = {
   'apps/extension-vscode/src/features/editor-utilities/editorUtilities.ts': 7,
   'apps/extension-vscode/src/features/instructions/customInstructions.ts': 1,
   'apps/extension-vscode/src/features/remote-control/remoteControlService.ts': 2,
-  'apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts': 22,
+  'apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts': 23,
   'apps/extension-vscode/src/features/sidebar-webview/sidebarProvider.ts': 7,
   'apps/extension-vscode/src/features/sidebar-webview/typedMessages.ts': 1,
   'apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts': 8,

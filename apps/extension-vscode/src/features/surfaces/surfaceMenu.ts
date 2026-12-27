@@ -321,8 +321,11 @@ export function slashMenuEntries(
     const name = `/${bareName(command.name)}`;
     if (extensionCommandFor([command.name, ...command.aliases], DRAFT_SLASH_COMMANDS)) continue;
     const served = extensionCommandFor([command.name, ...command.aliases], extensionCommands);
-    if (served !== undefined) {
-      const servedName = `/${bareName(served.name)}`;
+    const servedName = served === undefined ? undefined : `/${bareName(served.name)}`;
+    // A skill or a command file goes with the message, so it keeps a name of its own. What an
+    // editor command is also called is no reason to take it away.
+    const ownsName = command.prompt === true && servedName !== name;
+    if (served !== undefined && servedName !== undefined && !ownsName) {
       if (!entries.has(servedName)) {
         entries.set(servedName, commandEntry(served));
       }

@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { noticeText } from '../../platform/noticeText';
 import {
   borrowedSession,
   canBeginExplicitCliSignIn,
@@ -113,15 +114,16 @@ type AccountComparison =
   | { kind: 'same'; editor?: string }
   | { kind: 'mismatch'; mismatch: AccountMismatch; cli: CliAccountStatus }
   | { kind: 'incomparable' }
-  | { kind: 'unknown' };
+  | { kind: 'unknown'; editorUnread?: true };
 
 /**
  * Compares the editor's own session with the agent's. `same` covers an agent
  * that is signed out, since no other account can then run a turn.
  * `incomparable` is an agent that will not be able to say who it is: one too
  * old to report its account, or one signed in with its cloud turned off, which
- * reports no email. `unknown` is a comparison that failed for now (the agent
- * could not be reached, or the editor's identity could not be read).
+ * reports no email. `unknown` is a comparison that failed for now: the agent
+ * could not be reached, or it named its account and the editor's could not be
+ * read (`editorUnread`).
  */
 async function compareAccounts(
   secrets: vscode.SecretStorage,
@@ -143,7 +145,7 @@ async function compareWithAgent(
   if (!status.value.signedIn) return { kind: 'same' };
   if (!status.value.email) return { kind: 'incomparable' };
   const editor = knownEditor ?? (await fetchAccountIdentity(secrets).catch(() => undefined))?.email;
-  if (!editor) return { kind: 'unknown' };
+  if (!editor) return { kind: 'unknown', editorUnread: true };
   const cli = status.value.email;
   if (editor.trim().toLowerCase() === cli.trim().toLowerCase()) return { kind: 'same', editor };
   return { kind: 'mismatch', mismatch: { editor, cli }, cli: status.value };
@@ -297,11 +299,22 @@ export async function accountStandingForTurns(
     const session = owner;
     const lent = borrowed;
     const done = compareAccounts(secrets, adapter, standingFor(session)?.editor ?? lent?.email)
-      .then((compared) =>
-        lent !== undefined && compared.kind === 'mismatch'
-          ? replaceBorrowedSession(secrets, lent.ownerId)
-          : recordComparison(session, compared),
-      )
+      .then(async (compared) => {
+        if (lent !== undefined && compared.kind === 'mismatch') {
+          await replaceBorrowedSession(secrets, lent.ownerId);
+          return;
+        }
+        // The agent may have signed in as someone else since. With the borrowed token gone too,
+        // nothing can tell, so what was settled while it was good no longer stands.
+        if (
+          compared.kind === 'unknown' &&
+          compared.editorUnread === true &&
+          (await borrowedSession(secrets))?.current === false
+        ) {
+          setStanding(undefined);
+        }
+        recordComparison(session, compared);
+      })
       .catch(() => undefined)
       .finally(() => {
         if (comparing?.done === done) comparing = undefined;
@@ -350,10 +363,12 @@ export function presentAccountChoice(
 ): void {
   const useCli = USE_CLI_ACCOUNT_ACTION.replace('{cli}', mismatch.cli);
   const signChatsIn = SIGN_CHATS_IN_ACTION.replace('{editor}', mismatch.editor);
-  void vscode.window.showWarningMessage(message, useCli, signChatsIn).then(async (action) => {
-    if (action === useCli) await useCliAccountEverywhere(secrets, mismatch);
-    else if (action === signChatsIn) await signChatsInAsEditorAccount(secrets, adapter);
-  });
+  void vscode.window
+    .showWarningMessage(noticeText(message), useCli, signChatsIn)
+    .then(async (action) => {
+      if (action === useCli) await useCliAccountEverywhere(secrets, mismatch);
+      else if (action === signChatsIn) await signChatsInAsEditorAccount(secrets, adapter);
+    });
 }
 
 /**
@@ -377,7 +392,9 @@ export async function useCliAccountEverywhere(
   forgetSharedCredentialRefusal();
   await getAccountToken(secrets);
   accountChoiceSettled.fire();
-  void vscode.window.showInformationMessage(`The editor and chats now use ${mismatch.cli}.`);
+  void vscode.window.showInformationMessage(
+    noticeText(`The editor and chats now use ${mismatch.cli}.`),
+  );
 }
 
 /** The CLI signs in as the editor's account, so chats run as that account too. */
@@ -590,7 +607,7 @@ async function signInThroughCli(
 ): Promise<boolean | 'unavailable'> {
   const challenge = await adapter.login();
   if (challenge.status === 'failed' && challenge.signInUnavailable) {
-    vscode.window.showErrorMessage(challenge.reason);
+    vscode.window.showErrorMessage(noticeText(challenge.reason));
     return false;
   }
   if (challenge.status !== 'ok') return 'unavailable';
@@ -641,12 +658,12 @@ async function signInThroughCli(
           return false;
         }
         if (grant.status !== 'ok') {
-          vscode.window.showErrorMessage(plainSignInFailure(grant.reason));
+          vscode.window.showErrorMessage(noticeText(plainSignInFailure(grant.reason)));
           return false;
         }
         if (grant.value.outcome === 'completed') return true;
         vscode.window.showWarningMessage(
-          plainSignInFailure(grant.value.message ?? 'Sign-in expired. Start again.'),
+          noticeText(plainSignInFailure(grant.value.message ?? 'Sign-in expired. Start again.')),
         );
         return false;
       },

@@ -12,6 +12,7 @@ import {
   type CodeTerminalCapture,
   type CodeTerminalSession,
 } from '@agiworkforce/ide-runtime';
+import { noticeText } from '../platform/noticeText';
 import {
   classifyCloudUtilityFailure,
   showCloudUtilityErrorActions,
@@ -191,7 +192,9 @@ export class TerminalProvider implements vscode.Disposable, CodeTerminalSession 
   runSuggestedCommand(command: string): boolean {
     const rejection = runSuggestedCommand(this, command);
     if (rejection !== undefined) {
-      vscode.window.showErrorMessage(`${PRODUCT_NAMES.code}: Refused to run command, ${rejection}`);
+      vscode.window.showErrorMessage(
+        noticeText(`${PRODUCT_NAMES.code}: Refused to run command, ${rejection}`),
+      );
       return false;
     }
     return true;
@@ -304,7 +307,9 @@ export class TerminalProvider implements vscode.Disposable, CodeTerminalSession 
 
     if (!picked._valid) {
       vscode.window.showErrorMessage(
-        `${PRODUCT_NAMES.code}: Refused to run command, ${picked.description ?? 'safety check failed'}`,
+        noticeText(
+          `${PRODUCT_NAMES.code}: Refused to run command, ${picked.description ?? 'safety check failed'}`,
+        ),
       );
       return undefined;
     }
@@ -432,7 +437,9 @@ export function activateTerminal(
         provider.runCommand(command.trim());
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
-        vscode.window.showErrorMessage(`${PRODUCT_NAMES.code}: Failed to run command, ${message}`);
+        vscode.window.showErrorMessage(
+          noticeText(`${PRODUCT_NAMES.code}: Failed to run command, ${message}`),
+        );
       }
     }),
   );
@@ -451,9 +458,11 @@ export function activateTerminal(
       const cli = resolveConfiguredCli();
       if (!cli.ok) {
         vscode.window.showWarningMessage(
-          cliProbeMessage(
-            unresolvedCliProbe(cli),
-            describeRemoteEnvironment(vscode.env.remoteName),
+          noticeText(
+            cliProbeMessage(
+              unresolvedCliProbe(cli),
+              describeRemoteEnvironment(vscode.env.remoteName),
+            ),
           ),
         );
         return;
@@ -523,7 +532,9 @@ export function activateTerminal(
             cancelSource.dispose();
 
             if (result !== undefined) {
-              vscode.window.showInformationMessage(`${PRODUCT_NAMES.code}: Running "${result}"`);
+              vscode.window.showInformationMessage(
+                noticeText(`${PRODUCT_NAMES.code}: Running "${result}"`),
+              );
             }
             return undefined;
           } catch (err) {

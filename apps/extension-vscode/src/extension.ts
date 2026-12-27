@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { noticeText } from './platform/noticeText';
 import {
   continueCloudWorkHere,
   openDeveloperSessionLink,
@@ -81,7 +82,7 @@ let activeLocalRuntimes: LocalRuntimePool | undefined;
 function reportBootFailure(subsystem: string, err: unknown, impact: string): void {
   recordFailure(subsystem, err);
   const message = err instanceof Error ? err.message : String(err);
-  void vscode.window.showErrorMessage(`${PRODUCT_NAMES.code}: ${impact}, ${message}`);
+  void vscode.window.showErrorMessage(noticeText(`${PRODUCT_NAMES.code}: ${impact}, ${message}`));
 }
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -267,7 +268,9 @@ export function activate(context: vscode.ExtensionContext): void {
           await showSessionReceipt(await provider?.activeThreadReceipt());
         } catch (error) {
           void vscode.window.showErrorMessage(
-            `${PRODUCT_NAMES.code}: this session's activity could not be read, ${error instanceof Error ? error.message : String(error)}.`,
+            noticeText(
+              `${PRODUCT_NAMES.code}: this session's activity could not be read, ${error instanceof Error ? error.message : String(error)}.`,
+            ),
           );
         }
       }),
@@ -341,7 +344,7 @@ export function activate(context: vscode.ExtensionContext): void {
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         vscode.window.showErrorMessage(
-          `${PRODUCT_NAMES.code}: Local runtime restart failed, ${message}`,
+          noticeText(`${PRODUCT_NAMES.code}: Local runtime restart failed, ${message}`),
         );
       } finally {
         refreshRuntimeSurfaces();
@@ -472,7 +475,9 @@ export function activate(context: vscode.ExtensionContext): void {
           .catch((error: unknown) => {
             const message = error instanceof Error ? error.message : String(error);
             vscode.window.showErrorMessage(
-              `${PRODUCT_NAMES.code}: Could not restart the local runtime after ${runtimeSetting} changed, ${message}`,
+              noticeText(
+                `${PRODUCT_NAMES.code}: Could not restart the local runtime after ${runtimeSetting} changed, ${message}`,
+              ),
             );
           })
           .finally(refreshRuntimeSurfaces);
