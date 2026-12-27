@@ -132,6 +132,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A browser task that reads a page's console or requests says when nothing was recorded, and records errors that happen while a page reloads.
 - Pressing Stop twice quickly no longer sends the draft you were writing.
 - A browser paired with AGI Desktop connects again by itself, usually within a minute, after Desktop was closed for an update, a restart or overnight. Before, it stopped trying after about 90 seconds. Sending a selection or a page screenshot to Desktop now tries at once.
+- A new pairing with AGI Desktop connects by itself also when the first attempts right after it fail, for example while macOS is still asking you about Desktop. Before, it stayed unconnected until you pressed Reconnect.
 - The page screenshot shortcut says when a paired AGI Desktop did not answer. Before, it asked you to install and pair it.
 - A task that stops because you switched accounts says so.
 - What belonged to one account in the Chrome extension is gone before the next account can use it, however the first one left: here, on the website, from another device or while the browser was closed. That covers the approval for websites, tasks, Desktop pairing, unfinished recordings, the autofill profile and project names.
