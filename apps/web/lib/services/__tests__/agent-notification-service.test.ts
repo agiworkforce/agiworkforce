@@ -194,7 +194,7 @@ describe('notifyAgentRunEvent, payload the mobile client can route', () => {
 
     expect(mocks.sendPush).toHaveBeenCalledWith(
       'user-1',
-      expect.objectContaining({ body: expect.stringContaining('GitHub · Read File') }),
+      expect.objectContaining({ body: expect.stringContaining('Read File in GitHub') }),
       expect.anything(),
     );
   });

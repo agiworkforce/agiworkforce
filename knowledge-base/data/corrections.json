@@ -4376,6 +4376,20 @@
      ]
     }
    ]
+  },
+  "20-features/070-desktop-application/F070-07-local-shell-commands.md": {
+   "why": "the desktop ends what a command leaves behind since 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Background commands: start, read (with typed input), stop, list; typed input is always asked about (shellService.ts:953-1070; dispatcher.ts:2412-2423)."
+     ],
+     "to": [
+      "- Background commands: start, read (with typed input), stop, list; typed input is always asked about (shellService.ts:953-1070; dispatcher.ts:2412-2423).",
+      "- A local command counts as running until the last program known to be its own has ended, also after its answer was given. Stopping it, removing its folder, signing out, changing accounts or quitting ends those programs (`apps/desktop/electron/runtime/shellPrograms.ts`). [code]"
+     ]
+    }
+   ]
   }
  }
 }
