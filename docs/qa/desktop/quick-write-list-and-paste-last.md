@@ -65,7 +65,7 @@ First run: to confirm
 | 24 | Set up QW-ASK `QA echo <result use="insert">Not saved.</result>` over TextEdit | The text is typed | 20 s |
 | 25 | Set up QW-LIST | The two old entries and nothing of "Not saved.": turning it off adds nothing and deletes nothing | 10 s |
 | 26 | Click "Delete all" | "Delete the whole list?" with "Every saved request is deleted from this computer and cannot be recovered. Text already in your apps stays.", "Cancel" and "Delete all" | 5 s |
-| 27 | Click "Delete all" in the question | "The list was deleted." and "Nothing yet. Requests and cleaned-up dictation show here.", without "Export" and "Delete all" | 5 s |
+| 27 | Click "Delete all" in the question | "The list was deleted." and "Nothing yet. What you dictate and ask for shows here.", without "Export" and "Delete all" | 5 s |
 | 28 | Press Escape | The dialog is gone | 2 s |
 | 29 | Click the switch "Keep a list of requests" | It is on | 3 s |
 
@@ -84,7 +84,7 @@ First run: to confirm
 | 38 | Session ends while idle | Set up SESSION-REVOKED | The window of AGI Desktop still shows its page, or "Sign in to AGI" | 75 s |
 | 39 | Session ends while idle | Look at the dialog | It still shows, or "Sign in to AGI" without any entry | 5 s |
 | 40 | Session ends mid-action | Set up DESK-SIGN-IN with `lane-chrome` in place of `lane-desktop` | The program with the other account | 60 s |
-| 41 | Session ends mid-action | Set up QW-LIST | "Nothing yet. Requests and cleaned-up dictation show here.": nobody sees the list of another account | 20 s |
+| 41 | Session ends mid-action | Set up QW-LIST | "Nothing yet. What you dictate and ask for shows here.": nobody sees the list of another account | 20 s |
 | 42 | Session ends mid-action | Set up SESSION-END | "Sign in to AGI" | 20 s |
 | 43 | Session ends mid-action | Set up DESK-SIGN-IN with `lane-desktop` | The program with the first account | 60 s |
 | 44 | Session ends mid-action | Set up QW-LIST | The entry is there again | 20 s |
