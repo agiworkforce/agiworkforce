@@ -62,6 +62,7 @@ export function BackgroundActivitySection() {
     window.addEventListener('focus', refresh);
     const unsubscribe = host.onRuntimeEvent((event) => {
       if (
+        event.kind === 'background-commands-changed' ||
         event.kind === 'computer-use-changed' ||
         event.kind === 'remote-control-changed' ||
         event.kind === 'browser-pairing-changed' ||

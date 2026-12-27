@@ -13,6 +13,7 @@ import {
   type SystemPermissionKind,
   type SystemPermissionStatus,
 } from '@agiworkforce/local-runtime-contract';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { Spinner } from '@agiworkforce/ui';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useElectronHost } from '../lib/host';
@@ -40,6 +41,8 @@ const OPEN_SETTINGS_LABEL = 'Open System Settings';
 const LOAD_FAILED = 'Permissions could not be read from the app.';
 const REMOVE_FAILED = 'That answer was not removed.';
 const REFUSE_FAILED = 'That app was not added to Refused apps.';
+/** Holds for an answer given, changed and removed alike. */
+export const ANSWERS_NOT_SAVED = `Your latest changes to these answers could not be saved on this computer. They hold until you quit ${PRODUCT_NAMES.desktop}, and then what was saved before applies again.`;
 
 export const SYSTEM_PERMISSION_STATUS_TEXT: Readonly<Record<SystemPermissionStatus, string>> = {
   granted: 'Allowed',
@@ -183,7 +186,8 @@ export function useDesktopPermissions(): DesktopPermissions {
       .finally(() => setRefusing(false));
   }, []);
 
-  const failures = [changeError?.message, loadError].filter((message) => message != null);
+  const notSaved = review?.saved === false && !changeError?.unsaved ? ANSWERS_NOT_SAVED : null;
+  const failures = [changeError?.message, notSaved, loadError].filter((message) => message != null);
   const error = failures.length > 0 ? failures.join(' ') : null;
 
   return { review, error, removing, refusing, refresh, remove, refuse };

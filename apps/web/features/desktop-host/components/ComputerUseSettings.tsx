@@ -89,7 +89,8 @@ function chromeNote(reading: ChromeReading): { text: string; failure: boolean } 
   if (reading === null) return { text: CHROME_CHECKING, failure: false };
   if ('failed' in reading) return { text: CHROME_LOAD_FAILED, failure: true };
   const { state } = reading;
-  if (!state.bridgeListening || !state.hostInstalled) {
+  // Pairing puts the browser host in place, so before that none is missing.
+  if (!state.bridgeListening || (state.paired && !state.hostInstalled)) {
     return { text: CHROME_UNREACHABLE, failure: true };
   }
   if (state.connected) return { text: CHROME_CONNECTED, failure: false };

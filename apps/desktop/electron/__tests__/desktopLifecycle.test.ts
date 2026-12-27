@@ -1,5 +1,5 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -2068,6 +2068,22 @@ describe('the account of the app changing while a chat uses this computer', () =
     endShellRunsOfAccount.mockClear();
     await report(false, null);
     expect(endShellRunsOfAccount).toHaveBeenCalled();
+  });
+});
+
+describe('what the app has under way on this computer', () => {
+  it('is kept in its own folder, and a quit leaves none of it marked as running', async () => {
+    const { runDeviceStep } = await import('../runtime/deviceStepRuns');
+    const kept = () => readFileSync(path.join(userData, 'device-work.json'), 'utf8');
+    void runDeviceStep(
+      { stepId: 'run-9:call_1', command: 'shell_run', startedBefore: false },
+      () => {
+        expect(JSON.parse(kept())).toContainEqual(['run-9:call_1', 'working']);
+        return new Promise(() => undefined);
+      },
+    );
+    appHandlers.get('will-quit')?.();
+    expect(JSON.parse(kept())).toContainEqual(['run-9:call_1', 'stopped']);
   });
 });
 

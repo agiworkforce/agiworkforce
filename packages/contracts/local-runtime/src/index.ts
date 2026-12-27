@@ -438,6 +438,7 @@ export {
   encodeDesktopHostDeclaration,
   isDeviceStepId,
   isDeviceStepTool,
+  isRepeatableDeviceCommand,
   isRepeatableDeviceStep,
   isScreenDeviceStep,
   offeredDeviceStepTools,
