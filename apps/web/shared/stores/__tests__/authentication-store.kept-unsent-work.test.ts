@@ -17,8 +17,12 @@ vi.mock('@shared/services/authentication-manager', () => ({
           }
         : ({ user: null, error: 'none' } as AuthResponse);
     },
-    logout: async () => {
+    logout: async ({ onEnded }: { onEnded?: () => void } = {}) => {
       signOutCookies();
+      if (whileThePageLeaves) {
+        onEnded?.();
+        await whileThePageLeaves();
+      }
       return { error: null };
     },
     isSessionSuperseded: () => false,
@@ -46,6 +50,8 @@ vi.setConfig({ testTimeout: 60_000 });
 
 /** What the server says of the session with the account; nothing unless a test sets it. */
 let serverSession: AuthResponse['session'];
+/** What happens between the end of the session and the clean-up; the page may not live to see that. */
+let whileThePageLeaves: (() => Promise<void>) | undefined;
 const KEPT_KEY = 'agi.unsent-work-kept:v1';
 const DAY = 24 * 60 * 60 * 1000;
 const CONVERSATION = '00000000-0000-4000-8000-00000000c001';
@@ -239,6 +245,7 @@ beforeEach(() => {
 
 afterEach(() => {
   serverSession = undefined;
+  whileThePageLeaves = undefined;
   signOutCookies();
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -452,6 +459,113 @@ function words(page: Page): string {
     shownIn(page, ARTIFACT),
   ].join(' | ');
 }
+
+describe('a page that is gone before the clean-up has run', () => {
+  // Every page of this file lives in one window, so a page that is gone has to take these with it.
+  let ofThisPage: AbortController;
+  beforeEach(() => {
+    ofThisPage = new AbortController();
+    const listen = window.addEventListener.bind(window);
+    vi.spyOn(window, 'addEventListener').mockImplementation(
+      (type: string, listener: EventListenerOrEventListenerObject) =>
+        listen(type, listener, type === 'pagehide' ? { signal: ofThisPage.signal } : undefined),
+    );
+  });
+  afterEach(() => ofThisPage.abort());
+
+  const accountInBrowser = () =>
+    /user-1|private|sentence|question|message|edit/.exec(
+      JSON.stringify({ ...localStorage, ...sessionStorage }),
+    )?.[0] ?? null;
+
+  /** Ends the session, and stops there: the next page has taken the place of this one. */
+  async function goneWhileLeaving(page: Page, scope?: { endedByItself: boolean }) {
+    let left: () => void = () => undefined;
+    const leaving = new Promise<void>((resolve) => (left = resolve));
+    whileThePageLeaves = () => {
+      left();
+      return new Promise(() => undefined);
+    };
+    void page.auth.getState().logout(scope);
+    await leaving;
+  }
+
+  it('leaves nothing after a log out, also not what it wrote on its way out', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    expect(accountInBrowser()).not.toBeNull();
+    await goneWhileLeaving(page);
+    expect(appKeys()).toEqual(['agi.logging-out']);
+
+    page.artifacts.useArtifactsStore.setState({ ownerId: 'user-1' } as never);
+    page.composer.writePersistedDraft(null, 'an unsent question');
+    expect(accountInBrowser()).not.toBeNull();
+    window.dispatchEvent(new Event('pagehide'));
+    expect(Object.keys(localStorage).filter((key) => key.startsWith('agi'))).toEqual([]);
+    expect(accountInBrowser()).toBeNull();
+  });
+
+  it('leaves only the unsent work after the inactivity limit, for its own account', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    await goneWhileLeaving(page, { endedByItself: true });
+    window.dispatchEvent(new Event('pagehide'));
+    expect(Object.keys(localStorage).filter((key) => key.startsWith('agi'))).toEqual([KEPT_KEY]);
+
+    whileThePageLeaves = undefined;
+    signInCookies('user-1');
+    const back = await openPage();
+    expect(back.composer.readPersistedDraft(null)).toBe('an unsent question');
+  });
+
+  it('keeps that work when a second tab ends the same session a moment later', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    const second = await openPage();
+    signInCookies('user-1');
+    await goneWhileLeaving(page, { endedByItself: true });
+    window.dispatchEvent(new Event('pagehide'));
+    whileThePageLeaves = async () => undefined;
+    await second.auth.getState().logout({ endedByItself: true });
+    expect(appKeys()).toEqual([KEPT_KEY]);
+    expect(localStorage.getItem(KEPT_KEY)).toContain('an unsent question');
+  });
+
+  it('takes nothing of somebody who signed in before it was gone', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    await goneWhileLeaving(page);
+    signInCookies('user-2');
+    document.cookie = `__session=${base64Url({})}.${base64Url({ sub: 'user-2', sid: 'theirs' })}.x; path=/`;
+    localStorage.setItem('agi-response-style', 'theirs');
+    window.dispatchEvent(new Event('pagehide'));
+    expect(localStorage.getItem('agi-response-style')).toBe('theirs');
+  });
+
+  it('waits no longer for the page to go once the clean-up is done', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    await page.auth.getState().logout();
+    localStorage.setItem('agi-response-style', 'a visitor');
+    window.dispatchEvent(new Event('pagehide'));
+    expect(localStorage.getItem('agi-response-style')).toBe('a visitor');
+  });
+
+  it('forgets the words on the page after a log out, and not after the inactivity limit', async () => {
+    const page = await openPage();
+    const forgotten = vi.fn();
+    const { onPageWordsForgotten } = await import('../page-account');
+    onPageWordsForgotten(forgotten);
+    await page.auth.getState().logout({ endedByItself: true });
+    expect(forgotten).not.toHaveBeenCalled();
+
+    signInCookies('user-1');
+    const again = await openPage();
+    (await import('../page-account')).onPageWordsForgotten(forgotten);
+    await again.auth.getState().logout();
+    expect(forgotten).toHaveBeenCalledOnce();
+  });
+});
 
 describe('whose words they are', () => {
   it('a tab that is behind keeps nothing of the account that signed in since', async () => {

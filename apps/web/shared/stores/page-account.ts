@@ -25,6 +25,22 @@ export function onPageAccount(listener: () => void): () => void {
   return () => void listeners.delete(listener);
 }
 
+const wordsForgotten = new Set<() => void>();
+
+/**
+ * The person logged out here. The page can stand for a while before the next one is there, and what
+ * was typed on it and not sent is nobody else's to read. Never for a session that ended by itself:
+ * those words are kept for its account.
+ */
+export function forgetPageWords(): void {
+  for (const listener of wordsForgotten) listener();
+}
+
+export function onPageWordsForgotten(listener: () => void): () => void {
+  wordsForgotten.add(listener);
+  return () => void wordsForgotten.delete(listener);
+}
+
 /**
  * The account to put on something written now. A page whose session has ended still shows that
  * account's words, so they stay that account's until the page is loaded again.
