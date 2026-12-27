@@ -71,6 +71,7 @@ import {
   hasFirstTokenBudgetLeft,
   startProviderStreamWithinTurnDeadlines,
 } from './lib/provider-deadlines';
+import { canPersistAssistantTurn } from './lib/assistant-turn-persistence';
 import { recordFailedTurn } from './lib/failed-turn-record';
 import { isStructuredSafetyStop } from './lib/turn-completeness';
 import { ADAPTER_PROVIDERS } from './lib/adapter-providers';
@@ -358,6 +359,18 @@ function durableTurnUnreachableResponse(
 }
 
 const REATTACHING_CHAT_SURFACES: ReadonlySet<string> = new Set(['web', 'mobile', 'desktop']);
+
+/**
+ * A turn without tools runs as a tool turn does when its page can come back to it, so a reload
+ * does not end the answer. A temporary chat keeps nothing to come back to and stays with its reader.
+ */
+function plainTurnOutlivesReader(processed: ProcessedRequest): boolean {
+  return (
+    REATTACHING_CHAT_SURFACES.has(processed.chatSurface) &&
+    Boolean(ADAPTER_PROVIDERS[processed.provider]) &&
+    canPersistAssistantTurn(processed)
+  );
+}
 
 /**
  * Follows a durable turn that kept the turn after its first claim timed out.
@@ -1183,12 +1196,14 @@ async function dispatchChatCompletions(
       },
     );
 
-    if (!loopInputs.shouldRun && !isAgiWorkTurn) {
+    const usesTools = loopInputs.shouldRun || isAgiWorkTurn;
+    if (!usesTools) {
       processed.llmRequest.tools = withoutAnswerUiTool(processed.llmRequest.tools);
+      if (plainTurnOutlivesReader(processed)) processed.answersWithoutTools = true;
     }
     markTurnTiming(TURN_TIMING_SEGMENT.tools);
 
-    if (loopInputs.shouldRun || isAgiWorkTurn) {
+    if (usesTools || processed.answersWithoutTools) {
       const startedRun = await timePhase(CHAT_TURN_PHASE.agentRunStart, () =>
         beginCloudAgentRun(
           userId,
@@ -1617,7 +1632,8 @@ async function dispatchChatCompletions(
       return new NextResponse(withSseHeartbeat(agentStream), { headers: streamHeaders });
     }
 
-    // Standard single-turn streaming path (no MCP tools configured).
+    // The turn without tools that nothing can follow: a temporary chat, the developer API and the
+    // surfaces that do not re-attach.
     const adapterProvider = ADAPTER_PROVIDERS[processed.provider];
     if (adapterProvider) {
       // Captured BEFORE startProviderStream's error-detection peek, which

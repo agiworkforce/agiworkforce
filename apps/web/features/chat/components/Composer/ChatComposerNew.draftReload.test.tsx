@@ -88,14 +88,23 @@ const NEXT = 'next words';
 const REFUSED = 'refused words';
 
 /** What the server holds of the draft, and whether an answer to a save still reaches the page. */
-const server = { draft: '', revision: 0, saves: 0, answers: true };
+const server = {
+  draft: '',
+  revision: 0,
+  saves: 0,
+  answers: true,
+  /** How long ago the draft was saved, by a clock that has nothing to do with the page's. */
+  draftAgeMs: 0,
+  time: () => new Date(Date.parse(revision()) + server.draftAgeMs).toUTCString(),
+};
 
-const revision = () => new Date(Date.UTC(2026, 11, 27) + server.revision * 1_000).toISOString();
+const revision = () => new Date(Date.UTC(2031, 0, 1) + server.revision * 1_000).toISOString();
 const changedElsewhere = (draft: string) => {
   server.draft = draft;
   server.revision += 1;
 };
-const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+const json = (body: unknown) =>
+  new Response(JSON.stringify(body), { status: 200, headers: { date: server.time() } });
 
 function Chat() {
   const { loadConversation } = useConversations();
@@ -154,7 +163,7 @@ beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   forgetPage();
-  Object.assign(server, { draft: '', revision: 0, saves: 0, answers: true });
+  Object.assign(server, { draft: '', revision: 0, saves: 0, answers: true, draftAgeMs: 0 });
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -224,12 +233,12 @@ describe('the draft of a saved chat after a reload', () => {
     await saved(`${NEXT}\n\n${REFUSED}`);
   });
 
-  it('is saved as well when refused words come into an emptied box by themselves', async () => {
+  it('is saved as well when refused words are put into an emptied box', async () => {
     await open();
     await type(NEXT);
     act(() => parkUnsentDraft(CHAT, REFUSED));
     await type('');
-    expect(await box()).toHaveValue(REFUSED);
+    fireEvent.click(await screen.findByRole('button', { name: /^Put in the message box/ }));
 
     await saved(REFUSED);
   });
@@ -282,5 +291,38 @@ describe('the draft of a saved chat after a reload', () => {
     expect(await box()).toHaveValue('from the phone');
     await reload();
     expect(await box()).toHaveValue('from the phone');
+    expect(screen.queryByTestId('unsent-waiting')).toBeNull();
+  });
+
+  it('has the words typed last when another tab wrote before them, with that draft above', async () => {
+    await open();
+    await type(NEXT);
+    await saved(NEXT);
+    changedElsewhere('beta');
+    await type('gamma');
+    server.draftAgeMs = 60_000;
+
+    await reload();
+
+    expect(await box()).toHaveValue('gamma');
+    expect(await screen.findByTestId('unsent-waiting')).toHaveTextContent('Not sent: beta');
+    await saved('gamma');
+    await reload();
+    expect(await box()).toHaveValue('gamma');
+    expect(takeUnsentQuestions(CHAT, () => false)).toEqual(['beta']);
+  });
+
+  it('has the draft of the other tab when that one was written last, with its own above', async () => {
+    await open();
+    await type(NEXT);
+    await saved(NEXT);
+    await type('gamma');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    changedElsewhere('beta');
+
+    await reload();
+
+    expect(await box()).toHaveValue('beta');
+    expect(await screen.findByTestId('unsent-waiting')).toHaveTextContent('Not sent: gamma');
   });
 });

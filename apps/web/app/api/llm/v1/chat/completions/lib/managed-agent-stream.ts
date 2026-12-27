@@ -2,6 +2,7 @@ import 'server-only';
 
 import { logger } from '@/lib/logger';
 import {
+  absorbedTurnCost,
   accumulateObservedProviderUsage,
   finalizeObservedManagedUsage,
   observedTurnCost,
@@ -13,6 +14,7 @@ import type { GenerationAttempt } from '@/lib/services/generation-attempt';
 import { classifyError } from '@agiworkforce/provider-runtime';
 import { buildCpstUsageFields } from '@/lib/cpst-telemetry';
 import { settleFreeTrialRequest } from '@/lib/services/free-trial-service';
+import { observeFreeLaneSettlement } from '@/lib/services/free-lane/runtime-state-service';
 import {
   recordCloudAgentRunSettledUsage,
   transitionCloudAgentRun,
@@ -449,6 +451,11 @@ export function buildManagedAgentStream(
     if (settled) return;
     const serving = servingRequest();
     if (outcome === 'cancelled') recordStoppedTurnUsage(serving);
+    // A block settles on what the provider reported, as it does on every path.
+    const uncharged =
+      outcome === 'failed' &&
+      !declinedBeforeContent &&
+      input.processed.answersWithoutTools === true;
     if (input.processed.managedUsage) {
       const finalization = await finalizeObservedManagedUsage({
         reservation: input.processed.managedUsage,
@@ -458,6 +465,7 @@ export function buildManagedAgentStream(
         reason,
         cancelled: outcome !== 'completed',
         stopped: outcome === 'cancelled',
+        ...(uncharged ? { uncharged } : {}),
         attempt,
         cpst: buildCpstUsageFields(serving, {
           billingOutcome: outcome === 'completed' ? 'completed' : 'failed',
@@ -480,7 +488,7 @@ export function buildManagedAgentStream(
         attempt,
         provider: serving.provider,
         model: serving.chatRequest.model,
-        cost: observedTurnCost(input.usage, {
+        cost: (uncharged ? absorbedTurnCost : observedTurnCost)(input.usage, {
           provider: serving.provider,
           model: serving.chatRequest.model,
         }),
@@ -495,6 +503,13 @@ export function buildManagedAgentStream(
         },
       });
       await recordRunUsage(null, input.processed.freeTrial.requestId);
+    }
+    if (serving.freeLane && input.usage.providerCalls > 0) {
+      observeFreeLaneSettlement({
+        routeId: serving.freeLane.dispatchedRouteId,
+        usage: { inputTokens: input.usage.inputTokens, outputTokens: input.usage.outputTokens },
+        succeeded: outcome === 'completed',
+      });
     }
     settled = true;
   };

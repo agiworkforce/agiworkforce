@@ -271,6 +271,27 @@ describe('whether an answer offers Deep Research', () => {
     expect(await offered('offer-max')).toBe(true);
   });
 
+  it('offers it under the question that asks for research, not under the ones after it', async () => {
+    const follow = async (key: string, text: string) => {
+      const result = await processRequest(
+        chatRequest(key, {
+          messages: [
+            { role: 'user', content: QUESTION },
+            { role: 'assistant', content: 'Three of them lead the market.' },
+            { role: 'user', content: text },
+          ],
+          research: false,
+        }),
+        auth(),
+      );
+      expect(result.ok && result.resolvedTaskType).toBe('research');
+      return result.ok ? result.researchOffer : undefined;
+    };
+
+    expect(await follow('offer-after-thanks', 'thanks')).toBeUndefined();
+    expect(await follow('offer-asked-again', QUESTION)).toBe(true);
+  });
+
   it('does not offer it in Lockdown mode, which would refuse the run', async () => {
     mocks.scopedQuery.mockImplementation(async (sql: string) =>
       sql.includes('user_settings') ? [{ settings: { lockdown: { enabled: true } } }] : [],

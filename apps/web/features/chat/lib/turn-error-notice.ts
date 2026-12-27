@@ -356,6 +356,8 @@ export function interruptedTurnFailure(content: string): {
 const IMAGE_GENERATION_FAILED_MESSAGE =
   'Image generation did not finish. Check the status page for an outage, or retry.';
 
+const CUT_OFF_TURN_MESSAGE = 'This answer was cut off.';
+
 const UNANSWERED_MESSAGE = 'This message was not answered. Retry to send it again.';
 
 function incompleteTurnCauseMessage(message: TurnMessage | undefined | null): string {
@@ -383,8 +385,10 @@ function incompleteTurnCauseMessage(message: TurnMessage | undefined | null): st
   if (cause) return causeMessage(cause);
 
   const truncated = (message?.metadata as { truncated?: unknown } | undefined)?.truncated === true;
-  if (truncated && !hasVisibleContent(message?.content)) {
-    return causeMessage('emptyResponse');
+  if (truncated) {
+    return hasVisibleContent(message?.content)
+      ? translateUi('errors', 'turn.cutOff', CUT_OFF_TURN_MESSAGE)
+      : causeMessage('emptyResponse');
   }
 
   return translateUi('errors', 'turn.incomplete', INCOMPLETE_TURN_DEFAULT_MESSAGE);

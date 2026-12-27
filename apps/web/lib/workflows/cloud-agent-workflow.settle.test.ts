@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   recordRunUsage: vi.fn(),
   summarize: vi.fn(),
   observedTurnCost: vi.fn(),
+  observeFreeLane: vi.fn(),
 }));
 
 const db = {
@@ -59,6 +60,12 @@ vi.mock('@/lib/services/managed-usage-accounting-service', () => ({
   mergeObservedProviderUsage: vi.fn(),
   addToolSpend: vi.fn(),
   observedTurnCost: mocks.observedTurnCost,
+  absorbedTurnCost: () => ({ tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: 14_200 }),
+}));
+type FreeLaneStateModule = typeof import('@/lib/services/free-lane/runtime-state-service');
+vi.mock('@/lib/services/free-lane/runtime-state-service', async (importOriginal) => ({
+  ...(await importOriginal<FreeLaneStateModule>()),
+  observeFreeLaneSettlement: mocks.observeFreeLane,
 }));
 vi.mock('@/lib/services/free-trial-service', () => ({
   settleFreeTrialRequest: mocks.settleFreeTrial,
@@ -1290,6 +1297,55 @@ describe('durable cloud agent workflow settlement', () => {
         expect.objectContaining({ cancelled: false }),
       );
     }
+  });
+
+  it('does not charge the failure of a turn without tools, and still charges a stopped one', async () => {
+    const plain = makeInput({ answersWithoutTools: true });
+    await settleWorkflowInvocation(plain, 'failed', undefined, 'provider_error');
+    expect(mocks.finalize).toHaveBeenLastCalledWith(expect.objectContaining({ uncharged: true }));
+
+    for (const outcome of ['cancelled', 'completed'] as const) {
+      await settleWorkflowInvocation(plain, outcome);
+      expect(mocks.finalize.mock.lastCall?.[0]).not.toHaveProperty('uncharged');
+    }
+
+    const free = makeInput({ answersWithoutTools: true });
+    free.billing = {
+      kind: 'free_trial',
+      userId: 'user-1',
+      requestId: 'agi.chat.web.turn-1',
+      reservedMicrousd: 20_000,
+    };
+    await settleWorkflowInvocation(free, 'failed', undefined, 'provider_error');
+    expect(mocks.settleFreeTrial).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        outcome: 'failed',
+        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: 14_200 },
+      }),
+    );
+  });
+
+  it('counts what a Free lane turn used against the route that served it', async () => {
+    const input = makeInput({ freeLane: { dispatchedRouteId: 'lane/route' } } as never);
+    await settleWorkflowInvocation(input, 'completed');
+    await settleWorkflowInvocation(input, 'failed');
+    await settleWorkflowInvocation(makeInput(), 'completed');
+
+    const observed = (succeeded: boolean) => [
+      { routeId: 'lane/route', usage: { inputTokens: 1_200, outputTokens: 340 }, succeeded },
+    ];
+    expect(mocks.observeFreeLane.mock.calls).toEqual([observed(true), observed(false)]);
+  });
+
+  it('settles a turn without tools the provider blocked as a block', async () => {
+    await settleWorkflowInvocation(
+      makeInput({ answersWithoutTools: true }),
+      'completed',
+      undefined,
+      undefined,
+      { safetyDeclined: true },
+    );
+    expect(mocks.finalize.mock.lastCall?.[0]).not.toHaveProperty('uncharged');
   });
 
   it('prices a run that was cancelled before any provider call at zero', async () => {

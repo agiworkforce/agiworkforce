@@ -50,9 +50,11 @@ import {
 } from '@/lib/services/cloud-agent-execution-service';
 import {
   finalizeObservedManagedUsage,
+  absorbedTurnCost,
   observedTurnCost,
 } from '@/lib/services/managed-usage-accounting-service';
 import { settleFreeTrialRequest } from '@/lib/services/free-trial-service';
+import { observeFreeLaneSettlement } from '@/lib/services/free-lane/runtime-state-service';
 import {
   completeCloudAgentApprovalCheckpoint,
   readCloudAgentRunAssistantText,
@@ -540,6 +542,7 @@ async function settleBilling(
   outcome: WorkflowTerminalOutcome,
   usage: Awaited<ReturnType<typeof getCloudAgentExecutionUsage>>,
   errorClass: string | undefined,
+  uncharged: boolean,
 ): Promise<{ costCents: number | null; costMicrousd: number | null }> {
   const provider = serving.provider;
   const model = serving.chatRequest.model;
@@ -562,6 +565,7 @@ async function settleBilling(
       reason: `cloud_agent_workflow_${outcome}`,
       cancelled: outcome === 'cancelled' || outcome === 'failed',
       stopped: outcome === 'cancelled',
+      ...(uncharged ? { uncharged } : {}),
       attempt,
     });
     return {
@@ -579,7 +583,7 @@ async function settleBilling(
     attempt,
     provider,
     model,
-    cost: observedTurnCost(usage, { provider, model }),
+    cost: (uncharged ? absorbedTurnCost : observedTurnCost)(usage, { provider, model }),
     usage: {
       promptTokens: usage.inputTokens,
       completionTokens: usage.outputTokens,
@@ -664,7 +668,16 @@ export async function settleWorkflowInvocation(
     declined ? 'failed' : outcome,
     usage,
     declined ? SAFETY_DECLINED_ERROR_CLASS : errorClass,
+    outcome === 'failed' && input.processed.answersWithoutTools === true,
   );
+
+  if (servingRequest.freeLane && usage.providerCalls > 0) {
+    observeFreeLaneSettlement({
+      routeId: servingRequest.freeLane.dispatchedRouteId,
+      usage: { inputTokens: usage.inputTokens, outputTokens: usage.outputTokens },
+      succeeded: outcome === 'completed' && !declined,
+    });
+  }
 
   await recordCloudAgentRunSettledUsage(db, {
     userId: input.userId,

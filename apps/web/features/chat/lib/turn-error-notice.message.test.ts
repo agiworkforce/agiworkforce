@@ -69,6 +69,11 @@ describe('incompleteTurnNoticeMessage', () => {
     expect(incompleteTurnNoticeMessage(message)).toMatch(/no response/i);
   });
 
+  it('says that an answer with a part of it on the page was cut off', () => {
+    const message = assistantMessage({ content: 'line 1\nline 2', metadata: { truncated: true } });
+    expect(incompleteTurnNoticeMessage(message)).toBe('This answer was cut off.');
+  });
+
   it('keeps the generic copy for an unclassified cause', () => {
     const message = assistantMessage({ metadata: {} });
     expect(incompleteTurnNoticeMessage(message)).toBe(INCOMPLETE_TURN_DEFAULT_MESSAGE);

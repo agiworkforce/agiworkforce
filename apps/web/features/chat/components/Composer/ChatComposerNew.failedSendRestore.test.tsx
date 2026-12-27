@@ -94,7 +94,7 @@ describe('WEB-CHAT-COMPOSER-NEW-WIPES-USER-MESSAGE-01', () => {
     expect(screen.getByText(ATTACHMENT_NAME)).toBeInTheDocument();
   });
 
-  it('holds a handback that live typing displaced, and gives it back when the composer empties', () => {
+  it('holds a handback that live typing displaced until the person asks for it', () => {
     const onSend = vi.fn();
     const { rerender } = render(
       <ChatComposerNew onSend={onSend} conversationId={CONVERSATION_ID} />,
@@ -107,9 +107,10 @@ describe('WEB-CHAT-COMPOSER-NEW-WIPES-USER-MESSAGE-01', () => {
     expect(input()).toHaveValue(TYPED_SINCE);
 
     fireEvent.change(input(), { target: { value: '' } });
+    expect(input()).toHaveValue('');
 
+    fireEvent.click(screen.getByRole('button', { name: /^Put in the message box/ }));
     expect(input()).toHaveValue(OUTGOING);
-    expect(screen.getByText(/couldn't send/i)).toBeInTheDocument();
   });
 
   it('does not resurrect a draft that belonged to the surface the user just left', () => {
@@ -167,12 +168,31 @@ describe('words that wait while the next ones are being written', () => {
     expect(afterReload()).toEqual({ draft: both, unsent: [] });
   });
 
-  it('come into an emptied box by themselves, and are then its draft alone', () => {
+  it('stay in their row when the next message is sent, apart from what is typed then', () => {
+    chat();
+    const onSend = vi.fn();
+    render(<ChatComposerNew onSend={onSend} conversationId={CONVERSATION_ID} />);
+    fireEvent.change(input(), { target: { value: TYPED_SINCE } });
+    act(() => parkUnsentDraft(CONVERSATION_ID, OUTGOING));
+
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    expect(onSend.mock.calls[0]?.[0]).toBe(TYPED_SINCE);
+    expect(input()).toHaveValue('');
+    fireEvent.change(input(), { target: { value: 'And tea' } });
+
+    expect(input()).toHaveValue('And tea');
+    expect(screen.getByTestId('unsent-waiting')).toHaveTextContent(`Not sent: ${OUTGOING}`);
+    expect(afterReload()).toEqual({ draft: 'And tea', unsent: [OUTGOING] });
+  });
+
+  it('stay in their row when the box is emptied, and come into it when asked for', () => {
     chat();
     refuseWhileTyping(OUTGOING);
 
     fireEvent.change(input(), { target: { value: '' } });
+    expect(input()).toHaveValue('');
 
+    fireEvent.click(screen.getByRole('button', { name: `Put in the message box: ${OUTGOING}` }));
     expect(input()).toHaveValue(OUTGOING);
     expect(screen.queryByTestId('unsent-waiting')).toBeNull();
     expect(afterReload()).toEqual({ draft: OUTGOING, unsent: [] });
@@ -182,9 +202,9 @@ describe('words that wait while the next ones are being written', () => {
     chat();
     refuseWhileTyping(OUTGOING, 'and this one');
 
-    fireEvent.change(input(), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Put in the message box/ }));
 
-    expect(input()).toHaveValue(`${OUTGOING}\n\nand this one`);
+    expect(input()).toHaveValue(`${TYPED_SINCE}\n\n${OUTGOING}\n\nand this one`);
     expect(afterReload().unsent).toEqual([]);
   });
 

@@ -2495,6 +2495,11 @@ export type ProcessedRequest = {
   workModeResolution?: TurnWorkModeResolution;
   routePlanId?: string;
   retries?: number;
+  /**
+   * A turn that offers no tools and still runs as an agent run, so that its answer outlives the
+   * page. A failure of it is not charged, as on the direct stream.
+   */
+  answersWithoutTools?: true;
   resolvedTaskType: RoutingTaskType;
   /**
    * Whether this turn must produce a search, and how that was arranged. The
@@ -6290,12 +6295,11 @@ async function processAdmittedRequest(
     options.turnToolProhibition,
   );
   applyTurnToolProhibition(chatRequest, turnToolProhibition);
-  const turnRuntime = routingRuntimeForTurn(resolvedTaskType, {
-    surface: chatSurface,
-    request: chatRequest,
-    text: lastUserText,
-  });
+  const turnRuntimeInput = { surface: chatSurface, request: chatRequest, text: lastUserText };
+  const turnRuntime = routingRuntimeForTurn(resolvedTaskType, turnRuntimeInput);
   resolvedTaskType = turnRuntime.taskType;
+  // The type above can come from the earlier questions of the chat; an offer is about this one.
+  const questionTaskType = routingRuntimeForTurn(currentTurnTaskType, turnRuntimeInput).taskType;
   const requestedMaxOutputTokens = chatRequest.max_tokens ?? chatRequest.max_completion_tokens;
   const initialResponseBudget =
     chatSurface === 'api' || !adaptiveResponseBudgetEnabled
@@ -9266,7 +9270,7 @@ async function processAdmittedRequest(
   }
 
   const researchOffer = await offersDeepResearch({
-    taskType: resolvedTaskType,
+    taskType: questionTaskType,
     researchAsked: chatRequest.research === true,
     continuesAnswer: ownership.assistantContinuationSeed !== undefined,
     plan: turnPlan,

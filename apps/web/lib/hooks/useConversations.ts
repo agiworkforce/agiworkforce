@@ -28,10 +28,11 @@ import {
 import { readPersistedSendEffort } from '@/features/chat/lib/persisted-send-effort';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { hasPendingDraftClear } from '@/features/chat/lib/pending-draft-clear';
+import { parkUnsentDraft } from '@/features/chat/lib/parked-draft';
 import { observeConversationDraftRevision } from '@/features/chat/services/conversation-draft';
 import {
   noteDraftOnServer,
-  readDraftAheadOfServer,
+  readNewerDraft,
   writePersistedDraft,
 } from '@/features/chat/components/Composer/composer-draft-storage';
 import {
@@ -53,6 +54,12 @@ import {
   type ManagedCloudConversationWire,
   type ManagedCloudMessageWire,
 } from '@agiworkforce/cloud-contracts';
+
+/** How long ago the server says it was, by its own clock; null when it does not say. */
+function ageByServerClock(at: string | null | undefined, serverTime: string | null): number | null {
+  const age = Date.parse(serverTime ?? '') - Date.parse(at ?? '');
+  return Number.isNaN(age) ? null : age;
+}
 
 export function readLoadedMessageMetadata(value: unknown): Message['metadata'] {
   if (value === null || value === undefined) return undefined;
@@ -777,6 +784,7 @@ export function useConversations(): UseConversationsReturn {
             ? held.version
             : '';
         let transcriptVersion: string | null = null;
+        let serverTime: string | null = null;
         let firstTotal: number | undefined;
         let readAgain = true;
         let missesMessages = false;
@@ -807,6 +815,7 @@ export function useConversations(): UseConversationsReturn {
           }
           if (offset === 0) {
             transcriptVersion = response.headers.get(MANAGED_CLOUD_TRANSCRIPT_VERSION_HEADER);
+            serverTime = response.headers.get('date');
           }
 
           const body: unknown = await response.json();
@@ -862,16 +871,22 @@ export function useConversations(): UseConversationsReturn {
         // A draft this device has not seen belongs in the composer: it was
         // typed on another machine, or before a reload here. A draft already
         // parked locally wins, because it is what the person in front of this
-        // composer typed most recently. So do the words this browser kept when
-        // the page went away before they were saved.
+        // composer typed most recently. Between the words this browser kept when
+        // the page went away and the server's, the ones written last win, and the
+        // others wait above the box.
         const serverDraft = loadedConversationWire.draft?.trim() ?? '';
         if (hasPendingDraftClear(id) && !useChatStore.getState().getDraftContent(id)) {
           useChatStore.getState().clearDraftContent(id);
         } else if (serverDraft && !useChatStore.getState().getDraftContent(id)) {
-          const ahead = readDraftAheadOfServer(id, serverDraft);
-          if (!ahead) writePersistedDraft(id, serverDraft);
+          const { draft, other } = readNewerDraft(
+            id,
+            serverDraft,
+            ageByServerClock(loadedConversationWire.draft_updated_at, serverTime),
+          );
+          if (draft === serverDraft) writePersistedDraft(id, serverDraft);
           noteDraftOnServer(id, serverDraft);
-          useChatStore.getState().setDraftContent(ahead || serverDraft, id);
+          useChatStore.getState().setDraftContent(draft, id);
+          parkUnsentDraft(id, other);
         }
 
         const messages: Message[] = loadedMessageWires.map((m) => {

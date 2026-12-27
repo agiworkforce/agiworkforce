@@ -95,6 +95,7 @@ import {
 } from '@/lib/hooks/useChatStream';
 import { isMessageHeld, noteMessageUnsent } from '../lib/cached-transcript';
 import { preloadTranscriptMarkdownWhenIdle } from '../lib/preload-transcript-markdown';
+import { claimUnsentOfClosedPages } from '../components/Composer/composer-draft-storage';
 import {
   forgetUnsentQuestion,
   noteCorrectedQuestion,
@@ -2169,17 +2170,26 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   } = useConversations();
   // The words of a message an earlier load of this page sent and the server never got. Asked
   // for once the chat is read, because the server can hold it although the reply was lost.
+  // Those of a page that was closed come the same way, once it is known which pages are.
   const returnUnsentWords = useCallback((conversationId: string | null) => {
-    const state = useChatStore.getState();
-    // A read another one overtook has not said yet which messages the server holds.
-    const isRead =
-      conversationId === null ||
-      (state.activeConversationId === conversationId &&
-        state.messagesByConversation[conversationId] !== undefined);
-    if (!isRead) return;
-    const words = takeUnsentQuestions(conversationId, isMessageHeld).join('\n\n');
-    if (!words) return;
-    parkUnsentDraft(conversationId, words);
+    const takeBack = (): boolean => {
+      const state = useChatStore.getState();
+      // A read another one overtook has not said yet which messages the server holds.
+      const isRead =
+        conversationId === null ||
+        (state.activeConversationId === conversationId &&
+          state.messagesByConversation[conversationId] !== undefined);
+      if (!isRead) return false;
+      parkUnsentDraft(
+        conversationId,
+        takeUnsentQuestions(conversationId, isMessageHeld).join('\n\n'),
+      );
+      return true;
+    };
+    if (!takeBack() || conversationId === null) return;
+    void claimUnsentOfClosedPages(conversationId).then((claimed) => {
+      if (claimed) takeBack();
+    });
   }, []);
   const loadConversation = useCallback(
     async (id: string) => {

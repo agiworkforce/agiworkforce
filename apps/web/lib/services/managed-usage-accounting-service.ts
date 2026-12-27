@@ -532,6 +532,20 @@ export function observedTurnCost(
   };
 }
 
+/** What a failed turn the account pays nothing for still cost the company. */
+export function absorbedTurnCost(
+  usage: ObservedProviderUsage,
+  pricing: ProviderUsagePricingContext,
+): { tokenMicrousd: 0; toolMicrousd: 0; absorbedMicrousd: number; serverToolMicrousd?: number } {
+  const { tokenMicrousd, toolMicrousd, serverToolMicrousd } = observedTurnCost(usage, pricing);
+  return {
+    tokenMicrousd: 0,
+    toolMicrousd: 0,
+    absorbedMicrousd: tokenMicrousd + toolMicrousd,
+    ...(serverToolMicrousd === undefined ? {} : { serverToolMicrousd }),
+  };
+}
+
 export function observedProviderUsageLedgerCents(
   usage: ObservedProviderUsage,
   fallbackPricing: ProviderUsagePricingContext,
@@ -553,6 +567,8 @@ export interface FinalizeObservedManagedUsageInput {
   cancelled?: boolean;
   /** The user stopped the turn; its charged cost is recorded as stopped, not delivered. */
   stopped?: boolean;
+  /** The turn failed and is not charged: what it cost is booked as absorbed spend. */
+  uncharged?: boolean;
   cpst?: CpstUsageFields;
   attempt?: GenerationAttempt | null;
 }
@@ -603,6 +619,23 @@ export function finalizeObservedManagedUsage(
     webFetchRequests: input.usage.webFetchRequests,
     hostedCodeExecution: input.usage.hostedCodeExecution,
   });
+  if (input.uncharged) {
+    return finalizeManagedUsageRequest({
+      ...input.reservation,
+      ...(input.attempt !== undefined ? { attempt: input.attempt } : {}),
+      outcome: 'failed',
+      actualCostMicrousd: 0,
+      absorbedProviderCostMicrousd: observedProviderCostMicrousd(input.usage, pricing),
+      absorbedReason: 'provider_failed_after_output',
+      usage: {
+        accounting: 'released_failed_turn',
+        reason: input.reason,
+        ...input.usage,
+        totalTokens,
+        ...input.cpst,
+      },
+    });
+  }
   const actualCostMicrousd = observedManagedUsageChargeMicrousd(input.usage, pricing);
   const providerCostMicrousd =
     observedProviderUsageLedgerMicrousd(input.usage, pricing) + serverTools.providerMicrousd;

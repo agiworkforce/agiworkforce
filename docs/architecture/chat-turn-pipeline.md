@@ -132,7 +132,7 @@ hold is released as failed (`releaseUnownedReservation`).
 
 - **A message that replaces an earlier turn.** `processRequest` hands the save to the route as
   `commitReplacedTurn`, and the route calls it once nothing can refuse the turn any more: before the first
-  model call of a tool or research turn, after the provider's first chunk of a plain stream, and after the
+  model call of a turn with a run, after the provider's first chunk of a plain stream, and after the
   whole answer when nothing is streamed (`replaceEarlierTurn` in `route.ts`). It writes the new question and
   deletes the earlier turn in one transaction. A turn that is refused before that leaves the earlier one as it
   was, and a failed save gives the hold back.
@@ -173,7 +173,13 @@ hold is released as failed (`releaseUnownedReservation`).
    - **Tool turn**: when the routed model takes tools and the turn has any, the tool loop runs every
      call through the tool-call gate and streams through `buildManagedAgentStream`. Pauses for
      approval, input or a device are checkpointed to the run.
-   - **Plain stream**: `buildAdapterStreamResponse` over the provider adapter.
+   - **Turn without tools in a saved chat, on web, desktop and mobile**: runs as a tool turn does, with
+     the same run, journal, Stop and limits, so a reload or a closed page does not end the answer and another
+     tab can follow it (`plainTurnOutlivesReader` in `route.ts`). One provider step is all it has, bounded by
+     `CHAT_TOOL_LOOP_BUDGET_MS`. `answersWithoutTools` keeps its billing that of a plain stream: a failure is
+     not charged. On main, not deployed.
+   - **Plain stream**: `buildAdapterStreamResponse` over the provider adapter, for what nothing can follow: a
+     temporary chat, the API and the other surfaces.
    - **Non-streamed**: the whole provider response is drained before anything is written.
 
    Agent and research turns can run as a durable workflow, and fall back to the request-scoped
@@ -261,11 +267,11 @@ Paths without a folder are in `apps/web/app/api/llm/v1/chat/completions/`.
 
 ### Resuming
 
-| What was dropped                          | How the client catches up                                                                                                                                                                                                                                                                           |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A plain answer                            | `POST /api/llm/v1/chat/completions/runs/{turnId}/resume/stream` with the conversation and a cursor: the last sequence and the number of characters already shown. The server replays the rest of the stored answer. It can do so only once the turn is stored, so a client that asks early gets 404 |
-| A turn with a run (tools, task, research) | `GET /api/llm/v1/chat/completions/runs/{runId}?after=<sequence>` returns the stored events after that number as JSON pages, whoever is still running the task                                                                                                                                       |
-| A run waiting for a person                | The approve, input, device, caller and resume routes start a new stream for the same run (`docs/standards/http-api-surface.md`, "Long-running turns")                                                                                                                                               |
+| What was dropped                                                                    | How the client catches up                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A plain answer                                                                      | `POST /api/llm/v1/chat/completions/runs/{turnId}/resume/stream` with the conversation and a cursor: the last sequence and the number of characters already shown. The server replays the rest of the stored answer. It can do so only once the turn is stored, so a client that asks early gets 404 |
+| A turn with a run (tools, task, research, any saved chat on web, desktop or mobile) | `GET /api/llm/v1/chat/completions/runs/{runId}?after=<sequence>` returns the stored events after that number as JSON pages, whoever is still running the task                                                                                                                                       |
+| A run waiting for a person                                                          | The approve, input, device, caller and resume routes start a new stream for the same run (`docs/standards/http-api-surface.md`, "Long-running turns")                                                                                                                                               |
 
 A temporary chat stores nothing, so a dropped answer there cannot be replayed.
 
@@ -314,7 +320,7 @@ vocabulary and does not invent its own (`pnpm check:stream-protocol`). The behav
   tool inventory and memory are added and before compaction, so a large turn can be held at a
   fraction of its cost.
 - `BILLING-FAILED-TOOL-TURN-BILLS-PARTIAL-01`: a tool turn that fails after output bills the
-  partial output while a plain stream that fails after output bills nothing; the owner has not
+  partial output while a turn without tools that fails after output bills nothing; the owner has not
   decided which is right.
 - `BILLING-UNBOOKED-RESERVATION-LEFT-RESERVING-01`: a hold whose settlement hits a retryable
   database error leaves the request reserving, and same-key retry is unsafe.

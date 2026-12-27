@@ -227,3 +227,111 @@ describe('the names of files a draft held', () => {
     expect(nextReload.readAttachments('conv-1')).toEqual([]);
   });
 });
+
+describe('words that wait in a tab that is closed', () => {
+  const WORDS = { id: 'refused-1', text: 'refused words' };
+
+  /** Every tab has its own manager over one table of locks, and closing it lets go of its own. */
+  function browser() {
+    const storage = memoryStorage();
+    const held = new Map<string, string>();
+    const tab = (name: string, account: string | null, previous: string[] = []) => {
+      const locks = {
+        request: async (
+          lock: string,
+          ...rest: [LockOptions, LockGrantedCallback<unknown>] | [LockGrantedCallback<unknown>]
+        ) => {
+          await Promise.resolve();
+          const callback = rest.at(-1) as LockGrantedCallback<unknown>;
+          if (held.has(lock)) return callback(null);
+          const isShared = typeof rest[0] === 'object' && rest[0].mode === 'shared';
+          if (isShared) return callback({ name: lock, mode: 'shared' });
+          held.set(lock, name);
+          const result = await callback({ name: lock, mode: 'exclusive' });
+          held.delete(lock);
+          return result;
+        },
+      } as unknown as LockManager;
+      const identity = { author: () => account, reader: () => account };
+      return createComposerDraftStorage(storage, name, previous, false, identity, locks);
+    };
+    const close = (name: string) => {
+      for (const [lock, holder] of held) if (holder === name) held.delete(lock);
+    };
+    return { storage, tab, close };
+  }
+
+  it('go to the next page of the account in that chat, once', async () => {
+    const { tab, close } = browser();
+    const closing = tab('closing', 'account-1');
+    closing.write('conv-1', 'next words');
+    closing.writeUnsent('conv-1', [WORDS]);
+    await Promise.resolve();
+    close('closing');
+
+    const next = tab('next', 'account-1');
+    const other = tab('other', 'account-1');
+    const claims = await Promise.all([
+      next.claimUnsentOfClosedPages('conv-1'),
+      other.claimUnsentOfClosedPages('conv-1'),
+    ]);
+
+    expect(claims).toEqual([true, false]);
+    expect(next.readUnsent('conv-1')).toEqual([WORDS]);
+    expect(other.readUnsent('conv-1')).toEqual([]);
+    expect(await other.claimUnsentOfClosedPages('conv-1')).toBe(false);
+    expect(closing.read('conv-1')).toBe('next words');
+  });
+
+  it('go to whichever page opens their chat, for every chat of the closed one', async () => {
+    const { tab, close } = browser();
+    const closing = tab('closing', 'account-1');
+    const others = ['conv-2', 'conv-3'].map((chat) => ({ chat, words: { ...WORDS, id: chat } }));
+    closing.writeUnsent('conv-1', [WORDS]);
+    for (const { chat, words } of others) closing.writeUnsent(chat, [words]);
+    await Promise.resolve();
+    close('closing');
+
+    const first = tab('first', 'account-1');
+    const second = tab('second', 'account-1');
+    expect(await first.claimUnsentOfClosedPages('conv-1')).toBe(true);
+    expect(await first.claimUnsentOfClosedPages('conv-2')).toBe(true);
+    expect(await second.claimUnsentOfClosedPages('conv-3')).toBe(true);
+    expect(second.readUnsent('conv-3')).toEqual([others[1]?.words]);
+  });
+
+  it('stay with a tab that is still open, also when it is duplicated', async () => {
+    const { tab } = browser();
+    const open = tab('open', 'account-1');
+    open.writeUnsent('conv-1', [WORDS]);
+    await Promise.resolve();
+    const copy = tab('copy', 'account-1', ['open']);
+
+    expect(copy.readUnsent('conv-1')).toEqual([]);
+    expect(await copy.claimUnsentOfClosedPages('conv-1')).toBe(false);
+    expect(open.readUnsent('conv-1')).toEqual([WORDS]);
+  });
+
+  it('go along to the next page of the tab in a new chat', () => {
+    const { tab } = browser();
+    tab('before', 'account-1').writeUnsent(null, [WORDS]);
+    expect(tab('after', 'account-1', ['before']).readUnsent(null)).toEqual([WORDS]);
+  });
+
+  it('are nobody else’s, and not those of another chat', async () => {
+    const { tab, close } = browser();
+    tab('closing', 'account-1').writeUnsent('conv-1', [WORDS]);
+    tab('visitor', null).writeUnsent('conv-1', [{ id: 'visitor-1', text: 'a visitor' }]);
+    await Promise.resolve();
+    close('closing');
+    close('visitor');
+
+    const stranger = tab('stranger', 'account-2');
+    expect(await stranger.claimUnsentOfClosedPages('conv-1')).toBe(false);
+    expect(await tab('nobody', null).claimUnsentOfClosedPages('conv-1')).toBe(false);
+    const same = tab('same', 'account-1');
+    expect(await same.claimUnsentOfClosedPages('conv-2')).toBe(false);
+    expect(await same.claimUnsentOfClosedPages('conv-1')).toBe(true);
+    expect(same.readUnsent('conv-1')).toEqual([WORDS]);
+  });
+});

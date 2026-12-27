@@ -56,6 +56,8 @@ interface DraftOrigin {
    * While it still says one of them, nobody else has changed it and these words are the newer ones.
    */
   over?: string[];
+  /** When the text last changed here, by this device's clock. */
+  writtenAt?: number;
 }
 
 interface StoredDraftRecord extends DraftOrigin {
@@ -145,7 +147,24 @@ function originOf(record: StoredDraftRecord | null): DraftOrigin {
     ...(typeof record?.accountId === 'string' ? { accountId: record.accountId } : {}),
     ...(typeof record?.tookIn === 'string' ? { tookIn: record.tookIn } : {}),
     ...(Array.isArray(record?.over) ? { over: record.over } : {}),
+    ...writtenAtOf(record?.writtenAt ?? record?.updatedAt),
   };
+}
+
+function writtenAtOf(time: unknown): Pick<DraftOrigin, 'writtenAt'> {
+  return typeof time === 'number' ? { writtenAt: time } : {};
+}
+
+/** Held by a page for as long as it is open, so the others can tell its record from a closed one's. */
+function openPageLock(ownerId: string): string {
+  return `${DRAFT_STORAGE_PREFIX}:open:${ownerId}`;
+}
+
+export interface NewerDraft {
+  /** The draft that was written last. */
+  draft: string;
+  /** The other one, when the person has not seen it leave; '' otherwise. */
+  other: string;
 }
 
 /** Each text once, in order, leaving out one that a later text already contains. */
@@ -255,13 +274,20 @@ export interface DraftIdentity {
 
 const PAGE_IDENTITY: DraftIdentity = { author: pageAuthorId, reader: pageReaderId };
 
+function pageLocks(): LockManager | undefined {
+  return typeof navigator === 'undefined' ? undefined : navigator.locks;
+}
+
 export function createComposerDraftStorage(
   storage: Storage,
   ownerId: string,
   previousOwnerIds: readonly string[],
   retirePreviousOwners = false,
   identity: DraftIdentity = PAGE_IDENTITY,
+  locks: LockManager | undefined = pageLocks(),
 ) {
+  const untilPageCloses = new Promise<never>(() => undefined);
+  locks?.request(openPageLock(ownerId), () => untilPageCloses).catch(() => undefined);
   const isShownHere = (record: StoredDraftRecord): boolean =>
     record.accountId === undefined || record.accountId === identity.reader();
   const authored = (origin: DraftOrigin = {}): DraftOrigin => {
@@ -270,6 +296,7 @@ export function createComposerDraftStorage(
       ...(accountId === null ? {} : { accountId }),
       ...(origin.tookIn ? { tookIn: origin.tookIn } : {}),
       ...(origin.over ? { over: origin.over } : {}),
+      ...writtenAtOf(origin.writtenAt),
     };
   };
   /** By chat: what the server's copy of the draft was last seen to say, then a save on its way. */
@@ -303,7 +330,11 @@ export function createComposerDraftStorage(
         const queued = retirePreviousOwners
           ? content.queued
           : content.queued.map((message) => ({ ...message, held: true }));
-        if (!writeRecord(storage, currentKey, { ...content, queued }, originOf(record))) {
+        // Words that wait in a saved chat are shown once, by the original for as long as it is
+        // open. Those of a new chat are claimed by no page, so they are copied.
+        const isNewChat = previousKey === draftStorageKey(previousOwnerId, null);
+        const unsent = retirePreviousOwners || isNewChat || !locks ? content.unsent : [];
+        if (!writeRecord(storage, currentKey, { ...content, queued, unsent }, originOf(record))) {
           migrationComplete = false;
           continue;
         }
@@ -473,6 +504,7 @@ export function createComposerDraftStorage(
       return writeRecord(storage, draftStorageKey(ownerId, conversationId), content, {
         ...authored(originOf(current)),
         ...(over ? { over } : {}),
+        ...(content.text === contentOf(current).text ? {} : { writtenAt: Date.now() }),
       });
     }
     remove(conversationId);
@@ -504,6 +536,63 @@ export function createComposerDraftStorage(
     conversationId: string | null,
     unsent: readonly StoredUnsentQuestion[],
   ): boolean => store(conversationId, { unsent });
+
+  /**
+   * Takes the words that wait in one chat of a page that is closed. The claim on them is held until
+   * this page closes, because another page can see this storage a moment later than the lock.
+   */
+  const claimUnsentAt = async (
+    held: LockManager,
+    conversationId: string,
+    key: string,
+    writer: string,
+  ): Promise<boolean> => {
+    const page = openPageLock(writer);
+    const isClosed = await held.request(
+      page,
+      { mode: 'shared', ifAvailable: true },
+      (lock) => lock !== null,
+    );
+    if (!isClosed) return false;
+    return new Promise((answered) => {
+      held
+        .request(`${page}:${draftScope(conversationId)}`, { ifAvailable: true }, (lock) => {
+          const record = lock ? recordAt(key) : null;
+          const theirs = contentOf(record);
+          if (theirs.unsent.length === 0) return answered(false);
+          const unsent = byId([...readUnsent(conversationId), ...theirs.unsent]);
+          if (!writeUnsent(conversationId, unsent)) return answered(false);
+          const rest = { ...theirs, unsent: [] };
+          if (isEmptyContent(rest)) removeKey(storage, key);
+          else writeRecord(storage, key, rest, originOf(record));
+          answered(true);
+          return untilPageCloses;
+        })
+        .catch(() => answered(false));
+    });
+  };
+
+  /**
+   * The words that waited in this chat on pages of the same account that are closed now. True when
+   * there were any, which are then this page's.
+   */
+  const claimUnsentOfClosedPages = async (conversationId: string): Promise<boolean> => {
+    const reader = identity.reader();
+    if (!locks || reader === null) return false;
+    const prefix = `${DRAFT_STORAGE_PREFIX}:v${DRAFT_RECORD_VERSION}:`;
+    const suffix = `:${draftScope(conversationId)}`;
+    const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index));
+    let claimed = false;
+    for (const key of keys) {
+      if (!key?.startsWith(prefix) || !key.endsWith(suffix)) continue;
+      const writer = key.slice(prefix.length, -suffix.length);
+      if (writer === ownerId || writer.startsWith('returned-')) continue;
+      const record = readRecord(storage, key, DRAFT_RECORD_VERSION);
+      if (record?.accountId !== reader || contentOf(record).unsent.length === 0) continue;
+      claimed = (await claimUnsentAt(locks, conversationId, key, writer)) || claimed;
+    }
+    return claimed;
+  };
 
   const readAttachments = (conversationId: string | null): string[] =>
     attachmentNamesOf(currentRecord(conversationId));
@@ -554,10 +643,34 @@ export function createComposerDraftStorage(
         ...(serverCopies.get(conversationId) ?? []).slice(0, 1),
         textFingerprint(text.trim()),
       ]),
-    readAheadOf: (conversationId: string, serverDraft: string): string => {
+    /**
+     * Which of the two drafts was written last. While the server says what it said when the words
+     * here were written, they are the newer ones. Otherwise each draft's age decides, each taken
+     * from the clock that dated it, so that two clocks are never compared with each other.
+     */
+    newerOf: (
+      conversationId: string,
+      serverDraft: string,
+      serverDraftAgeMs: number | null,
+    ): NewerDraft => {
       const record = currentRecord(conversationId);
-      const isAhead = record?.over?.includes(textFingerprint(serverDraft.trim())) === true;
-      return isAhead ? contentOf(record).text : '';
+      const here = contentOf(record).text;
+      const theirs = serverDraft.trim();
+      const over = record?.over;
+      if (!here.trim()) return { draft: serverDraft, other: '' };
+      if (here.trim() === theirs || over?.includes(textFingerprint(theirs))) {
+        return { draft: here, other: '' };
+      }
+      // The server held exactly these words, and what replaced them was written over them.
+      const wasReplaced = over?.length === 1 && over[0] === textFingerprint(here.trim());
+      if (wasReplaced) return { draft: serverDraft, other: '' };
+      const { writtenAt } = originOf(record);
+      const isNewer =
+        writtenAt !== undefined &&
+        serverDraftAgeMs !== null &&
+        Date.now() - writtenAt < serverDraftAgeMs;
+      const [draft, other] = isNewer ? [here, serverDraft] : [serverDraft, here];
+      return { draft, other: draft.includes(other.trim()) ? '' : other };
     },
     readAttachments,
     writeAttachments,
@@ -565,6 +678,7 @@ export function createComposerDraftStorage(
     writeQueued,
     readUnsent,
     writeUnsent,
+    claimUnsentOfClosedPages,
     // The draft goes; messages that already left the box were never part of it.
     clear: (conversationId: string | null): void => {
       const { text, queued, unsent } = contentOf(currentRecord(conversationId));
@@ -661,9 +775,18 @@ export function writePersistedDraft(conversationId: string | null, text: string)
   return currentStorage()?.write(conversationId, text) ?? false;
 }
 
-/** The words of this browser when they were written over what the server still has; '' otherwise. */
-export function readDraftAheadOfServer(conversationId: string, serverDraft: string): string {
-  return currentStorage()?.readAheadOf(conversationId, serverDraft) ?? '';
+/** `serverDraftAgeMs` is how long ago the server's draft was saved, by the server's own clock. */
+export function readNewerDraft(
+  conversationId: string,
+  serverDraft: string,
+  serverDraftAgeMs: number | null,
+): NewerDraft {
+  return (
+    currentStorage()?.newerOf(conversationId, serverDraft, serverDraftAgeMs) ?? {
+      draft: serverDraft,
+      other: '',
+    }
+  );
 }
 
 export function noteDraftOnServer(conversationId: string, text: string): void {
@@ -705,6 +828,10 @@ export function writePersistedUnsent(
   unsent: readonly StoredUnsentQuestion[],
 ): boolean {
   return currentStorage()?.writeUnsent(conversationId, unsent) ?? false;
+}
+
+export async function claimUnsentOfClosedPages(conversationId: string): Promise<boolean> {
+  return (await currentStorage()?.claimUnsentOfClosedPages(conversationId)) ?? false;
 }
 
 export function clearPersistedDraft(conversationId: string | null): void {

@@ -305,6 +305,7 @@
     },
     "rateLimitWait": "Este modelo está recebendo solicitações demais agora. Tente novamente em {{wait}} ou mude para outro modelo se o seu plano incluir um.",
     "incomplete": "Esta etapa não foi concluída. Nenhuma resposta foi recebida.",
+    "cutOff": "Esta resposta foi cortada antes do fim.",
     "unanswered": "Esta mensagem não foi respondida. Tente novamente para enviá-la de novo.",
     "safetyDeclined": "Não posso ajudar com essa solicitação.",
     "safetyStopped": "Esta resposta foi interrompida aqui.",
