@@ -225,6 +225,7 @@ describe('LinkedDevicesPanel', () => {
 
     expect(await screen.findByText(/Work laptop/)).toBeVisible();
     const group = screen.getByText('Signed out (1)');
+    expect(group.querySelector('svg')).not.toBeNull();
     expect(screen.getByText(/Old laptop/)).not.toBeVisible();
     await user.click(group);
     expect(screen.getByText(/Old laptop/)).toBeVisible();
@@ -633,6 +634,31 @@ describe('LinkedDevicesPanel', () => {
     ).toBeVisible();
     expect(screen.getByText(/^Sleeping, Signed in/)).toBeVisible();
     expect(screen.getByText('Can use Local models, Local MCP')).toBeVisible();
+  });
+
+  it('says nothing of a device that reports no capability', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({
+        devices: [
+          {
+            ...DESKTOP,
+            capabilities: {
+              browser: false,
+              computerUse: false,
+              localModels: false,
+              localMcp: false,
+              remoteControl: false,
+            },
+          },
+        ],
+        totalCount: 1,
+      }),
+    );
+
+    render(<LinkedDevicesPanel />);
+
+    expect(await screen.findByText(/Work laptop/)).toBeVisible();
+    expect(screen.queryByText(/capabilities/i)).toBeNull();
   });
 
   it('does not list Remote Control as something a device can use while it is coming soon', async () => {

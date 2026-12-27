@@ -72,7 +72,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web 'Linked devices': one row per device with name, system line ('Desktop app · version · macOS ...'), state line ('Online · Signed in · Last seen ...'), capability line ('Can use Browser, Computer use, ...' or 'No local capabilities'); buttons 'Rename' and 'Unlink'; collapsed group 'Signed out (n)' [LinkedDevicesPanel.tsx:76-118,242-450].
+- Web 'Linked devices': one row per device with name, system line ('Desktop app · version · macOS ...'), state line ('Online · Signed in · Last seen ...'), capability line ('Can use Browser, Computer use, ...', left out when the device reports none); buttons 'Rename' and 'Unlink'; collapsed group 'Signed out (n)' [LinkedDevicesPanel.tsx:76-118,242-450].
 - Web 'Your computer': list 'name · online/asleep/offline' with ' · update Desktop on it to send tasks' for a computer that does not accept tasks [RemoteComputerPage.tsx:38,64-68,329-340].
 - Phone 'Your computers': rows with name, 'Desktop app · platform · arch', capability line ('Remote control · Browser · Computer use · Local models · Local MCP' or 'Remote control off') and badge 'Online', 'Asleep', 'Offline' or 'Connected'; refresh button 'Refresh your computers' [AccountComputersCard.tsx:20-57,162-276].
 - Command line: lines '<name> <kind>, <platform arch>, <state>; can host a, b' [apps/cli/src/cloud/devices.rs:81-118].

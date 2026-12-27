@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { ChevronRight, RefreshCw } from 'lucide-react';
 import type {
   DeviceCapabilities,
   DevicePresence,
@@ -180,7 +180,9 @@ function describeCapabilities(device: LinkedDevice): string | null {
   const available = CAPABILITY_LABELS.filter(
     ([key]) => device.capabilities?.[key] && (key !== 'remoteControl' || remoteControlReleased()),
   ).map(([, label]) => label);
-  return available.length > 0 ? `Can use ${available.join(', ')}` : 'No local capabilities';
+  // A device reports only these, so without one there is nothing to say: a computer on which chats run
+  // commands and read files reports neither.
+  return available.length > 0 ? `Can use ${available.join(', ')}` : null;
 }
 
 function readApiError(data: unknown, fallback: string): string {
@@ -601,6 +603,7 @@ export function LinkedDevicesPanel() {
             {signedIn.map(renderDevice)}
             {signedOut.length > 0 ? (
               <details
+                className="group"
                 data-signed-out-devices=""
                 style={{
                   borderTop: signedIn.length > 0 ? '1px solid var(--settings-border)' : 'none',
@@ -608,6 +611,7 @@ export function LinkedDevicesPanel() {
                 }}
               >
                 <summary
+                  className="list-none gap-1 [&::-webkit-details-marker]:hidden"
                   style={{
                     minHeight: 32,
                     display: 'flex',
@@ -618,6 +622,10 @@ export function LinkedDevicesPanel() {
                   }}
                 >
                   Signed out ({signedOut.length})
+                  <ChevronRight
+                    aria-hidden
+                    className="h-3.5 w-3.5 group-open:rotate-90 rtl:rotate-180 rtl:group-open:rotate-90"
+                  />
                 </summary>
                 {signedOut.map(renderDevice)}
               </details>

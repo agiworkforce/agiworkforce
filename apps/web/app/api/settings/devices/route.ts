@@ -15,7 +15,7 @@ import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getIdentityProvider } from '@/lib/server/identity';
 import { IDENTITY_LOOKUP_TIMEOUT_MS } from '@/lib/server/identity-timeouts';
-import { listActiveIdentitySessions } from '@/lib/server/session-revocation';
+import { findActiveIdentitySessions } from '@/lib/server/session-revocation';
 import { subjectIsStoredUserId } from '@agiworkforce/identity';
 import { withTimeout } from '@agiworkforce/utils';
 import { resolveSessionsPrincipal } from '../sessions/session-principal';
@@ -110,22 +110,25 @@ type SessionActivity = (sessionId: string) => boolean | null;
 
 /**
  * A device that signs in with a session holds no credential of its own, so only
- * the provider knows whether it is still signed in. One page answers for the
- * whole list. A session missing from an incomplete page, and every session of a
- * provider that cannot be read or answers too late, stays unknown.
+ * the provider knows whether it is still signed in. One page answers for most
+ * accounts, and a few more are read when it does not. A session missing from an
+ * incomplete list, and every session of a provider that cannot be read or
+ * answers too late, stays unknown.
  */
 async function readSessionActivity(
   userId: string,
   registry: readonly RegistrationRow[],
 ): Promise<SessionActivity> {
-  const asked = registry.some(
-    (row) => row.live_credential === null && row.identity_session_id !== null,
+  const asked = registry.flatMap((row) =>
+    row.live_credential === null && row.identity_session_id !== null
+      ? [row.identity_session_id]
+      : [],
   );
   const identity = getIdentityProvider();
-  if (!asked || !subjectIsStoredUserId(identity.name)) return () => null;
+  if (asked.length === 0 || !subjectIsStoredUserId(identity.name)) return () => null;
   try {
     const { sessions, truncated } = await withTimeout(
-      () => listActiveIdentitySessions(identity, userId),
+      () => findActiveIdentitySessions(identity, userId, asked),
       IDENTITY_LOOKUP_TIMEOUT_MS,
     );
     const active = new Set(sessions.map((session) => session.id));
