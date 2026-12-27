@@ -1,7 +1,7 @@
 import {
   REDACTION_POLICIES,
-  globalRulePattern,
-  type RedactionReplacement,
+  redactWithSteps,
+  type RedactionStep,
 } from '@agiworkforce/utils/secret-redaction';
 import { FIELDS_NEVER_LOGGED } from '@/lib/identity/log-hygiene';
 import { deniedValueSurvives, isDeniedFieldName, neverLoggedSet } from './log-field-policy';
@@ -14,9 +14,9 @@ export const MAX_ATTRIBUTE_LENGTH = 256;
 // personal data rather than a credential, and the vendor token shapes that have always come out as
 // the plain marker. The registry's log policy runs after these and owns every other secret shape.
 const VALUE_PATTERNS: readonly RegExp[] = [
-  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/gu,
   /\b(?:bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}/giu,
-  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}/gu,
+  // Only the first `eyJ` of a run: the later ones fail where it does, after reading the run again.
+  /\beyJ(?<!\beyJ[A-Za-z0-9_-]*?eyJ)[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}/gu,
   /\b(?:sk|pk|rk|whsec)[-_](?:live|test|proj|ant)?[-_]?[A-Za-z0-9_-]{12,}/gu,
   /\bgh[pousr]_[A-Za-z0-9]{16,}/gu,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/gu,
@@ -24,37 +24,29 @@ const VALUE_PATTERNS: readonly RegExp[] = [
   /\bxox[abposr]-[A-Za-z0-9-]{10,}/gu,
 ];
 
+// The address is optional so that a run of characters without one is read once and passed over; tried
+// from each of its characters in turn, a run of n of them costs n * n.
+const ADDRESS_OR_RUN = /[A-Za-z0-9._%+-]+(?:@[A-Za-z0-9.-]+\.[A-Za-z]{2,})?/gu;
+
+function withoutAddresses(text: string): string {
+  if (!text.includes('@')) return text;
+  return text.replace(ADDRESS_OR_RUN, (run) => (run.includes('@') ? REDACTED : run));
+}
+
 // The log policy minus its whole-line rule: a log message that merely mentions a password, such as
 // "Password reset requested", must stay readable, and the key-value and URL rules still remove
-// every password that follows a name or sits in a connection string. Compiled once, because this
-// runs on every string the logger and the span exporter see.
-interface CompiledStep {
-  readonly pattern: RegExp;
-  readonly replacement: RedactionReplacement;
+// every password that follows a name or sits in a connection string.
+function logSteps(rules: readonly string[], include: boolean): readonly RedactionStep[] {
+  return REDACTION_POLICIES.log.filter(
+    (step) => step.rule !== 'password-line' && rules.includes(step.rule) === include,
+  );
 }
 
-function compile(rules: readonly string[], include: boolean): CompiledStep[] {
-  return REDACTION_POLICIES.log
-    .filter((step) => step.rule !== 'password-line' && rules.includes(step.rule) === include)
-    .map((step) => ({ pattern: globalRulePattern(step.rule), replacement: step.replacement }));
-}
-
-// A connection string ends in `password@host`, which the address pattern below would read as an
+// A connection string ends in `password@host`, which the address pattern would read as an
 // address and cut in the middle, leaving the front of the password behind. Its rule runs first.
 const URL_CREDENTIAL_RULES = ['database-url-credentials'];
-const URL_CREDENTIAL_STEPS = compile(URL_CREDENTIAL_RULES, true);
-const LOG_POLICY_STEPS = compile(URL_CREDENTIAL_RULES, false);
-
-function applySteps(text: string, steps: readonly CompiledStep[]): string {
-  let out = text;
-  for (const { pattern, replacement } of steps) {
-    out =
-      typeof replacement === 'string'
-        ? out.replace(pattern, replacement)
-        : out.replace(pattern, replacement);
-  }
-  return out;
-}
+const URL_CREDENTIAL_STEPS = logSteps(URL_CREDENTIAL_RULES, true);
+const LOG_POLICY_STEPS = logSteps(URL_CREDENTIAL_RULES, false);
 
 // The same list scripts/check-llm-log-hygiene.mjs refuses at build time. A
 // camel-cased name like systemPrompt survives the segment rules in the policy.
@@ -69,12 +61,12 @@ export function isDeniedKey(key: string): boolean {
  * build a free-text field (an error message) outside an attribute bag.
  */
 export function maskSecretText(value: string): string {
-  let out = applySteps(value, URL_CREDENTIAL_STEPS);
+  let out = withoutAddresses(redactWithSteps(value, URL_CREDENTIAL_STEPS));
   for (const pattern of VALUE_PATTERNS) {
     pattern.lastIndex = 0;
     out = out.replace(pattern, REDACTED);
   }
-  return applySteps(out, LOG_POLICY_STEPS);
+  return redactWithSteps(out, LOG_POLICY_STEPS);
 }
 
 export function redactValue(value: string): string {

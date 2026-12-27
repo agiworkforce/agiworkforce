@@ -780,7 +780,9 @@ apply_payments() { # when the backup was made
   local answer tries=0
   while :; do
     answer=$(scheduled replay-stripe-events "$1") || true
-    case "$answer" in *'"failed":0,'*'"deferred":0,'* | *stripe_not_configured*) break ;; esac
+    case "$answer" in
+      *'"failed":0,'*'"deferred":0,'* | *stripe_not_configured*) break ;;
+    esac
     tries=$((tries + 1))
     # Longer than the ten minutes for which an attempt that was cut short keeps its event.
     [ "$tries" -lt 66 ] ||
@@ -883,7 +885,9 @@ room_for_copy() {
   local free size
   free=$(df -Pk / | awk 'NR == 2 { print int($4 / 1024) }')
   size=$(agi_db postgres psql -X -q -At -c "SELECT pg_database_size('$DATABASE') / 1048576" </dev/null 2>/dev/null || true)
-  case "$size" in '' | *[!0-9]*) size=0 ;; esac
+  case "$size" in
+    '' | *[!0-9]*) size=0 ;;
+  esac
   [ "$free" -ge $((size * 12 / 10)) ]
 }
 short_of_disk() { # says why, or fails when there is room

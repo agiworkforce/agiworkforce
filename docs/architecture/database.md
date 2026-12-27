@@ -344,10 +344,11 @@ Rules the guards hold a new migration to:
 | Every table with a deduplication key keeps it unique and enforced                          | `pnpm check:idempotency`                                                 |
 | A managed usage lease renews and expires correctly on a real database                      | `pnpm db:lease-probe` (runs against a database, not in the chain)        |
 | Cross-tenant reads fail on a real database                                                 | `pnpm db:rls-probe` (runs against a database, not in the chain)          |
+| The chain ends with the generated legal hold function for project content                  | `pnpm db:hold-probe` (runs against a database, not in the chain)         |
 
 The `check:*` guards read source text, not a database. `pnpm db:rls-probe` is the runtime check,
 and a new table needs its policy and its erasure and export classification in the same change. The CI
-job in `.github/workflows/ci.yml` that applies the migrations twice to an empty Postgres runs both probes. Service tests
+job in `.github/workflows/ci.yml` that applies the migrations twice to an empty Postgres runs all three probes. Service tests
 mock the adapter, so they prove neither a policy nor a lock; `apps/web/db/neon/verify/README.md` gives
 the recipe for testing SQL against a real Postgres.
 

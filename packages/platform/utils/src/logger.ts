@@ -1,14 +1,11 @@
 import type { SecretScanFinding } from '@agiworkforce/types';
 
-import { REDACTION_POLICIES, SECRET_PATTERN_RULES } from './secretRedaction';
-
-interface SecretRedactionPattern {
-  id: string;
-  label: string;
-  severity: SecretScanFinding['severity'];
-  pattern: RegExp;
-  replacement: string;
-}
+import {
+  REDACTION_POLICIES,
+  SECRET_PATTERN_RULES,
+  redactWithPolicy,
+  ruleMatches,
+} from './secretRedaction';
 
 export interface SecretScanOptions {
   location?: string;
@@ -22,16 +19,6 @@ export interface SecretScanResult {
 }
 
 const textEncoder = new TextEncoder();
-
-const REDACTION_PATTERNS: readonly SecretRedactionPattern[] = REDACTION_POLICIES.log.map(
-  ({ rule, replacement }) => ({
-    id: rule,
-    label: SECRET_PATTERN_RULES[rule].label,
-    severity: SECRET_PATTERN_RULES[rule].severity,
-    pattern: SECRET_PATTERN_RULES[rule].pattern,
-    replacement,
-  }),
-);
 
 function stringifyForRedaction(value: unknown): string {
   if (typeof value === 'string') {
@@ -51,19 +38,10 @@ function byteLength(value: string): number {
   return textEncoder.encode(value).byteLength;
 }
 
-function applyRedactionPatterns(text: string): string {
-  let redactedText = text;
-  for (const { pattern, replacement } of REDACTION_PATTERNS) {
-    const redactPattern = new RegExp(pattern.source, pattern.flags);
-    redactedText = redactedText.replace(redactPattern, replacement);
-  }
-  return redactedText;
-}
-
 function redactedSnippet(text: string, start: number, end: number): string {
   const previewStart = Math.max(0, start - 24);
   const previewEnd = Math.min(text.length, end + 24);
-  return applyRedactionPatterns(text.slice(previewStart, previewEnd)).slice(0, 160);
+  return redactWithPolicy(text.slice(previewStart, previewEnd), 'log').slice(0, 160);
 }
 
 export function redactSecretsWithReport(
@@ -76,20 +54,17 @@ export function redactSecretsWithReport(
   const findings: SecretScanFinding[] = [];
   let redactedByteCount = 0;
 
-  for (const rule of REDACTION_PATTERNS) {
-    const scanPattern = new RegExp(rule.pattern.source, rule.pattern.flags);
-    let match: RegExpExecArray | null;
-    while ((match = scanPattern.exec(text)) !== null) {
-      const matched = match[0] ?? '';
-      if (matched.length === 0) break;
-
+  for (const { rule } of REDACTION_POLICIES.log) {
+    const { label, severity } = SECRET_PATTERN_RULES[rule];
+    for (const match of ruleMatches(text, rule)) {
+      const [matched] = match;
       redactedByteCount += byteLength(matched);
       if (findings.length < maxFindings) {
         findings.push({
-          id: `${rule.id}-${String(findings.length + 1).padStart(3, '0')}`,
-          ruleId: rule.id,
-          label: rule.label,
-          severity: rule.severity,
+          id: `${rule}-${String(findings.length + 1).padStart(3, '0')}`,
+          ruleId: rule,
+          label,
+          severity,
           location,
           redactedPreview: redactedSnippet(text, match.index, match.index + matched.length),
         });
@@ -97,7 +72,7 @@ export function redactSecretsWithReport(
     }
   }
 
-  return { redactedText: applyRedactionPatterns(text), findings, redactedByteCount };
+  return { redactedText: redactWithPolicy(text, 'log'), findings, redactedByteCount };
 }
 
 export function scanSecrets(value: unknown, options: SecretScanOptions = {}): SecretScanFinding[] {

@@ -17,9 +17,9 @@ const READABLE = 'public.app_org_resource_is_readable(';
 describe('agents of a member who left the workspace', () => {
   it('asks for the workspace wherever an agent answers to its builder', () => {
     const policy = up.slice(up.indexOf('create policy user_agents_owner'));
-    const using = policy.slice(policy.indexOf('using ('), policy.indexOf('with check ('));
-    expect(using).toContain('organization_id is null');
-    expect(using).toContain(READABLE);
+    const readable = policy.slice(policy.indexOf('using ('), policy.indexOf('with check ('));
+    expect(readable).toContain('organization_id is null');
+    expect(readable).toContain(READABLE);
 
     const owns = up.slice(
       up.indexOf('create or replace function public.app_owns_user_agent'),
