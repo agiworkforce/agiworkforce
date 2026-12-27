@@ -26,7 +26,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 - Pressing Stop just as a reply asks to run a command or write a file on your computer reliably prevents it, and Stop also ends a step that was under way before the window was reloaded.
 - Signing out or switching accounts ends the steps chats are carrying out on your computer, closes their open questions and drops their results. A question nobody answers closes by itself after 15 minutes.
-- Quitting the app, stopping a command or removing its folder also ends a server or other program that the command left running after it had finished itself. Until then the command stays in the list of what is running.
+- Quitting the app, stopping a command that was started to keep running, or removing its folder also ends a server or other program which that command left behind. Until then the command stays in the list of what is running.
 - Signing out or switching accounts also ends commands a chat kept running on your computer, such as a development server.
 - When a chat reads a file or runs a command on your computer, it stays at work until the answer is there. It says what it waits for, has a working Stop that also closes the open question and ends the command, and no longer claims that the model gave no response. A message you send meanwhile waits for its turn.
 - Reloading the window during such a step, or opening the chat in another one, goes on with the same question or command and does not ask or run it twice. Opening an old chat never runs a step whose time was over.

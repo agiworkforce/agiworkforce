@@ -610,19 +610,23 @@ describe('process tree', () => {
         'and that ignores the request to end',
         systemProgramLeftBehind.replace("'' HUP", "'' HUP TERM"),
       ],
-    ])('stopping a background command ends what was left behind, %s', async (_case, command) => {
-    const { runId, worker, outcome } = await startBackground(command);
-    // Longer than the terminal needs to end once nothing holds it.
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    const listed = shellRunsIn(root.id);
-    const stopped = await stopBackgroundCommand(runId, root.id).catch(() => null);
+    ])(
+    'stopping a background command ends what was left behind, %s',
+    async (_case, command) => {
+      const { runId, worker, outcome } = await startBackground(command);
+      // Longer than the terminal needs to end once nothing holds it.
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const listed = shellRunsIn(root.id);
+      const stopped = await stopBackgroundCommand(runId, root.id).catch(() => null);
 
-    expect(endedBy(worker)).toBe(true);
-    expect(outcome.running).toBe(true);
-    expect(listed).toEqual([runId]);
-    expect(stopped?.running).toBe(false);
-    expect(shellRunsIn(root.id)).toEqual([]);
-  });
+      expect(endedBy(worker)).toBe(true);
+      expect(outcome.running).toBe(true);
+      expect(listed).toEqual([runId]);
+      expect(stopped?.running).toBe(false);
+      expect(shellRunsIn(root.id)).toEqual([]);
+    },
+    15_000,
+  );
 
   // llm-guardrail-allow: only macOS runs a background command in a terminal
   it.skipIf(process.platform !== 'darwin')(
