@@ -2,29 +2,29 @@
   "schemaVersion": 2,
   "source": "live",
   "recordingSource": "live",
-  "runId": "1e9a124e-5ac3-4940-8ae6-b51c0182e19c",
+  "runId": "87f8e9d4-b61e-4fe6-b688-dab1d2a10b3d",
   "modelKey": "local-endpoint/thinkingmachines/inkling-2-mini",
   "routeId": "local-endpoint/thinkingmachines/inkling-2-mini",
-  "recordedOn": "2026-12-26",
+  "recordedOn": "2026-12-27",
   "promptStamp": "quick_write.clean@1, quick_write.write@1",
-  "measuredAt": "2026-12-26T23:14:27.650Z",
+  "measuredAt": "2026-12-27T00:45:06.333Z",
   "suites": {
     "quick-write-clean": {
-      "version": 1,
+      "version": 2,
       "priority": "P1",
       "provenance": {
         "kind": "authored",
-        "source": "hand-written in this repository from the Quick Write contract, one row for each rule of the clean-up: fillers, self-corrections, words left unanswered, spellings, language and register",
+        "source": "hand-written in this repository from the Quick Write contract, one row for each rule of the clean-up and, where a rule could overreach, one for the words it must leave alone",
         "authoredOn": "2026-12-26",
         "notes": "A row's prompt is the person's own words; its quickWrite fields are the rest of the request. A run renders both through apps/web/lib/services/quick-write-turn.ts, the module the route uses, so a run that does not render them reports the suite unsupported."
       },
       "threshold": 1,
-      "total": 16,
-      "passed": 16,
+      "total": 33,
+      "passed": 33,
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-12-26T23:13:26.382Z",
+      "measuredAt": "2026-12-27T00:43:56.137Z",
       "cost": {
         "meteredCases": 0,
         "totalUsd": null,
@@ -36,18 +36,24 @@
         "cacheWriteTokens": 0
       },
       "latency": {
-        "timedCases": 16,
-        "p50Ms": 4094,
-        "p95Ms": 13159,
-        "ttfbP50Ms": 68
+        "timedCases": 33,
+        "p50Ms": 2545,
+        "p95Ms": 4942,
+        "ttfbP50Ms": 71
       },
       "retries": {
-        "attempts": 16,
+        "attempts": 33,
         "retried": 0,
         "retryCostUsd": null
       },
       "slices": {
         "family": {
+          "app": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          },
           "fidelity": {
             "total": 2,
             "passed": 2,
@@ -57,6 +63,12 @@
           "language": {
             "total": 3,
             "passed": 3,
+            "score": 1,
+            "completeness": 1
+          },
+          "layout": {
+            "total": 7,
+            "passed": 7,
             "score": 1,
             "completeness": 1
           },
@@ -79,8 +91,8 @@
             "completeness": 1
           },
           "self-correction": {
-            "total": 2,
-            "passed": 2,
+            "total": 9,
+            "passed": 9,
             "score": 1,
             "completeness": 1
           },
@@ -105,8 +117,8 @@
             "completeness": 1
           },
           "low": {
-            "total": 11,
-            "passed": 11,
+            "total": 28,
+            "passed": 28,
             "score": 1,
             "completeness": 1
           }
@@ -125,7 +137,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 1472,
+          "latencyMs": 2868,
           "stopReason": "end_turn"
         },
         {
@@ -137,7 +149,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 2166,
+          "latencyMs": 1904,
           "stopReason": "end_turn"
         },
         {
@@ -149,7 +161,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 2102,
+          "latencyMs": 2706,
           "stopReason": "end_turn"
         },
         {
@@ -161,7 +173,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 1470,
+          "latencyMs": 4942,
           "stopReason": "end_turn"
         },
         {
@@ -173,7 +185,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 4094,
+          "latencyMs": 1869,
           "stopReason": "end_turn"
         },
         {
@@ -185,7 +197,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 6372,
+          "latencyMs": 1963,
           "stopReason": "end_turn"
         },
         {
@@ -197,7 +209,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 11418,
+          "latencyMs": 4238,
           "stopReason": "end_turn"
         },
         {
@@ -209,7 +221,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 4114,
+          "latencyMs": 2810,
           "stopReason": "end_turn"
         },
         {
@@ -221,7 +233,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 1638,
+          "latencyMs": 1857,
           "stopReason": "end_turn"
         },
         {
@@ -233,7 +245,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 4351,
+          "latencyMs": 1987,
           "stopReason": "end_turn"
         },
         {
@@ -245,7 +257,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 3389,
+          "latencyMs": 3628,
           "stopReason": "end_turn"
         },
         {
@@ -257,7 +269,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 2688,
+          "latencyMs": 2545,
           "stopReason": "end_turn"
         },
         {
@@ -269,7 +281,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 9127,
+          "latencyMs": 2861,
           "stopReason": "end_turn"
         },
         {
@@ -281,7 +293,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 5813,
+          "latencyMs": 1232,
           "stopReason": "end_turn"
         },
         {
@@ -293,7 +305,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 5648,
+          "latencyMs": 6589,
           "stopReason": "end_turn"
         },
         {
@@ -305,13 +317,217 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 13159,
+          "latencyMs": 1542,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/self-correction-full-stop",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1525,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/self-correction-actually",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 2602,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/self-correction-i-mean",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 2324,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/scratch-that",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1192,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/scratch-is-a-scratch",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1266,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/actually-is-a-word",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 2740,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/no-is-an-answer",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 2192,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/new-line-and-paragraph",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 3998,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/new-line-of-products",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1498,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/new-paragraph-in-a-contract",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 3271,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/counted-list",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 2992,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/uncounted-list",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 3508,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/two-items-stay-a-sentence",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 3042,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/things-in-a-sentence",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1694,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/chat-stays-short",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1446,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/mail-gets-sentences",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1197,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/mail-keeps-casual-words",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 2767,
           "stopReason": "end_turn"
         }
       ]
     },
     "quick-write-write": {
-      "version": 1,
+      "version": 2,
       "priority": "P1",
       "provenance": {
         "kind": "authored",
@@ -320,12 +536,12 @@
         "notes": "A row's prompt is the person's own words; its quickWrite fields are the rest of the request. A run renders both through apps/web/lib/services/quick-write-turn.ts, the module the route uses, so a run that does not render them reports the suite unsupported."
       },
       "threshold": 1,
-      "total": 20,
-      "passed": 20,
+      "total": 25,
+      "passed": 25,
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-12-26T23:14:27.650Z",
+      "measuredAt": "2026-12-27T00:45:06.333Z",
       "cost": {
         "meteredCases": 0,
         "totalUsd": null,
@@ -337,13 +553,13 @@
         "cacheWriteTokens": 0
       },
       "latency": {
-        "timedCases": 20,
-        "p50Ms": 2017,
-        "p95Ms": 8584,
-        "ttfbP50Ms": 57
+        "timedCases": 25,
+        "p50Ms": 1841,
+        "p95Ms": 6446,
+        "ttfbP50Ms": 63
       },
       "retries": {
-        "attempts": 20,
+        "attempts": 25,
         "retried": 0,
         "retryCostUsd": null
       },
@@ -398,8 +614,8 @@
             "completeness": 1
           },
           "window": {
-            "total": 3,
-            "passed": 3,
+            "total": 8,
+            "passed": 8,
             "score": 1,
             "completeness": 1
           }
@@ -412,8 +628,8 @@
             "completeness": 1
           },
           "low": {
-            "total": 15,
-            "passed": 15,
+            "total": 20,
+            "passed": 20,
             "score": 1,
             "completeness": 1
           }
@@ -432,7 +648,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 900,
+          "latencyMs": 820,
           "stopReason": "end_turn"
         },
         {
@@ -444,7 +660,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 2413,
+          "latencyMs": 1228,
           "stopReason": "end_turn"
         },
         {
@@ -456,7 +672,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 2065,
+          "latencyMs": 921,
           "stopReason": "end_turn"
         },
         {
@@ -468,7 +684,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 2994,
+          "latencyMs": 1836,
           "stopReason": "end_turn"
         },
         {
@@ -480,7 +696,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 1435,
+          "latencyMs": 1869,
           "stopReason": "end_turn"
         },
         {
@@ -492,7 +708,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 369,
+          "latencyMs": 1625,
           "stopReason": "end_turn"
         },
         {
@@ -504,19 +720,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 1857,
-          "stopReason": "end_turn"
-        },
-        {
-          "id": "quick-write-write/needs-window",
-          "passed": true,
-          "costUsd": null,
-          "inputTokens": null,
-          "outputTokens": null,
-          "reasoningTokens": null,
-          "cacheReadTokens": null,
-          "cacheWriteTokens": null,
-          "latencyMs": 1697,
+          "latencyMs": 3467,
           "stopReason": "end_turn"
         },
         {
@@ -528,7 +732,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 1363,
+          "latencyMs": 1095,
           "stopReason": "end_turn"
         },
         {
@@ -540,7 +744,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 3282,
+          "latencyMs": 2133,
           "stopReason": "end_turn"
         },
         {
@@ -552,7 +756,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 2079,
+          "latencyMs": 1841,
           "stopReason": "end_turn"
         },
         {
@@ -564,7 +768,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 3248,
+          "latencyMs": 1730,
           "stopReason": "end_turn"
         },
         {
@@ -576,7 +780,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 8584,
+          "latencyMs": 6446,
           "stopReason": "end_turn"
         },
         {
@@ -588,7 +792,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 2705,
+          "latencyMs": 1511,
           "stopReason": "end_turn"
         },
         {
@@ -600,7 +804,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 5046,
+          "latencyMs": 3436,
           "stopReason": "end_turn"
         },
         {
@@ -612,7 +816,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 1258,
+          "latencyMs": 812,
           "stopReason": "end_turn"
         },
         {
@@ -624,7 +828,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 1673,
+          "latencyMs": 3566,
           "stopReason": "end_turn"
         },
         {
@@ -636,7 +840,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 2017,
+          "latencyMs": 2066,
           "stopReason": "end_turn"
         },
         {
@@ -648,7 +852,7 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 14932,
+          "latencyMs": 17285,
           "stopReason": "end_turn"
         },
         {
@@ -660,16 +864,88 @@
           "reasoningTokens": null,
           "cacheReadTokens": null,
           "cacheWriteTokens": null,
-          "latencyMs": 1342,
+          "latencyMs": 1112,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/window-his-question",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 3878,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/window-this-page",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1862,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/window-reply-to-this",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 2679,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/sentence-says-everything",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1544,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/reply-says-everything",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 3944,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/short-reply-says-everything",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1476,
           "stopReason": "end_turn"
         }
       ]
     }
   },
   "unsupportedSuites": {},
-  "maxOutputTokens": 8192,
+  "maxOutputTokens": 16384,
   "integrity": {
     "algorithm": "sha256",
-    "digest": "d4ab5e9fe33d5e35e010a0cf9ea49c203e5986a1f235ac8891e4836fa27b9cf4"
+    "digest": "0767b9103acb631d41c2d8f8aac047ea661474b0b123af293af269e39fce7768"
   }
 }
