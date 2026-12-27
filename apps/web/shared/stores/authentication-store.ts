@@ -1449,6 +1449,8 @@ async function endAccountSession(scope: LogoutScope | undefined): Promise<boolea
   const sessionIsOver = () => {
     if (over) return;
     over = true;
+    // A lookup still under way would sign the account in again and put its kept work back.
+    retireAccountEpoch();
     if (!keepsWork) {
       noteLoggingOut(previousAccountId ?? recordedAccountId());
       forgetPageWords();

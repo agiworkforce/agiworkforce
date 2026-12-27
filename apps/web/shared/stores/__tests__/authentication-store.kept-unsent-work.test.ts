@@ -9,6 +9,7 @@ vi.mock('@shared/services/authentication-manager', () => ({
   authService: {
     getCurrentUser: async (): Promise<AuthResponse> => {
       const id = subjectInCookie();
+      await whileTheServerAnswers;
       return id
         ? {
             user: { id, email: `${id}@example.com`, name: id, plan: 'max' },
@@ -52,6 +53,8 @@ vi.setConfig({ testTimeout: 60_000 });
 let serverSession: AuthResponse['session'];
 /** What happens between the end of the session and the clean-up; the page may not live to see that. */
 let whileThePageLeaves: (() => Promise<void>) | undefined;
+/** How long the server takes to say whose session it is; it answers for the one it was asked about. */
+let whileTheServerAnswers: Promise<void> | undefined;
 const KEPT_KEY = 'agi.unsent-work-kept:v1';
 const DAY = 24 * 60 * 60 * 1000;
 const CONVERSATION = '00000000-0000-4000-8000-00000000c001';
@@ -246,6 +249,7 @@ beforeEach(() => {
 afterEach(() => {
   serverSession = undefined;
   whileThePageLeaves = undefined;
+  whileTheServerAnswers = undefined;
   signOutCookies();
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -564,6 +568,92 @@ describe('a page that is gone before the clean-up has run', () => {
     (await import('../page-account')).onPageWordsForgotten(forgotten);
     await again.auth.getState().logout();
     expect(forgotten).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the inactivity limit, while the next page is slow to come', () => {
+  const signInWithSession = () => {
+    signInCookies('user-1');
+    document.cookie = `__session=${base64Url({})}.${base64Url({ sub: 'user-1', sid: 'session-1' })}.x; path=/`;
+  };
+
+  async function pageAtItsLimit(): Promise<Page> {
+    signInWithSession();
+    const page = await openPage();
+    leaveWorkBehind(page);
+    page.sessionNote.noteInactivityLimitPassed('user-1');
+    expect(page.sessionNote.usedUpSessionId()).toBe('session-1');
+    return page;
+  }
+
+  async function expectWorkWaits() {
+    expect(appKeys()).toEqual([KEPT_KEY]);
+    whileThePageLeaves = undefined;
+    whileTheServerAnswers = undefined;
+    signInWithSession();
+    const back = await openPage();
+    expect(back.composer.readPersistedDraft(null)).toBe('an unsent question');
+    expect(back.artifactDrafts.readArtifactDraft(ARTIFACT)).toBe('half a sentence');
+  }
+
+  it('keeps the unsent work when the same tab notices that the session is gone', async () => {
+    const page = await pageAtItsLimit();
+    whileThePageLeaves = () => page.auth.getState().resyncSession();
+    await page.auth.getState().logout({ endedByItself: true });
+    await expectWorkWaits();
+  });
+
+  it('keeps it when a second tab notices first', async () => {
+    const page = await pageAtItsLimit();
+    const second = await openPage();
+    whileThePageLeaves = () => second.auth.getState().resyncSession();
+    await page.auth.getState().logout({ endedByItself: true });
+    await expectWorkWaits();
+  });
+
+  it('keeps it when the browser died before the page was gone', async () => {
+    const page = await pageAtItsLimit();
+    await new Promise<void>((left) => {
+      whileThePageLeaves = () => {
+        left();
+        return new Promise(() => undefined);
+      };
+      void page.auth.getState().logout({ endedByItself: true });
+    });
+    expect(localStorage.getItem('agi.cache-scope')).toContain('user-1');
+    await openPage();
+    await vi.waitFor(() => expect(localStorage.getItem('agi.cache-scope')).toBeNull());
+    await expectWorkWaits();
+  });
+
+  it('keeps it when the server says only then whose session it was', async () => {
+    const page = await pageAtItsLimit();
+    let answer: () => void = () => undefined;
+    whileTheServerAnswers = new Promise((resolve) => (answer = resolve));
+    const lookup = page.auth.getState().fetchUser();
+    whileThePageLeaves = async () => {
+      answer();
+      await lookup;
+    };
+    await page.auth.getState().logout({ endedByItself: true });
+    await expectWorkWaits();
+  });
+
+  it('leaves nothing of an earlier end when somebody ends the session before its time', async () => {
+    signInWithSession();
+    const page = await openPage();
+    // What could not be put back when the account signed in again.
+    localStorage.setItem(
+      KEPT_KEY,
+      JSON.stringify({
+        ownerId: 'user-1',
+        endedAt: Date.now() - HOUR,
+        seenAt: Date.now(),
+        entries: { 'agi.artifact-draft:a1': '{"accountId":"user-1","text":"an old sentence"}' },
+      }),
+    );
+    await page.noticesTheEnd();
+    expect(appKeys()).toEqual([]);
   });
 });
 

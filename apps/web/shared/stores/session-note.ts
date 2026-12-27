@@ -62,6 +62,11 @@ export function noteSignedInAccount(accountId: string): void {
   else if (note.accountId !== accountId) writeNote({ ...note, accountId, shared: true });
 }
 
+/** False once the end of the session has been dealt with, by this tab or another: the note goes then. */
+export function hasSessionNote(): boolean {
+  return readNote() !== null;
+}
+
 /** True when this account, and no other, was signed in here since the browser was last clean. */
 export function isOnlyAccountSince(accountId: string): boolean {
   const note = readNote();
