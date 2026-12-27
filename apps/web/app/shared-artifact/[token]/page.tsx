@@ -48,20 +48,22 @@ const isInviteOnly = cache((token: string) =>
   isInviteOnlyPublication(getNeonDb(), token).catch(() => false),
 );
 
+const UNAVAILABLE_TITLE = 'Shared artifact unavailable';
+
 /** A public artifact is named in the tab, a private one is not, and a dead link says so as the page does. */
 async function readTitle(token: string): Promise<string> {
-  if (!PUBLISHED_TOKEN_REGEX.test(token)) return 'Shared artifact unavailable';
   const { artifact } = await readArtifactForViewer(token);
   if (artifact?.visibility === 'public' && artifact.title) return artifact.title;
   const opens = artifact !== null || (await isInviteOnly(token));
-  return opens ? 'Published artifact' : 'Shared artifact unavailable';
+  return opens ? 'Published artifact' : UNAVAILABLE_TITLE;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return {
-    title: await readTitle((await params).token),
-    robots: { index: false, follow: false },
-  };
+  const { token } = await params;
+  if (!PUBLISHED_TOKEN_REGEX.test(token)) {
+    return { title: UNAVAILABLE_TITLE, robots: { index: false, follow: false } };
+  }
+  return { title: await readTitle(token), robots: { index: false, follow: false } };
 }
 
 export default async function PublishedArtifactPage({ params }: Props) {

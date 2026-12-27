@@ -7,6 +7,7 @@ import { documentTitle } from '@/lib/seo/metadata';
 
 export const metadata: Metadata = {
   title: { absolute: documentTitle('Page not found') },
+  robots: { index: false, follow: false },
 };
 
 const DESKTOP_TITLE = "This page doesn't exist.";
