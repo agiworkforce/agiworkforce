@@ -741,6 +741,15 @@ describe('a new hold while the last press is still there', () => {
     await expect(session.insert(id, written('late'))).rejects.toThrow();
   });
 
+  it('keeps a draft when the spoken request is held over this app, which takes none', async () => {
+    const { session, id } = await begun('speak');
+    session.finish();
+    session.setPhase(id, 'draft');
+    expect(session.begin('speak', true)).toBe(false);
+    expect(sent('cancel')).toEqual([]);
+    expect(await session.insert(id, written('the draft'))).toEqual({ where: 'typed' });
+  });
+
   it('replaces a press that has nothing left to do', async () => {
     const { session, id } = await begun();
     session.finish();
@@ -909,6 +918,19 @@ describe('pasting the last text again', () => {
     await session.pasteLast();
     expect(helper.insert).not.toHaveBeenCalled();
     expect(deps.copyText).toHaveBeenCalledOnce();
+  });
+
+  it('copies several lines over a code editor, where one line still goes in', async () => {
+    const session = await said('if a:\n  b');
+    focus = { ...NOTES, bundleId: 'com.microsoft.VSCode' };
+    await session.pasteLast();
+    expect(helper.insert).not.toHaveBeenCalled();
+    expect(deps.copyText).toHaveBeenCalledExactlyOnceWith('if a:\n  b');
+
+    const short = await said('one line');
+    focus = { ...NOTES, bundleId: 'com.microsoft.VSCode' };
+    await short.pasteLast();
+    expect(helper.insert).toHaveBeenCalledExactlyOnceWith(42, 'one line');
   });
 
   it('neither types nor copies over a password manager', async () => {

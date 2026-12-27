@@ -63,7 +63,8 @@ vi.mock('electron', () => ({
     getDisplayNearestPoint: () => ({ workArea: { x: 100, y: 50, width: 1000, height: 800 } }),
   },
 }));
-vi.mock('../windowPolicy', () => ({
+vi.mock('../windowPolicy', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   applyRemoteWindowPolicy: (_window: unknown, handlers: { onSignInRequired: () => void }) => {
     shell.signInRequired = handlers.onSignInRequired;
   },
@@ -173,6 +174,35 @@ describe('a person who is signed out', () => {
     );
     panel.setReady();
     expect(window.sent).toEqual([]);
+  });
+
+  it('is told so when a press is sent to sign in before its page could load', () => {
+    const { panel, window } = warm();
+    panel.open('dictate');
+    panel.ask(begin);
+    shell.signInRequired?.();
+    // The redirect is stopped, so the page only reports a load that was given up.
+    window.happens('did-fail-load', -3, 'aborted', '', true);
+    expect(deps.onLost).toHaveBeenCalledOnce();
+    expect(deps.notify).toHaveBeenCalledExactlyOnceWith(
+      'Sign in to use Quick Write',
+      expect.any(String),
+    );
+    panel.setReady();
+    expect(window.sent).toEqual([]);
+  });
+
+  it('is told so when a page that was ready loses its sign-in during a press', () => {
+    const { panel, window } = warm();
+    panel.setReady();
+    panel.open('dictate');
+    panel.ask(begin);
+    expect(window.sent).toEqual([begin]);
+    window.happens('did-navigate', SIGN_IN);
+    expect(deps.notify).toHaveBeenCalledExactlyOnceWith(
+      'Sign in to use Quick Write',
+      expect.any(String),
+    );
   });
 
   it('is not bothered when nobody pressed anything', () => {

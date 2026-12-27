@@ -10,6 +10,7 @@ import {
   type QuickWritePreferences,
 } from '@agiworkforce/local-runtime-contract';
 import type { QuickWriteHelperEvents } from '../quickWrite/helper';
+import type { QuickWritePanelDeps } from '../quickWrite/panel';
 
 const shell = vi.hoisted(() => ({
   userData: '',
@@ -51,6 +52,7 @@ const helper = vi.hoisted(() => ({
   stop: vi.fn(),
 }));
 const panel = vi.hoisted(() => ({
+  deps: null as null | QuickWritePanelDeps,
   warmUp: vi.fn(),
   reload: vi.fn(),
   destroy: vi.fn(),
@@ -80,14 +82,24 @@ vi.mock('electron', () => ({
   },
   systemPreferences: { isTrustedAccessibilityClient: () => shell.trusted },
 }));
-vi.mock('../runtime/desktopTelemetryService', () => ({ recordDesktopEvent: vi.fn() }));
-vi.mock('../quickWrite/helper', () => ({
+vi.mock('../runtime/desktopTelemetryService', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  recordDesktopEvent: vi.fn(),
+}));
+vi.mock('../quickWrite/helper', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   createQuickWriteHelper: (events: QuickWriteHelperEvents) => {
     helper.events = events;
     return helper;
   },
 }));
-vi.mock('../quickWrite/panel', () => ({ createQuickWritePanel: () => panel }));
+vi.mock('../quickWrite/panel', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  createQuickWritePanel: (deps: QuickWritePanelDeps) => {
+    panel.deps = deps;
+    return panel;
+  },
+}));
 vi.mock('../quickWrite/session', async (importOriginal) => {
   const real = await importOriginal<typeof import('../quickWrite/session')>();
   return {
@@ -168,6 +180,29 @@ describe('the list of each account', () => {
     expect(quickWrite.history()).toEqual([]);
     quickWrite.accountIs('person-a');
     expect(quickWrite.history().map((record) => record.text)).toEqual(['for a']);
+  });
+});
+
+describe('text that lands after another person signed in', () => {
+  it('goes to the list of the account that spoke it', async () => {
+    const quickWrite = service();
+    quickWrite.accountIs('person-a');
+    await quickWrite.apply();
+    quickWrite.toggle();
+    await vi.waitFor(() => expect(sent('about')).toHaveLength(1), { interval: 1 });
+    let typed: () => void = () => undefined;
+    helper.insert.mockImplementationOnce(
+      () => new Promise<undefined>((resolve) => (typed = () => resolve(undefined))),
+    );
+    const words = { kind: 'dictation' as const, text: 'said by a', asked: 'said by a', source: '' };
+    const landing = quickWrite.session.insert(1, words);
+    await vi.waitFor(() => expect(helper.insert).toHaveBeenCalled(), { interval: 1 });
+    quickWrite.accountIs('person-b');
+    typed();
+    expect(await landing).toEqual({ where: 'typed' });
+    expect(quickWrite.history()).toEqual([]);
+    quickWrite.accountIs('person-a');
+    expect(quickWrite.history().map((record) => record.text)).toEqual(['said by a']);
   });
 });
 
@@ -255,6 +290,29 @@ describe('the shortcut that starts and stops', () => {
   });
 });
 
+describe('two taps that start nothing', () => {
+  it('do not swallow the next hold', async () => {
+    vi.useFakeTimers();
+    try {
+      const quickWrite = await listening();
+      panel.open.mockReturnValueOnce(false);
+      for (let tap = 0; tap < 2; tap += 1) {
+        helper.events?.keys(['right-command']);
+        helper.events?.keys([]);
+      }
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(panel.open).toHaveBeenCalledOnce();
+      helper.events?.keys(['right-command']);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(quickWrite.session.isRecording()).toBe(true);
+      helper.events?.keys([]);
+      expect(sent('finish')).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('a recording that something interrupts', () => {
   it.each(['lock-screen', 'suspend'])('is finished, not lost, at %s', async (event) => {
     const quickWrite = await dictating();
@@ -311,6 +369,28 @@ describe('a recording that something interrupts', () => {
 });
 
 describe('what the shell passes on', () => {
+  it('tells the panel whether a press was open when its page went away', async () => {
+    const quickWrite = await dictating();
+    expect(panel.deps?.onLost()).toBe(true);
+    expect(quickWrite.session.isOpen()).toBe(false);
+    expect(panel.deps?.onLost()).toBe(false);
+  });
+
+  it('says nothing when it was turned off while it was starting', async () => {
+    let refuse: (reason: Error) => void = () => undefined;
+    helper.watch.mockImplementationOnce(
+      () => new Promise<undefined>((_resolve, reject) => (refuse = reject)),
+    );
+    helper.stop.mockImplementationOnce(() => refuse(new Error('Quick Write was turned off.')));
+    const quickWrite = service();
+    const starting = quickWrite.apply();
+    enabled = false;
+    await quickWrite.apply();
+    await starting;
+    expect(notify).not.toHaveBeenCalled();
+    expect((await quickWrite.status('en-US')).state).toBe('off');
+  });
+
   it('says once that it cannot listen', async () => {
     helper.watch.mockRejectedValue(new Error('No tap.'));
     const quickWrite = await listening();
