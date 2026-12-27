@@ -28,7 +28,13 @@ import {
 } from '../lib/conversation-client';
 import { isDesktopHost } from '@/features/desktop-host/lib/host';
 import { subscribeToClerkSessionChange } from '@/lib/clerk-session';
-import { browserAccount, type BrowserAccount } from '../lib/browser-account';
+import {
+  browserAccount,
+  currentAsker,
+  namedAsker,
+  type Asker,
+  type BrowserAccount,
+} from '../lib/browser-account';
 import { markConversationSeen, markOwnRowsSeen } from '../lib/last-seen';
 import { useShownAccount } from './useShownAccount';
 
@@ -43,19 +49,22 @@ export interface OutgoingMessage {
 
 interface WrittenMessage extends OutgoingMessage {
   /** Who was signed in when it was written. */
-  author: BrowserAccount;
+  author: Asker;
 }
 
 /**
- * What of the unsent messages stays when `holder` has the browser. Another account's words go. A
- * visitor who signs in takes theirs along, and a session that ended leaves them for its return.
+ * What of the unsent messages stays when `now` has the browser. Another account's words go, and so
+ * do words of which nobody can tell whose they are. A visitor who signs in takes theirs along, and
+ * a session that ended leaves them for its return.
  */
-function unsentFor(holder: BrowserAccount, items: WrittenMessage[]): WrittenMessage[] {
-  if (holder === undefined || items.every((item) => item.author === holder)) return items;
-  if (holder === null) return items.filter((item) => item.author !== undefined);
-  return items.flatMap((item) =>
-    item.author == null ? [{ ...item, author: holder }] : item.author === holder ? [item] : [],
-  );
+function unsentFor(now: Asker, items: WrittenMessage[]): WrittenMessage[] {
+  if (now.account == null || items.every((item) => item.author.account === now.account)) {
+    return items;
+  }
+  return items.flatMap((item) => {
+    const { account } = namedAsker(item.author, now);
+    return account === null || account === now.account ? [{ ...item, author: now }] : [];
+  });
 }
 
 export type ThreadLoad = 'idle' | 'loading' | 'ready' | 'missing' | 'error';
@@ -202,7 +211,7 @@ export function useSupportThread({
   });
 
   useEffect(() => {
-    const look = () => setOutgoing((current) => unsentFor(browserAccount(), current));
+    const look = () => setOutgoing((current) => unsentFor(currentAsker(), current));
     look();
     return subscribeToClerkSessionChange(look);
   }, []);
@@ -296,7 +305,7 @@ export function useSupportThread({
         setLoadFailure(null);
         intervalRef.current = page.pollIntervalMs > 0 ? page.pollIntervalMs : intervalRef.current;
         cursorRef.current = Math.max(cursorRef.current, page.nextAfter);
-        applyConversation(page.conversation, result.account);
+        applyConversation(page.conversation, result.asker.account);
         applyMessages(page.messages);
         setLoad('ready');
         hasMore = page.hasMore && page.messages.length > 0;
@@ -379,9 +388,9 @@ export function useSupportThread({
   }, [active, conversation]);
 
   const ensureConversation = useCallback(
-    async (author: BrowserAccount): Promise<SupportAnswer<string>> => {
+    async (asker: Asker): Promise<SupportAnswer<string>> => {
       const existing = conversationIdRef.current;
-      if (existing) return { ok: true, data: existing, account: author };
+      if (existing) return { ok: true, data: existing, asker };
       const pagePath = window.location.pathname;
       const created = await createSupportConversation(
         {
@@ -390,16 +399,16 @@ export function useSupportThread({
           productSurface: isDesktopHost() ? 'desktop' : 'web',
           ...(pagePath.length <= 500 ? { pagePath } : {}),
         },
-        author,
+        asker,
       );
       if (!created.ok) return created;
       clearPendingConversationId();
       const id = created.data.conversation.id;
       createdHereRef.current = id;
       conversationIdRef.current = id;
-      applyConversation(created.data.conversation, created.account);
+      applyConversation(created.data.conversation, created.asker.account);
       onCreatedRef.current(id);
-      return { ok: true, data: id, account: created.account };
+      return { ok: true, data: id, asker: created.asker };
     },
     [applyConversation, surface],
   );
@@ -438,7 +447,7 @@ export function useSupportThread({
         id,
         { clientMessageId, body },
         accessToken,
-        ensured.account,
+        ensured.asker,
       );
       if (sent.ok) markOwnRowsSeen(id, [sent.data.message, ...sent.data.replies]);
       if (conversationIdRef.current !== id) return;
@@ -447,7 +456,7 @@ export function useSupportThread({
         return;
       }
       const response = sent.data;
-      applyConversation(response.conversation, sent.account);
+      applyConversation(response.conversation, sent.asker.account);
       applyMessages([response.message, ...response.replies]);
       setOutgoing((current) => current.filter((item) => item.clientMessageId !== clientMessageId));
       setLoad('ready');
@@ -466,7 +475,7 @@ export function useSupportThread({
         body,
         status: 'sending',
         failure: null,
-        author: browserAccount(),
+        author: currentAsker(),
       };
       setOutgoing((current) => [...current, written]);
       void deliver(written);
@@ -479,7 +488,7 @@ export function useSupportThread({
 
   const retry = useCallback(
     (clientMessageId: string) => {
-      const unsent = unsentFor(browserAccount(), outgoingRef.current);
+      const unsent = unsentFor(currentAsker(), outgoingRef.current);
       setOutgoing(unsent);
       const item = unsent.find((entry) => entry.clientMessageId === clientMessageId);
       if (!item || item.status === 'sending') return;
@@ -500,14 +509,14 @@ export function useSupportThread({
 
   const escalate = useCallback(
     async (request: SupportEscalateRequest) => {
-      const ensured = await ensureConversation(browserAccount());
+      const ensured = await ensureConversation(currentAsker());
       if (!ensured.ok) return ensured;
-      const result = await escalateSupportConversation(ensured.data, request, ensured.account);
+      const result = await escalateSupportConversation(ensured.data, request, ensured.asker);
       if (!result.ok) return result;
       const { message, events } = result.data;
       const written = message ? [message, ...events] : events;
       markOwnRowsSeen(ensured.data, written);
-      applyConversation(result.data.conversation, result.account);
+      applyConversation(result.data.conversation, result.asker.account);
       applyMessages(written);
       setPollNonce((nonce) => nonce + 1);
       return {
@@ -531,7 +540,7 @@ export function useSupportThread({
       const result = await closeSupportConversation(id, { outcome });
       if (!result.ok) return result;
       markOwnRowsSeen(id, result.data.events);
-      applyConversation(result.data.conversation, result.account);
+      applyConversation(result.data.conversation, result.asker.account);
       applyMessages(result.data.events);
       setPollNonce((nonce) => nonce + 1);
       return result;

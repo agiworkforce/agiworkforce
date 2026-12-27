@@ -106,7 +106,7 @@ From reading the code. Not a test result.
 - Legal holds: create (workspace, member; API also custodian), list, release, audit rows legal_hold_created; held rows are excluded inside every destructive SQL statement and account or workspace erasure refuses (legal-holds/route.ts:105-181; doc: docs/compliance/legal-hold-and-ediscovery.md).
 - Retention never deletes held data (retention-service.ts:204-275).
 - Export: per hold, filters resource types, custodians, from, to; audit row ediscovery_export (critical) before streaming; manifest and hash-chained custody record at the end; a failed export is recorded as failed (legal-holds/[holdId]/export/route.ts:61-170; ediscovery-export-service.ts:256,447).
-- Support access: scopes, purposes, request then second-operator approval, default 1 hour and maximum 8 hours, refusals and reads appended to a hash-chained log, nightly expiry sweep, trail verification (support-access-service.ts:13,58-59,478,598,943; vercel.json:98).
+- Support access: scopes, purposes, request then second-operator approval, default 1 hour and maximum 8 hours, requests, decisions and reads appended to a hash-chained log, nightly expiry sweep, trail verification by platform operators (support-access-service.ts:13,58-59,478,598,943; vercel.json:98).
 - Owner and admin members can SELECT their workspace's grants and events by database row security (0229_support_access_grants.sql:163-190), and read them page by page through GET /api/settings/organization/support-access: step, purpose, reason, data, times, without any operator, ticket or member id (listWorkspaceSupportAccess in support-access-service.ts).
 
 **Incomplete**

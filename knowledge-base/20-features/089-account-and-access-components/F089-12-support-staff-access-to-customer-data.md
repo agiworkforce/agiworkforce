@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F089-12 Support staff access to customer data
 
-Platform staff can read a workspace's data only under a grant that has a reason, a ticket, a purpose, named scopes, a limited window and approval by a second operator. Every request, decision, read, refusal and expiry is written to a hash-chained trail the workspace can read.
+Platform staff can read a workspace's data only under a grant that has a reason, a ticket, a purpose, named scopes, a limited window and approval by a second operator. Every request, decision, read under a grant and expiry is written to a hash-chained trail the workspace can read. A console page without a grant leaves the content out and writes nothing.
 
 Area: [89. Account and access components](README.md). Requirement items: [S89.24](../../10-requirements/capabilities/089-account-and-access-components.md#s8924).
 
@@ -47,15 +47,15 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - One person granting themselves access: refused in code and by a database constraint (support-access-service.ts:489-491 area; migration 0229).
 - Open-ended access: the window defaults to one hour and is capped at eight hours (support-access-service.ts:58-59).
-- Edited logs: each event hashes the previous one, so removal or edits are detectable (support-access-service.ts:342-369).
-- Silent refusals: a refused read is recorded before the error (support-access-service.ts:705-726).
+- Edited logs: each event hashes the previous one, so an event changed or removed in the middle leaves a break, unless the chain from there on is computed again. The removal of the newest events is not shown (verifySupportAccessTrail in support-access-service.ts).
+- Silent refusals: the gate records a refusal before the error (assertSupportAccess in support-access-service.ts). No caller asks it as support today; a console page without a grant leaves the content out and records nothing, because nothing was read.
 
 **Use cases**
 
 - An operator opens a ticket-based grant to read a workspace's conversations to debug an issue; a colleague approves for one hour.
 - A security investigation grant allows reading data that a normal support grant withholds (Google user data).
 - An operator lists background jobs across workspaces and sees content only for workspaces a live grant covers.
-- An auditor verifies the trail for a workspace.
+- A platform operator runs the check of the trail for a workspace, for an auditor for example.
 
 ## 2. User experience
 
@@ -83,7 +83,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 2. 2. Operator B posts action 'approve'; the server refuses if B is the requester, sets the expiry as the smaller of the chosen window and eight hours from the request, and appends 'approved'.
 3. 3. While the grant is live, the gate allows reads in its scopes for operator A only; each read appends an 'accessed' event with row count.
 4. 4. The grant ends by expiry sweep (cron route), revoke, or deny; the trail records it.
-5. 5. Anyone may verify the chain with GET action=verify.
+5. 5. A platform operator may verify the chain with GET action=verify. A workspace reads its trail and cannot run the check.
 
 **What the person sees and gets**
 
@@ -145,7 +145,7 @@ From reading the code. Not a test result.
 4. A read under no live grant throws SupportAccessDeniedError and writes a 'refused' event first.
 5. A read by another operator using a colleague's grant is refused.
 6. After revoke or expiry the same read is refused.
-7. Changing any trail row makes verify report the broken entry.
+7. Changing a trail row, or removing one that is not the newest, without computing the chain again makes verify report the first entry that does not fit.
 8. Unapproved background-job listing shows no content for a workspace without a grant.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)

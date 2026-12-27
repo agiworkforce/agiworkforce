@@ -142,8 +142,12 @@ three ways:
 - a trigger refuses `UPDATE` and `DELETE` for every role, including the owner
   connection an operator holds;
 - each row carries the hash of the previous row for that workspace, so a row
-  removed or rewritten through a direct connection that disabled the trigger
-  still leaves a break.
+  changed, or removed from the middle, through a direct connection that disabled
+  the trigger leaves a break, unless the chain from there on is computed again.
+
+The chain does not show everything. The hash has no key and its recipe is public, so whoever can write
+to the table can compute it again, and the newest hash is kept nowhere else, so removing the newest rows
+leaves no break (`WEB-SUPPORT-ACCESS-CHAIN-ANCHOR-01` in `audit/registers/known-flaws.md`).
 
 `GET /api/admin/support-access?action=verify&organizationId=…` recomputes the
 chain and names the first entry that does not reconcile. Only a platform operator can run it. A workspace's owners
@@ -151,8 +155,8 @@ and admins read their own trail under Workspace, Audit, "Support access"
 (`GET /api/settings/organization/support-access`), on their own connection and through row-level
 security. It shows each step, the purpose, the reason, the data and the times, all taken from
 `support_access_events`: `support_access_grants` can be rewritten by a direct connection, and a change
-there does not reach this list. A direct connection that rewrites the log itself still leaves the break
-that the verify endpoint names. The list names no operator, no ticket and not the member who consented.
+there does not reach this list. A direct connection that rewrites the log itself does reach it, and the
+verify endpoint names a break only in the cases above. The list names no operator, no ticket and not the member who consented.
 
 ## Keys, and why support cannot read around this
 
@@ -240,7 +244,8 @@ Twice a year, and after any change to the tables above:
    after the grant has ended: the content is withheld and no entry is appended.
 3. Run the verify endpoint. Confirm `intact: true`.
 4. On a throwaway copy of the database only, delete one event row with the trigger
-   disabled and re-run verify. Confirm it reports the break and names the entry.
+   disabled, not the newest one of its workspace, and re-run verify. Confirm it reports the
+   break and names the entry after the one you deleted.
    Never do this against production data.
 5. As an owner of the scratch workspace, open Workspace, Audit and read each step of the rehearsal in
    "Support access".

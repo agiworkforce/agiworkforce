@@ -97,7 +97,7 @@ The web UI for deleted chats is apps/web/features/settings/sections/DeletedChats
 An operator cannot restore a single user's rows from Neon in place: a database restore returns every user's tombstoned deletions to live [requirement] (business-continuity.md, synced-object table). A per-user restore from a branch is [proposed], not documented.
 
 ### 7. Operator access during recovery (break-glass)
-Holding credentials is not access. Reading one workspace needs a grant requested through `POST /api/admin/support-access` (`action: request`, at least a 20 character reason, scopes, ticket) and approved by a DIFFERENT platform operator. A grant lasts at most eight hours and defaults to one hour, enforced by a check constraint. Every transition and every refused read lands in the append-only, hash-chained `support_access_events` [requirement] (break-glass-production-access.md). The route exists [code] (apps/web/app/api/admin/support-access/route.ts).
+Holding credentials is not access. Reading one workspace needs a grant requested through `POST /api/admin/support-access` (`action: request`, at least a 20 character reason, scopes, ticket) and approved by a DIFFERENT platform operator. A grant lasts at most eight hours and defaults to one hour, enforced by a check constraint. Every transition and every read under a grant lands in the append-only, hash-chained `support_access_events`; a page without a grant leaves the content out and appends nothing [requirement] (break-glass-production-access.md). The route exists [code] (apps/web/app/api/admin/support-access/route.ts).
 
 ## Commands
 

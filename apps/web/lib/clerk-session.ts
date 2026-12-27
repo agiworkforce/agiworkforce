@@ -25,6 +25,14 @@ export function hasClerkSessionCookie(): boolean {
 }
 
 /**
+ * The live client cookies, written anew at a sign-in: they tell one session of this browser from
+ * the next while no token can be read. Null when none is live.
+ */
+export function clerkSignInMark(): string | null {
+  return cookieValues(ANY_CLIENT_UAT).filter(isLiveClientUat).sort().join(',') || null;
+}
+
+/**
  * True only in the state Clerk itself treats as signed out: no client cookie
  * above zero and no session token. A session token without a live client
  * cookie is resolved by a handshake, not signed out, so it is false then.
