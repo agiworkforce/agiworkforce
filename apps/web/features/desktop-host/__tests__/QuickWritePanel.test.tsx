@@ -365,14 +365,18 @@ describe('a draft card', () => {
       await until(() => screen.queryByRole('button', { name: button }) !== null);
       const main = screen.getByRole('button', { name: button });
       expect(screen.getByText(/^A line\./u)).toHaveFocus();
-      await act(async () => void (await vi.advanceTimersByTimeAsync(500)));
+      const typing = userEvent.setup({ advanceTimers: (delay) => vi.advanceTimersByTime(delay) });
+      const keys = typing.keyboard('{Enter} ');
+      await vi.advanceTimersByTimeAsync(100);
+      await keys;
+      expect(panel.insert).not.toHaveBeenCalled();
+      expect(panel.copy).not.toHaveBeenCalled();
+      await act(async () => void (await vi.advanceTimersByTimeAsync(300)));
       expect(screen.getByText(/^A line\./u)).toHaveFocus();
-      await act(async () => void (await vi.advanceTimersByTimeAsync(100)));
+      await act(async () => void (await vi.advanceTimersByTimeAsync(300)));
       expect(main).toHaveFocus();
 
       vi.useRealTimers();
-      expect(panel.insert).not.toHaveBeenCalled();
-      expect(panel.copy).not.toHaveBeenCalled();
       await userEvent.keyboard('{Enter}');
       expect(typesHere ? panel.insert : panel.copy).toHaveBeenCalledOnce();
     },
