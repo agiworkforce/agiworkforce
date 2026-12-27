@@ -74,12 +74,14 @@ describe('the panels each role page is built from', () => {
         'economics',
         'routeEconomics',
         'costOperations',
+        'councilOperations',
         'killSwitches',
         'featureFlags',
         'testAccounts',
         'freeProgram',
       ],
       finance: [
+        'councilOperations',
         'featureFlags',
         'killSwitches',
         'platformLevers',
@@ -104,6 +106,7 @@ describe('the panels each role page is built from', () => {
         'ticketQueue',
       ],
       analyst: [
+        'councilOperations',
         'accountLookup',
         'featureFlags',
         'killSwitches',

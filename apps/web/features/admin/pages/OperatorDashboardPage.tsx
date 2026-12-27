@@ -15,6 +15,7 @@ import ContentTakedownPanel from '../components/ContentTakedownPanel';
 import CopyrightNoticeQueuePanel from '../components/CopyrightNoticeQueuePanel';
 import EconomicsSummaryPanel from '../components/EconomicsSummaryPanel';
 import CostOperationsPanel from '../components/CostOperationsPanel';
+import CouncilOperationsPanel from '../components/CouncilOperationsPanel';
 import OperatorCostsPanel from '../components/OperatorCostsPanel';
 import PrivacyRequestsPanel from '../components/PrivacyRequestsPanel';
 import ProductMetricsPanel from '../components/ProductMetricsPanel';
@@ -530,7 +531,14 @@ export function OperatorDashboardPage() {
       {tab === 'money' ? <RouteEconomicsPanel /> : null}
 
       {tab === 'operations' ? <OperationsControlsPanel /> : null}
-      {tab === 'operations' ? <SettingsRegistryPanel /> : null}
+      {tab === 'operations' ? (
+        // The council panel below links to this section's own hash, and the hash of the
+        // open tab only moves the page when an element carries it.
+        <div id="operations">
+          <SettingsRegistryPanel />
+        </div>
+      ) : null}
+      {tab === 'operations' ? <CouncilOperationsPanel /> : null}
       {tab === 'operations' ? <BackgroundJobsPanel /> : null}
       {tab === 'operations' ? <ServiceHealthPanel /> : null}
       {tab === 'operations' ? <ServiceDashboardsPanel /> : null}

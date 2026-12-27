@@ -605,7 +605,7 @@ pub(crate) struct DetachedRun {
 
 impl DetachedRun {
     /// A command the supervisor was done with in the moment it was moved.
-    #[cfg(test)]
+    #[cfg(all(test, unix))]
     pub(crate) fn already_over(result: io::Result<Output>) -> Self {
         let (cancel, _) = oneshot::channel();
         let (sender, receiver) = oneshot::channel();

@@ -1919,6 +1919,85 @@
       }
     },
     {
+      "id": "council",
+      "label": "Council",
+      "group": "advanced-ai",
+      "featureId": "council",
+      "ledgerItems": [
+        "S62.20",
+        "S62.21",
+        "S62.22",
+        "S62.23",
+        "S62.24",
+        "S62.25",
+        "S62.26",
+        "S62.27",
+        "S62.28",
+        "S79.24"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/council/components/CouncilPanel.tsx",
+            "mount": "apps/web/features/chat/pages/WebChatPage.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/council/components/CouncilPanel.tsx",
+            "mount": "apps/web/features/chat/pages/WebChatPage.tsx"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/mobile/src/features/council/index.ts",
+            "mount": "apps/mobile/app/(app)/(tabs)/chat.tsx",
+            "missing": "changing roles, models and limits, which the web app does. The app starts a council from the default, a ready-made or a saved one, follows it and controls it."
+          }
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/cloud/council.rs",
+            "mount": "apps/cli/src/cloud/mod.rs",
+            "missing": "changing roles, models and limits, which the web app does. `agi council` starts a council from the default, a ready-made or a saved one, follows it and controls it."
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/features/council/askCouncil.ts",
+            "mount": "apps/extension-vscode/src/features/council/index.ts",
+            "missing": "changing roles, models and limits, which the web app does. The extension starts a council from the default, a ready-made or a saved one, follows it and controls it."
+          }
+        },
+        "chrome": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/features/side-panel/councilSheet.ts",
+            "mount": "apps/extension/src/side_panel.ts",
+            "missing": "changing roles, models and limits, which the web app does. The side panel starts a council from the default, a ready-made or a saved one, follows it and controls it."
+          }
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/council/runs/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "S62.20 to S62.28 and S79.24 rate a comparison screen, so their API cells are n/a. This cell names the council routes the apps call, which exist; both hold."
+        }
+      }
+    },
+    {
       "id": "study",
       "label": "Study",
       "group": "advanced-ai",

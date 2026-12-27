@@ -51,7 +51,7 @@ const MODEL = requireProviderDefaultModel('anthropic');
 
 function plan(untrustedContent: boolean) {
   return buildScheduledToolPlan({
-    db: {} as never,
+    db: { query: async () => [] } as never,
     userId: 'user-owner',
     organizationId: null,
     planTier: 'premium',

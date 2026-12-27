@@ -188,6 +188,47 @@ describe('ComposerPlusMenu', () => {
     expect(props.closeMenu).toHaveBeenCalled();
   });
 
+  it('offers Council after Deep Research with its cost beside it, and arms it', () => {
+    const onToggleCouncil = vi.fn();
+    renderMenu({ council: { enabled: false, onToggleCouncil } });
+    const council = screen.getByRole('button', { name: /^Council/ });
+    expect(council).toHaveTextContent('Very high cost');
+    expect(council).toHaveAttribute('aria-pressed', 'false');
+    const research = screen.getByRole('button', { name: interactionMode('research').label });
+    expect(
+      research.compareDocumentPosition(council) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(council);
+    expect(onToggleCouncil).toHaveBeenCalledOnce();
+    expect(screen.queryByText(/\bwork\b|run as task/i)).not.toBeInTheDocument();
+  });
+
+  it('shows no Council where the chat cannot run one', () => {
+    renderMenu();
+    expect(screen.queryByRole('button', { name: /^Council/ })).not.toBeInTheDocument();
+  });
+
+  it('offers the upgrade, the retry or the reason instead of arming Council', () => {
+    const onToggleCouncil = vi.fn();
+    const onUpgrade = vi.fn();
+    const upgrade = renderMenu({ council: { enabled: false, onToggleCouncil, onUpgrade } });
+    fireEvent.click(screen.getByRole('button', { name: /^Council.*Upgrade/ }));
+    expect(onUpgrade).toHaveBeenCalledOnce();
+    upgrade.unmount();
+
+    const onRetryPlan = vi.fn();
+    const retry = renderMenu({ council: { enabled: false, onToggleCouncil, onRetryPlan } });
+    fireEvent.click(screen.getByRole('button', { name: /^Council.*Retry/ }));
+    expect(onRetryPlan).toHaveBeenCalledOnce();
+    retry.unmount();
+
+    const reason = 'Council needs a saved chat.';
+    renderMenu({ council: { enabled: false, onToggleCouncil, unavailableReason: reason } });
+    expect(screen.getByRole('button', { name: /^Council/ })).toBeDisabled();
+    expect(screen.getByText(reason)).toBeVisible();
+    expect(onToggleCouncil).not.toHaveBeenCalled();
+  });
+
   it('toggles per-chat memory from its own row', () => {
     const { props } = renderMenu();
 

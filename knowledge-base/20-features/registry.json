@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-26",
- "built_at_commit": "296518c6bf",
+ "built_at_commit": "797fa100d5",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -50115,54 +50115,57 @@
     "Failure: each panel shows its own error; one failed model does not stop the other.",
     "Limits: web shows two or three slots; mobile is fixed to two; mobile refuses attachments (prompt text only)."
    ],
-   "on_each_app": "Web: done (two or three models, parallel with plan concurrency). Mobile: done (two models, Local mode refused). Desktop: no route or screen found. Command-line, VS Code and Chrome: missing. The brief marks web as missing; the code shows it exists.",
+   "on_each_app": "Web: done (two or three models, parallel with plan concurrency). Mobile: done (two models, Local mode refused). Desktop: no screen of its own. Command-line, VS Code and Chrome: no side-by-side view. Council gives every app parallel independent answers.",
    "implementation": {
     "web": "built",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "built",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "server": {
     "api": "n/a",
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "not seen by a person",
-    "cli": "n/a",
-    "vscode": "n/a",
-    "chrome": "n/a"
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
-    "mobile"
+    "desktop",
+    "mobile",
+    "cli",
+    "vscode",
+    "chrome"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "built",
+    "desktop": "built",
     "mobile": "built",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
+   "page_read_on": "2026-11-24, corrected 2026-12-26",
    "implementation_page": {
     "web": "built",
-    "desktop": "missing",
+    "desktop": "partial",
     "mobile": "built",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
-   "status_differs": [
-    "web"
+   "status_differs": [],
+   "status_unfinished_noted": [
+    "desktop"
    ],
-   "status_unfinished_noted": [],
-   "status_quotes": {
-    "web": "The brief marks web as missing; the code shows web compare exists."
-   },
+   "status_quotes": {},
    "status_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why"
   },
   {
@@ -50177,51 +50180,60 @@
     "S62.22",
     "S62.23"
    ],
-   "use": "Would combine parallel answers into one answer, highlight where models agree or disagree, and list findings unique to each model.",
+   "use": "Combines parallel answers into one answer and shows where they differed, in Council. Agreement and findings unique to each model are not listed yet.",
    "how_people_use_it": [
-    "Not implemented. The comparison shows each answer separately, with no combined text."
+    "Ask a council and read its one answer; on the web the report lists where the answers differed.",
+    "The compare screens show each answer separately, with no combined text."
    ],
    "how_it_should_work": [
-    "Should produce one synthesized answer and mark agreement and disagreement between models.",
-    "Today only the mobile Faster badge compares answers, and it compares time, not content."
+    "Produces one answer that weighs arguments, not votes. Should also mark agreement and list findings unique to each model.",
+    "The mobile Faster badge compares time, not content."
    ],
-   "on_each_app": "Missing on all apps per the brief. No synthesis step was found in the web comparison hook or the mobile comparison screen.",
+   "on_each_app": "One answer on every app through Council. Disagreements in full on the web, desktop and phone, the open ones elsewhere. Agreement and unique findings: missing everywhere.",
    "implementation": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "server": {
     "api": "n/a",
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
-    "cli": "n/a",
-    "vscode": "n/a",
-    "chrome": "n/a"
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
    },
-   "available_on": [],
+   "available_on": [
+    "web",
+    "desktop",
+    "mobile",
+    "cli",
+    "vscode",
+    "chrome"
+   ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
+   "page_read_on": "2026-11-24, corrected 2026-12-26",
    "implementation_page": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "status_differs": [],
    "status_unfinished_noted": [],
@@ -50241,57 +50253,146 @@
     "S62.27",
     "S62.28"
    ],
-   "use": "Would show the sources every model used, estimate cost before a run, let the user rerun one model, and save a comparison for later.",
+   "use": "Council shows the estimate before a run, lists the sources and keeps the result in the chat. Rerunning one model is not built, and the compare screens have none of these.",
    "how_people_use_it": [
+    "Council: read the estimate in the setup, open the sources in the report, open the chat again later.",
     "Web: a note under the prompt says each answer counts as a message on the plan and that answers are not saved to chats. A Chat with button on each answer opens a normal chat with that model.",
     "Mobile: there is no cost estimate, rerun or save control."
    ],
    "how_it_should_work": [
-    "Should show combined sources, a cost estimate before sending, a rerun control per panel, and a saved comparison list.",
-    "Today a comparison exists only in page memory: leaving the page or reloading clears it."
+    "Should also let the person run one participant again.",
+    "A comparison exists only in page memory: leaving the page or reloading clears it."
    ],
-   "on_each_app": "Missing on all apps per the brief. The web page states that comparison answers are not saved and that memory is off for them.",
+   "on_each_app": "Estimate and saved result on every app through Council; sources everywhere but the CLI. Rerun: missing everywhere.",
    "implementation": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "server": {
     "api": "n/a",
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
-    "cli": "n/a",
-    "vscode": "n/a",
-    "chrome": "n/a"
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
    },
-   "available_on": [],
+   "available_on": [
+    "web",
+    "desktop",
+    "mobile",
+    "cli",
+    "vscode",
+    "chrome"
+   ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
+   "page_read_on": "2026-11-24, corrected 2026-12-26",
    "implementation_page": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {},
    "status_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why"
+  },
+  {
+   "id": "F062-12",
+   "area": "62",
+   "area_slug": "062-multi-agent-and-multi-model-interfaces",
+   "area_title": "Multi-agent and multi-model interfaces",
+   "name": "Council",
+   "slug": "council",
+   "items": [
+    "S62.20",
+    "S62.21",
+    "S62.24",
+    "S62.25",
+    "S62.26",
+    "S62.28"
+   ],
+   "use": "Several models work on one request as a team: plan, blind answers, criticism, and one final answer in the chat.",
+   "how_people_use_it": [
+    "Web and desktop: choose Council in the + menu, open its setup if wanted, send the message, follow it in the panel and read the answer.",
+    "Phone and Chrome: the same menu, with the default, a ready-made or a saved council.",
+    "VS Code: AGI Code: Ask a Council. CLI: agi council."
+   ],
+   "how_it_should_work": [
+    "Shows what it usually uses and where it stops before it starts, and never passes that limit.",
+    "No responder sees another answer, and the final decision does not count votes.",
+    "Says what it could not do."
+   ],
+   "on_each_app": "Web and desktop: all of it. Mobile, CLI, VS Code, Chrome: start, follow and control; roles, models and limits on the web.",
+   "items_shared": true,
+   "implementation": {
+    "web": "built",
+    "desktop": "built",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
+   },
+   "server": {
+    "api": "n/a",
+    "platform": "n/a"
+   },
+   "verification": {
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
+   },
+   "available_on": [
+    "web",
+    "desktop",
+    "mobile",
+    "cli",
+    "vscode",
+    "chrome"
+   ],
+   "implementation_ledger": {
+    "web": "built",
+    "desktop": "built",
+    "mobile": "built",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
+   },
+   "page_read_on": "2026-12-26",
+   "implementation_page": {
+    "web": "built",
+    "desktop": "built",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
+   },
+   "status_differs": [],
+   "status_unfinished_noted": [
+    "mobile"
+   ],
+   "status_quotes": {},
+   "status_basis": "capability ledger, rolled up from items that belong to other features of the area; page read on 2026-12-26"
   },
   {
    "id": "F063-01",

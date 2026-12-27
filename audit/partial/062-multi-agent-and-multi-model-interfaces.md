@@ -208,40 +208,48 @@ nothing is left.
 
 - Done when: The user can open a view that runs one prompt on several models side by side.
 - Wave: 3
-- Already works on: mobile
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| desktop | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
-## S62.20: Independent parallel answers.
+## S62.22: Agreement and disagreement display.
 
-- Done when: Each model answers the same prompt independently and in parallel.
+- Done when: The comparison highlights where models agree and disagree.
 - Wave: 3
-- Already works on: mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| desktop | missing | Not built on this surface. |  |
+| web | partial |  | Council lists where answers differ, each position and how it was settled. It does not list where they agree. |
+| desktop | partial |  | Council lists where answers differ, each position and how it was settled. It does not list where they agree. |
+| mobile | partial |  | Council lists where answers differ, each position and how it was settled. It does not list where they agree. |
+| cli | partial |  | It lists the disagreements that are still open. It does not list the ones that were settled, or where the answers agree. |
+| vscode | partial |  | It lists the disagreements that are still open. It does not list the ones that were settled, or where the answers agree. |
+| chrome | partial |  | It lists the disagreements that are still open. It does not list the ones that were settled, or where the answers agree. |
+
+Code: `apps/web/features/council/components/CouncilFindingsView.tsx:136-136`, `apps/mobile/src/features/council/components/CouncilReportSheet.tsx:87-87`, `apps/cli/src/cloud/council/render.rs:319-319`, `apps/extension-vscode/src/features/council/councilDocument.ts:62-62`
+
+## S62.24: Combined-source inspection.
+
+- Done when: The user can inspect the combined sources all participants used.
+- Wave: 3
+- Already works on: web, desktop, mobile, vscode, chrome
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 
 ## S62.26: Selected model set.
 
 - Done when: The user chooses which set of models takes part in the comparison.
 - Wave: 3
-- Already works on: mobile
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| desktop | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |

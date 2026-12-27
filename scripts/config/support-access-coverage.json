@@ -32,6 +32,10 @@
       "serves": "platform_only",
       "reason": "What the platform paid providers. Aggregates, no tenant content."
     },
+    "apps/web/app/api/admin/council/route.ts": {
+      "serves": "platform_only",
+      "reason": "How Council does across customer accounts: outcomes, timing, tokens, failures and cost as counts, rates and percentiles. No question, answer, message, note or account id is read into the reply."
+    },
     "apps/web/app/api/admin/data-region/route.ts": {
       "serves": "platform_only",
       "reason": "Pending data region moves and their completion: which workspace asked to move and to which region. It reads and writes the workspace region record, never workspace content."

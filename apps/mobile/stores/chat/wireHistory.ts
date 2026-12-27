@@ -11,6 +11,7 @@ import {
 } from '@/src/features/chat/utils/messageStreamError';
 import { settledClarifyTurn } from '@/src/features/chat/utils/clarifyCard';
 import type { ConversationExecutionMode } from '@/src/features/chat/utils/conversationMode';
+import { councilReferenceOf, isOpenCouncil } from '@/src/features/council/presentation';
 import type { ChatMessage, MessageAttachment } from '@/types/chat';
 
 import { toolTimelineEntriesForSync } from './toolTimelineMetadata';
@@ -209,7 +210,8 @@ export function wireHistory(
   documentContextByMessage: ReadonlyMap<string, string[]> = new Map(),
   options: { continuing?: boolean } = {},
 ): WireHistoryEntry[] {
-  const thread = messages.filter((m) => !m.isStreaming);
+  // A council that still works or waits has no answer yet, only a line that says so.
+  const thread = messages.filter((m) => !m.isStreaming && !isOpenCouncil(councilReferenceOf(m)));
   const refused = refusedAttachmentsByMessage(thread);
   const usedCallIds = new Set<string>();
   return thread.flatMap((m, index): WireHistoryEntry[] => {

@@ -49,6 +49,8 @@ import {
   type ScheduleFromTurn,
 } from '@/features/schedules/components/schedule-from-turn';
 import { isAccountWideUsageBlock } from '@features/chat/stores/account-usage-block';
+import { isOpenCouncilReference } from '@/features/council/lib/council-reference';
+import { useCouncilStartStore } from '@/features/council/stores/council-start-store';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import type { MessageMetadata, MessageToolEntry } from '@shared/stores/web-chat-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
@@ -611,6 +613,7 @@ function renderedMetadataEqual(
     prev?.agentActivity === next?.agentActivity &&
     prev?.cloudApproval === next?.cloudApproval &&
     prev?.research === next?.research &&
+    prev?.council === next?.council &&
     prev?.generatedFiles === next?.generatedFiles &&
     prev?.searchResults === next?.searchResults &&
     prev?.isSearching === next?.isSearching &&
@@ -763,6 +766,7 @@ const MessageRow = memo(function MessageRow({
 
   const attachments = useMemo(() => messageBubbleAttachments(message), [message]);
 
+  const councilStarting = useCouncilStartStore(({ starts }) => message.id in starts);
   const handleRegenerate = useCallback(
     () => onRegenerate?.(message.id),
     [onRegenerate, message.id],
@@ -909,7 +913,9 @@ const MessageRow = memo(function MessageRow({
           onRegenerate &&
           !isResendBlocked &&
           (displayRole !== 'assistant' ||
-            message.metadata?.['errorCode'] !== FREE_QUOTA_EXHAUSTED_CODE)
+            (message.metadata?.['errorCode'] !== FREE_QUOTA_EXHAUSTED_CODE &&
+              !isOpenCouncilReference(getMeta(message)?.council) &&
+              !councilStarting))
             ? handleRegenerate
             : undefined
         }
@@ -1540,7 +1546,12 @@ const ChatMessageListComponent = ({
    * an aborted stream leaves no stream-error, refusal or truncation marker of
    * its own, but checks explicitly rather than relying on that.
    */
-  const showStoppedNotice = Boolean(onRegenerate && !isGenerating && isStoppedTurn(lastMessage));
+  const councilStarting = useCouncilStartStore(({ starts }) =>
+    Boolean(lastMessage && starts[lastMessage.id]),
+  );
+  const showStoppedNotice = Boolean(
+    onRegenerate && !isGenerating && !councilStarting && isStoppedTurn(lastMessage),
+  );
   const voiceModeActive = useVoiceModeActive();
   // A stop before the first word leaves nothing to keep, so the notice is the only way back.
   const stoppedNoticeOffersRetry = Boolean(

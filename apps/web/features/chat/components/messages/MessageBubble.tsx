@@ -136,7 +136,7 @@ import {
   SHARED_ATTACHMENTS_NOT_COPIED,
   TOOL_APPROVAL_EXPIRED,
 } from '@agiworkforce/cloud-contracts';
-import { isFreeRouteLane } from '@agiworkforce/cloud-contracts';
+import { councilAnswerIn, isFreeRouteLane } from '@agiworkforce/cloud-contracts';
 import {
   turnAttemptedSearch,
   turnDeclinedSearch,
@@ -354,6 +354,12 @@ import {
 } from '@agiworkforce/unified-chat/message-sources';
 import { rendersResearchPlan, researchTranscriptSummary } from '../../utils/research-plan';
 import { ResearchOfferCard } from '../research/ResearchOfferCard';
+import {
+  CouncilActivity,
+  CouncilStarting,
+  useCouncilKeepsEarlierAnswer,
+  useCouncilStartStore,
+} from '@/features/council';
 import { SponsoredSlot } from '@/features/ads/SponsoredSlot';
 import { ImageGenerationCard } from '../ImageGenerationCard';
 import { ImageLightbox } from '../ImageLightbox';
@@ -832,6 +838,8 @@ interface Message {
     providerToolTextOffsets?: number[];
     /** Deep Research run state (activity header + persistence). */
     research?: MessageResearchState;
+    /** The council that writes this answer; its progress is shown above it. */
+    council?: StoreMessageMetadata['council'];
     /** Work plan steps with their status, and the goal and approval state they belong to. */
     agiWorkPlan?: AgiWorkPlanStep[];
     agiWorkPlanReview?: AgiWorkPlanReviewState;
@@ -2420,10 +2428,17 @@ const MessageBubbleComponent = function MessageBubble({
         : turnRowOwnsFailure(message)
           ? turnFailureRowReason(message)
           : undefined);
-  const storedProse = mediaTurnProse(message);
+  // What a council's message says without an answer is for apps that cannot show the council itself.
+  const storedProse = message.metadata?.council
+    ? councilAnswerIn(message.content)
+    : mediaTurnProse(message);
   const proseContent = turnFailed ? splitAssistantErrorContent(storedProse).answer : storedProse;
   const toolTextOffsets = message.metadata?.toolTextOffsets;
   const providerToolTextOffsets = message.metadata?.providerToolTextOffsets;
+  const councilStart = useCouncilStartStore((state) => state.starts[message.id]);
+  const councilUnknown =
+    councilStart?.unanswered || councilStart?.stopped ? councilStart : undefined;
+  const showsEarlierAnswer = useCouncilKeepsEarlierAnswer(message.metadata?.council?.runId ?? null);
   const toolStepSplit = useMemo(
     () =>
       isUser
@@ -2710,6 +2725,7 @@ const MessageBubbleComponent = function MessageBubble({
       meta.isExecutingCode ||
       meta.interactiveCards?.length ||
       meta.paywall ||
+      meta.council ||
       hasWebSearchSources(meta.searchResults) ||
       meta.toolType === 'image-generation' ||
       meta.toolType === 'video-generation'
@@ -2910,7 +2926,7 @@ const MessageBubbleComponent = function MessageBubble({
    */
   const hasReadableTurn =
     isUser ||
-    hasVisibleContent(turnFailed ? proseContent : message.content) ||
+    hasVisibleContent(turnFailed || message.metadata?.council ? proseContent : message.content) ||
     Boolean(message.attachments?.length) ||
     Boolean(message.metadata?.imageUrl) ||
     Boolean(message.metadata?.videoUrl) ||
@@ -2970,6 +2986,8 @@ const MessageBubbleComponent = function MessageBubble({
     // A tool card is its own step's progress indicator, same as the
     // media cards below; "Thinking..." on top claims a second step.
     toolTimeline.length === 0 &&
+    !message.metadata?.council &&
+    !councilUnknown &&
     !message.metadata?.isExecutingCode &&
     !message.metadata?.codeExecutionResult &&
     !media;
@@ -3210,6 +3228,12 @@ const MessageBubbleComponent = function MessageBubble({
             />
           )}
 
+          {!isUser && message.metadata?.council ? (
+            <CouncilActivity reference={message.metadata.council} />
+          ) : councilUnknown ? (
+            <CouncilStarting start={councilUnknown} />
+          ) : null}
+
           {!isUser && onAgiWorkPlanDecision && message.metadata?.agiWorkPlan?.length ? (
             <AgiWorkPlanReview
               steps={message.metadata.agiWorkPlan}
@@ -3257,7 +3281,8 @@ const MessageBubbleComponent = function MessageBubble({
             !generationOnlyActivity &&
             !(awaitingApproval && !canonicalOwnsToolActivity) &&
             !voiceModeActive &&
-            !message.metadata?.research && (
+            !message.metadata?.research &&
+            !message.metadata?.council && (
               <AgentActivityTimeline
                 className="mb-3"
                 // `defaultExpanded` only seeds AgentActivityTimeline's own expand
@@ -3457,6 +3482,7 @@ const MessageBubbleComponent = function MessageBubble({
           {!isUser &&
           proseIsStreaming &&
           cleanedContent.trim() &&
+          !message.metadata?.council &&
           !activityTimeline &&
           !placeholderOnlyActivity ? (
             <div className="mb-2 flex items-center">
@@ -3546,7 +3572,8 @@ const MessageBubbleComponent = function MessageBubble({
                   );
                   return (
                     <StreamAnnouncer
-                      text={cleanedContent}
+                      // An answer that was read before the council went on is not read again.
+                      text={showsEarlierAnswer ? '' : cleanedContent}
                       isStreaming={proseIsStreaming}
                       flushTail={!stopAnnouncedByList}
                     >
@@ -4955,6 +4982,7 @@ function metadataEqual(prev: Message['metadata'], next: Message['metadata']): bo
     prev?.agentActivity === next?.agentActivity &&
     prev?.cloudApproval === next?.cloudApproval &&
     prev?.research === next?.research &&
+    prev?.council === next?.council &&
     prev?.agiWorkPlan === next?.agiWorkPlan &&
     prev?.agiWorkPlanReview === next?.agiWorkPlanReview &&
     prev?.generatedFiles === next?.generatedFiles &&

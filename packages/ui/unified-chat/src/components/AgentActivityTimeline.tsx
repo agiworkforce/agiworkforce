@@ -217,7 +217,6 @@ function latestActiveSummary(activity: AgentActivityState): string | undefined {
 function deviceWaitLabel(
   activity: AgentActivityState,
   here: DeviceStepHere | null | undefined,
-  separator: string,
   over: DeviceWaitOver | null | undefined,
 ): string {
   const waiting = activity.entries.filter(
@@ -232,7 +231,7 @@ function deviceWaitLabel(
       ? DEVICE_QUESTION_LABEL
       : DEVICE_WORK_LABEL
     : `Waiting for ${step?.deviceStep?.deviceName ?? 'your desktop'}`;
-  return summary ? `${wait}${separator}${summary}` : wait;
+  return summary ? `${wait}: ${summary}` : wait;
 }
 
 const WEB_SEARCH_COMPLETED_SUMMARY = 'Searched the web';
@@ -563,7 +562,7 @@ export function buildAgentActivitySummary(
     return active ? `Needs approval: ${active}` : 'Needs approval';
   }
   if (status === 'awaiting-device') {
-    return deviceWaitLabel(activity, deviceStepHere, ' · ', deviceWaitOver);
+    return deviceWaitLabel(activity, deviceStepHere, deviceWaitOver);
   }
   if (status === 'paused') return active ?? 'Paused';
   if (status === 'failed') return finalSummary(activity) ?? 'Failed';
@@ -624,7 +623,7 @@ function buildAgentActivityAnnouncement(
     return active ? `Approval needed: ${active}` : 'Approval needed';
   }
   if (status === 'awaiting-device') {
-    return deviceWaitLabel(activity, deviceStepHere, ': ', deviceWaitOver);
+    return deviceWaitLabel(activity, deviceStepHere, deviceWaitOver);
   }
   if (status === 'paused') return 'Agent activity paused';
   if (status === 'failed') return 'Agent activity failed';

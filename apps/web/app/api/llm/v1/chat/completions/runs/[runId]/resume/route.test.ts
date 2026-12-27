@@ -6,6 +6,8 @@ type TurnAdmissionModule =
 const turnAdmission = vi.hoisted(() => ({
   resumedTurnLimitResponse: vi.fn(async (..._args: unknown[]): Promise<Response | null> => null),
 }));
+type CouncilActionsModule = typeof import('@/lib/council/actions');
+
 vi.mock(
   '@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission',
   async (importOriginal) => ({
@@ -110,6 +112,12 @@ const runMocks = vi.hoisted(() => ({
   claim: vi.fn(),
   release: vi.fn(async () => undefined),
 }));
+const councilMocks = vi.hoisted(() => ({ resume: vi.fn(async (): Promise<unknown> => null) }));
+vi.mock('@/lib/council/actions', async (importOriginal) => ({
+  ...(await importOriginal<CouncilActionsModule>()),
+  resumeCouncilRun: councilMocks.resume,
+}));
+
 vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule5>()),
   withdrawCloudAgentRunPauseRequest: runMocks.withdraw,
@@ -313,6 +321,25 @@ describe('POST /api/llm/v1/chat/completions/runs/[runId]/resume', () => {
         detail: { resourceId: RUN_ID, status: 'resumed' },
       }),
     );
+  });
+
+  it('sets a council to work again without a checkpoint to claim', async () => {
+    const council = { id: RUN_ID, state: 'running' };
+    councilMocks.resume.mockResolvedValueOnce(council);
+
+    const response = await POST(makeRequest({ guidance: 'Assume ten users.' }), context);
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ run: council });
+    expect(councilMocks.resume).toHaveBeenCalledWith(db, {
+      runId: RUN_ID,
+      userId: 'user-1',
+      organizationId: null,
+      guidance: 'Assume ten users.',
+    });
+    expect(runMocks.claim).not.toHaveBeenCalled();
+    expect(workflowMocks.start).not.toHaveBeenCalled();
+    expect(auditMocks.record).toHaveBeenCalledOnce();
   });
 
   it('refuses a run that is not paused', async () => {

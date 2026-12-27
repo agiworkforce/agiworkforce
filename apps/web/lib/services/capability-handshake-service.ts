@@ -115,6 +115,7 @@ function buildTierLayerGrant(
   if (!canUseCapabilityWithCredits(tier, 'deep_research', creditsPay)) {
     granted.delete('canUseDeepResearch');
   }
+  if (!canUseBillingPlanCapability(tier, 'council')) granted.delete('canUseCouncil');
   if (!canUseCapabilityWithCredits(tier, 'agi_work', creditsPay)) granted.delete('canUseAgiWork');
   if (!canUseCapabilityWithCredits(tier, 'image_generation', creditsPay)) {
     granted.delete('canUseImages');
@@ -158,7 +159,7 @@ function buildSettingsLayerGrant(
   }
   const sources = [
     ...(closedCapabilities.length > 0
-      ? [`kill-switch:${[...closedCapabilities].sort().join(',')}`]
+      ? [`kill-switch:${[...new Set(closedCapabilities)].sort().join(',')}`]
       : []),
     ...(userDisabledCapabilities.length > 0
       ? [`user:${[...userDisabledCapabilities].sort().join(',')}`]
@@ -178,6 +179,7 @@ export const WORKSPACE_FEATURE_CAPABILITIES: ReadonlyArray<
   readonly [WorkspaceFeature, PlatformCapability]
 > = [
   ['research', 'canUseDeepResearch'],
+  ['council', 'canUseCouncil'],
   ['work', 'canUseAgiWork'],
   ['skills', 'canUseSkills'],
   ['plugins', 'canUsePlugins'],

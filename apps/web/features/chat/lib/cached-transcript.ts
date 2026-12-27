@@ -101,6 +101,28 @@ function showsSameAnswer(left: Message, right: Message): boolean {
   );
 }
 
+/** The nearest row the server holds, from this one up. A row that is only on this page is passed over. */
+export function nearestHeldRow(rows: readonly Message[], id: string | null): string | null {
+  const parents = new Map(rows.map((row) => [row.id, row.parentId ?? null]));
+  const seen = new Set<string>();
+  let held = id;
+  while (held !== null && isMessageUnsent(held) && !seen.has(held)) {
+    seen.add(held);
+    held = parents.get(held) ?? null;
+  }
+  return held;
+}
+
+/**
+ * A council writes its answer on the server, into a row this tab already holds, so
+ * the server's copy is the newer one once that council has ended.
+ */
+function councilAnswerLanded(kept: Message, loaded: Message): boolean {
+  const council = loaded.metadata?.council;
+  if (!council || council.status === 'running' || council.status === 'paused') return false;
+  return kept.metadata?.council?.endedAt !== council.endedAt || kept.content !== loaded.content;
+}
+
 function withParent(row: Message, parentId: string | null): Message {
   return (row.parentId ?? null) === parentId ? row : { ...row, parentId };
 }
@@ -129,6 +151,7 @@ function withSavedReply(followed: Message, saved: Message): Message {
  * have changed somewhere else, and always while it is being written here.
  */
 function currentRow(kept: Message, loaded: Message, before: TranscriptBeforeRead): Message {
+  if (councilAnswerLanded(kept, loaded)) return loaded;
   if (kept.followedAfterReload && !kept.isStreaming) return withSavedReply(kept, loaded);
   const copy = before.saved.get(kept.id);
   const changedElsewhere =

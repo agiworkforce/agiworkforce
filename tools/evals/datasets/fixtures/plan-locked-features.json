@@ -3,6 +3,7 @@
   "free": [
     "canUseImages",
     "canUseDeepResearch",
+    "canUseCouncil",
     "canUseAgiWork",
     "canUseVideoGeneration",
     "schedules"

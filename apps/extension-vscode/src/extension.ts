@@ -77,6 +77,7 @@ import {
 import { registerProposedChangeReview } from './features/permissions/proposedChangeReview';
 import { WorkspaceConsentStore } from './features/permissions/workspaceConsent';
 import { registerRemoteControl } from './features/remote-control';
+import { registerCouncil } from './features/council';
 
 let activeLocalRuntimes: LocalRuntimePool | undefined;
 
@@ -166,6 +167,9 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(localRuntimes, registerProposedChangeReview());
   runBoot('remote-control', () => {
     context.subscriptions.push(registerRemoteControl(context, localRuntimes));
+  });
+  runBoot('council', () => {
+    context.subscriptions.push(registerCouncil(context));
   });
 
   let chatState: ChatState | undefined;

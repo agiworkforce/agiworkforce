@@ -12,6 +12,7 @@ export type PlatformCapability =
   // ── Web + Desktop (cloud tools) ─────────────────────────────────────────────
   | 'canUseWebSearch'
   | 'canUseDeepResearch'
+  | 'canUseCouncil'
   | 'canUseAgiWork'
   | 'canUseVideoGeneration'
   | 'canUseConnectors'
@@ -48,6 +49,7 @@ const WEB: CapabilityRow = {
   canUseCloudExecution: true,
   canUseWebSearch: true,
   canUseDeepResearch: true,
+  canUseCouncil: true,
   canUseAgiWork: true,
   canUseVideoGeneration: true,
   canUseConnectors: true,
@@ -81,6 +83,7 @@ const DESKTOP: CapabilityRow = {
   canUseCloudExecution: true,
   canUseWebSearch: true,
   canUseDeepResearch: true,
+  canUseCouncil: true,
   canUseAgiWork: true,
   canUseVideoGeneration: true,
   canUseConnectors: true,
@@ -114,6 +117,7 @@ const MOBILE: CapabilityRow = {
   canUseCloudExecution: true,
   canUseWebSearch: true,
   canUseDeepResearch: true,
+  canUseCouncil: true,
   canUseAgiWork: true,
   canUseVideoGeneration: true,
   canUseConnectors: true,
@@ -230,6 +234,10 @@ export const CAPABILITY_METADATA: Readonly<Record<PlatformCapability, Capability
     canUseWebSearch: { domain: 'networking' },
     canUseDeepResearch: {
       domain: 'networking',
+      permissions: { longRunning: true, backgroundExecution: true },
+    },
+    canUseCouncil: {
+      domain: 'models',
       permissions: { longRunning: true, backgroundExecution: true },
     },
     canUseAgiWork: {

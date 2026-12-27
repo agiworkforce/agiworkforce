@@ -110,6 +110,12 @@ facts saved to your AGI account, shared with the AGI web app, CLI and mobile
 app. While `agiWorkforce.memory.enabled` is on, those facts are added to your
 turns as bounded, untrusted context; turn it off and nothing saved is sent.
 
+**Council.** **AGI Code: Ask a Council** puts one question to several models in AGI
+Cloud. They answer without seeing each other, review the answers and decide on
+one. You see who takes part, what it is estimated to use and the whole request,
+and it starts only after you confirm. A council is very high cost. The answer
+opens as a document with a short report and is saved in your AGI chats.
+
 Set **Open chat in** to **Sidebar** or **Editor tab** to choose where the Open
 Chat command and its keyboard shortcut take you.
 
@@ -213,6 +219,10 @@ explanations.
   **Memory** above for when they are sent. Notes an earlier version saved in a
   workspace are copied to your account only while memory is on and after you
   choose to copy them.
+- **AGI Code: Ask a Council** sends your question to AGI Cloud whatever your
+  default model is. Selected text goes with it only when you choose to send it,
+  and the request is shown to you before it starts. Restricted workspaces and
+  sensitive files are never offered.
 - **AGI Code: Send Feedback** sends what you type, with your VS Code, operating
   system and extension versions, to AGI from your signed-in account.
 - Credentials from browser sign-in are stored in VS Code `SecretStorage`.

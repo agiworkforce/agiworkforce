@@ -6,6 +6,16 @@ Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, Council], 2026-12-26
+
+### Added
+
+- Council, on every paid plan: several AI models plan, answer on their own, criticize each other's work and then agree on one answer in your chat. You choose it yourself from the + menu, where it is marked Very high cost.
+- Start with the Default Council, or build your own: who takes part, which model each one uses, how often answers are revised, and the most it may use. Save the councils you like.
+- Follow every agent while it works. Pause or stop the council or one agent, send any of them a message, approve the plan first, or ask for the answer now.
+- See what a council usually uses before you start it, what each agent and model used, where the answers disagreed, and which figures and sources were checked.
+- Start, follow and control the same councils on your phone, in Chrome, in VS Code and with `agi council` in the terminal. Roles, models and limits are changed on the web.
+
 ## [Unreleased, AGI Desktop], 2026-12-26
 
 ### Added

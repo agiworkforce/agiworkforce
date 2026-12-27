@@ -1353,19 +1353,6 @@
    ]
   },
   {
-   "feature": "F062-09",
-   "name": "Side-by-side model comparison",
-   "app": "web",
-   "ledger_says": "missing",
-   "page_says": "built",
-   "quote": "The brief marks web as missing; the code shows web compare exists.",
-   "items": [
-    "S62.19",
-    "S62.20",
-    "S62.26"
-   ]
-  },
-  {
    "feature": "F063-01",
    "name": "Routine gallery (templates)",
    "app": "chrome",
@@ -6857,6 +6844,20 @@
    "page_says": "partial"
   },
   {
+   "feature": "F062-09",
+   "name": "Side-by-side model comparison",
+   "app": "desktop",
+   "ledger_says": "built",
+   "page_says": "partial"
+  },
+  {
+   "feature": "F062-12",
+   "name": "Council",
+   "app": "mobile",
+   "ledger_says": "built",
+   "page_says": "partial"
+  },
+  {
    "feature": "F063-01",
    "name": "Routine gallery (templates)",
    "app": "mobile",
@@ -11084,15 +11085,6 @@
    "ledger_says": "",
    "page_says": "Brief line reference for the subagent model label is wrong. subagent.rs:80 is a doc comment on the Completed status.",
    "quote": "apps/cli/src/subagent.rs:74-84",
-   "items": []
-  },
-  {
-   "feature": "AREA-062",
-   "name": "Multi-agent and multi-model interfaces",
-   "app": "",
-   "ledger_says": "",
-   "page_says": "The brief marks web comparison (items 19, 20, 26) as missing, but a web comparison page exists and implements parallel answers and model selection.",
-   "quote": "apps/web/app/models/compare/page.tsx:1-24; apps/web/features/models/components/CompareAnswersPage.tsx:111-365",
    "items": []
   },
   {

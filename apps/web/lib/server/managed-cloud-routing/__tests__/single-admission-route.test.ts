@@ -25,6 +25,8 @@ const RESOLVER_CALLERS: Readonly<Record<string, string>> = {
     'the chat turn: builds its request with this module and reads every rule itself',
   'app/api/llm/v1/route/preview/route.ts':
     'previews the request this module built for the account; makes no model call',
+  'lib/council/resources.ts':
+    'asks the request this module built which models a chat may use, before a council offers them; makes no model call, and every call of a council is admitted by itself',
   'lib/services/model-rollout/rollout-routing-inputs.ts':
     'defines resolveWithObservedCapabilities for the chat turn',
 };

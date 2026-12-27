@@ -182,7 +182,7 @@ From reading the code. Not a test result.
 | component | ChatComposerNew billing policy retry | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Shows 'Checking your plan…' and retries refreshUser when plan state is unknown. |
 | hook | useDictation switch-off effects | `apps/web/features/chat/hooks/use-dictation.ts` | Cancels dictation when the server disables it or the setting turns off. |
 | endpoint | GET /api/me | `apps/web/app/api/me/route.ts` | Returns plan, feature flags, disabled features and capability handshake for a requested surface. |
-| store | useRemoteCapabilityStore and CapabilityProvider | apps/mobile/src/lib/capabilities.tsx (not found) | Mobile server-driven capability switches with refresh on resume and Cloud entry. |
+| store | useRemoteCapabilityStore and CapabilityProvider | apps/mobile/src/lib/capabilities.tsx (not found) (not found) | Mobile server-driven capability switches with refresh on resume and Cloud entry. |
 | store | useTierStore.refreshTier | `apps/mobile/src/features/billing/store.ts` | Mobile plan and capability document store; keeps cached tier on error; Cloud mode only. |
 | screen | RootLayout refresh effects | `apps/mobile/app/_layout.tsx` | Calls refreshTier at start, on foreground and on Cloud entry. |
 | service | tierResolver | `apps/extension-vscode/src/integrations/tierResolver.ts` | VS Code tier cache, TTL, stale mark, revalidation and capability document storage. |

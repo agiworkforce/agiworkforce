@@ -60,6 +60,13 @@ import {
   routeFreeModelTurn,
 } from '../lib/free-model-handoff';
 import type { NamedProviderNotice } from '@agiworkforce/compliance';
+import {
+  startCouncilTurn,
+  useCouncilPanelStore,
+  useCouncilTurns,
+  useUnsettledCouncils,
+} from '@/features/council';
+import { CouncilRequestError } from '@/features/council/lib/council-client';
 import { NamedProviderNoticeDialog } from '@/features/models/components/NamedProviderNoticeDialog';
 import { useNamedProviderConsents } from '@/features/models/hooks/use-named-provider-consent';
 import {
@@ -338,6 +345,7 @@ import {
   ChatComposerNew,
   SEND_GUARD_BLOCKED,
   type ComposerAttachmentUploadAttempt,
+  type ComposerCouncil,
   type ComposerSendResult,
   type ComposerStarterRequest,
 } from '../components/Composer/ChatComposerNew';
@@ -605,6 +613,8 @@ type SendMeta = {
   officeOutputFormat?: ChatOutputFormat;
   /** Deep Research mode: server injects research system prompt and forces web search. */
   researchEnabled?: boolean;
+  /** Set when a council answers this turn. */
+  council?: ComposerCouncil;
   /** Output style hint (concise / formal / explanatory / normal). Omitted = normal. */
   styleMode?: string;
   /** Resolved Response-Style instruction (preset or custom) from StyleMenu. */
@@ -1255,6 +1265,10 @@ const AgentThreadPanel = onDemand(() =>
   import('@/features/agents/components/AgentThreadPanel').then((m) => m.AgentThreadPanel),
 );
 
+const CouncilPanel = onDemand(() =>
+  import('@/features/council/components/CouncilPanel').then((m) => m.CouncilPanel),
+);
+
 interface WebChatPageProps {
   compact?: boolean;
 }
@@ -1342,6 +1356,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     researchOpen: researchPanelOpen,
     setResearchOpen: setResearchPanelOpen,
   });
+  const councilPanelOpen = useCouncilPanelStore((state) => state.panelOpen);
+  useEffect(() => {
+    const { setAvailable } = useCouncilPanelStore.getState();
+    setAvailable(!compact);
+    return () => setAvailable(false);
+  }, [compact]);
   const [projectSourcesOpen, setProjectSourcesOpen] = useState(false);
   const [agentPanelOpen, setAgentPanelOpen] = useState(false);
   const [activeSecondaryPanel, setActiveSecondaryPanel] = useState<SecondaryPanel | null>(null);
@@ -1350,6 +1370,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     () => ({
       work: workSessionPanelOpen,
       research: researchPanelOpen,
+      council: councilPanelOpen,
       artifacts: artifactPanelOpen,
       sources: projectSourcesOpen,
       agent: agentPanelOpen,
@@ -1357,6 +1378,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     [
       agentPanelOpen,
       artifactPanelOpen,
+      councilPanelOpen,
       projectSourcesOpen,
       researchPanelOpen,
       workSessionPanelOpen,
@@ -1375,6 +1397,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     if (next !== 'research' && researchPanelOpen) {
       useResearchPanelStore.getState().closePanel();
     }
+    if (next !== 'council' && councilPanelOpen) useCouncilPanelStore.getState().close();
     if (next !== 'artifacts' && artifactPanelOpen) {
       _sharedArtifactStore.getState().setPanelOpen(false);
     }
@@ -1384,6 +1407,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     activeSecondaryPanel,
     agentPanelOpen,
     artifactPanelOpen,
+    councilPanelOpen,
     projectSourcesOpen,
     researchPanelOpen,
     secondaryPanelFlags,
@@ -1402,6 +1426,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       setWorkSessionPanelOpen(!isOpen && panel === 'work');
       if (!isOpen && panel === 'research') useResearchPanelStore.getState().togglePanel();
       else if (researchPanelOpen) useResearchPanelStore.getState().closePanel();
+      if (councilPanelOpen) useCouncilPanelStore.getState().close();
       if (!isOpen && panel === 'artifacts') _sharedArtifactStore.getState().togglePanel();
       else if (artifactPanelOpen) _sharedArtifactStore.getState().setPanelOpen(false);
       setProjectSourcesOpen(!isOpen && panel === 'sources');
@@ -1410,6 +1435,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     [
       activeSecondaryPanel,
       artifactPanelOpen,
+      councilPanelOpen,
       detachablePanels,
       researchPanelOpen,
       secondaryPanelFlags,
@@ -1923,6 +1949,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
    * A's Stop button in B's composer.
    */
   const displayedConversationId = urlConversationId ?? bareChatSessionId;
+  const councilPanelChat = useRef(displayedConversationId);
+  useEffect(() => {
+    if (councilPanelChat.current === displayedConversationId) return;
+    councilPanelChat.current = displayedConversationId;
+    useCouncilPanelStore.getState().close();
+  }, [displayedConversationId]);
   const previousUrlConversationIdRef = useRef(urlConversationId);
   useEffect(() => {
     const previousUrlConversationId = previousUrlConversationIdRef.current;
@@ -2322,6 +2354,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   );
   const activeLeafId = useChatStore(selectActiveLeafId(displayedConversationId));
   const allConversationRows = useChatStore(selectConversationAllRows(displayedConversationId));
+  const unsettledCouncils = useUnsettledCouncils(allConversationRows);
   useStreamStallReport({
     streaming: isStreaming,
     rows: allConversationRows,
@@ -2947,6 +2980,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         if (!uploadAttemptId || controllers.get(uploadAttemptId) !== uploadController) return;
         controllers.delete(uploadAttemptId);
       };
+      // False for a turn the person stopped before it began.
+      let keepsWords = true;
       // Nothing reached a model, so the text is the user's again. Parking it on
       // the conversation it was written for is what survives the create →
       // navigate remount that puts a different composer instance on screen.
@@ -2960,7 +2995,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           (useChatStore.getState().messagesByConversation[targetConversationId] ?? []).some(
             (m) => m.id === resolvedUserMessageId,
           );
-        if (!survived) {
+        if (!survived && keepsWords) {
           parkUnsentDraft(targetConversationId, content);
           if (
             options.attachments?.length &&
@@ -3157,6 +3192,65 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           );
         }
 
+        // A council saves both messages itself and answers outside the chat
+        // stream. A start it refuses gives the text and the armed Council back.
+        const startCouncil = async (
+          { config, limit }: ComposerCouncil,
+          replacing?: ReplacingTurn,
+        ): Promise<boolean> => {
+          const outcome = await startCouncilTurn({
+            content,
+            config,
+            limit: limit ?? null,
+            conversationId: convId,
+            ...(ensureConversationId ? { ensureConversationId } : {}),
+            userMessageId: resolvedUserMessageId!,
+            isCurrent: () => !authority || authority.isCurrent(),
+            onUnanswered: () => {
+              options.onTurnCommitted?.();
+              releaseSendGuard();
+              releaseSendWindow();
+            },
+          });
+          if (outcome.started) {
+            replacing?.onTurnCommitted(false);
+            options.onTurnCommitted?.();
+            return true;
+          }
+          if (outcome.stopped) {
+            keepsWords = false;
+            options.onTurnCommitted?.();
+            return false;
+          }
+          if (resolvedFreshConvId) targetConversationId = resolvedFreshConvId;
+          if (authority && !authority.isCurrent()) return false;
+          useChatStore
+            .getState()
+            .setComposerToggles(
+              { councilEnabled: true, councilConfig: config },
+              resolvedFreshConvId ?? existingConvId,
+            );
+          if (outcome.mayHaveStarted) {
+            const reason =
+              outcome.error instanceof CouncilRequestError ? outcome.error.message : '';
+            toast.error(
+              t(
+                'chat:council.composer.unanswered',
+                'It is not known whether the council started. Send your message again to ask for the same one.',
+              ),
+              reason ? { description: reason } : undefined,
+            );
+            return false;
+          }
+          toast.error(
+            toUserMessage(
+              outcome.error,
+              t('chat:council.composer.refused', 'The council could not start. Try again.'),
+            ),
+          );
+          return false;
+        };
+
         // A replacement turn names the rows it replaces, and the server removes
         // them in the write that saves the new question, so a reload never
         // shows both. A turn the server does not save is removed by the client
@@ -3165,6 +3259,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           authority?.assertCurrent();
           handedOff = true;
           if (authority) prestreamAuthoritiesRef.current.delete(authority);
+          if (options.meta?.council) {
+            return startCouncil(options.meta.council, replacing);
+          }
           return sendMessage(content, {
             authority,
             model: modelForTurn,
@@ -3302,6 +3399,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       changeKeptAttachments,
       runExplicitMemoryCommand,
       savedConversationIdOf,
+      t,
     ],
   );
 
@@ -3314,6 +3412,14 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       getConversationProviderMode(displayedConversation, displayedMessages) === 'Local',
     [displayedConversation, displayedMessages, localModelSelection],
   );
+  const councilBlockedReason = draftStaysOnDevice
+    ? t(
+        'chat:council.menu.local',
+        'Council runs in the cloud. Choose a cloud model in a new chat to use it.',
+      )
+    : temporaryChatActive
+      ? t('chat:council.menu.temporary', 'Council needs a saved chat. Turn off temporary chat.')
+      : null;
   const stagingTemporary = resolveNewChatTemporary(
     pendingTemporaryChat,
     newChatsTemporary,
@@ -5160,10 +5266,18 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     [displayedMessages],
   );
 
+  const { requestStop: requestCouncilStop, atWork: councilAtWork } = useCouncilTurns(
+    displayedConversationId,
+    displayedMessages,
+  );
   const handleStopGeneration = useCallback(() => {
+    if (requestCouncilStop) {
+      requestCouncilStop(confirmDestructive);
+      return;
+    }
     if (displayedConversationId && cancelImageGenerations(displayedConversationId)) return;
     stopGeneration(displayedConversationId ?? undefined);
-  }, [stopGeneration, displayedConversationId]);
+  }, [confirmDestructive, requestCouncilStop, stopGeneration, displayedConversationId]);
 
   const handleSteerQueuedMessage = useCallback(
     async (message: string) =>
@@ -5207,6 +5321,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       if (voiceOwner && !voiceOwner.authority.isCurrent()) return false;
       const session = voiceOwner?.authority.session ?? captureSessionSnapshot();
       if (localModelSelection === null && (!session || !session.isCurrent())) return false;
+      if (meta?.council) {
+        if (localModelSelection !== null || draftStaysOnDevice || temporaryChatActive) return false;
+        void sendContent(content, { session: session ?? undefined, meta });
+        return lastSendGuardBlockedRef.current ? SEND_GUARD_BLOCKED : undefined;
+      }
       let resolvedMeta = skillId && !meta?.skillName ? { ...meta, skillName: skillId } : meta;
       const outgoingContent = content;
       const mediaOverride = freeQuotaSelection(resolvedMeta?.modelOverrideId);
@@ -5359,6 +5478,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       displayedConversation,
       displayedConversationId,
       displayedMessages,
+      draftStaysOnDevice,
+      temporaryChatActive,
       activeModelId,
       subscriptionTier,
       handleGenerateImage,
@@ -5379,6 +5500,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       isCurrent?: () => boolean,
     ): ComposerSendResult | Promise<ComposerSendResult> => {
       if (isCurrent && !isCurrent()) return false;
+      if (meta?.council) return handleSend(content, undefined, undefined, meta);
       const kept =
         localModelSelection === null
           ? keptAttachmentsRef.current.filter(
@@ -9109,6 +9231,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                         onSend={handleComposerSend}
                         onEnterVoiceMode={voiceManaged ? enterVoiceSession : undefined}
                         conversationId={displayedConversationId}
+                        {...(threadAgent ? {} : { councilBlockedReason })}
                         onStop={handleStopGeneration}
                         showMistakesReminder={
                           !isEmptyChat && displayedMessages.some((m) => m.role === 'user')
@@ -9119,6 +9242,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                         awaitingApproval={approvalWaiting || inputWaiting}
                         question={approvalQuestion}
                         isGenerating={isStreaming || imageTurnActive}
+                        councilAtWork={councilAtWork}
+                        unsettledCouncils={unsettledCouncils}
                         placeholder={
                           studyPlaceholder ??
                           (threadAgent
@@ -9220,6 +9345,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             />
           </PanelWindowPortal>
         )}
+        {!compact && activeSecondaryPanel === 'council' && <CouncilPanel />}
         {!compact && <ArtifactPanelMemory />}
         {!compact && activeSecondaryPanel === 'artifacts' && (
           <ArtifactsPanel onRequestEdits={handleArtifactEditRequest} />

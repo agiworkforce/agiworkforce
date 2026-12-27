@@ -18,6 +18,7 @@ import {
   getCorsHeaders,
   withCorsRoute,
 } from '@/lib/cors';
+import { resumeCouncilRun } from '@/lib/council/actions';
 import { logger } from '@/lib/logger';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
@@ -137,6 +138,27 @@ async function handlePausedRunResume(
   if (guidanceGate.action === 'blocked') return jsonError(SECRET_IN_GUIDANCE_MESSAGE, 400);
   const guidance =
     guidanceGate.action === 'redacted' ? guidanceGate.texts[0] || undefined : fields.guidance;
+
+  // A council keeps its own place and has no turn to rebuild: it is set to work again.
+  const council = await resumeCouncilRun(db, {
+    runId,
+    userId,
+    organizationId: organizationId ?? null,
+    ...(guidance ? { guidance } : {}),
+  });
+  if (council) {
+    await recordAuditEvent({
+      userId,
+      organizationId,
+      eventType: 'agent_run_lifecycle_changed',
+      request,
+      detail: { resourceId: runId, status: 'resumed' },
+    });
+    return NextResponse.json(
+      { run: council },
+      { headers: { ...getCorsHeaders(request), ...getSecurityHeaders() } },
+    );
+  }
 
   let claim: ClaimedCloudAgentPauseCheckpoint;
   try {

@@ -294,7 +294,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the plus ("Add attachments and tools") | A menu above it, from top to bottom: "Add photos & files", "Add from library", "Connectors", "Skills", "Deep Research", "Create image", "More". A line to record a skill may stand second | 2 s |
+| 1 | Click the plus ("Add attachments and tools") | A menu above it, from top to bottom: "Add photos & files", "Add from library", "Connectors", "Skills", "Deep Research", "Council" ("Very high cost"), "Create image", "More". A line to record a skill may stand second | 2 s |
 | 2 | Click "Add from library" | Below it your newest files or a sentence that there are none, and "Browse all" | 5 s |
 | 3 | Click "Connectors" | "No connectors connected yet." and "Manage connectors", with "Add custom connector" once connectors are released. Where none is released: "Connectors are coming soon." with "Coming soon" | 2 s |
 | 4 | Click "Skills" | "No skills of your own yet." and "Manage skills" | 2 s |
