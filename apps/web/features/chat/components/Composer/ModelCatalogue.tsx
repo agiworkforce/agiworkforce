@@ -55,7 +55,10 @@ const RAIL_CLASS =
 const RAIL_ROW_CLASS =
   'flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2 text-start text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] sm:w-full sm:whitespace-normal';
 const ROW_CLASS =
-  'flex h-12 w-full shrink-0 items-center gap-2.5 rounded-md px-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]';
+  'flex min-h-12 w-full shrink-0 items-center gap-2.5 rounded-md px-2 py-1.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]';
+/** The labels stand beside the name while there is room for both, and under it when there is not. */
+const ROW_TEXT_CLASS = 'flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1';
+const ROW_LABELS_CLASS = 'flex max-w-full shrink-0 flex-wrap items-center gap-1.5';
 const ROW_NAME_CLASS = 'block truncate text-sm leading-5';
 const ROW_GUIDANCE_CLASS = 'block truncate text-xs leading-4 text-muted-foreground';
 const TAG_CLASS = 'shrink-0 rounded-compact px-1.5 py-px text-xs font-medium';
@@ -515,92 +518,96 @@ export function ModelCatalogue({
           ].join(' ')}
         >
           <ProviderLogo providerKey={entry.developer} size={16} />
-          <span className="min-w-[8rem] flex-1">
-            <span
-              className={[
-                ROW_NAME_CLASS,
-                isSelected ? 'font-medium text-foreground' : 'font-normal text-foreground',
-              ].join(' ')}
-            >
-              {entry.displayName}
+          <span className={ROW_TEXT_CLASS}>
+            <span className="min-w-[8rem] flex-1">
+              <span
+                className={[
+                  ROW_NAME_CLASS,
+                  isSelected ? 'font-medium text-foreground' : 'font-normal text-foreground',
+                ].join(' ')}
+              >
+                {entry.displayName}
+              </span>
+              <span className={ROW_GUIDANCE_CLASS}>{entry.developerLabel}</span>
             </span>
-            <span className={ROW_GUIDANCE_CLASS}>{entry.developerLabel}</span>
-          </span>
-          <span className="ms-auto flex shrink-0 items-center gap-1.5">
-            {showsHighUsage && (
-              <span className={`${TAG_CLASS} whitespace-nowrap text-[var(--chat-warning-fg)]`}>
-                {HIGH_USAGE_TAG_LABEL}
-              </span>
-            )}
-            {isNewRelease(entry, now) && (
-              <span
-                className={`${TAG_CLASS} bg-[var(--chat-surface-hover)] text-[var(--chat-info-text)]`}
-              >
-                {NEW_TAG_LABEL}
-              </span>
-            )}
-            {entry.isRouter && (
-              <span className={`${TAG_CLASS} bg-muted text-muted-foreground`}>
-                {ROUTER_TAG_LABEL}
-              </span>
-            )}
-            {stageLabel && (
-              <span className={`${TAG_CLASS} bg-muted text-muted-foreground`}>{stageLabel}</span>
-            )}
-            {entry.freePool && !temporarilyFree(entry) ? (
-              <span className={`${TAG_CLASS} border border-[var(--chat-border)] text-success-text`}>
-                {FREE_POOL_TAG_LABEL}
-              </span>
-            ) : !pricedInCredits &&
-              entry.priceBand &&
-              !temporarilyFree(entry) &&
-              !entry.freePool ? (
-              <PriceBandMark filled={entry.priceBand.filled} scale={entry.priceBand.scale} />
-            ) : null}
-            {comingSoon && (
-              <span className={`${TAG_CLASS} bg-muted text-muted-foreground`}>
-                {COMING_SOON_TAG_LABEL}
-              </span>
-            )}
-            {!comingSoon && environment.locked && (
-              <span className={`${TAG_CLASS} bg-muted text-muted-foreground`}>
-                {ENVIRONMENT_TAG_LABEL}
-              </span>
-            )}
-            {temporarilyFree(entry) && !entry.temporarilyUnavailable && (
-              <span
-                className={`${TAG_CLASS} whitespace-nowrap bg-[var(--chat-surface-hover)] text-[var(--chat-info-text)]`}
-              >
-                {entry.promotionEndsAt && !entry.eventAccess
-                  ? FREE_MODEL_PROMOTION_PICKER_LABEL
-                  : EVENT_TAG_LABEL}
-              </span>
-            )}
-            {entry.temporarilyUnavailable && (
-              <span className={`${TAG_CLASS} whitespace-nowrap bg-muted text-muted-foreground`}>
-                {UNAVAILABLE_TEXT}
-              </span>
-            )}
-            {unavailable && !comingSoon && !entry.temporarilyUnavailable && (
-              <span className={`${TAG_CLASS} whitespace-nowrap bg-muted text-muted-foreground`}>
-                {unavailable}
-              </span>
-            )}
-            {notOffered && !unavailable && !comingSoon && !entry.temporarilyUnavailable && (
-              <span className={`${TAG_CLASS} whitespace-nowrap bg-muted text-muted-foreground`}>
-                {NOT_OFFERED_TEXT}
-              </span>
-            )}
-            {!hardLocked && planLocked && entry.minimumPlanLabel && (
-              <span className={`${TAG_CLASS} whitespace-nowrap bg-muted text-primary`}>
-                <Lock className="me-0.5 inline h-4 w-4 align-[-0.1em]" aria-hidden="true" />
-                <span className="max-sm:sr-only">Needs </span>
-                {entry.minimumPlanLabel}
-              </span>
-            )}
-            {isSelected && !locked && (
-              <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            )}
+            <span className={ROW_LABELS_CLASS}>
+              {showsHighUsage && (
+                <span className={`${TAG_CLASS} whitespace-nowrap text-[var(--chat-warning-fg)]`}>
+                  {HIGH_USAGE_TAG_LABEL}
+                </span>
+              )}
+              {isNewRelease(entry, now) && (
+                <span
+                  className={`${TAG_CLASS} bg-[var(--chat-surface-hover)] text-[var(--chat-info-text)]`}
+                >
+                  {NEW_TAG_LABEL}
+                </span>
+              )}
+              {entry.isRouter && (
+                <span className={`${TAG_CLASS} bg-muted text-muted-foreground`}>
+                  {ROUTER_TAG_LABEL}
+                </span>
+              )}
+              {stageLabel && (
+                <span className={`${TAG_CLASS} bg-muted text-muted-foreground`}>{stageLabel}</span>
+              )}
+              {entry.freePool && !temporarilyFree(entry) ? (
+                <span
+                  className={`${TAG_CLASS} border border-[var(--chat-border)] text-success-text`}
+                >
+                  {FREE_POOL_TAG_LABEL}
+                </span>
+              ) : !pricedInCredits &&
+                entry.priceBand &&
+                !temporarilyFree(entry) &&
+                !entry.freePool ? (
+                <PriceBandMark filled={entry.priceBand.filled} scale={entry.priceBand.scale} />
+              ) : null}
+              {comingSoon && (
+                <span className={`${TAG_CLASS} bg-muted text-muted-foreground`}>
+                  {COMING_SOON_TAG_LABEL}
+                </span>
+              )}
+              {!comingSoon && environment.locked && (
+                <span className={`${TAG_CLASS} bg-muted text-muted-foreground`}>
+                  {ENVIRONMENT_TAG_LABEL}
+                </span>
+              )}
+              {temporarilyFree(entry) && !entry.temporarilyUnavailable && (
+                <span
+                  className={`${TAG_CLASS} whitespace-nowrap bg-[var(--chat-surface-hover)] text-[var(--chat-info-text)]`}
+                >
+                  {entry.promotionEndsAt && !entry.eventAccess
+                    ? FREE_MODEL_PROMOTION_PICKER_LABEL
+                    : EVENT_TAG_LABEL}
+                </span>
+              )}
+              {entry.temporarilyUnavailable && (
+                <span className={`${TAG_CLASS} whitespace-nowrap bg-muted text-muted-foreground`}>
+                  {UNAVAILABLE_TEXT}
+                </span>
+              )}
+              {unavailable && !comingSoon && !entry.temporarilyUnavailable && (
+                <span className={`${TAG_CLASS} whitespace-nowrap bg-muted text-muted-foreground`}>
+                  {unavailable}
+                </span>
+              )}
+              {notOffered && !unavailable && !comingSoon && !entry.temporarilyUnavailable && (
+                <span className={`${TAG_CLASS} whitespace-nowrap bg-muted text-muted-foreground`}>
+                  {NOT_OFFERED_TEXT}
+                </span>
+              )}
+              {!hardLocked && planLocked && entry.minimumPlanLabel && (
+                <span className={`${TAG_CLASS} whitespace-nowrap bg-muted text-primary`}>
+                  <Lock className="me-0.5 inline h-4 w-4 align-[-0.1em]" aria-hidden="true" />
+                  <span className="max-sm:sr-only">Needs </span>
+                  {entry.minimumPlanLabel}
+                </span>
+              )}
+              {isSelected && !locked && (
+                <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              )}
+            </span>
           </span>
         </button>
         {showsHighUsage && (

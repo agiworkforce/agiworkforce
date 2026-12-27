@@ -177,6 +177,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A tool you refuse no longer stays listed as running, and the list of skills in Settings loads again.
 - Renaming an artifact always selects the whole name, and a made page whose buttons cannot run here says so.
 - Long chats with several versions open faster.
+- In a narrow list of all models, the labels of a model stand under its name instead of over its star and its question mark.
 
 ## [Unreleased, account, limits, projects and settings], 2026-12-26
 
