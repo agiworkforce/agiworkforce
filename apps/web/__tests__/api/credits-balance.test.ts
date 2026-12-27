@@ -46,6 +46,7 @@ vi.mock('@/lib/services/free-trial-service', () => ({
 
 const mockGetSpendableCredits = vi.fn();
 vi.mock('@/lib/server/spendable-credits', () => ({
+  spendShortfall: vi.fn(async () => null),
   getSpendableCredits: () => mockGetSpendableCredits(),
 }));
 
