@@ -42,7 +42,7 @@ revision: "f51d16e747"
 
 **Project cover or identity treatment.** A project carries a visual identity (cover image or tinted icon badge) that distinguishes it in lists and on its page.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F023-01 Create and set up a project](../../20-features/023-project-workspace/F023-01-create-and-set-up-a-project.md)
 
 ## S23.05
@@ -94,7 +94,7 @@ revision: "f51d16e747"
 
 **Project notes.** Users can keep written notes in a project that they can view, edit and that project chats can draw on.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F023-03 Project chats, files, sources, notes and artifacts content](../../20-features/023-project-workspace/F023-03-project-chats-files-sources-notes-and-artifacts-co.md)
 
 ## S23.11
@@ -169,7 +169,7 @@ revision: "f51d16e747"
 
 **Repository association.** A project can be associated with a code repository so coding work and context follow that repository.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F023-05 Local folders and coding sessions](../../20-features/023-project-workspace/F023-05-local-folders-and-coding-sessions.md)
 - Competitor trace: CAP-projects-22
 
@@ -225,7 +225,7 @@ revision: "f51d16e747"
 
 **Move or copy conversations.** A user can move a conversation into (or out of) a project, or copy it into one.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F023-03 Project chats, files, sources, notes and artifacts content](../../20-features/023-project-workspace/F023-03-project-chats-files-sources-notes-and-artifacts-co.md)
 - Competitor trace: CAP-projects-07
 
@@ -233,7 +233,7 @@ revision: "f51d16e747"
 
 **Add an answer to Project knowledge.** From a chat, a user can add an assistant answer (or its artifact) to a project's knowledge in one action.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F023-03 Project chats, files, sources, notes and artifacts content](../../20-features/023-project-workspace/F023-03-project-chats-files-sources-notes-and-artifacts-co.md)
 - Competitor trace: CAP-projects-06
 
@@ -266,7 +266,7 @@ revision: "f51d16e747"
 
 **Export.** A project owner can export a project (settings, instructions, files and conversations) as a downloadable file.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F023-08 Lifecycle: archive, duplicate, delete, import and export](../../20-features/023-project-workspace/F023-08-lifecycle-archive-duplicate-delete-import-and-expo.md)
 - Competitor trace: CAP-projects-19
 
@@ -325,6 +325,6 @@ revision: "f51d16e747"
 
 **Thread-specific steering without changing unrelated work.** A user can steer one child thread (redirect, answer, pause or stop it) without changing the other threads' work.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F023-06 Work tasks and routines](../../20-features/023-project-workspace/F023-06-work-tasks-and-routines.md)
 - Competitor trace: CAP-projects-21

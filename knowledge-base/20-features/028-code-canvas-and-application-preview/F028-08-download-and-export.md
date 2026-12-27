@@ -168,7 +168,7 @@ From reading the code. Not a test result.
 | service | downloadArtifacts | `apps/web/features/chat/utils/downloadArtifacts.ts` | File naming, zip building, browser download trigger, spreadsheet-safe export |
 | component | ArtifactPreview download menu | `apps/web/features/chat/components/artifacts/ArtifactPreview.tsx` | handleDownload and the menu items |
 | component | ArtifactsPanel Download all | `apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx` | Zip button with toast |
-| service | spreadsheetSafeExport | `packages/ui/unified-chat/src/tabular` (not found) | Neutralises spreadsheet formulas (imported as @agiworkforce/unified-chat/tabular) |
+| service | spreadsheetSafeExport | packages/ui/unified-chat/src/tabular (not found) (not found) | Neutralises spreadsheet formulas (imported as @agiworkforce/unified-chat/tabular) |
 | component | ArtifactFullScreen | `apps/mobile/src/features/chat/components/ArtifactFullScreen.tsx` | Mobile download handler and export sheet |
 | service | artifactExport | `apps/mobile/src/features/chat/utils/artifactExport.ts` | Mobile export options and file writers |
 | command | agi artifacts show | `apps/cli/src/lib.rs` | CLI subcommand definition and handler writing content to a file |

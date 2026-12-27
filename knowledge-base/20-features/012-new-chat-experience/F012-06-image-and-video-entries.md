@@ -160,8 +160,8 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | component | ComposerPlusMenu media rows | `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx` | ImageRow, VideoRow, gate title and badge. |
 | component | ChatComposerNew media handlers | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | handleCreateVideoFromMenu, attachment rules, /image. |
-| hook | useMediaModelAvailability | `apps/web/features/chat/hooks/useMediaModelAvailability.ts` (not found) | Whether media models exist in this deployment (test file exists beside). |
-| hook | usePromotionalMediaModels | `apps/web/features/chat/hooks/usePromotionalMediaModels.ts` (not found) | Free media offer status (test file exists beside). |
+| hook | useMediaModelAvailability | apps/web/features/chat/hooks/useMediaModelAvailability.ts (not found) (not found) | Whether media models exist in this deployment (test file exists beside). |
+| hook | usePromotionalMediaModels | apps/web/features/chat/hooks/usePromotionalMediaModels.ts (not found) (not found) | Free media offer status (test file exists beside). |
 | screen | WebChatPage handlers | `apps/web/features/chat/pages/WebChatPage.tsx` | onGenerateImage, onGenerateVideo, handlePaywallDismiss. |
 | config | slash commands | `packages/ui/unified-chat/src/lib/slashCommands.ts` | /image. |
 | component | unified-chat media mode | `packages/ui/unified-chat/src/hooks/useChat.ts` | Shared media mode state (test useChat.mediaMode.test.tsx exists). |

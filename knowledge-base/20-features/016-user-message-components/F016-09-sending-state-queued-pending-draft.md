@@ -264,7 +264,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/db/neon/conversation-drafts-migration.test.ts`: Migration 0219 content.
 - `apps/mobile/src/features/chat/components/__tests__/ChatInput.followUpQueue.test.tsx`: Mobile follow-up queue.
 - `apps/mobile/src/features/chat/components/__tests__/ChatInput.draftAttachments.test.tsx`: Mobile drafts with attachments.
-- `apps/mobile/src/features/chat/__tests__/draft-store.test.ts` (not found): Mobile draft store.
+- apps/mobile/src/features/chat/__tests__/draft-store.test.ts (not found) (not found): Mobile draft store.
 - `apps/extension-vscode/src/__tests__/followUpBehavior.webview.test.ts`: VS Code follow-up behaviour in the webview.
 - `packages/ui/unified-chat/src/components/__tests__/FollowUpQueue.test.tsx`: Tauri follow-up rows.
 - `packages/ui/unified-chat/src/hooks/__tests__/useChat.followUps.test.tsx`: Follow-up handling in the shared chat hook.

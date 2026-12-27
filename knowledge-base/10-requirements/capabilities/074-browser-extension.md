@@ -148,7 +148,7 @@ revision: "f51d16e747"
 
 **Account/workspace switching.** The user switches account or workspace inside the extension.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F074-11 Limits, recovery, updates and accounts](../../20-features/074-browser-extension/F074-11-limits-recovery-updates-and-accounts.md)
 
 ## S74.21

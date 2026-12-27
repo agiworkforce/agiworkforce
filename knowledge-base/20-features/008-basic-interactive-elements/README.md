@@ -54,8 +54,8 @@ Requirement items for this area: [10-requirements/capabilities/008-basic-interac
 | `packages/ui/ui/src/primitives/Slider.tsx` | Shared single-value slider (headless library); no range variant. |
 | `packages/ui/ui/src/primitives/Switch.tsx` | Shared web switch wrapper. |
 | `packages/ui/ui/src/primitives/Checkbox.tsx` | Shared web checkbox wrapper. |
-| `apps/mobile/components/ui/button.tsx` | Mobile button: sizes, 44-point touch target, native pressable, haptics import. |
-| `apps/mobile/components/ui/switch.tsx` | Mobile switch wrapper around the native switch with accessibility label. |
+| apps/mobile/components/ui/button.tsx (not found) | Mobile button: sizes, 44-point touch target, native pressable, haptics import. |
+| apps/mobile/components/ui/switch.tsx (not found) | Mobile switch wrapper around the native switch with accessibility label. |
 | `apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx` | Mobile tool approval rows as labelled buttons (no group wrapper found). |
 | `apps/desktop/src/features/code/FileTree.tsx` | Desktop file tree with the only right-click context menu seen in this area. |
 | `packages/ui/ui/src/primitives/Tooltip.tsx` | Shared tooltip content component (only the content part was read). |

@@ -172,7 +172,7 @@ From reading the code. Not a test result.
 | component | Mobile AgentActivityTimeline | `apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx` | Native timeline rows with accessibilityRole, label, state and hint (lines 417-422,729-730,1034-1044). |
 | component | Mobile ApprovalModal | `apps/mobile/src/shared/components/ApprovalModal.tsx` | Approve and reject controls with labels (line 222); lacks accessibilityViewIsModal. |
 | component | DispatchTaskReply / CodeSessionParts / AgentDashboard | `apps/mobile/src/features/companion/components/DispatchTaskReply.tsx` | Companion approve and deny controls named after the step (lines 304,313); siblings CodeSessionParts.tsx:268,293 and AgentDashboard.tsx:422,434. |
-| component | Mobile settings screen frame | `apps/mobile/src/features/settings/common.tsx` | Settings screen container; header roles are applied across mobile screens (152 uses of accessibilityRole header). |
+| component | Mobile settings screen frame | apps/mobile/src/features/settings/common.tsx (not found) | Settings screen container; header roles are applied across mobile screens (152 uses of accessibilityRole header). |
 | component | VS Code sidebar webview | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | HTML for the sidebar: aria-labelled buttons, hidden h2 'Conversation', onboarding dialog headings (lines 2928-2942,3070-3103,3161,3365). |
 | component | Chrome side panel | `apps/extension/src/side_panel.ts` | Builds composer, tabs and menus with aria attributes. |
 | component | Chrome schedules section | `apps/extension/src/features/side-panel/schedulesSection.ts` | Schedules panel styles and markup in the side panel. |
@@ -240,7 +240,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/e2e/auth-accessibility.spec.ts`: Accessibility of the sign-in screens in a browser.
 - `apps/desktop/e2e/accessibility-audit.spec.ts`: Desktop audit against WCAG 2.1 A and AA.
 - `apps/desktop/wdio/specs/accessibility.spec.ts`: Real keyboard navigation and ARIA on the desktop app, including the composer accessible name.
-- `apps/web/reports/a11y-report.json` (not found): A recorded automated scan (generated 2026-09-10) of 5 public pages in light and dark with 0 violations; it does not cover signed-in chat.
+- apps/web/reports/a11y-report.json (not found) (not found): A recorded automated scan (generated 2026-09-10) of 5 public pages in light and dark with 0 violations; it does not cover signed-in chat.
 
 **Test scenarios**
 

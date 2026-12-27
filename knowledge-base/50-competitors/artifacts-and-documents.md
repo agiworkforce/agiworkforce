@@ -309,7 +309,7 @@ Entry point: Document artifact in chat Size of the work: medium.
 
 - Capability ledger items: S27.02, S27.03, S27.06, S27.07, S27.08, S27.12, S27.13, S27.14, S27.27, S27.28, S27.30, S27.31
 - Comparison list ids: W115, W133, WP113, WP94
-- Code: `apps/web/features/chat/components/artifacts/ArtifactDocumentEditor.tsx`; `apps/web/features/chat/components/artifacts/DocumentFormattingToolbar.tsx`; `apps/web/features/chat/components/artifacts/SaveAnswerAsDocument.tsx` (not found)
+- Code: `apps/web/features/chat/components/artifacts/ArtifactDocumentEditor.tsx`; `apps/web/features/chat/components/artifacts/DocumentFormattingToolbar.tsx`; apps/web/features/chat/components/artifacts/SaveAnswerAsDocument.tsx (not found) (not found)
 
 **Gap.** Mobile read-only; no slash menu, section collapse, table merge/sort, placeholders for unwritten sections.
 

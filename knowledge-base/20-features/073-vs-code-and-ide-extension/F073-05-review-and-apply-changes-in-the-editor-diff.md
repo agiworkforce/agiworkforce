@@ -158,7 +158,7 @@ From reading the code. Not a test result.
 | command | diff commands | `apps/extension-vscode/src/core/commandSetup.ts` | accept, reject, current, global, batch, restore (lines 1049-1100). |
 | store | approval and proposeDiff handling | `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` | reviewApprovalChange, proposeDiff, approval resolution (lines 1881-1889, 2250-2290, 3430-3450). |
 | config | keybindings and when clauses | `apps/extension-vscode/package.json` | Diff shortcuts (lines 1523-1565). |
-| service | codeBlockTarget | `apps/extension-vscode/src/features/sidebar-webview/codeBlockTarget.ts` (not found) | Decides whether a code block may target the open file (codeBlockTargetRefusal). |
+| service | codeBlockTarget | apps/extension-vscode/src/features/sidebar-webview/codeBlockTarget.ts (not found) (not found) | Decides whether a code block may target the open file (codeBlockTargetRefusal). |
 | service | applyLlmEdit | `apps/extension-vscode/src/platform/applyEdit.ts` | Checks trust and document version before edit. |
 | service | turnChanges | `apps/extension-vscode/src/features/sidebar-webview/turnChanges.ts` | Summary of changes made by a turn. |
 | screen | Permission question | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | Chat UI for approve, deny and review. |

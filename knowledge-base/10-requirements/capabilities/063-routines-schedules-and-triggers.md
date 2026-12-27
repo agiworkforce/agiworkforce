@@ -151,7 +151,7 @@ revision: "f51d16e747"
 
 **API trigger.** A documented, token-authenticated API call starts a routine run.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F063-05 Event triggers and webhooks](../../20-features/063-routines-schedules-and-triggers/F063-05-event-triggers-and-webhooks.md)
 - Competitor trace: CAP-agent-actions-11, CAP-scheduled-tasks-16
 

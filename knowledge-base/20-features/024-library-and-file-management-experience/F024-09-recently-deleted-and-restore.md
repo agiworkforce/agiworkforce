@@ -234,7 +234,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/desktop/src/features/library/__tests__/DesktopLibrary.test.tsx`: Restore posts the encoded id (132); soft delete (142); permanent delete (152).
 - `apps/mobile/__tests__/LibraryActionMenus.test.tsx`: Confirm before delete naming where the file goes (291); Select, Sort, Recently deleted, then Restore and Delete permanently (316).
 - `apps/web/app/api/cron/purge-deleted-media/__tests__/route.test.ts`: The purge cron route.
-- `apps/web/lib/server/media-assets.permanent-delete.test.ts` (not found): Listed in the directory search; contents not opened. The path was not confirmed to exist.
+- apps/web/lib/server/media-assets.permanent-delete.test.ts (not found) (not found): Listed in the directory search; contents not opened. The path was not confirmed to exist.
 
 **Test scenarios**
 

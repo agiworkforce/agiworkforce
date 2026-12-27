@@ -242,7 +242,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/features/chat/components/Voice/__tests__/AudioRoutePicker.test.tsx` (not found): Audio route picker (cases not itemised).
+- apps/web/features/chat/components/Voice/__tests__/AudioRoutePicker.test.tsx (not found) (not found): Audio route picker (cases not itemised).
 - `packages/ui/unified-chat/src/components/__tests__/MessageList.toolApproval.test.tsx`: Tool approval rendering in the message list.
 - `packages/ui/unified-chat/src/components/__tests__/ToolCallCard.fileDiff.test.tsx`: File diff shown in the card.
 - `apps/web/features/settings/components/Settings/ApiKeys.test.tsx`: API keys settings (cases not itemised).

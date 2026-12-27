@@ -163,7 +163,7 @@ From reading the code. Not a test result.
 | service | generateManagedImage (prompt and upload moderation) | `apps/web/app/api/media/image/lib/managed-image-generation.ts` | Prompt rules, upload hash and structure checks before billing. |
 | service | markGeneratedImage | `apps/web/lib/server/generated-media-provenance.ts` | Embeds the claim into image bytes or throws. |
 | service | buildAiGeneratedProvenance / aiGeneratedHeaders | `apps/web/lib/compliance/ai-act.ts` | Builds the claim and the response headers. |
-| config | embedImageProvenance (compliance package) | `packages/compliance` (not found) | Shared embed logic used by the web marker (package folder named in the import). |
+| config | embedImageProvenance (compliance package) | packages/compliance (not found) (not found) | Shared embed logic used by the web marker (package folder named in the import). |
 | endpoint | GET /api/files/{id} | `apps/web/app/api/files/[id]/route.ts` | Serves bytes with the AI headers. |
 | endpoint | POST /api/content-report | `apps/web/app/api/content-report/route.ts` | Alias of the mobile intake handler. |
 | endpoint | POST /api/mobile/content-report | `apps/web/app/api/mobile/content-report/route.ts` | Validates and inserts the report. |

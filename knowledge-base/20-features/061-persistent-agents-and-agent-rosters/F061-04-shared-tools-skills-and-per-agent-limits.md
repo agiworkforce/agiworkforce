@@ -237,8 +237,8 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/cli/src/teams.rs (inline tests)`: The spend cap holds across the whole team; teammate turns reach the lead's cost once; failed turn still reports spend.
 - `apps/web/lib/agents/__tests__/agent-turn-config.test.ts`: Turn config (contents not opened).
 - `apps/web/features/agents/__tests__/AgentSkillSelection.test.tsx`: Skill selection UI (contents not opened).
-- `apps/web/db/neon/__tests__/slack-channel-policy-and-agent-credit-cap-migration.test.ts` (not found): Credit cap migration (contents not opened).
-- `apps/web/db/neon/__tests__/agent-web-domain-rules-migration.test.ts` (not found): Domain rules migration (contents not opened).
+- apps/web/db/neon/__tests__/slack-channel-policy-and-agent-credit-cap-migration.test.ts (not found) (not found): Credit cap migration (contents not opened).
+- apps/web/db/neon/__tests__/agent-web-domain-rules-migration.test.ts (not found) (not found): Domain rules migration (contents not opened).
 
 **Test scenarios**
 

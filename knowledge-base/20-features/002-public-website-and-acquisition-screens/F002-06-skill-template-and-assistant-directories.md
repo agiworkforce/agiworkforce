@@ -169,7 +169,7 @@ From reading the code. Not a test result.
 | component | TemplatePreview | `apps/web/app/gallery/[templateId]/TemplatePreview.tsx` | Renders the example with the shared artifact preview |
 | hook | useSharedWithYou | `apps/web/app/gallery/use-shared-with-you.ts` | Loads artifacts shared with the signed-in user |
 | hook | useArtifactIndex | `apps/web/features/chat/hooks/use-artifact-index.ts` | Account-wide artifact index for Yours |
-| store | useArtifactsStore | `apps/web/features/chat/stores/artifactsStore.ts` (not found) | Local artifacts derived from opened conversations (path inferred from the import; not opened) |
+| store | useArtifactsStore | apps/web/features/chat/stores/artifactsStore.ts (not found) (not found) | Local artifacts derived from opened conversations (path inferred from the import; not opened) |
 | screen | Chat page with starter prompt | `apps/web/features/chat/pages/WebChatPage.tsx` | Reads starterPrompt and prefills the composer |
 | config | Sitemap | `apps/web/app/sitemap.ts` | Lists /skills, /gallery and every example page |
 | screen | Agents feature page | `apps/web/app/features/agents/page.tsx` | Marketing page; not a directory |

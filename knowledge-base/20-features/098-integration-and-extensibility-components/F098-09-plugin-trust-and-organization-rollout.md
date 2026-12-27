@@ -251,7 +251,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/lib/services/__tests__/plugin-submission-service.test.ts`: Submission flow.
 - `apps/web/app/api/settings/organization/plugins/__tests__/route.test.ts`: Admin console access, policy.manage, csrf, dependency refusal, publish with audit.
 - `apps/web/app/api/plugins/organization/[pluginId]/settings/__tests__/route.test.ts`: Member settings route.
-- `apps/web/db/neon/__tests__/plugin-package-signing-migration.test.ts` (not found): Migration 0232 shape (file name in migrations test folder; contents not read).
+- apps/web/db/neon/__tests__/plugin-package-signing-migration.test.ts (not found) (not found): Migration 0232 shape (file name in migrations test folder; contents not read).
 
 **Test scenarios**
 

@@ -178,7 +178,7 @@ From reading the code. Not a test result.
 | service | Chrome diagnostics | `apps/extension/src/features/diagnostics/index.ts` | Collect and post. |
 | screen | Chrome options Help | `apps/extension/src/options.ts` | 'Export diagnostics' row. |
 | command | Desktop copyDiagnostics | `apps/desktop/electron/main.ts` | Copies a local session summary to the clipboard. |
-| service | redactSecrets | `apps/web/lib/redaction.ts` (not found) | One of two redaction passes applied to event messages. |
+| service | redactSecrets | apps/web/lib/redaction.ts (not found) (not found) | One of two redaction passes applied to event messages. |
 | test | diagnostics route test | `apps/web/app/api/support/diagnostics/__tests__/route.test.ts` | Route tests. |
 
 ## 6. Execution and data flow

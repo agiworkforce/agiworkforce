@@ -155,7 +155,7 @@ revision: "f51d16e747"
 
 **Periodic recap.** The product produces a recap for a recurring period (week/month) and delivers it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F042-09 Reflection and annual recap](../../20-features/042-proactive-assistance-briefings-and-reflection/F042-09-reflection-and-annual-recap.md)
 
 ## S42.21

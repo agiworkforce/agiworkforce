@@ -41,7 +41,7 @@ revision: "f51d16e747"
 
 **Interim transcript.** While dictating, interim (partial) text appears before the recording ends.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F049-01 Dictate into the message box](../../20-features/049-dictation-transcription-and-recording/F049-01-dictate-into-the-message-box.md)
 - Competitor trace: CAP-voice-18
 

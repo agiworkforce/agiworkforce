@@ -74,7 +74,7 @@ revision: "f51d16e747"
 
 **Screen/tab sharing.** A user can share a screen, window or tab with the assistant from the browser (capture a screenshot or stream it into chat or voice).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F069-05 Microphone, camera and screen access](../../20-features/069-web-application/F069-05-microphone-camera-and-screen-access.md)
 
 ## S69.10
@@ -110,7 +110,7 @@ revision: "f51d16e747"
 
 **Installable web application where offered.** The site can be installed as a standalone web app whose launch opens the working product.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F069-09 Install and offline](../../20-features/069-web-application/F069-09-install-and-offline.md)
 - Competitor trace: CAP-apps-and-install-14
 
@@ -118,7 +118,7 @@ revision: "f51d16e747"
 
 **Offline/read-only fallback.** When the connection drops the app says so and previously loaded content stays readable, with an offline page for navigations.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F069-09 Install and offline](../../20-features/069-web-application/F069-09-install-and-offline.md)
 - Competitor trace: CAP-apps-and-install-14
 
@@ -126,7 +126,7 @@ revision: "f51d16e747"
 
 **Multi-tab coordination.** Several open tabs stay consistent: a chat created, renamed or answered in one tab appears in the others, and shared state does not clobber across tabs.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F069-03 Links, history, refresh and other tabs](../../20-features/069-web-application/F069-03-links-history-refresh-and-other-tabs.md)
 
 ## S69.17

@@ -175,7 +175,7 @@ From reading the code. Not a test result.
 | component | LocalMcpSettings | `apps/web/features/desktop-host/components/LocalMcpSettings.tsx` | MCP server management UI. |
 | service | desktop runtime client | `apps/web/features/desktop-host/lib/runtime-client.ts` | Web-side calls into the desktop bridge. |
 | command | developer_mcp_* commands | `apps/desktop/electron/runtime/dispatcher.ts` | list, add, remove, set_enabled, test, tools, logs (lines 845-871). |
-| config | preload bridge | `apps/desktop/electron/preload.cts` (not found) | Exposes the bridge to the page [path inferred from main.ts:1110 preload.cjs; source file name not opened]. |
+| config | preload bridge | apps/desktop/electron/preload.cts (not found) (not found) | Exposes the bridge to the page [path inferred from main.ts:1110 preload.cjs; source file name not opened]. |
 | store | desktop session partition | `apps/desktop/electron/config.ts` | Persistent web session 'persist:agi-cloud'. |
 | config | local runtime contract | `packages/contracts/local-runtime/src/index.ts` | Shared command, capability and shell types [path inferred from package layout]. |
 | config | IPC channels | `apps/desktop/electron/main.ts` | Direct handlers beyond the dispatcher (lines 542-673). |

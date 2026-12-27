@@ -160,7 +160,7 @@ revision: "f51d16e747"
 
 **Speaker/Bluetooth routing.** On devices with a speaker and Bluetooth, the user can route voice audio between speaker, earpiece/headset and Bluetooth.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F048-07 Audio devices (microphone and speaker)](../../20-features/048-voice-conversation-interface/F048-07-audio-devices-microphone-and-speaker.md)
 - Competitor trace: CAP-voice-30
 
@@ -184,14 +184,14 @@ revision: "f51d16e747"
 
 **Transcript editing where appropriate.** Where appropriate, the user can correct a spoken turn's transcript before or after it is acted on.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F048-08 Typing alongside voice](../../20-features/048-voice-conversation-interface/F048-08-typing-alongside-voice.md)
 
 ## S48.24
 
 **Type while speaking.** During a voice conversation the user can also type a message into the same conversation.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F048-08 Typing alongside voice](../../20-features/048-voice-conversation-interface/F048-08-typing-alongside-voice.md)
 
 ## S48.25
@@ -238,7 +238,7 @@ revision: "f51d16e747"
 
 **Camera sharing.** The user can share the camera with the assistant during voice.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F048-11 Camera, screen, images, picture-in-picture and background](../../20-features/048-voice-conversation-interface/F048-11-camera-screen-images-picture-in-picture-and-backgr.md)
 - Competitor trace: CAP-voice-14
 

@@ -243,7 +243,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/shared/components/layout/__tests__/sidebar-session-actions.test.ts` (not found): Delete copy and archive helper (inferred from file name)
+- apps/web/shared/components/layout/__tests__/sidebar-session-actions.test.ts (not found) (not found): Delete copy and archive helper (inferred from file name)
 - `apps/web/app/api/chat/conversations/[id]/route.delete.test.ts`: Conversation DELETE route (inferred)
 - `apps/web/app/api/projects/[id]/__tests__/delete-purges-knowledge-files.test.ts`: Project delete purges knowledge files (inferred from file name)
 - `apps/web/features/settings/sections/ConversationDataSections.test.tsx`: Archived and deleted chat sections (inferred)

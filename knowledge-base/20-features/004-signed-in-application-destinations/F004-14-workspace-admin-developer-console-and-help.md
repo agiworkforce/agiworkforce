@@ -263,7 +263,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/features/workspace-console/components/__tests__/WorkspaceConsoleNav.routes.test.tsx`: Nav links route to real pages.
 - `apps/web/features/workspace-console/components/__tests__/WorkspaceApiKeys.test.tsx`: Workspace API keys panel.
 - `apps/web/features/settings/sections/TeamSection.test.tsx`: Team section.
-- `apps/web/features/settings/sections/__tests__/TeamSection.membership-ownership.test.tsx` (not found): Membership and ownership handling.
+- apps/web/features/settings/sections/__tests__/TeamSection.membership-ownership.test.tsx (not found) (not found): Membership and ownership handling.
 - `apps/web/app/api/developers/usage/__tests__/route.test.ts`: Developer usage route.
 - `apps/web/features/settings/components/Settings/ApiKeys.test.tsx`: API key manager.
 - `apps/web/app/api/settings/api-keys/__tests__/key-expiry.test.ts`: Key expiry.

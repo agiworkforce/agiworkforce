@@ -172,8 +172,8 @@ From reading the code. Not a test result.
 | component | SlideShapes | `apps/web/features/chat/components/artifacts/presentation/SlideShapes.tsx` | Draw and drag shapes |
 | service | splitSlideForEditing / joinEditedSlide / replaceVisualBlock | `packages/ui/unified-chat/src/lib/deck-model.ts` | Separate text from visual blocks |
 | component | SlideView | `apps/web/features/chat/components/artifacts/presentation/SlideView.tsx` | Renders markdown, charts, mermaid, kpi, insights, remote image gate |
-| component | ArtifactCodeEditor | `apps/web/features/chat/components/artifacts/ArtifactCodeEditor` (not found) | Source editor fallback for slides that do not round-trip |
-| service | document-editor-markdown | `apps/web/features/chat/components/artifacts/document-editor-markdown` (not found) | Rich-editor extensions and round-trip check |
+| component | ArtifactCodeEditor | apps/web/features/chat/components/artifacts/ArtifactCodeEditor (not found) (not found) | Source editor fallback for slides that do not round-trip |
+| service | document-editor-markdown | apps/web/features/chat/components/artifacts/document-editor-markdown (not found) (not found) | Rich-editor extensions and round-trip check |
 | component | PresentationDeckView edit sheet | `apps/mobile/src/features/chat/components/artifact-viewers/presentation/PresentationDeckView.tsx` | Mobile text editor (lines 196-260) |
 | test | PresentationWorkspace.test | `apps/web/features/chat/components/artifacts/presentation/PresentationWorkspace.test.tsx` | Insert, shape, text edit, chart edit tests (lines 81-146) |
 | test | chart-block.test | `apps/web/features/chat/components/artifacts/presentation/chart-block.test.ts` | Chart edits keep display settings |

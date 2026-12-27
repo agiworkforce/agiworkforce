@@ -964,7 +964,7 @@ Shared recurring tasks run by a workspace, with admin switches for scheduled and
 
 - Capability ledger items: none matched
 - Comparison list ids: W171, WP346; rows without an id: web: 'Admin switches for scheduled tasks and event-triggered tasks, by role' (no id)
-- Code: `packages/contracts/types/src/enterprise/workspace-controls.ts:48`; `apps/web/app/api/custom-agents/schedules` (not found)
+- Code: `packages/contracts/types/src/enterprise/workspace-controls.ts:48`; apps/web/app/api/custom-agents/schedules (not found) (not found)
 
 **Gap.** Rows disagree on team tasks; desktop lacks admin switch for local scheduled tasks (D148).
 

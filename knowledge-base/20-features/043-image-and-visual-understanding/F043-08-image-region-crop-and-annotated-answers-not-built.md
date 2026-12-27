@@ -148,7 +148,7 @@ From reading the code. Not a test result.
 | screen | Mobile Scan screen | `apps/mobile/app/(app)/scan.tsx` | Shows the photo with a text-block badge and overlay (lines 340-371). |
 | component | OcrOverlay | `apps/mobile/app/(app)/scan.tsx` | Draws recognized text boxes scaled to the displayed photo (line 534 onward). |
 | service | recognizeText | `apps/mobile/src/features/image/services/ocr.ts` | Calls the native AGIVisionOCR module and returns text and regions. |
-| config | capability shortcut for text extraction | `apps/mobile/src/features/shell/capabilityShortcuts.ts` (not found) | Brief lists it as the entry point to Scan (line 19). |
+| config | capability shortcut for text extraction | apps/mobile/src/features/shell/capabilityShortcuts.ts (not found) (not found) | Brief lists it as the entry point to Scan (line 19). |
 | test | OcrScan test | `apps/mobile/__tests__/OcrScan.test.tsx` | Tests the native recognition wrapper (lines 13-40). |
 | test | Scan send and retake tests | `apps/mobile/__tests__/ScanSendFailure.test.tsx` | Scan screen flows (file exists; contents not read in detail). |
 | test | Scan retake lifetime test | `apps/mobile/__tests__/ScanRetakeLifetime.test.tsx` | Scan retake behaviour (file exists; contents not read in detail). |

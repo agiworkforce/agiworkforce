@@ -136,7 +136,7 @@ revision: "f51d16e747"
 
 **Personal access tokens.** The user can create and revoke personal access tokens distinct from API keys.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F086-09 API keys](../../20-features/086-security-and-connected-access-settings/F086-09-api-keys.md)
 
 ## S86.16
@@ -209,7 +209,7 @@ revision: "f51d16e747"
 
 **Revoke all optional grants.** One action withdraws every optional permission granted to AGI (connectors, saved approvals, device grants, folders).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F086-10 Agent approval rules](../../20-features/086-security-and-connected-access-settings/F086-10-agent-approval-rules.md)
 
 ## S86.26

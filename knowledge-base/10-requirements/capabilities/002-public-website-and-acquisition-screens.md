@@ -304,7 +304,7 @@ revision: "f51d16e747"
 
 **Regional and language selectors.** A visitor can choose language and region on the public site.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F002-11 Company, legal and cookies](../../20-features/002-public-website-and-acquisition-screens/F002-11-company-legal-and-cookies.md)
 
 ## S2.40

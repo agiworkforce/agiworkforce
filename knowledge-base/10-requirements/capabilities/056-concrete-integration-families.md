@@ -56,7 +56,7 @@ revision: "f51d16e747"
 
 **Email labels and folders.** The assistant can list the mailbox labels/folders and file or relabel messages.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F056-01 Email (search, read, draft, attach, send)](../../20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md)
 
 ## S56.07

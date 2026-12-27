@@ -175,9 +175,9 @@ From reading the code. Not a test result.
 | store | desktop-permissions.json | `apps/desktop/electron/runtime/permissionManager.ts` | File holding persistent grants (permissionManager.ts:46-48). |
 | service | previous version keeper | `apps/desktop/electron/main.ts` | Sends replaced file copies to the Trash (main.ts:2674). |
 | service | request-processor device tools | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` | Offers file tools to the cloud model (request-processor.ts:6359-6362). |
-| test | workspaceStore test | `apps/desktop/electron/runtime/__tests__/workspaceStore.test.ts` (not found) | Grant, persistence, revoke. |
-| test | filesystemService test | `apps/desktop/electron/runtime/__tests__/filesystemService.test.ts` (not found) | File operations. |
-| test | pathGuard test | `apps/desktop/electron/runtime/__tests__/pathGuard.test.ts` (not found) | Root escape refusal. |
+| test | workspaceStore test | apps/desktop/electron/runtime/__tests__/workspaceStore.test.ts (not found) (not found) | Grant, persistence, revoke. |
+| test | filesystemService test | apps/desktop/electron/runtime/__tests__/filesystemService.test.ts (not found) (not found) | File operations. |
+| test | pathGuard test | apps/desktop/electron/runtime/__tests__/pathGuard.test.ts (not found) (not found) | Root escape refusal. |
 | test | LocalFolderAttachDialog test | `apps/web/features/desktop-host/__tests__/LocalFolderAttachDialog.test.tsx` | Dialog behaviour. |
 | test | LocalAccessSection test | `apps/web/features/desktop-host/__tests__/LocalAccessSection.test.tsx` | Folders and permissions section. |
 
@@ -239,11 +239,11 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/desktop/electron/runtime/__tests__/workspaceStore.test.ts` (not found): Grant, persistence and revoke of approved folders.
-- `apps/desktop/electron/runtime/__tests__/filesystemService.test.ts` (not found): List, read, write, edit, search.
-- `apps/desktop/electron/runtime/__tests__/pathGuard.test.ts` (not found): Path containment and denied files.
-- `apps/desktop/electron/runtime/__tests__/permissionManager.test.ts` (not found): Grant storage and withdrawal.
-- `apps/desktop/electron/runtime/__tests__/permissionCore.test.ts` (not found): Evaluation and high-risk rules.
+- apps/desktop/electron/runtime/__tests__/workspaceStore.test.ts (not found) (not found): Grant, persistence and revoke of approved folders.
+- apps/desktop/electron/runtime/__tests__/filesystemService.test.ts (not found) (not found): List, read, write, edit, search.
+- apps/desktop/electron/runtime/__tests__/pathGuard.test.ts (not found) (not found): Path containment and denied files.
+- apps/desktop/electron/runtime/__tests__/permissionManager.test.ts (not found) (not found): Grant storage and withdrawal.
+- apps/desktop/electron/runtime/__tests__/permissionCore.test.ts (not found) (not found): Evaluation and high-risk rules.
 - `apps/desktop/electron/__tests__/workspacePicker.test.ts`: Folder picker behaviour.
 - `apps/web/features/desktop-host/__tests__/LocalFolderAttachDialog.test.tsx`: Attach dialog.
 - `apps/web/features/desktop-host/__tests__/LocalAccessSection.test.tsx`: Local access section.

@@ -95,7 +95,7 @@ Entry point: Settings > Privacy > Help improve models Size of the work: small.
 
 - Capability ledger items: S41.18, S85.12
 - Comparison list ids: CP276, M181; rows without an id: Help improve the models with your chats (web)
-- Code: `apps/web/features/settings/sections/PrivacySection.tsx:54-80`; `apps/web/lib/server/side-call-training-policy.ts:31`; `apps/mobile/src/features/settings/cloud-privacy/TrainingPreferenceGroup.tsx` (not found); `apps/cli/src/claude_parity.rs:443-456`
+- Code: `apps/web/features/settings/sections/PrivacySection.tsx:54-80`; `apps/web/lib/server/side-call-training-policy.ts:31`; apps/mobile/src/features/settings/cloud-privacy/TrainingPreferenceGroup.tsx (not found) (not found); `apps/cli/src/claude_parity.rs:443-456`
 
 **Gap.** No reader of the choice exists because nothing trains yet; CLI, VS Code and Chrome have no switch; lawyer review of wording open; note the 'Only use models that do not train' switch is easy to confuse with it.
 

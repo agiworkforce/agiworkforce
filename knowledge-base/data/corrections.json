@@ -3810,26 +3810,6 @@
    "hunks": [
     {
      "from": [
-      "- Who is allowed to run a production apply, and how is the production connection string supplied? Not stated in the repo."
-     ],
-     "to": [
-      "- Who is allowed to run a production apply? Not stated in the repo."
-     ]
-    },
-    {
-     "from": [
-      "- Which Neon history retention window does production use? The runbook says the repo does not record it."
-     ],
-     "to": []
-    },
-    {
-     "from": [
-      "- What is the Neon history_retention_seconds of the production project today? (One drill saw 21,600 seconds on 2026-09-19.)"
-     ],
-     "to": []
-    },
-    {
-     "from": [
       "- Does the mobile image status poll (every 2 s) hit the 10 per minute image rate bucket in production? The identifier used by the limiter and the production rate-limit scale were not checked."
      ],
      "to": [

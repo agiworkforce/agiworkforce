@@ -46,7 +46,7 @@ Requirement items for this area: [10-requirements/capabilities/078-ui-gating-and
 | File | Role |
 |---|---|
 | `packages/contracts/types/src/capability-handshake/evaluator.ts` | The shared decision rule for every capability (granted and not denied), used by the mobile capability store. |
-| `apps/mobile/src/lib/capabilities.tsx` | Mobile capability store and provider: fetches switch-offs from the server, keeps the last answer on error, clears on sign-out. |
+| apps/mobile/src/lib/capabilities.tsx (not found) | Mobile capability store and provider: fetches switch-offs from the server, keeps the last answer on error, clears on sign-out. |
 | `apps/mobile/src/features/billing/store.ts` | Mobile tier and billing store; persists the plan and capability document on device; exposes resolveMobileCapabilityDecision. |
 | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` | Server turn gate: routing, free-model promotion, training opt-out, region refusal, and the messages users see when a route is unavailable. |
 | `apps/web/app/api/llm/v1/chat/completions/route.ts` | Entry point of the model-call API; the brief places the plan and tier check for the turn here (per brief, not fully opened). |

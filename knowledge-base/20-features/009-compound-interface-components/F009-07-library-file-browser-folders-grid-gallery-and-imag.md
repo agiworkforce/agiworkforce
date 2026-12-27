@@ -264,7 +264,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Existing tests**
 
 - `packages/ui/unified-chat/src/components/library/__tests__/LibraryView.test.tsx`: Shared Library view behaviour.
-- `packages/ui/unified-chat/src/components/library/__tests__/library-item-open.test.ts` (not found): Opening items.
+- packages/ui/unified-chat/src/components/library/__tests__/library-item-open.test.ts (not found) (not found): Opening items.
 - `apps/web/features/library/components/__tests__/LibraryView.test.tsx`: Web wrapper.
 - `apps/web/app/api/library/__tests__/route.test.ts`: List endpoint, including storage breakdown fields.
 - `apps/desktop/src/features/library/__tests__/DesktopLibrary.test.tsx`: Desktop host.

@@ -150,7 +150,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | component | VoiceSection | `apps/web/features/settings/sections/VoiceSection.tsx` | Dictation switch, microphone and language selects |
 | store | useVoiceInputStore.language | `apps/web/features/chat/stores/voice-input-store.ts` | Holds the language tag; toProviderLanguage reduces it |
-| other | supported languages | `packages/i18n` (not found) | isSupportedLanguage list used by web and VS Code (imports in voice-input-store.ts:6 and dictationClient.ts:2) |
+| other | supported languages | packages/i18n (not found) (not found) | isSupportedLanguage list used by web and VS Code (imports in voice-input-store.ts:6 and dictationClient.ts:2) |
 | service | speechSettings | `apps/mobile/src/features/voice/services/speechSettings.ts` | activeSpeechLanguage per trust domain and device locale |
 | other | speechLanguage | `apps/mobile/src/features/voice/speechLanguage.ts` | 'auto' value and legacy conversion |
 | screen | Voice settings | `apps/mobile/src/features/settings/voice/index.tsx` | 'Speech language' row and picker |

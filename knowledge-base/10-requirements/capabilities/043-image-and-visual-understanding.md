@@ -87,7 +87,7 @@ revision: "f51d16e747"
 
 **Crop-and-zoom inspection.** User can zoom into, or crop, part of an image to inspect detail (and ask about the crop).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F043-08 Image region, crop and annotated answers (not built)](../../20-features/043-image-and-visual-understanding/F043-08-image-region-crop-and-annotated-answers-not-built.md)
 
 ## S43.11
@@ -125,14 +125,14 @@ revision: "f51d16e747"
 
 **Image-to-structured-data extraction.** User turns an image (receipt, form, card) into structured fields (JSON/CSV/rows) they can reuse.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F043-05 Turn an image into structured data (API)](../../20-features/043-image-and-visual-understanding/F043-05-turn-an-image-into-structured-data-api.md)
 
 ## S43.16
 
 **Image-to-table workflow.** User turns a table in an image into an editable table or spreadsheet in a guided step.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F043-08 Image region, crop and annotated answers (not built)](../../20-features/043-image-and-visual-understanding/F043-08-image-region-crop-and-annotated-answers-not-built.md)
 
 ## S43.17

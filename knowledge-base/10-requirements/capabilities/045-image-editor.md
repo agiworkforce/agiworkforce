@@ -99,21 +99,21 @@ revision: "f51d16e747"
 
 **Object addition.** User adds a new object to an existing image while the rest is kept.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F045-11 Operations no app offers](../../20-features/045-image-editor/F045-11-operations-no-app-offers.md)
 
 ## S45.13
 
 **Object removal.** User removes an object from an existing image while the rest is kept.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F045-11 Operations no app offers](../../20-features/045-image-editor/F045-11-operations-no-app-offers.md)
 
 ## S45.14
 
 **Background replacement.** User replaces the background of an existing image while the subject is kept.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F045-11 Operations no app offers](../../20-features/045-image-editor/F045-11-operations-no-app-offers.md)
 
 ## S45.15
@@ -160,14 +160,14 @@ revision: "f51d16e747"
 
 **Lighting adjustment.** User adjusts the lighting of an existing image.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F045-11 Operations no app offers](../../20-features/045-image-editor/F045-11-operations-no-app-offers.md)
 
 ## S45.21
 
 **Color/style transformation.** User transforms the colours or style of an existing image.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F045-11 Operations no app offers](../../20-features/045-image-editor/F045-11-operations-no-app-offers.md)
 
 ## S45.22
@@ -196,21 +196,21 @@ revision: "f51d16e747"
 
 **Text-bearing image generation.** User generates an image containing specified legible text (sign, poster, label).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F045-11 Operations no app offers](../../20-features/045-image-editor/F045-11-operations-no-app-offers.md)
 
 ## S45.26
 
 **Photo restoration.** User restores an old or damaged photo (scratches, fading) into a clean version.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F045-11 Operations no app offers](../../20-features/045-image-editor/F045-11-operations-no-app-offers.md)
 
 ## S45.27
 
 **Colorization.** User colourises a black-and-white photo.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F045-11 Operations no app offers](../../20-features/045-image-editor/F045-11-operations-no-app-offers.md)
 
 ## S45.28

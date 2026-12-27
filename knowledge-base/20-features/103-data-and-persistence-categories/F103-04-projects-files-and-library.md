@@ -240,7 +240,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/lib/server/__tests__/media-assets.test.ts`: Media assets.
 - `apps/web/lib/server/__tests__/media-assets.restore.test.ts`: Restore.
 - `apps/web/lib/server/__tests__/media-assets.permanent-delete.test.ts`: Permanent delete.
-- `apps/web/lib/services/retrieval-index-service.test.ts` (not found): Indexing.
+- apps/web/lib/services/retrieval-index-service.test.ts (not found) (not found): Indexing.
 - `packages/contracts/types/src/__tests__/external-resource-reference.test.ts`: Reference identity.
 - `apps/web/features/library/components/__tests__/LibraryView.test.tsx`: Library UI.
 - `apps/web/app/api/uploads/__tests__/chat-attachment-temporary-chat.test.ts`: Temporary chat attachments.

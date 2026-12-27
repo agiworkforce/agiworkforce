@@ -171,7 +171,7 @@ From reading the code. Not a test result.
 | endpoint | GET /api/files/{id} | `apps/web/app/api/files/[id]/route.ts` | Serves produced files with owner scope and download allowance. |
 | service | tool loop terminal and harvest | `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts` | harvestGeneratedFilesEvents, flushTerminal with partial and timed_out, step limit error. |
 | job | settle workflow invocation | `apps/web/lib/workflows/steps/settle-workflow-invocation.ts` | Also writes a partial state (line 184; not opened). |
-| event | artifact-produced / task-state-changed / error | `packages/contracts/types/src/protocol` (not found) | Journal event types the panel reads. |
+| event | artifact-produced / task-state-changed / error | packages/contracts/types/src/protocol (not found) (not found) | Journal event types the panel reads. |
 | service | agent task state labels | `packages/contracts/types/src/cross-device.ts` | AGENT_TASK_STATE_LABELS including Partially completed and Timed out (line 374-389). |
 | table | cloud_agent_events | `apps/web/lib/services/cloud-agent-run-service.ts:1237` | Journal rows read for the detail. |
 | component | CloudRunDetailSheet | `apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx` | Mobile plan, output, files, activity. |

@@ -249,7 +249,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/lib/voice/__tests__/live-voice-tool-runner.approval-parity.test.ts`: Approval parity (by file name) [inferred]
 - `apps/web/lib/voice/__tests__/live-voice-tool-runner.temporary-chat.test.ts`: Temporary chat rule (by file name) [inferred]
 - `apps/web/features/chat/lib/live-voice-session.test.ts`: Web live session client (by file name) [inferred]
-- `apps/web/features/chat/components/Voice/__tests__/VoiceModeSurface.test.tsx` (not found): Voice surface (by file name) [inferred]
+- apps/web/features/chat/components/Voice/__tests__/VoiceModeSurface.test.tsx (not found) (not found): Voice surface (by file name) [inferred]
 - `apps/web/app/api/voice/live/sessions/route.test.ts`: Session creation (by file name) [inferred]
 - `apps/web/lib/voice/__tests__/free-voice-allowance.test.ts`: Free voice allowance (by file name) [inferred]
 - `apps/mobile/__tests__/LiveVoiceBar.test.tsx`: Mobile live voice bar (by file name) [inferred]

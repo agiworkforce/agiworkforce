@@ -121,7 +121,7 @@ revision: "f51d16e747"
 
 **Highlighted passage in source viewer.** Opening a citation shows the source with the cited passage highlighted.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F036-10 Source viewer highlight](../../20-features/036-sources-and-grounding-interface/F036-10-source-viewer-highlight.md)
 
 ## S36.16
@@ -192,7 +192,7 @@ revision: "f51d16e747"
 
 **User-controlled evidence set.** The user controls the set of evidence an answer may use (add, pin, remove sources) and the answer respects it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F036-09 User-controlled evidence set](../../20-features/036-sources-and-grounding-interface/F036-09-user-controlled-evidence-set.md)
 
 ## S36.25

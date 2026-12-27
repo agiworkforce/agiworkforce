@@ -88,7 +88,7 @@ revision: "f51d16e747"
 
 **Generated sound effects.** User gets generated sound effects for a clip.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F047-05 Sound and dialogue](../../20-features/047-video-editing-and-media-continuity/F047-05-sound-and-dialogue.md)
 
 ## S47.12

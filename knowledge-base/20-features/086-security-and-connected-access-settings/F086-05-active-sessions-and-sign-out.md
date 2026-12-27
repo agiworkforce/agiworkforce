@@ -164,7 +164,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | screen | AccountSection sessions | `apps/web/features/settings/sections/AccountSection.tsx` | Web list and per-session end. |
 | component | SessionsPanel | `apps/web/features/settings/sections/SecuritySection.tsx` | Log out of all devices panel. |
-| hook | useStepUp | `apps/web/features/settings/hooks/useStepUp.ts` (not found) | Prompts for the re-check around the DELETE call. |
+| hook | useStepUp | apps/web/features/settings/hooks/useStepUp.ts (not found) (not found) | Prompts for the re-check around the DELETE call. |
 | endpoint | GET and DELETE /api/settings/sessions | `apps/web/app/api/settings/sessions/route.ts` | List and revoke all. |
 | endpoint | DELETE /api/settings/sessions/[sessionId] | `apps/web/app/api/settings/sessions/[sessionId]/route.ts` | Revoke one. |
 | service | resolveSessionsPrincipal | `apps/web/app/api/settings/sessions/session-principal.ts` | Resolves the account and current session id. |

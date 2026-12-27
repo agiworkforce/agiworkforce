@@ -234,7 +234,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/api/chat/conversations/[id]/branches/route.test.ts`: Branch route (inferred)
 - `apps/mobile/__tests__/chat-message-store-thread-delete-fork.test.ts`: Mobile fork and thread delete in the message store (inferred from file name)
 - `apps/mobile/__tests__/ConversationActionSheetInset.test.tsx`: Mobile action sheet layout (inferred)
-- `apps/web/shared/components/layout/__tests__/WebAppShell.test.tsx` (not found): Shell wiring (inferred)
+- apps/web/shared/components/layout/__tests__/WebAppShell.test.tsx (not found) (not found): Shell wiring (inferred)
 
 **Test scenarios**
 

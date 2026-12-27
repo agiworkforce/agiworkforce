@@ -165,7 +165,7 @@ From reading the code. Not a test result.
 | service | Trial reminder service | `apps/web/lib/services/trial-reminder-service.ts` | Reminder timing and charge text. |
 | job | remind-trials cron | `apps/web/app/api/cron/remind-trials/route.ts` | Sends reminders. |
 | service | Trial cancel link | `apps/web/lib/services/trial-cancel-link.ts` | One-click cancel link. |
-| config | Cron schedule | `apps/web/vercel.json` (not found) | Schedules /api/cron/remind-trials. |
+| config | Cron schedule | apps/web/vercel.json (not found) (not found) | Schedules /api/cron/remind-trials. |
 | component | BillingPlanNotices | `apps/web/features/billing/components/BillingPlanNotices.tsx` | Trialing notice. |
 | component | UpgradeOrderPanel | `apps/web/features/billing/components/UpgradeOrderPanel.tsx` | Trial order wording and button. |
 | component | UpgradeConfirmDialog | `apps/web/features/billing/components/UpgradeConfirmDialog.tsx` | describeTrial and button. |

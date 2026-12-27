@@ -162,7 +162,7 @@ From reading the code. Not a test result.
 | service | matchingGroupIndexes | `apps/web/features/chat/lib/message-search.ts` | Returns the indexes of message groups whose rendered text contains the lower-cased, trimmed query; caches rendered text. |
 | hook | useTextMatchHighlight | `apps/web/features/chat/hooks/use-text-match-highlight.ts` | Paints the query in the message elements with the browser highlight registry (name agi-find-match); max 500 matches. |
 | other | text-match-highlight.css | `apps/web/features/chat/hooks/text-match-highlight.css` | Style for the highlight names. |
-| service | markdownRenderedText | `packages/ui/unified-chat/src/lib/markdown-document.ts` (not found) | Turns message Markdown into the text a reader sees; used so matching equals what is on screen (import in message-search.ts:1) [inferred path from the package export name]. |
+| service | markdownRenderedText | packages/ui/unified-chat/src/lib/markdown-document.ts (not found) (not found) | Turns message Markdown into the text a reader sees; used so matching equals what is on screen (import in message-search.ts:1) [inferred path from the package export name]. |
 | command | /find | `apps/cli/src/tui/tui_app.rs` | Slash command entry at line 5620 and list entry at 4524. |
 | service | find_in_transcript | `apps/cli/src/tui/tui_app.rs` | Case-insensitive line search of chat messages, 120-character snippets, FIND_RESULT_LIMIT = 30 (lines 4680-4713). |
 | test | message-search.test.ts | `apps/web/features/chat/lib/message-search.test.ts` | Unit tests for the matching rules. |

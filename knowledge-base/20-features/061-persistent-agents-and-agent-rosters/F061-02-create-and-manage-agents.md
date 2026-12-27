@@ -265,7 +265,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/lib/agents/__tests__/custom-agent-service.test.ts`: Cloud agent service (contents not opened).
 - `apps/web/lib/agents/__tests__/agent-markdown.test.ts`: Markdown import and export (contents not opened).
 - `apps/web/app/api/custom-agents/[id]/publish/route.test.ts`: Publish route (contents not opened); sibling tests exist for status, restore, transfer, share, versions, export, import.
-- `apps/web/db/neon/__tests__/user-agents-migration.test.ts` (not found): Migration 0370 (location by listing; contents not opened).
+- apps/web/db/neon/__tests__/user-agents-migration.test.ts (not found) (not found): Migration 0370 (location by listing; contents not opened).
 - `apps/web/features/agents/__tests__/AgentEditorPage.test.tsx`: Web editor (contents not opened).
 - `apps/mobile/src/features/agents/__tests__/service.test.ts`: Mobile agent service (contents not opened).
 - `apps/desktop/src/stores/__tests__/customAgentsStore.test.ts`: Tauri custom agents store (contents not opened).

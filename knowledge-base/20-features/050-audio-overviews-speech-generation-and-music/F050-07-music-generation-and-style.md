@@ -151,7 +151,7 @@ From reading the code. Not a test result.
 | config | ElevenLabs desktop connector entry | `apps/desktop/src/features/connectors/connectorDefinitions.ts` | Coming-soon listing that mentions music (lines 870-881). |
 | config | ElevenLabs web connector entry | `apps/web/features/connectors/data/connectors.ts` | Web listing, speech generation and voice cloning summary (lines 427-428). |
 | config | web connector catalog | `apps/web/lib/connectors/catalog.ts` | Registers elevenlabs as an api-key connector (line 206). |
-| config | connector trust copy | `apps/web/../../packages/contracts/cloud-contracts/src/connector-trust-copy.ts` | Marks elevenlabs 'read-write' (line 97) and names it (line 200). |
+| config | connector trust copy | apps/web/../../packages/contracts/cloud-contracts/src/connector-trust-copy.ts (not found) | Marks elevenlabs 'read-write' (line 97) and names it (line 200). |
 | config | directory categorize | `apps/web/lib/connectors/directory/categorize.ts` | Sorts directory items into a media category using the word music (line 403). |
 | config | audit missing list | `audit/missing/050-audio-overviews-speech-generation-and-music.md` | Records S50.15 to S50.20 as open, wave 4, for all apps and api. |
 | config | model catalog curation | `packages/ai/model-registry/catalog/models.curation.json` | The only place a model may be added; holds no music model. |

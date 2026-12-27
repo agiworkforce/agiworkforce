@@ -258,9 +258,9 @@ What has actually been seen by a person is in the Status table above. This secti
 - `packages/contracts/types/src/__tests__/tool-approval-policy.test.ts`: Three policies, default constant, workspace permission rule, effective policy.
 - `apps/web/features/settings/components/ToolApprovalDefaultsPanel.test.tsx`: Radio panel.
 - `apps/web/features/settings/sections/__tests__/CapabilitiesSection.test.tsx`: Section composition.
-- `apps/web/app/api/connectors/permissions/__tests__/tool-approval-policy.turn-permissions.test.ts` (not found): Policy and permissions per turn.
-- `apps/web/app/api/connectors/permissions/__tests__/documented-approval-posture.test.ts` (not found): Documented approval posture.
-- `apps/web/app/api/connectors/permissions/__tests__/connector-tool-permissions.lockdown.test.ts` (not found): Lockdown interaction.
+- apps/web/app/api/connectors/permissions/__tests__/tool-approval-policy.turn-permissions.test.ts (not found) (not found): Policy and permissions per turn.
+- apps/web/app/api/connectors/permissions/__tests__/documented-approval-posture.test.ts (not found) (not found): Documented approval posture.
+- apps/web/app/api/connectors/permissions/__tests__/connector-tool-permissions.lockdown.test.ts (not found) (not found): Lockdown interaction.
 - `apps/web/features/connectors/components/__tests__/ToolPermissionsPanel.test.tsx`: Per-tool panel.
 - `apps/web/features/connectors/stores/__tests__/tool-permissions-store.test.ts`: Client store.
 - `apps/mobile/__tests__/CloudToolApprovalReview.test.tsx`: Phone approval review.

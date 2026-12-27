@@ -146,7 +146,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | schema | 0329 attempt record | `apps/web/db/neon/0329_managed_usage_attempt_record.sql` | Adds the three columns and index on managed_usage_requests. |
 | schema | 0331 free attempt record | `apps/web/db/neon/0331_free_usage_attempt_record.sql` | Same columns on free_daily_usage_reservations; allows zero reservations. |
-| table | managed_usage_requests | `apps/web/db/neon/0056_managed_usage_requests.sql` (not found) | Per-request usage row with provider, model, status. |
+| table | managed_usage_requests | apps/web/db/neon/0056_managed_usage_requests.sql (not found) (not found) | Per-request usage row with provider, model, status. |
 | table | free_daily_usage_reservations | `apps/web/lib/services/free-trial-service.ts` | Free-route reservation row with attempt fields. |
 | service | managed-usage-request-service | `apps/web/lib/services/managed-usage-request-service.ts` | attributeToConversation, recordAttemptOutcome, finalization. |
 | service | free-trial-service | `apps/web/lib/services/free-trial-service.ts` | settleFreeTrialRequest and unmetered settle. |

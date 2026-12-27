@@ -152,9 +152,9 @@ From reading the code. Not a test result.
 | command | /agents | `apps/cli/src/agents.rs` | render_agents_command subcommands. |
 | command | --agent flag | `apps/cli/src/lib.rs` | Selects and applies a named agent (apply_named_agent). |
 | service | discover_agents | `apps/cli/src/agents.rs` | Finds agent files in project, user and plugin folders. |
-| service | trust restrictions | `apps/cli/src/trust.rs` (not found) | Decides if project config may load (used at agents.rs:270-274; file path inferred from crate::trust). |
+| service | trust restrictions | apps/cli/src/trust.rs (not found) (not found) | Decides if project config may load (used at agents.rs:270-274; file path inferred from crate::trust). |
 | service | tool_filters::intersect_allowlists | `apps/cli/src/tool_filters.rs` | Keeps agent tools inside the caller allowlist (path inferred). |
-| service | plugins agent entries | `apps/cli/src/plugins` (not found) | Plugin-supplied agents (path inferred from crate::plugins). |
+| service | plugins agent entries | apps/cli/src/plugins (not found) (not found) | Plugin-supplied agents (path inferred from crate::plugins). |
 | config | AGENT_COLORS and EDITABLE_AGENT_FIELDS | `apps/cli/src/agents.rs` | Allowed colours and editable fields. |
 | service | draft system prompt | `apps/cli/src/agents.rs` | DRAFT_SYSTEM_PROMPT builds an agent from a description. |
 | test | agents.rs inline tests | `apps/cli/src/agents.rs` | Module tests (many #[test] functions from line 1705). |

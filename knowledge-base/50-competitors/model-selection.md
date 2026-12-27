@@ -754,7 +754,7 @@ The study marked this Gemini value as needing a hands-on check in the signed-in 
 
 - Capability ledger items: none matched
 - Comparison list ids: M207, M209, V97, WP278, WP283, WP286, WP298, WP307, WP347; rows without an id: no id: Model access per workspace and role
-- Code: `apps/web/features/workspace-console/components/WorkspaceModelPolicy.ts` (not found); `apps/web/app/api/settings/organization/policy/controls-schema.ts:34-62`; `apps/web/app/api/settings/organization/policy/diagnose/route.ts`
+- Code: apps/web/features/workspace-console/components/WorkspaceModelPolicy.ts (not found) (not found); `apps/web/app/api/settings/organization/policy/controls-schema.ts:34-62`; `apps/web/app/api/settings/organization/policy/diagnose/route.ts`
 
 **Gap.** One max-effort cap for all models; no per-member model lookup; mobile and VS Code do not enforce.
 

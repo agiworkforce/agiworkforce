@@ -179,7 +179,7 @@ From reading the code. Not a test result.
 | command | agi code approvals/approve/reject | `apps/cli/src/lib.rs` | CLI commands |
 | service | cloudCodeSessions decide | `apps/extension-vscode/src/features/cloud-tasks/cloudCodeSessions.ts` | VS Code approve, reject, stop rows |
 | schema | CLOUD_CODE_SESSION_COPY | `packages/contracts/types/src/cloud-code.ts` | Shared labels: Approval required, Approve and continue, Deny, Stop the task |
-| service | managed cloud code api client | `packages/cloud-contracts` (not found) | createManagedCloudCodeApi used by phone, web and VS Code (folder not opened) |
+| service | managed cloud code api client | packages/cloud-contracts (not found) (not found) | createManagedCloudCodeApi used by phone, web and VS Code (folder not opened) |
 | service | developerSessionService approvals | `apps/desktop/electron/runtime/developerSessionService.ts` | Desktop local-session approval events |
 
 ## 6. Execution and data flow

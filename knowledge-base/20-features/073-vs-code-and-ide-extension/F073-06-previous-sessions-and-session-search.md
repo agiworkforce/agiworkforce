@@ -164,8 +164,8 @@ From reading the code. Not a test result.
 | service | LocalRuntimePool | `apps/extension-vscode/src/integrations/localRuntimePool.ts` | One runtime per workspace folder (forWorkspace). |
 | service | localRuntimeClient.searchThreads | `apps/extension-vscode/src/integrations/localRuntimeClient.ts` | Asks the runtime to search threads (line 1698). |
 | service | workspaceFolders | `apps/extension-vscode/src/platform/workspaceFolders.ts` | Active folder, path alias, shell quoting for resume. |
-| service | developerSessionHandoff | `apps/extension-vscode/src/features/sidebar-webview/developerSessionHandoff.ts` (not found) | Rules for taking over a CLI session. |
-| service | sessionRows | `apps/extension-vscode/src/features/sidebar-webview/sessionRows.ts` (not found) | mergeSessionRows used by list and search. |
+| service | developerSessionHandoff | apps/extension-vscode/src/features/sidebar-webview/developerSessionHandoff.ts (not found) (not found) | Rules for taking over a CLI session. |
+| service | sessionRows | apps/extension-vscode/src/features/sidebar-webview/sessionRows.ts (not found) (not found) | mergeSessionRows used by list and search. |
 | integration | Account chat and code-session clients | `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` | listConversations and code session list for cloud rows (lines 2593-2615). |
 | config | commands | `apps/extension-vscode/package.json` | Command titles (lines 192-219, 803-813). |
 | test | recentConversations test | `apps/extension-vscode/src/__tests__/recentConversations.test.ts` | Recent conversations and sheet rows. |

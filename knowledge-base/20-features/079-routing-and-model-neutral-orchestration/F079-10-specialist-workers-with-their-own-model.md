@@ -158,8 +158,8 @@ From reading the code. Not a test result.
 | service | REPL agent activation | `apps/cli/src/repl/mod.rs` | Not-found messages (131, 621) and agent requests (734). |
 | service | switch_model | `apps/cli/src/agent/mod.rs` | Session model switch called by the agent (method defined on AgentSession; line not recorded). |
 | service | permission narrowing | `apps/cli/src/cli_options.rs` | persisted_permission_mode and is_looser_than used by narrow_permission_mode. |
-| service | trust restrictions | `apps/cli/src/trust.rs` (not found) | restrictions_for decides whether project config loads (used in agents.rs trusted_project). |
-| service | plugins manager | `apps/cli/src/plugins.rs` (not found) | Plugin agent paths (used in discover_agents_from). |
+| service | trust restrictions | apps/cli/src/trust.rs (not found) (not found) | restrictions_for decides whether project config loads (used in agents.rs trusted_project). |
+| service | plugins manager | apps/cli/src/plugins.rs (not found) (not found) | Plugin agent paths (used in discover_agents_from). |
 | service | skills | `apps/cli/src/skills.rs` | preload_skills uses discover_skills. |
 | service | tool filters | `apps/cli/src/tool_filters.rs` | intersect_allowlists for tools. |
 | event | subagent audit | `apps/cli/src/subagent_audit.rs` | Records subagent runs with the agent name (field at 35). |

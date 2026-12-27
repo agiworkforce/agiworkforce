@@ -177,7 +177,7 @@ revision: "f51d16e747"
 
 **Advisor escalation.** A worker model can escalate to (consult) a stronger advisor model when needed.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F079-11 Not built](../../20-features/079-routing-and-model-neutral-orchestration/F079-11-not-built.md)
 - Competitor trace: CAP-model-selection-25
 
@@ -201,7 +201,7 @@ revision: "f51d16e747"
 
 **Confidence-based abstention.** When routing or the answer is low-confidence, the system abstains or asks rather than guessing.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F079-11 Not built](../../20-features/079-routing-and-model-neutral-orchestration/F079-11-not-built.md)
 
 ## S79.26
@@ -232,7 +232,7 @@ revision: "f51d16e747"
 
 **Classification adapter, including Jev if chosen.** A pluggable classification adapter (e.g. Jev) can replace or augment the heuristic classifier.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F079-11 Not built](../../20-features/079-routing-and-model-neutral-orchestration/F079-11-not-built.md)
 
 ## S79.30
@@ -247,5 +247,5 @@ revision: "f51d16e747"
 
 **Routing evaluation dashboard.** Operators can see a dashboard evaluating routing decisions and outcomes.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F079-11 Not built](../../20-features/079-routing-and-model-neutral-orchestration/F079-11-not-built.md)

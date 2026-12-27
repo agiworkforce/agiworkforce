@@ -216,7 +216,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/lib/server/generated-file-persist.test.ts`: A file that supersedes another becomes the next version; a parent file records a lineage edge
 - `apps/web/lib/services/published-artifact-service.test.ts`: Published artifact version recording
 - `apps/web/app/api/artifacts/publish/route.test.ts`: Publish route including version handling
-- `apps/mobile/__tests__/ArtifactVersionHistorySheet.test.tsx` (not found): Mobile text artifact version sheet (file name not opened; confirm it exists before relying on it)
+- apps/mobile/__tests__/ArtifactVersionHistorySheet.test.tsx (not found) (not found): Mobile text artifact version sheet (file name not opened; confirm it exists before relying on it)
 
 **Test scenarios**
 

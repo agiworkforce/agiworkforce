@@ -54,7 +54,7 @@ revision: "f51d16e747"
 
 **Optional animated companion/pet.** An optional animated companion or pet character can be shown.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F109-99 Other items in Optional native and ambient extensions](../../20-features/109-optional-native-and-ambient-extensions/F109-99-other-items.md)
 
 ## S109.07
@@ -114,7 +114,7 @@ revision: "f51d16e747"
 
 **Automotive voice surface.** The user can use AGI by voice through an in-car system (CarPlay, Android Auto).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F109-99 Other items in Optional native and ambient extensions](../../20-features/109-optional-native-and-ambient-extensions/F109-99-other-items.md)
 - Competitor trace: CAP-apps-and-install-26
 

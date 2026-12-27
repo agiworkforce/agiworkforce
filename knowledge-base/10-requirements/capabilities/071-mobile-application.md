@@ -86,7 +86,7 @@ revision: "f51d16e747"
 
 **Audio-route controls.** During voice the user can choose the audio output route (speaker, Bluetooth, headset) and the session switches.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F071-05 Voice conversation](../../20-features/071-mobile-application/F071-05-voice-conversation.md)
 
 ## S71.12
@@ -136,7 +136,7 @@ revision: "f51d16e747"
 
 **Background upload recovery.** An attachment upload interrupted by backgrounding continues or resumes automatically when the app returns.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F071-04 Attaching photos, camera, files and shared content](../../20-features/071-mobile-application/F071-04-attaching-photos-camera-files-and-shared-content.md)
 
 ## S71.19
@@ -174,7 +174,7 @@ revision: "f51d16e747"
 
 **System shortcuts/App Intents.** OS-level shortcuts (Siri/App Intents, Spotlight, launcher shortcuts) can start AGI actions such as ask or summarize.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F071-08 Home screen, lock screen and OS shortcuts](../../20-features/071-mobile-application/F071-08-home-screen-lock-screen-and-os-shortcuts.md)
 - Competitor trace: CAP-apps-and-install-23
 
@@ -197,7 +197,7 @@ revision: "f51d16e747"
 
 **Foldable adaptation.** On foldables the layout adapts when the device folds or unfolds (and ideally around the hinge).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F071-01 Moving around and screen layout](../../20-features/071-mobile-application/F071-01-moving-around-and-screen-layout.md)
 
 ## S71.27
@@ -219,7 +219,7 @@ revision: "f51d16e747"
 
 **Cellular-data preferences.** The user can choose whether large transfers use cellular data, and the app obeys it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): 
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F071-09 Local models and device storage](../../20-features/071-mobile-application/F071-09-local-models-and-device-storage.md)
 
 ## S71.30

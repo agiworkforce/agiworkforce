@@ -166,7 +166,7 @@ From reading the code. Not a test result.
 | command | agi code start / handoff | `apps/cli/src/lib.rs` | Commands, handlers, confirmation and first turn |
 | service | code_handoff | `apps/cli/src/cloud/code_handoff.rs` | Git inspection, GitHub access, review text, create body, turn calls |
 | service | code_push | `apps/cli/src/cloud/code_push.rs` | Local session lookup, mode admission, hand-off record, submit, refusal text |
-| service | session_handoff | `apps/cli/src/runtime/session_handoff.rs` (not found) | Builds the hand-off record (file not opened) |
+| service | session_handoff | apps/cli/src/runtime/session_handoff.rs (not found) (not found) | Builds the hand-off record (file not opened) |
 | service | CloudClient | `apps/cli/src/cloud/client.rs` | Managed-only account client |
 | endpoint | POST /api/code/sessions/handoff | `apps/web/app/api/code/sessions/handoff/route.ts` | Admits the record and opens a session |
 | service | openCloudCodeSession | `apps/web/lib/services/cloud-code-session-open.ts` | Deployment, kill switch, subscription gates and creation |

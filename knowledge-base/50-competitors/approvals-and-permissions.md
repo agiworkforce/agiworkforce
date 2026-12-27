@@ -149,7 +149,7 @@ A setting that decides how often the agent asks: ask every time, accept edits, p
 
 - Capability ledger items: S59.08, S59.10, S59.11
 - Comparison list ids: DP46, DP51, M192, MP59, VP36, VP73, WP155, WP256, XP11
-- Code: `packages/contracts/types/src/tool-approval-policy.ts:54`; `apps/web/features/code/components/CodeComposer.tsx:1363`; `apps/mobile/src/features/chat/components/ComposerApprovalMode.tsx` (not found); `apps/cli/src/cli_options.rs:10`
+- Code: `packages/contracts/types/src/tool-approval-policy.ts:54`; `apps/web/features/code/components/CodeComposer.tsx:1363`; apps/mobile/src/features/chat/components/ComposerApprovalMode.tsx (not found) (not found); `apps/cli/src/cli_options.rs:10`
 
 **Gap.** Code-session mode lists differ by app and are Partial in comparison files; mobile cloud task mode picker missing (M192).
 
