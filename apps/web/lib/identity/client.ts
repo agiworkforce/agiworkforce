@@ -414,7 +414,7 @@ export interface IdentityConnectedAccountsState {
   ) => IdentityPasskeyOperation;
 }
 
-const VERIFIED_EMAIL_STATUS = 'verified';
+const VERIFIED_STATUS = 'verified';
 
 export const UNCONFIRMED_EMAIL_CONNECT_MESSAGE =
   'Confirm your email address before you connect another way to sign in.';
@@ -434,13 +434,15 @@ export function useConnectedAccounts(): IdentityConnectedAccountsState {
       userLoaded && clerk.loaded && user && clerk.user === user && clerk.session?.user === user,
     );
   const isLoaded = isCurrent();
-  const accounts: IdentityConnectedAccount[] = (isLoaded ? (user?.externalAccounts ?? []) : []).map(
-    (account) => ({
+  // The service lists a connection from the moment it is started, and nobody can sign in with one
+  // that was never finished. Connecting again starts a new one beside it.
+  const accounts: IdentityConnectedAccount[] = (isLoaded ? (user?.externalAccounts ?? []) : [])
+    .filter((account) => account.verification?.status === VERIFIED_STATUS)
+    .map((account) => ({
       id: account.id,
       provider: account.provider,
       email: optional(account.emailAddress),
-    }),
-  );
+    }));
   const capture = useCallback<IdentityConnectedAccountsState['capture']>(
     (selection, { authority, onDispatch, onRefused }) => {
       authority.assertCurrent();
@@ -499,7 +501,7 @@ export function useConnectedAccounts(): IdentityConnectedAccountsState {
           if (dispatched) throw new Error('This sign-in change has already started.');
           if (
             submitted.kind === 'connect' &&
-            capturedUser.primaryEmailAddress?.verification?.status !== VERIFIED_EMAIL_STATUS
+            capturedUser.primaryEmailAddress?.verification?.status !== VERIFIED_STATUS
           ) {
             throw new Error(UNCONFIRMED_EMAIL_CONNECT_MESSAGE);
           }

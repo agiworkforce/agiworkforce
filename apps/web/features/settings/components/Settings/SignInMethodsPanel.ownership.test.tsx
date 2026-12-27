@@ -80,6 +80,7 @@ function makeFixture() {
     id: 'external-1',
     provider: 'google',
     emailAddress: 'person@example.com',
+    verification: { status: 'verified' },
     destroy: vi.fn(async (): Promise<void> => undefined),
   };
   const user = {

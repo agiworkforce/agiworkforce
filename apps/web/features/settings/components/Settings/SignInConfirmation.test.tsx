@@ -54,6 +54,7 @@ function signedIn() {
         id: 'external-1',
         provider: 'google',
         emailAddress: 'person@example.com',
+        verification: { status: 'verified' },
         destroy: whenFresh(undefined),
       },
     ],

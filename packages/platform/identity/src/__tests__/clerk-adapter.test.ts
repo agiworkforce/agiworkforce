@@ -208,8 +208,15 @@ describe('account and session reads', () => {
             externalAccountId: 'eac_google',
             provider: 'oauth_google',
             emailAddress: 'ada@b.test',
+            verification: { status: 'verified' },
           },
-          { id: 'eac_github', provider: 'oauth_github', emailAddress: '' },
+          {
+            id: 'eac_github',
+            provider: 'oauth_github',
+            emailAddress: '',
+            verification: { status: 'unverified' },
+          },
+          { id: 'eac_unsaid', provider: 'oauth_github', emailAddress: '', verification: null },
         ],
         raw: { password_last_updated_at: 30 },
       }),
@@ -245,8 +252,9 @@ describe('account and session reads', () => {
         { connectionId: null, emailAddress: 'old@b.test', active: false },
       ],
       linkedAccounts: [
-        { id: 'eac_google', emailAddress: 'ada@b.test' },
-        { id: 'eac_github', emailAddress: null },
+        { id: 'eac_google', emailAddress: 'ada@b.test', verified: true },
+        { id: 'eac_github', emailAddress: null, verified: false },
+        { id: 'eac_unsaid', emailAddress: null, verified: false },
       ],
       passwordUpdatedAt: 30,
     });
