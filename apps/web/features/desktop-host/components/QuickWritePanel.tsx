@@ -90,9 +90,11 @@ function CloseButton({ label, onClick }: { label: string; onClick: () => void })
 function InstructionField({
   hasSelection,
   onSubmit,
+  onClose,
 }: {
   hasSelection: boolean;
   onSubmit: (instruction: string) => void;
+  onClose: () => void;
 }) {
   const [text, setText] = useState('');
   const field = useRef<HTMLTextAreaElement>(null);
@@ -110,7 +112,7 @@ function InstructionField({
 
   return (
     <form
-      className="flex min-w-0 flex-1 items-end gap-2"
+      className="flex min-w-0 flex-1 gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit(text);
@@ -127,14 +129,18 @@ function InstructionField({
         onKeyDown={handleKeyDown}
         className="min-w-0 flex-1 resize-none bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
       />
-      <button
-        type="submit"
-        aria-label={QUICK_WRITE_COPY.send}
-        disabled={text.trim() === ''}
-        className={`${ROUND_CONTROL_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
-      >
-        <ArrowUp className="h-4 w-4" aria-hidden="true" />
-      </button>
+      {/* The first Tab from the field goes to Write, which is drawn below Cancel. */}
+      <div className="flex shrink-0 flex-col-reverse justify-between">
+        <button
+          type="submit"
+          aria-label={QUICK_WRITE_COPY.send}
+          disabled={text.trim() === ''}
+          className={`${ROUND_CONTROL_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
+        >
+          <ArrowUp className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <CloseButton label={QUICK_WRITE_COPY.cancel} onClick={onClose} />
+      </div>
     </form>
   );
 }
@@ -246,10 +252,11 @@ export function QuickWritePanel() {
       )}
 
       {view.at === 'field' && (
-        <>
-          <InstructionField hasSelection={view.hasSelection} onSubmit={quickWrite.submit} />
-          <CloseButton label={QUICK_WRITE_COPY.cancel} onClick={quickWrite.close} />
-        </>
+        <InstructionField
+          hasSelection={view.hasSelection}
+          onSubmit={quickWrite.submit}
+          onClose={quickWrite.close}
+        />
       )}
 
       {view.at === 'working' && (

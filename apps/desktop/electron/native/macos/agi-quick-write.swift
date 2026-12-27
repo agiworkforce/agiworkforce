@@ -157,7 +157,17 @@ final class KeyWatch {
       send(["event": "lost-permission"])
       return
     }
-    if !CGEvent.tapIsEnabled(tap: tap) { CGEvent.tapEnable(tap: tap, enable: true) }
+    if CGEvent.tapIsEnabled(tap: tap) { return }
+    CGEvent.tapEnable(tap: tap, enable: true)
+    forgetHeld()
+  }
+
+  /// A release may have been missed while the tap was off.
+  private func forgetHeld() {
+    strippedKeys = []
+    guard !held.isEmpty else { return }
+    held = []
+    send(["event": "keys", "held": []])
   }
 
   private func stop() {
@@ -177,12 +187,7 @@ final class KeyWatch {
     let unchanged = Unmanaged.passUnretained(event)
     if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
       if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
-      // A release may have been missed while the tap was off.
-      strippedKeys = []
-      if !held.isEmpty {
-        held = []
-        send(["event": "keys", "held": []])
-      }
+      forgetHeld()
       return unchanged
     }
     if event.getIntegerValueField(.eventSourceUserData) == ownEventMark { return unchanged }
@@ -396,7 +401,10 @@ func neighbours(of field: AXUIElement) -> (before: String, after: String)? {
     CFGetTypeID(raw) == AXValueGetTypeID()
   else { return nil }
   var range = CFRange()
-  guard AXValueGetValue((raw as! AXValue), .cfRange, &range), range.location >= 0 else { return nil }
+  // "Not found" is the largest number there is, and adding to it would crash.
+  guard AXValueGetValue((raw as! AXValue), .cfRange, &range), range.location >= 0,
+    range.length >= 0, range.location < Int(Int32.max), range.length < Int(Int32.max)
+  else { return nil }
   func character(at location: Int) -> String? {
     guard location >= 0 else { return "" }
     var wanted = CFRange(location: location, length: 1)
@@ -723,10 +731,23 @@ final class PastedText: NSObject, NSPasteboardItemDataProvider {
 /// A busy app can take seconds to handle a keystroke.
 let longestPasteWait = 4.0
 
-func pasteText(_ value: String, into pid: Int32) throws {
-  let held = holdClipboard()
+/// Takes what is on the clipboard and keeps it to be put back, whatever fails next.
+func emptyClipboard() -> NSPasteboard {
   let board = NSPasteboard.general
+  let items = holdClipboard()
   board.clearContents()
+  clipboardLock.withLock { clipboardHeld = (items: items, change: board.changeCount) }
+  return board
+}
+
+/// Called after this process, or the app it asked to copy, changed the clipboard.
+func noteClipboardChange() {
+  clipboardLock.withLock { clipboardHeld?.change = NSPasteboard.general.changeCount }
+}
+
+func pasteText(_ value: String, into pid: Int32) throws {
+  let board = emptyClipboard()
+  defer { giveClipboardBack() }
   let item = NSPasteboardItem()
   let pasted = PastedText(value)
   item.setDataProvider(pasted, forTypes: [.string])
@@ -734,17 +755,14 @@ func pasteText(_ value: String, into pid: Int32) throws {
   guard board.writeObjects([item]) else {
     throw Failure(code: "failed", message: "The text could not be handed to the app.")
   }
-  clipboardLock.lock()
-  clipboardHeld = (items: held, change: board.changeCount)
-  clipboardLock.unlock()
-  defer { giveClipboardBack() }
+  noteClipboardChange()
   // Copying what was on the clipboard can take a while, and the person can have
   // gone to another app in that time.
   try requireFront(pid)
   let tellsWhenTaken = pasted.sentKey()
   try postKey(commandKey(for: "v", usual: 9), flags: .maskCommand)
   guard tellsWhenTaken else {
-    Thread.sleep(forTimeInterval: 0.8)
+    Thread.sleep(forTimeInterval: 1.5)
     return
   }
   // The app reads the clipboard when it handles the paste, not when it is sent.
@@ -759,9 +777,8 @@ func pasteText(_ value: String, into pid: Int32) throws {
 /// back, and an item a password manager hid is never handed on.
 func copySelection(from pid: Int32) throws -> [String: Any] {
   try requireFront(pid)
-  let held = holdClipboard()
-  let board = NSPasteboard.general
-  board.clearContents()
+  let board = emptyClipboard()
+  defer { giveClipboardBack() }
   let emptied = board.changeCount
   try postKey(commandKey(for: "c", usual: 8), flags: .maskCommand)
   let deadline = Date().addingTimeInterval(0.5)
@@ -771,10 +788,7 @@ func copySelection(from pid: Int32) throws -> [String: Any] {
   if board.changeCount != emptied, !types.contains(transientTypes[1]) {
     found = board.string(forType: .string)
   }
-  clipboardLock.lock()
-  clipboardHeld = (items: held, change: board.changeCount)
-  clipboardLock.unlock()
-  giveClipboardBack()
+  noteClipboardChange()
   guard let found, !found.isEmpty else { return [:] }
   return [
     "selection": String(found.prefix(maximumSelection)),
@@ -803,7 +817,7 @@ func cursorState(_ pid: Int32) -> (location: Int, length: Int)? {
   return (location: range.location, length: length)
 }
 
-let longestArrivalWait = 1.2
+let longestArrivalWait = 2.5
 
 /// An open menu takes the keys and the paste instead of the field under it, and
 /// nothing reports that. Text that did not arrive is copied by the caller.

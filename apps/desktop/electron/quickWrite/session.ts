@@ -96,6 +96,7 @@ interface Press {
   recording: boolean;
   /** Taken at the press: another account can sign in before the text lands. */
   list: Pick<QuickWriteHistory, 'add'> | null;
+  sitting: number;
   /** The recogniser on this computer is listening for this press. */
   listening: boolean;
   /** What that recogniser has heard so far. */
@@ -133,6 +134,8 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
   let starts = 0;
   let previous: { pid: number; text: string } | null = null;
   let lastWritten: string | null = null;
+  /** Goes up when everything is closed, which is also when another person signs in. */
+  let sitting = 0;
 
   const live = (id: number): Press => {
     const found = press?.id === id ? press : behind.get(id);
@@ -251,6 +254,7 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
       timers: [],
       recording: mode !== 'type',
       list: deps.history(),
+      sitting,
       listening: false,
       heard: '',
       phase: 'working',
@@ -303,7 +307,7 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
     text: string,
     focus: FocusReading | null,
   ) => {
-    lastWritten = text;
+    if (current.sitting === sitting) lastWritten = text;
     if (!deps.preferences().keepHistory) return;
     try {
       current.list?.add(
@@ -574,7 +578,7 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
         if (code === 'terminal') return copied('app-excluded');
         return copied(code === 'permission' ? 'accessibility-off' : 'failed');
       }
-      previous = { pid: current.target.pid, text };
+      if (current.sitting === sitting) previous = { pid: current.target.pid, text };
       keep(current, result, text, now);
       current.markOver();
       return { where: 'typed' };
@@ -632,6 +636,7 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
       ownAppHold = false;
       previous = null;
       lastWritten = null;
+      sitting += 1;
       for (const other of behind.values()) letGo(other);
       behind.clear();
       end();
