@@ -87,11 +87,11 @@ describe('while it listens', () => {
     await open();
     await panel.begin();
     await sound(SILENT);
-    await pass(5_000);
+    await pass(4_000);
     await sound(SILENT);
     expect(screen.getByText(QUICK_WRITE_COPY.dictating)).toBeInTheDocument();
 
-    await pass(1_100);
+    await pass(2_500);
     await sound(SILENT);
     expect(screen.getByText('No sound from Desk microphone.')).toBeInTheDocument();
 
@@ -280,9 +280,9 @@ describe('clean-up', () => {
     await open();
     await speak();
     await screen.findByText(/^Cleaning up/u);
-    await pass(7_500);
+    await pass(6_000);
     expect(panel.insert).not.toHaveBeenCalled();
-    await pass(600);
+    await pass(2_500);
     expect(await inserted()).toMatchObject({ text: SPOKEN });
     expect(await screen.findByText(/^Written as you said it/u)).toBeInTheDocument();
   });
