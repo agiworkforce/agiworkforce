@@ -786,17 +786,52 @@ func copySelection(from pid: Int32) throws -> [String: Any] {
 /// leaves the clipboard alone. Longer text takes too long to type.
 let longestTypedText = 1_000
 
+/// Where the cursor is and how much text there is, in a field of the app's own.
+/// A field in a web page is left out: some pages keep a hidden one that never
+/// changes, whatever is typed.
+func cursorState(_ pid: Int32) -> (location: Int, length: Int)? {
+  let app = AXUIElementCreateApplication(pid)
+  AXUIElementSetMessagingTimeout(app, 0.4)
+  guard let field = element(app, kAXFocusedUIElementAttribute as String),
+    attribute(field, "AXDOMClassList") == nil, attribute(field, "AXDOMIdentifier") == nil,
+    let raw = attribute(field, kAXSelectedTextRangeAttribute as String),
+    CFGetTypeID(raw) == AXValueGetTypeID(),
+    let length = attribute(field, kAXNumberOfCharactersAttribute as String) as? Int
+  else { return nil }
+  var range = CFRange()
+  guard AXValueGetValue((raw as! AXValue), .cfRange, &range) else { return nil }
+  return (location: range.location, length: length)
+}
+
+let longestArrivalWait = 1.2
+
+/// An open menu takes the keys and the paste instead of the field under it, and
+/// nothing reports that. Text that did not arrive is copied by the caller.
+func requireArrival(in pid: Int32, since before: (location: Int, length: Int)?) throws {
+  guard let before else { return }
+  let deadline = Date().addingTimeInterval(longestArrivalWait)
+  repeat {
+    guard let now = cursorState(pid) else { return }
+    if now.location != before.location || now.length != before.length { return }
+    Thread.sleep(forTimeInterval: 0.06)
+  } while Date() < deadline
+  throw Failure(code: "not-taken", message: "The app did not take the text.")
+}
+
 func insert(_ value: String, into pid: Int32) throws -> [String: Any] {
   try requireFront(pid)
+  let before = cursorState(pid)
   // A typed line break is the Return key, which sends a chat message or submits
   // a form, and a typed tab moves to the next field. Pasting puts both in the text.
   if value.contains(where: { $0 == "\n" || $0 == "\t" }) || value.utf16.count > longestTypedText
     || composesInput()
   {
     try pasteText(value, into: pid)
+    try requireArrival(in: pid, since: before)
     return ["how": "pasted"]
   }
   try typeLine(value, into: pid)
+  try requireArrival(in: pid, since: before)
   return ["how": "typed"]
 }
 

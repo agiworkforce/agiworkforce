@@ -70,14 +70,14 @@ export function RecoveryKeysSheet({
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => void copyKeys()}>
           {copied ? (
-            <Check className="mr-2 h-4 w-4" aria-hidden="true" />
+            <Check className="h-4 w-4" aria-hidden="true" />
           ) : (
-            <Copy className="mr-2 h-4 w-4" aria-hidden="true" />
+            <Copy className="h-4 w-4" aria-hidden="true" />
           )}
           Copy keys
         </Button>
         <Button type="button" variant="outline" size="sm" onClick={downloadKeys}>
-          <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+          <Download className="h-4 w-4" aria-hidden="true" />
           Download keys
         </Button>
       </div>

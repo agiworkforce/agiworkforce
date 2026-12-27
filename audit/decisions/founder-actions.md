@@ -68,7 +68,9 @@ code, as 0488 does. Without them no feedback is stored and no account deletion f
 1. Read the size of the cost table first:
    `select pg_size_pretty(pg_table_size('public.provider_cost_events'));`. 0490 builds an index on it,
    and model calls cannot write their cost there until the migration ends. Choose a quiet time.
-2. Run the command of the entry above once. It applies 0487 to 0490 in order. A statement that takes
+2. Run the command of the entry above once. It applies 0487 to 0506 in order. 0491, 0499 and 0503 build indexes
+   without locking their tables and may take long; what to do when one fails is in
+   `docs/runbooks/release-rollback.md`, "Deploying by hand: migrations first". A statement that takes
    longer than 120 seconds is stopped: that migration is undone, the ones before it stay, and the code
    must wait until it is settled.
 3. Do not switch on "Product improvement agents" as part of this. That is a separate decision with its
@@ -79,7 +81,7 @@ If the move to the Mac comes first, `live.sh migrate` applies them to the Mac's 
 
 **Where** Neon.
 **How to verify completion** `pnpm db:migrate -- verify` shows nothing pending, and `appliedThrough` in
-`scripts/config/production-migrations-applied.json` is 490.
+`scripts/config/production-migrations-applied.json` is 506.
 **Impact** BLOCKING for the next production deploy.
 
 ## [Billing] The removed Basic plan: Stripe and the stores (2026-12-24)

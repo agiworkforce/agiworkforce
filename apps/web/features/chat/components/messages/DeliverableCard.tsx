@@ -7,9 +7,9 @@ import { safeOpenTarget } from '@shared/lib/safe-open-target';
 
 export const DELIVERABLE_DOWNLOAD_ACTION = 'Download';
 
-const DETAIL_SEPARATOR = ' · ';
+const DETAIL_SEPARATOR = ', ';
 const CARD_CLASS =
-  'flex min-w-0 max-w-full items-center gap-3 rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5';
+  'flex min-w-0 max-w-full items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5';
 
 export interface DeliverableCardProps {
   name: string;
@@ -66,12 +66,12 @@ export function DeliverableCard({
       title={`${DELIVERABLE_DOWNLOAD_ACTION} ${name}`}
       className={cn(
         CARD_CLASS,
-        'no-underline transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none',
+        'no-underline transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none',
         className,
       )}
     >
       {details}
-      <span className="flex shrink-0 items-center gap-1 rounded-lg border border-border/60 px-2 py-1 text-xs font-medium text-foreground">
+      <span className="flex shrink-0 items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-medium text-foreground">
         <Download className="h-3.5 w-3.5" aria-hidden="true" />
         {DELIVERABLE_DOWNLOAD_ACTION}
       </span>

@@ -146,7 +146,7 @@ describe('study sets', () => {
       within(deck)
         .getAllByText(/\bof \d+\b/)
         .map((node) => node.textContent),
-    ).toEqual(['Card 1 of 2 · 0 known']);
+    ).toEqual(['Card 1 of 2, 0 known']);
   });
 
   it('flips flashcards and narrows review to the cards still being learned', () => {

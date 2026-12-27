@@ -72,13 +72,9 @@ describe('the plugins manage view', () => {
   it('repeats the trailing columns as a meta line for the phone layout', () => {
     renderPlugins({ rows: ROWS });
     const row = screen.getByRole('button', { name: 'Manage Reviewer' }).closest('td');
-    expect(row?.querySelector('p')?.textContent).toBe(
-      `Team marketplace ${String.fromCharCode(0xb7)} 1 skill`,
-    );
+    expect(row?.querySelector('p')?.textContent).toBe('Team marketplace, 1 skill');
     const first = screen.getByRole('button', { name: 'Manage Productivity' }).closest('td');
-    expect(first?.querySelector('p')?.textContent).toContain(
-      `AGI ${String.fromCharCode(0xb7)} 3 skills ${String.fromCharCode(0xb7)} `,
-    );
+    expect(first?.querySelector('p')?.textContent).toContain(`AGI, 3 skills, `);
   });
 
   it('filters the rows by the header search', () => {

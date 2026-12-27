@@ -40,17 +40,11 @@ import {
   Skeleton,
   Spinner,
   useConfirmAction,
+  EmptyState,
+  PageHeader,
+  tabClass,
 } from '@agiworkforce/ui';
-import {
-  CalendarClock,
-  ChevronDown,
-  Copy,
-  LayoutTemplate,
-  MessageSquare,
-  Plus,
-  RotateCcw,
-  X,
-} from 'lucide-react';
+import { ChevronDown, Copy, LayoutTemplate, MessageSquare, Plus, RotateCcw, X } from 'lucide-react';
 import { announceInFlightTurnSettled } from '@/lib/hooks/inFlightTurnRecovery';
 import { ScheduleCard, scheduleCardElementId, type ScheduleOperation } from './ScheduleCard';
 import { ScheduleForm, type ScheduleAgentOption, type ScheduleSubmitError } from './ScheduleForm';
@@ -236,7 +230,7 @@ function ScheduleTemplateGrid({
   return (
     <ul
       id={TEMPLATE_GRID_ID}
-      aria-label="Schedule templates"
+      aria-label="Task templates"
       className={`grid gap-3 sm:grid-cols-2 ${className ?? ''}`}
     >
       {SCHEDULE_TEMPLATES.map((template) => {
@@ -246,7 +240,7 @@ function ScheduleTemplateGrid({
             <button
               type="button"
               onClick={() => onPick(template)}
-              className="flex h-full w-full items-start gap-3 rounded-xl border border-border bg-background p-4 text-start transition-colors hover:border-foreground/30 hover:bg-muted/40"
+              className="flex h-full w-full items-start gap-3 rounded-xl border border-border bg-background p-4 text-start transition-colors hover:border-input hover:bg-muted"
             >
               <Icon
                 data-testid="schedule-template-icon"
@@ -372,9 +366,9 @@ export function SchedulesPage({
         if (error instanceof DOMException && error.name === 'AbortError') return;
         if (!append) {
           setListStatus('error');
-          setListError(errorMessage(error, 'Schedules could not be loaded.'));
+          setListError(errorMessage(error, 'Your tasks could not be loaded.'));
         } else {
-          setListError(errorMessage(error, 'More schedules could not be loaded.'));
+          setListError(errorMessage(error, 'More tasks could not be loaded.'));
         }
       } finally {
         if (append) setLoadingMoreSchedules(false);
@@ -545,7 +539,7 @@ export function SchedulesPage({
           ? current.map((schedule) => (schedule.id === saved.id ? saved : schedule))
           : [saved, ...current],
       );
-      setActionMessage(editing ? 'Schedule updated.' : 'Schedule created.');
+      setActionMessage(editing ? 'Task saved.' : 'Task created.');
       if (fromShareRef.current) {
         fromShareRef.current = false;
         onSharedScheduleAdded?.();
@@ -555,7 +549,7 @@ export function SchedulesPage({
       setEditing(null);
     } catch (error) {
       setSubmitError({
-        text: errorMessage(error, 'Schedule could not be saved.'),
+        text: errorMessage(error, 'The task could not be saved.'),
         rejectedInput:
           error instanceof ScheduleApiError && error.code === ErrorCode.VALIDATION_ERROR,
       });
@@ -570,9 +564,9 @@ export function SchedulesPage({
     try {
       const updated = await api.setScheduleEnabled(schedule.id, !schedule.isEnabled);
       replaceSchedule(updated);
-      setActionMessage(updated.isEnabled ? 'Schedule resumed.' : 'Schedule paused.');
+      setActionMessage(updated.isEnabled ? 'Task resumed.' : 'Task paused.');
     } catch (error) {
-      setRowError(schedule.id, errorMessage(error, 'Schedule status could not be changed.'));
+      setRowError(schedule.id, errorMessage(error, 'The task could not be paused or resumed.'));
     } finally {
       setOperation(schedule.id, null);
     }
@@ -650,7 +644,7 @@ export function SchedulesPage({
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          toast.error(errorMessage(error, 'That schedule could not be opened.'));
+          toast.error(errorMessage(error, 'That task could not be opened.'));
         }
       });
     return () => controller.abort();
@@ -692,20 +686,17 @@ export function SchedulesPage({
       try {
         replaceSchedule(await api.getSchedule(schedule.id));
       } catch {
-        setRowError(
-          schedule.id,
-          'The run finished, but the schedule summary could not be refreshed.',
-        );
+        setRowError(schedule.id, 'The run finished, but the list could not be refreshed.');
       }
       setActionMessage(
         result.replay
           ? SCHEDULE_RUN_REPLAYED_NOTICE
           : result.run.status === 'success'
-            ? 'Schedule finished successfully.'
-            : `Schedule finished with status ${result.run.status}.`,
+            ? 'The task finished.'
+            : `The task ended with status ${result.run.status}.`,
       );
     } catch (error) {
-      setRowError(schedule.id, errorMessage(error, 'Schedule could not be run.'));
+      setRowError(schedule.id, errorMessage(error, 'The task could not be run.'));
     } finally {
       setOperation(schedule.id, null);
     }
@@ -736,10 +727,7 @@ export function SchedulesPage({
       try {
         replaceSchedule(await api.getSchedule(schedule.id));
       } catch {
-        setRowError(
-          schedule.id,
-          'The run continued, but the schedule summary could not be refreshed.',
-        );
+        setRowError(schedule.id, 'The run continued, but the list could not be refreshed.');
       }
       const outcome =
         resolved.status === 'awaiting_approval'
@@ -776,9 +764,9 @@ export function SchedulesPage({
       });
       if (expandedHistoryId === target.id) setExpandedHistoryId(null);
       setDeleteTarget(null);
-      setActionMessage('Schedule deleted.');
+      setActionMessage('Task deleted.');
     } catch (error) {
-      setRowError(target.id, errorMessage(error, 'Schedule could not be deleted.'));
+      setRowError(target.id, errorMessage(error, 'The task could not be deleted.'));
       setDeleteTarget(null);
     } finally {
       setOperation(target.id, null);
@@ -797,7 +785,7 @@ export function SchedulesPage({
       setShare(existing);
     } catch (error) {
       if (request !== shareRequestRef.current) return;
-      setShareError(errorMessage(error, 'Could not check whether this schedule is shared.'));
+      setShareError(errorMessage(error, 'Could not check whether this task is shared.'));
     }
     setShareStatus('idle');
   };
@@ -842,7 +830,7 @@ export function SchedulesPage({
 
   const stopSharing = (schedule: ScheduleTask) => {
     confirmAction({
-      title: 'Stop sharing this schedule?',
+      title: 'Stop sharing this task?',
       description:
         'The link stops working for everyone who has it. Copies people already made stay theirs. Sharing again creates a new link.',
       confirmLabel: 'Stop sharing',
@@ -880,7 +868,7 @@ export function SchedulesPage({
         setDialogOpen(true);
       })
       .catch((error: unknown) => {
-        toast.error(errorMessage(error, 'That shared schedule is no longer available.'));
+        toast.error(errorMessage(error, 'That shared task is no longer available.'));
       });
   }, [api, canCreateSchedules, listStatus, scope?.projectId, sharedScheduleToken]);
 
@@ -1009,17 +997,98 @@ export function SchedulesPage({
       ? 'All'
       : (projectFilters.find((filter) => filter.id === projectFilter)?.label ?? 'All');
 
+  const nothingYet = listStatus === 'success' && sortedSchedules.length === 0;
+  const createLabel = scope ? 'New task in this project' : 'New task';
+  const actions = (
+    <>
+      {listStatus === 'success' && !nothingYet ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              aria-label={`Sort by ${sortLabel}`}
+              className="gap-1.5 whitespace-nowrap rounded-md pointer-coarse:min-h-11"
+            >
+              <span className="text-muted-foreground">Sort by</span>
+              <span className="text-foreground">{sortLabel}</span>
+              <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-44">
+            <DropdownMenuRadioGroup
+              value={sortOrder}
+              onValueChange={(value) => {
+                const next = SORT_OPTIONS.find((option) => option.id === value);
+                if (next) setSortOrder(next.id);
+              }}
+            >
+              {SORT_OPTIONS.map((option) => (
+                <DropdownMenuRadioItem key={option.id} value={option.id}>
+                  {option.label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
+      {nothingYet && canCreateSchedules ? null : canCreateSchedules ? (
+        <div
+          role="group"
+          aria-label="Create a task"
+          className="inline-flex overflow-hidden rounded-md"
+        >
+          <Button
+            type="button"
+            className="rounded-none ps-5 pointer-coarse:min-h-11 focus-visible:ring-inset focus-visible:ring-offset-0"
+            onClick={openCreate}
+          >
+            {createLabel}
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                aria-label="More ways to create a task"
+                className="rounded-none pointer-coarse:min-h-11 border-s border-primary-foreground/20 pe-4 ps-3 focus-visible:ring-inset focus-visible:ring-offset-0"
+              >
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="min-w-52"
+              onCloseAutoFocus={(event) => {
+                if (!templateFocusPendingRef.current) return;
+                templateFocusPendingRef.current = false;
+                event.preventDefault();
+                focusFirstTemplate();
+              }}
+            >
+              <DropdownMenuItem onSelect={openCreate}>
+                <Plus className="me-2 h-4 w-4" aria-hidden="true" />
+                Create from scratch
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={listStatus !== 'success'} onSelect={startFromTemplate}>
+                <LayoutTemplate className="me-2 h-4 w-4" aria-hidden="true" />
+                Start from a template
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      ) : (
+        <Button type="button" variant="outline" onClick={() => openSettings('billing')}>
+          Upgrade plan
+        </Button>
+      )}
+    </>
+  );
+
   return (
     <section>
-      <div className={scope ? 'flex w-full flex-col gap-6' : 'flex w-full flex-col gap-8'}>
-        <header
-          className={
-            scope
-              ? 'flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'
-              : 'flex flex-col gap-5 border-b border-border/70 pb-7 sm:flex-row sm:items-end sm:justify-between'
-          }
-        >
-          {scope ? (
+      <div className="flex w-full flex-col gap-6">
+        {scope ? (
+          <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
               <h2 className="text-lg font-medium text-foreground">Scheduled</h2>
               <p className="text-sm text-muted-foreground">
@@ -1027,100 +1096,15 @@ export function SchedulesPage({
                 scope.
               </p>
             </div>
-          ) : (
-            <div className="max-w-3xl space-y-1">
-              <h1 className="text-[28px] font-medium max-md:leading-[1.2]">Scheduled</h1>
-              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                Run a task once at a future time or on a recurring schedule.
-              </p>
-            </div>
-          )}
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {listStatus === 'success' ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    aria-label={`Sort by ${sortLabel}`}
-                    className="gap-1.5 whitespace-nowrap rounded-full pointer-coarse:min-h-11"
-                  >
-                    <span className="text-muted-foreground">Sort by</span>
-                    <span className="text-foreground">{sortLabel}</span>
-                    <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-44">
-                  <DropdownMenuRadioGroup
-                    value={sortOrder}
-                    onValueChange={(value) => {
-                      const next = SORT_OPTIONS.find((option) => option.id === value);
-                      if (next) setSortOrder(next.id);
-                    }}
-                  >
-                    {SORT_OPTIONS.map((option) => (
-                      <DropdownMenuRadioItem key={option.id} value={option.id}>
-                        {option.label}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null}
-            {canCreateSchedules ? (
-              <div
-                role="group"
-                aria-label="Create a task"
-                className="inline-flex overflow-hidden rounded-full"
-              >
-                <Button
-                  type="button"
-                  className="rounded-none ps-5 pointer-coarse:min-h-11 focus-visible:ring-inset focus-visible:ring-offset-0"
-                  onClick={openCreate}
-                >
-                  {scope ? 'New task in this project' : 'New task'}
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      type="button"
-                      aria-label="More ways to create a task"
-                      className="rounded-none pointer-coarse:min-h-11 border-s border-primary-foreground/20 pe-4 ps-3 focus-visible:ring-inset focus-visible:ring-offset-0"
-                    >
-                      <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    className="min-w-52"
-                    onCloseAutoFocus={(event) => {
-                      if (!templateFocusPendingRef.current) return;
-                      templateFocusPendingRef.current = false;
-                      event.preventDefault();
-                      focusFirstTemplate();
-                    }}
-                  >
-                    <DropdownMenuItem onSelect={openCreate}>
-                      <Plus className="me-2 h-4 w-4" aria-hidden="true" />
-                      Create from scratch
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      disabled={listStatus !== 'success'}
-                      onSelect={startFromTemplate}
-                    >
-                      <LayoutTemplate className="me-2 h-4 w-4" aria-hidden="true" />
-                      Start from a template
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            ) : (
-              <Button type="button" variant="outline" onClick={() => openSettings('billing')}>
-                Upgrade plan
-              </Button>
-            )}
-          </div>
-        </header>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+          </header>
+        ) : (
+          <PageHeader
+            title="Scheduled"
+            description="Run a task once at a future time or on a recurring schedule."
+            actions={actions}
+          />
+        )}
 
         {listStatus !== 'error' && (
           <SearchInput
@@ -1129,40 +1113,38 @@ export function SchedulesPage({
             placeholder="Search scheduled tasks..."
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            containerClassName="w-full"
-            className="h-11 rounded-xl bg-[var(--chat-input-bg)] placeholder:text-[var(--chat-text-placeholder)]"
           />
         )}
 
         {!canCreateSchedules && (
-          <p className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-            {sharedScheduleToken ? 'The shared schedule was not added. ' : null}
+          <p className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+            {sharedScheduleToken ? 'The shared task was not added. ' : null}
             {SCHEDULES_PLAN_NOTICE}
           </p>
         )}
 
         <div
           role="status"
-          aria-label="Schedule action result"
+          aria-label="Result"
           aria-live="polite"
           className={actionMessage ? 'text-sm text-success-text' : 'sr-only'}
         >
-          {actionMessage || 'No schedule action completed.'}
+          {actionMessage || 'Nothing has changed.'}
         </div>
 
         {listStatus === 'loading' && (
-          <section role="status" aria-label="Loading schedules" className="space-y-4">
+          <section role="status" aria-label="Loading tasks" className="space-y-4">
             {[0, 1, 2].map((item) => (
-              <Skeleton key={item} className="h-52 w-full rounded-2xl" />
+              <Skeleton key={item} className="h-52 w-full rounded-xl" />
             ))}
-            <span className="sr-only">Loading schedules…</span>
+            <span className="sr-only">Loading tasks…</span>
           </section>
         )}
 
         {listStatus === 'error' && (
-          <section className="rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-center">
+          <section className="rounded-xl border border-border bg-card p-6 text-center">
             <p role="alert" className="text-sm text-danger">
-              {listError ?? 'Schedules could not be loaded.'}
+              {listError ?? 'Your tasks could not be loaded.'}
               {/check your connection/i.test(listError ?? '')
                 ? null
                 : ' Check your connection, then retry.'}
@@ -1173,28 +1155,23 @@ export function SchedulesPage({
               className="mt-4"
               onClick={() => void loadSchedules()}
             >
-              <RotateCcw className="me-2 h-4 w-4" aria-hidden="true" />
-              Retry Loading Schedules
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Try again
             </Button>
           </section>
         )}
 
-        {listStatus === 'success' && sortedSchedules.length === 0 && (
-          <section className="rounded-2xl border border-dashed border-border bg-muted/20 px-6 py-16 text-center max-md:px-4 max-md:py-10">
-            <CalendarClock className="mx-auto h-9 w-9 text-muted-foreground" aria-hidden="true" />
-            <h2 className="mt-4 text-xl font-semibold">
-              {scope ? 'No scheduled tasks in this project yet' : 'No schedules yet'}
-            </h2>
-            <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
-              {canCreateSchedules
-                ? 'Create a self-contained Cloud task and choose exactly when it can run.'
-                : 'Upgrade to automate unattended work from this account.'}
-            </p>
-            {canCreateSchedules && (
-              <Button type="button" className="mt-5" onClick={openCreate}>
-                {scope ? 'Create your first scheduled task' : 'Create your first schedule'}
-              </Button>
-            )}
+        {nothingYet && (
+          <section className="flex flex-col gap-6">
+            <EmptyState
+              title={scope ? 'No scheduled tasks in this project yet' : 'No scheduled tasks yet'}
+              description={
+                canCreateSchedules
+                  ? 'A task runs in the cloud at the times you choose.'
+                  : 'Upgrade to run tasks on a schedule from this account.'
+              }
+              action={canCreateSchedules ? { label: createLabel, onClick: openCreate } : null}
+            />
 
             {/*
               Starting from a blank prompt is the reason most people never make
@@ -1223,7 +1200,7 @@ export function SchedulesPage({
             <section
               id="schedule-template-gallery"
               aria-labelledby="schedule-template-gallery-heading"
-              className="rounded-2xl border border-border bg-muted/20 p-5"
+              className="rounded-xl border border-border bg-card p-5"
             >
               <div className="flex items-start justify-between gap-3">
                 <h2
@@ -1270,7 +1247,7 @@ export function SchedulesPage({
         {listStatus === 'success' && sortedSchedules.length > 0 && (
           <div
             role="group"
-            aria-label="Filter schedules by status"
+            aria-label="Filter tasks by status"
             className="flex flex-wrap items-center gap-2"
           >
             {STATUS_FILTERS.map((filter) => {
@@ -1283,13 +1260,9 @@ export function SchedulesPage({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setStatusFilter(filter.id)}
-                  className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors pointer-coarse:min-h-9 ${
-                    selected
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border text-muted-foreground hover:bg-accent'
-                  }`}
+                  className={tabClass(selected)}
                 >
-                  {filter.label} <span className="tabular-nums opacity-70">{count}</span>
+                  {filter.label} <span className="tabular-nums text-muted-foreground">{count}</span>
                 </button>
               );
             })}
@@ -1299,18 +1272,14 @@ export function SchedulesPage({
         {listStatus === 'success' && projectFilters.length > 0 && (
           <div
             role="group"
-            aria-label="Filter schedules by project"
+            aria-label="Filter tasks by project"
             className="flex flex-wrap items-center gap-2"
           >
             <button
               type="button"
               aria-pressed={projectFilter === 'all'}
               onClick={() => setProjectFilter('all')}
-              className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors pointer-coarse:min-h-9 ${
-                projectFilter === 'all'
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-border text-muted-foreground hover:bg-accent'
-              }`}
+              className={tabClass(projectFilter === 'all')}
             >
               All Projects
             </button>
@@ -1320,11 +1289,7 @@ export function SchedulesPage({
                 type="button"
                 aria-pressed={projectFilter === filter.id}
                 onClick={() => setProjectFilter(filter.id)}
-                className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors pointer-coarse:min-h-9 ${
-                  projectFilter === filter.id
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border text-muted-foreground hover:bg-accent'
-                }`}
+                className={tabClass(projectFilter === filter.id)}
               >
                 {filter.label}
               </button>
@@ -1333,33 +1298,32 @@ export function SchedulesPage({
         )}
 
         {listStatus === 'success' && sortedSchedules.length > 0 && (
-          <section aria-label="Your schedules" className="space-y-4">
+          <section aria-label="Your tasks" className="space-y-2">
             {listError && (
-              <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-danger">
-                {listError} Retry loading more schedules.
+              <p role="alert" className="rounded-lg bg-muted p-3 text-sm text-danger">
+                {listError} Try again to load more tasks.
               </p>
             )}
             {filteredSchedules.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-border bg-muted/20 px-6 py-10 text-center">
-                <p className="text-sm text-muted-foreground">
-                  No {statusFilter === 'all' ? '' : `${statusFilterLabel.toLowerCase()} `}
-                  schedules{projectFilter === 'all' ? '' : ` in ${projectFilterLabel}`}
-                  {normalizedSearch ? ` matching "${searchQuery.trim()}"` : ''}.
-                </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mt-4"
-                  onClick={() => {
-                    setStatusFilter('all');
-                    setProjectFilter('all');
-                    setSearchQuery('');
-                  }}
-                >
-                  Show All Schedules
-                </Button>
-              </div>
+              <EmptyState
+                title={`No ${statusFilter === 'all' ? '' : `${statusFilterLabel.toLowerCase()} `}tasks${
+                  projectFilter === 'all' ? '' : ` in ${projectFilterLabel}`
+                }${normalizedSearch ? ` matching "${searchQuery.trim()}"` : ''}`}
+                action={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="pointer-coarse:min-h-11"
+                    onClick={() => {
+                      setStatusFilter('all');
+                      setProjectFilter('all');
+                      setSearchQuery('');
+                    }}
+                  >
+                    Show all tasks
+                  </Button>
+                }
+              />
             ) : (
               filteredSchedules.map((schedule) => (
                 <ScheduleCard
@@ -1403,14 +1367,12 @@ export function SchedulesPage({
                   disabled={loadingMoreSchedules}
                   aria-busy={loadingMoreSchedules}
                 >
-                  {loadingMoreSchedules && (
-                    <Spinner size="sm" className="me-2" aria-hidden="true" />
-                  )}
+                  {loadingMoreSchedules && <Spinner size="sm" aria-hidden="true" />}
                   {loadingMoreSchedules
-                    ? 'Loading More…'
+                    ? 'Loading more…'
                     : listError
-                      ? 'Retry loading more schedules'
-                      : 'Load more schedules'}
+                      ? 'Try again'
+                      : 'Load more tasks'}
                 </Button>
               </div>
             )}
@@ -1426,10 +1388,10 @@ export function SchedulesPage({
       >
         <DialogContent
           className="flex h-[min(92dvh,54rem)] max-h-[calc(100dvh-1rem)] flex-col sm:max-w-2xl"
-          closeLabel="Close schedule editor"
+          closeLabel="Close the task editor"
         >
           <DialogHeader className="shrink-0">
-            <DialogTitle>{editing ? 'Edit schedule' : 'Create schedule'}</DialogTitle>
+            <DialogTitle>{editing ? 'Edit task' : 'New task'}</DialogTitle>
             <DialogDescription>{SCHEDULE_RELIABILITY_NOTE}</DialogDescription>
           </DialogHeader>
           <ScheduleForm
@@ -1467,7 +1429,7 @@ export function SchedulesPage({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete schedule?</AlertDialogTitle>
+            <AlertDialogTitle>Delete task?</AlertDialogTitle>
             <AlertDialogDescription>
               Delete “{deleteTarget?.name}”, its run history and event triggers. This action cannot
               be undone.
@@ -1489,7 +1451,7 @@ export function SchedulesPage({
             >
               {deleteTarget && operations[deleteTarget.id] === 'delete'
                 ? 'Deleting…'
-                : 'Delete schedule'}
+                : 'Delete task'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1498,9 +1460,9 @@ export function SchedulesPage({
       <AlertDialog open={discardConfirmOpen} onOpenChange={setDiscardConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Discard Unsaved Changes?</AlertDialogTitle>
+            <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
             <AlertDialogDescription>
-              Your schedule edits have not been saved. Closing the editor now discards them.
+              Your changes to this task have not been saved. Closing now discards them.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1512,7 +1474,7 @@ export function SchedulesPage({
                 confirmDiscard();
               }}
             >
-              Discard Changes
+              Discard changes
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1549,7 +1511,7 @@ export function SchedulesPage({
                 className="mt-3"
                 onClick={() => resultTarget && void openResultPanel(resultTarget)}
               >
-                <RotateCcw className="me-2 h-4 w-4" aria-hidden="true" />
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 Retry
               </Button>
             </div>
@@ -1559,14 +1521,14 @@ export function SchedulesPage({
             (resultRun ? (
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
                 <p className="text-xs text-muted-foreground">
-                  {formatDateTime(resultRun.startedAt, resultTarget?.timezone)} · {resultRun.status}
+                  {formatDateTime(resultRun.startedAt, resultTarget?.timezone)}, {resultRun.status}
                 </p>
                 <p className="whitespace-pre-wrap text-sm text-foreground">
                   {scheduleResultText(resultRun) ?? resultRun.error ?? 'No output was recorded.'}
                 </p>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">This schedule has not run yet.</p>
+              <p className="text-sm text-muted-foreground">This task has not run yet.</p>
             ))}
 
           {resultStatus === 'success' && resultRun?.conversationId ? (
@@ -1575,7 +1537,7 @@ export function SchedulesPage({
               className="mt-auto"
               onClick={() => resultRun.conversationId && onOpenChat(resultRun.conversationId)}
             >
-              <MessageSquare className="me-2 h-4 w-4" aria-hidden="true" />
+              <MessageSquare className="h-4 w-4" aria-hidden="true" />
               Open chat
             </Button>
           ) : null}
@@ -1593,8 +1555,8 @@ export function SchedulesPage({
             <DialogTitle>Share “{shareTarget?.name}”</DialogTitle>
             <DialogDescription>
               Anyone with the link can see this schedule&apos;s name, instructions and timing as
-              they are now, and add a copy to their own schedules. Run history, results and
-              connectors stay private, and later edits stay private until you share again.
+              they are now, and add a copy to their own tasks. Run history, results and connectors
+              stay private, and later edits stay private until you share again.
             </DialogDescription>
           </DialogHeader>
           {shareUrl ? (
@@ -1604,10 +1566,10 @@ export function SchedulesPage({
                 value={shareUrl}
                 aria-label="Share link"
                 onFocus={(event) => event.currentTarget.select()}
-                className="min-w-0 flex-1 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-foreground"
+                className="min-w-0 flex-1 rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground"
               />
               <Button type="button" onClick={() => void copyShareLink()}>
-                <Copy className="me-2 h-4 w-4" aria-hidden="true" />
+                <Copy className="h-4 w-4" aria-hidden="true" />
                 Copy link
               </Button>
             </div>
@@ -1632,7 +1594,7 @@ export function SchedulesPage({
                   onClick={() => void createShareLink(shareTarget)}
                 >
                   {shareStatus === 'saving' ? (
-                    <Spinner size="sm" className="me-2" aria-label="Updating the link" />
+                    <Spinner size="sm" aria-label="Updating the link" />
                   ) : null}
                   Update link
                 </Button>
@@ -1644,7 +1606,7 @@ export function SchedulesPage({
                 onClick={() => void createShareLink(shareTarget)}
               >
                 {shareStatus === 'saving' ? (
-                  <Spinner size="sm" className="me-2" aria-label="Creating the link" />
+                  <Spinner size="sm" aria-label="Creating the link" />
                 ) : null}
                 Create link
               </Button>

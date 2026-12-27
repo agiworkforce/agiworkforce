@@ -104,7 +104,7 @@ export function ComparisonCard({ content }: ComparisonCardProps) {
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-sm" role="table">
               <thead>
-                <tr className="bg-muted/50">
+                <tr className="bg-muted">
                   <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">
                     Feature
                   </th>
@@ -134,7 +134,7 @@ export function ComparisonCard({ content }: ComparisonCardProps) {
                     key={`feature-${ki}`}
                     className={cn(
                       'border-t border-border',
-                      ki % 2 === 0 ? 'bg-transparent' : 'bg-muted/20',
+                      ki % 2 === 0 ? 'bg-transparent' : 'bg-muted',
                     )}
                   >
                     <td className="px-4 py-2 font-medium text-muted-foreground">{key}</td>

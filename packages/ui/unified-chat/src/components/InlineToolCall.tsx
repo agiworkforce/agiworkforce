@@ -364,17 +364,6 @@ export function InlineToolCall({
               'transition-colors duration-instant',
             )}
           >
-            {mark ? (
-              <span
-                className="inline-tool-call__badge inline-flex shrink-0 items-center"
-                aria-hidden="true"
-                data-badge-kind="mark"
-              >
-                {mark}
-              </span>
-            ) : iconLetter ? (
-              <BadgeIcon config={{ kind: 'letter', letter: iconLetter }} />
-            ) : null}
             <span
               className={cn(
                 'inline-tool-call__label min-w-0',
@@ -409,6 +398,17 @@ export function InlineToolCall({
             ) : null}
             {status === 'success' && completionLabel ? (
               <span className="shrink-0">{completionLabel}</span>
+            ) : null}
+            {mark ? (
+              <span
+                className="inline-tool-call__badge inline-flex shrink-0 items-center"
+                aria-hidden="true"
+                data-badge-kind="mark"
+              >
+                {mark}
+              </span>
+            ) : iconLetter ? (
+              <BadgeIcon config={{ kind: 'letter', letter: iconLetter }} />
             ) : null}
             {isExpandable ? (
               <ChevronRight
@@ -557,7 +557,7 @@ export function InlineToolCall({
               'bg-[color:var(--chat-code-bg,rgba(0,0,0,0.04))]',
               'border border-[color:var(--chat-border-subtle,rgba(26,25,21,0.08))]',
               'rounded-lg p-4',
-              'text-sm font-mono leading-5 text-[color:var(--chat-text-primary,inherit)]',
+              'text-sm leading-5 text-[color:var(--chat-text-primary,inherit)]',
               'overflow-x-auto max-h-[480px] overflow-y-auto',
             )}
           >
@@ -653,7 +653,7 @@ export function InlineToolCall({
             'bg-[color:var(--chat-code-bg,rgba(0,0,0,0.04))]',
             'border border-[color:var(--chat-border-subtle,rgba(26,25,21,0.08))]',
             'rounded-lg p-4',
-            'text-sm font-mono leading-5 text-[color:var(--chat-text-primary,inherit)]',
+            'text-sm leading-5 text-[color:var(--chat-text-primary,inherit)]',
             'overflow-x-auto max-h-[480px] overflow-y-auto',
           )}
         >

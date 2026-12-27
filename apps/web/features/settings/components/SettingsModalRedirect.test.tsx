@@ -92,4 +92,10 @@ describe('SettingsModalRedirect', () => {
       expect(mocks.replace).toHaveBeenCalledWith('/chat?settings=archived');
     });
   });
+
+  it('says that settings are opening while the address changes', () => {
+    mocks.search = '';
+    const { getByRole } = render(<SettingsModalRedirect section="billing" />);
+    expect(getByRole('status')).toHaveTextContent('Opening settings');
+  });
 });

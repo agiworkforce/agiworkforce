@@ -169,7 +169,7 @@ export function MediaModelPreferenceRow({ media }: { media: MediaKind }) {
 
   return (
     <SettingsPreferenceRow label={copy.label} hint={copy.hint} hintId={hintId}>
-      <div className="flex min-w-0 max-w-full flex-col items-stretch gap-1 sm:items-end">
+      <div className="flex min-w-0 max-w-full flex-col items-stretch gap-1 sm:shrink-0 sm:items-end">
         <select
           value={value}
           disabled={saving}

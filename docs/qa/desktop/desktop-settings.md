@@ -6,7 +6,7 @@ Owner: Repository maintainers
 
 Last updated: 2026-12-26
 
-The five entries that Settings has only inside the program: "General", "Computer use", "Browser", "Developer" and "Storage". What the question windows of the program say in full is in `desktop/permissions-computer-use-and-dialogs.md`; the row "AGI Code" is tested in `desktop/windows-tabs-and-panes.md`, and the part "Quick Write" of "General" in `desktop/quick-write.md`. The last flow is "Remote Control" in "Capabilities", which is not released yet.
+The five entries that Settings has only inside the program: "General", "Computer use", "Browser", "Developer" and "Storage". What the question windows of the program say in full is in `desktop/permissions-computer-use-and-dialogs.md`; the group "Code" with "AGI Code", "AGI Code settings" and "Earlier sessions" is tested in `desktop/windows-tabs-and-panes.md`, and the group "Quick Write" in `desktop/quick-write.md`. The last flow is "Remote Control" in "Capabilities", which is not released yet.
 
 ## Covers
 

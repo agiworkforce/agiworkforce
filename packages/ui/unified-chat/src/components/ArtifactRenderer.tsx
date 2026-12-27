@@ -139,7 +139,7 @@ function SvgArtifact({ artifact }: { artifact: Artifact }) {
 
   return (
     <div
-      className="p-4 bg-muted/50 rounded-lg overflow-auto flex justify-center items-center min-h-[200px]"
+      className="p-4 bg-muted rounded-lg overflow-auto flex justify-center items-center min-h-[200px]"
       data-testid="svg-artifact"
     >
       <div
@@ -213,7 +213,7 @@ export function MermaidArtifact({ artifact, isDark }: { artifact: Artifact; isDa
 
   if (error) {
     return (
-      <div className="rounded-lg border border-[var(--chat-destructive)]/20 bg-[var(--chat-destructive)]/10 p-4">
+      <div className="rounded-lg border border-[var(--chat-border)] bg-[var(--chat-surface-hover)] p-4">
         <p className="mb-2 text-sm font-medium text-[var(--chat-destructive-text)]">
           Failed to render diagram
         </p>
@@ -235,7 +235,7 @@ export function MermaidArtifact({ artifact, isDark }: { artifact: Artifact; isDa
 
   return (
     <div
-      className="p-4 bg-muted/50 rounded-lg overflow-x-auto flex justify-center min-h-[200px] items-center"
+      className="p-4 bg-muted rounded-lg overflow-x-auto flex justify-center min-h-[200px] items-center"
       data-testid="mermaid-artifact"
     >
       <div ref={renderHostRef} aria-hidden="true" className="sr-only" />
@@ -272,7 +272,7 @@ function HtmlArtifact({ artifact }: { artifact: Artifact }) {
 
   return (
     <div className="flex flex-col h-[400px]" data-testid="html-artifact">
-      <div className="flex items-center gap-2 px-3 py-1.5 border-b border-border/50 bg-muted/50">
+      <div className="flex items-center gap-2 px-3 py-1.5 border-b border-border bg-card">
         <Globe className="h-3.5 w-3.5 text-muted-foreground" />
         <span className="text-xs text-muted-foreground">HTML Preview</span>
         <div className="flex-1" />
@@ -313,7 +313,7 @@ function HtmlArtifact({ artifact }: { artifact: Artifact }) {
           <button
             type="button"
             onClick={() => setIsRunning(true)}
-            className="px-3 py-1.5 text-xs bg-accent hover:bg-accent/80 rounded-compact text-foreground"
+            className="px-3 py-1.5 text-xs bg-accent hover:bg-surface-active rounded-compact text-foreground"
           >
             Run again
           </button>
@@ -409,12 +409,12 @@ export function ArtifactRenderer({
 
   return (
     <div
-      className={cn('rounded-lg border border-border overflow-hidden bg-card shadow-e1', className)}
+      className={cn('rounded-lg border border-border overflow-hidden bg-card ', className)}
       data-artifact-id={artifact.id}
       data-testid="artifact-renderer"
     >
       {/* Header */}
-      <div className="flex flex-row items-center justify-between space-y-0 px-3 py-2 bg-muted/50 border-b border-border">
+      <div className="flex flex-row items-center justify-between space-y-0 px-3 py-2 bg-card border-b border-border">
         <div className="flex items-center gap-2">
           {getArtifactIcon(artifact.type)}
           <span className="text-sm font-semibold">

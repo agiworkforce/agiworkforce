@@ -1,11 +1,10 @@
 import './scene-preview.css';
 import type { ReactNode } from 'react';
+import { toolApprovalReasonText } from '@agiworkforce/cloud-contracts';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { formatUpdatedLabel } from '@agiworkforce/utils/format';
 import {
-  AlertCircle,
-  BarChart3,
-  Boxes,
+  ArrowLeft,
   Brain,
   Check,
   ChevronDown,
@@ -15,49 +14,37 @@ import {
   CircleHelp,
   Code,
   Copy,
-  CreditCard,
   Download,
   Eye,
   FilePlus2,
   FileText,
   Folder,
-  Gavel,
   Globe,
   Image as ImageIcon,
-  KeyRound,
   Mail,
   Maximize2,
   MoreHorizontal,
   PanelRightOpen,
-  PauseCircle,
   Pin,
-  Play,
-  PlugZap,
-  Puzzle,
   ScrollText,
   Search,
-  Server,
-  Share2,
   ShieldCheck,
-  SlidersHorizontal,
   Smile,
   Telescope,
-  Terminal,
   Trash2,
-  UserCog,
-  Users,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import {
   getToolDisplayLabel,
   MANAGED_MEMORY_MAX_CONTENT_CHARS,
-  TOOL_APPROVAL_ACTION_LABELS,
   type ManagedMemoryCreateRequest,
   type ResearchStep,
 } from '@agiworkforce/types';
 import { RESEARCH_PLAN_AUTOSTART_SECONDS } from '@/features/chat/utils/research-plan';
 import { WEB_SETTINGS_NAV_GROUPS } from '@/features/settings/components/web-settings-navigation';
+import { auditWords } from '@/features/workspace-console/audit-words';
+import { WORKSPACE_CONSOLE_SECTIONS } from '@/features/workspace-console/console-sections';
 import { WRITE_FILE_TOOL } from '@/lib/e2b/execution-tools';
 import {
   AppComposer,
@@ -69,6 +56,7 @@ import {
   TrafficLights,
   WEB_COMPOSER_PLACEHOLDER,
 } from './AppPreviews';
+import { SceneQuestion, SceneWaitingStep } from './SceneQuestion';
 
 function BrowserChrome({ url }: { url: string }) {
   return (
@@ -501,7 +489,7 @@ export function ProjectScenePreview({ className }: { className?: string }) {
       <div className="agi-scene-project">
         <div className="agi-scene-project-top">
           <span className="agi-scene-project-back" data-action="Back to projects">
-            ←
+            <ArrowLeft className="agi-app-icon" />
           </span>
           <span className="agi-scene-project-more">
             <MoreHorizontal className="agi-app-icon agi-app-icon--lg" />
@@ -565,7 +553,7 @@ export const MEMORY_SCENE_DAYS_AGO: readonly number[] = MEMORY_FACTS.map((fact) 
 const DAY_MS = 86_400_000;
 
 function memoryFactUpdated(daysAgo: number): string {
-  return ` · ${formatUpdatedLabel(-daysAgo * DAY_MS, 0)}`;
+  return `, ${formatUpdatedLabel(-daysAgo * DAY_MS, 0)}`;
 }
 
 export const MEMORY_SCENE_REQUESTS: readonly ManagedMemoryCreateRequest[] = MEMORY_FACTS.map(
@@ -904,7 +892,7 @@ export function ResearchReportPreview() {
           <span className="agi-scene-report-status">
             <CircleCheck className="agi-scene-icon" />
             <b>Research complete</b>
-            <span className="agi-app-end">{report.counts.join(' · ')}</span>
+            <span className="agi-app-end">{report.counts.join(', ')}</span>
           </span>
           <p className="agi-app-heading">{report.title}</p>
           <p>{report.summary}</p>
@@ -923,7 +911,7 @@ export function ResearchReportPreview() {
                 </i>
               ))}
             </span>
-            Sources{report.sources > 1 ? ` · ${report.sources}` : ''}
+            Sources{report.sources > 1 ? ` (${report.sources})` : ''}
           </span>
           <ReplyActions />
         </div>
@@ -936,18 +924,15 @@ const APPROVAL_SIDEBAR_CHATS = ['Q3 launch summary', 'Weekly plan', 'Release not
 export const APPROVAL_SCENE_REQUEST = {
   path: 'q3-launch-summary.md',
   content:
-    '# Q3 launch summary\n\nShipped: project sharing, voice in five languages.\nSlipped: offline mode, now planned for Q4.\nOpen risk: support volume is up 40% since launch.',
+    '# Q3 launch summary\n\nShipped: project sharing, voice in five languages.\nSlipped: offline mode, now planned for Q4.\nWatch: support volume is up 40% since launch.',
 } as const;
-const APPROVAL_ACTIONS = [
-  TOOL_APPROVAL_ACTION_LABELS.allow,
-  TOOL_APPROVAL_ACTION_LABELS.allowForChat,
-  TOOL_APPROVAL_ACTION_LABELS.deny,
-];
+const APPROVAL_SCENE_LABEL = getToolDisplayLabel(WRITE_FILE_TOOL).displayName;
+export const APPROVAL_SCENE_REASON = toolApprovalReasonText('approval_level');
 
 export function ApprovalScenePreview({
   children,
 }: {
-  /** A page's own working thread, in place of the drawn one. */
+  /** A page's own working thread and question, in place of the drawn ones. */
   children?: ReactNode;
 }) {
   if (children !== undefined) {
@@ -959,7 +944,7 @@ export function ApprovalScenePreview({
         operable
       >
         <div className="agi-app-main">
-          <div className="agi-app-thread">{children}</div>
+          {children}
           <Drawn when>
             <AppComposer turnActive />
           </Drawn>
@@ -980,45 +965,14 @@ export function ApprovalScenePreview({
           </p>
           <div className="agi-app-reply">
             <p>I will write the summary to q3-launch-summary.md once you approve the step below.</p>
-            <div className="agi-scene-tool">
-              <div className="agi-scene-tool-bar">
-                <span className="agi-scene-tool-badge">F</span>
-                <span className="agi-scene-tool-name">
-                  {getToolDisplayLabel(WRITE_FILE_TOOL).displayName}
-                </span>
-                <span className="agi-scene-tool-status agi-app-end">Waiting for your approval</span>
-                <PauseCircle className="agi-scene-icon" />
-                <ChevronDown className="agi-scene-icon agi-app-quiet" />
-              </div>
-              <div className="agi-scene-tool-body">
-                <div className="agi-scene-tool-banner">
-                  <AlertCircle className="agi-scene-icon" />
-                  <span>This tool requires approval before execution.</span>
-                  <span className="agi-scene-tool-actions">
-                    {APPROVAL_ACTIONS.map((action, index) => (
-                      <span
-                        key={action}
-                        className="agi-scene-btn"
-                        data-size="xs"
-                        data-ink={index === 0 || undefined}
-                      >
-                        {index === 0 ? <Play className="agi-scene-tool-play" /> : null}
-                        {action}
-                      </span>
-                    ))}
-                  </span>
-                </div>
-                <div>
-                  <span className="agi-scene-tool-label">Request</span>
-                  <pre className="agi-scene-tool-request">
-                    {JSON.stringify(APPROVAL_SCENE_REQUEST, null, 2)}
-                  </pre>
-                </div>
-              </div>
-            </div>
+            <SceneWaitingStep label={APPROVAL_SCENE_LABEL} />
           </div>
         </div>
-        <AppComposer turnActive />
+        <SceneQuestion
+          label={APPROVAL_SCENE_LABEL}
+          reason={APPROVAL_SCENE_REASON}
+          change={APPROVAL_SCENE_REQUEST}
+        />
       </div>
     </SceneShell>
   );
@@ -1026,64 +980,19 @@ export function ApprovalScenePreview({
 
 export type ConsoleSceneView = 'members' | 'policy' | 'audit';
 
-const CONSOLE_NAV: ReadonlyArray<{
-  title: string;
-  links: ReadonlyArray<readonly [label: string, hint: string, icon: LucideIcon]>;
-}> = [
-  {
-    title: 'Workspace',
-    links: [['Overview', 'Security posture and recommendations', ShieldCheck]],
-  },
-  {
-    title: 'People',
-    links: [
-      ['Members', 'Roles, invitations, seats', Users],
-      ['Roles', 'Permissions, custom roles, groups', UserCog],
-      ['Identity', 'Domains, SCIM provisioning', KeyRound],
-    ],
-  },
-  {
-    title: 'Controls',
-    links: [
-      ['Policy', 'Privacy, compute, features, exceptions', SlidersHorizontal],
-      ['Models', 'Approved models and providers', Boxes],
-      ['Connectors', 'Approved integrations and websites', PlugZap],
-      ['Code', 'GitHub, MCP servers, desktop sync, review', Terminal],
-      ['MCP servers', 'Servers this workspace publishes to its members', Server],
-      ['Plugins', 'Plugins this workspace publishes, and who gets them', Puzzle],
-      ['Sharing', 'Shared projects, conversations, artifacts and connectors', Share2],
-    ],
-  },
-  {
-    title: 'Records',
-    links: [
-      ['Audit', 'Trail and export', ScrollText],
-      ['Data', 'Legal holds and retention sweeps', Gavel],
-      ['Usage', 'Spend by member, model, provider', BarChart3],
-      ['Billing', 'Plan, seats, invoices', CreditCard],
-    ],
-  },
-];
-
-const CONSOLE_PAGES: Record<
-  ConsoleSceneView,
-  { path: string; active: string; title: string; lede: string }
-> = {
+const CONSOLE_PAGES: Record<ConsoleSceneView, { path: string; title: string; lede: string }> = {
   members: {
     path: '/workspace/people',
-    active: 'Members',
     title: 'Members',
     lede: 'Who belongs to this workspace, what role they hold, and how many seats that consumes.',
   },
   policy: {
     path: '/workspace/policy',
-    active: 'Policy',
     title: 'Policy',
     lede: 'What members of this workspace may run, where their chats may sync, and how long records are kept.',
   },
   audit: {
     path: '/workspace/audit',
-    active: 'Audit',
     title: 'Audit',
     lede: 'Administrative, policy, and access events for this workspace. This record cannot be edited or deleted from the app.',
   },
@@ -1256,15 +1165,15 @@ function ConsoleAudit() {
           <span key={`${row}when`}>{when}</span>,
           <span key={`${row}actor`}>{actor}</span>,
           <span key={`${row}action`} data-strong="true">
-            {action}
+            {auditWords(action)}
           </span>,
-          <span key={`${row}resource`}>{resource}</span>,
+          <span key={`${row}resource`}>{auditWords(resource)}</span>,
           <span key={`${row}surface`} className="agi-app-quiet">
-            {surface}
+            {auditWords(surface)}
           </span>,
           <span key={`${row}outcome`}>
             <span className="agi-scene-outcome" data-outcome={outcome}>
-              {outcome}
+              {auditWords(outcome)}
             </span>
           </span>,
         ])}
@@ -1303,22 +1212,18 @@ export function ConsoleScenePreview({
       </Drawn>
       <div className="agi-scene-console">
         <aside className="agi-scene-console-side" aria-hidden={operable || undefined}>
-          <span className="agi-scene-console-name">Workspace</span>
           <nav className="agi-scene-console-nav">
-            {CONSOLE_NAV.map((section) => (
+            {WORKSPACE_CONSOLE_SECTIONS.map((section) => (
               <div key={section.title} className="agi-scene-console-group">
                 <span className="agi-scene-console-group-title">{section.title}</span>
-                {section.links.map(([label, hint, Icon]) => (
+                {section.links.map(({ href, label, icon: Icon }) => (
                   <span
-                    key={label}
+                    key={href}
                     className="agi-scene-console-link"
-                    data-active={label === page.active || undefined}
+                    data-active={href === page.path || undefined}
                   >
                     <Icon className="agi-app-icon" />
-                    <span>
-                      <b>{label}</b>
-                      <i>{hint}</i>
-                    </span>
+                    {label}
                   </span>
                 ))}
               </div>
@@ -1404,7 +1309,7 @@ export function ComposerScenePreview({
                   <FileText className="agi-app-icon agi-app-quiet" />
                   <span>
                     <b>deck-v7.pdf</b>
-                    <i>PDF · 2.4 MB</i>
+                    <i>PDF, 2.4 MB</i>
                   </span>
                 </span>
                 <span className="agi-scene-attachment-remove">
@@ -1412,9 +1317,15 @@ export function ComposerScenePreview({
                 </span>
               </span>
               <span className="agi-scene-attachment">
-                <span className="agi-scene-attachment-image" data-file="screenshot.png">
-                  <i />
-                  <b />
+                <span className="agi-scene-attachment-file">
+                  <span className="agi-scene-attachment-image" data-file="screenshot.png">
+                    <i />
+                    <b />
+                  </span>
+                  <span>
+                    <b>screenshot.png</b>
+                    <i>Image, 412 KB</i>
+                  </span>
                 </span>
                 <span className="agi-scene-attachment-remove">
                   <X className="agi-app-icon" />

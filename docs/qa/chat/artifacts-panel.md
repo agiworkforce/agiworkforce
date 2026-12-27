@@ -13,6 +13,7 @@ The things a reply makes (a web page, a document, a deck) in the chat and in the
 - `panel:web/inline-interactive-artifact`
 - `panel:web/artifact-creating-row`
 - `panel:web/artifacts-panel`
+- `panel:web/header-count-button`
 - `menu:web/artifact-preview`
 - `menu:web/artifact-more`
 - `panel:web/inline-artifact-cards`
@@ -27,7 +28,7 @@ The things a reply makes (a web page, a document, a deck) in the chat and in the
 
 ## Flow ARTIFACT-PANEL-01: See a made page, open it in the panel, copy it and download it
 
-Covers: `panel:web/inline-interactive-artifact`, `panel:web/artifact-creating-row`, `panel:web/artifacts-panel`, `menu:web/artifact-preview`, `menu:web/artifact-more`, `panel:web/inline-artifact-cards`, `panel:web/artifact-card`, `shortcut:web/toggle-artifacts`
+Covers: `panel:web/inline-interactive-artifact`, `panel:web/artifact-creating-row`, `panel:web/artifacts-panel`, `panel:web/header-count-button`, `menu:web/artifact-preview`, `menu:web/artifact-more`, `panel:web/inline-artifact-cards`, `panel:web/artifact-card`, `shortcut:web/toggle-artifacts`
 
 First run: to confirm
 

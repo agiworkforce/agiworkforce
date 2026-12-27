@@ -38,6 +38,7 @@ import { useStepUp } from '@features/settings/hooks/useStepUp';
 import { SettingsSectionLink } from '@features/settings/components/SettingsSectionLink';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useEmbeddedSignInPath } from '@shared/components/layout/EmbeddedPage';
+import { PaneTitle } from '@shared/components/PaneTitle';
 import { readApiError } from './AccountSection';
 
 const sessionRowStyle = {
@@ -260,17 +261,7 @@ export function SecuritySection({
       style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}
     >
       <div>
-        <h1
-          style={{
-            fontFamily: 'var(--sans)',
-            fontSize: 24,
-            fontWeight: 500,
-            color: 'var(--text-1)',
-            margin: '0 0 var(--space-1)',
-          }}
-        >
-          Security
-        </h1>
+        <PaneTitle className="mb-1">Security</PaneTitle>
         <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
           Sign-in methods, two-factor, passkeys, password and sessions.
         </p>
@@ -373,7 +364,7 @@ export function SecuritySection({
             marginBottom: 'var(--space-1)',
           }}
         >
-          Trusted contact · Not configured
+          Trusted contact not configured
         </div>
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-3)' }}>
           AGI does not monitor conversations to notify another person. No contact receives

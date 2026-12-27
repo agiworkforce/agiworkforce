@@ -40,7 +40,7 @@ function detailOf(resource: Resource): string {
   const parts = [resource.uri];
   if (resource.mimeType) parts.push(resource.mimeType);
   if (typeof resource.size === 'number') parts.push(formatBytes(resource.size, 0));
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 function ResourceRow({

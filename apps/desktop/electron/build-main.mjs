@@ -46,7 +46,11 @@ const shared = {
 
 const mainBuild = await build({
   ...shared,
-  entryPoints: [path.join(__dirname, 'main.ts'), path.join(__dirname, 'preload.ts')],
+  entryPoints: {
+    main: path.join(__dirname, 'main.ts'),
+    preload: path.join(__dirname, 'preload.ts'),
+    'agi-code-preload': path.join(__dirname, 'agiCode', 'viewPreload.ts'),
+  },
 });
 
 // The native messaging host is a separate bundle so host mode does not load

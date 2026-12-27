@@ -151,7 +151,7 @@ function SupportConversations({
                       <span className="mt-0.5 block text-xs text-muted-foreground">
                         {summary.case?.statusLabel ??
                           (summary.status === 'closed' ? 'Closed' : 'With the assistant')}
-                        {' · '}
+                        {', '}
                         <time dateTime={summary.lastActivityAt}>
                           {formatDaysAgo(summary.lastActivityAt)}
                         </time>

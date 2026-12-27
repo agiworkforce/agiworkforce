@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HOST_NAVIGATION_CHANNELS, HOST_ZOOM_CHANNELS } from '@agiworkforce/local-runtime-contract';
+import {
+  HOST_FULL_SCREEN_CHANNELS,
+  HOST_NAVIGATION_CHANNELS,
+  HOST_ZOOM_CHANNELS,
+  type HostFullScreen,
+} from '@agiworkforce/local-runtime-contract';
 import { ELECTRON_IPC_CHANNELS } from '../../src/lib/tauri-electron/bridgeContract';
 
 const exposed = new Map<string, Record<string, unknown>>();
@@ -181,6 +186,30 @@ describe('the window zoom for the page', () => {
 
     expect(seen.mock.calls).toEqual([[1.2]]);
     expect(subscriptions.has(HOST_ZOOM_CHANNELS.changed)).toBe(false);
+  });
+});
+
+describe('full screen for the page', () => {
+  it('reads it from main and takes anything but yes for no', async () => {
+    const fullScreen = (await loadPreload([]))['fullScreen'] as HostFullScreen;
+    invoke.mockResolvedValueOnce(true);
+    await expect(fullScreen.read()).resolves.toBe(true);
+    expect(invoke).toHaveBeenLastCalledWith(HOST_FULL_SCREEN_CHANNELS.read);
+    invoke.mockResolvedValueOnce('yes');
+    await expect(fullScreen.read()).resolves.toBe(false);
+  });
+
+  it('passes on the changes until the page unsubscribes', async () => {
+    const fullScreen = (await loadPreload([]))['fullScreen'] as HostFullScreen;
+    const seen = vi.fn();
+    const stop = fullScreen.onChange(seen);
+    const send = subscriptions.get(HOST_FULL_SCREEN_CHANNELS.changed);
+    send?.({}, true);
+    send?.({}, 1);
+    send?.({}, false);
+    stop();
+    expect(seen.mock.calls).toEqual([[true], [false]]);
+    expect(subscriptions.has(HOST_FULL_SCREEN_CHANNELS.changed)).toBe(false);
   });
 });
 

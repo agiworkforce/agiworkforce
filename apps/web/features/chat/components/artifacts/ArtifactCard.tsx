@@ -24,7 +24,7 @@ export const OPEN_ARTIFACT_LABEL = 'Open artifact';
 export const ARTIFACT_DOWNLOAD_ACTION = 'Download';
 export const PUBLISHED_LABEL = 'Published';
 const OPEN_SITE_LABEL = 'Open the published site for';
-const DETAIL_SEPARATOR = ' · ';
+const DETAIL_SEPARATOR = ', ';
 const CLOUD_PRIVACY_MODE = 'managed';
 
 export const ARTIFACT_ICON_BUTTON_CLASS = cn(

@@ -285,7 +285,7 @@ export function LeafletMapCanvas({
           onClick={() => changeZoom(1)}
           disabled={zoomBounds.atMax}
           aria-label="Zoom in"
-          className="grid size-8 place-items-center rounded-md border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] text-[color:var(--chat-text-primary)] shadow-e1 transition-colors hover:bg-[var(--chat-surface-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+          className="grid size-8 place-items-center rounded-md border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] text-[color:var(--chat-text-primary)] transition-colors hover:bg-[var(--chat-surface-hover)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Plus className="size-4" aria-hidden="true" />
         </button>
@@ -294,7 +294,7 @@ export function LeafletMapCanvas({
           onClick={() => changeZoom(-1)}
           disabled={zoomBounds.atMin}
           aria-label="Zoom out"
-          className="grid size-8 place-items-center rounded-md border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] text-[color:var(--chat-text-primary)] shadow-e1 transition-colors hover:bg-[var(--chat-surface-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+          className="grid size-8 place-items-center rounded-md border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] text-[color:var(--chat-text-primary)] transition-colors hover:bg-[var(--chat-surface-hover)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Minus className="size-4" aria-hidden="true" />
         </button>
@@ -307,7 +307,7 @@ export function LeafletMapCanvas({
           onClick={() => setFullscreen((current) => !current)}
           aria-label={fullscreen ? MAP_EXIT_FULLSCREEN_LABEL : MAP_ENTER_FULLSCREEN_LABEL}
           aria-pressed={fullscreen}
-          className="absolute end-3 top-3 z-[var(--z-content-sticky)] grid size-8 place-items-center rounded-md border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] text-[color:var(--chat-text-primary)] shadow-e1 transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:size-11"
+          className="absolute end-3 top-3 z-[var(--z-content-sticky)] grid size-8 place-items-center rounded-md border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] text-[color:var(--chat-text-primary)] transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:size-11"
         >
           {fullscreen ? (
             <Minimize2 className="size-4" aria-hidden="true" />

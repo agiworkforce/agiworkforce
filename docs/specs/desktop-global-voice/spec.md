@@ -102,7 +102,7 @@ lost, as in every app that takes typed text.
   private.
 - The permission change of macOS 27.3 has not been tried on a clean installation of it.
 - Not built: snippets, words learned from corrections, a tone for each kind of app, several languages in
-  one dictation, a choice of microphones in order, and typing into terminals (D-2026-12-26-10).
+  one dictation, a choice of microphones in order, and typing into terminals (D-2026-12-26-13).
 - Muting other audio is skipped while something else is using the microphone, so a call is never cut.
 
 ## Shortcuts

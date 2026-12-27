@@ -111,7 +111,7 @@ describe('ApprovalInbox', () => {
       expect.objectContaining({
         toolCallId: 'call-mcp',
         name: 'mcp__github__create_issue',
-        label: 'GitHub · Create Issue',
+        label: 'Create Issue in GitHub',
       }),
     ]);
   });
@@ -132,8 +132,8 @@ describe('ApprovalInbox', () => {
 
     render(<ApprovalInbox messages={messages} onResolve={onResolve} isApprovalLive={() => true} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Approvals (1 pending)' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Approve Read file' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approvals 1' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Allow Read file' }));
 
     await waitFor(() => {
       expect(onResolve).toHaveBeenCalledWith('assistant-1', 'call-read', 'approved', undefined);
@@ -160,13 +160,13 @@ describe('ApprovalInbox', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Approvals (1 pending)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approvals 1' }));
     fireEvent.change(await screen.findByLabelText('Guidance for Read file'), {
       target: { value: '  Read the changelog instead.  ' },
     });
     expect(screen.getByRole('button', { name: 'Deny Read file' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Reject/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Approve Read file' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Allow Read file' }));
 
     await waitFor(() => {
       expect(onResolve).toHaveBeenCalledWith(
@@ -178,7 +178,7 @@ describe('ApprovalInbox', () => {
     });
   });
 
-  it('keeps expired approvals visible without actionable decision buttons', async () => {
+  it('shows an expired request without counting it or offering an answer', async () => {
     render(
       <ApprovalInbox
         messages={[
@@ -197,14 +197,15 @@ describe('ApprovalInbox', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Approvals (1 pending)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approvals' }));
 
     expect(await screen.findByText(/this request expired/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Approve Read file' })).not.toBeInTheDocument();
+    expect(screen.getByText('No tools are waiting for a decision.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Allow Read file' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Deny Read file' })).not.toBeInTheDocument();
   });
 
-  it('shows the risk label and destructive notice the in-chat approval card shows', async () => {
+  it('says what cannot be taken back, as the in-chat card does, and never speaks of risk', async () => {
     const messages: Message[] = [
       assistantMessage({
         metadata: {
@@ -242,12 +243,10 @@ describe('ApprovalInbox', () => {
     fireEvent.click(screen.getByRole('button', { name: /Approvals/ }));
 
     const articles = await screen.findAllByRole('article');
-    expect(articles[0]?.textContent).toContain('Medium risk');
     expect(articles[0]?.textContent).toContain(TOOL_APPROVAL_DESTRUCTIVE_NOTICE);
-    expect(articles[1]?.textContent).toContain('Low risk');
     expect(articles[1]?.textContent).not.toContain(TOOL_APPROVAL_DESTRUCTIVE_NOTICE);
-    expect(articles[2]?.textContent).toContain('High risk');
     expect(articles[2]?.textContent).toContain(TOOL_APPROVAL_DESTRUCTIVE_NOTICE);
+    for (const article of articles) expect(article.textContent).not.toMatch(/risk/i);
   });
 
   it('takes the risk review of a persisted cloud call from its tool entry', () => {
@@ -312,7 +311,7 @@ describe('ApprovalInbox', () => {
     expect(
       screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === body),
     ).toBeInTheDocument();
-    expect(screen.getByText('Inbox helper')).toBeInTheDocument();
+    expect(screen.getByText('Inbox helper asks.')).toBeInTheDocument();
   });
 
   it('shows the message behind a request and closes over it', async () => {
@@ -335,7 +334,7 @@ describe('ApprovalInbox', () => {
         isApprovalLive={() => true}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Approvals (1 pending)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approvals 1' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Show in conversation' }));
 
     expect(onShowMessage).toHaveBeenCalledWith('assistant-1');

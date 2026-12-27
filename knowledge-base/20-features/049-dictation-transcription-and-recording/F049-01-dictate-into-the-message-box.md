@@ -128,7 +128,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- Interim text while speaking: not shown in the message box, by decision (doc: docs/decisions/2026-12-26-quick-write.md, D-2026-12-26-01). The phone shows it (ChatInput.tsx:1976), and so does Quick Write on the Mac (F049-10); Chrome sets interimResults false (voice.ts:206); web, CLI, VS Code show none.
+- Interim text while speaking: not shown in the message box, by decision (doc: docs/decisions/2026-12-26-quick-write.md, D-2026-12-26-04). The phone shows it (ChatInput.tsx:1976), and so does Quick Write on the Mac (F049-10); Chrome sets interimResults false (voice.ts:206); web, CLI, VS Code show none.
 - Undo of inserted text: unverified in every app (brief S49.30). Web appends through appendComposerMessage (ChatComposerNew.tsx:2023); whether the browser undo stack keeps it was not established. CLI records composer undo (tui_app.rs:7527-7531).
 - Phone filler-word cleanup removes words such as 'like' and 'actually' and replaces the draft when the transcript starts with a command-like phrase (packages/platform/utils/src/voice.ts:11-44; ChatInput.tsx:166-171). Whether this is wanted is not documented.
 

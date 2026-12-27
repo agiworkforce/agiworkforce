@@ -37,7 +37,7 @@ export interface ProjectWorkPanelProps {
 function stateColour(state: CloudAgentRun['state']): string {
   if (state === 'failed' || state === 'timed_out') return 'var(--chat-destructive-text)';
   if (state === 'ready_for_review' || !TERMINAL_AGENT_TASK_STATES.has(state)) {
-    return 'var(--chat-accent-primary-text)';
+    return 'var(--chat-text-primary)';
   }
   return 'var(--agi-ink-2)';
 }

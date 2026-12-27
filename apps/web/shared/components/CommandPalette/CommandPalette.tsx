@@ -280,7 +280,7 @@ function useCommands(
               title: model.name,
               subtitle: planLabel
                 ? planLockRowLabel(planLabel)
-                : `${model.provider} · ${model.description}`,
+                : `${model.provider}, ${model.description}`,
               group: model.provider,
               icon: lock.locked ? Lock : Bot,
               action: lock.locked ? () => upgrade() : () => setModelId(model.id),
@@ -466,7 +466,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="p-0 overflow-hidden bg-popover text-popover-foreground border border-border shadow-e4 max-w-xl [&>button]:hidden"
+        className="max-w-xl overflow-hidden p-0 [&>button]:hidden"
         onOpenAutoFocus={(event) => {
           // React applies `autoFocus` during commit, before DialogContent reads
           // what to restore on close, so an autofocused field would be recorded
@@ -537,10 +537,10 @@ export function CommandPalette({ open, onOpenChange }: Props) {
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => setTypeFilter(option.id)}
                 className={cn(
-                  'rounded-full px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+                  'rounded-md px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
                   typeFilter === option.id
                     ? 'bg-accent text-accent-foreground'
-                    : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                 )}
               >
                 {option.label}
@@ -588,7 +588,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
                           'w-full flex items-center gap-3 px-4 py-2.5 text-sm transition-colors text-start focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                           isSelected
                             ? 'bg-accent text-accent-foreground'
-                            : 'text-foreground hover:bg-accent/60',
+                            : 'text-foreground hover:bg-muted',
                         )}
                         type="button"
                       >

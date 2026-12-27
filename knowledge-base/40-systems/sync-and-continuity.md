@@ -42,7 +42,7 @@ The hand-off idea has no single feature. In code it appears as three things. (a)
 ### Clients of chat sync
 
 - **Mobile** pushes then pulls, then syncs memory, projects and settings, in one `syncNow`. It runs every 30 seconds while the app is active and on return to the foreground. Each step records its own failure. [code] (apps/mobile/services/cloudSyncEngine.ts, `runSyncPass` and `startCloudSyncLoop`) Every change is sent in the workspace its row belongs to, and a missing row is taken as deleted only there. When a pull names another workspace, the memory and project lists start again from cursor 0 for it. Unsent changes of the workspace that was left are held out of sight and still sent to it. Changes for a workspace the person has left are dropped. A saved row whose workspace was never recorded stays held until a push or a pull reaches its workspace. The sync policy of a workspace that is not in use is not reported; its changes stay pending. [code] (apps/mobile/services/cloudSyncEngine.ts, `workspaceRefusal`; apps/mobile/stores/workspaceRows.ts)
-- **CLI** reads and writes the same `/api/chat/sync` records so a CLI turn shows in the other apps. [code] (apps/cli/src/cloud/chat.rs:1-14) VS Code and Desktop local sessions use the same code. A turn is matched to its account message by who said it and in what words, never by its place. Messages a person takes back by a rewind, a revert or an edit are deleted from the account too, a bounded number at a time (`REMOVALS_PER_SYNC`); what is left is kept in a file and goes on after a restart. A message changed on the website since then stays. This is on `main` and not in the published CLI 0.0.1. [code] (apps/cli/src/platform/runtime/account_copy.rs; apps/cli/src/cloud/removals.rs)
+- **CLI** reads and writes the same `/api/chat/sync` records so a CLI turn shows in the other apps. [code] (apps/cli/src/cloud/chat.rs:1-14) VS Code and Desktop local sessions use the same code. A turn is matched to its account message by who said it and in what words, never by its place. Messages a person takes back by a rewind, a revert or an edit are deleted from the account too, a bounded number at a time (`REMOVALS_PER_SYNC`); what is left is kept in a file and goes on after a restart. A message changed on the website since then stays. A Cloud chat goes on in the account it was begun in: it is not given to another account the person signs in to later, unless the person continues in a copy. The session keeps what the account last said of the chat (shown or not, and in which project). So a chat moved to another project, taken out of one or deleted on the website is not moved back or made again, and one renamed there keeps that name. All of this is on `main` and not in the published CLI 0.0.1. [code] (apps/cli/src/platform/runtime/account_copy.rs; apps/cli/src/cloud/removals.rs; `sync_in` and `push_turns` in apps/cli/src/cloud/mod.rs)
 - **Chrome extension** pulls the conversations scope with an alarm-driven sweep and keeps a local cursor. It checks a local cloud-mirroring switch first. A chat deletion the account refuses does not hold back the ones behind it; after a day of refusals the extension stops asking and says so in a Chrome notification. [code] (apps/extension/src/features/cloud-bridge/conversationSync.ts, `drainCloudDeletionTombstones` for deletions). How it pushes is [unknown]: it was not traced.
 - **Web and Electron desktop**: the public Desktop shows the hosted web app (AGENTS.md section 5). The web app's own chat uses the conversation routes. The only `chat/sync` caller found in `apps/web/features` is artifact sync. [inferred] (apps/web/features/chat/services/artifact-cloud-sync.ts)
 
@@ -54,6 +54,7 @@ The hand-off idea has no single feature. In code it appears as three things. (a)
 - **Web settings** that did not reach the account are remembered per setting, survive a reload and are sent later. When the account changed more recently, the account wins and a notice names the settings that were not sent. When the session ended, Settings offers "Sign in again". [code] (apps/web/features/settings/components/CloudSettingsSync.tsx; apps/web/features/settings/lib/unsent-settings.ts)
 - **Web reading offline**: a screen with nothing cached says at once that the person is offline, instead of showing an empty list; cached data stays on screen. [code] (apps/web/shared/stores/query-client.ts). A change is sent once, when the person asks for it: it is not sent again when the answer is lost, and offline it fails at once with words. [code]
 - **Phone, session ended by itself**: unsent Cloud drafts, messages waiting to send (they become drafts) and unsynced projects, memories and artifact edits wait seven days for the same account, each project and memory with the workspace it belongs to. Sign-out, or another account signing in on the phone, erases them at once. Deleting the account erases that account's unsent work after the server confirmed it, and leaves other accounts' alone. [code] (apps/mobile/src/features/auth/services/keptUnsentWork.ts; apps/mobile/src/features/chat/keepUnsentCloudWork.ts)
+- **Phone, logged out without a connection**: the phone is logged out at once and stays so after a restart. It clears the app's copy of the sign-in and keeps a list of the sessions it logged out of. The sign-in service's own software on the phone keeps a copy too: a session it brings back from there is not used, and is ended on the server when the app can reach it. The person is told that the server could not confirm the log-out and that the phone may stay in the list of signed-in devices. On main, not released. [code] (apps/mobile/src/features/auth/services/clerkSessionRecord.ts; apps/mobile/src/features/auth/services/clerkCredential.ts; `logOutAndReport` in apps/mobile/src/features/accounts/confirmSignOut.ts)
 
 ### Remote Control (implementation status: code present; deployed relay not live; shipped as Coming soon)
 
@@ -71,7 +72,7 @@ The release state is `REMOTE_CONTROL_RELEASE_STATE` in `packages/contracts/types
 ### Notifications
 
 | Channel | Where it is produced | Provider or store | Consent |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | In-app feed | `recordNotification` writes `table:notifications`; the web bell polls api:GET /api/notifications every 60 seconds | Neon Postgres | None; always recorded. Duplicates are dropped by `(user_id, dedupe_key)`. |
 | Email | Security alerts, schedule completion, spend alerts, data export, billing notices | Resend, needs `RESEND_API_KEY` and `AGI_NOTIFICATIONS_FROM_EMAIL` | Per-key settings, for example `emailSecurityAlerts`, `emailScheduleDone`. Marketing email has a signed one-click unsubscribe at api:POST /api/email/unsubscribe. |
 | Mobile push | `sendPushToUser` fans out to Expo | Expo push service (`https://exp.host/--/api/v2/push/send`), tokens in `table:mobile_devices` | Device registers a token and per-event preferences with quiet hours. |
@@ -84,7 +85,7 @@ Producers: agent run events, research reports, cloud code turns, local code sess
 ## Implementation map
 
 | Concern | Where |
-|---|---|
+| --- | --- |
 | Sync endpoint | file:apps/web/app/api/chat/sync/route.ts |
 | Sync wire contract and version | file:packages/contracts/cloud-contracts/src/sync.ts |
 | Shared sync helpers (cursor, delta apply) | file:packages/*/sync/src (package `@agiworkforce/sync`; folder not opened in detail) |
@@ -120,7 +121,7 @@ See also SYS-chat-turn-pipeline, SYS-subscription-and-entitlements and SYS-platf
 ## Data and state
 
 | Store | What it holds | Source |
-|---|---|---|
+| --- | --- | --- |
 | `table:web_conversations`, `table:web_messages`, `table:web_artifacts` | Synced chat. Each row has `server_version` from the sequence `cloud_sync_version_seq`, plus `deleted_at` tombstones. Conversations have `is_temporary`; temporary ones are never synced. | [code] route.ts:125-170; apps/web/db/neon/0038_cloud_sync_versioning.sql:28-40; 0050_temporary_chat_retention.sql:7 |
 | `table:notifications` | In-app feed: category, severity, title, message, target, `is_read`, `dedupe_key` (unique per user when set) | [code] notification-service.ts:58-90; db/neon/0016_misc.sql:1; 0199_notification_feed_targets.sql |
 | `table:mobile_devices` | One row per phone: push token, platform, name, `push_preferences` JSON | [code] apps/web/db/neon/0013_devices.sql:38; 0341_push_preferences_and_share_conversation.sql:23 |
@@ -166,15 +167,15 @@ Pairing lifecycle: created (5 minutes by default), claimed by both peers (expiry
 ## Differences between apps
 
 | App | Chat sync | Remote Control | Push | Notes |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | surface:web | Uses hosted conversation routes; artifact sync uses chat/sync | Control panel (`RemoteControlSection`) shows pairing for a desktop host; also in-browser pairing link | Browser Web Push plus feed bell (polls 60 s) | Control panel needs the desktop host bridge |
 | surface:desktop | Shows hosted web app (Electron); its local coding sessions sync through the CLI's code. Tauri code is internal | Host (`electron/remote/remoteControlService.ts`) | Not a push target in code read | Pairing window in `electron/remote/pairingWindow.ts` |
 | surface:mobile | Full push and pull engine, 30 s loop | Companion code exists but is hidden in v1 | Expo push, per-event prefs, local center of 50 | Local mode screens vs cloud screens are classed in `destinationScope.ts` |
 | surface:cli | Pushes and pulls through `/api/chat/sync` | Host via `agi remote-control` | None | Needs `agi login`; plan gate in `plans.rs` |
-| surface:vscode | Its local sessions run on the CLI (`app-server`) and sync through the CLI's code | Host (`features/remote-control`) | None found | Sync of any other VS Code chat [unknown] |
+| surface:vscode | Cloud chats, through the CLI's sync; on main, not released, the panel says when the account does not show a chat or keep it in its project | Host (`features/remote-control`) | None found | Local and own-key chats are not sent |
 | surface:chrome | Pulls conversations scope; honours a local mirroring switch | None | None found | Push path [unknown] |
 
-[code] for each row: apps/web/features/desktop-host/components/RemoteControlSection.tsx; apps/mobile/services/cloudSyncEngine.ts; apps/cli/src/lib.rs:6659; apps/extension/src/features/cloud-bridge/conversationSync.ts:62.
+[code] for each row: apps/web/features/desktop-host/components/RemoteControlSection.tsx; apps/mobile/services/cloudSyncEngine.ts; apps/cli/src/lib.rs:6659; apps/extension-vscode/src/features/surfaces/turnAccountContext.ts; apps/extension/src/features/cloud-bridge/conversationSync.ts:62.
 
 ### What mobile v1 hides
 
@@ -189,13 +190,17 @@ In `apps/mobile/lib/v1FeatureFlags.ts` these are `false`: `billing`, `dispatch`,
 ## Failure handling
 
 | Failure | Behaviour | Source |
-|---|---|---|
+| --- | --- | --- |
 | Sync pull database error | Logged; returns an internal error | [code] route.ts:196-199 |
 | Push conflict (stale `baseVersion`) | Row returned in `conflicts` with the server copy; client applies it and clears the dirty mark | [code] route.ts:300-340; cloudSyncEngine.ts, `push` |
+| The account does not show a coding chat (deleted there, or of another account or workspace) | The CLI answers without naming the chat and does not make it again; VS Code and the terminal say so and point to a copy. On main, not in the published CLI 0.0.1 | [code] apps/cli/src/cloud/mod.rs; apps/cli/src/agent/mod.rs (`tell_account_standing`); turnAccountContext.ts |
+| The project of a coding chat is archived | The model request that names the chat gets 409; the CLI sends it again without the chat. A restored project is used again when the chat is opened, or with a message a minute or more later (`REFUSAL_STANDS`). On main; with the published CLI 0.0.1 the turn fails | [code] apps/cli/src/models/streaming.rs (`conversation_refusal`); account_copy.rs |
+| The project of a coding chat is deleted | The server takes the chat out of it, so the next request is answered without the project; the CLI learns why at its next sync and does not put the chat back. On main, not in the published CLI 0.0.1 | [code] apps/web/lib/server/project-deletion.ts (`releaseDeletedProjectContents`); apps/cli/src/cloud/mod.rs (`push_turns`) |
 | Duplicate id in a batch | Request rejected by schema | [code] sync.ts (`rejectDuplicateIds`) |
 | Old client | Told to update (client update required) | [code] route.ts:940-947 |
 | Pull page too large | `hasMore` true; client loops, bounded at 50 pages | [code] route.ts, `handlePull`; cloudSyncEngine.ts, `PULL_PAGE_GUARD` |
 | One mobile sync step fails | Other steps still run; status becomes `error` with the failed steps listed | [code] cloudSyncEngine.ts, `runSyncPass` |
+| The workspace was changed in another tab or on another device | A new web chat is refused with 409 `workspace_changed`, and the page asks for a reload. On main, not deployed | [code] apps/web/app/api/chat/conversations/route.ts |
 | Account switch during sync | Operation dropped as stale | [code] cloudSyncEngine.ts, `assertCloudAccountEpochCurrent` |
 | Relay not configured | Pairing routes return 503 "Pairing is not configured" | [code] pair/initiate/route.ts:70-85 |
 | Relay unreachable | 503; the host reports error; local work continues | [code] pair/initiate/route.ts:118-123; [requirement] docs/architecture/remote-control.md section Failure and revocation |
@@ -232,10 +237,10 @@ These are requirements from documents, not claims about running behaviour.
 
 ## Gaps
 
-Implementation status and verification status are kept apart. No document found records a real run of any flow below, so nothing here is [executed].
+Implementation status and verification status are kept apart. A recorded real run was read only for the CLI's chat sync (see Verification below); nothing else here is [executed].
 
 | Gap | Status | Source |
-|---|---|---|
+| --- | --- | --- |
 | Relay host `signaling.agiworkforce.com` points nowhere; Remote Control cannot be used from the shipped phone | Blocked on a founder action; hidden in v1 | [requirement] audit/decisions/founder-actions.md:277-288 |
 | `signaling_sessions` is read by the relay; the table is created by web migration 0354 | Code present | [code] db/neon/0354_signaling_sessions.sql:1 |
 | Relay peer matching works only with one serving process | Limit on scaling | [requirement] services/signaling-server/README.md |
@@ -246,8 +251,10 @@ Implementation status and verification status are kept apart. No document found 
 | Mobile's notification list is a local store of 50; whether it also reads api:GET /api/notifications is not established | [unknown] | [code] notifications.ts:662; grep found the feed client only under apps/web |
 | Chrome and VS Code push or email paths | [unknown] | not traced |
 | Chrome push (write) path to the account | [unknown] | not traced |
+| A first push can still put a chat in the person's own project after it was deleted | Open defect | WEB-CHAT-SYNC-FILES-INTO-DELETED-PROJECT-01 |
+| After a workspace switch the CLI misses older memories of the new workspace, and the phone Library misses its older Cloud artifacts | Open defects | CLI-MEMORY-WORKSPACE-CURSOR-01; MOBILE-LIBRARY-WORKSPACE-SWITCH-01 |
 | Production values of `SIGNALING_*`, `RESEND_API_KEY`, VAPID keys, Expo setup | Not visible to the repository | [unknown] |
-| Verification | Tests exist (see next section) but no recorded run was read | [unknown] |
+| Verification | The CLI's chat sync ran on a local stack on 2026-12-26: rename, removal after a restart, and a linked project archived and restored. No recorded run was read for the other flows, and none is against production | Records on `test:apps/cli/src/cloud/sync_tests.rs` in audit/ledger/verification-records.jsonl |
 
 ## How to verify
 
@@ -274,7 +281,7 @@ Nothing was run for this page. These are the checks a person can run, and the te
 ## Key facts
 
 | Fact | Basis | Source |
-|---|---|---|
+| --- | --- | --- |
 | Chat sync is one route with GET (pull by version cursor) and POST (push with baseVersion and conflicts), exported from apps/web/app/api/chat/sync/route.ts. | read in the code | `apps/web/app/api/chat/sync/route.ts:1020-1021`; `apps/web/app/api/chat/sync/route.ts:104-195` |
 | Pull pages are capped at 500 conversations, 1000 messages and 500 artifacts; hasMore is true when any list is full; temporary chats are never synced. | read in the code | `apps/web/app/api/chat/sync/route.ts:49-51`; `apps/web/app/api/chat/sync/route.ts:125-170` |
 | Sync protocol version is 2 with minimum 2; older clients get a client-update-required error, newer ones a validation error. | read in the code | `packages/contracts/cloud-contracts/src/sync.ts:33-41`; `apps/web/app/api/chat/sync/route.ts:940-947` |
@@ -298,17 +305,17 @@ Nothing was run for this page. These are the checks a person can run, and the te
 | Quiet hours hold push; if quiet hours cannot be read the notice is queued as job notifications.deferred-push and the feed row stays. | read in the code | `apps/web/lib/services/push-notification-service.ts:281-330`; `apps/web/lib/services/quiet-hours-service.ts:15-110` |
 | Each Expo push carries a hash of the account id; the phone drops a push bound to another account or with no binding. | read in the code | `apps/web/lib/services/push-notification-service.ts:157-165`; `apps/mobile/services/notifications.ts:68-100` |
 | Security email for identity events is sent unless emailSecurityAlerts is off, and users in advanced account security cannot opt out. | read in the code | `apps/web/lib/services/account-activity-notifications.ts:25-91` |
-| Identity events (27 keys, e.g. new_sign_in, password_changed) write a feed notice, an email, an audit event and a risk observation; a compromise assessment triggers session and device-credential revocation. | read in the code | `apps/web/lib/services/identity-events/catalogue.ts:5-33`; `apps/web/lib/services/identity-events/index.ts:53-80`; `apps/web/lib/services/identity-events/index.ts:133-260` |
+| Identity events (28 keys, e.g. new_sign_in, password_changed) write a feed notice, an email, an audit event and a risk observation; a compromise assessment triggers session and device-credential revocation. | read in the code | `apps/web/lib/services/identity-events/catalogue.ts:5-33`; `apps/web/lib/services/identity-events/index.ts:53-80`; `apps/web/lib/services/identity-events/index.ts:133-260` |
 | A CLI host reports local code-session activity to api:POST /api/code/local-sessions/activity; the server records a feed row and pushes to phones only (Expo, not browser). | read in the code | `apps/cli/src/remote_control/mod.rs:621-654`; `apps/web/lib/services/agent-notification-service.ts:374-405` |
 | A first heartbeat from a new device (api:POST /api/devices/heartbeat) triggers a new-device notice. | read in the code | `apps/web/app/api/devices/heartbeat/route.ts:89` |
 | Marketing email has a signed one-click unsubscribe at api:GET and api:POST /api/email/unsubscribe, linked to Settings > Privacy on expiry. | read in the code | `apps/web/app/api/email/unsubscribe/route.ts:87-88` |
-| No document in the project was found that records a real run of sync, Remote Control or push; all verification status is unknown. | unknown | `searched docs/architecture/remote-control.md, docs/runbooks/mobile-store-first-release.md, audit/decisions/founder-actions.md` (not found) |
+| No document in the project was found that records a real run of Remote Control or push, so their verification status is unknown. The CLI's chat sync has recorded runs on a local stack, 2026-12-26. | unknown; evidence records for the CLI | `searched docs/architecture/remote-control.md, docs/runbooks/mobile-store-first-release.md, audit/decisions/founder-actions.md` (not found) |
 
 ## Open questions
 
 - Does api:POST /api/chat/sync check the cloud_sync plan capability by name? The route checks the workspace policy and the free daily allowance only.
 - How does the Chrome extension write conversations to the account? Only its pull of the conversations scope was traced.
-- Does the VS Code extension sync any chat other than the local sessions that run on the CLI, and does it get any push or email? Not traced.
+- Does the VS Code extension get any push or email? Not traced. (Its Cloud chats sync through the CLI.)
 - Does mobile read the server notification feed (api:GET /api/notifications) or only its local store of 50 items? Only the web client of the feed was found.
 - How does the Electron desktop chat sync? It shows the hosted web app, and the conversation routes it uses were not traced.
 - Is sync allowed in mode:own-key? Code does not say; AGENTS.md section 6 requires an explicit consent fork between Local and BYOK.

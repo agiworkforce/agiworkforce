@@ -924,7 +924,7 @@ for (const appearance of ['light', 'dark'] as const) {
     for (const width of [1440, 1024, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       await create.click();
-      const dialog = page.getByRole('dialog', { name: 'Create schedule', exact: true });
+      const dialog = page.getByRole('dialog', { name: 'New task', exact: true });
       await expect(dialog).toBeVisible();
       await expect(dialog.getByText(/which connectors it can use/)).toHaveCount(0);
       await expect(dialog.getByText(/Scheduled runs do not see your chats/)).toHaveCount(0);

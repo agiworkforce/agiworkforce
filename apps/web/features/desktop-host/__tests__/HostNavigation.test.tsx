@@ -5,11 +5,10 @@ import { DesktopTitleStrip } from '../components/DesktopTitleStrip';
 
 type UiModule = typeof import('@agiworkforce/ui');
 
-const push = vi.fn();
 const pathname = vi.hoisted(() => ({ current: '/chat' }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn(), forward: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), forward: vi.fn() }),
   usePathname: () => pathname.current,
 }));
 
@@ -51,7 +50,6 @@ function installHost(platform: string, navigation?: FakeNavigation) {
 }
 
 beforeEach(() => {
-  push.mockReset();
   pathname.current = '/chat';
 });
 
@@ -114,7 +112,6 @@ describe('desktop history controls', () => {
 
     expect(await screen.findByRole('button', { name: 'Back (⌘[)' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Forward (⌘])' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'New chat (⌘N)' })).toBeInTheDocument();
   });
 
   it('follows the shell as it navigates and lets go of it on unmount', async () => {
@@ -155,15 +152,6 @@ describe('desktop history controls', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Forward/ }));
 
     expect(navigation.go).not.toHaveBeenCalled();
-  });
-
-  it('opens a new chat through the page router', async () => {
-    installHost('electron-darwin', fakeNavigation({ canGoBack: false, canGoForward: false }));
-    render(<DesktopTitleStrip />);
-
-    fireEvent.click(await screen.findByRole('button', { name: /^New chat/ }));
-
-    expect(push).toHaveBeenCalledWith('/chat');
   });
 
   it('moves the strip inset clear of the controls only while they are drawn', async () => {

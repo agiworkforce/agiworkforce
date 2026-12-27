@@ -99,7 +99,7 @@ class ChatErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundary
           <button
             type="button"
             onClick={() => this.setState({ hasError: false, error: undefined })}
-            className="rounded-lg px-3 py-1.5 text-xs bg-[var(--chat-surface-hover)] hover:bg-[var(--chat-accent-primary)]/10 transition-colors"
+            className="rounded-lg px-3 py-1.5 text-xs bg-[var(--chat-surface-hover)] hover:bg-[var(--chat-surface-selected)] transition-colors"
           >
             Try again
           </button>
@@ -835,7 +835,7 @@ export function ChatInterface({
           <button
             type="button"
             onClick={() => setActiveView('chat')}
-            className="px-3 py-1.5 rounded-lg text-xs bg-[var(--chat-surface-hover)] hover:bg-[var(--chat-accent-primary)]/10 transition-colors"
+            className="px-3 py-1.5 rounded-lg text-xs bg-[var(--chat-surface-hover)] hover:bg-[var(--chat-surface-selected)] transition-colors"
           >
             Back to Chat
           </button>
@@ -893,7 +893,7 @@ export function ChatInterface({
               <button
                 type="button"
                 onClick={() => setMessageLoadAttempt((attempt) => attempt + 1)}
-                className="rounded-lg bg-[var(--chat-surface-hover)] px-3 py-1.5 text-xs text-[var(--chat-text-primary)] transition-colors hover:bg-[var(--chat-accent-primary)]/10"
+                className="rounded-lg bg-[var(--chat-surface-hover)] px-3 py-1.5 text-xs text-[var(--chat-text-primary)] transition-colors hover:bg-[var(--chat-surface-selected)]"
               >
                 {t('interface.tryAgain', 'Try again')}
               </button>

@@ -2152,7 +2152,7 @@ Not planned while both purposes are absent. Keep privacy text explicit that mode
 
 **Gap**
 
-Desktop supports multiple transcription paths with different vocabulary-bias mechanisms. The gap was declined while saved words could not reach every path. Quick Write in the public Electron app keeps one list and uses it where every path passes through (D-2026-12-26-03).
+Desktop supports multiple transcription paths with different vocabulary-bias mechanisms. The gap was declined while saved words could not reach every path. Quick Write in the public Electron app keeps one list and uses it where every path passes through (D-2026-12-26-06).
 
 **Evidence**
 

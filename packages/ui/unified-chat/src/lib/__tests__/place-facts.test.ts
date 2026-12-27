@@ -78,7 +78,7 @@ describe('place facts', () => {
   });
 
   it('joins price and category into one summary line and names the marker with its rating', () => {
-    expect(placeSummaryLine(place)).toBe('$$ · Coffee shop');
+    expect(placeSummaryLine(place)).toBe('$$, Coffee shop');
     expect(placeSummaryLine(park)).toBe('');
     expect(placeMarkerName(place)).toBe('Blue Bottle Coffee, rated 4.6 out of 5');
     expect(placeMarkerName(park)).toBe('Park');

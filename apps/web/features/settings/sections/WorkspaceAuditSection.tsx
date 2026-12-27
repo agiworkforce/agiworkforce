@@ -10,6 +10,8 @@ import {
   type AuditEventView,
   type AuditQuery,
 } from '../hooks/use-settings-queries';
+import { auditWords } from '@/features/workspace-console/audit-words';
+import { shortDateTime } from '@shared/utils/format';
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -49,6 +51,8 @@ const cellStyle = {
   padding: 'var(--space-2) var(--space-3)',
   borderBottom: '1px solid var(--settings-border)',
   overflow: 'hidden',
+  overflowWrap: 'anywhere',
+  verticalAlign: 'top',
 } as const;
 
 const LONG_VALUE_CHARS = 24;
@@ -97,30 +101,21 @@ function TruncatedText({ text }: { text: string }) {
   );
 }
 
-/**
- * Outcome carries the meaning an admin scans for, so it is encoded in form as
- * well as text, a denial has to be findable without reading every row.
- */
-function OutcomeChip({ outcome }: { outcome: AuditEventView['outcome'] }) {
-  const tone =
-    outcome === 'success'
-      ? { fg: 'var(--text-2)', bd: 'var(--settings-border)' }
-      : outcome === 'denied'
-        ? { fg: 'var(--settings-destructive-text)', bd: 'currentColor' }
-        : { fg: 'var(--text-1)', bd: 'currentColor' };
-
+/** A denial has to be findable without reading every row. */
+function Outcome({ outcome }: { outcome: AuditEventView['outcome'] }) {
   return (
     <span
       style={{
-        fontSize: 12,
-        color: tone.fg,
-        border: `1px solid ${tone.bd}`,
-        borderRadius: 'var(--radius-sm)',
-        padding: 'var(--space-1) var(--space-2)',
-        whiteSpace: 'nowrap',
+        color:
+          outcome === 'success'
+            ? 'var(--text-2)'
+            : outcome === 'denied'
+              ? 'var(--settings-destructive-text)'
+              : 'var(--text-1)',
+        fontWeight: outcome === 'success' ? 400 : 500,
       }}
     >
-      {`${outcome.charAt(0).toUpperCase()}${outcome.slice(1)}`}
+      {auditWords(outcome)}
     </span>
   );
 }
@@ -128,7 +123,7 @@ function OutcomeChip({ outcome }: { outcome: AuditEventView['outcome'] }) {
 function formatWhen(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString();
+  return shortDateTime(date);
 }
 
 export function WorkspaceAuditSection() {
@@ -137,7 +132,7 @@ export function WorkspaceAuditSection() {
   const data = result.data ?? null;
   const members = useTeamMembers(data?.organizationId);
   const actorName = (userId: string | null) => {
-    if (userId === null) return 'system';
+    if (userId === null) return 'System';
     const member = members.data?.find((entry) => entry.userId === userId);
     return member ? member.name || member.email : userId;
   };
@@ -190,9 +185,15 @@ export function WorkspaceAuditSection() {
   return (
     <section style={cardStyle}>
       <header
-        style={{ ...headerStyle, display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}
+        style={{
+          ...headerStyle,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: 'var(--space-3)',
+        }}
       >
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ flex: '1 1 18rem', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
             <ScrollText size={15} aria-hidden="true" />
             <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--text-1)' }}>
@@ -239,7 +240,7 @@ export function WorkspaceAuditSection() {
           <option value="">All actions</option>
           {(data.facets?.actions ?? []).map((a) => (
             <option key={a} value={a}>
-              {a}
+              {auditWords(a)}
             </option>
           ))}
         </select>
@@ -252,7 +253,7 @@ export function WorkspaceAuditSection() {
         >
           {OUTCOMES.map((o) => (
             <option key={o || 'all'} value={o}>
-              {o === '' ? 'All outcomes' : o}
+              {o === '' ? 'All outcomes' : auditWords(o)}
             </option>
           ))}
         </select>
@@ -265,7 +266,7 @@ export function WorkspaceAuditSection() {
         >
           {SEVERITIES.map((s) => (
             <option key={s || 'all'} value={s}>
-              {s === '' ? 'All severities' : s}
+              {s === '' ? 'All severities' : auditWords(s)}
             </option>
           ))}
         </select>
@@ -344,16 +345,16 @@ export function WorkspaceAuditSection() {
                       <TruncatedText text={actorName(event.actorUserId)} />
                     </td>
                     <td style={{ ...cellStyle, color: 'var(--text-1)' }}>
-                      <TruncatedText text={event.action} />
+                      {auditWords(event.action)}
                     </td>
                     <td style={{ ...cellStyle, color: 'var(--text-2)' }}>
-                      <TruncatedText text={event.resourceType} />
+                      {auditWords(event.resourceType)}
                     </td>
                     <td style={{ ...cellStyle, color: 'var(--text-3)' }}>
-                      <TruncatedText text={event.surface} />
+                      {auditWords(event.surface)}
                     </td>
                     <td style={cellStyle}>
-                      <OutcomeChip outcome={event.outcome} />
+                      <Outcome outcome={event.outcome} />
                     </td>
                   </tr>
                 ))}

@@ -30,7 +30,7 @@ import {
 } from './studio-library-client';
 
 const FIELD =
-  'min-h-11 w-full rounded-md border border-border/60 bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9';
+  'min-h-11 w-full rounded-md border border-border bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9';
 const FONTS: DeckFont[] = ['sans', 'serif', 'mono'];
 
 export function SaveTemplateDialog({
@@ -186,7 +186,7 @@ export function BrandKitDialog({
                   type="color"
                   value={brand[key]}
                   onChange={(event) => set(key, event.target.value)}
-                  className="h-11 w-full cursor-pointer rounded-md border border-border/60 bg-background sm:h-9"
+                  className="h-11 w-full cursor-pointer rounded-md border border-border bg-background sm:h-9"
                 />
               </label>
             ))}

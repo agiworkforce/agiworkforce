@@ -40408,7 +40408,7 @@
                   "apps/mobile/src/features/voice/services/voiceInput.ts:68,436"
                 ]
               },
-              "gap": "The message box on web and desktop shows no text until the recording stops, by decision D-2026-12-26-01; mobile caps at 60 seconds.",
+              "gap": "The message box on web and desktop shows no text until the recording stops, by decision D-2026-12-26-04; mobile caps at 60 seconds.",
               "acceptance_criteria": [
                 "On web, speak a sentence; words appear before stopping.",
                 "Dictate for longer than the stated cap; the cap and what happens are stated."

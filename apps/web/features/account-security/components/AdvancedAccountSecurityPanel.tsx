@@ -87,7 +87,7 @@ function describeCredential(credential: AccountSecurityCredential): string {
     credential.worksAcrossDevices ? 'Works across devices' : 'This device only',
     `Added ${formatWhen(credential.createdAt)}`,
     credential.lastUsedAt ? `Last used ${formatWhen(credential.lastUsedAt)}` : 'Not used yet',
-  ].join(' · ');
+  ].join(', ');
 }
 
 function quietFailure(error: unknown): boolean {
@@ -449,7 +449,7 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
       {stepUpDialog}
       {confirmDialog}
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-foreground">
+        <CardTitle className="flex items-center gap-2 text-h5 text-foreground">
           <ShieldCheck
             className={enrolled ? 'h-4 w-4 text-success-text' : 'h-4 w-4 text-muted-foreground'}
             aria-hidden="true"
@@ -459,7 +459,7 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
         <CardDescription className="text-xs">
           {status?.state === 'enrolled'
             ? `On since ${formatWhen(status.enrolledAt)}. Every sign-in needs one of your passkeys or security keys.`
-            : 'For accounts at higher risk. Sign-in needs a passkey or security key; recovery is stricter.'}
+            : 'For accounts that others may try to break into. Sign-in needs a passkey or security key; recovery is stricter.'}
         </CardDescription>
       </CardHeader>
 

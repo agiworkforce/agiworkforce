@@ -88,11 +88,9 @@ export interface AppNavDestination {
    * link that redirects straight back out.
    */
   adminOnly?: boolean;
-  /**
-   * Entries the user may hide from the rail. Chat is deliberately not
-   * hideable: it is where "new chat" and the conversation list live, so a rail
-   * without it has no way back to the product's main surface.
-   */
+  /** The Home and Code switch and New chat lead here, so the list draws no row for it. */
+  onSwitch?: boolean;
+  /** Entries the user may hide from the rail. */
   hideable?: boolean;
   /**
    * Listed under the rail's More row instead of directly. A destination the
@@ -115,6 +113,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     icon: MessageSquare,
     href: '/chat',
     isActive: (pathname) => isUnder(pathname, '/chat') && !isChatSectionPath(pathname),
+    onSwitch: true,
   },
   // Persistent Projects entry (claude.ai parity). The Projects *section* in the
   // sidebar body only renders once the user has at least one project, so a
@@ -259,10 +258,8 @@ export function buildAppNavItems(options: {
     isActive: pin.threadPath === pathname || pin.href === pathname,
     ...(pin.indicator ? { indicator: pin.indicator } : {}),
   }));
-  const onAgentThread = pinItems.some((item) => item.isActive);
-  const destinations = APP_NAV_DESTINATIONS.filter(
-    (destination) => !destination.adminOnly || isAdmin,
-  )
+  const destinations = APP_NAV_DESTINATIONS.filter((destination) => !destination.onSwitch)
+    .filter((destination) => !destination.adminOnly || isAdmin)
     .filter((destination) => !destination.requiresHealthSpace || healthSpaceAvailable)
     .filter(
       (destination) => !destination.feature || !disabledFeatures.includes(destination.feature),
@@ -275,8 +272,7 @@ export function buildAppNavItems(options: {
         label: translate ? translate(destination.labelKey, destination.label) : destination.label,
         icon: destination.icon,
         onClick: () => navigate(href),
-        isActive:
-          destination.isActive(pathname) && !(onAgentThread && destination.id === 'chat-home'),
+        isActive: destination.isActive(pathname),
         ...(destination.more ? { group: 'more' as const } : {}),
       };
     });

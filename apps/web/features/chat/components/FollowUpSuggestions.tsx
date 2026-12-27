@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown, Compass, GitFork, Play, X } from 'lucide-react';
+import { ChevronDown, Compass, GitFork, Play, X } from 'lucide-react';
 import {
   deriveFollowUps,
   followUpAsksForWebSearch,
@@ -107,18 +107,17 @@ export function FollowUpSuggestions({
             type="button"
             onClick={() => onSelect(fu.text)}
             className={cn(
-              'group/pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5',
+              'inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5',
               'pointer-coarse:min-h-11',
-              'border border-border/40 bg-card/50',
+              'border border-border bg-card',
               'text-sm font-medium text-muted-foreground',
               'transition-[background-color,border-color,color,box-shadow,transform] duration-quick',
-              'hover:border-primary/30 hover:bg-primary/5 hover:text-foreground hover:shadow-e1',
+              'hover:border-input hover:bg-muted hover:text-foreground',
               'active:scale-[0.97]',
             )}
           >
             <Icon className="h-3 w-3 shrink-0 opacity-60" />
             <span>{fu.text}</span>
-            <ArrowRight className="h-3 w-3 opacity-0 transition-opacity duration-quick group-hover/pill:opacity-100" />
           </button>
         );
       })}
@@ -126,11 +125,11 @@ export function FollowUpSuggestions({
         type="button"
         onClick={() => setDismissed(true)}
         className={cn(
-          'inline-flex items-center gap-1 rounded-full px-2.5 py-1.5',
+          'inline-flex items-center gap-1 rounded-md px-2.5 py-1.5',
           'pointer-coarse:min-h-11',
           'text-sm text-muted-foreground',
           'transition-colors duration-quick',
-          'hover:text-muted-foreground hover:bg-muted/50',
+          'hover:text-muted-foreground hover:bg-muted',
         )}
         aria-label="Hide suggestions"
       >

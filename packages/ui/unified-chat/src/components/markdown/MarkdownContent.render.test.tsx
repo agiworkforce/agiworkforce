@@ -128,14 +128,15 @@ describe('MarkdownContent task lists', () => {
     expect(list?.className).not.toContain('list-none');
   });
 
-  it('paints the checked box with the accent fill and the on-fill token declared for it', () => {
+  it('paints a finished step in the grey of quiet text with a tick in the page colour, never in blue', () => {
     const { container } = render(<MarkdownContent content={TASK_LIST} />);
 
     const boxes = Array.from(container.querySelectorAll('input[type="checkbox"]'));
     const checkedBox = boxes[0]?.parentElement;
     const openBox = boxes[1]?.parentElement;
-    expect(checkedBox?.className).toContain('bg-[var(--chat-accent-primary)]');
-    expect(checkedBox?.className).toContain('text-[var(--chat-accent-on-primary)]');
+    expect(checkedBox?.className).toContain('bg-[var(--chat-text-muted)]');
+    expect(checkedBox?.className).toContain('text-[var(--chat-bg)]');
+    expect(checkedBox?.className).not.toContain('accent');
     expect(checkedBox?.querySelector('svg')).not.toBeNull();
     expect(openBox?.className).toContain('border-[var(--chat-text-muted)]');
     expect(checkedBox?.className).toContain('border-[var(--chat-text-muted)]');
@@ -450,14 +451,17 @@ describe('MarkdownContent table chrome', () => {
 });
 
 describe('MarkdownContent links and headings', () => {
-  it('draws an external link with a dotted underline and a small arrow outside the text', () => {
+  it('draws a link in the one blue with an underline, and no arrow after its words', () => {
     render(<MarkdownContent content="Read [Qdrant](https://qdrant.tech/documentation/)." />);
     const link = screen.getByRole('link', { name: 'Qdrant' });
     expect(link.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(['underline', 'decoration-dotted', 'underline-offset-4']),
+      expect.arrayContaining([
+        'text-[var(--chat-accent-primary-text)]',
+        'underline',
+        'underline-offset-4',
+      ]),
     );
-    const arrow = link.querySelector('[data-external-link-icon]');
-    expect(arrow?.getAttribute('class')).toContain('h-3 w-3');
+    expect(link.querySelector('svg')).toBeNull();
   });
 
   it('opens a section heading with generous space above and drops it at the top', () => {

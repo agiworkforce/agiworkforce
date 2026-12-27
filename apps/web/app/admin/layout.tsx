@@ -12,6 +12,7 @@ import {
   PLATFORM_ADMIN_ENV_VAR,
   isPlatformAdmin,
 } from '@/features/admin/lib/platform-admin-access';
+import { BackToChatRow } from '@shared/components/BackToChatRow';
 import ProductRuntimeProviders from '../ProductRuntimeProviders';
 import { refusedAccountScreen } from '@/features/auth/RefusedAccountScreen';
 
@@ -60,5 +61,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     redirect('/');
   }
 
-  return <ProductRuntimeProviders>{children}</ProductRuntimeProviders>;
+  return (
+    <ProductRuntimeProviders>
+      <BackToChatRow />
+      {children}
+    </ProductRuntimeProviders>
+  );
 }

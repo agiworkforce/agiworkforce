@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 What asks before it acts: the question above the message box (for a write or a command, and "AGI asks" when AGI needs an answer) and the plan. Then the tab "Model performance" and Remote Control, and at the end the parts that need more than this Mac: the `@agi` participant in VS Code's own Chat view, and dictation. The chat view itself is in `vscode/chat-view.md`.
 
@@ -240,6 +240,14 @@ First run: to confirm
 | 39 | Offline | Click "Cancel" on the page | "Recording cancelled. Return to VS Code." | 10 s |
 | 40 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 41 | Refresh | Set up PALETTE `Developer: Reload Window` | No dictation waits, and the words in the message box are kept | 60 s |
+| 42 | Refresh | Choose "Plan" in the mode menu of the AGI Code view | The button reads "Plan" | 5 s |
+| 43 | Refresh | Type `@agi Go through app.js` in VS Code's own Chat view | The words are in the box | 5 s |
+| 44 | Refresh | Press Return | "Plan mode is enabled. Reply with "proceed" to run the plan after reviewing it." and an answer; `app.js` is unchanged | 40 s |
+| 45 | Refresh | Type `@agi Great start!` | The words are in the box | 5 s |
+| 46 | Refresh | Press Return | The line about Plan mode and an answer; `app.js` is unchanged | 40 s |
+| 47 | Refresh | Type `@agi yes, go ahead` | The words are in the box | 5 s |
+| 48 | Refresh | Press Return | An answer without the line about Plan mode | 40 s |
+| 49 | Refresh | Choose "Edit and run" in the mode menu of the AGI Code view | The button reads "Edit and run" | 5 s |
 
 ### Pass
 

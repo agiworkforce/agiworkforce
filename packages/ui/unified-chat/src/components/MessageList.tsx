@@ -224,7 +224,7 @@ export function MessageList({
                 )}
                 className="
                   inline-flex items-center gap-2
-                  rounded-full border border-[var(--chat-border-strong)] px-3 py-1.5
+                  rounded-md border border-[var(--chat-border-strong)] px-3 py-1.5
                   bg-[var(--chat-surface-elevated)] text-[var(--chat-text-primary)]
                   text-xs font-medium
                   transition-colors hover:bg-[var(--chat-surface-hover)]
@@ -318,7 +318,7 @@ export function MessageList({
           className="
             absolute bottom-4 left-1/2 z-[var(--z-control)] -translate-x-1/2
             inline-flex items-center gap-2
-            rounded-full border border-[var(--chat-border-strong)] px-3 py-1.5
+            rounded-md border border-[var(--chat-border-strong)] px-3 py-1.5
             bg-[var(--chat-surface-elevated)] text-[var(--chat-text-primary)]
             text-xs font-medium
             shadow-e2 transition-colors
@@ -328,7 +328,7 @@ export function MessageList({
         >
           {unreadCount > 0 ? (
             <span
-              className="inline-flex items-center justify-center rounded-full px-1.5 text-caption font-semibold leading-tight"
+              className="inline-flex items-center justify-center rounded-compact px-1.5 text-caption font-semibold leading-tight"
               style={{
                 background: 'var(--chat-accent-primary)',
                 color: 'var(--chat-surface-elevated)',

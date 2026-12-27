@@ -113021,7 +113021,7 @@
                 "VS Code: capture in a local browser page, upload to managed endpoint, result posted to the draft (ChatStateManager.ts:5730-5810; dictationClient.ts:12-43). The brief says missing; the code and tests exist, so the brief is out of date (apps/extension-vscode/src/__tests__/dictationClient.test.ts). The matrix doc says VS Code cannot record audio (doc: docs/product/surface-feature-matrix.md:328), which the browser-page design works around."
               ],
               "incomplete": [
-                "Interim text while speaking: not shown in the message box, by decision (doc: docs/decisions/2026-12-26-quick-write.md, D-2026-12-26-01). The phone shows it (ChatInput.tsx:1976), and so does Quick Write on the Mac (F049-10); Chrome sets interimResults false (voice.ts:206); web, CLI, VS Code show none.",
+                "Interim text while speaking: not shown in the message box, by decision (doc: docs/decisions/2026-12-26-quick-write.md, D-2026-12-26-04). The phone shows it (ChatInput.tsx:1976), and so does Quick Write on the Mac (F049-10); Chrome sets interimResults false (voice.ts:206); web, CLI, VS Code show none.",
                 "Undo of inserted text: unverified in every app (brief S49.30). Web appends through appendComposerMessage (ChatComposerNew.tsx:2023); whether the browser undo stack keeps it was not established. CLI records composer undo (tui_app.rs:7527-7531).",
                 "Phone filler-word cleanup removes words such as 'like' and 'actually' and replaces the draft when the transcript starts with a command-like phrase (packages/platform/utils/src/voice.ts:11-44; ChatInput.tsx:166-171). Whether this is wanted is not documented."
               ],
@@ -117471,15 +117471,15 @@
                 },
                 {
                   "statement": "Terminals are never typed into; password managers and macOS sign-in prompts record nothing.",
-                  "source": "D-2026-12-26-06"
+                  "source": "D-2026-12-26-09"
                 },
                 {
                   "statement": "Only a click on the question the native helper draws can let Quick Write read a window.",
-                  "source": "D-2026-12-26-05"
+                  "source": "D-2026-12-26-08"
                 },
                 {
                   "statement": "The list of requests stays on the computer and is never sent to the server.",
-                  "source": "D-2026-12-26-04"
+                  "source": "D-2026-12-26-07"
                 }
               ],
               "acceptance_criteria": [

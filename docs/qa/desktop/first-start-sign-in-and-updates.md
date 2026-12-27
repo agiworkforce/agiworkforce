@@ -6,7 +6,7 @@ Owner: Repository maintainers
 
 Last updated: 2026-12-26
 
-What the program itself draws before and around the web page: the start, the sign-in screen, the screens for no connection and a crash, links that open the app, and updates. Sign-in pages in the browser are in `account/device-sign-in-and-pairing.md`; menus are in `desktop/menus-tray-and-shortcuts.md`.
+What the program itself draws before and around the web page: the start, the sign-in screen, the screens for no connection and a crash, links that open the app, updates, and the question before unsaved words are lost. Sign-in pages in the browser are in `account/device-sign-in-and-pairing.md`; menus are in `desktop/menus-tray-and-shortcuts.md`.
 
 ## Covers
 
@@ -27,6 +27,7 @@ What the program itself draws before and around the web page: the start, the sig
 - `native-dialog:desktop/main-offer-apps-folder-move`
 - `notification:desktop/main-announce-update-ready`
 - `panel:web/desktop-update-notice`
+- `native-dialog:desktop/main-leaves-unsaved-page`
 
 ## Set up for this file
 
@@ -368,3 +369,66 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 ### Reset
 
 1. Remove the test copy from "Applications" and empty its folder "AGI Cloud" only if this Mac had none before.
+
+## Flow DESK-LEAVE-01: Leave a page with unsaved changes
+
+Covers: `native-dialog:desktop/main-leaves-unsaved-page`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: signed in as `lane-desktop`, nothing running, gate on Normal, the page "Scheduled" open.
+- State: no schedule named "QA unsaved" exists.
+- Anchors: "New task" at the top right of the page.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Click "New task" | The dialog "New task" | 5 s |
+| 2 | Type `QA unsaved` in the field for the name | The words are there | 2 s |
+| 3 | Press Command Q | A question of the program "Discard unsaved changes?" with "Your changes have not been saved. If you leave now, they will be lost.", "Keep editing" and "Discard" | 5 s |
+| 4 | Click "Keep editing" | The dialog "New task" with "QA unsaved" still in it | 3 s |
+| 5 | Choose "Reload" in the menu "View" | The same question | 5 s |
+| 6 | Click "Keep editing" | The words are still there | 3 s |
+| 7 | Choose "Clear Cache and Restart…" under "Troubleshooting" in the menu "Help" | The question about the cache | 5 s |
+| 8 | Click "Clear and Restart" | "Discard unsaved changes?" | 15 s |
+| 9 | Click "Keep editing" | The words are still there and the program runs on | 3 s |
+| 10 | Press Command Q | "Discard unsaved changes?" again | 5 s |
+| 11 | Click "Discard" | The program is gone and does not start again by itself | 20 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 12 | Loading | Set up DESK-START | The program opens without the question | 40 s |
+| 13 | Empty | Click "New task" on the page "Scheduled" | An empty "New task" | 5 s |
+| 14 | Empty | Press Command Q | The program ends without a question: nothing was typed | 12 s |
+| 15 | Repeated press | Set up DESK-START | The program is open | 40 s |
+| 16 | Repeated press | Click "New task" on the page "Scheduled" | An empty "New task" | 5 s |
+| 17 | Repeated press | Type `QA unsaved` in the field for the name | The words are there | 2 s |
+| 18 | Repeated press | Press Command Q three times quickly | One question | 5 s |
+| 19 | Repeated press | Press Return | The question closes and the words are still there: "Keep editing" is the choice a key takes | 3 s |
+| 20 | Input limits | Choose "Reload" in the menu "View" | The question has no field and names no text of the page | 5 s |
+| 21 | Input limits | Click "Keep editing" | The words are still there | 3 s |
+| 22 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 23 | Offline | Choose "Reload" in the menu "View" | The same question | 5 s |
+| 24 | Offline | Click "Keep editing" | The words are still there | 3 s |
+| 25 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 26 | Session ends while idle | Set up SESSION-REVOKED | The words stay, or the question comes before the page leaves for "Sign in to AGI" | 75 s |
+| 27 | Session ends mid-action | Set up DESK-SIGN-IN | "Scheduled" again | 60 s |
+| 28 | Error | Look at a quit with work running and unsaved words | First "Discard unsaved changes?" for the window with the words, then "Quitting stops the work running on this computer."; after "Keep editing" every window is still open and the work runs on | 5 s |
+| 29 | Refresh | Reload | The page loads without the question: nothing is unsaved | 15 s |
+
+### Pass
+
+No unsaved word was lost without the question, "Keep editing" kept the page and the program as they were, and the program never did nothing without a word.
+
+### Fail
+
+Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited.
+
+### Reset
+
+1. Close the dialog without saving and Set up GATE-NORMAL.

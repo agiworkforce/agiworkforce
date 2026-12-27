@@ -32,7 +32,7 @@ function DraftVersion({
   return (
     <section className="flex min-w-0 flex-col gap-1.5" aria-label={heading} data-testid={testId}>
       <h3 className="text-xs font-medium text-muted-foreground">{heading}</h3>
-      <div className="max-h-64 min-h-24 overflow-y-auto rounded-md border border-border bg-muted/40 p-3 text-sm">
+      <div className="max-h-64 min-h-24 overflow-y-auto rounded-md border border-border bg-card p-3 text-sm">
         {text ? (
           <p className="whitespace-pre-wrap break-words text-foreground">{text}</p>
         ) : (

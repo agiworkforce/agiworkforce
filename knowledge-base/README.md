@@ -67,7 +67,7 @@ Trust a statement by its label ([evidence-and-status.md](00-start/evidence-and-s
 
 ## State
 
-The pages were written from the code as it stood on 2026-11-24. The competitor pages were extended on 2026-12-12 with Gemini evidence (official pages read 2026-12-07), AGI status as of its trace date, and the capabilities all three leaders have re-traced against main on 2026-12-12. The lists of requirement items, gaps and test items were rebuilt the same day from the capability ledger after 27 items were added to it; the nine features that hold those new items have a list page only, not a ten-section page. On 2026-12-25 the statements that the fixes of that day made wrong were corrected; those pages carry `corrected_on` in their header, and the rest of their text still dates from `last_reviewed`. On 2026-12-26 the statements about plans, limits, models, connectors, migrations and tool approvals that a review of the documentation had found false in the system, app and engineering pages were corrected the same way; the rest of those pages was not read again. The same day the pages about dictation into other apps were rewritten for Quick Write, which replaced it on the Mac ([F049-10](20-features/049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md)). Many feature pages in `20-features/` still name the old plan keys (`pro`, `max_15x`, `basic`): read them as Premium, Ultra and a plan that no longer exists. Subjects that now have an owner in `docs/architecture/` link to it at the top; `40-systems/agents-tools-and-automation.md` was rewritten as a short map to those owners.
+The pages were written from the code as it stood on 2026-11-24. The competitor pages were extended on 2026-12-12 with Gemini evidence (official pages read 2026-12-07), AGI status as of its trace date, and the capabilities all three leaders have re-traced against main on 2026-12-12. The lists of requirement items, gaps and test items were rebuilt the same day from the capability ledger after 27 items were added to it; the nine features that hold those new items have a list page only, not a ten-section page. On 2026-12-25 the statements that the fixes of that day made wrong were corrected; those pages carry `corrected_on` in their header, and the rest of their text still dates from `last_reviewed`. On 2026-12-26 the statements about plans, limits, models, connectors, migrations and tool approvals that a review of the documentation had found false in the system, app and engineering pages were corrected the same way; the rest of those pages was not read again. Many feature pages in `20-features/` still name the old plan keys (`pro`, `max_15x`, `basic`): read them as Premium, Ultra and a plan that no longer exists. Subjects that now have an owner in `docs/architecture/` link to it at the top; `40-systems/agents-tools-and-automation.md` was rewritten as a short map to those owners.
 
 | | Count |
 |---|---:|
@@ -79,10 +79,10 @@ The pages were written from the code as it stood on 2026-11-24. The competitor p
 | Capabilities all three leaders have that AGI lacks or has in part (build now, as of 2026-12-12) | 77 |
 | System, app and engineering pages | 37 |
 | Hands-on test items (item and app) | 7200 |
-| Open gaps | 10639 |
-| Relationship map | 25188 nodes, 88220 edges |
-| Links checked / broken | 28377 / 0 |
-| References to project files checked / not found | 37861 / 189 |
+| Open gaps | 10644 |
+| Relationship map | 25176 nodes, 88189 edges |
+| Links checked / broken | 28381 / 0 |
+| References to project files checked / not found | 37859 / 206 |
 
 **How far to trust it.** Almost everything here was written by reading code; very little has been run. A second reader of the same model checked 535 statements on 48 sampled feature pages: 356 fully correct, 153 partly wrong, 16 wrong. Those pages were corrected. The other feature pages have not been re-read, so expect about one statement in three to be imprecise and about one in thirty to be wrong until they are. Details: [90-meta/review.md](90-meta/review.md).
 

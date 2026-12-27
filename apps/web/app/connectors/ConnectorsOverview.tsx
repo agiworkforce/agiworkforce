@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ApprovalScenePreview } from '@/features/marketing/components/app-preview/ScenePreviews';
+import {
+  APPROVAL_SCENE_REASON,
+  ApprovalScenePreview,
+} from '@/features/marketing/components/app-preview/ScenePreviews';
 import { CONNECTED_APPS } from '@/features/site/components/AppMark';
 import { SitePage } from '@/features/site/components/SitePage';
 import { Slate } from '@/features/site/components/Slate';
@@ -82,7 +85,7 @@ export function ConnectorsOverview({
           <div>
             <Window shared className={thread['window']}>
               <ApprovalScenePreview>
-                <ConnectorThread />
+                <ConnectorThread reason={APPROVAL_SCENE_REASON} />
               </ApprovalScenePreview>
             </Window>
             <Slate>

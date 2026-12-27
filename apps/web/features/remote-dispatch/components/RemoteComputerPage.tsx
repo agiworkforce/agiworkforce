@@ -9,8 +9,16 @@ import {
   remoteControlReleased,
   type DispatchTaskLifecycleStatus,
 } from '@agiworkforce/types';
-import { Mic } from '@agiworkforce/icons';
-import { Button, Spinner, Textarea, useConfirmAction } from '@agiworkforce/ui';
+import { ChevronLeft, Mic } from '@agiworkforce/icons';
+import {
+  Button,
+  Spinner,
+  Textarea,
+  useConfirmAction,
+  PAGE_BACK_CLASS,
+  PAGE_FRAME_CLASS,
+  PageHeader,
+} from '@agiworkforce/ui';
 import { DictationStrip } from '@features/chat/components/Composer/DictationStrip';
 import { WebAppShell } from '@shared/components/layout/WebAppShell';
 import { useShellLayout } from '@shared/components/layout/app-shell-layout';
@@ -120,11 +128,9 @@ function titleFor(prompt: string): string {
 export function RemoteComputerPage() {
   if (!remoteControlReleased()) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-10 text-foreground">
-        <Link
-          href={CODE_PATH}
-          className="inline-flex items-center self-start text-sm text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
-        >
+      <div className={PAGE_FRAME_CLASS}>
+        <Link href={CODE_PATH} className={PAGE_BACK_CLASS}>
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           Code
         </Link>
         <RemoteControlComingSoon heading={HEADING} headingLevel="h1" />
@@ -318,18 +324,13 @@ function ReleasedRemoteComputerPage() {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-10 text-foreground">
+    <div className={PAGE_FRAME_CLASS}>
       {dialog}
-      <header className="flex flex-col gap-2">
-        <Link
-          href={CODE_PATH}
-          className="inline-flex items-center self-start text-sm text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
-        >
-          Code
-        </Link>
-        <h1 className="text-2xl font-semibold">{HEADING}</h1>
-        <p className="text-sm text-muted-foreground">{INTRO}</p>
-      </header>
+      <Link href={CODE_PATH} className={PAGE_BACK_CLASS}>
+        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        Code
+      </Link>
+      <PageHeader title={HEADING} description={INTRO} />
 
       <section className="flex flex-col gap-3" aria-labelledby="remote-computers-heading">
         <h2 id="remote-computers-heading" className="text-sm font-medium">
@@ -350,8 +351,8 @@ function ReleasedRemoteComputerPage() {
               <li key={computer.id} className="text-sm">
                 <span className="font-medium">{computer.name}</span>
                 <span className="text-muted-foreground">
-                  {` · ${PRESENCE_COPY[computer.presence]}`}
-                  {computer.acceptsTasks ? '' : ` · ${NEEDS_UPDATE}`}
+                  {`, ${PRESENCE_COPY[computer.presence]}`}
+                  {computer.acceptsTasks ? '' : `, ${NEEDS_UPDATE}`}
                 </span>
               </li>
             ))}

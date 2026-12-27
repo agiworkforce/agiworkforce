@@ -64,7 +64,7 @@ export function getModelPresentationLabel(modelId: string | null | undefined): s
 }
 
 export const UNAVAILABLE_MODEL_LABEL = 'Unavailable model';
-const FREE_POOL_SUFFIX = ' · via free pool';
+const FREE_POOL_SUFFIX = ', via free pool';
 
 /**
  * How the turn was paid for, in the only terms a surface-neutral renderer may

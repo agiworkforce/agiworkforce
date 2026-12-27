@@ -13,6 +13,7 @@ import { Spinner, useConfirmAction, useUnsavedChangesGuard } from '@agiworkforce
 import { useDomainRetention, useSaveDomainRetention } from '../hooks/use-domain-retention';
 import { useServerDraftSync } from '../hooks/use-server-draft-sync';
 import { toUserMessage } from '@/lib/user-error-message';
+import { shortDateTime } from '@shared/utils/format';
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -32,7 +33,7 @@ const controlStyle = {
 
 function when(iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? iso : shortDateTime(date);
 }
 
 function DomainRow({
@@ -233,7 +234,10 @@ export function WorkspaceDomainRetention() {
         </p>
       ) : null}
       {data.sweeps.length > 0 ? (
-        <div className="overflow-x-auto border-t" style={{ borderColor: 'var(--settings-border)' }}>
+        <div
+          className="relative overflow-x-auto border-t"
+          style={{ borderColor: 'var(--settings-border)' }}
+        >
           <table className="w-full text-start text-xs" style={{ borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ color: 'var(--text-3)' }}>

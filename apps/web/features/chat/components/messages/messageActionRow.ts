@@ -3,6 +3,9 @@ export const ACTION_BUTTON_SIZE =
 
 export const ACTION_ROW_MIN_HEIGHT = 'min-h-8 pointer-coarse:min-h-11';
 
+/** Pulls the first icon, not its button, to the left edge of the answer's text. */
+export const ACTION_ROW_TEXT_EDGE = '-ms-1.75 pointer-coarse:-ms-3.25';
+
 export const ACTION_ICON_SIZE = 'h-4.5 w-4.5';
 
 /** Same size, applied to a control whose icon this file's host cannot reach. */

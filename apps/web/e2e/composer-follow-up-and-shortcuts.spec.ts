@@ -64,7 +64,7 @@ test.describe('shortcut event order in a real browser', () => {
 
     await page.keyboard.press('ControlOrMeta+/');
 
-    const dialog = page.getByRole('dialog', { name: 'Keyboard Shortcuts' });
+    const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('heading', { name: 'Message composer' })).toBeVisible();
     await expect(

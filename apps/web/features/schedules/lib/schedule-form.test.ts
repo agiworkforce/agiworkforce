@@ -208,7 +208,7 @@ describe('schedule form contract', () => {
     expect(result).toEqual({
       ok: false,
       errors: expect.objectContaining({
-        name: 'Enter a schedule name.',
+        name: 'Enter a name for the task.',
         daysOfWeek: 'Select at least one day.',
         timezone: 'Enter a valid IANA time zone.',
       }),

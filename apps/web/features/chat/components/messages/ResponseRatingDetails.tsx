@@ -63,7 +63,7 @@ interface ResponseRatingDetailsProps {
 }
 
 const REASON_CHIP_CLASS =
-  'inline-flex min-h-8 items-center gap-1 rounded-full border px-3 text-xs font-medium transition-colors duration-instant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11';
+  'inline-flex min-h-8 items-center gap-1 rounded-md border px-3 text-xs font-medium transition-colors duration-instant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11';
 
 export function ResponseRatingDetails({
   messageId,

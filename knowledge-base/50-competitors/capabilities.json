@@ -18151,7 +18151,7 @@
     "MP17",
     "WP49"
    ],
-   "gap": "The message box on web and desktop shows no text until the recording stops, by decision D-2026-12-26-01; mobile caps at 60 seconds.",
+   "gap": "The message box on web and desktop shows no text until the recording stops, by decision D-2026-12-26-04; mobile caps at 60 seconds.",
    "verification": "code inspected only",
    "urls": [
     "https://code.claude.com/docs/en/voice-dictation.md",

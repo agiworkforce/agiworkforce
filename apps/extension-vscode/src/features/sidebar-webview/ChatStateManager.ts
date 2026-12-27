@@ -144,7 +144,7 @@ import {
   assertRunnableStartedThread,
   isSameWorkspacePath,
 } from '../../integrations/developerSessionValidation';
-import { type LocalRuntimePool } from '../../integrations/localRuntimePool';
+import { type LocalRuntimePool, type TurnLease } from '../../integrations/localRuntimePool';
 import {
   accountCapabilityDecision,
   clearAccountTierCache,
@@ -256,11 +256,24 @@ import { buildMemoryContextInput } from '../../memory/memoryStore';
 import { getAccountMemoryStore } from '../../memory/accountMemoryStore';
 import { declineTurnMemoryCommand, runTurnMemoryCommand } from '../../memory/memoryCommands';
 import {
-  enforceAgentModeConsent,
   allowedAgentEffort,
   approveAgentEffortForMode,
+  onDidChangeBypassConsent,
   setAgentModeWithConsent,
 } from '../permissions/agentModeConsent';
+import {
+  allowedMode,
+  carryChatMode,
+  chatMode,
+  chooseChatMode,
+  isSameMode,
+  isStricter,
+  rememberChatMode,
+  showChatMode,
+  type ChatMode,
+  type ChatModeView,
+} from '../permissions/chatModes';
+import { EDIT_AUTOMATICALLY_LABEL } from '../permissions/editAutomatically';
 import { ONBOARDING_SEEN_KEY } from '../onboarding/onboardingState';
 import {
   buildContextAttachment,
@@ -442,6 +455,7 @@ export type WebviewToExtMessage =
         followUpBehavior?: ComposerFollowUpBehavior;
         clientMessageId?: string;
         standalone?: boolean;
+        retryOf?: string;
       };
     }
   | { type: 'ready' }
@@ -746,10 +760,11 @@ export type ExtToWebviewMessage =
         text: string;
         references: WorkspaceFileReference[];
         submit?: boolean;
+        before?: boolean;
         expectedComposer?: ComposerBinding & { epoch: number };
       };
     }
-  | { type: 'addUserMessage'; payload: { text: string } }
+  | { type: 'addUserMessage'; payload: { text: string; clientMessageId: string } }
   | {
       type: 'modeChanged';
       payload: {
@@ -979,6 +994,8 @@ interface SentPresentation {
   context: SentContext[];
 }
 
+type SendSource = 'composer' | 'alone' | { retryOf: string };
+
 interface PendingChatSend {
   epoch: number;
   cancelled?: boolean;
@@ -1142,7 +1159,6 @@ interface ReplyBookmark {
 }
 const REPLY_BOOKMARKS_KEY = 'agiWorkforce.replyBookmarks';
 const MODEL_EFFORTS_KEY = 'agiWorkforce.modelReasoningEfforts';
-const EDIT_AUTOMATICALLY_THREADS_KEY = 'agiWorkforce.editAutomaticallyThreads';
 /** How long the model sheet waits for local models before it opens without them. */
 const MODEL_PICKER_LOCAL_BUDGET_MS = 1_500;
 const UNSENT_MESSAGE_KEY_PREFIX = 'agiWorkforce.unsentMessage.';
@@ -1152,7 +1168,6 @@ const MAX_REPLY_BOOKMARKS = 100;
 let replyBookmarkWrites: Promise<unknown> = Promise.resolve();
 let modelEffortWrites: Promise<unknown> = Promise.resolve();
 let sessionUnreadWrites: Promise<unknown> = Promise.resolve();
-let editModeWrites: Promise<unknown> = Promise.resolve();
 
 function replyDigest(text: string): string {
   return createHash('sha256').update(text).digest('hex');
@@ -1170,9 +1185,13 @@ export class ChatStateManager {
     runtime: LocalRuntimeClient;
     complete: () => void;
     isUiSettled: () => boolean;
+    mode: ChatMode | undefined;
     sentFollowUps?: SentPresentation[];
   };
+  private _replyMode: { epoch: number; mode: ChatMode } | undefined;
   private _cancelRequested = false;
+  private _turnLease: TurnLease | undefined;
+  private _turnWait: AbortController | undefined;
   private _agentActivity?: AgentActivityState;
   private readonly _subagents = new Map<string, SubagentViewTask>();
   private _conversationEpoch = 0;
@@ -1182,6 +1201,7 @@ export class ChatStateManager {
   }
 
   private _startNewEpoch(composerThreadId?: string | null): void {
+    this._turnWait?.abort();
     this._dictation?.controller.abort();
     this._clearNextEffort();
     this._subagents.clear();
@@ -1210,8 +1230,16 @@ export class ChatStateManager {
   private readonly _steeringSends = new Set<PendingChatSend>();
   private _loadedConversation?: ConversationLoadedPayload;
   private _lastUserTurn?: ChatTurn;
-  private _mode: AgentMode | undefined;
-  private _editAutomatically = false;
+  private _chatMode: ChatMode | undefined;
+  private _shownMode: ChatMode | undefined;
+  private readonly _modeView: ChatModeView = {
+    threadId: () => this._thread?.id,
+    chatMode: () => this._currentMode(),
+    adopt: (mode) => {
+      this._chatMode = mode;
+      this._postAgentMode();
+    },
+  };
   /** Threads whose "Connecting MCP servers…" row is showing. */
   private readonly _mcpConnecting = new Set<string>();
   private _effortLadder: readonly DeveloperReasoningEffort[] = developerEffortLadder(false);
@@ -1250,6 +1278,7 @@ export class ChatStateManager {
     { threadId: string; files: readonly string[] }
   >();
   private readonly _pendingAttachments: PendingAttachment[] = [];
+  private readonly _returnedAttachments = new Map<string, string>();
   private _attachmentSeq = 0;
   private _clientMessageSeq = 0;
   private readonly _localModelProviders = new Map<string, LocalModelSummary['provider']>();
@@ -1314,6 +1343,8 @@ export class ChatStateManager {
   private _answerRatings: Promise<void> = Promise.resolve();
   private readonly _activeModelChanged = new vscode.EventEmitter<string>();
   readonly onDidChangeActiveModel = this._activeModelChanged.event;
+  private readonly _agentModeChanged = new vscode.EventEmitter<AgentMode>();
+  readonly onDidChangeAgentMode = this._agentModeChanged.event;
 
   constructor(
     private readonly _secrets: vscode.SecretStorage,
@@ -1364,12 +1395,18 @@ export class ChatStateManager {
       onDidSettleAccountChoice(() => {
         void this.refreshAccountPresentation();
       }),
+      showChatMode(this._context, this._modeView),
+      onDidChangeBypassConsent(() => this._showEffectiveMode()),
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (event.affectsConfiguration('agiWorkforce.agent.effort')) {
           this._syncEffortFromConfiguration();
         }
-        if (event.affectsConfiguration('agiWorkforce.agent.requireShellApproval')) {
-          this._postAgentMode();
+        if (
+          event.affectsConfiguration('agiWorkforce.agent.mode') ||
+          event.affectsConfiguration('agiWorkforce.agent.planMode') ||
+          event.affectsConfiguration('agiWorkforce.agent.requireShellApproval')
+        ) {
+          this._showEffectiveMode();
         }
         if (event.affectsConfiguration('agiWorkforce.context.warningPercent')) {
           this._postContextWarningPreference();
@@ -1453,7 +1490,7 @@ export class ChatStateManager {
   }
 
   get mode(): AgentMode | undefined {
-    return this._mode === undefined ? undefined : enforceAgentModeConsent(this._mode);
+    return this._chatMode === undefined ? undefined : this._currentMode().mode;
   }
 
   get effort(): DeveloperReasoningEffort | undefined {
@@ -1758,7 +1795,11 @@ export class ChatStateManager {
           msg.payload.references,
           msg.payload.followUpBehavior,
           msg.payload.clientMessageId,
-          msg.payload.standalone === true,
+          msg.payload.standalone === true
+            ? 'alone'
+            : msg.payload.retryOf === undefined
+              ? 'composer'
+              : { retryOf: msg.payload.retryOf },
           true,
         );
         break;
@@ -1818,6 +1859,7 @@ export class ChatStateManager {
         this._clearPendingApprovals();
         void this.pushEditorContext();
         this._post({ type: 'conversationCleared' });
+        this._startWithConfiguredMode();
         this._rememberOpenThread();
         await this._followDefaultModel();
         await this._pushUsageMeterOnBoundaryChange();
@@ -2216,10 +2258,19 @@ export class ChatStateManager {
 
       case 'setMode': {
         const { mode, editAutomatically } = msg.payload;
-        if (await setAgentModeWithConsent(this._context, mode, this._shownEffort())) {
-          this._mode = enforceAgentModeConsent(mode);
-          this._editAutomatically = this._mode === 'auto' && editAutomatically === true;
-          if (this._thread) await this._rememberEditAutomatically(this._thread.id);
+        const editOnly = mode === 'auto' && editAutomatically === true;
+        const staysInThisChat = editOnly && Config.agentMode() !== 'bypass';
+        const epoch = this._conversationEpoch;
+        const chosen =
+          staysInThisChat ||
+          (await setAgentModeWithConsent(this._context, mode, this._shownEffort()));
+        if (chosen && epoch === this._conversationEpoch) {
+          this._chatMode = allowedMode({ mode, editAutomatically: editOnly });
+          if (this._thread) {
+            await this._keepMode(
+              chooseChatMode(this._context, this._thread.id, this._chatMode, this._modeView),
+            );
+          }
         }
         this._postAgentMode();
         this._syncEffortFromConfiguration();
@@ -2779,8 +2830,13 @@ export class ChatStateManager {
     this._post({ type: 'mcpReconnected', payload: { server, ok: authorized } });
     if (!authorized) return;
     const text = t('mcpReconnect.continue');
-    this._post({ type: 'addUserMessage', payload: { text } });
-    await this._handleSendMessage(text);
+    await this._sendForThePerson(text);
+  }
+
+  private async _sendForThePerson(text: string): Promise<void> {
+    const clientMessageId = `host-${++this._clientMessageSeq}`;
+    this._post({ type: 'addUserMessage', payload: { text, clientMessageId } });
+    await this._handleSendMessage(text, undefined, false, [], undefined, clientMessageId);
   }
 
   public async pushWebSearchSetup(): Promise<void> {
@@ -3105,7 +3161,10 @@ export class ChatStateManager {
         await vscode.commands.executeCommand(entry.action.command);
         return;
       case 'prompt':
-        this._post({ type: 'composerDraft', payload: { text: `/${bare} `, references: [] } });
+        this._post({
+          type: 'composerDraft',
+          payload: { text: `/${bare} `, references: [], before: true },
+        });
         return;
       case 'cli': {
         const result = await this._cliCapabilities.call<SlashCommandRunResponse>(
@@ -3320,7 +3379,7 @@ export class ChatStateManager {
 
   /** Whether this chat is in the edit-only posture (Auto for edits, every command asked). */
   editsAutomatically(): boolean {
-    return this._mode === 'auto' && this._editAutomatically;
+    return this._currentMode().editAutomatically;
   }
 
   /** Sets the agent mode the way the composer's mode menu does, consent included. */
@@ -3361,7 +3420,10 @@ export class ChatStateManager {
     if (typeof saved?.text !== 'string' || saved.text.trim() === '') return;
     await this._workspaceState.update(this._unsentMessageKey(), undefined);
     if (typeof saved.at === 'number' && Date.now() - saved.at > UNSENT_MESSAGE_MAX_AGE_MS) return;
-    this._post({ type: 'composerDraft', payload: { text: saved.text, references: [] } });
+    this._post({
+      type: 'composerDraft',
+      payload: { text: saved.text, references: [], before: true },
+    });
     this._post({
       type: 'sessionNotice',
       payload: {
@@ -3388,39 +3450,82 @@ export class ChatStateManager {
     void this._workspaceState.update(key, this._thread?.id);
   }
 
+  private _currentMode(): ChatMode {
+    return this._chatMode === undefined ? chatMode(this._context) : allowedMode(this._chatMode);
+  }
+
+  private _showEffectiveMode(): void {
+    if (this._chatMode !== undefined) this._chatMode = allowedMode(this._chatMode);
+    this._postAgentMode();
+  }
+
+  private _startWithConfiguredMode(): void {
+    this._chatMode = undefined;
+    this._postAgentMode();
+  }
+
+  private _shownModeNow(): ChatMode {
+    const { mode, editAutomatically } = this._currentMode();
+    return {
+      mode,
+      editAutomatically: mode === 'auto' && (editAutomatically || Config.requireShellApproval()),
+    };
+  }
+
   private _postAgentMode(): void {
-    const mode = this.sessionAgentMode();
-    const globalRequirement = Config.requireShellApproval();
+    const { mode, editAutomatically } = this._shownModeNow();
+    this._agentModeChanged.fire(mode);
     this._post({
       type: 'modeChanged',
       payload: {
         mode,
-        ...(mode === 'auto' && (this._editAutomatically || globalRequirement)
-          ? { editAutomatically: true }
-          : {}),
-        ...(globalRequirement ? { settingsRequireShellApproval: true } : {}),
+        ...(editAutomatically ? { editAutomatically: true } : {}),
+        ...(Config.requireShellApproval() ? { settingsRequireShellApproval: true } : {}),
+      },
+    });
+    this._explainModeDuringReply();
+  }
+
+  private _explainModeDuringReply(): void {
+    const before = this._shownMode;
+    const shown = this._shownModeNow();
+    this._shownMode = shown;
+    const reply = this._replyMode;
+    if (
+      reply === undefined ||
+      reply.epoch !== this._conversationEpoch ||
+      before === undefined ||
+      isSameMode(before, shown) ||
+      isSameMode(reply.mode, shown)
+    ) {
+      return;
+    }
+    this._post({
+      type: 'sessionNotice',
+      payload: {
+        message: t(
+          isStricter(shown, reply.mode) ? 'chatNotice.modeAtOnce' : 'chatNotice.modeFromNext',
+          { mode: modeLabel(shown), running: modeLabel(reply.mode) },
+        ),
       },
     });
   }
 
-  private async _rememberEditAutomatically(threadId: string): Promise<void> {
-    const storage = this._workspaceState;
-    if (!storage) return;
-    const enabled = this._editAutomatically;
-    const update = editModeWrites.then(async () => {
-      const saved = new Set(storage.get<string[]>(EDIT_AUTOMATICALLY_THREADS_KEY, []));
-      if (saved.has(threadId) === enabled) return;
-      if (enabled) saved.add(threadId);
-      else saved.delete(threadId);
-      await storage.update(EDIT_AUTOMATICALLY_THREADS_KEY, [...saved]);
-    });
-    editModeWrites = update.catch(() => undefined);
+  private _noteReplyMode(mode: ChatMode): void {
+    this._replyMode = { epoch: this._conversationEpoch, mode };
+    this._shownMode = this._shownModeNow();
+  }
+
+  private async _rememberMode(threadId: string): Promise<void> {
+    if (this._chatMode === undefined) return;
+    await this._keepMode(rememberChatMode(this._context, threadId, this._currentMode()));
+  }
+
+  private async _keepMode(kept: Promise<void>): Promise<void> {
     try {
-      await update;
+      await kept;
     } catch {
-      void vscode.window.showWarningMessage(
-        'Could not save this session’s shell approval preference.',
-      );
+      void vscode.window.showWarningMessage(t('chatNotice.modeNotKept'));
     }
   }
 
@@ -3573,6 +3678,7 @@ export class ChatStateManager {
       this._dropQueuedSends('Queued follow-up cancelled when another session was opened.');
       this._pendingAttachments.splice(0);
       delete this._lastUserTurn;
+      this._chatMode = chatMode(this._context, resumed.id);
       this._thread = {
         id: resumed.id,
         cwd: resolved.cwd,
@@ -3585,11 +3691,7 @@ export class ChatStateManager {
       };
       this._adoptAccountStanding(this._thread, resumed);
       this._rememberOpenThread();
-      this._editAutomatically =
-        this._workspaceState
-          ?.get<string[]>(EDIT_AUTOMATICALLY_THREADS_KEY, [])
-          .includes(resumed.id) === true;
-      if (this._editAutomatically) this._mode = 'auto';
+      void this._rememberMode(resumed.id);
       this._postAgentMode();
       this._readEffortLadder(resolved.runtime);
 
@@ -3702,7 +3804,9 @@ export class ChatStateManager {
         runtime,
         complete,
         isUiSettled: () => uiSettled,
+        mode: runtime.turnMode(active.turnId),
       };
+      if (this._activeTurn.mode !== undefined) this._noteReplyMode(this._activeTurn.mode);
       this._post({ type: 'turnResumed' });
       this._textJoiner = {
         turnId: active.turnId,
@@ -3748,6 +3852,7 @@ export class ChatStateManager {
       subscription.dispose();
       if (attached) {
         if (this._activeTurn?.turnId === snapshot?.turnId) delete this._activeTurn;
+        this._replyMode = undefined;
         this._turnLifecycleActive = false;
         this._turnLifecycleEpoch = undefined;
         const next = this._takeQueuedSend();
@@ -4884,7 +4989,7 @@ export class ChatStateManager {
   }
 
   sessionAgentMode(): AgentMode {
-    return enforceAgentModeConsent(this._mode ?? Config.agentMode());
+    return this._currentMode().mode;
   }
 
   async activeThreadReceipt(): Promise<SessionReceipt | undefined> {
@@ -5246,8 +5351,9 @@ export class ChatStateManager {
       },
       {
         label: '$(shield) Mode',
-        description:
-          DEVELOPER_AGENT_MODE_LABELS[enforceAgentModeConsent(this._mode ?? Config.agentMode())],
+        description: this.editsAutomatically()
+          ? EDIT_AUTOMATICALLY_LABEL
+          : DEVELOPER_AGENT_MODE_LABELS[this.sessionAgentMode()],
         run: () => vscode.commands.executeCommand('agi-workforce.setAgentMode'),
       },
       ...(this.modelSupportsEffort(model)
@@ -5315,12 +5421,10 @@ export class ChatStateManager {
     delete this._loadedConversation;
     this._rememberOpenThread();
     this._pendingAttachments.splice(0);
-    this._mode = undefined;
-    this._editAutomatically = false;
     this._post({ type: 'conversationCleared' });
     this._refreshChatStanding();
 
-    this._postAgentMode();
+    this._startWithConfiguredMode();
     this._setActiveModel(this._normalizeModelSelection(Config.model()));
     this._showModel(this._activeModel);
     void this._refuseUnlistedLocalModel(this._activeModel, true);
@@ -5743,10 +5847,11 @@ export class ChatStateManager {
     references: unknown = [],
     followUpBehavior: ComposerFollowUpBehavior = Config.composerFollowUpBehavior(),
     clientMessageId = `host-${++this._clientMessageSeq}`,
-    standalone = false,
+    source: SendSource = 'alone',
     useNextEffort = false,
   ): Promise<void> {
     this._resumeAttemptSeq++;
+    this._chatMode ??= this._currentMode();
     const dismissed = new Set(this._dismissedEditorContext);
     const editor = Config.saveOpenFileBeforeSend() ? workingTextEditor() : undefined;
     const request: PendingChatSend = {
@@ -5756,13 +5861,13 @@ export class ChatStateManager {
       ...(model === undefined ? {} : { model }),
       browseWeb,
       references: Array.isArray(references) ? references.filter(isWorkspaceFileReference) : [],
-      attachments: standalone ? [] : this._pendingAttachments.splice(0),
+      attachments: this._takeAttachmentsFor(source),
       editorContext: captureEditorContext(dismissed, undefined, editor),
       ...(editor?.document.uri.scheme === 'file' && editor.document.isDirty
         ? { autosaveEditor: { editor, version: editor.document.version, dismissed } }
         : {}),
     };
-    this._dismissedEditorContext.clear();
+    if (source === 'composer') this._dismissedEditorContext.clear();
     this._lastUserTurn = { role: 'user', text, references: request.references };
     void this._rememberUnsentMessage(text);
     void this.pushEditorContext();
@@ -5777,6 +5882,7 @@ export class ChatStateManager {
     const next = this._nextEffort;
     if (
       useNextEffort &&
+      source === 'composer' &&
       next &&
       (!model || this._normalizeModelSelection(model) === next.model) &&
       (text.trim() || request.attachments.length > 0)
@@ -5790,7 +5896,7 @@ export class ChatStateManager {
         this._turnLifecycleEpoch === request.epoch &&
         followUpBehavior === 'steer' &&
         request.reasoningEffort === undefined &&
-        !this._editAutomatically &&
+        !this._shownModeNow().editAutomatically &&
         !Config.requireShellApproval() &&
         (await this._trySteerActiveTurn(request))
       ) {
@@ -5823,10 +5929,16 @@ export class ChatStateManager {
         this._cancelRequested = false;
         this._inFlightSend = current;
         const started = await this._runSendMessage(current, queued, conversationEpoch);
+        this._releaseTurnLease();
         // Whatever the outcome (answered, refused with an error the user saw, or stopped), the
         // message is no longer one the window might lose.
         void this._forgetUnsentMessage(current.text);
-        if (!started && queued && conversationEpoch === this._conversationEpoch) {
+        if (
+          !started &&
+          queued &&
+          current.cancelled !== true &&
+          conversationEpoch === this._conversationEpoch
+        ) {
           this._post({
             type: 'followUpStatus',
             payload: {
@@ -5847,6 +5959,7 @@ export class ChatStateManager {
         queued = current !== undefined;
       }
     } finally {
+      this._releaseTurnLease();
       if (this._inFlightSend !== undefined) {
         this._restoreUnconsumedAttachments(this._inFlightSend);
         delete this._inFlightSend;
@@ -5855,6 +5968,28 @@ export class ChatStateManager {
       this._turnLifecycleEpoch = undefined;
       const nextEpochRequest = this._takeQueuedSend();
       if (nextEpochRequest !== undefined) void this._drainSendLifecycle(nextEpochRequest, true);
+    }
+  }
+
+  private _releaseTurnLease(): void {
+    this._turnLease?.done();
+    this._turnLease = undefined;
+  }
+
+  private async _waitForTurn(runtimes: LocalRuntimePool, cwd: string): Promise<boolean> {
+    if (runtimes.restartIsWaiting(cwd) && runtimes.runningReplies() > 0) {
+      this._post({ type: 'sessionNotice', payload: { message: t('runtime.messageWaits') } });
+    }
+    const wait = new AbortController();
+    this._turnWait = wait;
+    try {
+      this._turnLease = await runtimes.startingTurn(cwd, wait.signal);
+      return true;
+    } catch (error) {
+      if (wait.signal.aborted) return false;
+      throw error;
+    } finally {
+      if (this._turnWait === wait) this._turnWait = undefined;
     }
   }
 
@@ -5910,9 +6045,8 @@ export class ChatStateManager {
   }
 
   private _rejectFollowUpCapacity(request: PendingChatSend): void {
-    const attachmentIds = request.attachments.map((entry) => entry.id);
+    const attachmentIds = this._returnAttachments(request);
     const message = tPlural('chatNotice.followUpCapacity', MAX_QUEUED_SENDS);
-    this._pendingAttachments.unshift(...request.attachments.splice(0));
     this._post({
       type: 'followUpStatus',
       payload: {
@@ -5932,6 +6066,9 @@ export class ChatStateManager {
     const active = this._activeTurn;
     const thread = this._thread;
     if (active === undefined || thread === undefined) return false;
+    const joinsInTheModeShown = (): boolean =>
+      active.mode !== undefined && isSameMode(active.mode, this._shownModeNow());
+    if (!joinsInTheModeShown()) return false;
 
     const requestedModel = this._normalizeModelSelection(
       request.model?.trim() === '' || request.model === undefined
@@ -5951,6 +6088,7 @@ export class ChatStateManager {
         this._enqueueSend(request, 'queue-fallback');
         return true;
       }
+      if (!joinsInTheModeShown()) return false;
       await active.runtime.steerTurn({
         threadId: active.threadId,
         expectedTurnId: active.turnId,
@@ -6005,14 +6143,32 @@ export class ChatStateManager {
     }
   }
 
+  private _takeAttachmentsFor(source: SendSource): PendingAttachment[] {
+    if (source === 'alone') return [];
+    if (source === 'composer') {
+      this._returnedAttachments.clear();
+      return this._pendingAttachments.splice(0);
+    }
+    const taken = this._pendingAttachments.filter(
+      ({ id }) => this._returnedAttachments.get(id) === source.retryOf,
+    );
+    for (const entry of taken) {
+      this._returnedAttachments.delete(entry.id);
+      this._pendingAttachments.splice(this._pendingAttachments.indexOf(entry), 1);
+    }
+    return taken;
+  }
+
+  private _returnAttachments(request: PendingChatSend): string[] {
+    const returned = request.attachments.splice(0);
+    for (const { id } of returned) this._returnedAttachments.set(id, request.clientMessageId);
+    this._pendingAttachments.unshift(...returned);
+    return returned.map(({ id }) => id);
+  }
+
   private _restoreUnconsumedAttachments(request: PendingChatSend): void {
     if (request.attachments.length === 0) return;
-    const restored = request.attachments.splice(0);
-    this._pendingAttachments.unshift(...restored);
-    this._post({
-      type: 'attachmentsReleased',
-      payload: { ids: restored.map((entry) => entry.id) },
-    });
+    this._post({ type: 'attachmentsReleased', payload: { ids: this._returnAttachments(request) } });
   }
 
   private _typedTextInputs(text: string, browseWeb: boolean): UserInput[] {
@@ -6099,7 +6255,8 @@ export class ChatStateManager {
       !resolveContained(root, file, { allowAbsolute: true }).ok
     )
       return true;
-    if (request.epoch !== this._conversationEpoch || this._cancelBeforeTurnStart()) return false;
+    if (request.epoch !== this._conversationEpoch || this._cancelBeforeTurnStart(request))
+      return false;
     if (!vscode.workspace.isTrusted) {
       this._postError(t('chatNotice.trustBeforeStart'), PERMISSION_REFUSAL);
       return false;
@@ -6147,6 +6304,9 @@ export class ChatStateManager {
       this._postError(t('chatNotice.reopenWorkspace'), RUNTIME_REFUSAL);
       return false;
     }
+    const mayStart = await this._waitForTurn(this._localRuntimes, cwd);
+    if (conversationEpoch !== this._conversationEpoch) return false;
+    if (this._cancelBeforeTurnStart(request) || !mayStart) return false;
     const workspaceUri = vscode.Uri.file(cwd);
     this._rebindThreadRuntime();
     const runtime = this._thread?.runtime ?? this._localRuntimes.forWorkspace(cwd);
@@ -6212,7 +6372,7 @@ export class ChatStateManager {
     void this._pushUsageMeterOnBoundaryChange(() => conversationEpoch === this._conversationEpoch);
     const typedInputs = this._typedTextInputs(text, browseWeb);
     if (!(await this._saveAttachedOpenFile(request, cwd))) return false;
-    if (conversationEpoch !== this._conversationEpoch || this._cancelBeforeTurnStart())
+    if (conversationEpoch !== this._conversationEpoch || this._cancelBeforeTurnStart(request))
       return false;
     const routingText = browseWeb ? `${text}\n\n${WEB_SEARCH_REQUEST}` : text;
     const visibleReferences = request.references.filter((reference) =>
@@ -6221,7 +6381,7 @@ export class ChatStateManager {
     const references = await buildWorkspaceReferenceEntries(workspaceUri, visibleReferences);
     const mentionInputs = references.map(({ input }) => input);
     if (conversationEpoch !== this._conversationEpoch) return false;
-    if (this._cancelBeforeTurnStart()) return false;
+    if (this._cancelBeforeTurnStart(request)) return false;
 
     try {
       const lostThread = this._thread;
@@ -6257,7 +6417,7 @@ export class ChatStateManager {
           ...(requestedLocalProvider === undefined ? {} : { provider: requestedLocalProvider }),
         });
         if (conversationEpoch !== this._conversationEpoch) return false;
-        if (this._cancelBeforeTurnStart()) return false;
+        if (this._cancelBeforeTurnStart(request)) return false;
         assertRunnableStartedThread(
           thread,
           cwd,
@@ -6289,7 +6449,6 @@ export class ChatStateManager {
         this._unansweredThreadId = thread.id;
         this._post({ type: 'composerThreadStarted', payload: { threadId: thread.id } });
         this._rememberOpenThread();
-        if (this._editAutomatically) await this._rememberEditAutomatically(thread.id);
         delete this._loadedConversation;
         this._postSessionBoundary(thread.trustMode, thread.provider);
         this._postProviderBadgeForSession(thread, requestedModel);
@@ -6302,8 +6461,10 @@ export class ChatStateManager {
       if (!threadCreated) {
         const writable = await this._prepareToWrite(thread);
         if (!writable || conversationEpoch !== this._conversationEpoch) return false;
-        if (this._cancelBeforeTurnStart()) return false;
+        if (this._cancelBeforeTurnStart(request)) return false;
       }
+      await this._rememberMode(thread.id);
+      if (conversationEpoch !== this._conversationEpoch) return false;
       const webSearchDenial =
         browseWeb && thread.trustMode === 'managed' ? this._webSearchDenial() : undefined;
       if (webSearchDenial !== undefined) {
@@ -6336,6 +6497,7 @@ export class ChatStateManager {
         });
       };
       let reloadedFromDisk = false;
+      let endWasLost = false;
       let heldDuringRecovery: LocalRuntimeEvent[] | undefined;
       let deltaFloor: number | undefined;
       const deliverLive = (event: LocalRuntimeEvent): void => {
@@ -6357,8 +6519,10 @@ export class ChatStateManager {
         if (heldDuringRecovery !== undefined) return;
         heldDuringRecovery = [];
         let snapshot: Awaited<ReturnType<LocalRuntimeClient['reconnectThread']>> = null;
+        let isOver = false;
         try {
           snapshot = await runtime.reconnectThread(thread.id);
+          isOver = snapshot?.turnId !== turnId && (await runtime.offers('reconnect'));
         } catch {
           snapshot = null;
         }
@@ -6375,7 +6539,7 @@ export class ChatStateManager {
                   'Some live output was missed, so this answer was reloaded from the local runtime.',
               },
             });
-          } else {
+          } else if (!isOver) {
             this._post({
               type: 'sessionNotice',
               payload: {
@@ -6386,6 +6550,14 @@ export class ChatStateManager {
           }
         }
         for (const event of held) deliverLive(event);
+        if (isOver && !terminal && conversationEpoch === this._conversationEpoch) {
+          endWasLost = true;
+          uiSettled = true;
+          terminal = true;
+          this._expirePendingApprovals(turnId);
+          this._post({ type: 'done', payload: { turnId } });
+          resolveCompletion();
+        }
       };
       const notificationSubscription = runtime.onNotification((notification) => {
         if (readNotificationLag(notification) !== undefined) {
@@ -6511,6 +6683,9 @@ export class ChatStateManager {
           ...sentEditorContext(editorContext, contextFiles, cwd),
           ...sentContextForInputs(references, attachments, browseWeb),
         ];
+        const { mode: agentMode, editAutomatically } = this._currentMode();
+        const replyMode = this._shownModeNow();
+        this._noteReplyMode(replyMode);
         const startTurn = runtime.startTurn({
           threadId: thread.id,
           cwd,
@@ -6524,8 +6699,8 @@ export class ChatStateManager {
             ...(memoryInput === undefined ? [] : [memoryInput]),
             ...attachmentInputs,
           ],
-          agentMode: enforceAgentModeConsent(this._mode ?? Config.agentMode()),
-          ...(this._editAutomatically ? { requireShellApproval: true } : {}),
+          agentMode,
+          ...(editAutomatically ? { requireShellApproval: true } : {}),
           reasoningEffort,
           ...(contextFiles.length === 0 ? {} : { contextFiles }),
           ...(filtersTools ? { disallowedTools: [...disallowedTools] } : {}),
@@ -6547,7 +6722,10 @@ export class ChatStateManager {
           startTurn.then((turn) => ({ kind: 'started' as const, turn })),
           preStartOverflow.then(() => ({ kind: 'overflow' as const })),
         ]);
-        if (startOutcome.kind === 'started') void this._forgetUnsentMessage(text);
+        if (startOutcome.kind === 'started') {
+          this._turnLease?.started();
+          void this._forgetUnsentMessage(text);
+        }
         if (startOutcome.kind === 'overflow') {
           void startTurn
             .then((turn) => {
@@ -6572,6 +6750,7 @@ export class ChatStateManager {
             }
           },
           isUiSettled: () => uiSettled,
+          mode: replyMode,
         };
         this._activeTurn = active;
         if (conversationEpoch !== this._conversationEpoch) {
@@ -6608,15 +6787,22 @@ export class ChatStateManager {
         if (this._cancelRequested && !terminal) await this._interruptActiveTurn();
         await completion;
         if (this._thread?.id === thread.id && this._thread.runtime === runtime) {
-          await this._refreshLoadedConversation(runtime, thread.id, reloadedFromDisk, [
-            { typed: request.text, turnId: turn.id, context: sentContext },
-            ...(active.sentFollowUps ?? []),
-          ]);
+          const refreshed = await this._refreshLoadedConversation(
+            runtime,
+            thread.id,
+            reloadedFromDisk,
+            [
+              { typed: request.text, turnId: turn.id, context: sentContext },
+              ...(active.sentFollowUps ?? []),
+            ],
+          );
+          if (endWasLost && refreshed) this._postLoadedConversation();
         }
       } finally {
         notificationSubscription.dispose();
         eventSubscription.dispose();
         if (this._activeTurn?.turnId === activeTurnId) delete this._activeTurn;
+        this._replyMode = undefined;
       }
       if (this._thread === thread) this._tellChatStanding(thread);
       return true;
@@ -6768,8 +6954,7 @@ export class ChatStateManager {
       decision.decision === 'approve'
         ? t('plan.approvedMessage')
         : t('plan.revisedMessage', { feedback: decision.feedback });
-    this._post({ type: 'addUserMessage', payload: { text } });
-    await this._handleSendMessage(text);
+    await this._sendForThePerson(text);
     return true;
   }
 
@@ -7222,6 +7407,7 @@ export class ChatStateManager {
       t('messageActions.branchTitle', { title }),
       messageIndex,
     );
+    await carryChatMode(this._context, thread.id, forked.id);
     this._conversationTreeProvider?.refresh();
     if (!this._isCurrentNavigation(navigation)) return;
     await this._resumeConversation(forked.id, navigation.attempt, navigation);
@@ -7236,7 +7422,10 @@ export class ChatStateManager {
   ): Promise<void> {
     if (messageIndex === 0) {
       if (!this._isCurrentNavigation(navigation)) return;
+      const shown = this._currentMode();
       this.resetConversation();
+      this._chatMode = shown;
+      this._postAgentMode();
       navigation.attempt = this._resumeAttemptSeq;
       this._postNavigationDraft(navigation, text);
       return;
@@ -7252,6 +7441,7 @@ export class ChatStateManager {
       t('messageActions.branchTitle', { title }),
       messageIndex - 1,
     );
+    await carryChatMode(this._context, thread.id, forked.id);
     this._conversationTreeProvider?.refresh();
     if (!this._isCurrentNavigation(navigation)) return;
     if (await this._resumeConversation(forked.id, navigation.attempt, navigation)) {
@@ -8194,11 +8384,28 @@ export class ChatStateManager {
     complete();
   }
 
-  private _cancelBeforeTurnStart(): boolean {
+  private _cancelBeforeTurnStart(request: PendingChatSend): boolean {
     if (!this._cancelRequested) return false;
     this._cancelRequested = false;
+    request.cancelled = true;
     // The person pressed Stop before the turn left the extension; say so.
     this._post({ type: 'done', payload: { stopped: true } });
+    const message = t('chatNotice.stoppedBeforeStart');
+    this._post({
+      type: 'followUpStatus',
+      payload: {
+        kind: 'cancelled',
+        message,
+        queueDepth: this._sendQueue.size(),
+        attachmentIds: [],
+        clientMessageId: request.clientMessageId,
+      },
+    });
+    this._post({
+      type: 'composerDraft',
+      payload: { text: request.text, references: request.references, before: true },
+    });
+    this._post({ type: 'sessionNotice', payload: { message } });
     return true;
   }
 
@@ -8238,7 +8445,11 @@ export class ChatStateManager {
     }
     this._post({
       type: 'composerDraft',
-      payload: { text: held.map((request) => request.text).join('\n\n'), references: [] },
+      payload: {
+        text: held.map((request) => request.text).join('\n\n'),
+        references: held.flatMap((request) => request.references),
+        before: true,
+      },
     });
     this._post({ type: 'sessionNotice', payload: { message } });
   }
@@ -8248,6 +8459,7 @@ export class ChatStateManager {
     const active = this._activeTurn;
     if (active === undefined) {
       this._cancelRequested = true;
+      this._turnWait?.abort();
       return;
     }
     const thread = this._thread;
@@ -8282,6 +8494,10 @@ export class ChatStateManager {
 function catalogContextWindow(model: string): number | undefined {
   if (isAutoRoutingModel(model)) return undefined;
   return MODEL_CONTEXT_LIMITS[model];
+}
+
+function modeLabel({ mode, editAutomatically }: ChatMode): string {
+  return editAutomatically ? EDIT_AUTOMATICALLY_LABEL : DEVELOPER_AGENT_MODE_LABELS[mode];
 }
 
 function resumeStatusError(thread: ThreadSummary): string | undefined {

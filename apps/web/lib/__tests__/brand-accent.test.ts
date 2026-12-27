@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const repoRoot = resolve(import.meta.dirname, '../../../..');
 
-const LIGHT_PRIMARY = 'var(--neutral-0)';
+const LIGHT_PRIMARY = 'var(--foreground)';
 const DARK_PRIMARY = 'var(--neutral-fg-1)';
 const LIGHT_PRIMARY_FOREGROUND = 'var(--neutral-fg-1)';
 const DARK_PRIMARY_FOREGROUND = 'var(--neutral-0)';
@@ -119,12 +119,6 @@ function composite(foreground: Rgb, background: Rgb, alpha: number): Rgb {
   ) as Rgb;
 }
 
-function expectRgbClose(actual: Rgb, expected: Rgb): void {
-  for (const [index, channel] of actual.entries()) {
-    expect(channel).toBeCloseTo(expected[index]!, 3);
-  }
-}
-
 describe('brand accent', () => {
   it('fills the primary action with the neutral inverse of the page in both modes', () => {
     const web = read('apps/web/app/globals.css');
@@ -148,11 +142,12 @@ describe('brand accent', () => {
     }
   });
 
-  it('carries no hue in either mode', () => {
+  it('is the ink the text is written in, in either mode, so main buttons come in one ink', () => {
     const { light, dark } = webThemeBlocks();
     for (const block of [light, dark]) {
-      const [r, g, b] = cssColorToRgb(tokenValue(block, 'primary'));
-      expectRgbClose([g, b, r], [r, g, b]);
+      expect(cssColorToRgb(tokenValue(block, 'primary'))).toEqual(
+        cssColorToRgb(tokenValue(block, 'foreground')),
+      );
     }
   });
 
@@ -169,7 +164,8 @@ describe('brand accent', () => {
       'sidebar-background',
       'sidebar-accent',
       'chat-bg',
-      'chat-bg-elevated',
+      'chat-surface-hover',
+      'chat-surface-selected',
       'chat-sidebar-bg',
       'chat-input-bg',
     ];

@@ -165,15 +165,28 @@ Slow down as `X-RateLimit-Remaining` approaches zero, and back off on
 Rate limits bound request frequency only. They are not the spend ceiling.
 Managed usage is metered separately. A spent allowance answers `402` (plan credits, the
 workspace limits) or `429` (the five-hour, weekly, proprietary-model, platform-daily and project
-limits), both with the type `insufficient_quota`; `reservationError` in
+limits), with the type `insufficient_quota` except for the held project limit below; `reservationError` in
 `apps/web/lib/services/managed-usage-request-service.ts` holds the codes and
 `apps/web/content/docs/api/errors-and-limits.md` explains them to callers. Concurrent managed turns
 are capped per plan by
 `BILLING_PLAN_PRODUCT_LIMITS.maxConcurrentTurns`
 (`packages/contracts/types/src/billing-catalog.ts`). `GET /credits/balance`
-reports the usage percentage and reset instant for the calling account. A developer
-project can also have its own monthly limit; reaching it answers `429` with
-`project_spend_limit_reached` (`apps/web/lib/developer-api/project-spend.ts`).
+reports the usage percentage and reset instant for the calling account.
+
+A developer project can also have its own monthly limit, counted in UTC months. It counts what the project's keys spent in
+credits, with the searches and sandboxes their requests started. Usage that a plan pays for has no amount in credits and does
+not count (`readDeveloperProjectSpend` in `apps/web/lib/services/developer-usage-service.ts`). Two refusals follow from it,
+both with `429` (`apps/web/lib/developer-api/project-spend.ts`):
+
+- `project_spend_limit_reached`: the limit is spent. The type is `insufficient_quota`. Stop until `reset_at`, or until the
+  limit is raised. The answer carries no `Retry-After` (`WEB-API-REFUSAL-NO-RETRY-AFTER-01`).
+- `project_spend_limit_held`: requests still running hold the rest of the limit. The type is `rate_limit_error`. Wait for
+  `Retry-After`, then send the request again. When one of them ends in that same moment, the answer can have the type
+  `insufficient_quota` and no `Retry-After`, so go by the code.
+
+The limit is checked before a request starts and once more when its cost is reserved, so requests sent together cannot all pass
+on the same total. That second check, and the count of searches and sandboxes, need migration 0497, which production does not
+have yet.
 
 ## Changing a limit
 

@@ -114,7 +114,7 @@ function InvoiceTable({ invoices }: { invoices: EnterpriseInvoiceSummary[] }) {
     );
   }
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table
         className="w-full text-start text-xs"
         style={{ borderCollapse: 'collapse' }}

@@ -222,7 +222,7 @@ Token families against section 4.2:
 here until a decision settles each one; the target text above is unchanged.
 
 - Greeting face: section 4.1 asks for an editorial display face. The shipped
-  greeting stack is Geist (`agiTypography.greeting`, index.ts:477), and
+  greeting stack is Mona Sans (`agiTypography.greeting`), and
   `.agents/skills/agiworkforce-design/SKILL.md` item 6 rules out oversized serif
   hero copy on product UI. Newsreader remains as the `display` and `serif` stacks.
 - Foundation colour: section 4.1 says warm or neutral foundations with AGI blue.

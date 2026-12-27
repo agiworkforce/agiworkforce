@@ -16,7 +16,7 @@ import { adminMutate } from './admin-mutate';
 
 const REGION_ENDPOINT = OPERATOR_DATA_REGION_PATH;
 const UPDATES_ENDPOINT = OPERATOR_PRODUCT_UPDATES_PATH;
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 
 /** Finish a workspace's requested data region move, and announce a release note. */
 export default function OperationsControlsPanel() {
@@ -128,7 +128,7 @@ export default function OperationsControlsPanel() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium">{move.name}</p>
                     <p className="text-sm text-muted-foreground">
-                      {move.from} to {move.to} · requested {formatDateTime(move.requestedAt)}
+                      {move.from} to {move.to}, requested {formatDateTime(move.requestedAt)}
                     </p>
                   </div>
                   <button
@@ -159,8 +159,8 @@ export default function OperationsControlsPanel() {
                   <p className="text-sm text-muted-foreground">
                     {release.date}
                     {release.announcedAt
-                      ? ` · announced ${formatDateTime(release.announcedAt)}`
-                      : ' · not announced'}
+                      ? `, announced ${formatDateTime(release.announcedAt)}`
+                      : ', not announced'}
                   </p>
                 </div>
                 {release.announcedAt ? null : (

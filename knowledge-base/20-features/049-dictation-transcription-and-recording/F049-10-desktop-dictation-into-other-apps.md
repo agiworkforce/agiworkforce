@@ -139,9 +139,9 @@ From reading the code. Not a test result.
 
 - A global desktop shortcut dictates into whatever application is focused, not only the product window. (source: S49.28)
 - System-wide dictation is a separate native subsystem, not a composer-only microphone. (source: docs/product/experience-contract.md)
-- Terminals are never typed into; password managers and macOS sign-in prompts record nothing. (source: D-2026-12-26-06)
-- Only a click on the question the native helper draws can let Quick Write read a window. (source: D-2026-12-26-05)
-- The list of requests stays on the computer and is never sent to the server. (source: D-2026-12-26-04)
+- Terminals are never typed into; password managers and macOS sign-in prompts record nothing. (source: D-2026-12-26-09)
+- Only a click on the question the native helper draws can let Quick Write read a window. (source: D-2026-12-26-08)
+- The list of requests stays on the computer and is never sent to the server. (source: D-2026-12-26-07)
 
 **Acceptance criteria**
 

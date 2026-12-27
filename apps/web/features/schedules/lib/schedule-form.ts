@@ -267,7 +267,7 @@ export function validateAndBuildScheduleRequest(
   const model = draft.model.trim();
   const name = draft.name.trim() || deriveScheduleName(prompt);
 
-  if (!name) addError(errors, 'name', 'Enter a schedule name.');
+  if (!name) addError(errors, 'name', 'Enter a name for the task.');
   else if (name.length > 500) addError(errors, 'name', 'Use 500 characters or fewer.');
   if (description.length > 2_000) {
     addError(errors, 'description', 'Use 2,000 characters or fewer.');

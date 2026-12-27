@@ -14,29 +14,39 @@ describe('VoiceSection', () => {
     useVoiceSessionStore.getState().setLanguage('');
   });
 
-  it('picks the call voice from the carousel and its dots, in the shared store', async () => {
+  it('picks the call voice from one list, in the shared store', async () => {
     render(<VoiceSection />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Next voice' }));
-    expect(useVoiceSessionStore.getState().voice).toBe(LIVE_VOICES[1]!.voiceURI);
-
-    const dots = screen.getByTestId('voice-carousel-dots');
+    const list = screen.getByRole('combobox', { name: 'Voice' });
+    expect(
+      within(list)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(LIVE_VOICES.map((voice) => voice.name));
     const target = LIVE_VOICES[3]!;
-    await userEvent.click(within(dots).getByRole('button', { name: target.name }));
+    await userEvent.selectOptions(list, target.name);
     expect(useVoiceSessionStore.getState().voice).toBe(target.voiceURI);
-    expect(within(dots).getByRole('button', { name: target.name })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
+    expect(screen.queryByRole('button', { name: 'Next voice' })).toBeNull();
+    expect(screen.queryByTestId('voice-carousel-dots')).toBeNull();
   });
 
   it('sets the voice conversation language, with auto-detect first', async () => {
     render(<VoiceSection />);
 
-    await userEvent.click(screen.getByTestId('voice-settings-language'));
-    await userEvent.click(screen.getByRole('menuitem', { name: /French/i }));
+    const list = screen.getByRole('combobox', { name: 'Language' });
+    expect(within(list).getAllByRole('option')[0]).toHaveTextContent('Auto-detect');
+    await userEvent.selectOptions(list, 'fr');
 
     expect(useVoiceSessionStore.getState().language).toBe('fr');
+  });
+
+  it('draws every list the same', () => {
+    render(<VoiceSection />);
+    const looks = screen
+      .getAllByRole('combobox')
+      .map((list) => list.className.replace(' disabled:opacity-60', ''));
+    expect(looks.length).toBeGreaterThan(2);
+    expect(new Set(looks).size).toBe(1);
   });
 
   it('renders the voice picker, a dictation toggle and a dictation language select', () => {
@@ -99,7 +109,7 @@ describe('VoiceSection', () => {
       render(<VoiceSection />);
 
       const select = await screen.findByRole('combobox', { name: 'Microphone' });
-      expect(screen.getByText('Used for dictation')).toBeInTheDocument();
+      expect(screen.getByText('Used for dictation.')).toBeInTheDocument();
       const options = within(select).getAllByRole('option');
       expect(options.map((option) => option.textContent)).toEqual(['System default', 'USB Mic']);
       expect(select).toHaveValue('');

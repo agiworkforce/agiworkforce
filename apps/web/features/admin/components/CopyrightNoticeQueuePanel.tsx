@@ -15,9 +15,9 @@ const NOTICES_ENDPOINT = '/api/admin/copyright-notices';
 const NOTICES_UNREADABLE = 'Notices could not be loaded.';
 const TAKEDOWN_ENDPOINT = '/api/admin/takedown';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
-  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 
 const STATUS_LABEL: Record<CopyrightNoticeStatus, string> = {
   received: 'Waiting for a decision',

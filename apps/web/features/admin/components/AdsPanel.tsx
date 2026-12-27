@@ -21,9 +21,9 @@ import {
   type AdsOverview,
 } from './ads-panel-model';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
-  'w-full max-w-sm rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'w-full max-w-sm rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 
 function scrollToFlagEditor(): void {
   document.getElementById(FLAG_EDITOR_ANCHOR_ID)?.scrollIntoView?.({ block: 'start' });
@@ -161,7 +161,7 @@ export default function AdsPanel() {
                       </p>
                       <p className="mt-1 text-sm text-muted-foreground">{entry.key}</p>
                     </div>
-                    <span className="rounded-full border border-border px-3 py-1 text-sm">
+                    <span className="rounded-md border border-border px-3 py-1 text-sm">
                       {!entry.present
                         ? 'Not defined, closed'
                         : entry.killSwitch
@@ -179,7 +179,7 @@ export default function AdsPanel() {
                       <span className="text-muted-foreground">
                         Rule {rule.id}, serves {rule.serves}:
                       </span>{' '}
-                      {ruleFacts(rule).join(' · ')}
+                      {ruleFacts(rule).join(', ')}
                     </p>
                   ))}
                 </li>

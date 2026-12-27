@@ -102,7 +102,7 @@ function isTableRuleLine(line: string): boolean {
   });
 }
 
-/** A table row as words: the outer pipes dropped and each cell break shown as a dot. */
+/** A table row as words: the outer pipes dropped and each cell break shown as a comma. */
 function plainTableRow(line: string): string {
   const opened = line.trimStart();
   const withoutOpening = opened.startsWith('|') ? opened.slice(1) : line;
@@ -114,7 +114,7 @@ function plainTableRow(line: string): string {
       const fromLeft = index > 0 ? cell.trimStart() : cell;
       return index < last ? fromLeft.trimEnd() : fromLeft;
     })
-    .join(' \u00b7 ');
+    .join(', ');
 }
 
 /**

@@ -100,7 +100,7 @@ export function VoiceComposer({
       aria-label={LABEL.group}
       data-testid="voice-composer"
       onKeyDown={handleKeyDown}
-      className="mx-auto flex w-full max-w-3xl flex-row items-center gap-1.5 rounded-full border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] px-2 py-1.5 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]"
+      className="mx-auto flex w-full max-w-3xl flex-row items-center gap-1.5 rounded-md border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] px-2 py-1.5 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]"
     >
       <button
         ref={dockTriggerRef}
@@ -169,7 +169,7 @@ export function VoiceComposer({
         aria-label={LABEL.exit}
         title={LABEL.exit}
         data-testid="voice-exit-button"
-        className="flex h-9 shrink-0 touch-manipulation items-center gap-1 rounded-full bg-[var(--chat-text-primary)] ps-2.5 pe-3 text-sm font-medium text-[var(--chat-bg)] transition-opacity hover:opacity-90 pointer-coarse:h-11"
+        className="flex h-9 shrink-0 touch-manipulation items-center gap-1 rounded-md bg-[var(--chat-text-primary)] ps-2.5 pe-3 text-sm font-medium text-[var(--chat-bg)] transition-opacity hover:opacity-90 pointer-coarse:h-11"
       >
         <X className="h-4 w-4" aria-hidden="true" />
         <span>{LABEL.end}</span>

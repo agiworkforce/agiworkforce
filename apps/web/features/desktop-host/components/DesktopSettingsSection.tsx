@@ -30,7 +30,11 @@ import {
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { Switch } from '@agiworkforce/ui';
 import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
-import { SettingsSectionLink } from '@/features/settings/components/SettingsSectionLink';
+import { AGI_CODE_SETTINGS_PATH, EARLIER_CODE_SESSIONS_PATH } from '@/features/code/agi-code-tab';
+import {
+  SettingsPageLink,
+  SettingsSectionLink,
+} from '@/features/settings/components/SettingsSectionLink';
 import { toUserMessage } from '@/lib/user-error-message';
 import { noteAgiCodeSetting } from '../lib/agi-code';
 import { useDesktopHost } from '../lib/host';
@@ -40,6 +44,7 @@ import { DesktopPermissionsSection } from './DesktopPermissionsSection';
 import { DesktopDownloadRows } from './DesktopDownloadRows';
 import {
   DESKTOP_SETTINGS_BUTTON_CLASS,
+  DesktopSettingsGroup,
   DesktopSettingsHeading,
   DesktopSettingsRow as Row,
 } from './DesktopSettingsRow';
@@ -191,7 +196,6 @@ function choicesFor(key: HostShortcutKey, current: string): string[] {
 
 export function DesktopSettingsSection() {
   const host = useDesktopHost();
-  const { t } = useTranslation('settings');
   const [state, setState] = useState<HostPreferencesState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cliStatus, setCliStatus] = useState<DeveloperRuntimeStatus | null>(null);
@@ -452,23 +456,17 @@ export function DesktopSettingsSection() {
             />
           )}
 
-          {preferences?.agiCode !== undefined && (
-            <Row
-              label={PRODUCT_NAMES.code}
-              hint={t('agiCode.settingHint', { desktop: PRODUCT_NAMES.desktop })}
-            >
-              <Switch
-                checked={preferences.agiCode}
-                onCheckedChange={(checked) => write({ agiCode: checked })}
-                aria-label={PRODUCT_NAMES.code}
-              />
-            </Row>
-          )}
-
           {preferences && <DesktopDownloadRows preferences={preferences} write={write} />}
 
           <DesktopUpdateRow />
         </div>
+
+        {preferences?.agiCode !== undefined && (
+          <AgiCodeGroup
+            on={preferences.agiCode}
+            onChange={(checked) => void write({ agiCode: checked })}
+          />
+        )}
 
         {platformName !== null && (
           <p className="text-sm text-[var(--text-3)]">
@@ -481,6 +479,42 @@ export function DesktopSettingsSection() {
       <BackgroundActivitySection />
       <DesktopPermissionsSection />
     </div>
+  );
+}
+
+function AgiCodeGroup({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  const { t } = useTranslation('settings');
+  const names = { code: PRODUCT_NAMES.code, desktop: PRODUCT_NAMES.desktop };
+  const places = [
+    {
+      href: AGI_CODE_SETTINGS_PATH,
+      label: t('agiCode.settingsLabel', names),
+      hint: t('agiCode.settingsHint'),
+    },
+    {
+      href: EARLIER_CODE_SESSIONS_PATH,
+      label: t('agiCode.earlier'),
+      hint: t('agiCode.earlierHint', names),
+    },
+  ];
+  return (
+    <DesktopSettingsGroup title={t('agiCode.group')} hint={t('agiCode.groupHint', names)}>
+      <Row label={PRODUCT_NAMES.code} hint={t('agiCode.settingHint', names)}>
+        <Switch checked={on} onCheckedChange={onChange} aria-label={PRODUCT_NAMES.code} />
+      </Row>
+      {on &&
+        places.map(({ href, label, hint }) => (
+          <Row key={href} label={label} hint={hint}>
+            <SettingsPageLink
+              href={href}
+              aria-label={`${t('agiCode.open')}: ${label}`}
+              className={`${DESKTOP_SETTINGS_BUTTON_CLASS} inline-flex items-center`}
+            >
+              {t('agiCode.open')}
+            </SettingsPageLink>
+          </Row>
+        ))}
+    </DesktopSettingsGroup>
   );
 }
 

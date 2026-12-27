@@ -6,9 +6,9 @@ import { formatCount, formatLatencyMs, formatRate } from '../lib/operator-format
 import { ACTION_CLASS } from '../lib/operator-styles';
 import { ARM_LABEL, cohortLabel } from './ads-panel-model';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
-  'rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 const HEAD_CLASS = 'px-3 py-2 text-left text-sm font-medium text-muted-foreground';
 const CELL_CLASS = 'px-3 py-2 text-sm tabular-nums';
 const ARMS = ['control', 'ads'] as const;
@@ -150,7 +150,7 @@ export default function AdsStatistics({
         </p>
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[40rem] border-collapse">
               <caption className="sr-only">
                 Totals per arm from {totals.from} to {totals.to}
@@ -219,7 +219,7 @@ export default function AdsStatistics({
             </table>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[56rem] border-collapse">
               <caption className="sr-only">Each day, per arm</caption>
               <thead>
@@ -240,7 +240,7 @@ export default function AdsStatistics({
             </table>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[32rem] border-collapse">
               <caption className="sr-only">Return and upgrade comparison per arm</caption>
               <thead>

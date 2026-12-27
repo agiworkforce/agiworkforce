@@ -143,7 +143,7 @@ export function DesktopUpdateRow() {
       <div style={{ minWidth: 0 }}>
         <p style={labelStyle}>
           {LABEL}
-          <span style={{ color: 'var(--text-3)' }}> · {host.appVersion}</span>
+          <span style={{ color: 'var(--text-3)' }}> {host.appVersion}</span>
         </p>
         {error ? (
           <p role="alert" style={errorStyle}>

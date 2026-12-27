@@ -32,7 +32,7 @@ export interface AgentQuestionCardProps {
 }
 
 const CHOICE_BUTTON = cn(
-  'rounded-full border px-3 py-1 text-sm transition-colors',
+  'rounded-md border px-3 py-1 text-sm transition-colors',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
   'disabled:cursor-not-allowed disabled:opacity-50',
 );
@@ -93,7 +93,7 @@ export function AgentQuestionCard({ conversationId, onAnswer, className }: Agent
               className={cn(
                 CHOICE_BUTTON,
                 isSelected
-                  ? 'border-[var(--chat-accent-primary)] text-[var(--chat-accent-primary-text)]'
+                  ? 'border-[var(--chat-border)] bg-[var(--chat-surface-selected)] text-[var(--chat-text-primary)]'
                   : 'border-[var(--chat-border)] text-[var(--chat-text-primary)] hover:bg-[var(--chat-surface-hover)]',
               )}
             >

@@ -30,6 +30,19 @@ describe('Layout Store', () => {
     expect(useUIStore.getState().taskDockRunKey).toBe(runKey);
   });
 
+  it('keeps the width of the list between its two ends, folded or not', () => {
+    expect(useUIStore.getState().sidebarWidth).toBe(272);
+    useUIStore.getState().setSidebarWidth(330.4);
+    useUIStore.getState().setSidebarCollapsed(true);
+    expect(useUIStore.getState().sidebarWidth).toBe(330);
+    useUIStore.getState().setSidebarWidth(40);
+    expect(useUIStore.getState().sidebarWidth).toBe(208);
+    useUIStore.getState().setSidebarWidth(4000);
+    expect(useUIStore.getState().sidebarWidth).toBe(400);
+    useUIStore.getState().reset();
+    expect(useUIStore.getState().sidebarWidth).toBe(272);
+  });
+
   it('starts with the task dock closed and no run recorded', () => {
     expect(useUIStore.getState().taskDockOpen).toBe(false);
     expect(useUIStore.getState().taskDockRunKey).toBeNull();
@@ -47,9 +60,11 @@ describe('Layout Store', () => {
       'dismissAgiWorkAutonomyNotice',
       'reset',
       'setSidebarCollapsed',
+      'setSidebarWidth',
       'setTaskDockOpen',
       'setTaskDockRunKey',
       'sidebarCollapsed',
+      'sidebarWidth',
       'taskDockOpen',
       'taskDockRunKey',
     ]);
@@ -82,9 +97,11 @@ describe('Layout Store, persisted v1 blobs', () => {
       'dismissAgiWorkAutonomyNotice',
       'reset',
       'setSidebarCollapsed',
+      'setSidebarWidth',
       'setTaskDockOpen',
       'setTaskDockRunKey',
       'sidebarCollapsed',
+      'sidebarWidth',
       'taskDockOpen',
       'taskDockRunKey',
     ]);

@@ -51,21 +51,23 @@ function triggerText(): string {
 }
 
 describe('AgentActivityTimeline in AGI Work', () => {
-  it('counts the run up live in a sweeping label with no leading mark', () => {
+  it('counts the run up live in a sweeping label beside a ring', () => {
     vi.useFakeTimers();
     vi.setSystemTime(4_000);
     try {
       render(<AgentActivityTimeline activity={runningRun()} workMode="agiwork" />);
 
-      expect(triggerText()).toContain('Searching official sources · 3s');
+      expect(triggerText()).toContain('Searching official sources, 3s');
       const trigger = screen.getByRole('button', { name: /agent activity/i });
       expect(trigger.querySelector('.agi-mark-spin')).toBeNull();
-      expect(trigger.firstElementChild?.classList.contains('chat-activity-shimmer')).toBe(true);
+      const [ring, label] = trigger.children;
+      expect(ring?.hasAttribute('data-running-ring')).toBe(true);
+      expect(label?.classList.contains('chat-activity-shimmer')).toBe(true);
 
       act(() => {
         vi.advanceTimersByTime(2_000);
       });
-      expect(triggerText()).toContain('Searching official sources · 5s');
+      expect(triggerText()).toContain('Searching official sources, 5s');
     } finally {
       vi.useRealTimers();
     }
@@ -80,7 +82,7 @@ describe('AgentActivityTimeline in AGI Work', () => {
       render(<AgentActivityTimeline activity={between} workMode="agiwork" />);
 
       expect(triggerText()).toContain('Working for 3s');
-      expect(triggerText()).not.toContain(' · ');
+      expect(triggerText()).not.toContain(', ');
     } finally {
       vi.useRealTimers();
     }
@@ -108,8 +110,8 @@ describe('AgentActivityTimeline in AGI Work', () => {
         />,
       );
 
-      expect(triggerText()).toContain('Thinking · 1m 3s');
-      expect(triggerText()).not.toMatch(/Thinking · \d+s/);
+      expect(triggerText()).toContain('Thinking, 1m 3s');
+      expect(triggerText()).not.toMatch(/Thinking, \d+s/);
     } finally {
       vi.useRealTimers();
     }
@@ -125,8 +127,8 @@ describe('AgentActivityTimeline in AGI Work', () => {
       expect(triggerText()).toContain('Searching official sources');
       const trigger = screen.getByRole('button', { name: /agent activity/i });
       expect(trigger.querySelector('.agi-mark-spin')).toBeNull();
-      expect(trigger.querySelector('.chat-activity-shimmer')?.textContent).toBe(
-        'Searching official sources',
+      expect(trigger.querySelector('.chat-activity-shimmer')?.textContent).toMatch(
+        /^Searching official sources( \d+s)?$/,
       );
     } finally {
       vi.useRealTimers();

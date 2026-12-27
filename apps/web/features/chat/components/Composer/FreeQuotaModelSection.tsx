@@ -38,7 +38,7 @@ const PICKER_ROW = { 'data-picker-row': '' };
 const FOCUS_RING_CLASS =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]';
 const ROW_CLASS = `flex min-h-12 w-full shrink-0 items-center gap-2.5 rounded-md px-3 py-1.5 text-start transition-colors ${FOCUS_RING_CLASS}`;
-const ACTIVE_ROW_CLASS = `${ROW_CLASS} hover:bg-muted/60 focus-visible:bg-muted/60`;
+const ACTIVE_ROW_CLASS = `${ROW_CLASS} hover:bg-muted focus-visible:bg-muted`;
 const MUTED_ROW_CLASS = `${ROW_CLASS} cursor-default`;
 const NAME_CLASS = 'block truncate text-sm leading-5';
 const GUIDANCE_CLASS = 'block truncate text-xs leading-4 text-muted-foreground';
@@ -80,11 +80,11 @@ function readyGuidance(entry: FreeModelEntry): string {
   const allocation = model.expiresOn
     ? `expires ${freeQuotaCalendarDay(model.expiresOn)}`
     : 'limited allocation';
-  return [label.version, 'Free quota', use, allocation].filter(Boolean).join(' · ');
+  return [label.version, 'Free quota', use, allocation].filter(Boolean).join(', ');
 }
 
 function withVersion(label: ProviderOfferingLabel, reason: string): string {
-  return [label.version, reason].filter(Boolean).join(' · ');
+  return [label.version, reason].filter(Boolean).join(', ');
 }
 
 function unavailableReason(entry: FreeModelEntry): string {
@@ -384,13 +384,13 @@ export function FreeQuotaModelSection({
   };
 
   return (
-    <div className="border-b border-[var(--chat-border)]">
+    <div className="border-[var(--chat-border)] [&:not(:last-child)]:border-b">
       <button
         type="button"
         {...PICKER_ROW}
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
-        className={`flex min-h-11 w-full items-center justify-between rounded-md px-3 text-sm font-medium text-foreground hover:bg-muted/60 focus-visible:bg-muted/60 ${FOCUS_RING_CLASS}`}
+        className={`flex min-h-11 w-full items-center justify-between rounded-md px-3 text-sm font-medium text-foreground hover:bg-muted focus-visible:bg-muted ${FOCUS_RING_CLASS}`}
       >
         {FREE_MODELS_SECTION_LABEL}
         {expanded ? (

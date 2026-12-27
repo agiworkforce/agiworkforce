@@ -92,7 +92,7 @@ const FileTypeIconComponent = ({ filename, className }: FileTypeIconProps) => {
       <File className={cn('pointer-events-none absolute h-4 w-4', MUTED)} />
       <span
         className={cn(
-          'pointer-events-none relative text-center font-semibold uppercase leading-none',
+          'pointer-events-none relative text-center font-semibold leading-none',
           'text-caption tracking-tight',
           entry.accent,
         )}

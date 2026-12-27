@@ -7,7 +7,7 @@ import type { TaskRerunScope } from '@shared/stores/web-chat-store';
 
 const MAX_FIELD_CHARS = 1000;
 const FIELD_CLASS =
-  'w-full rounded-lg border border-border/40 bg-background/60 px-3 py-1.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-[var(--chat-accent-primary)]/40';
+  'w-full rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-[color:var(--rule-strong)]';
 
 const EXCLUDABLE_TOOLS = [
   ['web_search', 'agiWork.compose.toolWebSearch'],
@@ -31,7 +31,7 @@ export function TaskRerunPanel({ rerun, disabled, onChange }: TaskRerunPanelProp
     <section
       aria-label={tChat('composer.taskRerunTitle')}
       data-testid="composer-task-rerun"
-      className="mt-2 flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/30 p-2.5"
+      className="mt-2 flex flex-col gap-2 rounded-xl border border-border bg-card p-2.5"
     >
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
@@ -41,7 +41,7 @@ export function TaskRerunPanel({ rerun, disabled, onChange }: TaskRerunPanelProp
         <button
           type="button"
           onClick={() => onChange(null)}
-          className="min-h-6 rounded-md px-1.5 py-0.5 text-caption text-muted-foreground hover:bg-muted/60 hover:text-foreground pointer-coarse:min-h-11"
+          className="min-h-6 rounded-md px-1.5 py-0.5 text-caption text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:min-h-11"
         >
           {tChat('composer.taskRerunCancel')}
         </button>

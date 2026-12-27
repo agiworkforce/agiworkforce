@@ -3207,7 +3207,7 @@ function formatCoreModelDetail(model: ModelMetadata): string {
   };
   const tier = tierLabel[getPickerModelTier(model.id)];
   const bestFor = model.bestFor.slice(0, 2).join(', ');
-  return bestFor ? `${tier} · ${bestFor}` : tier;
+  return bestFor ? `${tier}: ${bestFor}` : tier;
 }
 
 function toCoreModelOption(model: ModelMetadata): CoreModelOption {

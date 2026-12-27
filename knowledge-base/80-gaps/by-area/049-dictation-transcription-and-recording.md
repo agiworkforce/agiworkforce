@@ -288,7 +288,7 @@ revision: "f51d16e747"
 
 ## GAP-CAP-voice-18
 
-**Live dictation (text appears while speaking): The message box on web and desktop shows no text until the recording stops, by decision D-2026-12-26-01; mobile caps at 60 seconds.**
+**Live dictation (text appears while speaking): The message box on web and desktop shows no text until the recording stops, by decision D-2026-12-26-04; mobile caps at 60 seconds.**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F049-01](../../20-features/049-dictation-transcription-and-recording/F049-01-dictate-into-the-message-box.md), [F049-05](../../20-features/049-dictation-transcription-and-recording/F049-05-live-voice-with-streaming-text.md)
@@ -439,7 +439,7 @@ revision: "f51d16e747"
 - Apps: Web, Desktop, Mobile, Chrome
 - Features: [F049-01](../../20-features/049-dictation-transcription-and-recording/F049-01-dictate-into-the-message-box.md)
 - Requirement items: S49.04, S49.30
-- Detail: Desktop S49.04: Words show only in Quick Write, and only when the Mac recognises the speech itself. The message box shows its text after the recording, which D-2026-12-26-01 keeps.
+- Detail: Desktop S49.04: Words show only in Quick Write, and only when the Mac recognises the speech itself. The message box shows its text after the recording, which D-2026-12-26-04 keeps.
 
 ## GAP-F049-02-01
 

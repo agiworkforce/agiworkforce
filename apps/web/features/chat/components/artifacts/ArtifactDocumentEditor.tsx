@@ -61,7 +61,7 @@ export function ArtifactDocumentEditor({ value, onChange, wraps }: ArtifactDocum
   return (
     <div className="flex h-full w-full flex-col">
       <p
-        className="shrink-0 border-b border-border/30 px-4 py-2 text-xs text-muted-foreground"
+        className="shrink-0 border-b border-border px-4 py-2 text-xs text-muted-foreground"
         role="status"
       >
         {SOURCE_ONLY_NOTICE}

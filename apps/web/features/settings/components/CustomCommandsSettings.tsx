@@ -141,10 +141,7 @@ function CommandFormModal({ open, onClose, initial, commands }: CommandFormModal
                   revalidate(e.target.value, description, template);
                 }}
                 placeholder="summarize"
-                className={cn(
-                  'flex-1',
-                  errors.name && 'border-destructive focus-visible:ring-destructive',
-                )}
+                className={cn('flex-1', errors.name && 'border-[color:var(--rule-strong)]')}
                 aria-describedby={errors.name ? 'cmd-name-error' : undefined}
                 aria-invalid={!!errors.name}
                 autoFocus
@@ -171,9 +168,7 @@ function CommandFormModal({ open, onClose, initial, commands }: CommandFormModal
                 revalidate(name, e.target.value, template);
               }}
               placeholder="Summarize the selected text"
-              className={cn(
-                errors.description && 'border-destructive focus-visible:ring-destructive',
-              )}
+              className={cn(errors.description && 'border-[color:var(--rule-strong)]')}
               aria-describedby={errors.description ? 'cmd-description-error' : undefined}
               aria-invalid={!!errors.description}
               maxLength={100}
@@ -301,7 +296,7 @@ export function CustomCommandsSettings() {
           {customCommands.map((cmd) => (
             <li
               key={cmd.id}
-              className="flex items-start gap-3 rounded-lg border border-border bg-muted/40 px-3 py-3"
+              className="flex items-start gap-3 rounded-lg border border-border bg-card px-3 py-3"
             >
               <Terminal
                 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"

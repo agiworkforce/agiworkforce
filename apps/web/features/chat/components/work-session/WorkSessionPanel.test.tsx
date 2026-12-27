@@ -307,7 +307,7 @@ describe('WorkSessionPanel', () => {
 
     render(<WorkSessionPanel messages={run} open onClose={vi.fn()} agiWork />);
 
-    expect(screen.getByRole('status')).toHaveTextContent(/^Reading the brief · \ds$/);
+    expect(screen.getByRole('status')).toHaveTextContent(/^Reading the brief, \ds$/);
   });
 
   it('offers a way back to the artifacts half of the shared slot', () => {

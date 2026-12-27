@@ -89,7 +89,7 @@ describe('SharedSessionViewer cards', () => {
               producedBy: { toolCallId: 'toolu_9', toolName: 'get_weather' },
               body: weatherAnswerUiBody({
                 title: 'Chicago weather for Saturday, November 28',
-                placeLine: 'Chicago, Illinois · Tomorrow',
+                placeLine: 'Chicago, Illinois, Tomorrow',
                 conditions: 'Overcast',
                 high: { primary: '48°F', secondary: '9°C' },
                 low: { primary: '33°F', secondary: '1°C' },

@@ -147,6 +147,13 @@ describe('SettingsModal nav (web IA)', () => {
     expect(dialog.querySelector('#settings-pane')?.tagName).toBe('SECTION');
   });
 
+  it('cannot itself be scrolled by a control that is brought into view, only its columns can', () => {
+    renderModal();
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.classList.contains('overflow-clip')).toBe(true);
+    expect(dialog.className).not.toMatch(/(?<![\w-])overflow(?:-[xy])?-(?:hidden|auto|scroll)/);
+  });
+
   it('lays the sections out as a strip on phones and cues an overflowing column with a scroll fade', () => {
     renderModal();
 

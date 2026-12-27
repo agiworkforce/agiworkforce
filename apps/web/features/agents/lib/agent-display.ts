@@ -48,7 +48,7 @@ export function agentAudienceLabel(agent: AgentAudienceFields): string {
         ? 'Shared with people'
         : 'Only you';
   return agent.publishedVersion !== null && agent.hasUnpublishedChanges
-    ? `${sharing} · Unpublished changes`
+    ? `${sharing}, unpublished changes`
     : sharing;
 }
 

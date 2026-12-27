@@ -132,7 +132,6 @@ export const CODE_LIMITS = {
 } as const;
 
 export const CODE_SIZES = {
-  railWidth: 290,
   changesWidth: 700,
   narrowViewport: 900,
 } as const;
@@ -152,10 +151,8 @@ const FILES_KEPT_HOURS = SANDBOX_MAX_AGE_MS / 3_600_000;
 export const CODE_COPY = {
   surface: 'Code',
   loading: 'Loading Code',
-  home: 'Home',
-  surfaceSwitch: 'Switch between Home and Code',
-  toCode: 'Code',
   newSessionTitle: 'New session',
+  newChat: 'New chat',
   artifacts: 'Artifacts',
   search: 'Search',
   plugins: 'Plugins',
@@ -282,7 +279,6 @@ export const CODE_COPY = {
   loadFailed: 'Something went wrong. Try again.',
   sessionNotFound: 'That session is not available. It may have been deleted.',
 
-  collapseRail: 'Collapse the session list',
   expandRail: 'Expand the session list',
   openSessionList: 'Open session list',
   filterMenu: 'Filter sessions',
@@ -557,7 +553,7 @@ export const CODE_ENVIRONMENTS = ['local', 'cloud'] as const;
 export type CodeEnvironment = (typeof CODE_ENVIRONMENTS)[number];
 export const DEFAULT_CODE_ENVIRONMENT: CodeEnvironment = 'cloud';
 
-const ENVIRONMENT_SEPARATOR = ' · ';
+const ENVIRONMENT_SEPARATOR = ', ';
 
 export function environmentChipLabel(
   environment: CodeEnvironment,
@@ -769,5 +765,5 @@ export function formatResetIn(resetAt: string | null | undefined, now: number): 
 export function sessionContextChip(session: CloudCodeSession): string {
   const environment = networkAccessLabel(session.networkAccess);
   if (!session.repositoryUrl) return environment;
-  return `${environment} · ${cloudCodeRepositoryLabel(session.repositoryUrl)}`;
+  return `${environment}, ${cloudCodeRepositoryLabel(session.repositoryUrl)}`;
 }

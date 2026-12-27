@@ -720,7 +720,7 @@ Words appear as the user speaks, with no short recording cap.
 - Comparison list ids: D159, MP17, WP49; rows without an id: mobile: Live transcript while dictating
 - Code: `apps/web/features/chat/hooks/use-dictation.ts:30-37,204`; `apps/web/features/desktop-host/hooks/use-quick-write.ts`; `apps/mobile/src/features/voice/services/voiceInput.ts:68,436`
 
-**Gap.** The message box on web and desktop shows no text until the recording stops, by decision D-2026-12-26-01; mobile caps at 60 seconds.
+**Gap.** The message box on web and desktop shows no text until the recording stops, by decision D-2026-12-26-04; mobile caps at 60 seconds.
 
 **Acceptance criteria**
 

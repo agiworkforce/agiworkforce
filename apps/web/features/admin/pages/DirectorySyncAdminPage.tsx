@@ -7,6 +7,8 @@ import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { getCsrfToken } from '@/lib/client/csrf';
 import { responseErrorMessage } from '@/shared/utils/api-error';
+import { PageTitle } from '@shared/components/PaneTitle';
+import { shortDateTime } from '@shared/utils/format';
 
 interface Connection {
   id: string;
@@ -114,7 +116,7 @@ function eventCleanupWarningCount(event: SyncEvent): number {
 function formatTimestamp(value: string | null): string {
   if (!value) return 'Never';
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? 'Unknown' : parsed.toLocaleString();
+  return Number.isNaN(parsed.getTime()) ? 'Unknown' : shortDateTime(parsed);
 }
 
 export default function DirectorySyncAdminPage({
@@ -123,6 +125,8 @@ export default function DirectorySyncAdminPage({
   organizationId?: string;
 } = {}) {
   const { plural } = useUiTranslation('settings');
+  const embedded = organizationId !== undefined;
+  const Frame = embedded ? 'div' : 'main';
   const orgQuery = organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : '';
   const { confirm, dialog: confirmDialog } = useConfirmAction();
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
@@ -394,16 +398,25 @@ export default function DirectorySyncAdminPage({
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className={embedded ? 'text-foreground' : 'min-h-screen bg-background text-foreground'}>
       {confirmDialog}
       {stepUpDialog}
-      <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12">
+      <Frame
+        id={embedded ? undefined : 'main-content'}
+        className={
+          embedded ? 'flex flex-col gap-6' : 'mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12'
+        }
+      >
         <header>
-          <h1 className="text-h1 text-foreground">Directory sync (SCIM 2.0)</h1>
+          {embedded ? (
+            <h2 className="text-h3">Directory sync (SCIM 2.0)</h2>
+          ) : (
+            <PageTitle>Directory sync (SCIM 2.0)</PageTitle>
+          )}
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Provision and deprovision members from your identity provider. Requires an active
             Enterprise subscription; every request is re-checked against the plan of the admin who
-            minted the token.
+            created the token.
           </p>
           {scimBaseUrl ? (
             <p className="mt-4 text-sm text-foreground">
@@ -418,7 +431,7 @@ export default function DirectorySyncAdminPage({
         {error ? (
           <p
             role="alert"
-            className="rounded-md border border-danger-fill/60 bg-danger-fill/10 p-3 text-sm text-danger-text"
+            className="rounded-md border border-border bg-card p-3 text-sm text-danger-text"
           >
             {error}
           </p>
@@ -461,7 +474,7 @@ export default function DirectorySyncAdminPage({
             <button
               type="button"
               onClick={() => setRemovalReceipt(null)}
-              className="rounded-compact border border-border px-3 py-1 text-sm text-foreground"
+              className="rounded-md border border-border px-3 py-1 text-sm text-foreground"
             >
               Dismiss
             </button>
@@ -470,7 +483,7 @@ export default function DirectorySyncAdminPage({
 
         {loading ? <p className="text-sm text-muted-foreground">Loading directory sync…</p> : null}
 
-        <section className="rounded-md border border-border bg-card p-5">
+        <section className="rounded-xl border border-border bg-card p-5">
           <h2 className="text-h4 text-foreground">Connections</h2>
           {readFailed.connections ? (
             <p className="mt-2 text-sm text-muted-foreground">The connections could not be read.</p>
@@ -481,7 +494,7 @@ export default function DirectorySyncAdminPage({
               {connections.map((connection) => (
                 <li
                   key={connection.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-compact border border-border p-3"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3"
                 >
                   <div>
                     <p className="text-sm text-foreground">
@@ -489,7 +502,7 @@ export default function DirectorySyncAdminPage({
                       <span className="text-muted-foreground">({connection.provider})</span>
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      Directory {connection.directory_id} · last sync{' '}
+                      Directory {connection.directory_id}, last sync{' '}
                       {formatTimestamp(connection.last_sync_at)}
                     </p>
                   </div>
@@ -505,7 +518,7 @@ export default function DirectorySyncAdminPage({
                         onConfirm: () => deleteConnection(connection.id),
                       })
                     }
-                    className="rounded-compact border border-danger-fill/60 px-3 py-1 text-sm text-danger-text disabled:opacity-50"
+                    className="rounded-md border border-border px-3 py-1 text-sm text-danger-text disabled:opacity-50"
                   >
                     Remove
                   </button>
@@ -520,7 +533,7 @@ export default function DirectorySyncAdminPage({
               <select
                 value={provider}
                 onChange={(event) => setProvider(event.target.value)}
-                className="rounded-compact border border-input bg-background px-2 py-1 text-sm text-foreground"
+                className="rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground"
               >
                 {PROVIDERS.map((entry) => (
                   <option key={entry.value} value={entry.value}>
@@ -536,7 +549,7 @@ export default function DirectorySyncAdminPage({
                 onChange={(event) => setDirectoryId(event.target.value)}
                 required
                 maxLength={255}
-                className="rounded-compact border border-input bg-background px-2 py-1 text-sm text-foreground"
+                className="rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground"
               />
             </label>
             <label className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -545,31 +558,29 @@ export default function DirectorySyncAdminPage({
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
                 maxLength={255}
-                className="rounded-compact border border-input bg-background px-2 py-1 text-sm text-foreground"
+                className="rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground"
               />
             </label>
             <button
               type="submit"
               disabled={busy}
-              className="rounded-compact bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
             >
               Add connection
             </button>
           </form>
         </section>
 
-        <section className="rounded-md border border-border bg-card p-5">
+        <section className="rounded-xl border border-border bg-card p-5">
           <h2 className="text-h4 text-foreground">SCIM tokens</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            A token is shown once, when it is minted. Only its hash is stored, so it cannot be
-            recovered, mint a new one and revoke the old.
+            A token is shown once, when it is created. Only its hash is stored, so it cannot be
+            recovered, create a new one and revoke the old.
           </p>
 
           {freshToken ? (
-            <div className="mt-4 rounded-compact border border-success-fill/40 bg-success-fill/10 p-3">
-              <p className="text-sm uppercase tracking-wide text-success-text">
-                Copy this now, it will not be shown again
-              </p>
+            <div className="mt-4 rounded-compact border border-border bg-card p-3">
+              <p className="text-sm text-success-text">Copy this now, it will not be shown again</p>
               <code className="mt-2 block break-all text-sm text-success-text">{freshToken}</code>
             </div>
           ) : null}
@@ -583,7 +594,7 @@ export default function DirectorySyncAdminPage({
               {tokens.map((token) => (
                 <li
                   key={token.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-compact border border-border p-3"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3"
                 >
                   <div>
                     <p className="text-sm text-foreground">
@@ -592,7 +603,7 @@ export default function DirectorySyncAdminPage({
                     </p>
                     <p className="text-sm text-muted-foreground">
                       Last used {formatTimestamp(token.last_used_at)}
-                      {token.revoked_at ? ' · revoked' : ''}
+                      {token.revoked_at ? ', revoked' : ''}
                     </p>
                   </div>
                   {token.revoked_at ? (
@@ -610,7 +621,7 @@ export default function DirectorySyncAdminPage({
                           onConfirm: () => revokeToken(token.id),
                         })
                       }
-                      className="rounded-compact border border-danger-fill/60 px-3 py-1 text-sm text-danger-text disabled:opacity-50"
+                      className="rounded-md border border-border px-3 py-1 text-sm text-danger-text disabled:opacity-50"
                     >
                       Revoke
                     </button>
@@ -627,7 +638,7 @@ export default function DirectorySyncAdminPage({
                 value={tokenConnectionId}
                 onChange={(event) => setTokenConnectionId(event.target.value)}
                 required
-                className="rounded-compact border border-input bg-background px-2 py-1 text-sm text-foreground"
+                className="rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground"
               >
                 <option value="">Select a connection</option>
                 {connections.map((connection) => (
@@ -644,20 +655,20 @@ export default function DirectorySyncAdminPage({
                 onChange={(event) => setTokenName(event.target.value)}
                 required
                 maxLength={120}
-                className="rounded-compact border border-input bg-background px-2 py-1 text-sm text-foreground"
+                className="rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground"
               />
             </label>
             <button
               type="submit"
               disabled={busy || connections.length === 0}
-              className="rounded-compact bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
             >
-              Mint token
+              Create token
             </button>
           </form>
         </section>
 
-        <section className="rounded-md border border-border bg-card p-5">
+        <section className="rounded-xl border border-border bg-card p-5">
           <h2 className="text-h4 text-foreground">Group role mapping</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             A provisioned user gets the strongest role among the groups they belong to. Leave a
@@ -681,7 +692,7 @@ export default function DirectorySyncAdminPage({
               {groups.map((group) => (
                 <li
                   key={group.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-compact border border-border p-3"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3"
                 >
                   <div>
                     <p className="text-sm text-foreground">{group.display_name}</p>
@@ -703,7 +714,7 @@ export default function DirectorySyncAdminPage({
                           event.target.value === '' ? null : (event.target.value as MappedRole),
                         )
                       }
-                      className="rounded-compact border border-input bg-background px-2 py-1 text-sm text-foreground disabled:opacity-50"
+                      className="rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground disabled:opacity-50"
                     >
                       <option value="">No mapping (member)</option>
                       {mappableRoles.map((role) => (
@@ -719,7 +730,7 @@ export default function DirectorySyncAdminPage({
           )}
         </section>
 
-        <section className="rounded-md border border-border bg-card p-5">
+        <section className="rounded-xl border border-border bg-card p-5">
           <h2 className="text-h4 text-foreground">Recent IdP activity</h2>
           {readFailed.connections ? (
             <p className="mt-2 text-sm text-muted-foreground">The activity could not be read.</p>
@@ -734,17 +745,17 @@ export default function DirectorySyncAdminPage({
                 <li key={event.id} className="text-sm text-foreground">
                   <span className="text-muted-foreground">{formatTimestamp(event.created_at)}</span>{' '}
                   {event.event_type}
-                  {event.user_email ? ` · ${event.user_email}` : ''}
-                  {event.error ? <span className="text-danger-text"> · {event.error}</span> : null}
+                  {event.user_email ? `, ${event.user_email}` : ''}
+                  {event.error ? <span className="text-danger-text">, {event.error}</span> : null}
                   {eventCleanupWarningCount(event) > 0 ? (
-                    <span className="text-warning-text"> · credential cleanup incomplete</span>
+                    <span className="text-warning-text">, credential cleanup incomplete</span>
                   ) : null}
                 </li>
               ))}
             </ul>
           )}
         </section>
-      </main>
+      </Frame>
     </div>
   );
 }

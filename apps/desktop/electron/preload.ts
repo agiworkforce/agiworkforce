@@ -6,6 +6,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import {
   DESKTOP_RUNTIME_EVENT_CHANNEL,
   DEFAULT_HOST_ZOOM_FACTOR,
+  HOST_FULL_SCREEN_CHANNELS,
   HOST_NAVIGATION_CHANNELS,
   HOST_ZOOM_CHANNELS,
   NO_HOST_NAVIGATION,
@@ -16,6 +17,7 @@ import {
   type DesktopRuntimeResponse,
   type HostBridge,
   type HostCommand,
+  type HostFullScreen,
   type HostNavigation,
   type HostNavigationDirection,
   type HostNavigationState,
@@ -155,6 +157,22 @@ const quickWritePanel: HostQuickWritePanel = {
   copy: (id, result) => askPanel('copy', id, result),
 };
 
+const fullScreen: HostFullScreen = {
+  async read(): Promise<boolean> {
+    return (await ipcRenderer.invoke(HOST_FULL_SCREEN_CHANNELS.read)) === true;
+  },
+
+  onChange(callback: (fullScreen: boolean) => void): () => void {
+    const listener = (_event: unknown, next: unknown) => {
+      if (typeof next === 'boolean') callback(next);
+    };
+    ipcRenderer.on(HOST_FULL_SCREEN_CHANNELS.changed, listener);
+    return () => {
+      ipcRenderer.removeListener(HOST_FULL_SCREEN_CHANNELS.changed, listener);
+    };
+  },
+};
+
 const hostBridge: HostBridge = {
   platform: `electron-${process.platform}`,
   shell: ELECTRON_HOST_SHELL,
@@ -162,6 +180,7 @@ const hostBridge: HostBridge = {
   browserSignIn: { cancellation: true },
   navigation,
   zoom,
+  fullScreen,
 
   async invokeRuntime<T>(command: string, args?: Record<string, unknown>) {
     return (await ipcRenderer.invoke(

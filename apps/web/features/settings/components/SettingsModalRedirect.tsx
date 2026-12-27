@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
+import { RouteLoading } from '@shared/components/RouteLoading';
 import { getGitHubCallbackNotice } from '@/features/connectors/lib/github-callback-notice';
 import { SETTINGS_DEEP_LINK_QUERY_KEY } from '@/features/settings/lib/web-settings-sections';
 import { ACCOUNT_DATA_SECTIONS, useAccountDataSection } from './AccountDataOnlySettings';
@@ -57,5 +58,5 @@ function OpenSettingsInChat({ section, returnTo = '/chat' }: SettingsModalRedire
     router.replace(`${returnTo}?${destination.toString()}`);
   }, [router, returnTo, searchParams, section]);
 
-  return null;
+  return <RouteLoading label="Opening settings" />;
 }
