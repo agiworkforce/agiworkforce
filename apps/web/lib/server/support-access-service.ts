@@ -14,6 +14,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { logger } from '@/lib/logger';
 import { MEMBERSHIP_STATUSES_THAT_MAY_ACT } from '@/lib/server/workspace-scope';
+import { caseSenderSql } from '@/lib/support/tickets/case-words';
 
 // A refused read is appended to the trail as well as a granted one, and each
 // event carries the hash of the one before it, so a removed row leaves a break.
@@ -139,8 +140,9 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * Evidence for a 'customer_consent' grant. Consent has to be the customer's own
  * words, not the operator's account of them, so the ticket reference must be an
  * in-product support ticket (support_tickets.id) raised by an active member of
- * the workspace. This proves the ticket exists and who raised it; it cannot
- * read whether the text actually consents, which is what the second operator
+ * the workspace while signed in: a recovery request or an appeal names an
+ * account whoever sent it. This proves the ticket exists and who raised it; it
+ * cannot read whether the text actually consents, which is what the second operator
  * checks in that ticket before approving.
  */
 async function consentingMember(
@@ -150,7 +152,7 @@ async function consentingMember(
 ): Promise<string> {
   const refused = new SupportAccessRequestError(
     'A customer consent grant needs the id of the support ticket in which a member of this ' +
-      'workspace gave that consent.',
+      'workspace, signed in, gave that consent.',
   );
   if (!UUID_RE.test(ticketRef)) throw refused;
   const [row] = await tx.query<{ user_id: string }>(
@@ -161,6 +163,7 @@ async function consentingMember(
         and member.organization_id = $2
         and member.status = any ($3::text[])
       where ticket.id = $1
+        and ${caseSenderSql('ticket')} = member.user_id
       limit 1`,
     [ticketRef, organizationId, MEMBERSHIP_STATUSES_THAT_MAY_ACT],
   );

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { randomUUID } from 'node:crypto';
 
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 import type {
   SupportDeskCaseRow,
@@ -142,6 +142,57 @@ describe.skipIf(!connectionString)('who wrote it (live PostgreSQL)', { timeout: 
     ]);
     await forgetMarks(row.conversationId);
     await check();
+  });
+
+  it('only a ticket a member filed signed in is their consent to staff access', async () => {
+    const { fileTicket } = await import('../service');
+    const { requestSupportAccess } = await import('@/lib/server/support-access-service');
+    const recovery = await deskRow(LOCKED_OUT);
+    const filed = await fileTicket({
+      userId: LOCKED_OUT,
+      name: 'Casey',
+      email: address(LOCKED_OUT),
+      subject: `Consent ${RUN}`,
+      message: 'You may look at our workspace.',
+    });
+    onTestFinished(async () => {
+      await db.execute(`delete from public.support_tickets where id = $1`, [filed.id]);
+    });
+    const undo = new Error('undo');
+    // The trail of access requests is append-only, so nothing here is committed.
+    await expect(
+      db.transaction(async (tx) => {
+        const organizationId = randomUUID();
+        await tx.query(
+          `insert into public.organizations (id, name, slug, licensed_seats)
+             values ($1::uuid, 'Consent live test', $2, 1)`,
+          [organizationId, `consent-${RUN}`],
+        );
+        await tx.query(
+          `insert into public.organization_members (organization_id, user_id, role)
+             values ($1::uuid, $2, 'member')`,
+          [organizationId, LOCKED_OUT],
+        );
+        const nested: DatabaseAdapter = Object.assign(Object.create(tx) as DatabaseAdapter, {
+          query: tx.query.bind(tx),
+          execute: tx.execute.bind(tx),
+          transaction: (run: (inner: DatabaseAdapter) => Promise<unknown>) => run(tx),
+        });
+        const consentIn = (ticketRef: string) =>
+          requestSupportAccess({
+            db: nested,
+            organizationId,
+            requestedByUserId: STAFF,
+            reason: 'The member asked us to look at a failed import in this workspace.',
+            ticketRef,
+            purpose: 'customer_consent',
+            scopes: ['background_jobs'],
+          });
+        await expect(consentIn(recovery.ticketId)).rejects.toThrow(/gave that consent/);
+        await expect(consentIn(filed.id)).resolves.toMatchObject({ ticketRef: filed.id });
+        throw undo;
+      }),
+    ).rejects.toBe(undo);
   });
 
   it.each([
