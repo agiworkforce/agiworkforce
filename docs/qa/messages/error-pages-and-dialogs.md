@@ -248,7 +248,7 @@ First run: to confirm
 | 6 | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
 | 7 | Click "Retry" in that message | "Logging you out…" while the chat still shows, then the whole page is covered by "Logging you out". From then on no chat, name or word of yours shows, also not in the title of the tab, and at no moment "is not available on your plan" or "Upgrade" | 15 s |
 | 8 | Wait 60 seconds without pressing anything | The home page, signed out | 65 s |
-| 9 | Look at the second tab | "You are logged out" or already the sign-in page, without "Your session ended. Sign in again to continue." | 60 s |
+| 9 | Look at the second tab | "You are logged out" from the moment the first tab was covered until the sign-in page is there, never an empty white page and never "Your session ended. Sign in again to continue." | 60 s |
 
 ### Edge cases
 
@@ -275,6 +275,11 @@ First run: to confirm
 | 28 | Session ends while idle | Open your chat in five tabs, and `http://localhost:3000/` and `http://localhost:3000/agi-work` in two more | The chat shows in the five, a new chat in the two | 30 s |
 | 29 | Session ends mid-action | Type `half a thought` in the message box of the last tab | The words are in the box | 2 s |
 | 30 | Session ends while idle | Set up SESSION-REVOKED | Every tab is on a sign-in page with "Your session ended. Sign in again to continue.", the two short addresses too; none stays on grey shapes, and the words do not show again | 100 s |
+| 31 | Repeated press | Set up SIGN-IN premium | A signed-in page | 20 s |
+| 32 | Repeated press | Open `http://localhost:3000/` in two tabs | A new chat in both | 20 s |
+| 33 | Repeated press | Click the account button in the first tab | The menu with "Log out" is open | 3 s |
+| 34 | Repeated press | Click "Log out" | The home page for visitors. In the next 60 seconds "Logging you out…" does not show on it | 65 s |
+| 35 | Refresh | Look at the second tab | The home page for visitors too, without "Your session ended. Sign in again to continue." | 5 s |
 
 ### Pass
 

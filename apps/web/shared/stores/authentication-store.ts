@@ -24,6 +24,13 @@ import {
   noteSessionLifetime,
   takeSessionEndedWhileShown,
 } from './session-note';
+import {
+  noteLoggedOut,
+  noteLogOutBegins,
+  noteLogOutGivenUp,
+  noteSessionFoundOver,
+  personIsLoggingOut,
+} from './session-over';
 import type { UnconfirmedSession } from './session-standing';
 import {
   ANONYMOUS_ACCOUNT_SEGMENT,
@@ -462,7 +469,13 @@ function recordOtherTabWrite(event: StorageEvent): void {
     forgetOtherTabWrites();
     return;
   }
-  if (event.key === LOGGING_OUT_KEY && event.newValue !== null) noteSessionEndExplained();
+  // A tab loaded before SESSION_OVER_KEY existed tells of a log out only this way. Remove after
+  // 2027-03-01: a session lives 30 days at most, so no such tab has one left to log out of by then.
+  if (event.key === LOGGING_OUT_KEY && event.newValue !== null) {
+    // Without a session: the cookies may already name the next one.
+    if (!personIsLoggingOut()) noteLoggedOut(null);
+    noteSessionEndExplained();
+  }
   if (!isClearedOnSignOut(event.key)) return;
   otherTabWriteCount += 1;
   if (event.newValue === null) {
@@ -1475,7 +1488,7 @@ async function endAccountSession(scope: LogoutScope | undefined): Promise<boolea
     // A lookup still under way would sign the account in again and put its kept work back.
     retireAccountEpoch();
     if (!keepsWork) {
-      noteLoggingOut(previousAccountId ?? recordedAccountId());
+      noteLoggingOut(previousAccountId ?? recordedAccountId(), endingId);
       notePageLoggedOut(scope?.redirectUrl);
     } else {
       // A page loaded again can end the session before a lookup has said whose it is.
@@ -1483,6 +1496,7 @@ async function endAccountSession(scope: LogoutScope | undefined): Promise<boolea
       // Another tab can have kept it a moment ago, for the same end of the same session.
       if (accountId && (keepUnsentWork(accountId, 'inactivity') || keepsUnsentWorkOf(accountId)))
         keptFor = accountId;
+      noteSessionFoundOver(endingId);
     }
     stopPurgingWithPage = purgeStoredAccountAtOnce(keptFor, () => {
       const held = clerkSessionId();
@@ -1538,12 +1552,14 @@ async function endAccountSession(scope: LogoutScope | undefined): Promise<boolea
     logger.auth('User logged out, all stores reset');
   };
 
+  if (!keepsWork) noteLogOutBegins(endingId);
   const { error, cause, end, goOn } = await authService.logout({
     ...(sessionId === undefined ? {} : { sessionId }),
     ...(scope?.redirectUrl === undefined ? {} : { redirectUrl: scope.redirectUrl }),
     ...(alreadyEnded ? { alreadyEnded } : {}),
     onEnded: sessionIsOver,
   });
+  if (!over) noteLogOutGivenUp();
   if (error !== null && !alreadyEnded) {
     void cause?.laterAnswer.then((late) => {
       const shownId = get().user?.id ?? previousAccountId;
@@ -1624,6 +1640,7 @@ export const useAuthStore = create<AuthState>()(
             return;
           }
           _endedSessionSweepOwed = false;
+          if (heldAccount) noteSessionFoundOver(null);
           if (_endedUserWasShown) noteSessionEndedWhileShown();
           _endedUserWasShown = false;
           _seenSubject = null;

@@ -556,7 +556,7 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
 
   const footerSlot = (
     <AccountFooter
-      loading={isAccountLoading}
+      loading={isAccountLoading && accountUser === null}
       displayName={displayName}
       initial={userInitial}
       tierLabel={tierLabel}

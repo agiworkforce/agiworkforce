@@ -37,6 +37,7 @@ import {
   showOtherDevicesNotice,
   type OtherDevices,
 } from '@shared/components/OtherDevicesNotice';
+import { noteLogOutBegins, noteLogOutGivenUp } from '@shared/stores/session-over';
 import { closeFailedNotice, logOutOrOfferAgain } from '@shared/hooks/useLogOut';
 import { TimeoutPresets } from '@shared/lib/error-utils';
 import { addCsrfHeaders } from '@/lib/client/csrf';
@@ -110,6 +111,7 @@ function SessionsPanel() {
           request.is = 'unsent';
           const headers = { ...(await addCsrfHeaders()), ...stepUpHeaders };
           request.is = 'sent';
+          noteLogOutBegins(session.sessionId);
           const response = await fetch('/api/settings/sessions', {
             method: 'DELETE',
             headers,
@@ -143,6 +145,7 @@ function SessionsPanel() {
         showOtherDevicesNotice(others);
         return;
       }
+      noteLogOutGivenUp();
       setLoggingOut(false);
       if (unanswered) throw err;
       if (!cancelled) setLogoutError(toUserMessage(err, 'Sign out failed.'));

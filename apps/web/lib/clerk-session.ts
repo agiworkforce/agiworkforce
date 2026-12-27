@@ -193,6 +193,9 @@ export function subscribeToClerkSessionChange(listener: ClerkSessionListener): (
     clerkSessionWatcherInstalled = true;
     lastObservedSessionCookie = clerkSessionCookieValue();
     window.setInterval(pollClerkSessionCookie, CLERK_SESSION_POLL_MS);
+    // Where the browser tells of a changed cookie, no tab waits for its next look.
+    if ('cookieStore' in window)
+      window.cookieStore.addEventListener('change', pollClerkSessionCookie);
     const revalidate = () => {
       pollClerkSessionCookie();
       notifyClerkSessionListeners();

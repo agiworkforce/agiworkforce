@@ -24,6 +24,7 @@ import {
 import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { useAuthStore } from '@shared/stores/authentication-store';
 import { logOutOrOfferAgain } from '@shared/hooks/useLogOut';
+import { noteLogOutBegins, noteLogOutGivenUp } from '@shared/stores/session-over';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
 import {
   getBillingPlanPricing,
@@ -336,6 +337,7 @@ export function AccountSection({
       let answered = false;
       try {
         const headers = await addCsrfHeaders();
+        if (session.isCurrent) noteLogOutBegins(session.id);
         const response = await fetch(`/api/settings/sessions/${encodeURIComponent(session.id)}`, {
           method: 'DELETE',
           headers,
@@ -361,6 +363,7 @@ export function AccountSection({
           );
           return;
         }
+        if (session.isCurrent) noteLogOutGivenUp();
         setSessionActionError(toUserMessage(error, 'Unable to revoke this session.'));
       } finally {
         setRevokingSessionId(null);

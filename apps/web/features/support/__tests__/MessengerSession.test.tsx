@@ -616,6 +616,18 @@ describe('the session behind an open support conversation', () => {
     },
   );
 
+  it.each([
+    ['list', { kind: 'conversations' }],
+    ['new', { kind: 'conversation', conversationId: null }],
+  ])('opens again on what is not one conversation: %s', async (value, view) => {
+    window.history.pushState({}, '', `/support?support-conversation=${value}`);
+    signIn('user_a');
+    render(<SupportWidgetEntry />);
+    expect(await screen.findByRole('dialog', { name: 'Product support' })).toBeInTheDocument();
+    expect(getMessengerState().view).toEqual(view);
+    expect(window.location.search).toBe('');
+  });
+
   it('shows nothing of it to another account that signs in from there', async () => {
     window.history.pushState({}, '', '/support?support-conversation=conv-1');
     signIn('user_b');

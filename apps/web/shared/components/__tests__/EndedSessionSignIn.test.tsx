@@ -68,7 +68,7 @@ it('goes on when the end is noticed after the page has opened', () => {
 
 it('stays after a log out by the person', () => {
   render(<EndedSessionSignIn />);
-  noteLoggedOutByPerson('user-1');
+  noteLoggedOutByPerson('user-1', 'session-1');
   act(() => noteSessionEndedWhileShown());
   expect(router.replace).not.toHaveBeenCalled();
 });

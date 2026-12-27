@@ -84,7 +84,7 @@ function SupportWidget({
   focusLeftBehind: RefObject<FocusLeftBehind | null>;
 }) {
   const pathname = usePathname();
-  const { open, view, request } = useMessengerState();
+  const { open, view, request, sessionEnd } = useMessengerState();
   const launcherRef = useRef<HTMLButtonElement | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const panelId = useId();
@@ -198,6 +198,7 @@ function SupportWidget({
           panelId={panelId}
           view={view}
           requestCategory={request?.category ?? null}
+          sessionEnd={sessionEnd}
           narrow={narrow}
           coarsePointer={coarsePointer}
           signedIn={signedIn}

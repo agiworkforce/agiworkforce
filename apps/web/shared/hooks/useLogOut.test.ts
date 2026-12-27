@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({ error: vi.fn(), loading: vi.fn(), dismiss: vi.
 vi.mock('sonner', () => ({ toast: mocks }));
 
 import { SessionNotEndedError, type LateAnswer } from '@/lib/identity/end-session';
+import { notePageLoggedOut } from '@shared/stores/page-account';
 import { logOutFailedMessage, useLogOut } from './useLogOut';
 
 const logout = vi.fn(async (): Promise<void> => undefined);
@@ -114,20 +115,30 @@ it('says that a slow log out is under way, and nothing of a quick one', async ()
   expect(mocks.loading).toHaveBeenCalledExactlyOnceWith('Logging you out…');
   end();
   await Promise.all(presses);
-  await vi.advanceTimersByTimeAsync(20_000);
-  expect(mocks.dismiss).not.toHaveBeenCalled();
-
-  window.history.pushState({}, '', '/next-page');
-  await vi.advanceTimersByTimeAsync(300);
   expect(mocks.dismiss).toHaveBeenCalledExactlyOnceWith('progress');
 });
 
-it('starts to say so when the session ended quickly and only the next page is slow', async () => {
+it('stops saying so once the page says it itself, though the next one has the same address', async () => {
   vi.useFakeTimers();
   mocks.loading.mockReturnValue('progress');
+  let cleared: () => void = () => undefined;
+  logout.mockImplementationOnce(async () => {
+    notePageLoggedOut();
+    await new Promise<void>((resolve) => (cleared = resolve));
+  });
+  const press = logOut();
+  await vi.advanceTimersByTimeAsync(5_000);
+  cleared();
+  await press;
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(mocks.loading).not.toHaveBeenCalled();
+});
+
+it('says nothing on the page after a quick log out from the home page', async () => {
+  vi.useFakeTimers();
   await logOut();
-  await vi.advanceTimersByTimeAsync(1_100);
-  expect(mocks.loading).toHaveBeenCalledOnce();
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(mocks.loading).not.toHaveBeenCalled();
 });
 
 it('stops saying so when the log out failed, or somebody else is signed in by then', async () => {

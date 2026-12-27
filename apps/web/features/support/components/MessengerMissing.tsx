@@ -1,11 +1,16 @@
 'use client';
 
 import { useRef, type RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Spinner } from '@agiworkforce/ui';
 import { useClaimableConversations } from '../hooks/useClaimableConversations';
 import { describeSupportFailure } from '../lib/conversation-client';
-import { showMessengerView } from '../lib/messenger-store';
-import { supportSignInHref } from '../lib/sign-in-return';
+import {
+  showMessengerView,
+  type MessengerSessionEnd,
+  type MessengerView,
+} from '../lib/messenger-store';
+import { supportSignInHref, supportSignInHrefForView } from '../lib/sign-in-return';
 import styles from './Messenger.module.css';
 
 function HomeButton({ buttonRef }: { buttonRef?: RefObject<HTMLButtonElement | null> }) {
@@ -32,9 +37,9 @@ function Looking() {
   );
 }
 
-function SignInLink({ conversationId }: { conversationId: string | null }) {
+function SignInLink({ href }: { href: string }) {
   return (
-    <a className={styles['textButton']} href={supportSignInHref(conversationId)}>
+    <a className={styles['textButton']} href={href}>
       Sign in to see your conversations
     </a>
   );
@@ -65,7 +70,7 @@ function MissingConversation({
         <button type="button" className={styles['secondaryButton']} onClick={reload}>
           Try again
         </button>
-        {signedIn === false ? <SignInLink conversationId={conversationId} /> : null}
+        {signedIn === false ? <SignInLink href={supportSignInHref(conversationId)} /> : null}
         <HomeButton />
       </div>
     );
@@ -74,7 +79,7 @@ function MissingConversation({
     return (
       <div className={styles['notice']} role="alert">
         <p>{describeSupportFailure({ kind: 'not_found' })}</p>
-        {signedIn === false ? <SignInLink conversationId={conversationId} /> : null}
+        {signedIn === false ? <SignInLink href={supportSignInHref(conversationId)} /> : null}
         <HomeButton buttonRef={homeRef} />
         {dialog}
       </div>
@@ -102,6 +107,30 @@ function MissingConversation({
       ) : null}
       <HomeButton />
       {dialog}
+    </div>
+  );
+}
+
+/** In place of the list or a conversation of an account whose session has just ended on this page. */
+export function MessengerSessionEnded({
+  how,
+  view,
+}: {
+  how: MessengerSessionEnd;
+  view: MessengerView;
+}) {
+  const { t } = useTranslation('auth');
+  return (
+    <div className={styles['notice']} role="alert">
+      <p>
+        {how === 'logged-out'
+          ? t('loggedOutConversations', {
+              defaultValue: 'You are logged out. Sign in again to see your conversations.',
+            })
+          : describeSupportFailure({ kind: 'unauthorized' })}
+      </p>
+      <SignInLink href={supportSignInHrefForView(view)} />
+      <HomeButton />
     </div>
   );
 }
@@ -141,7 +170,7 @@ export function MessengerMissing({
               ? 'This link has expired. Your conversations are on the support home.'
               : 'This link has expired. Sign in, or start a new conversation.'}
       </p>
-      {signedIn === false ? <SignInLink conversationId={conversationId} /> : null}
+      {signedIn === false ? <SignInLink href={supportSignInHref(conversationId)} /> : null}
       <HomeButton />
     </div>
   );

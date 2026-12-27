@@ -85,9 +85,6 @@ it('says so once, from the press on, when nothing would be lost', async () => {
   expect(logout).toHaveBeenCalledOnce();
   expect(mocks.loading).toHaveBeenCalledOnce();
   end();
-  await pass(5_000);
-  expect(mocks.dismiss).not.toHaveBeenCalled();
-  window.history.pushState({}, '', '/next-page');
-  await pass(300);
+  await pass(0);
   expect(mocks.dismiss).toHaveBeenCalledExactlyOnceWith('progress');
 });

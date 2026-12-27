@@ -21,6 +21,7 @@ import {
   onPageLoggedOut,
 } from '@shared/stores/page-account';
 import { noteSignedInAccount, takeSessionEndedWhileShown } from '@shared/stores/session-note';
+import { personIsLoggingOut, personLoggedOut } from '@shared/stores/session-over';
 import { useSignOut } from '../client';
 
 const replace = vi.fn();
@@ -108,6 +109,19 @@ describe('where a sign-out sends the page', () => {
     expect(isBeingLoggedOut('user-1')).toBe(true);
     expect(holdsAccountOfEndedSession()).toBe(false);
     expect(localStorage.getItem('agi.unsent-work-kept:v1')).not.toBeNull();
+  });
+
+  it('tells the other tabs that a person logs out before the session is over, and takes it back when it is not', async () => {
+    const { signOut, state } = page(['session-1']);
+    state.line = 'refused';
+    const refused = signOut({ byPerson: true, redirectUrl: '/login' });
+    expect(personIsLoggingOut()).toBe(true);
+    await expect(refused).rejects.toThrow();
+    expect(personIsLoggingOut()).toBe(false);
+
+    state.line = 'open';
+    await signOut({ byPerson: true, redirectUrl: '/login' });
+    expect(personLoggedOut()).toBe(true);
   });
 
   it('covers the page a person left, and not one that clears a session that was over', async () => {
