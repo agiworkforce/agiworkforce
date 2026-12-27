@@ -3915,10 +3915,10 @@
           "mount": "apps/desktop/electron/main.ts",
           "ledger": {
             "items": 71,
-            "done": 37,
-            "partial": 1,
-            "missing": 25,
-            "n/a": 5,
+            "done": 38,
+            "partial": 2,
+            "missing": 24,
+            "n/a": 4,
             "unverified": 3
           },
           "verification": null
@@ -4913,9 +4913,9 @@
           "ledger": {
             "items": 28,
             "done": 19,
-            "partial": 0,
+            "partial": 1,
             "missing": 4,
-            "n/a": 5,
+            "n/a": 4,
             "unverified": 0
           },
           "verification": null

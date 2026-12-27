@@ -6,6 +6,25 @@ Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, Quick Write in AGI Desktop], 2026-12-26
+
+### Added
+
+- Quick Write in AGI Desktop for the Mac: hold a key in any app, speak and let go, and your words appear where you are writing. It is off until you turn on "Write anywhere" in the desktop settings. A shortcut that starts and stops works too, if you would rather not hold a key.
+- Your Mac recognizes your speech itself when it can, and AGI Cloud does it when it cannot. When the Mac does it, you see your words as you speak. "On this Mac only" never sends the recording away.
+- Tap the key twice to keep listening without holding it, and once more to finish. You can start the next sentence while the last one is still being tidied.
+- Clean-up tidies what you said before it goes in. You can turn it off, and Esc keeps your words as you said them.
+- Write for me: hold another key and say what to write, or a third one and type it. A short text goes in at the cursor. An answer or a longer text is shown first, with Insert and Copy.
+- Select text in any app and say or type how to change it. The result takes its place as plain text.
+- When a request needs the window in front, Quick Write asks before it reads it. You can allow it once, or always or never for that app or site. Private browser windows are not read.
+- Quick Write never types into password fields, password managers, terminals or the screen of another computer. You can add other apps to that list; what you say there is copied instead.
+- Save names and terms, and Quick Write spells them your way when it hears them.
+- A list of what you dictated and asked for, kept encrypted on this Mac only. You can copy, export and delete it, or turn it off. "Paste Last Quick Write" in the menu bar puts the last text in again, and you can give it a shortcut.
+
+### Changed
+
+- Quick Write replaces "Dictate into the app you are using" and its floating bar. It can do more than that setting did, so it stays off until you turn it on.
+
 ## [Unreleased, API keys and privacy], 2026-12-26
 
 ### Changed

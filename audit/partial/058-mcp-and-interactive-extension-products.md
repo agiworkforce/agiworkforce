@@ -6,6 +6,18 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
+## S58.02: Add local server.
+
+- Done when: The user can register a local (stdio) MCP server that the product starts on their machine.
+- Wave: 3
+- Already works on: cli, vscode
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| desktop | partial | A server can be added only after a folder is approved for coding sessions, and it serves those sessions only, not chat. | A server can be added only after a folder is approved for coding sessions, and it serves those sessions only, not chat. |
+
+Code: `apps/web/features/desktop-host/components/LocalMcpSettings.tsx:225-225`, `apps/desktop/electron/runtime/developerSessionService.ts:2309-2309`
+
 ## S58.03: Add remote server.
 
 - Done when: The user can add a remote MCP server by URL (with optional credentials) and it becomes available to the assistant.

@@ -490,13 +490,13 @@ revision: "f51d16e747"
 
 ## GAP-F058-02-PARTLY
 
-**Add a server (remote or local): partly built on Web, VS Code**
+**Add a server (remote or local): partly built on Web, Desktop, VS Code**
 
 - Kind: partly built (read in the code; source: capability ledger)
-- Apps: Web, VS Code
+- Apps: Web, Desktop, VS Code
 - Features: [F058-02](../../20-features/058-mcp-and-interactive-extension-products/F058-02-add-a-server-remote-or-local.md)
-- Requirement items: S58.03, S58.27
-- Detail: Web S58.03: The settings adapter exposes the custom server wizard only when the general connector release switch is on. Verify the entitlement and authorization flow before releasing it. | VS Code S58.27: localhost works through a plain http URL, but there is no dedicated developer-mode flow
+- Requirement items: S58.02, S58.03, S58.27
+- Detail: Web S58.03: The settings adapter exposes the custom server wizard only when the general connector release switch is on. Verify the entitlement and authorization flow before releasing it. | Desktop S58.02: A server can be added only after a folder is approved for coding sessions, and it serves those sessions only, not chat. | VS Code S58.27: localhost works through a plain http URL, but there is no dedicated developer-mode flow
 
 ## GAP-F058-03-01
 

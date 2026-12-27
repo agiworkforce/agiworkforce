@@ -78,9 +78,10 @@ const QUESTIONS = [
         words and any text you selected to us and to the model provider that answers. It reads the
         text of a window only if you allow it.{' '}
         <strong>Our server does not keep that content</strong>, only a record of usage. A list of
-        your requests stays on your Mac, encrypted. It is not in your account export, and deleting
-        your AGI account does not remove it: you delete it in the app. Sections 01 and 05 of the{' '}
-        <PageLink href={CANONICAL_POLICY_ROUTES.privacy}>privacy policy</PageLink> have the details.
+        what you dictated and asked for stays on your Mac, encrypted. It is not in your account
+        export, and deleting your AGI account does not remove it: you delete it in the app. Sections
+        01 and 05 of the <PageLink href={CANONICAL_POLICY_ROUTES.privacy}>privacy policy</PageLink>{' '}
+        have the details.
       </>
     ),
   },

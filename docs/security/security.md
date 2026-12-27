@@ -869,20 +869,24 @@ the question about a window belong to `apps/desktop/electron/native/macos/agi-qu
 sends and keeps is stated on `/privacy`, sections 01 and 05.
 
 - **Turning it on.** The hosted page cannot turn Quick Write on alone: the shell asks in a native dialog,
-  with Cancel as the default.
+  with Cancel as the default. The page can add protection by itself; taking an app off the list, or letting
+  saved Always answers count again, is asked the same way.
 - **Keyboard.** While it is on, the helper's event tap sees all keys and mouse buttons. It reports the
   watched modifier keys that are held, that something else was pressed during a hold, and Escape when
   asked. Other key codes stay inside the helper, which stores none.
 - **Typing.** Text goes in once per press, into the app that was in front at the press. A password manager
   or a macOS sign-in prompt in front starts no recording. An app the person excluded is never typed into,
-  and what was said there is copied instead. Terminals and fields macOS marks as secure are treated the
-  same way.
+  and what was said there is copied instead. Terminals, apps that show another computer's screen and fields
+  macOS marks as secure are treated the same way. The helper checks the app, the field and the terminal
+  again right before it types or pastes.
 - **Window text.** The shell asks before it reads a window, in a question the helper draws. The page can
   withdraw a saved answer or turn it into a refusal; a new permission comes from a click on that question.
+  The rules are checked against the window as it is when it is read, and again against what was read, so
+  a tab changed meanwhile is refused. One press reads one window once.
 - **Outside text.** Selected and window text reaches the model fenced as material. Quick Write has no
   action that submits, sends or clicks in another app. Text with line breaks is pasted, because a typed
   break is the Return key.
-- **Storage.** The list of requests is encrypted with Electron's `safeStorage`, whose key is in the macOS
+- **Storage.** The list of dictations and requests is encrypted with Electron's `safeStorage`, whose key is in the macOS
   keychain, in one file for each account that signs in; the app opens only the signed-in account's. The saved words, the excluded apps and the answers about windows are in `settings.json`
   without encryption. The desktop event log takes fixed outcome codes, with no field for text or app names.
 - **Server.** `/api/quick-write` stores usage and a hash of the request's sizes. Its logs hold outcomes,
@@ -892,9 +896,12 @@ Limits recorded here rather than papered over:
 
 - **Selected text is outside the window rule.** A selection in a private browser window, a terminal or an
   excluded app goes out with a writing request made there.
-- **Recognition is by signs.** A private window is known by its title, a terminal by its identifier, by the
-  shell it started or by its input's class. An app that reports nothing about its focus is typed into
-  without knowing which field has it.
+- **Recognition is by signs.** A private window is known by its title, in the words Chrome, Edge and Firefox
+  use in each language; Safari's own words are known only in English. A terminal is known by its identifier,
+  by the shell it started or by its input's class. An app that reports nothing about its focus is typed into
+  without knowing which field has it, one line at most.
+- **The page names the account.** Which account's list opens follows what the hosted page reports, so a
+  hostile page that knew another account on the same Mac could open that one's list.
 - **The list stays on the computer.** It survives sign-out and account deletion until it is deleted there. The
   app opens only the signed-in account's list, but whoever controls the macOS account controls the files.
 - **The logged SHA-256 is unsalted,** so someone who holds the logs can confirm a guess of the exact text.

@@ -287,13 +287,14 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
         not say or keep which other keys you press.
         <br />
         <strong>Speech:</strong> the microphone records while you hold the key and for a moment
-        after you let go, or between two presses of the shortcut that starts and stops it, for about
-        five minutes at most each time. It can pick up people near you. Unless you choose otherwise,
-        your Mac turns the speech into text itself when it can, which needs macOS 26 or later and
-        speech for your language installed, and that audio is not sent to us or to OpenAI. When your
-        Mac cannot, or when you chose Cloud, the recording goes through our server to OpenAI&rsquo;s
-        transcription endpoint, and the words you asked Quick Write to recognize can go with it. If
-        you choose to use this Mac only, the audio is never sent to us or to OpenAI.
+        after you let go. If you tap the key twice, or use the shortcut that starts and stops it, it
+        records until you end it. It records for about five minutes at most each time. It can pick
+        up people near you. Unless you choose otherwise, your Mac turns the speech into text itself
+        when it can, which needs macOS 26 or later and speech for your language installed, and that
+        audio is not sent to us or to OpenAI. When your Mac cannot, or when you chose Cloud, the
+        recording goes through our server to OpenAI&rsquo;s transcription endpoint, and the words
+        you asked Quick Write to recognize can go with it. If you choose to use this Mac only, the
+        audio is never sent to us or to OpenAI.
         <br />
         <strong>Clean-up and writing:</strong> cleaning up a dictation is on until you turn it off.
         It sends our server the text of what you said, the words you asked it to recognize, your
@@ -318,7 +319,9 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
         window or app can still be sent when you ask for writing. Quick Write takes no screenshots.
         <br />
         <strong>Where it types:</strong> it is built not to type into password fields, password
-        managers, terminals or apps you excluded. Text it cannot type is copied to your clipboard or
+        managers, terminals, apps that show another computer&rsquo;s screen, or apps you excluded.
+        It looks at the one character on each side of your cursor, so that words do not run
+        together, and that stays on your Mac. Text it cannot type is copied to your clipboard or
         stays in its panel. It also uses the clipboard for a moment to put in longer text, or to
         read a selection in an app that does not report one, and then puts back what was there.
         <br />
@@ -851,8 +854,8 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
         <strong>Retention:</strong> on our server, the content is not kept once a request is
         answered. The usage record follows the billing row above, and a log entry about a refused or
         flagged request follows the server logs row below. On your Mac, AGI Desktop keeps a list of
-        your requests and cleaned-up dictations, with any selected text they replaced and the
-        result, until you delete it. The list holds the latest 500.
+        what you dictated and asked for, with any selected text it replaced and the result, until
+        you delete it. The list holds the latest 500.
         <br />
         <strong>Enforced by:</strong> the route that answers saves none of the text. The list is
         encrypted with a key held in your Mac&rsquo;s keychain and is not sent to us, so it is not

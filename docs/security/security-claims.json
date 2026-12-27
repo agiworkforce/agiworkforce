@@ -4335,7 +4335,7 @@
       "id": "quick-write-list-encrypted-one-file-per-account",
       "section": "1.6c Quick Write in AGI Desktop on macOS",
       "kind": "prose",
-      "sentence": "**Storage.** The list of requests is encrypted with Electron's `safeStorage`, whose key is in the macOS keychain, in one file for each account that signs in; the app opens only the signed-in account's.",
+      "sentence": "**Storage.** The list of dictations and requests is encrypted with Electron's `safeStorage`, whose key is in the macOS keychain, in one file for each account that signs in; the app opens only the signed-in account's.",
       "implementation": ["apps/desktop/electron/quickWrite/service.ts#createQuickWriteService"],
       "proof": [
         {

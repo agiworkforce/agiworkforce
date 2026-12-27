@@ -12,32 +12,49 @@ of the retained Tauri shell, whose own work is `DESKTOP-SYSTEM-DICTATION-UNWIRED
 
 ## What a person can do
 
-| Action        | Default key                   | What happens                                                                                 |
-| ------------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| Dictate       | Hold Right Command            | Words appear as they are spoken; on release they are cleaned up, if that is on, and put in   |
-| Speak         | Hold Right Command and Option | The spoken request is written: text goes in, an answer or a long draft is shown first        |
-| Type          | Hold Right Option             | A field opens for a typed request; the key can stay down or come up                          |
-| Start or stop | `Alt+Shift+V`                 | The same dictation without holding a key                                                     |
-| Cancel        | Escape                        | Ends it. While a dictation is being cleaned up, Escape puts the words in as they were spoken |
+| Action         | Default key                                    | What happens                                                                                                                        |
+| -------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Dictate        | Hold Right Command                             | Words appear as they are spoken; on release they are cleaned up, if that is on, and put in                                          |
+| Speak          | Hold Right Command and Option                  | The spoken request is written: text goes in, an answer or a long draft is shown first                                               |
+| Type           | Hold Right Option                              | A field opens for a typed request; the key can stay down or come up                                                                 |
+| Keep listening | Tap Right Command twice                        | Dictation goes on without holding the key, until the next tap. A setting turns this off                                             |
+| Start or stop  | `Alt+Shift+V`                                  | The same dictation without holding a key                                                                                            |
+| Paste last     | Menu bar, or a shortcut that is off by default | The last text goes in again, also after a restart                                                                                   |
+| Cancel         | Escape                                         | Ends it. While a dictation is being cleaned up, Escape puts the words in as they were spoken; a second Escape always ends the press |
 
 A tap, or the key used for an ordinary shortcut, does nothing: the hold starts after 180 ms (300 ms
-for Type) and any other key or a click ends it. A press records for five minutes at most and then
-finishes by itself. Over AGI Desktop's own windows, Dictate drives the message box and the writing
-actions do nothing.
+for Type). Another key or a click in the first second means a shortcut and drops the press; later it
+finishes the dictation and keeps the words. A press records for five minutes at most, says so one
+minute before, and then finishes by itself.
+
+Nothing that was said is lost on the way:
+
+- The panel says "Starting" until sound arrives, and names the microphone when it gives none for six
+  seconds. A microphone that is taken away finishes the dictation with what was heard.
+- A dictation that is being cleaned up goes on behind the next one, and lands before it.
+- Clean-up that takes longer than eight seconds puts the words in as they were spoken.
+- When the Mac's recogniser fails, what it had heard is used; with nothing heard, Try again gives it the
+  same sound. That sound is never sent to the cloud.
+- Every dictation and request is in the list, unless the person turned the list off.
+- A spoken request over an open draft is about that draft. Over AGI Desktop's own windows, Dictate drives the message box and the writing
+  actions do nothing.
 
 ## Where text goes
 
 The shell decides, once per press (`apps/desktop/electron/quickWrite/session.ts`).
 
-| The app or field in front                                  | Result                                                                                      |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| A text field, or an app that says nothing about its focus  | Typed; pasted when longer than 160 characters or several lines, with the clipboard put back |
-| Another app came to the front, or nothing there takes text | Copied, and the panel says so                                                               |
-| A terminal, a terminal pane, or an app the person excluded | Copied, never typed                                                                         |
-| A password field that appeared meanwhile                   | Copied, never typed                                                                         |
-| A password manager or a macOS sign-in prompt               | Nothing is recorded                                                                         |
-| A code editor, with several lines                          | Stays in the panel with Copy                                                                |
-| A selection that changed since the request                 | Stays in the panel; Insert puts it at the cursor                                            |
+| The app or field in front                                                                  | Result                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A text field                                                                               | Typed, with a space where the text beside the cursor needs one; pasted when longer than 1,000 characters, of several lines, or under an input method, with the clipboard put back once the app has taken the text |
+| An app that says nothing about its focus                                                   | One line is typed. Several lines stay in the panel with Copy, because it can be a shell on another computer                                                                                                       |
+| Another app came to the front, or nothing there takes text                                 | Copied, and the panel says so                                                                                                                                                                                     |
+| A terminal, a terminal pane, the screen of another computer, or an app the person excluded | Copied, never typed                                                                                                                                                                                               |
+| An app that did not answer in time                                                         | Copied                                                                                                                                                                                                            |
+| A password field that appeared meanwhile                                                   | Copied, never typed                                                                                                                                                                                               |
+| A password manager or a macOS sign-in prompt                                               | Nothing is recorded                                                                                                                                                                                               |
+| A code editor, with several lines                                                          | Stays in the panel with Copy                                                                                                                                                                                      |
+| A selection that changed since the request                                                 | Stays in the panel; Insert puts it at the cursor                                                                                                                                                                  |
+| A selection longer than 20,000 characters                                                  | Only its start was read, so the result stays in the panel with Copy and replaces nothing                                                                                                                          |
 
 Replacing a selection puts in plain text: bold, links and other formatting of the replaced words are
 lost, as in every app that takes typed text.
@@ -60,8 +77,13 @@ lost, as in every app that takes typed text.
 
 ## Permissions and data
 
-- Off until the person turns it on and confirms in a native dialog. macOS asks for Accessibility and
-  Microphone. Without Accessibility nothing listens, and Settings says so.
+- Off until the person turns it on and confirms in a native dialog. The switch of the older "Dictate into
+  the app you are using" does not count. macOS asks for Accessibility and Microphone. From macOS 27.3 a
+  new installation needs System & App Protection Override as well, which Apple split off Accessibility
+  (developer.apple.com/news/?id=oqng0zjk, 2026-11-16). The helper checks every two seconds that it may
+  listen and stops when it may not. Settings says what is missing, and shows "Try it now" until a held key
+  has arrived, because an allowed listener can still be deaf.
+- Taking an app off the exclusion list, or letting saved Always answers count again, is asked natively.
 - The page is a website, so it cannot turn the feature on by itself, answer the question about a
   window, or add an Always answer.
 - Selected text and window text are untrusted: they are sent fenced as data and cannot change the
@@ -73,10 +95,14 @@ lost, as in every app that takes typed text.
 
 - macOS only, because the public app is packaged only for macOS.
 - Speech on the computer needs macOS 26 or later and an installed language; live words need it too.
-- An app that draws its own text without Accessibility (some games, remote desktops) is typed into
-  without knowing whether a field has the focus.
-- A private window is recognised by the browser's own window title; a browser that hides its title is
-  treated as private.
+- An app that draws its own text without Accessibility (some games) is typed into without knowing whether
+  a field has the focus.
+- A private window is recognised by the browser's own window title, in the words of Chrome, Edge and
+  Firefox for each language; Safari's only in English. A browser that hides its title is treated as
+  private.
+- The permission change of macOS 27.3 has not been tried on a clean installation of it.
+- Not built: snippets, words learned from corrections, a tone for each kind of app, several languages in
+  one dictation, a choice of microphones in order, and typing into terminals (D-2026-12-26-10).
 - Muting other audio is skipped while something else is using the microphone, so a call is never cut.
 
 ## Shortcuts

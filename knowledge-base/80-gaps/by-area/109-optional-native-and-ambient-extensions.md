@@ -312,12 +312,12 @@ revision: "f51d16e747"
 
 ## GAP-F109-04-02
 
-**Desktop dictation needs cloud transcription; no Local path found**
+**Dictation into the desktop message box needs cloud transcription; only Quick Write can recognise speech on the Mac**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F109-04](../../20-features/109-optional-native-and-ambient-extensions/F109-04-global-dictation-from-anywhere-desktop-and-phone.md)
-- Detail: Affects: Local-mode desktop users. Work needed: Establish and document Local behaviour.
-- Evidence: apps/web/features/chat/stores/voice-input-store.ts:231
+- Detail: Affects: Desktop users offline. Work needed: Offer the same choice for the message box.
+- Evidence: apps/web/features/chat/stores/voice-input-store.ts
 
 ## GAP-F109-04-03
 
@@ -743,12 +743,12 @@ revision: "f51d16e747"
 
 ## GAP-F109-12-04
 
-**No lock-screen widget, selected-text rewrite, wearable voice, telephone or spatial interface.**
+**No lock-screen widget, wearable voice, telephone or spatial interface.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F109-12](../../20-features/109-optional-native-and-ambient-extensions/F109-12-channels-not-built-yet-lock-screen-selected-text-r.md)
 - Detail: Affects: Mobile and Desktop users.. Work needed: Product decision and build; the iOS 18 control is a starting point for the lock screen.
-- Evidence: area brief S109.02, S109.08, S109.12, S109.15, S109.17
+- Evidence: S109.02, S109.12, S109.15, S109.17
 
 ## GAP-F109-12-05
 
@@ -761,13 +761,13 @@ revision: "f51d16e747"
 
 ## GAP-F109-12-NOTBUILT
 
-**Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial): not built on Web, Desktop, Mobile**
+**Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial): not built on Web, Mobile**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, Mobile
+- Apps: Web, Mobile
 - Features: [F109-12](../../20-features/109-optional-native-and-ambient-extensions/F109-12-channels-not-built-yet-lock-screen-selected-text-r.md)
-- Requirement items: S109.02, S109.08, S109.12, S109.15, S109.17
-- Detail: Web: S109.15; Desktop: S109.08; Mobile: S109.02, S109.12, S109.17
+- Requirement items: S109.02, S109.12, S109.15, S109.17
+- Detail: Web: S109.15; Mobile: S109.02, S109.12, S109.17
 
 ## GAP-F109-12-PARTLY
 

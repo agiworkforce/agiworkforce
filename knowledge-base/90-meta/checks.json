@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-26",
- "built_at_commit": "bffe74a6ef",
+ "built_at_commit": "303d49d866",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "pages": 2088,
@@ -9,24 +9,24 @@
  "links_checked": 28377,
  "broken_links": [],
  "broken_link_count": 0,
- "code_references_checked": 37851,
+ "code_references_checked": 37861,
  "code_references_not_found": {
   "00-start": 11,
-  "20-features": 126,
+  "20-features": 103,
   "30-surfaces": 7,
-  "40-systems": 42,
-  "50-competitors": 21,
+  "40-systems": 41,
+  "50-competitors": 19,
   "60-engineering": 1,
   "70-qa": 7
  },
- "graph_nodes": 25171,
- "graph_edges": 88177,
- "gaps": 10643,
+ "graph_nodes": 25188,
+ "graph_edges": 88220,
+ "gaps": 10639,
  "codebase_folders": 79,
  "codebase_folders_not_covered": [],
  "competitor_evidence": {
-  "addresses_cited": 1992,
-  "addresses_not_in_saved_catalogue": 43,
+  "addresses_cited": 1993,
+  "addresses_not_in_saved_catalogue": 44,
   "ledger_ids_cited": 1839,
   "ledger_ids_unknown": 0,
   "comparison_ids_cited": 1485,
@@ -57,6 +57,7 @@
    "https://help.openai.com/en/articles/20001654-making-purchases-with-c",
    "https://support.claude.com/en/articles/16607400-use-the-built-in-bro",
    "https://support.claude.com/en/articles/12618689-use-claude-code-in-t",
+   "https://support.claude.com/en/articles/18981055",
    "https://help.openai.com/en/articles/8555545-uploading-files-and-audio-in-chatgpt",
    "https://support.claude.com/en/articles/4604416-get-started-with-claude-design",
    "https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-ch",
@@ -70,8 +71,7 @@
    "https://help.openai.com/en/articles/20001001-manage-usage-limits-and-overages-",
    "https://help.openai.com/en/articles/20001155-managing-credits-and-spend-contro",
    "https://help.openai.com/en/articles/8156167-invoice-dates-for-chatgpt-and-api-",
-   "https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ul",
-   "https://help.openai.com/en/articles/20001499-luna-reserve-in-codex-and-chatgpt"
+   "https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ul"
   ]
  }
 }

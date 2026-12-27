@@ -37136,7 +37136,7 @@
                 "kind": "screen",
                 "name": "Quick Ask conversation and dictate routes",
                 "path": "apps/web/app/quick-ask/[sessionId]/page.tsx",
-                "role": "Shows an existing conversation in the compact window; a dictate route sits beside it (apps/web/app/quick-ask/dictate/page.tsx)."
+                "role": "Shows an existing conversation in the compact window; the Quick Write panel sits beside it (apps/web/app/quick-ask/write/page.tsx)."
               },
               {
                 "kind": "config",
@@ -37574,7 +37574,8 @@
               "Whether the retained Tauri desktop has any Quick Ask.",
               "How Quick Ask conversations are listed, kept or deleted.",
               "Whether detached windows behave the same on Windows and Linux."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F007-08",
@@ -61882,10 +61883,11 @@
             "unknowns": [
               "Exact voice quota per plan.",
               "Whether captions keep updating during a reconnect.",
-              "Whether desktop's Electron window adds any caption behaviour beyond the hosted web app (only dictation bar code was seen).",
+              "Whether desktop's Electron window adds any caption behaviour beyond the hosted web app (only the Quick Write panel, which shows words while a person dictates, was seen).",
               "Whether CLI session history stores the transcribed text with a voice marker (it is sent as an ordinary user message).",
               "Which managed provider serves live voice in production (set by catalog)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F011-08",

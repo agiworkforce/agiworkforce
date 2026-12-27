@@ -463,7 +463,7 @@
         },
         {
           "date": "2026-12-25",
-          "digest": "211bb646d3dc5f75",
+          "digest": "74675c1738c7f54e",
           "note": "Same version, recorded 2026-12-26, before it was published. Adds Quick Write in AGI Desktop: a row in section 01 on what it notices, records, sends and types, a row in section 05 on what is kept, and the sentences those make necessary elsewhere. Evidence: apps/desktop/electron/quickWrite, apps/desktop/electron/native/macos/agi-quick-write.swift, apps/web/app/api/quick-write, docs/security/security.md section 1.6c. Written from the published pages of Claude, ChatGPT and Gemini read that day. No recipient is added. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
@@ -1905,7 +1905,7 @@
         },
         {
           "date": "2026-12-25",
-          "digest": "549065d6571e7535",
+          "digest": "ddf095abc844f0b6",
           "note": "Same version, recorded 2026-12-26, before it was published. Adds one answer on what Quick Write sends and what is kept. The privacy policy's entry of the same day names the evidence. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]

@@ -131,7 +131,7 @@ facts to know before you quote either:
   (`improvement_reports`) goes with the feedback or the case, where the person's own words stay.
 - On `main`, feedback that has not reached us waits in the browser it was written in, for its author only. After
   14 days its text is removed the next time the app is opened there (`agi.feedback-report` on `/cookies`).
-- The list of Quick Write requests is on the person's Mac, encrypted, at most 500 entries
+- The list of what a person dictated and asked for with Quick Write is on their Mac, encrypted, at most 500 entries
   (`apps/desktop/electron/quickWrite/history.ts`). We do not hold it, so the matrix has no row for it, and no
   account deletion, export or legal hold on our side reaches it. Each AGI account has its own list on that Mac, and the app opens only the signed-in account's. The feature is not released.
 - A legal hold stops deletion ([`legal-hold-and-ediscovery.md`](legal-hold-and-ediscovery.md)).

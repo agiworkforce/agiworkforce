@@ -75,7 +75,7 @@ Evidence words on this page follow `knowledge-base/00-start/evidence-and-status.
 | `apps/desktop/electron/remote/` | Remote control (phone pairing) |
 | `apps/desktop/electron/browserSignIn.ts`, `signInScreen.ts`, `deepLinkQueue.ts`, `windowPolicy.ts` | Browser sign-in, the signed-out screen, deep-link delivery, navigation policy |
 | `apps/desktop/electron/desktopAutoUpdate.ts`, `desktopCloudUpdate.ts` | In-place updates and download URLs |
-| `apps/desktop/electron/browserPane.ts`, `previewWindow.ts`, `quickAsk.ts`, `dictationBar.ts`, `voiceDictation.ts`, `tray.ts` | Panes, Quick Ask, dictation, tray |
+| `apps/desktop/electron/browserPane.ts`, `previewWindow.ts`, `quickAsk.ts`, `quickWrite/`, `voiceDictation.ts`, `tray.ts` | Panes, Quick Ask, Quick Write, dictation, tray |
 | `apps/desktop/electron/__tests__` | Electron tests; `electron/agiCode/__tests__` holds those of the AGI Code window |
 | `apps/desktop/electron-builder.yml`, `electron/bundleBinaries.mjs`, `electron/verifyReleaseArtifact.mjs`, `electron/notarizeInstallers.mjs` | Packaging, binary bundling, release check, notarization |
 | `apps/desktop/src/` | Retained Tauri renderer (`App.tsx`, `features/*`, `api/`, `stores/`) |
@@ -196,7 +196,7 @@ DESKTOP-ELECTRON-TESTS-UNTYPECHECKED-01 (Medium): Electron test files are never 
 | Quit, restart and clear-cache prompts ignore a running computer-use run; Stop Agents omits hosted tasks | [requirement] DESKTOP-ACTIVE-TASK-QUIT-CONFIRMATION-01, DESKTOP-STOP-ALL-OMITS-HOSTED-TASKS-01 |
 | Remote Control phone pairing offered in Settings while the shipped phone app hides the control | [requirement] DESKTOP-PHONE-PAIRING-SETTINGS-01 |
 | Possible missing right-click menu (Copy, Paste, Look Up) | [unknown] DESKTOP-NATIVE-CONTEXT-MENU-01 (verify) |
-| System dictation was unwired in the retained renderer; Electron `voiceDictation.ts` exists | [requirement] DESKTOP-SYSTEM-DICTATION-UNWIRED-01; [code] |
+| System dictation is unwired in the retained renderer; the public app has Quick Write on macOS (`apps/desktop/electron/quickWrite/`, [F049-10](../20-features/049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md)) | [requirement] DESKTOP-SYSTEM-DICTATION-UNWIRED-01; [code] |
 | Code tab behind Claude's desktop app: panes side by side, task panel, browser sign-in import, agent in browser pane, simulator tap and type | [requirement] `audit/flows/desktop-code-tab-parity-2026-11-13.md` |
 | Browser pane sets no rule for page-started downloads; simulator pane screen not seen in a built app | [requirement] same file |
 | Linux and Windows integration thin; computer use pointer steps missing on Linux | [requirement] DESKTOP-LINUX-PLATFORM-GAP-01, DESKTOP-COMPUTER-USE-POINTER-HIT-TEST-01 |

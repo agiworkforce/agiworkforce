@@ -134,14 +134,14 @@ revision: "f51d16e747"
 
 **Local MCP servers.** The desktop app can run MCP servers on the local machine and give their tools to the assistant.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Desktop missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Desktop partial
 - Feature: [F070-12 Planned or not applicable items](../../20-features/070-desktop-application/F070-12-planned-or-not-applicable-items.md)
 
 ## S70.18
 
 **Native application context.** The assistant can read context from the app the user is working in (active app, window title, selected text or contents).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Desktop missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Desktop partial
 - Feature: [F070-12 Planned or not applicable items](../../20-features/070-desktop-application/F070-12-planned-or-not-applicable-items.md)
 - Competitor trace: CAP-apps-and-install-18
 

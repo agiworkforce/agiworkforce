@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 49. Dictation, transcription, and recording
 
-99 open gaps that touch this area. Area page: [20-features/049-dictation-transcription-and-recording](../../20-features/049-dictation-transcription-and-recording/README.md).
+95 open gaps that touch this area. Area page: [20-features/049-dictation-transcription-and-recording](../../20-features/049-dictation-transcription-and-recording/README.md).
 
 ## CMP-C714
 
@@ -103,21 +103,21 @@ revision: "f51d16e747"
 
 **Dictation cleanup and custom dictionary**
 
-- Kind: missing compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
+- Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Desktop
 - Features: [F049-11](../../20-features/049-dictation-transcription-and-recording/F049-11-spoken-rewrite-of-selected-text.md)
-- Detail: Dictation inserts the transcript as heard and has no personal word list or cleanup setting.
-- Evidence: apps/web/features/settings/sections/VoiceSection.tsx:128; searched: custom dictionary, vocabulary in apps/web/features, apps/web/app/api/voice
+- Detail: The message box has no word list or clean-up Quick Write on the Mac has clean-up with a switch and a list of words to recognize; the message box still inserts the transcript as heard.
+- Evidence: apps/web/features/desktop-host/components/QuickWriteSettings.tsx; apps/web/features/desktop-host/components/QuickWriteWords.tsx
 
 ## CMP-D159
 
 **Live dictation: text appears as you speak, no time limit**
 
-- Kind: missing compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
+- Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Desktop
 - Features: [F049-01](../../20-features/049-dictation-transcription-and-recording/F049-01-dictate-into-the-message-box.md), [F049-05](../../20-features/049-dictation-transcription-and-recording/F049-05-live-voice-with-streaming-text.md)
-- Detail: The desktop dictation bar records and then transcribes, and ends after 10 minutes; nothing is typed while you speak.
-- Evidence: apps/desktop/electron/dictationElsewhere.ts:45 (10-minute limit); apps/web/features/desktop-host/components/DictationBar.tsx:19-21
+- Detail: The message box shows no words while you speak, and a Quick Write press ends after five minutes Quick Write on the Mac shows words as you dictate into another app, when the Mac recognises the speech itself, for up to five minutes; the message box shows text after the recording.
+- Evidence: apps/web/features/desktop-host/hooks/use-quick-write.ts; packages/contracts/local-runtime/src/quick-write.ts
 
 ## CMP-D160
 
@@ -126,8 +126,8 @@ revision: "f51d16e747"
 - Kind: missing compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Desktop
 - Features: [F049-03](../../20-features/049-dictation-transcription-and-recording/F049-03-stop-discard-and-retry-a-recording.md), [F049-06](../../20-features/049-dictation-transcription-and-recording/F049-06-transcript-timestamps-speakers-search-and-seek.md), [F049-07](../../20-features/049-dictation-transcription-and-recording/F049-07-meeting-recording-notes-and-follow-ups.md)
-- Detail: There is no meeting or voice-note recorder; dictation is limited to 10 minutes and gives text only.
-- Evidence: searched: record meeting, diariz, speaker label in apps/web/features, apps/desktop/electron; apps/desktop/electron/dictationBar.ts
+- Detail: There is no meeting or voice-note recorder; dictation gives text only.
+- Evidence: searched: record meeting, diariz, speaker label in apps/web/features, apps/desktop/electron; apps/web/features/desktop-host/hooks/use-quick-write.ts
 
 ## CMP-D21
 
@@ -259,7 +259,7 @@ revision: "f51d16e747"
 - Detail: Text does not appear while speaking Dictation records, then transcribes after you stop; text does not appear while speaking.
 - Evidence: apps/web/features/chat/hooks/use-dictation.ts:30-37,204; app/api/voice/transcribe/route.ts
 
-## GAP-AREA049-LW10
+## GAP-AREA049-LW09
 
 **Chrome extension stop and discard: clicking the mic while listening stops and keeps the text; there is no discard that drops the text.**
 
@@ -288,7 +288,7 @@ revision: "f51d16e747"
 
 ## GAP-CAP-voice-18
 
-**Live dictation (text appears while speaking): Web and desktop show no text until the recording stops; mobile caps at 60 seconds.**
+**Live dictation (text appears while speaking): The message box on web and desktop shows no text until the recording stops, by decision D-2026-12-26-01; mobile caps at 60 seconds.**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F049-01](../../20-features/049-dictation-transcription-and-recording/F049-01-dictate-into-the-message-box.md), [F049-05](../../20-features/049-dictation-transcription-and-recording/F049-05-live-voice-with-streaming-text.md)
@@ -315,16 +315,16 @@ revision: "f51d16e747"
 
 ## GAP-CAP-voice-21
 
-**Dictation cleanup and custom dictionary: No custom dictionary or cleanup setting is shown to users.**
+**Dictation cleanup and custom dictionary: Only in Quick Write. Saved words do not steer speech recognised on the Mac (CAP-111 in audit/registers/capability-gaps.csv), and the message box uses neither.**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F049-11](../../20-features/049-dictation-transcription-and-recording/F049-11-spoken-rewrite-of-selected-text.md)
 - Requirement items: S49.29
-- Detail: Claude unknown, ChatGPT yes; AGI not built
+- Detail: Claude unknown, ChatGPT yes; AGI partly built
 
 ## GAP-CAP-voice-22
 
-**System-wide dictation into any app: Built in the public desktop app on macOS, off by default; no person has run it. Caps Lock not offered; Windows not available.**
+**System-wide dictation into any app: macOS only, off by default. Caps Lock is not offered. What else is open is CAP-111 in audit/registers/capability-gaps.csv.**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F049-10](../../20-features/049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md)
@@ -438,7 +438,8 @@ revision: "f51d16e747"
 - Kind: partly built (read in the code; source: capability ledger)
 - Apps: Web, Desktop, Mobile, Chrome
 - Features: [F049-01](../../20-features/049-dictation-transcription-and-recording/F049-01-dictate-into-the-message-box.md)
-- Requirement items: S49.30
+- Requirement items: S49.04, S49.30
+- Detail: Desktop S49.04: Words show only in Quick Write, and only when the Mac recognises the speech itself. The message box shows its text after the recording, which D-2026-12-26-01 keeps.
 
 ## GAP-F049-02-01
 
@@ -846,57 +847,21 @@ revision: "f51d16e747"
 
 ## GAP-F049-10-01
 
-**No hold-to-talk, clean-up, never-type list or writing on request, which Claude's Quick write has**
+**macOS only, with no organization switch, and saved words do not steer speech recognised on the Mac**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F049-10](../../20-features/049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md)
-- Detail: Affects: People who dictate into other apps. Work needed: Deferred by the owner on 2026-12-26. Build when the owner asks.
-- Evidence: audit/registers/capability-gaps.csv CAP-111 and CAP-112; dictationElsewhere.ts
+- Detail: Affects: Windows and Linux desktop; workspaces; people with unusual names and terms. Work needed: See CAP-111.
+- Evidence: audit/registers/capability-gaps.csv, CAP-111
 
 ## GAP-F049-10-02
 
-**Brief marks desktop missing**
+**Most Quick Write journeys not seen in the running app**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F049-10](../../20-features/049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md)
-- Detail: Affects: Brief accuracy. Work needed: Correct the status to partial.
-- Evidence: S49.28 (area brief) versus main.ts:1896-1930
-
-## GAP-F049-10-03
-
-**macOS only**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F049-10](../../20-features/049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md)
-- Detail: Affects: Windows and Linux desktop. Work needed: Platform helpers or a decision to stay macOS only.
-- Evidence: computerUseService.ts:226-232
-
-## GAP-F049-10-04
-
-**Needs server transcription**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F049-10](../../20-features/049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md)
-- Detail: Affects: Offline users, Local mode. Work needed: On-device transcription option.
-- Evidence: DictationBar.tsx:39-46; voice-input-store.ts:16
-
-## GAP-F049-10-05
-
-**No tested end to end run recorded**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F049-10](../../20-features/049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md)
-- Detail: Affects: All. Work needed: Human check on a real Mac with Accessibility granted.
-- Evidence: No result file found; only unit tests exist
-
-## GAP-F049-10-06
-
-**No notice for first capture**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F049-10](../../20-features/049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md)
-- Detail: Affects: Desktop. Work needed: Add notice.
-- Evidence: see F049-09
+- Detail: Affects: All. Work needed: Run them on a Mac and record each result.
+- Evidence: audit/registers/capability-gaps.csv, CAP-112
 
 ## GAP-F049-10-NOTBUILT
 
@@ -910,12 +875,12 @@ revision: "f51d16e747"
 
 ## GAP-F049-11-01
 
-**No spoken rewrite of selected text**
+**Spoken rewrite of selected text only in AGI Desktop on macOS**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F049-11](../../20-features/049-dictation-transcription-and-recording/F049-11-spoken-rewrite-of-selected-text.md)
-- Detail: Affects: All six apps. Work needed: Design selection capture, voice instruction, rewrite turn, replace and undo.
-- Evidence: S49.29 missing in every app (area brief)
+- Detail: Affects: Web, phone, CLI, VS Code, Chrome. Work needed: Design selection capture, voice instruction, replace and undo for each app that should have it.
+- Evidence: S49.29
 
 ## GAP-F049-11-02
 
@@ -928,10 +893,10 @@ revision: "f51d16e747"
 
 ## GAP-F049-11-NOTBUILT
 
-**Spoken rewrite of selected text: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
+**Spoken rewrite of selected text: not built on Web, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
+- Apps: Web, Mobile, CLI, VS Code, Chrome
 - Features: [F049-11](../../20-features/049-dictation-transcription-and-recording/F049-11-spoken-rewrite-of-selected-text.md)
 - Requirement items: S49.29
-- Detail: Web: S49.29; Desktop: S49.29; Mobile: S49.29; CLI: S49.29; VS Code: S49.29; Chrome: S49.29
+- Detail: Web: S49.29; Mobile: S49.29; CLI: S49.29; VS Code: S49.29; Chrome: S49.29
