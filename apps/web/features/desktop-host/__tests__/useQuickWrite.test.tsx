@@ -596,6 +596,21 @@ it('does not take the old language being ready for the new one', async () => {
   expect(server.transcribe).toHaveBeenCalledOnce();
 });
 
+it('keeps the answer about the newest language when an older one comes late', async () => {
+  await open();
+  const answers = new Map<string, (status: 'ready' | 'unavailable') => void>();
+  panel.deviceSpeech.mockImplementation(
+    (language: string) => new Promise((resolve) => answers.set(language, resolve)),
+  );
+  await act(async () => useVoiceInputStore.getState().setLanguage('de-DE'));
+  await act(async () => useVoiceInputStore.getState().setLanguage('ja-JP'));
+  await act(async () => answers.get('ja-JP')?.('ready'));
+  await act(async () => answers.get('de-DE')?.('unavailable'));
+  await panel.begin({ engine: 'device', cleanUp: false });
+  await sound();
+  expect(panel.startSpeech).toHaveBeenCalledWith(1, 'ja-JP');
+});
+
 describe.each(ENGINES)('the microphone is let go, on %s', (engine) => {
   const stopped = () => microphone.tracks.map((track) => track.stopped);
 
