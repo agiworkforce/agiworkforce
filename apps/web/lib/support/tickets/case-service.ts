@@ -127,6 +127,14 @@ export class PersonOnlyCaseError extends Error {
   }
 }
 
+/** Taking over tells the customer that a person has the case, which is untrue of a finished one. */
+export class FinishedCaseError extends Error {
+  constructor() {
+    super('A finished case cannot be taken over');
+    this.name = 'FinishedCaseError';
+  }
+}
+
 export class ConversationNotFoundError extends Error {
   constructor() {
     super('No such support conversation');
@@ -1239,6 +1247,7 @@ export async function takeOverCase(
 ): Promise<CaseMutationResult> {
   const row = await lockCaseById(tx, input.ticketId);
   assertVersion(row, input.expectedVersion);
+  if (FINISHED_TICKET_STATUSES.includes(row.status)) throw new FinishedCaseError();
   const messages: SupportStaffMessageView[] = [];
   const hadHandler = row.handler === 'human';
   await takeHandler(tx, row, input.staffUserId, messages);
@@ -1247,7 +1256,7 @@ export async function takeOverCase(
   const toInProgress = row.status === 'open';
   // A case handed back to the assistant owed nothing; taking it again means support
   // owes the customer a reply, with a fresh deadline.
-  const owesAgain = row.waiting_on === 'none' && !FINISHED_TICKET_STATUSES.includes(row.status);
+  const owesAgain = row.waiting_on === 'none';
   const dueAt = owesAgain
     ? responseDueAt(new Date(), row.priority, await loadResponsePolicy()).toISOString()
     : null;

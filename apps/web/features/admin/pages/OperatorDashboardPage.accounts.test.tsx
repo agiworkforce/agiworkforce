@@ -104,6 +104,9 @@ describe('account actions on the founder console accounts tab', () => {
     const row = await openRow();
     fireEvent.click(within(row).getByRole('button', { name: 'Grant credit' }));
     fireEvent.change(screen.getByLabelText('Amount in credits'), { target: { value: '5' } });
+    expect(screen.getByLabelText('Reason, recorded on the grant').parentElement).toHaveClass(
+      'min-w-44',
+    );
     fireEvent.change(screen.getByLabelText('Reason, recorded on the grant'), {
       target: { value: 'Outage' },
     });
@@ -117,6 +120,15 @@ describe('account actions on the founder console accounts tab', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Give credits' }));
     await waitFor(() => expect(postedActions()).toContain('grant-credits'));
     expect(stepUp.withStepUp.mock.calls[0]?.[1]).toBe(creditGrantResource('user-1', 25000));
+  });
+
+  it('puts both buttons of an account in one row that wraps without pushing the second one in', async () => {
+    const row = within(await openRow());
+    const reset = row.getByRole('button', { name: 'Reset usage' });
+    const grant = row.getByRole('button', { name: 'Grant credit' });
+    expect(grant.parentElement).toBe(reset.parentElement);
+    expect(grant.parentElement).toHaveClass('flex', 'flex-wrap', 'gap-2');
+    expect(grant.className).toBe(reset.className);
   });
 
   it('asks for a proof bound to the account before resetting its usage', async () => {

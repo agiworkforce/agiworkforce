@@ -574,6 +574,46 @@ describe.skipIf(!connectionString)(
       expect(ticket[0]?.response_due_at).not.toBeNull();
     });
 
+    it.each(['resolved', 'closed'] as const)(
+      'leaves a %s case with nobody, and tells the customer nothing, when somebody tries to take it over',
+      async (status) => {
+        const { cases, conversation } = await modules();
+        const conversationId = await newConversation();
+        const { ticketId } = await openCase(conversationId);
+        const change = async (to: 'resolved' | 'closed' | 'in_progress') =>
+          db.transaction(async (tx) =>
+            cases.updateCase(tx, {
+              ticketId,
+              staffUserId: STAFF,
+              patch: { expectedVersion: await version(ticketId), status: to },
+            }),
+          );
+        const takeOver = async () =>
+          db.transaction(async (tx) =>
+            cases.takeOverCase(tx, {
+              ticketId,
+              staffUserId: STAFF,
+              expectedVersion: await version(ticketId),
+            }),
+          );
+        const thread = async () =>
+          conversation.listConversationMessages(db, conversationId, { after: 0, limit: 200 });
+        await change(status);
+        const before = { state: await caseState(ticketId), thread: await thread() };
+
+        await expect(takeOver()).rejects.toBeInstanceOf(cases.FinishedCaseError);
+        expect({ state: await caseState(ticketId), thread: await thread() }).toEqual(before);
+
+        await change('in_progress');
+        await takeOver();
+        expect(await caseState(ticketId)).toMatchObject({
+          status: 'in_progress',
+          handler: 'human',
+          waiting_on: 'support',
+        });
+      },
+    );
+
     it('stops telling the customer support waits on them once the assistant answers again', async () => {
       const { cases } = await modules();
       const conversationId = await newConversation();

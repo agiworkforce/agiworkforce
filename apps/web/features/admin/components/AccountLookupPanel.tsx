@@ -710,7 +710,7 @@ export default function AccountLookupPanel() {
                       className={`${FIELD_CLASS} w-32`}
                     />
                   </label>
-                  <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
+                  <label className="flex min-w-44 flex-1 flex-col gap-1 text-sm text-muted-foreground">
                     Reason
                     <input
                       value={grantReason}
@@ -757,7 +757,7 @@ export default function AccountLookupPanel() {
                       className={`${FIELD_CLASS} w-20`}
                     />
                   </label>
-                  <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
+                  <label className="flex min-w-44 flex-1 flex-col gap-1 text-sm text-muted-foreground">
                     Reason
                     <input
                       value={resetReason}

@@ -161,10 +161,37 @@ async function caseIdForReference(tx: DatabaseAdapter, ticketRef: string): Promi
   return cases.length === 1 && cases[0] ? cases[0].id : ticketRef;
 }
 
-const CONSENT_REFUSED_TO_REQUESTER =
-  'With the purpose customer consent, the ticket must be the support case in which a member of ' +
-  'this workspace, signed in, gave that consent. Give its reference (AGI-…) or its id. That ' +
-  'person must be an active member with an open account now.';
+const NO_SUCH_CONSENT_CASE =
+  'No support case has this reference. With the purpose customer consent, give the reference ' +
+  '(AGI-…) or the id of the support case in which a member of this workspace, signed in, gave ' +
+  'that consent.';
+
+const NO_CONSENT_WORDS =
+  'Nothing in this support case counts as consent. Only what the account holder wrote while ' +
+  'signed in counts, and never in an account recovery request or an appeal. Ask the member to ' +
+  'write in a support case of their own while signed in.';
+
+const WRITER_NOT_A_MEMBER =
+  'The person who wrote this support case is not an active member of this workspace with an open ' +
+  'account now, so their words do not count as its consent.';
+
+/**
+ * Which condition a case fails, as far as the desk and the account lookup already show the same
+ * operator: whether it exists and who wrote it, but not whether the membership or the account
+ * is what is missing.
+ */
+async function consentRefusedToRequester(tx: DatabaseAdapter, ticketRef: string): Promise<string> {
+  if (!UUID_RE.test(ticketRef)) return NO_SUCH_CONSENT_CASE;
+  const [ticket] = await tx.query<{ written_signed_in: boolean }>(
+    `select coalesce(${caseSenderSql('ticket')} = ticket.user_id, false)
+              and ${ownerWroteSignedInSql('ticket')} as written_signed_in
+       from public.support_tickets as ticket
+      where ticket.id = $1`,
+    [ticketRef],
+  );
+  if (!ticket) return NO_SUCH_CONSENT_CASE;
+  return ticket.written_signed_in ? WRITER_NOT_A_MEMBER : NO_CONSENT_WORDS;
+}
 
 const CONSENT_REFUSED_TO_APPROVER =
   'The consent this request rests on does not count now. The member who wrote it, signed in, ' +
@@ -183,16 +210,14 @@ const CONSENT_REFUSED_TO_APPROVER =
  * Asked when access is requested and again when it is approved. The rows are held
  * until that commits, so nobody leaves or is suspended between the check and the
  * approval. A live grant is not asked again: it ends within eight hours, or when
- * it is revoked.
+ * it is revoked. Null when nobody's consent counts.
  */
 async function consentingMember(
   tx: DatabaseAdapter,
   organizationId: string,
   ticketRef: string,
-  refusal: string,
-): Promise<string> {
-  const refused = new SupportAccessRequestError(refusal);
-  if (!UUID_RE.test(ticketRef)) throw refused;
+): Promise<string | null> {
+  if (!UUID_RE.test(ticketRef)) return null;
   const [row] = await tx.query<{ user_id: string }>(
     `select ticket.user_id
        from public.support_tickets as ticket
@@ -210,8 +235,7 @@ async function consentingMember(
         for share of ticket, member, profile`,
     [ticketRef, organizationId, MEMBERSHIP_STATUSES_THAT_MAY_ACT, UNATTENDED_RUN_DENIED_STATUSES],
   );
-  if (!row) throw refused;
-  return row.user_id;
+  return row?.user_id ?? null;
 }
 
 export function parseSupportAccessScopes(value: unknown): SupportAccessScope[] {
@@ -489,8 +513,11 @@ export async function requestSupportAccess(
     const ticketRef = await caseIdForReference(tx, typedRef);
     const consentFrom =
       purpose === 'customer_consent'
-        ? await consentingMember(tx, input.organizationId, ticketRef, CONSENT_REFUSED_TO_REQUESTER)
+        ? await consentingMember(tx, input.organizationId, ticketRef)
         : null;
+    if (purpose === 'customer_consent' && !consentFrom) {
+      throw new SupportAccessRequestError(await consentRefusedToRequester(tx, ticketRef));
+    }
     const [row] = await tx.query<GrantRow>(
       `insert into public.support_access_grants
          (organization_id, requested_by_user_id, reason, ticket_ref, scopes, purpose)
@@ -542,13 +569,11 @@ export async function approveSupportAccess(
         'Support access needs a second operator: the requester cannot approve their own access.',
       );
     }
-    if (grant.purpose === 'customer_consent') {
-      await consentingMember(
-        tx,
-        grant.organizationId,
-        grant.ticketRef,
-        CONSENT_REFUSED_TO_APPROVER,
-      );
+    if (
+      grant.purpose === 'customer_consent' &&
+      !(await consentingMember(tx, grant.organizationId, grant.ticketRef))
+    ) {
+      throw new SupportAccessRequestError(CONSENT_REFUSED_TO_APPROVER);
     }
     const [row] = await tx.query<GrantRow>(
       `update public.support_access_grants
