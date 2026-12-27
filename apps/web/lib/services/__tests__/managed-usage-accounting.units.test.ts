@@ -22,10 +22,12 @@ import {
 } from '@/lib/server/managed-usage-policy';
 import { finalizeManagedUsageRequest } from '@/lib/services/managed-usage-request-service';
 import {
+  absorbedTurnCost,
   accumulateObservedProviderUsage,
   createObservedProviderUsage,
   finalizeObservedManagedUsage,
   observedListLedgerMicrousd,
+  observedProviderCostMicrousd,
 } from '@/lib/services/managed-usage-accounting-service';
 
 type ManagedUsageRequestServiceModule =
@@ -129,6 +131,41 @@ describe('observed managed usage uses the real precise cost owner', () => {
     const expected = LLMCostCalculator.calculateListCostMicrousd(model.id, tokenUsage);
     expect(expected).not.toBeNull();
     expect(observedListLedgerMicrousd(usage, pricing)).toBe(expected);
+  });
+
+  it('books an uncharged failure as absorbed spend and releases its hold', async () => {
+    const usage = createObservedProviderUsage();
+    accumulateObservedProviderUsage(usage, { inputTokens: 900, outputTokens: 40 }, pricing);
+    const spent = observedProviderCostMicrousd(usage, pricing);
+    expect(spent).toBeGreaterThan(0);
+
+    await finalizeObservedManagedUsage({
+      reservation: {
+        db: offlineDb,
+        userId: 'fixture-user',
+        idempotencyKey: 'fixture-uncharged',
+        requestHash: 'fixture-hash',
+        leaseToken: 'fixture-lease',
+        estimatedCostCents: 1,
+        estimatedCostMicrousd: 1528,
+      },
+      ...pricing,
+      usage,
+      reason: 'fixture_failed_turn',
+      cancelled: true,
+      uncharged: true,
+    });
+
+    expect(vi.mocked(finalizeManagedUsageRequest).mock.calls.at(-1)?.[0]).toMatchObject({
+      outcome: 'failed',
+      actualCostMicrousd: 0,
+      absorbedProviderCostMicrousd: spent,
+    });
+    expect(absorbedTurnCost(usage, pricing)).toEqual({
+      tokenMicrousd: 0,
+      toolMicrousd: 0,
+      absorbedMicrousd: spent,
+    });
   });
 
   it('also prices aggregate observations precisely when per-call receipts are unavailable', () => {

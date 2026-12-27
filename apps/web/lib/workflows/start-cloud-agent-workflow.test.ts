@@ -100,6 +100,7 @@ vi.mock('@/lib/services/managed-usage-accounting-service', () => ({
   hasObservedProviderUsage: vi.fn(() => false),
   mergeObservedProviderUsage: vi.fn(),
   addToolSpend: vi.fn(),
+  absorbedTurnCost: vi.fn(() => ({ tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: 0 })),
   observedTurnCost: vi.fn(() => ({ tokenMicrousd: 0, toolMicrousd: 0 })),
   observedManagedUsageChargeMicrousd: vi.fn(() => 0),
 }));

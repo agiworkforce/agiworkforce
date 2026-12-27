@@ -1,3 +1,4 @@
+import { observeFreeLaneAttemptFailure } from '@/lib/services/free-lane/runtime-state-service';
 import { withCloudAgentRunCancellation } from '@/lib/services/cloud-agent-run-cancellation';
 import 'server-only';
 import {
@@ -787,6 +788,7 @@ async function runRestoredInvocation(
     signal: cancellation.signal,
     isProviderDispatchable: (candidate) => Boolean(ADAPTER_PROVIDERS[candidate]),
     modelPolicy: processed.modelPolicy ?? null,
+    ...(processed.freeLane ? { onAttemptFailure: observeFreeLaneAttemptFailure } : {}),
   });
 
   // Every invocation of a run works on one reservation, so each asks the run's

@@ -302,6 +302,7 @@
     },
     "rateLimitWait": "This model is receiving too many requests right now. Try again in {{wait}}, or switch to another model if your plan has one.",
     "incomplete": "This turn didn't complete. No response was received.",
+    "cutOff": "This answer was cut off.",
     "unanswered": "This message was not answered. Retry to send it again.",
     "safetyDeclined": "I can't help with that request.",
     "safetyStopped": "This answer was stopped here.",

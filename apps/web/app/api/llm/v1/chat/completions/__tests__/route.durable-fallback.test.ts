@@ -630,6 +630,146 @@ describe('falling back from a silent durable turn', () => {
   });
 });
 
+describe('a turn without tools', () => {
+  const ANSWER_ID = '00000000-0000-4000-8000-0000000000c1';
+
+  beforeEach(() => {
+    arrangeTurn();
+    conversationRow({});
+    workflowMocks.start.mockResolvedValue({
+      workflowRunId: 'wrun_plain_1',
+      readable: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));
+          controller.close();
+        },
+      }),
+    });
+  });
+
+  function plainRequest(key: string, surface = 'web'): NextRequest {
+    return new NextRequest('http://localhost/api/llm/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer test-token',
+        'Content-Type': 'application/json',
+        'Idempotency-Key': key,
+        'x-agi-surface': surface,
+      },
+      body: JSON.stringify({
+        model: ZHIPU_MODEL_ID,
+        messages: [{ role: 'user', content: 'say hello' }],
+        stream: true,
+        conversation_id: CONVERSATION_ID,
+        assistant_message_id: ANSWER_ID,
+        tool_choice: 'none',
+        connector_tools_enabled: false,
+      }),
+    });
+  }
+
+  function conversationRow(row: Record<string, unknown>): void {
+    const query = async (sql: string) =>
+      /web_conversations/i.test(sql) && !/web_messages/i.test(sql)
+        ? [{ id: CONVERSATION_ID, user_id: USER_ID, ...row }]
+        : [];
+    const tx = { query, execute: async () => 0 };
+    const db = {
+      ...tx,
+      transaction: async <T>(fn: (scoped: unknown) => Promise<T>) => fn(tx),
+      withUser() {
+        return this;
+      },
+      withOrg() {
+        return this;
+      },
+      dispose: async () => undefined,
+    };
+    rlsMocks.getUserScopedDb.mockResolvedValue({ db, userId: USER_ID, organizationId: null });
+  }
+
+  it('runs as an agent run the page can come back to, and says that no tool can run in it', async () => {
+    const response = await POST(plainRequest('plain-web'));
+    await response.text();
+
+    expect(response.headers.get('X-AGI-Agent-Run-Id')).toBe('run-durable-1');
+    expect(workflowMocks.start).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        runId: 'run-durable-1',
+        processed: expect.objectContaining({ answersWithoutTools: true }),
+      }),
+    );
+  });
+
+  it('is written to its end when the page is reloaded, also without the durable transport', async () => {
+    workflowMocks.start.mockRejectedValue(new Error('transport down'));
+    let signal: AbortSignal | undefined;
+    let written = 0;
+    durable.runToolLoop.mockImplementationOnce(async function* (
+      _processed: unknown,
+      options: { signal: AbortSignal },
+    ) {
+      signal = options.signal;
+      for (const word of ['one ', 'two ', 'three']) {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        written += 1;
+        yield new TextEncoder().encode(`data: {"choices":[{"delta":{"content":"${word}"}}]}\n\n`);
+      }
+    } as never);
+    const page = new AbortController();
+    const asked = plainRequest('plain-reload');
+
+    const response = await POST(new NextRequest(asked, { signal: page.signal }));
+    const reader = response.body!.getReader();
+    await reader.read();
+    page.abort();
+    await reader.cancel();
+
+    await vi.waitFor(() => expect(managedUsageMocks.finalize).toHaveBeenCalledOnce());
+    expect(written).toBe(3);
+    expect(signal?.aborted).toBe(false);
+    expect(managedUsageMocks.finalize).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: 'completed' }),
+    );
+  });
+
+  it('is refused while the chat still answers another message, and gives its hold back', async () => {
+    runServiceMocks.findActive.mockResolvedValue({ id: 'other', state: 'running' });
+
+    const response = await POST(plainRequest('plain-second'));
+
+    expect(response.status).toBe(409);
+    expect(workflowMocks.start).not.toHaveBeenCalled();
+    expect(managedUsageMocks.finalize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ outcome: 'failed', actualCostCents: 0 }),
+    );
+  });
+
+  it('keeps no run of a temporary chat', async () => {
+    conversationRow({ is_temporary: true });
+
+    const response = await POST(plainRequest('plain-temporary'));
+    await response.text();
+
+    expect(response.headers.get('X-AGI-Agent-Run-Id')).toBeNull();
+    expect(runServiceMocks.createRun).not.toHaveBeenCalled();
+    expect(workflowMocks.start).not.toHaveBeenCalled();
+  });
+
+  it('stays with its reader on a surface that does not come back to a run', async () => {
+    mockGetClerkAuthUser.mockResolvedValue({
+      userId: USER_ID,
+      email: 'u@example.com',
+      boundSurface: 'cli',
+    });
+
+    const response = await POST(plainRequest('plain-cli', 'cli'));
+    await response.text();
+
+    expect(runServiceMocks.createRun).not.toHaveBeenCalled();
+  });
+});
+
 describe('falling back from a silent durable research run', () => {
   beforeEach(arrangeTurn);
 

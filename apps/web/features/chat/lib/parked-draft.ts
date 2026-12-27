@@ -5,7 +5,7 @@ import { holdsWords, keepWordsGoingBack } from './unsent-questions';
 /**
  * Hand text back to the user after a send that never reached a model. A newer
  * live draft stays in place while the failed send waits, shown above that composer,
- * until it becomes empty or the person puts the words back. The words of a saved chat
+ * until the person puts the words back. The words of a saved chat
  * stay in its draft record until the composer has them, so a reload does not lose them.
  */
 export function parkUnsentDraft(conversationId: string | null, content: string): void {

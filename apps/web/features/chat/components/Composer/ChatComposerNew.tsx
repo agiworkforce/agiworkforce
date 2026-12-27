@@ -5066,24 +5066,6 @@ const ChatComposerNewComponent = ({
     writeComposerMessage,
   ]);
 
-  useEffect(() => {
-    if (!deferredUnsentDraft || messageRef.current.trim()) return;
-    setSendPendingFlag(false);
-    retireClipboardDraft();
-    writeComposerMessage(deferredUnsentDraft);
-    syncDraft(deferredUnsentDraft);
-    setLocalNotice(restoredDraftNotice());
-    clearDeferredUnsentDraft(conversationId);
-  }, [
-    clearDeferredUnsentDraft,
-    retireClipboardDraft,
-    conversationId,
-    deferredUnsentDraft,
-    message,
-    syncDraft,
-    writeComposerMessage,
-  ]);
-
   /**
    * A send the guard refused is parked in the store under its own fingerprint,
    * never under a conversation id, so this runs on EVERY mount and on every

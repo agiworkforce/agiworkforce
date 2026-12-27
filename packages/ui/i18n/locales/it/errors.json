@@ -305,6 +305,7 @@
     },
     "rateLimitWait": "Questo modello sta ricevendo troppe richieste in questo momento. Riprova tra {{wait}}, oppure passa a un altro modello se il tuo piano lo include.",
     "incomplete": "Questo turno non è stato completato. Non è stata ricevuta alcuna risposta.",
+    "cutOff": "Questa risposta si è interrotta prima della fine.",
     "unanswered": "Questo messaggio non ha ricevuto risposta. Riprova per inviarlo di nuovo.",
     "safetyDeclined": "Non posso aiutarti con questa richiesta.",
     "safetyStopped": "Questa risposta è stata interrotta qui.",

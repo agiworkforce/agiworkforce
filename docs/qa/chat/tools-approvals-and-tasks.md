@@ -306,6 +306,8 @@ The asking card's own field is read aloud "Your answer", a plan step "Research s
 | 59 | Refresh | Press Return | The answer begins | 30 s |
 | 60 | Refresh | Reload before the answer ends | The answer goes on to its end, and under it stands "This could use a deeper look across many sources." with "Run Deep Research". BLOCKED when the answer had ended before the reload | 60 s |
 | 61 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
+| 62 | Refresh | Type `QA echo thanks` in the same chat | The words are in the box | 2 s |
+| 63 | Refresh | Press Return | An answer without the line about a deeper look; the line under the answer before it stays | 20 s |
 
 ### Pass
 
