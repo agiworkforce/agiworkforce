@@ -644,6 +644,8 @@ pub fn import_hosted_session(
         }
     };
     session.messages = messages;
+    // The person may have refused a step where these messages were written.
+    session.no_step_refused = false;
     session.conversation_replaced();
     session.model = model.map(str::to_string);
     session.set_title(Some(title.to_string()));
@@ -753,6 +755,8 @@ pub fn adopt_hosted_conversation(
     if session.workspace_root.is_none() {
         session.workspace_root = copy.workspace_root;
     }
+    // The person may have refused a step where these messages were written.
+    session.no_step_refused = false;
     account_copy.adopt(rows);
     if let Some(owner) = &conversation.owner {
         account_copy.is_shown_to(owner, conversation.project_id.clone());
@@ -1165,6 +1169,8 @@ pub fn migrate_json_conversations(conn: &Connection, json_dir: &Path) -> Result<
         for message in legacy_messages.into_iter().skip(already_imported) {
             session.push_message(message);
         }
+        // Its file did not say whether the person refused a step.
+        session.no_step_refused = false;
         session.touch();
         save_session_to_default_path(&conn.base_dir, &session)?;
 
@@ -1332,6 +1338,7 @@ mod tests {
             &find_session_path(&conn.base_dir, &conversation.id).unwrap(),
         )
         .unwrap();
+        assert!(!session.no_step_refused, "nobody here knows that");
         assert_eq!(session.session_id, conversation.id);
         assert_eq!(session.workspace_root.as_deref(), Some(workspace.path()));
         assert_eq!(session.model.as_deref(), Some("some-model"));

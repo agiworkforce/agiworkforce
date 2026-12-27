@@ -15,7 +15,7 @@ import {
   BrowserSitePermissionRequired,
   readAdminSitePolicy,
 } from '../site-policy/store';
-import { hasOneTimeSiteGrant } from '../computer-use/oneTimeSiteGrants';
+import { taskSiteGrants } from '../computer-use/taskSiteGrants';
 import { isUserBlockedSite } from '../site-policy/userBlocklist';
 import {
   ACCOUNT_ORIGIN_REFUSAL,
@@ -45,11 +45,12 @@ export async function readAuthorizedBrowserTab(
   options: {
     assertCurrent: () => void | Promise<void>;
     reauthorizeNavigation: (snapshot: AuthorizedTabSnapshot) => boolean | Promise<boolean>;
+    run: RunSiteApproval;
   },
 ): Promise<AuthorizedTabSnapshot> {
   const read = async (): Promise<AuthorizedTabSnapshot> => {
     await options.assertCurrent();
-    const authorized = await authorizeBrowserToolTab(tabId);
+    const authorized = await authorizeBrowserToolTab(tabId, options.run);
     await options.assertCurrent();
     const tab = await chrome.tabs.get(tabId);
     await options.assertCurrent();
@@ -76,7 +77,10 @@ export async function readAuthorizedBrowserTab(
  * origin, so a tab that navigated off an approved origin after the panel
  * rendered fails here instead of leaking the new origin's page data.
  */
-export async function authorizeBrowserToolTab(tabId: number): Promise<AuthorizedTab> {
+export async function authorizeBrowserToolTab(
+  tabId: number,
+  run: RunSiteApproval,
+): Promise<AuthorizedTab> {
   let tab: chrome.tabs.Tab;
   try {
     tab = await chrome.tabs.get(tabId);
@@ -85,7 +89,7 @@ export async function authorizeBrowserToolTab(tabId: number): Promise<Authorized
   }
   const url = typeof tab.url === 'string' ? tab.url : '';
   if (!url) throw new Error('Tab has no URL.');
-  const { origin } = await authorizeBrowserToolUrl(url);
+  const { origin } = await authorizeBrowserToolUrl(url, run);
   return { tabId, origin, url };
 }
 
@@ -96,7 +100,7 @@ export async function authorizeBrowserToolTab(tabId: number): Promise<Authorized
  */
 export async function authorizeBrowserToolUrl(
   url: string,
-  run: RunSiteApproval = {},
+  run: RunSiteApproval,
 ): Promise<Omit<AuthorizedTab, 'tabId'>> {
   const authorized = await authorizeBrowserToolCapability(url, 'automation', run);
 
@@ -106,7 +110,7 @@ export async function authorizeBrowserToolUrl(
     // site access must still hold for it.
     granted = approvedByRun(run, authorized.origin)
       ? await hasBrowserControlHostPermission(authorized.origin)
-      : await hasBrowserControlConsent(authorized.origin);
+      : await hasBrowserControlConsent(authorized.origin, undefined, undefined, run.task);
   } catch {
     granted = false;
   }
@@ -125,6 +129,11 @@ export async function authorizeBrowserToolUrl(
  */
 export interface RunSiteApproval {
   readonly runApproved?: (origin: string) => boolean;
+  /**
+   * The task that asks. Only a site allowed for this task counts. A caller that works for no task
+   * writes `task: undefined` and counts none, so leaving the task out by mistake does not compile.
+   */
+  readonly task: string | undefined;
 }
 
 function approvedByRun(run: RunSiteApproval, origin: string): boolean {
@@ -138,7 +147,7 @@ function approvedByRun(run: RunSiteApproval, origin: string): boolean {
 export async function authorizeBrowserToolCapability(
   url: string,
   capability: BrowserProfileCapability,
-  run: RunSiteApproval = {},
+  run: RunSiteApproval,
 ): Promise<Omit<AuthorizedTab, 'tabId'>> {
   const parsed = new URL(url);
   if (parsed.username || parsed.password)
@@ -150,14 +159,13 @@ export async function authorizeBrowserToolCapability(
   // approval would otherwise cover the site.
   if (await isUserBlockedSite(origin)) throw new Error(t('spSiteBlockedByYou', [parsed.host]));
   const notApproved = `"${origin}" ${SITE_NOT_APPROVED_FOR_BROWSER_TOOLS}`;
-  // Acting runs on every ordinary site the person gave AGI; a download the task starts is part of
-  // acting there, so the same approvals cover it (the organisation's policy still decides).
+  // Acting runs on every ordinary site the person gave AGI; a download the task starts and a file the
+  // person chooses for it are part of acting there, so the same approvals cover them (the
+  // organisation's policy still decides). Uploads never take a frame card's approval.
   if (
-    (capability === 'automation' || capability === 'download') &&
-    (hasOneTimeSiteGrant(origin) ||
-      // Uploads never: only acting and the downloads acting starts take a task's own approval.
-      approvedByRun(run, origin) ||
-      (await allSitesApprovalCovers(origin)))
+    taskSiteGrants.covers(run.task, origin) ||
+    (capability !== 'upload' && approvedByRun(run, origin)) ||
+    (await allSitesApprovalCovers(origin))
   ) {
     const evaluation = evaluateSitePolicy(
       { admin: await readAdminSitePolicy(), userAllowlist: [origin] },
@@ -170,6 +178,22 @@ export async function authorizeBrowserToolCapability(
   }
 
   return { origin, url };
+}
+
+/**
+ * Whether a file may go to this address; the person still chooses every file on its own card, which
+ * names who gets it. A page the task may act on is enough. A frame from another site inside the page
+ * must have its own site on the approved-sites list (D-2026-12-13-10): a card for the frame, or the
+ * one approval for websites, does not send it files.
+ */
+export async function authorizeUpload(
+  url: string,
+  run: RunSiteApproval,
+  recipient: 'page' | 'frame',
+): Promise<void> {
+  const { origin } = await authorizeBrowserToolCapability(url, 'upload', run);
+  if (recipient === 'frame')
+    await assertSiteAccess(url, 'upload', `"${origin}" ${SITE_NOT_APPROVED_FOR_BROWSER_TOOLS}`);
 }
 
 /**

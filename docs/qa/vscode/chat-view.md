@@ -288,7 +288,7 @@ First run: to confirm
 | 21 | Click "Local" at the top of the sheet | Your chats again, and "Continue in the cloud" is gone | 10 s |
 | 22 | Click "Archived sessions" | The sheet closes and a note says "AGI Code: there are no archived sessions in this workspace." | 15 s |
 | 23 | Click "More actions", the three dots at the top right ("More") | A menu: "Focus view", "Reply bookmarks", "Answered questions", "Background commands", then "Projects", "Artifacts", "Tasks" and "Customize" with an arrow, then "Settings" and "Help", then "Not signed in", "AGI Cloud account", "Sign in" and "Account & usage" | 5 s |
-| 24 | Click "Customize" | It opens to "Output style", "Next message effort", "Connectors", "Memory", "Personalization", "Skills", "Plugins", "MCP servers", "Hooks" and "Instructions" | 5 s |
+| 24 | Click "Customize" | It opens to "Output style", "Next message effort", "Connectors", "Memory", "Personalization", "Skills", "Plugins", "MCP servers", "Agents", "Hooks" and "Instructions" | 5 s |
 | 25 | Click "Output style" | A list titled "Output style" with "Default" (marked "Current style"), "Proactive", "Concise", "Explanatory", "Learning", "Study" and "New custom style…" | 10 s |
 | 26 | Press Escape | The list closes | 5 s |
 | 27 | Click "More actions" | The menu opens | 5 s |

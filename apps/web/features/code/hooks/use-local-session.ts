@@ -56,6 +56,8 @@ export interface LocalTurnOptions {
 
 export interface LocalMessage {
   text: string;
+  /** The parts of `text` the person did not write. */
+  added?: string[];
   images: string[];
   contextFiles: string[];
 }
@@ -111,7 +113,7 @@ export interface LocalSessionState {
    * `draft`. Null when nothing is queued, or when a queued message carries
    * pictures, which the composer holds as files and cannot take back.
    */
-  recallQueued: (draft: string) => { text: string; contextFiles: string[] } | null;
+  recallQueued: (draft: string) => { text: string; contextFiles: string[]; added: string[] } | null;
   stop: () => Promise<void>;
   decideApproval: (
     approval: LocalApproval,
@@ -154,7 +156,12 @@ function queuedCommand(message: LocalMessage) {
   return {
     value: message.text,
     mode: 'prompt' as const,
-    origin: { kind: QUEUE_ORIGIN, images: message.images, contextFiles: message.contextFiles },
+    origin: {
+      kind: QUEUE_ORIGIN,
+      images: message.images,
+      contextFiles: message.contextFiles,
+      added: message.added ?? [],
+    },
   };
 }
 
@@ -170,6 +177,7 @@ function queuedMessage(command: QueuedCommand): LocalQueuedMessage {
     text: typeof command.value === 'string' ? command.value : '',
     images: stringList(command.origin?.['images']),
     contextFiles: stringList(command.origin?.['contextFiles']),
+    added: stringList(command.origin?.['added']),
   };
 }
 
@@ -439,6 +447,7 @@ export function useLocalSession(
           rootId,
           threadId,
           text: message.text,
+          ...(message.added && message.added.length > 0 ? { added: message.added } : {}),
           ...(turnOptions.model ? { model: turnOptions.model } : {}),
           ...(turnOptions.agentMode ? { agentMode: turnOptions.agentMode } : {}),
           ...(turnOptions.reasoningEffort ? { reasoningEffort: turnOptions.reasoningEffort } : {}),
@@ -872,6 +881,7 @@ export function useLocalSession(
           threadId,
           turnId,
           text: message.text,
+          ...(message.added && message.added.length > 0 ? { added: message.added } : {}),
           ...(message.images.length > 0 ? { images: message.images } : {}),
         });
         setNotice(null);
@@ -933,6 +943,7 @@ export function useLocalSession(
       return {
         text: popped.text,
         contextFiles: [...new Set(waiting.flatMap((item) => item.contextFiles))],
+        added: waiting.flatMap((item) => item.added),
       };
     },
     [queue],

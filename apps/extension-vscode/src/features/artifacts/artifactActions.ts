@@ -5,6 +5,7 @@ import type {
   ManagedCloudArtifactIndexEntry,
   ManagedCloudPublishedArtifact,
 } from '@agiworkforce/cloud-contracts';
+import { noticeText } from '../../platform/noticeText';
 import {
   artifactEditorLanguage,
   artifactFileName,
@@ -117,14 +118,18 @@ export async function openArtifactReadOnly(
     );
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: this artifact could not be opened, ${describeArtifactFailure(error)}`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: this artifact could not be opened, ${describeArtifactFailure(error)}`,
+      ),
     );
     return;
   }
 
   if (content === undefined) {
     void vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: "${artifactTitle(artifact)}" is indexed but its message no longer produces it, so there is nothing to show.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: "${artifactTitle(artifact)}" is indexed but its message no longer produces it, so there is nothing to show.`,
+      ),
     );
     return;
   }
@@ -144,19 +149,23 @@ export async function copyArtifactContent(
     content = await readArtifactContent(workspace, artifact);
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: the artifact was not copied, ${describeArtifactFailure(error)}`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: the artifact was not copied, ${describeArtifactFailure(error)}`,
+      ),
     );
     return;
   }
   if (content === undefined) {
     void vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: "${artifactTitle(artifact)}" is indexed but its message no longer produces it, so there is nothing to copy.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: "${artifactTitle(artifact)}" is indexed but its message no longer produces it, so there is nothing to copy.`,
+      ),
     );
     return;
   }
   await vscode.env.clipboard.writeText(content);
   void vscode.window.showInformationMessage(
-    `${PRODUCT_NAMES.code}: copied "${artifactTitle(artifact)}".`,
+    noticeText(`${PRODUCT_NAMES.code}: copied "${artifactTitle(artifact)}".`),
   );
 }
 
@@ -178,13 +187,17 @@ export async function saveArtifactToWorkspace(
     content = await readArtifactContent(workspace, artifact);
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: the copy was not saved, ${describeArtifactFailure(error)}`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: the copy was not saved, ${describeArtifactFailure(error)}`,
+      ),
     );
     return;
   }
   if (content === undefined) {
     void vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: "${artifactTitle(artifact)}" is indexed but its message no longer produces it, so there is nothing to save.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: "${artifactTitle(artifact)}" is indexed but its message no longer produces it, so there is nothing to save.`,
+      ),
     );
     return;
   }
@@ -199,7 +212,9 @@ export async function saveArtifactToWorkspace(
     await vscode.workspace.fs.writeFile(target, Buffer.from(content, 'utf8'));
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: the copy was not saved, ${describeArtifactFailure(error)}`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: the copy was not saved, ${describeArtifactFailure(error)}`,
+      ),
     );
     return;
   }

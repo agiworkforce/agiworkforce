@@ -22,11 +22,13 @@ mod checkpoints;
 mod executor;
 mod history;
 mod prompt;
+mod room;
 mod tools;
 
 pub use crate::runtime::session::PrivacyMode;
 pub use chat::SideQuery;
-pub(crate) use checkpoints::CheckpointLog;
+pub(crate) use chat::SideView;
+pub(crate) use checkpoints::{prompt_position_matches, Checkpoint, CheckpointLog, PromptTurn};
 pub use checkpoints::{CheckpointSummary, RestoreReport, RewindMode, RewindOutcome};
 pub(crate) use executor::value_to_legacy_args;
 pub use executor::ToolCall;
@@ -119,6 +121,9 @@ impl std::fmt::Debug for ChildTaskSink {
 /// with the next tool results rather than after the turn's last reply.
 pub struct SteeredInput {
     pub text: String,
+    /// The parts of `text` the client marked as typed by the person, `None`
+    /// when it marked none.
+    pub typed: Option<Vec<String>>,
     pub images: Vec<models::ContentBlock>,
 }
 
@@ -329,6 +334,8 @@ pub struct AgentSession {
     /// Provider-tokenizer calibration captured from the most recent completion.
     /// The shared context engine applies this ratio to future local estimates.
     pub(crate) context_usage_anchor: Option<agiworkforce_agent_core::context::ContextUsageAnchor>,
+    local_window: Option<room::LocalWindow>,
+    small_window_told: bool,
     pub turn_count: u32,
     pub cost_ledger: crate::cost_ledger::CostLedger,
     pub fallback_chain: Option<crate::routing::fallback::FallbackChain>,
@@ -367,6 +374,10 @@ pub struct AgentSession {
     pub on_tool_approval: Option<ToolApprovalSink>,
     /// Where `ask_user` sends its question when a surface can answer it.
     pub on_user_input: Option<UserInputSink>,
+    /// Where the tools that read the editor send their question, when the
+    /// client that started the turn is an editor that answers.
+    pub on_editor: Option<crate::editor_context::EditorSink>,
+    pub(crate) editor_terminal_allowed: bool,
     pub on_tool_event: Option<ToolEventSink>,
     pub(crate) on_child_task: Option<ChildTaskSink>,
     pub on_steer: Option<SteerSource>,
@@ -387,11 +398,17 @@ pub struct AgentSession {
     pub(crate) original_model: Option<String>,
     pub(crate) checkpoint_log: checkpoints::CheckpointLog,
     pub(crate) checkpoint_captures: std::collections::HashMap<String, Vec<PathBuf>>,
+    /// The developer-session turn the next prompt is sent in, when its files
+    /// were saved.
+    pub(crate) prompt_turn: Option<PromptTurn>,
     /// What this turn's own tools did to the files, for the turn checkpoint's
     /// attribution: paths its file tools wrote, and whether anything ran
     /// whose writes look like anyone else's (a command, a subagent, an MCP
     /// tool). Reset at the start of each developer-session turn.
     pub(crate) turn_writes: TurnWrites,
+    /// Where a running developer-session turn leaves the conversation for a
+    /// side question, which cannot wait for the lock the turn holds.
+    pub(crate) side_view: Option<SideView>,
     #[allow(dead_code)]
     pub session_name: Option<String>,
     /// Stable, filesystem-safe identifier for this process-local session run.
@@ -464,6 +481,10 @@ pub struct AgentSession {
     pub(crate) loaded_fingerprint: Option<crate::runtime::session::SessionFingerprint>,
     told_account_standing: Option<ThreadAccountStanding>,
     pub(crate) session_activity: crate::runtime::session_activity::SharedSessionActivity,
+    pub(crate) auto_review: crate::safety::auto_review::AutoReview,
+    /// What the person typed for the next turn, set by a client that knows it.
+    /// Attached files and expanded commands are not in it.
+    pub(crate) typed_prompt: Option<Vec<String>>,
     /// When false this session must never write managed-session state, not the
     /// session file under `~/.agiworkforce/managed_sessions/`, and not the
     /// session index row that mirrors it. Seeded at construction from the
@@ -602,7 +623,7 @@ pub struct TurnWrites {
     /// Paths file-tool calls of this turn wrote.
     pub(crate) written: std::collections::BTreeSet<PathBuf>,
     /// Something ran whose writes cannot be told from anyone else's.
-    pub(crate) ran_commands: bool,
+    pub(crate) untraced: crate::tools::UntracedWriter,
 }
 
 impl TurnWrites {
@@ -620,21 +641,6 @@ impl TurnWrites {
                 paths
             }
             _ => Vec::new(),
-        }
-    }
-
-    /// Tools whose effect on the files no path names: a shell command, a
-    /// subagent, or a tool server.
-    pub(crate) fn note_tool(&mut self, tool: &str) {
-        const UNATTRIBUTED: &[&str] = &[
-            "run_command",
-            "powershell",
-            "command_output",
-            "task",
-            "spawn_teammate",
-        ];
-        if UNATTRIBUTED.contains(&tool) || tool.starts_with("mcp_") {
-            self.ran_commands = true;
         }
     }
 
@@ -1003,6 +1009,8 @@ impl AgentSession {
             total_cache_creation_tokens: 0,
             total_reasoning_tokens: 0,
             context_usage_anchor: None,
+            local_window: None,
+            small_window_told: false,
             turn_count: 0,
             cost_ledger: crate::cost_ledger::CostLedger::default(),
             fallback_chain: None,
@@ -1035,6 +1043,8 @@ impl AgentSession {
             require_shell_approval: false,
             on_tool_approval: None::<ToolApprovalSink>,
             on_user_input: None::<UserInputSink>,
+            on_editor: None,
+            editor_terminal_allowed: false,
             on_tool_event: None::<ToolEventSink>,
             on_child_task: None,
             on_steer: None::<SteerSource>,
@@ -1046,7 +1056,9 @@ impl AgentSession {
             original_model: None,
             checkpoint_log: checkpoints::CheckpointLog::in_memory(),
             checkpoint_captures: std::collections::HashMap::new(),
+            prompt_turn: None,
             turn_writes: TurnWrites::default(),
+            side_view: None,
             session_name: None,
             runtime_session_id: session_id,
             host_subagent_withheld: Vec::new(),
@@ -1086,6 +1098,8 @@ impl AgentSession {
             loaded_fingerprint: None,
             told_account_standing: None,
             session_activity: Default::default(),
+            auto_review: Default::default(),
+            typed_prompt: None,
             session_persistence: crate::cli_options::session_persistence_enabled(),
             auto_routing_tier: None,
             allowed_mcp_servers: None,
@@ -1230,6 +1244,12 @@ impl AgentSession {
 
         if self.on_user_input.is_some() {
             tool_definitions.extend(crate::runtime::tool_catalog::offered_ask_user_definition(
+                self.allowed_tools.as_deref(),
+            ));
+        }
+
+        if self.on_editor.is_some() {
+            tool_definitions.extend(crate::runtime::tool_catalog::editor_tool_definitions(
                 self.allowed_tools.as_deref(),
             ));
         }
@@ -2192,10 +2212,14 @@ impl AgentSession {
         self.recent_tool_calls.clear();
         self.loop_strike_count = 0;
         self.reset_plan_state();
+        self.editor_terminal_allowed = false;
         self.attached_context_files.clear();
         self.attached_context_digests.clear();
         self.delivered_instruction_files.clear();
         self.pending_privacy_handoff = None;
+        if !self.auto_review.is_inherited() {
+            self.auto_review = Default::default();
+        }
     }
 
     fn reset_source_context_after_privacy_handoff(&mut self) {
@@ -2508,7 +2532,18 @@ impl AgentSession {
                 }
             }
         }
+        let same_conversation =
+            self.managed_session_id() == Some(managed_session.session_id.as_str());
+        let no_step_refused = managed_session.no_step_refused;
         self.adopt_managed_session(managed_session, path)?;
+        if same_conversation {
+            self.auto_review.forget_words();
+        } else {
+            self.auto_review = Default::default();
+        }
+        if !no_step_refused {
+            self.auto_review.remember_a_no();
+        }
         // The stored authority names the managed route but not whether the
         // plan could run it, so a resumed turn is held to the plan like any
         // route this process did not choose.
@@ -3106,6 +3141,10 @@ impl AgentSession {
         if let Ok(activity) = self.session_activity.lock() {
             activity.write_to(managed_session);
         }
+        // A running turn can end without another save, so it is saved as one
+        // in which the person may have refused a step.
+        managed_session.no_step_refused = managed_session.developer_turn_writer.is_none()
+            && !self.auto_review.person_refused_a_step();
         managed_session.version = crate::runtime::session::MANAGED_SESSION_VERSION;
         managed_session.touch();
         managed_session.save_to_path(path)?;
@@ -4492,7 +4531,7 @@ mod tests {
         let kept_prompt = session.messages.len() - 2;
         session
             .checkpoint_log
-            .push(kept_prompt, "ask 2".to_string());
+            .push(kept_prompt, "ask 2".to_string(), PromptTurn::Unrecorded);
         session.messages.push(Message::text("user", "ask 3"));
         session.save_checkpoint();
         let shown = sent_words(&session);
@@ -6181,6 +6220,66 @@ mod tests {
     }
 
     #[test]
+    fn a_no_is_still_a_no_when_the_chat_is_opened_again() {
+        let store_dir = tempfile::tempdir().expect("session store");
+        let store = crate::runtime::session_control::ManagedSessionStore::new(
+            store_dir.path().to_path_buf(),
+        );
+        let mut stored = ManagedSession::new("chat", chrono::Utc::now());
+        stored.model = Some("fixture-local-model:latest".to_string());
+        stored.routing_authority = Some(ManagedSessionRoutingAuthority {
+            privacy_mode: PrivacyMode::Local,
+            provider: "ollama".to_string(),
+        });
+        let path = store.save(&stored).expect("save");
+        let saved = || ManagedSession::load_from_path(&path).expect("load");
+        let opened = |managed: ManagedSession| {
+            let mut agent = AgentSession::new("fixture-local-model:latest", &test_context(), None);
+            agent.session_persistence = true;
+            agent
+                .load_managed_conversation(managed, path.clone())
+                .expect("resume");
+            agent
+        };
+        let refused = |managed: ManagedSession| opened(managed).auto_review.person_refused_a_step();
+
+        let mut agent = opened(saved());
+        agent.persist_managed_session_file().expect("save");
+        assert!(!refused(saved()), "nothing was refused");
+
+        // The process may stop before the turn that is running saves again.
+        agent
+            .persist_developer_turn_writer(Some("writer".to_string()))
+            .expect("save");
+        assert!(refused(saved()));
+        agent.persist_developer_turn_writer(None).expect("save");
+        assert!(!refused(saved()));
+
+        agent.auto_review.remember_a_no();
+        agent.persist_managed_session_file().expect("save");
+        assert!(refused(saved()));
+        let fork = ManagedSession::forked_from(&saved(), "fork", chrono::Utc::now(), None);
+        assert!(refused(fork), "a copy of the chat");
+        // The same conversation read back, as after another program's turn.
+        let mut managed = saved();
+        managed.no_step_refused = true;
+        agent
+            .load_managed_conversation(managed, path.clone())
+            .expect("reload");
+        assert!(agent.auto_review.person_refused_a_step());
+
+        // A file from before this was kept says nothing about it.
+        let mut old = serde_json::to_value(ManagedSession::new("old", chrono::Utc::now())).unwrap();
+        old.as_object_mut().unwrap().remove("no_step_refused");
+        old["model"] = serde_json::json!("fixture-local-model:latest");
+        old["routing_authority"] = serde_json::to_value(&stored.routing_authority).unwrap();
+        assert!(refused(serde_json::from_value(old).expect("an old file")));
+
+        agent.start_fresh_managed_session().expect("a new chat");
+        assert!(!agent.auto_review.person_refused_a_step());
+    }
+
+    #[test]
     fn a_session_saved_before_nonces_keeps_the_resuming_session_s_own_nonce() {
         let store_dir = tempfile::tempdir().expect("session store");
         let store = crate::runtime::session_control::ManagedSessionStore::new(
@@ -6637,6 +6736,43 @@ mod tests {
 
         session.apply_tool_filters(&[], &["ask_user".to_string()]);
         assert_eq!(offers(&session), 0);
+    }
+
+    #[test]
+    fn the_editor_tools_are_offered_only_where_an_editor_can_answer() {
+        let ctx = test_context();
+        let mut session = AgentSession::new("test-model", &ctx, None);
+        let offered = |session: &AgentSession| {
+            let mut names: Vec<String> = session
+                .effective_tool_definitions()
+                .into_iter()
+                .map(|tool| tool.name)
+                .filter(|name| crate::editor_context::is_editor_tool(name))
+                .collect();
+            names.sort();
+            names
+        };
+        assert!(offered(&session).is_empty());
+
+        session.on_editor = Some(crate::editor_context::EditorSink(std::sync::Arc::new(
+            |_| Box::pin(async { None }),
+        )));
+        let all = ["editor_problems", "editor_tabs", "editor_terminal"];
+        assert_eq!(offered(&session), all);
+        session.plan_mode = true;
+        assert_eq!(offered(&session), all, "a plan is made by looking");
+        assert!(session
+            .effective_tool_definitions()
+            .iter()
+            .filter(|tool| crate::editor_context::is_editor_tool(&tool.name))
+            .all(|tool| {
+                tool.is_read_only
+                    && !tool.is_concurrency_safe
+                    && !crate::runtime::tool_catalog::is_plan_mode_mutating_tool_definition(tool)
+            }));
+
+        session.apply_tool_filters(&[], &["editor_terminal".to_string()]);
+        assert_eq!(offered(&session), ["editor_problems", "editor_tabs"]);
     }
 
     #[test]

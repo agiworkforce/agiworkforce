@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { noticeText } from '../../platform/noticeText';
 import type { PullRequestPlan, PullRequestResult } from '../../integrations/localRuntimeClient';
 import { t } from '../../l10n';
 import type { CliCapabilityAdapter } from './cliCapabilities';
@@ -9,7 +10,7 @@ const MAX_LISTED_COMMITS = 10;
 const MAX_TITLE_CHARS = 256;
 
 function reportFailure(reason: string): void {
-  void vscode.window.showErrorMessage(t('pullRequest.failed', { reason }));
+  void vscode.window.showErrorMessage(noticeText(t('pullRequest.failed', { reason })));
 }
 
 async function confirm(plan: PullRequestPlan, base: string): Promise<boolean> {
@@ -45,7 +46,7 @@ async function announce(result: PullRequestResult): Promise<void> {
   const choice = result.created
     ? await vscode.window.showInformationMessage(t('pullRequest.created'), view)
     : await vscode.window.showWarningMessage(
-        t('pullRequest.finishOnGitHub', { note: result.note ?? '' }),
+        noticeText(t('pullRequest.finishOnGitHub', { note: result.note ?? '' })),
         view,
       );
   if (choice === view) await vscode.env.openExternal(vscode.Uri.parse(result.url));
@@ -59,7 +60,9 @@ export async function createPullRequest(adapter: CliCapabilityAdapter): Promise<
   }
   const plan = planned.value;
   if (plan.blocked !== undefined) {
-    void vscode.window.showWarningMessage(t('pullRequest.blocked', { reason: plan.blocked }));
+    void vscode.window.showWarningMessage(
+      noticeText(t('pullRequest.blocked', { reason: plan.blocked })),
+    );
     return;
   }
   const title = await vscode.window.showInputBox({

@@ -17,22 +17,29 @@ const RUNS = '/api/llm/v1/chat/completions/runs';
 const RESUME = '/api/llm/v1/chat/completions/resume-device';
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
-vi.mock('@/lib/client/csrf', () => ({
+type CsrfModule = typeof import('@/lib/client/csrf');
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
   addCsrfHeaders: async (headers = {}) => headers,
   getCsrfToken: async () => 'csrf-token',
 }));
+type IdentityClientModule = typeof import('@/lib/identity/client');
 vi.mock('@/lib/identity/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/identity/client')>()),
+  ...(await importOriginal<IdentityClientModule>()),
   useSession: () => ({ isLoaded: true, isSignedIn: true, userId: 'user_1' }),
 }));
-vi.mock('@/lib/identity/useSessionSnapshot', () => {
+type SessionSnapshotModule = typeof import('@/lib/identity/useSessionSnapshot');
+vi.mock('@/lib/identity/useSessionSnapshot', async (importOriginal) => {
   const capture = () => ({
     userId: 'user_1',
     sessionId: 's1',
     isCurrent: () => true,
     getToken: async () => 'token',
   });
-  return { useSessionSnapshot: () => capture };
+  return {
+    ...(await importOriginal<SessionSnapshotModule>()),
+    useSessionSnapshot: () => capture,
+  };
 });
 
 const { useServerTurns } = await import('../hooks/use-server-turns');

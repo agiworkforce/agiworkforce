@@ -4,6 +4,7 @@ import type { AgentLoopStep } from '../computer-use/agentLoop';
 const LOOK_ONLY_TOOLS: ReadonlySet<string> = new Set([
   'read_dom',
   'find',
+  'wait',
   'screenshot',
   'read_console',
   'read_network',

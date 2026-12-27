@@ -108,7 +108,11 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Chrome: click, type, hover, press_key, scroll, drag, swipe, select_option, find, read_dom, screenshot, discover_site_tools and call_site_tool are defined (apps/extension/src/features/computer-use/browserToolDefinitions.ts).
+- Chrome: click, type, hover, press_key, scroll, drag, swipe, select_option, find, wait, read_dom, screenshot, discover_site_tools and call_site_tool are defined (apps/extension/src/features/computer-use/browserToolDefinitions.ts).
+- Chrome: read_dom lists what is in and near the view first and says how much more the page holds; the model reads on with start or element, or looks words up in the whole page with find (apps/extension/src/features/content/domPageRead.ts).
+- Chrome: wait holds one step until a text appears, a named control can be used, or either goes away, for 15 seconds by default and at most 60; its answer tells a met wait, a time-out and an interruption by the person apart (agentLoop.ts, case 'wait').
+- Chrome: an action is followed as soon as the page has settled: its own changes and the requests the action started, not a fixed time; when the page is still changing at the limit the result says so (apps/extension/src/features/computer-use/pageSettling.ts). A press whose request is still unanswered holds the later actions of that turn, except reads and wait (agentLoop.ts, skippedWhileSending); in a later turn the task waits up to 10 seconds for that answer before it leaves the page (pageSettling.ts, waitForAnswer).
+- Chrome: a field that only formats the typed text (brackets, dashes, slashes, capitals, thousands commas) counts as filled and the result says what it shows; a changed amount or a lost character does not (cdpDriver.ts, holdsFormatted).
 - Chrome: after a click the loop waits, reads the URL, checks the allowlist, and reads the control state (apps/extension/src/features/computer-use/agentLoop.ts:523-601).
 - Chrome: typed text is verified against the field and reported as verified, refused or unverifiable (agentLoop.ts:743-812).
 - Chrome: site tools are offered only when a site-tool object exists; every call asks in every permission mode that can ask, and results are treated as untrusted (browserToolDefinitions.ts:35-43, 80-96; agentLoop.ts:383-409). In the unattended mode it is refused (apps/extension/src/background.ts:6506).
@@ -202,7 +206,7 @@ From reading the code. Not a test result.
 | The click, type or site tool runs through the Chrome debugger on the page and the result is read back. | device | apps/extension/src/features/computer-use/agentLoop.ts:523-601, 743-812 |
 | A site tool executes in the page and returns page-supplied text, which is treated as unverified. | outside service | apps/extension/src/features/computer-use/agentLoop.ts:396-409 (verification passed:false) |
 | CLI/Desktop: the command goes through Desktop's loopback bridge to the paired Chrome, which acts under its approved-sites list. | device | apps/cli/src/browser_bridge.rs:284-340; apps/desktop/electron/runtime/dispatcher.ts:2139 |
-| The tool result goes back to the model to decide the next step, until it reports or hits the step cap. | our servers | apps/extension/src/features/computer-use/agentLoop.ts:1149-1180, 1294-1296 |
+| The tool result goes back to the model to decide the next step, until it reports or pauses at its step limit. | our servers | apps/extension/src/features/computer-use/agentLoop.ts:1149-1180, 1294-1296 |
 
 **Data**
 

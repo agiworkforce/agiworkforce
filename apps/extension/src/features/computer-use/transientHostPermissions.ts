@@ -1,5 +1,5 @@
 import { normalizeApprovedSiteOrigin } from '../options/site-allowlist';
-import { ONE_TIME_SITE_GRANT_MAX_MS } from './oneTimeSiteGrants';
+import { TASK_SITE_GRANT_MAX_MS } from './taskSiteGrants';
 
 export const TRANSIENT_HOST_PERMISSIONS_STORAGE_KEY = 'agi_transient_host_permissions';
 
@@ -61,7 +61,7 @@ export function recordTransientHostPermission(
     const entries = (await listTransientHostPermissions(storage)).filter(
       (entry) => entry.id !== id,
     );
-    entries.push({ id, origin: normalized, expiresAtMs: nowMs + ONE_TIME_SITE_GRANT_MAX_MS });
+    entries.push({ id, origin: normalized, expiresAtMs: nowMs + TASK_SITE_GRANT_MAX_MS });
     await storage.set({ [TRANSIENT_HOST_PERMISSIONS_STORAGE_KEY]: entries });
   });
 }

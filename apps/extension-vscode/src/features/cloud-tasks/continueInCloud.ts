@@ -9,6 +9,7 @@ import {
   PRODUCT_NAMES,
   resolveCloudCodeAgentModel,
 } from '@agiworkforce/types';
+import { noticeText } from '../../platform/noticeText';
 import type { CloudUtilityModel } from '../../core/cloudModelBoundary';
 import type { WorkspaceCloudSource } from '../context-handoff';
 import { modelDisplayLabel } from '../model-picker/modelConstants';
@@ -130,7 +131,7 @@ export async function continueInCloud(host: ContinueInCloudHost): Promise<void> 
   const source = await host.readSource();
   const refusal = describeCloudSourceRefusal(source);
   if (source === null || source.branch === null || refusal !== null) {
-    void vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${refusal}`);
+    void vscode.window.showWarningMessage(noticeText(`${PRODUCT_NAMES.code}: ${refusal}`));
     return;
   }
   const api = await host.resolveApi();
@@ -191,7 +192,9 @@ export async function continueInCloud(host: ContinueInCloudHost): Promise<void> 
       settleAttempt(attemptKey);
     }
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: the cloud session could not start, ${describeCloudRunFailure(error)}`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: the cloud session could not start, ${describeCloudRunFailure(error)}`,
+      ),
     );
     return;
   }
@@ -207,8 +210,14 @@ export async function continueInCloud(host: ContinueInCloudHost): Promise<void> 
     settleAttempt(attemptKey);
     const label = CLOUD_CODE_STOP_REASON_LABELS[turn.stopReason];
     const shown = cloudCodeStopReasonIsFailure(turn.stopReason)
-      ? vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${label}`, OPEN_SESSION)
-      : vscode.window.showInformationMessage(`${PRODUCT_NAMES.code}: ${label}`, OPEN_SESSION);
+      ? vscode.window.showWarningMessage(
+          noticeText(`${PRODUCT_NAMES.code}: ${label}`),
+          OPEN_SESSION,
+        )
+      : vscode.window.showInformationMessage(
+          noticeText(`${PRODUCT_NAMES.code}: ${label}`),
+          OPEN_SESSION,
+        );
     if ((await shown) === OPEN_SESSION) {
       await vscode.commands.executeCommand(OPEN_CLOUD_CODE_SESSION_COMMAND, sessionId);
     }
@@ -222,7 +231,9 @@ export async function continueInCloud(host: ContinueInCloudHost): Promise<void> 
             OPEN_SESSION,
           )
         : await vscode.window.showErrorMessage(
-            `${PRODUCT_NAMES.code}: the cloud session started but its task did not, ${failure}`,
+            noticeText(
+              `${PRODUCT_NAMES.code}: the cloud session started but its task did not, ${failure}`,
+            ),
             OPEN_SESSION,
           );
     if (choice === OPEN_SESSION) {

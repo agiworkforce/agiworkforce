@@ -159,7 +159,6 @@ const account = vi.hoisted(() => ({
   modelIds: [] as string[],
   onChange: undefined as (() => void) | undefined,
   owner: { accountId: 'account-fixture', authIncarnation: 'session-fixture' },
-  revoke: vi.fn(async (): Promise<void> => undefined),
   signOut: vi.fn(async (): Promise<void> => {
     account.signedIn = false;
   }),
@@ -175,8 +174,7 @@ vi.mock('../src/features/cloud-bridge/clerkAuth', async (importOriginal) => ({
     account.onChange = onChange;
     return () => undefined;
   },
-  revokeSyncedWebSession: () => account.revoke(),
-  signOutClerk: () => account.signOut(),
+  endSession: () => account.signOut(),
 }));
 
 vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) => {
@@ -358,6 +356,77 @@ describe('side panel Stop confirmation', () => {
     expect(input().value).toBe('');
     expect(chats()).toHaveLength(1);
   }
+
+  describe('quick presses on Stop', () => {
+    const button = (id: string): HTMLButtonElement =>
+      document.getElementById(id) as HTMLButtonElement;
+    let clock = 0;
+
+    beforeEach(() => {
+      // Long before the real clock, so no burst made here reaches the tests after it.
+      clock = -1_000_000;
+      vi.spyOn(performance, 'now').mockImplementation(() => clock);
+      chromeMock.cancellationReply = async () => ({
+        success: true,
+        cancellationConfirmed: true,
+      });
+    });
+    afterEach(() => vi.mocked(performance.now).mockRestore());
+
+    const later = (milliseconds: number): void => void (clock += milliseconds);
+    const draft = (): void => {
+      input().value = 'Unfinished draft';
+      input().dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    async function stopWithDraft(): Promise<void> {
+      later(10_000);
+      const message = await startRun();
+      draft();
+      later(10_000);
+      sendButton().click();
+      chunk(message, { done: true, text: '' });
+      await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+      expect(input().value).toBe('Unfinished draft');
+    }
+
+    it('never send the draft, however many follow each other', async () => {
+      await stopWithDraft();
+      for (let press = 0; press < 4; press += 1) {
+        later(400);
+        sendButton().click();
+      }
+      expect(input().value).toBe('Unfinished draft');
+      expect(chats()).toHaveLength(1);
+      // Half a second of rest ends the burst, and Send works again.
+      later(500);
+      sendButton().click();
+      expect(input().value).toBe('');
+      await vi.waitFor(() => expect(chats()).toHaveLength(2));
+    });
+
+    it('do not start dictation when the microphone moves into the place of Stop', async () => {
+      await stopWithDraft();
+      later(200);
+      button('sp-mic-btn').click();
+      expect(button('sp-mic-notice').classList.contains('visible')).toBe(false);
+      expect(input().value).toBe('Unfinished draft');
+    });
+
+    it('do not stop a reply that a double press on Send has just started', async () => {
+      later(10_000);
+      draft();
+      await vi.waitFor(() => expect(sendButton().disabled).toBe(false));
+      sendButton().click();
+      expect(sendButton().getAttribute('data-mode')).toBe('stop');
+      later(150);
+      sendButton().click();
+      expect(sendButton().getAttribute('data-mode')).toBe('stop');
+      await vi.waitFor(() => expect(chats()).toHaveLength(1));
+      later(600);
+      sendButton().click();
+      expect(sendButton().getAttribute('data-mode')).not.toBe('stop');
+    });
+  });
 
   it('clears an open Memory view before a replacement session receives a delayed response', async () => {
     let reply!: (response: unknown) => void;
@@ -640,48 +709,69 @@ describe('side panel Stop confirmation', () => {
     );
   });
 
-  it('confirms foreground Stop before revoking credentials and never sends queued text on logout', async () => {
-    await startRun();
-    queue();
-    account.revoke.mockClear();
-    let confirm!: (response: unknown) => void;
-    chromeMock.cancellationReply = () => new Promise((resolve) => (confirm = resolve));
+  function pressLogOut(): HTMLButtonElement {
     document.getElementById('sp-menu-btn')!.click();
     const logout = [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
       (button) => button.textContent === catalog.spAccountLogOut.message,
-    );
-    expect(logout).toBeDefined();
+    )!;
+    logout.click();
+    return logout;
+  }
+  const sent = (type: string) =>
+    chromeMock.runtime.sendMessage.mock.calls.filter(([message]) => message.type === type);
+  const titleStatus = () => document.getElementById('sp-title-status')!.textContent;
+
+  it('ends the session first, then stops the reply, and never sends queued text on logout', async () => {
+    await startRun();
+    queue();
+    account.signOut.mockClear();
+    let ended!: () => void;
+    account.signOut.mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => (ended = resolve));
+      account.signedIn = false;
+    });
+    let confirm!: (response: unknown) => void;
+    chromeMock.cancellationReply = () => new Promise((resolve) => (confirm = resolve));
+    const logout = pressLogOut();
     // The first press asks and says what logging out ends; nothing is stopped or revoked yet.
-    logout!.click();
-    expect(logout!.textContent).toBe(catalog.optLogoutConfirm.message);
+    expect(logout.textContent).toBe(catalog.optLogoutConfirm.message);
     expect(document.getElementById('sp-more-logout-note')!.textContent).toBe(
       catalog.optLogoutAsk.message,
     );
-    expect(account.revoke).not.toHaveBeenCalled();
-    expect(confirm).toBeUndefined();
-    logout!.click();
-    try {
-      await vi.waitFor(() => expect(confirm).toBeDefined());
-      expect(account.revoke).not.toHaveBeenCalled();
-    } finally {
-      confirm?.({
-        success: true,
-        cancellationConfirmed: true,
-        cloudRun: {
-          runId: '11111111-1111-4111-8111-111111111111',
-          runPath: '/api/llm/v1/chat/completions/runs/11111111-1111-4111-8111-111111111111',
-          state: 'cancelled',
-          lastSequence: 3,
-        },
-      });
-    }
-    await vi.waitFor(() => expect(account.revoke).toHaveBeenCalledOnce());
+    expect(account.signOut).not.toHaveBeenCalled();
+    logout.click();
+    await vi.waitFor(() => expect(account.signOut).toHaveBeenCalledOnce());
+    expect(titleStatus()).toBe(catalog.optLoggingOut.message);
+    expect(sent('CANCEL_STREAM')).toHaveLength(0);
+    expect(sendButton().getAttribute('data-mode')).toBe('stop');
+    ended();
+    await vi.waitFor(() => expect(confirm).toBeDefined());
+    expect(sent('MANAGED_CLOUD_AUTH_CHANGED')).toHaveLength(0);
+    confirm({ success: true, cancellationConfirmed: true });
+    await vi.waitFor(() => expect(sent('MANAGED_CLOUD_AUTH_CHANGED')).not.toHaveLength(0));
     expect(chats()).toHaveLength(1);
+  });
+
+  it('changes nothing when the log out could not be confirmed, says so and offers it again', async () => {
+    await startRun();
+    queue();
+    account.signOut.mockClear();
+    account.signOut.mockRejectedValueOnce(new Error('offline'));
+    pressLogOut().click();
+    await vi.waitFor(() => expect(titleStatus()).toBe(catalog.spAccountLogOutFailed.message));
+    expect(sent('CANCEL_STREAM')).toHaveLength(0);
+    expect(sent('MANAGED_CLOUD_AUTH_CHANGED')).toHaveLength(0);
+    expect(document.body.textContent).toContain('Preserved partial output');
+    expect(document.body.textContent).toContain('Queued follow-up');
+    expect(sendButton().getAttribute('data-mode')).toBe('stop');
+    pressLogOut().click();
+    await vi.waitFor(() => expect(account.signOut).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(sent('MANAGED_CLOUD_AUTH_CHANGED')).not.toHaveLength(0));
   });
 
   it('lets the person take back a log out they began, with nothing ended', async () => {
     await startRun();
-    account.revoke.mockClear();
+    account.signOut.mockClear();
     document.getElementById('sp-menu-btn')!.click();
     const items = () => [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
     const logout = items().find(
@@ -694,40 +784,32 @@ describe('side panel Stop confirmation', () => {
     expect(logout.textContent).toBe(catalog.spAccountLogOut.message);
     expect(document.getElementById('sp-more-logout-note')!.hidden).toBe(true);
     expect(cancel!.isConnected).toBe(false);
-    expect(account.revoke).not.toHaveBeenCalled();
+    expect(account.signOut).not.toHaveBeenCalled();
   });
 
-  it('still signs out when foreground Stop fails', async () => {
+  it('still clears when the reply could not be stopped', async () => {
     await startRun();
-    account.revoke.mockClear();
     chromeMock.cancellationReply = async () => ({ success: false, error: 'Offline' });
-    document.getElementById('sp-menu-btn')!.click();
-    const logout = [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
-      (button) => button.textContent === catalog.spAccountLogOut.message,
-    );
-    logout!.click();
-    logout!.click();
-    await vi.waitFor(() => expect(account.revoke).toHaveBeenCalledOnce());
+    pressLogOut().click();
+    await vi.waitFor(() => expect(sent('MANAGED_CLOUD_AUTH_CHANGED')).not.toHaveLength(0));
   });
 
-  it('does not sign out a replacement account session while foreground Stop settles', async () => {
-    await startRun();
-    account.revoke.mockClear();
-    let confirm!: (response: unknown) => void;
-    chromeMock.cancellationReply = () => new Promise((resolve) => (confirm = resolve));
-    document.getElementById('sp-menu-btn')!.click();
-    const logout = [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
-      (button) => button.textContent === catalog.spAccountLogOut.message,
-    );
-    logout!.click();
-    logout!.click();
-    await vi.waitFor(() => expect(confirm).toBeDefined());
+  it('does not stop the work of a session that replaced the one being ended', async () => {
+    let ended!: () => void;
+    account.signOut.mockImplementationOnce(() => new Promise<void>((resolve) => (ended = resolve)));
+    pressLogOut().click();
+    await vi.waitFor(() => expect(ended).toBeDefined());
     await changeOwner('replacement-session');
-    confirm({ success: true, cancellationConfirmed: true });
+    await startRun();
+    ended();
+    await vi.waitFor(() =>
+      expect(sent('MANAGED_CLOUD_AUTH_CHANGED').at(-1)![0]).toMatchObject({
+        previousOwner: { authIncarnation: 'session-fixture' },
+      }),
+    );
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(account.revoke).not.toHaveBeenCalled();
-    expect(account.signedIn).toBe(true);
-    expect(account.owner.authIncarnation).toBe('replacement-session');
+    expect(sent('CANCEL_STREAM')).toHaveLength(0);
+    expect(sendButton().getAttribute('data-mode')).toBe('stop');
   });
 
   it.each(['refused', 'rejected', 'undefined', 'malformed'] as const)(

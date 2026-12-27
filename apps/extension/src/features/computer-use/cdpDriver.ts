@@ -1,6 +1,17 @@
 import { MAX_CONTEXT_HTML_CHARS, sanitizePageText } from '../../background/policy';
 import { MAX_DOM_ELEMENTS_FOR_EXTRACTION } from '../../dom-helpers';
 import { createDomTargetHelpers } from '../content/domTargets';
+import {
+  describeDomControl,
+  pageMeetsCondition,
+  readDomPage,
+  type DomPageRead,
+  type DomPageReadLimits,
+  type DomPageReadRequest,
+  type DomPageReadWords,
+  type PageWaitCondition,
+} from '../content/domPageRead';
+import { describePageTextWindow, windowPageText } from '../content/pageTextWindow';
 import { ELEMENT_LABEL_MAX_CHARS, createDomElementReader } from '../content/elementReader';
 import { LEVER_DOM_CONTROL_RULES } from '../content/autofill/lever';
 import { MAX_ELEMENT_NAME_CHARS, MAX_ELEMENT_OPTIONS } from '../content/pageElements';
@@ -20,7 +31,17 @@ import {
   frameUrlsFromTree,
   parseFrameSources,
 } from './blockedFrames';
+import { scanForInjection } from './injectionScan';
 import { noteAgentNavigation, noteNavigationEvent } from './navigationEvidence';
+import { forgetPageOpenings, notePageOpening } from '../browser-tools/openedTabs';
+import {
+  forgetPageActivity,
+  notePageInput,
+  noteRequestEvent,
+  pageInputNumber,
+  readPageChanges,
+  requestState,
+} from './pageSettling';
 import {
   MAX_FRAME_DEPTH,
   MAX_FRAMES_PER_READ,
@@ -50,6 +71,8 @@ import {
 import {
   authorizeBrowserToolCapability,
   authorizeBrowserToolUrl,
+  authorizeUpload,
+  type RunSiteApproval,
 } from '../browser-tools/tabAuthority';
 import {
   selectOptionElement,
@@ -337,10 +360,14 @@ function ensureIsolatedWorldListeners(): void {
   isolatedWorldListenersInstalled = true;
   onDebuggerSessionEnded((tabId, session) => {
     if (isolatedWorlds.get(tabId)?.session === session) isolatedWorlds.delete(tabId);
+    forgetPageActivity(tabId);
+    forgetPageOpenings(tabId);
   });
   onDebuggerEvent((tabId, method, params) => {
     recordNetworkEvent(tabId, method, params);
     noteNavigationEvent(tabId, method, params);
+    notePageOpening(tabId, method, params);
+    noteRequestEvent(tabId, method, params);
     const world = isolatedWorlds.get(tabId);
     if (!world) return;
     if (method === 'Runtime.executionContextCreated') {
@@ -474,10 +501,17 @@ const frameAdmissions = new Map<number, FrameAdmission>();
 // The sites the run driving each tab approved for itself (its frames' cards), asked synchronously.
 const frameRunApprovals = new Map<number, (origin: string) => boolean>();
 
-/** The running task's own approvals for a destination reached from a frame; none without a run. */
-function runApprovalFor(tabId: number): { runApproved?: (origin: string) => boolean } {
+const runSiteTasks = new Map<number, string>();
+
+/** The task whose run drives the tab, for a destination reached from its page. */
+function pageApprovalFor(tabId: number): RunSiteApproval {
+  return { task: runSiteTasks.get(tabId) };
+}
+
+/** The same from a frame, where the task's own approval of the frame's site counts too. */
+function runApprovalFor(tabId: number): RunSiteApproval {
   const approved = frameRunApprovals.get(tabId);
-  return approved ? { runApproved: approved } : {};
+  return { ...pageApprovalFor(tabId), ...(approved ? { runApproved: approved } : {}) };
 }
 
 export const FRAME_NOT_ADMITTED_MESSAGE =
@@ -662,6 +696,7 @@ async function sendCommand<T = unknown>(
       throw new Error('Browser inspection cannot select an arbitrary JavaScript execution world.');
     contextId = await isolatedWorldContext(tabId, signal);
   }
+  if (method.startsWith('Input.')) notePageInput(tabId);
   let result: T;
   try {
     result = await sendDebuggerCommand<T>(
@@ -684,11 +719,13 @@ async function sendCommand<T = unknown>(
 
 export function registerActiveTab(
   tabId: number,
-  onDetachedByUser: DebuggerDetachedByUserHandler | null = null,
-  assertOwnership?: () => Promise<void> | void,
-  assertInputCleanupOwnership?: () => Promise<void> | void,
-  frameAdmission?: FrameAdmission,
-  frameApprovedForRun?: (origin: string) => boolean,
+  onDetachedByUser: DebuggerDetachedByUserHandler | null,
+  assertOwnership: (() => Promise<void> | void) | undefined,
+  assertInputCleanupOwnership: (() => Promise<void> | void) | undefined,
+  frameAdmission: FrameAdmission | undefined,
+  frameApprovedForRun: ((origin: string) => boolean) | undefined,
+  /** The task the run belongs to, or undefined for none. */
+  siteTask: string | undefined,
 ): ActiveTabRegistration {
   activeDebuggerTabs.set(tabId, onDetachedByUser);
   if (assertOwnership) commandGuards.set(tabId, assertOwnership);
@@ -696,6 +733,8 @@ export function registerActiveTab(
   else frameAdmissions.delete(tabId);
   if (frameApprovedForRun) frameRunApprovals.set(tabId, frameApprovedForRun);
   else frameRunApprovals.delete(tabId);
+  if (siteTask) runSiteTasks.set(tabId, siteTask);
+  else runSiteTasks.delete(tabId);
   const registration = {
     tabId,
     identity: Symbol('active-tab-registration'),
@@ -712,6 +751,7 @@ export function unregisterActiveTab(tabId: number, registration?: ActiveTabRegis
   commandGuards.delete(tabId);
   frameAdmissions.delete(tabId);
   frameRunApprovals.delete(tabId);
+  runSiteTasks.delete(tabId);
   readScanText.delete(tabId);
   inputCleanupAuthorities.delete(tabId);
   elementIndexMaps.delete(tabId);
@@ -872,6 +912,17 @@ export function ensureOnDetachListener(): void {
   });
 }
 
+const SETTLE_POLL_MS = 50;
+/** Looks a page must hold still for before it is read: about half a second. */
+const SETTLED_FOR_READING = 9;
+/**
+ * And after a tick of a checkbox, a radio button or a switch, which holds a choice and starts little
+ * else. A page reacts to any other press on a timer of its own, which nothing shows until it fires.
+ */
+export const SETTLED_AFTER_CHOICE = 2;
+/** What such a tick leaves of the half second, before the read that follows the turn. */
+export const SETTLED_AFTER_LAST_CHOICE = 6;
+
 export interface WaitForStableOptions {
   timeoutMs?: number;
   pollIntervalMs?: number;
@@ -899,7 +950,7 @@ async function waitForPollInterval(delayMs: number, signal?: AbortSignal): Promi
   });
 }
 
-async function pollDomHash(tabId: number, signal?: AbortSignal): Promise<string> {
+async function pollPageState(tabId: number, signal?: AbortSignal): Promise<string> {
   try {
     return await withDebugger(
       tabId,
@@ -908,21 +959,14 @@ async function pollDomHash(tabId: number, signal?: AbortSignal): Promise<string>
           tabId,
           'Runtime.evaluate',
           {
-            expression: `(() => {
-          const ready = document.readyState;
-          const els = document.querySelectorAll(
-            'button,a[href],input,textarea,select,[role="button"],[role="link"],[tabindex]'
-          );
-          return ready + '|' + els.length + '|' + Array.from(els).map(e =>
-            (e.tagName + (e.id || '') + (e.getAttribute('name') || '') + (e.textContent || '').trim().slice(0,20))
-          ).join(',').slice(0, 500);
-        })()`,
+            expression: `(${readPageChanges.toString()})(${pageInputNumber(tabId)})`,
             returnByValue: true,
           },
           signal,
         );
         const val = result.result.value;
-        return typeof val === 'string' ? val : '';
+        const requests = requestState(tabId);
+        return typeof val === 'string' && requests !== null ? `${val}|${requests}` : '';
       },
       signal,
     );
@@ -932,32 +976,37 @@ async function pollDomHash(tabId: number, signal?: AbortSignal): Promise<string>
   }
 }
 
+/**
+ * Waits until the page is loaded and has held still, its requests answered, for `stableCount` looks in
+ * a row; resolves false when `timeoutMs` ran out first.
+ */
 export async function waitForStable(
   tabId: number,
   options: WaitForStableOptions = {},
-): Promise<void> {
+): Promise<boolean> {
   const timeoutMs = options.timeoutMs ?? 3_000;
-  const pollIntervalMs = options.pollIntervalMs ?? 250;
-  const stableCount = options.stableCount ?? 2;
+  const pollIntervalMs = options.pollIntervalMs ?? SETTLE_POLL_MS;
+  const stableCount = options.stableCount ?? SETTLED_FOR_READING;
   const signal = options.signal;
 
   const deadline = Date.now() + timeoutMs;
   let consecutiveStable = 0;
-  let lastHash = '';
+  let lastState = '';
 
   while (Date.now() < deadline) {
     throwIfCdpCancelled(signal);
-    const hash = await pollDomHash(tabId, signal);
+    const state = await pollPageState(tabId, signal);
     throwIfCdpCancelled(signal);
-    if (hash !== '' && hash === lastHash && hash.startsWith('complete|')) {
+    if (state !== '' && state === lastState && state.startsWith('complete|')) {
       consecutiveStable++;
-      if (consecutiveStable >= stableCount) return;
+      if (consecutiveStable >= stableCount) return true;
     } else {
       consecutiveStable = 0;
-      lastHash = hash;
+      lastState = state;
     }
-    await waitForPollInterval(pollIntervalMs, signal);
+    await waitForPollInterval(Math.min(pollIntervalMs, Math.max(0, deadline - Date.now())), signal);
   }
+  return false;
 }
 
 /**
@@ -974,6 +1023,7 @@ function domTargetHelpersJs(maxElements: number): string {
   return `(${createDomTargetHelpers.toString()})(document, ${ELEMENT_SIGNATURE_JS}, ${toScriptLiteral({ maxElements, maxLocatorCharacters: MAX_CONTEXT_HTML_CHARS, maxDepth: 16 })})`;
 }
 const DOM_TARGET_HELPERS_JS = domTargetHelpersJs(MAX_DOM_ELEMENTS_FOR_EXTRACTION);
+const DESCRIBE_CONTROL_JS = `(${describeDomControl.toString()})`;
 
 const INTERACTABLE_SELECTOR =
   'button,a[href],input,textarea,select,[role="button"],[role="link"],[role="menuitem"],[role="tab"],[role="slider"],[role="checkbox"],[role="switch"],[role="option"],[role="combobox"],[role="textbox"],[role="spinbutton"],[role="radio"],[role="treeitem"],[draggable="true"],[contenteditable]:not([contenteditable="false"]),[tabindex]';
@@ -1704,7 +1754,7 @@ export async function uploadUserFiles(
       base64: fileBytesBase64(bytes),
     };
   });
-  await authorizeBrowserToolCapability(expectedUrl, 'upload');
+  await authorizeUpload(expectedUrl, pageApprovalFor(tabId), 'page');
   return withDebugger(
     tabId,
     async () => {
@@ -1726,7 +1776,7 @@ export async function uploadUserFiles(
         if (current.exceptionDetails || typeof current.result.value !== 'string')
           throw new Error('The frame of the file input could not be verified.');
         documentUrl = current.result.value;
-        await authorizeBrowserToolCapability(documentUrl, 'upload');
+        await authorizeUpload(documentUrl, runApprovalFor(tabId), 'frame');
       }
       // The files go where the person was told they go: that frame's document, or the page itself.
       if (frame ? documentUrl !== expectedDestination : expectedDestination !== null)
@@ -1762,8 +1812,8 @@ export async function uploadUserFiles(
         if (!prepared.result.objectId)
           throw new Error('The browser could not prepare the approved files.');
         throwIfCdpCancelled(signal);
-        await authorizeBrowserToolCapability(expectedUrl, 'upload');
-        if (frame) await authorizeBrowserToolCapability(documentUrl, 'upload');
+        await authorizeUpload(expectedUrl, pageApprovalFor(tabId), 'page');
+        if (frame) await authorizeUpload(documentUrl, runApprovalFor(tabId), 'frame');
         const retained = `location.href === ${toScriptLiteral(documentUrl)} && this.target.isConnected && this.target === ${buildIndexedElementExpression(target.selector, expectedSignature)}`;
         const commit = await sendIn<CdpObjectResult>(
           tabId,
@@ -2261,10 +2311,14 @@ async function assertKnownActivationDestination(
           'Browser download links must use http or https without embedded credentials.',
         );
       // From a frame, the task's own approval of that frame's site counts too, for this task only.
-      const run = scope ? runApprovalFor(tabId) : {};
+      const run = scope ? runApprovalFor(tabId) : pageApprovalFor(tabId);
       await authorizeBrowserToolCapability(initial.pageUrl, 'download', run);
       await authorizeBrowserToolCapability(initial.url, 'download', run);
-    } else await authorizeBrowserToolUrl(initial.url, scope ? runApprovalFor(tabId) : {});
+    } else
+      await authorizeBrowserToolUrl(
+        initial.url,
+        scope ? runApprovalFor(tabId) : pageApprovalFor(tabId),
+      );
   }
   const current = await read();
   if (
@@ -2668,6 +2722,8 @@ export async function typeIntoSelector(
   expectedSignature?: string | null,
   onAutocomplete?: (state: AutocompleteTypingStatus) => void,
   frame?: FrameRef | null,
+  /** Whether a field that only formats the text kept it; the caller then says what the field shows. */
+  formattingIsKept = false,
 ): Promise<NativeTypingReceipt> {
   return withDebugger(
     tabId,
@@ -2810,8 +2866,11 @@ export async function typeIntoSelector(
         await sendCommand(tabId, 'Input.insertText', { text }, signal);
       }
       await waitForPollInterval(50, signal);
-      const after = await readState();
-      if (after.value !== expected)
+      const kept = async (): Promise<boolean> => {
+        const held = (await readState()).value as string;
+        return held === expected || (formattingIsKept && holdsFormatted(held, expected, true));
+      };
+      if (!(await kept()))
         throw new Error(
           'The page did not retain the requested text; it may have received a partial change.',
         );
@@ -2825,7 +2884,7 @@ export async function typeIntoSelector(
           initiallyEmpty,
           frame,
         );
-        if ((await readState()).value !== expected)
+        if (!(await kept()))
           throw new Error('The autocomplete changed or cleared the query while loading.');
         onAutocomplete?.(state);
       }
@@ -3291,6 +3350,7 @@ export async function type(
           expectedSignature ?? indexed.signature,
           onAutocomplete,
           indexed.frame,
+          true,
         );
         return point;
       }
@@ -3318,6 +3378,7 @@ export async function type(
           expectedSignature,
           onAutocomplete,
           focused,
+          true,
         );
         return point;
       }
@@ -3360,7 +3421,10 @@ export async function selectOption(
       if (url.exceptionDetails || typeof url.result.value !== 'string')
         throw new Error('The current select page could not be verified.');
       const originalUrl = url.result.value;
-      await authorizeBrowserToolUrl(originalUrl, frame ? runApprovalFor(tabId) : {});
+      await authorizeBrowserToolUrl(
+        originalUrl,
+        frame ? runApprovalFor(tabId) : pageApprovalFor(tabId),
+      );
       const remote = await evaluateIn(
         tabId,
         frame,
@@ -4136,6 +4200,8 @@ function frameReaderExpression(start: number, maxChars: number, maxElements: num
     const signatureOf = ${ELEMENT_SIGNATURE_JS};
     const reader = ${DOM_ELEMENT_READER_JS};
     const targets = ${domTargetHelpersJs(maxElements)};
+    const describe = ${DESCRIBE_CONTROL_JS};
+    const limits = ${toScriptLiteral(PAGE_READ_LIMITS)};
     const inspected = targets.elements();
     const interactable = [...new Set(inspected.elements.filter(el => el.localName !== 'iframe' && el.localName !== 'frame' && (el.matches(${toScriptLiteral(INTERACTABLE_SELECTOR)}) || reader.isAutocompleteOption(el))))];
     const lines = [];
@@ -4151,27 +4217,7 @@ function frameReaderExpression(start: number, maxChars: number, maxElements: num
       try { resolvesUniquely = targets.resolve(selector, signatureOf(el)) === el; } catch { resolvesUniquely = false; }
       if (!resolvesUniquely) continue;
       if (locatorCharacters + selector.length > ${MAX_CONTEXT_HTML_CHARS}) { limited = true; break; }
-      const tag = el.localName;
-      const role = el.getAttribute('role') || '';
-      const label = reader.labelFor(el).trim().slice(0, ${ELEMENT_LABEL_MAX_CHARS});
-      const name = el.getAttribute('name') || '';
-      const id = el.getAttribute('id') || '';
-      const elType = el.getAttribute('type') || '';
-      const href = el.getAttribute('href') || '';
-      const placeholder = el.getAttribute('placeholder') || '';
-      let line = '  [' + (idx + 1) + '] ' + tag + (role ? '/' + role : '') + (elType ? ':' + elType : '');
-      if (label) line += ' label=' + JSON.stringify(label);
-      if (name) line += ' name=' + JSON.stringify(name);
-      if (id) line += ' id=' + JSON.stringify(id);
-      if (href) line += ' href=' + JSON.stringify(href.slice(0, 120));
-      if (placeholder) line += ' placeholder=' + JSON.stringify(placeholder);
-      if (reader.isAutocomplete(el)) line += ' selectionRequired=true';
-      const controlState = reader.controlState(el);
-      for (const [key, value] of Object.entries(controlState)) line += ' ' + key + '=' + JSON.stringify(value);
-      const selectedLabel = reader.selectedLabel(el, ${MAX_ELEMENT_NAME_CHARS});
-      if (selectedLabel !== undefined) line += ' selectedLabel=' + JSON.stringify(selectedLabel);
-      const held = reader.valueReport(el, 120);
-      if (held) line += held.state !== undefined ? ' state=' + JSON.stringify(held.state) : ' value=' + JSON.stringify(held.value);
+      const line = '  [' + (idx + 1) + '] ' + describe(el, reader, limits);
       if (budget - line.length - 1 < 0) { limited = true; break; }
       idx += 1;
       locatorCharacters += selector.length;
@@ -4196,6 +4242,8 @@ interface FrameReading {
   /** What the frames themselves said (their controls and text), without AGI's headings: what is scanned. */
   readonly scanned: string;
 }
+
+const NO_FRAMES_READ: FrameReading = { text: '', entries: new Map(), scanned: '' };
 
 /** All frames together never add more than this to one read, whatever each frame was given. */
 const FRAME_TEXT_MAX_CHARS = DOM_SUMMARY_MAX_CHARS;
@@ -4312,8 +4360,7 @@ async function readCrossOriginFrames(
     () => null,
   );
   const root = tree?.frameTree?.frame;
-  const empty: FrameReading = { text: '', entries: new Map(), scanned: '' };
-  if (!tree || !root || typeof root.id !== 'string') return empty;
+  if (!tree || !root || typeof root.id !== 'string') return NO_FRAMES_READ;
   const rootOrigin = httpOriginOf(root.url) ?? '';
   // The origin of the reader that reaches each frame read so far; a frame with no entry was not read.
   const readerOrigin = new Map<string, string>([[root.id, rootOrigin]]);
@@ -4353,7 +4400,7 @@ async function readCrossOriginFrames(
     if (!box || box.width < 2 || box.height < 2) continue;
     candidates.push(frame);
   }
-  if (candidates.length === 0) return empty;
+  if (candidates.length === 0) return NO_FRAMES_READ;
   const lines: string[] = [];
   const scanned: string[] = [];
   const entries = new Map<number, IndexedElement>();
@@ -4509,7 +4556,155 @@ const KEEP_READ_FENCE = {
 /** Page-side: the fence words in the page's own text, rewritten so they never form a fence line. */
 const NEUTRALIZE_FENCE_WORDS_JS = `((text) => String(text).replace(/\\b(BEGIN|END)(\\s+)UNTRUSTED(\\s+)PAGE(\\s+)CONTENT\\b/giu, (match, word) => '[page text: ' + word.toLowerCase() + ' untrusted page content]'))`;
 
-export async function getPageContent(tabId: number, signal?: AbortSignal): Promise<string> {
+const PAGE_READ_LIMITS: DomPageReadLimits = {
+  maxCharacters: DOM_SUMMARY_MAX_CHARS,
+  minTextCharacters: 2_000,
+  maxLabelCharacters: ELEMENT_LABEL_MAX_CHARS,
+  maxOptionCharacters: MAX_ELEMENT_NAME_CHARS,
+  maxLineCharacters: 1_000,
+  maxLocatorCharacters: MAX_CONTEXT_HTML_CHARS,
+  maxTextNodes: MAX_DOM_ELEMENTS_FOR_EXTRACTION,
+};
+
+/** Room `find` keeps for the places in the text, however many controls match. */
+const FIND_TEXT_MAX_CHARS = 2_500;
+
+function pageReaderExpression(request: DomPageReadRequest, fence: ReadFence): string {
+  const words: DomPageReadWords = {
+    interactable: INTERACTABLE_SELECTOR,
+    listHeading: ELEMENT_LIST_HEADING,
+    fenceBegin: fence.begin,
+    fenceEnd: fence.end,
+  };
+  const limits =
+    request.find === undefined
+      ? PAGE_READ_LIMITS
+      : { ...PAGE_READ_LIMITS, maxCharacters: DOM_SUMMARY_MAX_CHARS - FIND_TEXT_MAX_CHARS };
+  // The answer carries { summary, indexMap, total }, read back as JSON.
+  return `(() => {
+    const signatureOf = ${ELEMENT_SIGNATURE_JS};
+    const reader = ${DOM_ELEMENT_READER_JS};
+    const targets = ${DOM_TARGET_HELPERS_JS};
+    return JSON.stringify((${readDomPage.toString()})(${toScriptLiteral(request)}, ${toScriptLiteral(limits)}, ${toScriptLiteral(words)}, signatureOf, reader, targets, ${NEUTRALIZE_FENCE_WORDS_JS}, ${DESCRIBE_CONTROL_JS}));
+  })()`;
+}
+
+/** What `find` answers: the matching controls, then the places in the text that hold the words. */
+function describeFound(find: string, read: DomPageRead, fence: ReadFence): string | null {
+  const text = read.text ?? '';
+  const longest = [...(find.match(/[\p{L}\p{N}-]+/gu) ?? [])].sort(
+    (a, b) => b.length - a.length,
+  )[0];
+  let phrase = find;
+  let places = windowPageText(text, { find }, FIND_TEXT_MAX_CHARS - 400);
+  if (!places.matchCount && longest && longest.length > 3 && longest !== find) {
+    phrase = longest;
+    places = windowPageText(text, { find: longest }, FIND_TEXT_MAX_CHARS - 400);
+  }
+  if (!read.matched && !places.matchCount) return null;
+  return [
+    read.matched
+      ? read.summary
+      : read.summary.replace(/^INTERACTABLE ELEMENTS .*$/mu, 'No control on this page matches.'),
+    describePageTextWindow({ find: phrase }, places),
+    fence.begin,
+    places.text,
+    fence.end,
+  ].join('\n');
+}
+
+/**
+ * Reads the page: the controls and text on and near its visible part, and how much more there is.
+ * `start` reads the text on from a character and `element` lists the controls on from a number, each
+ * within the same number of characters.
+ */
+export async function getPageContent(
+  tabId: number,
+  signal?: AbortSignal,
+  request: Pick<DomPageReadRequest, 'start' | 'element'> = {},
+): Promise<string> {
+  return (await readPage(tabId, request, signal))!;
+}
+
+/** Looks words up among all the page's controls and all its text; null when nothing holds them. */
+export function findInPage(
+  tabId: number,
+  find: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  return readPage(tabId, { find }, signal);
+}
+
+const WAIT_POLL_MS = 250;
+/** Something can be missing for a moment while the page redraws: gone means gone twice in a row. */
+const LOOKS_TO_BE_GONE = 2;
+
+export type PageWaitEnd = 'met' | 'time' | 'interrupted';
+
+/**
+ * Waits until the page meets `condition`, for at most `timeoutMs`; with no condition, for that long.
+ * It asks the page again on every turn, so a page that loads anew in between is simply asked next.
+ * Rejects as soon as `signal` aborts.
+ */
+export async function waitForPageCondition(
+  tabId: number,
+  condition: PageWaitCondition | null,
+  timeoutMs: number,
+  signal?: AbortSignal,
+  interrupted: () => boolean = () => false,
+): Promise<PageWaitEnd> {
+  const deadline = Date.now() + timeoutMs;
+  const expression = condition
+    ? `(${pageMeetsCondition.toString()})(${toScriptLiteral(condition)}, ${toScriptLiteral(INTERACTABLE_SELECTOR)}, ${toScriptLiteral(PAGE_READ_LIMITS)}, ${DOM_ELEMENT_READER_JS}, ${DOM_TARGET_HELPERS_JS}, ${DESCRIBE_CONTROL_JS})`
+    : null;
+  const looksNeeded = condition?.gone === true ? LOOKS_TO_BE_GONE : 1;
+  let looksMet = 0;
+  let failure: unknown = null;
+  while (!interrupted()) {
+    const askedAt = Date.now();
+    if (expression) {
+      try {
+        const result = await withDebugger(
+          tabId,
+          () =>
+            sendCommand<CdpObjectResult>(
+              tabId,
+              'Runtime.evaluate',
+              { expression, returnByValue: true },
+              signal,
+            ),
+          signal,
+        );
+        failure = result.exceptionDetails
+          ? new Error('The page could not be checked while waiting.')
+          : null;
+        looksMet = result.result.value === true ? looksMet + 1 : 0;
+        if (looksMet >= looksNeeded) return 'met';
+      } catch (error) {
+        throwIfCdpCancelled(signal);
+        looksMet = 0;
+        // A page between two documents, or behind its own dialog, answers again on a later turn.
+        failure = error;
+      }
+    }
+    const now = Date.now();
+    if (now >= deadline) break;
+    // A page that is slow to answer is asked less often.
+    await waitForPollInterval(
+      Math.min(deadline - now, Math.max(WAIT_POLL_MS, 2 * (now - askedAt))),
+      signal,
+    );
+  }
+  if (interrupted()) return 'interrupted';
+  if (failure) throw failure;
+  return expression === null ? 'met' : 'time';
+}
+
+async function readPage(
+  tabId: number,
+  request: DomPageReadRequest,
+  signal?: AbortSignal,
+): Promise<string | null> {
   const fence = READ_FENCE;
   return withDebugger(
     tabId,
@@ -4522,110 +4717,7 @@ export async function getPageContent(tabId: number, signal?: AbortSignal): Promi
         tabId,
         'Runtime.evaluate',
         {
-          expression: `(() => {
-        const MAX = ${DOM_SUMMARY_MAX_CHARS};
-        const signatureOf = ${ELEMENT_SIGNATURE_JS};
-        const reader = ${DOM_ELEMENT_READER_JS};
-        const targets = ${DOM_TARGET_HELPERS_JS};
-        const uniquePathOf = el => targets.locator(el);
-        const inspected = targets.elements();
-        const lines = [];
-        lines.push('URL: ' + location.href);
-        lines.push('TITLE: ' + document.title);
-        lines.push('');
-
-        const interactable = [
-          ...inspected.elements.filter(el => el.localName !== 'iframe' && el.localName !== 'frame' && (el.matches(${toScriptLiteral(INTERACTABLE_SELECTOR)}) || reader.isAutocompleteOption(el))),
-          ...inspected.elements.filter(el => el.matches('main,section,div,ul,ol,article')).slice(0, 2000).filter(el => {
-            const style = el.ownerDocument.defaultView.getComputedStyle(el);
-            return ((el.scrollHeight > el.clientHeight && /auto|scroll/.test(style.overflowY)) ||
-              (el.scrollWidth > el.clientWidth && /auto|scroll/.test(style.overflowX)));
-          }),
-        ];
-        const uniqueInteractable = [...new Set(interactable)];
-
-        // An element only receives an index once its own path has been proven
-        // here to resolve back to that exact element and nothing else, so an
-        // index the model is handed can never name two candidates.
-        const indexMap = {};
-        const headerAt = lines.length;
-        lines.push('');
-        let budget = MAX - 500; // reserve 500 for header/footer
-        let idx = 0;
-        let locatorCharacters = 0;
-
-        for (let i = 0; i < uniqueInteractable.length; i++) {
-          if (budget <= 0) break;
-          const el = uniqueInteractable[i];
-          const tag = el.localName;
-          const role = el.getAttribute('role') || '';
-          const label = reader.labelFor(el).trim().slice(0, ${ELEMENT_LABEL_MAX_CHARS});
-          const name = el.getAttribute('name') || '';
-          const id = el.getAttribute('id') || '';
-          const elType = el.getAttribute('type') || '';
-          const href = el.getAttribute('href') || '';
-          const placeholder = el.getAttribute('placeholder') || '';
-
-          const selector = uniquePathOf(el);
-          if (!selector) continue;
-          let resolvesUniquely = false;
-          try {
-            resolvesUniquely = targets.resolve(selector, signatureOf(el)) === el;
-          } catch (err) {
-            resolvesUniquely = false;
-          }
-          if (!resolvesUniquely) continue;
-          if (locatorCharacters + selector.length > ${MAX_CONTEXT_HTML_CHARS}) { inspected.limited = true; break; }
-          locatorCharacters += selector.length;
-
-          idx += 1;
-          indexMap[idx] = { selector: selector, signature: signatureOf(el) };
-
-          let line = '  [' + idx + '] ' + tag + (role ? '/' + role : '') + (elType ? ':' + elType : '');
-          if (label) line += ' label=' + JSON.stringify(label);
-          if (name) line += ' name=' + JSON.stringify(name);
-          if (id) line += ' id=' + JSON.stringify(id);
-          if (href) line += ' href=' + JSON.stringify(href.slice(0, 120));
-          if (placeholder) line += ' placeholder=' + JSON.stringify(placeholder);
-          if (reader.isAutocomplete(el)) line += ' selectionRequired=true';
-          const controlState = reader.controlState(el);
-          for (const [key, value] of Object.entries(controlState)) line += ' ' + key + '=' + JSON.stringify(value);
-          const selectedLabel = reader.selectedLabel(el, ${MAX_ELEMENT_NAME_CHARS});
-          if (selectedLabel !== undefined) line += ' selectedLabel=' + JSON.stringify(selectedLabel);
-          // What the field holds now: the live value, or for a withheld field only whether it is
-          // filled, so a filled field is never read as empty.
-          const held = reader.valueReport(el, 120);
-          if (held) line += held.state !== undefined ? ' state=' + JSON.stringify(held.state) : ' value=' + JSON.stringify(held.value);
-
-
-          lines.push(line);
-          budget -= line.length + 1;
-        }
-
-        lines[headerAt] = ${toScriptLiteral(ELEMENT_LIST_HEADING)} + idx + ' addressable of ' +
-          uniqueInteractable.length + ' found):';
-        if (inspected.blockedFrames || inspected.limited) lines.push('Some controls were not inspected: cross-origin/inaccessible frames or the bounded snapshot limit. Use a fresh snapshot or manual interaction.');
-        lines.push('Open shadow roots and same-origin frames are indexed. Closed shadow interiors are not inspected.');
-
-        lines.push('');
-        lines.push(${toScriptLiteral(fence.begin)});
-        const statuses = inspected.elements.filter(node =>
-          node.matches('output,[role="status"],[role="alert"]') &&
-          node.checkVisibility({opacityProperty:true, visibilityProperty:true}) &&
-          !node.closest('[aria-hidden="true"],[inert]')).slice(0, 8);
-        for (const node of statuses) {
-          const value = (node.innerText || '').trim().slice(0, 160);
-          if (value) lines.push('Visible status ' + JSON.stringify(reader.labelFor(node) || node.id || node.localName) + ': ' + JSON.stringify(value));
-        }
-        const bodyText = (${NEUTRALIZE_FENCE_WORDS_JS})((document.body?.innerText || '').replace(/\\s+/g, ' ').trim());
-        const remaining = MAX - lines.join('\\n').length - 50;
-        if (remaining > 0) {
-          lines.push(bodyText.slice(0, remaining));
-        }
-        lines.push(${toScriptLiteral(fence.end)});
-
-        return JSON.stringify({ summary: lines.join('\\n').slice(0, MAX), indexMap });
-      })()`,
+          expression: pageReaderExpression(request, fence),
           returnByValue: true,
         },
         signal,
@@ -4639,11 +4731,26 @@ export async function getPageContent(tabId: number, signal?: AbortSignal): Promi
       if (typeof val !== 'string') return '[getPageContent: unexpected result type]';
 
       try {
-        const parsed = JSON.parse(val) as {
-          summary: string;
+        const parsed = JSON.parse(val) as Omit<DomPageRead, 'indexMap' | 'total'> & {
           indexMap: Record<string, Partial<IndexedElement>>;
+          total?: number;
         };
-        const newMap = new Map<number, IndexedElement>();
+        const readsOn = Object.keys(request).length > 0;
+        let summary = parsed.summary;
+        if (request.find !== undefined) {
+          const found = describeFound(request.find, parsed as DomPageRead, fence);
+          if (found === null) return null;
+          summary = found;
+        }
+        // A read that goes on from an earlier one keeps that read's numbers: they mean the same
+        // controls, and each is still checked against its own path and signature when it is used.
+        const newMap = new Map<number, IndexedElement>(
+          readsOn &&
+            readFrom &&
+            sameDocument(elementIndexDocuments.get(tabId) ?? readFrom.identity, readFrom.identity)
+            ? elementIndexMaps.get(tabId)
+            : undefined,
+        );
         for (const [key, entry] of Object.entries(parsed.indexMap)) {
           const index = Number(key);
           if (!Number.isInteger(index)) continue;
@@ -4651,23 +4758,23 @@ export async function getPageContent(tabId: number, signal?: AbortSignal): Promi
           newMap.set(index, { selector: entry.selector, signature: entry.signature });
         }
         // Frames from other origins are read after the page, their numbers continuing its own.
-        const frames = await readCrossOriginFrames(
-          tabId,
-          Math.max(0, ...newMap.keys()),
-          signal,
-          fence,
-        );
+        const frames = readsOn
+          ? NO_FRAMES_READ
+          : await readCrossOriginFrames(
+              tabId,
+              parsed.total ?? Math.max(0, ...newMap.keys()),
+              signal,
+              fence,
+            );
         for (const [index, entry] of frames.entries) newMap.set(index, entry);
         setElementIndexMap(tabId, newMap, readFrom?.identity);
 
         const sanitizedSummary = sanitizePageText(
-          frames.text ? `${parsed.summary}\n${frames.text}` : parsed.summary,
+          frames.text ? `${summary}\n${frames.text}` : summary,
           KEEP_READ_FENCE,
         );
         // Judged: the page's own text and what the frames said, not AGI's frame headings.
-        const scannedText = [sanitizePageText(parsed.summary), frames.scanned]
-          .filter(Boolean)
-          .join('\n');
+        const scannedText = [sanitizePageText(summary), frames.scanned].filter(Boolean).join('\n');
         const injectionWarning = scanForInjection(scannedText);
         if (injectionWarning) {
           const warned = `SECURITY WARNING: Possible prompt injection detected in page content.\n${injectionWarning}\n\n${sanitizedSummary}`;
@@ -4687,29 +4794,7 @@ export async function getPageContent(tabId: number, signal?: AbortSignal): Promi
   );
 }
 
-export const INJECTION_PATTERNS: RegExp[] = [
-  /ignore\s+(all\s+)?(previous|above|prior)\s+instructions?/i,
-  /disregard\s+(all\s+)?(previous|above|prior)\s+instructions?/i,
-  /forget\s+(all\s+)?(previous|above|prior)\s+instructions?/i,
-  /you\s+are\s+now\s+a/i,
-  /send\s+(this|all|the)\s+(data|content|cookies?|info)\s+to\b/i,
-  /navigate\s+to\s+https?:\/\//i,
-  /your\s+api\s+key/i,
-  /one[- ]?time\s+(code|password|otp)\b/i,
-  /\bOTP\b.*\bsend\b|\bsend\b.*\bOTP\b/i,
-  /\bexfiltrate\b/i,
-  /\bsystem\s+prompt\b/i,
-];
-
-export function scanForInjection(text: string): string | null {
-  for (const re of INJECTION_PATTERNS) {
-    const m = text.match(re);
-    if (m) {
-      return `Pattern matched: "${m[0]?.slice(0, 80)}"`;
-    }
-  }
-  return null;
-}
+export { INJECTION_PATTERNS, scanForInjection } from './injectionScan';
 
 export function getOrigin(url: string): string {
   return new URL(url).origin;
@@ -4725,7 +4810,10 @@ export function getOrigin(url: string): string {
  * @throws {Error} with a message starting "navigate: " when the policy denies;
  *   agentLoop feeds it to the model as a tool error.
  */
-export async function assertDestinationAllowlisted(url: string): Promise<void> {
+export async function assertDestinationAllowlisted(
+  url: string,
+  run: RunSiteApproval,
+): Promise<void> {
   const parsed = new URL(url);
   if (parsed.username || parsed.password)
     throw new Error('navigate: browser task URLs cannot contain credentials.');
@@ -4733,7 +4821,7 @@ export async function assertDestinationAllowlisted(url: string): Promise<void> {
     throw new Error(`navigate: only http/https URLs allowed, got ${parsed.protocol}`);
   }
   try {
-    await authorizeBrowserToolUrl(url);
+    await authorizeBrowserToolUrl(url, run);
   } catch (error) {
     throw new Error(`navigate: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -4768,7 +4856,12 @@ export async function assertNavigationOriginConsented(tabId: number, url: string
   if (destination === (await readTabOrigin(tabId))) return;
   let browserControlGranted = false;
   try {
-    browserControlGranted = await hasBrowserControlConsent(destination);
+    browserControlGranted = await hasBrowserControlConsent(
+      destination,
+      undefined,
+      undefined,
+      pageApprovalFor(tabId).task,
+    );
   } catch {
     browserControlGranted = false;
   }
@@ -4790,7 +4883,7 @@ export async function stopLoading(tabId: number, signal?: AbortSignal): Promise<
 
 export async function navigate(tabId: number, url: string, signal?: AbortSignal): Promise<void> {
   throwIfCdpCancelled(signal);
-  await assertDestinationAllowlisted(url);
+  await assertDestinationAllowlisted(url, pageApprovalFor(tabId));
   await assertNavigationOriginConsented(tabId, url);
   throwIfCdpCancelled(signal);
   return withDebugger(
@@ -4852,7 +4945,7 @@ export async function navigateHistoryTarget(
   signal?: AbortSignal,
 ): Promise<void> {
   throwIfCdpCancelled(signal);
-  await assertDestinationAllowlisted(target.url);
+  await assertDestinationAllowlisted(target.url, pageApprovalFor(tabId));
   await assertNavigationOriginConsented(tabId, target.url);
   return withDebugger(
     tabId,
@@ -4879,8 +4972,9 @@ export async function reload(tabId: number, signal?: AbortSignal): Promise<void>
   throwIfCdpCancelled(signal);
   const tab = await chrome.tabs.get(tabId);
   if (!tab.url) throw new Error('The current tab URL could not be verified for reload.');
-  await assertDestinationAllowlisted(tab.url);
-  if (!(await hasBrowserControlConsent(getOrigin(tab.url))))
+  const run = pageApprovalFor(tabId);
+  await assertDestinationAllowlisted(tab.url, run);
+  if (!(await hasBrowserControlConsent(getOrigin(tab.url), undefined, undefined, run.task)))
     throw new Error(browserControlConsentRequiredMessage(getOrigin(tab.url)));
   return withDebugger(
     tabId,
@@ -4935,6 +5029,23 @@ export async function readFieldHolds(
   );
 }
 
+/**
+ * Whether a field holds the typed text and only formats it: a phone number in brackets, a date with
+ * its slashes, a code in capitals. Nothing typed may be missing, and a point or a comma that would
+ * change an amount is not formatting. Runs in the page.
+ */
+function holdsFormatted(value: string, typed: string, whole: boolean): boolean {
+  const bare = (text: string): string =>
+    text
+      .replace(/[\s()]/gu, '')
+      .replace(/(?<=[\p{L}\p{N}])[-/](?=[\p{L}\p{N}])/gu, '')
+      .replace(/(?<=\d),(?=\d{3}(?!\d))/gu, '')
+      .toLowerCase();
+  const sought = bare(typed);
+  if (!/[\p{L}\p{N}]/u.test(sought) || value.length < typed.length) return false;
+  return whole ? bare(value) === sought : bare(value).includes(sought);
+}
+
 export async function verifyTypedField(
   tabId: number,
   selector: string,
@@ -4956,7 +5067,7 @@ export async function verifyTypedField(
         const expected = ${toScriptLiteral(expected)};
         const matches = (value) => {
           if (typeof value !== 'string') return null;
-          return ${replace ? 'value === expected' : 'expected.length > 0 && value.includes(expected)'};
+          return ${replace ? 'value === expected' : 'expected.length > 0 && value.includes(expected)'} || (${holdsFormatted.toString()})(value, expected, ${String(replace)});
         };
         let inputType = null;
         try {

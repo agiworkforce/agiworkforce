@@ -10,7 +10,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ResearchReport } from '@agiworkforce/types';
 
-vi.mock('@/lib/client/csrf', () => ({
+type CsrfModule = typeof import('@/lib/client/csrf');
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
   addCsrfHeaders: async (headers: Record<string, string>) => ({ ...headers, 'x-csrf': 'token' }),
 }));
 

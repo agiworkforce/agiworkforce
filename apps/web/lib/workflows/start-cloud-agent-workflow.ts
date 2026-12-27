@@ -337,6 +337,7 @@ export async function runCloudAgentTurn(
       readable: buildInlineCloudAgentTurn({
         ...input,
         processed: await withClearedDevice(input.db, input.userId, input.processed),
+        approvalMode: input.approvalMode,
       }),
       degradedReason: reason,
     };

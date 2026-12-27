@@ -46,6 +46,82 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 - Another session of your account can no longer take over your computer's registration while the computer is signed in. If the app lost its sign-in without signing out, unlink the computer under Devices in Settings and it registers again.
 
+## [Unreleased, local models and long tasks in the CLI and VS Code], 2026-12-26
+
+### Changed
+
+- Chats with LM Studio and Ollama use the context length the model was really loaded with. When it is too small for coding, you are told the figure and what to do, in VS Code in your language.
+- LM Studio's draft helpers and decision models no longer appear in the model list (LM Studio 0.4.0 and later).
+
+### Fixed
+
+- A long task no longer stops because the chat outgrew the model. Earlier steps are summarized while the task runs, you are told when that happens, and you can still rewind to that question.
+- When a model server reports an error in the middle of an answer, you see what it said instead of an empty answer.
+- A server timeout is no longer mistaken for a chat that is too long.
+- A request that is too long and cannot be shortened moves to the next fallback model without being sent twice.
+- A single run in the terminal keeps its waiting notice and its time limit after a warning about a small context.
+
+## [Unreleased, editor tools and questions in VS Code], 2026-12-26
+
+### Added
+
+- The agent can read the problems, open tabs and, after you allow it, the terminals of your editor. Passwords, tokens and private keys are taken out first, and a very long list of problems says how many were left out.
+- Run in background on a command the agent is waiting for. The command keeps running, the agent goes on, and it is told when the command ends.
+- Agents, in the plus menu under Customize and as /agents, lists, creates and removes your own agents.
+- A reply that a window reload cut off goes on by itself, with Stop, when the window is back within two minutes and the same account is signed in. Otherwise the chat is shown with Retry.
+- With screen reader support turned on in the editor, a notice says at once that a question waits.
+
+### Changed
+
+- A question never takes the keyboard while you type. Typed words go to the message box, and only a press you choose on Allow, Deny or a choice answers it. In the empty message box Escape denies and Command or Control with Return allows once; a serious step has no key for yes.
+- /btw and other commands run while a reply is working or a question waits, and leave the question open.
+- New chat asks before it ends a reply that is still working, and can open in a tab instead. It keeps what you type and brings a draft back after a reload.
+- /compact followed by words tells the summary what to keep. A command that takes no words says so instead of sending the line to the model.
+- After you approve a plan its reply has a Stop button, and "Approve and auto-accept edits" writes the edits of that chat without asking. Commands still ask.
+- Git changes sends the changed lines, staged ones included, without private files, secrets or the inside of a submodule.
+
+### Fixed
+
+- After you sign the CLI in as another account, the panel shows that account, its plan and its usage, and nothing of the earlier account goes with the next message.
+- Your messages stay as you typed them after a branch, a fork, a reload or a summary.
+- A reply you stop, or one that fails, lists the files it changed, with Undo and Review. That includes the files of a command, a subagent or a connected tool that was still running.
+- A message you steer into a reply that ends before the agent reads it comes back to the message box, with its attachments.
+- Skills and command files that share the name of a built-in command can be typed with a request.
+- Text from outside, such as the name of a file or the answer of a server, can no longer be a link in a notification.
+- Stop ends a command that was moved to the background, keeps its output, and says when a process it started may still be running.
+- Restore code after an earlier Restore conversation returns the file to how it stood just before the prompt you picked.
+- Something you denied is shown as denied, not as failed.
+- When two @agi chats ask at the same time, neither question is refused by itself.
+- Lines changed by AGI are marked in high contrast themes.
+
+## [Unreleased, browser tasks in Chrome], 2026-12-26
+
+### Added
+
+- A browser task in Chrome can carry long work through: after 100 steps it pauses, keeps what it did and goes on when you choose Continue. Before, it stopped with an error after 20 steps.
+- It reads and finds things anywhere on a long page, follows a link that opens in a new tab, and waits for a slow result or a slow save.
+
+### Changed
+
+- A site you allow for one task belongs to that chat's task only, until the answer is finished, you stop it or you close its panel, also when another window has a panel open and when the task takes longer than 30 minutes. Other chats, the in-page assistant, shortcuts and the paired desktop app cannot use it, and switching between chats no longer ends it. The card says so.
+- Going to a bank or a private site for the first time shows one card that names that site and says that AGI will not ask again for it. If you say no, AGI stays where it is and does not ask again in that task. On such a site you already allowed it no longer asks at every reload, step back or new page.
+- A task can ask you for a file on any site it may work on, including one allowed only for that task. You still choose every file yourself.
+- If one step fails, a browser task stops there and looks at the page again before it goes on. When AGI Cloud is busy or your connection drops, it waits and tries again without repeating anything it did on the page.
+- Browser tasks tick through checkboxes and other choices more than twice as fast on a page that keeps still.
+- The question before you log out of the Chrome extension says what is removed (your autofill profile, unsent reports, Desktop pairing and approval for all websites) and what stays on this computer (your chats, shortcuts, schedules and choices for single sites). Your running tasks stop.
+- Logging out of the Chrome extension ends your session first and removes things only after that is confirmed. If it cannot be confirmed, nothing changes, the extension says so and you can try again.
+
+### Fixed
+
+- A browser task ends with a clear sentence when a page stops responding, and one that did nothing for 15 minutes says so instead of saying that you stopped it. A task that waits for a free slot keeps waiting.
+- Fields that format what is typed, such as phone numbers, no longer interrupt a browser task.
+- A browser task that reads a page's console or requests says when nothing was recorded, and records errors that happen while a page reloads.
+- Pressing Stop twice quickly no longer sends the draft you were writing.
+- A task that stops because you switched accounts says so.
+- What belonged to one account in the Chrome extension is gone before the next account can use it, however the first one left: here, on the website, from another device or while the browser was closed. That covers the approval for websites, tasks, Desktop pairing, unfinished recordings, the autofill profile and project names.
+- A lost connection or a fault in the sign-in service is no longer taken for a log out, so nothing is removed because of it.
+- A scheduled recording of an account that is logged out shows no notification and is not listed for the next account. It works again when its own account is back.
+
 ## [Unreleased, logging out, limits and busy providers], 2026-12-26
 
 ### Changed
@@ -321,12 +397,14 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Changed
 
+- In Edit and run, a second model checks only ordinary steps on a fixed list: the project's own builds, tests and lint inside the sandbox, new files and folders, local commits made with the agent's git tools, and a web page whose address you typed. You are asked about every other step. When you say no to a step, you are asked about every later step in that chat. With the sandbox off it does not answer for commands that run your project's code.
 - A Stop hook runs each time the agent finishes, not when you quit. It can send the agent back to work with a reason, up to 8 times in a row, and reads the answer and whether it already did so. A hook for quitting uses SessionEnd.
 - A `SubagentStop` hook runs when a subagent or teammate has finished, reads its answer, and can send it back to work with a reason. Before, it ran as the subagent started and its answer was ignored. The subagent's id is now in `agent_id`, no longer in `tool_output`.
 - Each coding chat keeps its own to-do list, and a branched chat starts with a copy. Lists from before this update belonged to a folder and are not carried over.
 
 ### Fixed
 
+- A permission rule set to Asks first in VS Code is saved, and one about a site is followed when the agent reads a page.
 - VS Code ticks off the agent's to-do list while it works, also while it carries out a plan you approved. The list and the plan each have their own card, and one no longer hides the other.
 - A long coding task no longer stops without a word after 25 steps. It can take 200, and if it reaches that limit it says so. VS Code offers Continue, in the sidebar and in its own Chat view, and the sidebar still does after a reload, until you send something. In a terminal you can say "continue". A run from a script that is cut off this way exits with status 1.
 - What a hook, a teammate or a plan note tells the agent no longer shows as something you wrote: not when a chat is opened with `agi --resume`, not in an export, in search, in memory or in the copy in your account.

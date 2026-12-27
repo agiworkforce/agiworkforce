@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { agiVsCodeCssVars, cssVarsToString } from '@agiworkforce/design-tokens';
 import type { RemoteControlState } from '@agiworkforce/local-runtime-contract';
 import { REMOTE_CONTROL_COMING_SOON_MESSAGE, remoteControlReleased } from '@agiworkforce/types';
+import { noticeText } from '../../platform/noticeText';
 import { type LocalRuntimePool } from '../../integrations/localRuntimePool';
 import { t, tPlural } from '../../l10n';
 import { escapeHtml, getNonce } from '../sidebar-webview/webviewContent';
@@ -201,7 +202,7 @@ export function registerRemoteControl(
           : t('remote.startFailed', {
               reason: error instanceof Error ? error.message : String(error),
             });
-      await vscode.window.showWarningMessage(message);
+      await vscode.window.showWarningMessage(noticeText(message));
     }
   }
 

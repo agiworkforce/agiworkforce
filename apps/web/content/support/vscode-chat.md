@@ -74,8 +74,10 @@ The mode button in the message box opens a menu with these choices:
   files and running allowed commands can happen without a question.
 - **Edit automatically** edits files and asks before every command.
 - **Edit and run** is the default until you choose another mode. It edits files in the workspace
-  and runs commands classified as safe. Other commands and protected changes need
-  your approval or are blocked.
+  and runs commands classified as safe. A second model checks other ordinary steps, such
+  as the project's own builds and tests, and lets them run, stops them or asks you. It
+  can be wrong. You are asked about every other step, and about all of them with a local
+  model.
 - **Bypass permissions** works without approval questions. You confirm it before it
   turns on.
 

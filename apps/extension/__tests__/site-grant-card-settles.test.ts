@@ -25,7 +25,7 @@ describe('site access prompts end with their task', () => {
       const body = bodyOf(name);
       const dismissed = body.indexOf('dismissPendingSiteGrants()');
       expect(dismissed).toBeGreaterThan(-1);
-      expect(dismissed).toBeLessThan(body.indexOf('taskSiteGrants.releaseTask('));
+      expect(dismissed).toBeLessThan(body.indexOf('endTaskSites('));
     },
   );
 
@@ -124,7 +124,9 @@ describe('the worker gate before a caller action', () => {
 
   it('holds a read to the read bar and every other call to the browser-control bar', () => {
     expect(gate).toContain('authorizeBrowserReadTab(browserContext.tabId)');
-    expect(gate).toContain('authorizeBrowserToolTab(browserContext.tabId)');
+    expect(gate).toContain(
+      'authorizeBrowserToolTab(browserContext.tabId, { task: active.streamId })',
+    );
     expect(background).toContain('callerCallScope(call)');
     const callerGate = readFileSync(
       join(dirname(fileURLToPath(import.meta.url)), '../src/features/cloud-bridge/callerGate.ts'),

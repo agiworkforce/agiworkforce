@@ -151,12 +151,16 @@ describe('taking a session somewhere else', () => {
     await handlers.get('agi-workforce.sendSelectionToNewSession')?.();
 
     expect(sidebar.resetConversation).toHaveBeenCalledOnce();
-    expect(sidebar.prefillComposer).toHaveBeenCalledWith('@src/app.ts#L5-L7 ', [
-      {
-        path: 'src/app.ts',
-        range: { startLine: 4, startCharacter: 0, endLine: 6, endCharacter: 8 },
-      },
-    ]);
+    expect(sidebar.prefillComposer).toHaveBeenCalledWith(
+      '@src/app.ts#L5-L7 ',
+      [
+        {
+          path: 'src/app.ts',
+          range: { startLine: 4, startCharacter: 0, endLine: 6, endCharacter: 8 },
+        },
+      ],
+      ['@src/app.ts#L5-L7 '],
+    );
   });
 
   it('names what a new chat would lose while a reply is still being written, and stops on no', async () => {

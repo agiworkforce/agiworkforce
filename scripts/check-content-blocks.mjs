@@ -71,6 +71,8 @@ export const NOT_BLOCK_KIND_READERS = Object.freeze({
     'Reads a provider StreamChunk stream (text-delta, usage, error) into one JSON reply for the topic check. It renders and stores no message block.',
   'apps/web/lib/improvement/platform-model-call.ts':
     'Reads a provider StreamChunk stream (text-delta, usage, error) into one JSON reply for the feedback analyst. It renders and stores no message block.',
+  'apps/web/lib/moderation/output-moderation.ts':
+    'Reads a provider StreamChunk stream (text-delta, usage, error) into one JSON verdict about a generated picture. It renders and stores no message block.',
   'apps/web/lib/guest-chat/guest-chat-service.ts':
     'Reads a provider StreamChunk stream (text-delta, usage, error) to count tokens, word a failure and know whether an answer had begun. The wire assembler makes what the browser renders.',
   'apps/extension/src/features/side-panel/chat-state.ts':

@@ -39,7 +39,7 @@ beforeEach(() => {
     { subscriptions: [], secrets: {} } as unknown as vscode.ExtensionContext,
     new Proxy({}, { get: () => stub }) as unknown as CommandDeps,
   );
-  setEditorUtilityChat((prompt) => void prompts.push(prompt));
+  setEditorUtilityChat(({ prompt }) => void prompts.push(prompt));
   vscode.window.activeTextEditor = {
     document: { uri, version: 1, languageId: 'typescript', lineCount: LINES.length, getText },
     selection: new vscode.Selection(1, 0, 1, 12),

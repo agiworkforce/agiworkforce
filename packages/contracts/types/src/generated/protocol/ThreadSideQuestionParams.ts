@@ -2,7 +2,8 @@
 
 /**
  * A question about a thread that is answered and then forgotten: neither the
- * question nor the answer joins the conversation.
+ * question nor the answer joins the conversation. While a turn runs it is
+ * answered from the conversation up to the turn's last finished step.
  */
 export type ThreadSideQuestionParams = {
   threadId: string;

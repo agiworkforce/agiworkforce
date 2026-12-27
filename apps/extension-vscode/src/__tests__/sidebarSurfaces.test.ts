@@ -84,6 +84,7 @@ describe('the overflow menu', () => {
       'skills',
       'plugins',
       'mcp',
+      'agents',
       'hooks',
       'instructions',
       'settings',
@@ -315,6 +316,32 @@ describe('the CLI capability adapter', () => {
     ]);
     const rest = names.slice(6);
     expect(rest).toEqual([...rest].sort((left, right) => left.localeCompare(right)));
+  });
+
+  it('keeps a skill or command file that shares only another name of an editor command', () => {
+    const listed = (name: string, prompt: boolean, aliases: string[] = []) => ({
+      name,
+      description: `About ${name}`,
+      source: prompt ? ('skill' as const) : ('builtin' as const),
+      aliases,
+      runnable: false,
+      prompt,
+    });
+    const entries = slashMenuEntries([
+      listed('pricing', true),
+      listed('extra-usage', false, ['pricing']),
+      listed('usage', true),
+      listed('history', true),
+      listed('context', false, ['ctx']),
+    ]);
+    const byName = new Map(entries.map((entry) => [entry.name, entry]));
+
+    for (const name of ['/pricing', '/history']) {
+      expect(byName.get(name)).toMatchObject({ words: 'message', action: { kind: 'prompt' } });
+    }
+    expect(byName.get('/usage')).toMatchObject({ words: 'none', action: { kind: 'command' } });
+    expect(byName.has('/resume')).toBe(true);
+    expect(byName.has('/context')).toBe(false);
   });
 
   it('keeps a listed command only when VS Code can run it, and serves aliases once', () => {

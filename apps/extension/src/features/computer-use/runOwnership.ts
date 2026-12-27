@@ -13,15 +13,23 @@ export type ComputerUseCancellationReason =
   | 'site_declined'
   | 'site_local_page'
   | 'site_not_approved'
+  | 'site_task_approval_ended'
   | 'superseded'
   | 'tab_intent_changed'
   | 'tab_removed'
+  | 'task_silent'
   | 'takeover_expired'
   | 'user_cleared'
   | 'user_stopped';
 
 export const USER_TAKEOVER_MAX_MS = 15 * 60_000;
 export const USER_TAKEOVER_MAX_MINUTES = String(USER_TAKEOVER_MAX_MS / 60_000);
+
+/**
+ * Longer than any step takes by itself: an unanswered card, a model request, a wait and a page that
+ * does not answer all end well before it.
+ */
+export const LONGEST_TASK_SILENCE_MS = 15 * 60_000;
 
 export interface ComputerUseRunLease {
   readonly runId: string;
@@ -30,14 +38,23 @@ export interface ComputerUseRunLease {
   readonly windowId?: number;
   readonly authOwner: ManagedCloudOwner;
   readonly initialCredential: string;
+  /** The task this run belongs to, as the owner of a site allowed for one task (`siteTaskOf`). */
+  readonly siteTask: string | undefined;
   readonly controller: AbortController;
   tabIntentUrl: string;
-  /** The origins (scheme, host and port) the person allowed during this task: asked once each. */
-  readonly approvedSites: Set<string>;
+  /** The origins (scheme, host and port) the person allowed this task on a frame's card. */
+  readonly frameSites: Set<string>;
+  /**
+   * The origins the task's own page was on under the site's own approval or a grant for this task. It
+   * says where the task has been, never that it may act: that is asked of the live approval.
+   */
+  readonly workedSites: Set<string>;
   actionInFlight: boolean;
   /** When the action now in flight, or the last one, began. */
   actionStartedAt: number;
   lastActionEndedAt: number;
+  /** When the task last reported a step, started, or was given its page back. */
+  lastReportAt: number;
   completion: Promise<unknown> | null;
   takeover: ComputerUseTakeover | null;
 }
@@ -51,6 +68,7 @@ export interface ComputerUseTakeover {
 export interface ComputerUseStartIntent {
   readonly runId: string;
   readonly generation: number;
+  readonly siteTask: string | undefined;
 }
 
 export class ComputerUseRunCancelledError extends Error {
@@ -89,10 +107,15 @@ export class ComputerUseStartCoordinator {
     ComputerUseStartIntent & { readonly tabId?: number }
   >();
 
-  begin(runId: string, generation: number, tabId?: number): ComputerUseStartIntent {
+  begin(
+    runId: string,
+    generation: number,
+    tabId: number | undefined,
+    siteTask: string | undefined,
+  ): ComputerUseStartIntent {
     if (tabId !== undefined && this.holdsTab(tabId, runId))
       throw new ComputerUseTabBusyError(tabId);
-    const intent = { runId, generation, ...(tabId === undefined ? {} : { tabId }) };
+    const intent = { runId, generation, siteTask, ...(tabId === undefined ? {} : { tabId }) };
     this.pending.set(runId, intent);
     return intent;
   }
@@ -150,6 +173,7 @@ export class ComputerUseRunCoordinator {
     tabIntentUrl: string;
     authOwner: ManagedCloudOwner;
     credential: string;
+    siteTask: string | undefined;
   }): ComputerUseRunLease {
     if (this.forTab(input.tabId)) throw new ComputerUseTabBusyError(input.tabId);
     this.cancel('superseded', input.runId);
@@ -162,13 +186,16 @@ export class ComputerUseRunCoordinator {
       },
       ...(input.windowId === undefined ? {} : { windowId: input.windowId }),
       tabIntentUrl: input.tabIntentUrl,
-      approvedSites: new Set<string>(),
+      frameSites: new Set<string>(),
+      workedSites: new Set<string>(),
       authOwner: input.authOwner,
       initialCredential: input.credential,
+      siteTask: input.siteTask,
       controller: new AbortController(),
       actionInFlight: false,
       actionStartedAt: 0,
       lastActionEndedAt: 0,
+      lastReportAt: Date.now(),
       completion: null,
       takeover: null,
     };
@@ -193,8 +220,25 @@ export class ComputerUseRunCoordinator {
     const takeover = lease.takeover;
     if (!takeover) return false;
     lease.takeover = null;
+    lease.lastReportAt = Date.now();
     takeover.handBack();
     return true;
+  }
+
+  noteReport(lease: ComputerUseRunLease): void {
+    if (this.isCurrent(lease)) lease.lastReportAt = Date.now();
+  }
+
+  /**
+   * Whether a task is getting on: it is paused for the person, or reported a step not long ago. One
+   * that hangs (a page that never answers) still holds its tab, so holding one proves nothing.
+   */
+  isAtWork(runId: string, now = Date.now()): boolean {
+    const lease = this.runs.get(runId);
+    return (
+      lease !== undefined &&
+      (lease.takeover !== null || now - lease.lastReportAt < LONGEST_TASK_SILENCE_MS)
+    );
   }
 
   get(runId: string): ComputerUseRunLease | null {

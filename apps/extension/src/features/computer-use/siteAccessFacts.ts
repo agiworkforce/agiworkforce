@@ -1,18 +1,18 @@
 import { evaluateSitePolicy, sitePolicyDenialMessage } from '@agiworkforce/types';
 import { normalizeApprovedSiteOrigin } from '../options/site-allowlist';
-import { loadSitePolicyInput, readUserSiteAllowlist } from '../site-policy/store';
+import { loadSitePolicyInput } from '../site-policy/store';
 import { isUserBlockedSite } from '../site-policy/userBlocklist';
 import { readOriginServedLocally } from '../site-policy/servedAddresses';
 import { classifySensitiveSite } from './approvalPolicy';
 import { isExtensionAccountOrigin, isLoopbackOrigin } from './accountOrigins';
 import {
-  hasBrowserControlConsent,
   hasBrowserControlHostPermission,
-  originApprovedForBrowserControl,
+  originApprovedForTask,
   originApprovedForSensitiveRead,
   readAllSitesApproval,
 } from './browserControlConsent';
 import { planSiteAccess, type SiteAccessPlan, type SiteAccessScope } from './siteAccess';
+import { taskSiteGrants } from './taskSiteGrants';
 
 /**
  * The site access plan for an address, read from the stores at the moment of the call. The
@@ -21,8 +21,12 @@ import { planSiteAccess, type SiteAccessPlan, type SiteAccessScope } from './sit
  */
 export async function planSiteAccessForUrl(
   url: string,
-  scope: SiteAccessScope = 'act',
-  options: { servedFromLocalAddress?: boolean } = {},
+  scope: SiteAccessScope,
+  options: {
+    servedFromLocalAddress?: boolean;
+    /** The task that asks, or undefined for none: a site allowed for another task never counts. */
+    task: string | undefined;
+  },
 ): Promise<SiteAccessPlan> {
   let origin: string | null;
   try {
@@ -58,14 +62,14 @@ export async function planSiteAccessForUrl(
       : { allowed: false, message: sitePolicyDenialMessage(policy, '') },
     // The one approval to work on websites covers ordinary sites by their names. A page whose document
     // came from a private address is a local page: only this site's own approval covers it.
-    approvedForControl: servedLocally
-      ? await originApprovedForBrowserControl(
-          origin,
-          readUserSiteAllowlist,
-          hasBrowserControlConsent,
-          async () => false,
-        )
-      : await originApprovedForBrowserControl(origin),
+    // A site the person allowed for this task is approved for it, wherever its pages are served from.
+    approvedForControl:
+      taskSiteGrants.covers(options.task, origin) ||
+      (await originApprovedForTask(
+        origin,
+        options.task,
+        servedLocally ? async () => false : undefined,
+      )),
     hostPermission: await hasBrowserControlHostPermission(origin).catch(() => false),
   });
 }

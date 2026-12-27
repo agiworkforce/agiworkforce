@@ -1,3 +1,5 @@
+import { t } from '../../i18n';
+
 const CDP_PROTOCOL_VERSION = '1.3';
 const DETACH_REASON_USER_CANCELED = 'canceled_by_user';
 
@@ -86,6 +88,42 @@ export class PageDialogOpenError extends Error {
     super('The page is showing its own dialog and cannot be read or used until it is answered.');
     this.name = 'PageDialogOpenError';
   }
+}
+
+/** The page's script does not end, so the page takes no command and runs nothing else. */
+export class PageNotRespondingError extends Error {
+  constructor() {
+    super(t('cuPageNotResponding'));
+    this.name = 'PageNotRespondingError';
+  }
+}
+
+const ANSWER_LIMIT_MS = 30_000;
+// Chrome answers these when a server or the page's own asynchronous work is done, not when the page is free.
+const SLOW_ANSWER_LIMIT_MS = 2 * 60_000;
+const ANSWER_CHECK_MS = 1_000;
+
+// Pages and frames that let a command run out of time and have answered nothing since. Asking again
+// would wait the whole limit again, so it is refused at once.
+const notResponding = new Map<number, Set<string>>();
+
+/** Whether the page in `tabId`, or the frame of `childSessionId`, let a command run out of time. */
+export function pageNotResponding(tabId: number, childSessionId = ''): boolean {
+  return notResponding.get(tabId)?.has(childSessionId) === true;
+}
+
+function noteResponding(tabId: number, childSessionId: string, responds: boolean): void {
+  const stuck = notResponding.get(tabId) ?? new Set<string>();
+  if (responds) stuck.delete(childSessionId);
+  else stuck.add(childSessionId);
+  if (stuck.size > 0) notResponding.set(tabId, stuck);
+  else notResponding.delete(tabId);
+}
+
+function answerLimit(method: string, params: Record<string, unknown> | undefined): number {
+  return method === 'Page.navigate' || params?.['awaitPromise'] === true
+    ? SLOW_ANSWER_LIMIT_MS
+    : ANSWER_LIMIT_MS;
 }
 
 // Input events (a press, a key) sent to a tab and not yet acknowledged. A dialog that opens while one is
@@ -233,6 +271,7 @@ export function dropDebuggerHolds(tabId: number): void {
   tabsWithOpenDialog.delete(tabId);
   childFrameSessionsByTab.delete(tabId);
   inputCommandsInFlight.delete(tabId);
+  notResponding.delete(tabId);
   const session = sessions.get(tabId);
   if (session) {
     session.holds = 0;
@@ -373,6 +412,7 @@ export async function releaseDebugger(tabId: number, identity?: symbol): Promise
   sessions.delete(tabId);
   tabsWithOpenDialog.delete(tabId);
   childFrameSessionsByTab.delete(tabId);
+  notResponding.delete(tabId);
   for (const handler of sessionEndedHandlers) handler(tabId, session.identity);
   await enqueueSessionOperation(tabId, async () => {
     if (!session.attached) return;
@@ -396,6 +436,9 @@ export async function sendDebuggerCommand<T = unknown>(
   if (!session) throw new Error('The original debugger session is no longer attached.');
   if (method !== DIALOG_ANSWER_METHOD && tabsWithOpenDialog.has(tabId))
     throw new PageDialogOpenError();
+  const frame = childSessionId ?? '';
+  if (method !== DIALOG_ANSWER_METHOD && pageNotResponding(tabId, frame))
+    throw new PageNotRespondingError();
   const input = method.startsWith('Input.');
   let inputCounted = false;
   const uncountInput = (): void => {
@@ -408,9 +451,12 @@ export async function sendDebuggerCommand<T = unknown>(
   return new Promise((resolve, reject) => {
     let refused = false;
     let settled = false;
+    let ranOut = false;
+    let limit: ReturnType<typeof setInterval> | undefined;
     const finish = (complete: () => void): void => {
       if (settled) return;
       settled = true;
+      clearInterval(limit);
       signal?.removeEventListener('abort', onAbort);
       uncountInput();
       complete();
@@ -441,6 +487,8 @@ export async function sendDebuggerCommand<T = unknown>(
         (result) => {
           uncountInput();
           const error = chrome.runtime.lastError;
+          if (ranOut && debuggerSessionIdentity(tabId) === session)
+            noteResponding(tabId, frame, true);
           if (settled) {
             if (!error && signal?.aborted) onLateResult?.();
             return;
@@ -457,6 +505,17 @@ export async function sendDebuggerCommand<T = unknown>(
         },
       );
       if (!refused) onSubmitted?.();
+      if (settled) return;
+      // A page behind its own dialog is waiting for an answer, often the person's: that time is not its own.
+      let left = answerLimit(method, params);
+      limit = setInterval(() => {
+        if (tabsWithOpenDialog.has(tabId)) return;
+        left -= ANSWER_CHECK_MS;
+        if (left > 0) return;
+        ranOut = true;
+        if (debuggerSessionIdentity(tabId) === session) noteResponding(tabId, frame, false);
+        finish(() => reject(new PageNotRespondingError()));
+      }, ANSWER_CHECK_MS);
     } catch (error) {
       finish(() => reject(error));
     }
