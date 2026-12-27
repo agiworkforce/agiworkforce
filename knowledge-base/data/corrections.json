@@ -3247,6 +3247,507 @@
      ]
     }
    ]
+  },
+  "20-features/008-basic-interactive-elements/F008-10-menus.md": {
+   "why": "the desktop pages describe the behaviour of 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Desktop public (Electron): hosted web, same menus (doc: AGENTS.md section 5). Retained Tauri code: right-click file menu with New file, New folder, Rename, Delete (apps/desktop/src/features/code/FileTree.tsx:582-660) and tab context menu (apps/desktop/src/features/code/CodeWorkspace.tsx:279,601)."
+     ],
+     "to": [
+      "- Desktop public (Electron): hosted web, same menus (doc: AGENTS.md section 5), plus a native right-click menu in the main window, Quick Ask, the browser pane and AGI Code (apps/desktop/electron/contextMenu.ts). Retained Tauri code: right-click file menu with New file, New folder, Rename, Delete (apps/desktop/src/features/code/FileTree.tsx:582-660) and tab context menu (apps/desktop/src/features/code/CodeWorkspace.tsx:279,601)."
+     ]
+    },
+    {
+     "from": [
+      "- Brief says desktop context menu is missing; the retained Tauri code has one (FileTree.tsx), but Electron Desktop shows web, which has no custom context menu (search found only a default-prevent in SlackSection.tsx:657)."
+     ],
+     "to": [
+      "- The Electron Desktop shows web, which has no custom context menu (search found only a default-prevent in SlackSection.tsx:657), and adds a native one of its own: spelling, Look Up, link, image and edit items, only those that apply (apps/desktop/electron/contextMenu.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- **No custom context menu on web chat or sidebar items.** Affects: Web and Electron Desktop. Evidence: search for onContextMenu in apps/web found only SlackSection.tsx:657. Work needed: Add one or mark n/a."
+     ],
+     "to": [
+      "- **No custom context menu on web chat or sidebar items.** Affects: Web and Electron Desktop (whose native menu covers text, links and pictures, not chats). Evidence: search for onContextMenu in apps/web found only SlackSection.tsx:657. Work needed: Add one or mark n/a."
+     ]
+    },
+    {
+     "from": [
+      "- Whether the Electron Desktop adds any native context menu (electron/appMenu.ts exists, not read)."
+     ],
+     "to": []
+    }
+   ]
+  },
+  "20-features/014-attachment-intake-components/F014-02-drag-drop-and-paste-into-the-composer.md": {
+   "why": "the desktop pages describe the behaviour of 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Desktop: a screenshot is put on the clipboard and pasted; if the composer is not ready the image stays on the clipboard and the person is told (brief 'Should' lines for this feature). (source: apps/desktop/electron/screenshot.ts:109-140)"
+     ],
+     "to": [
+      "- Desktop: a screenshot is handed to the composer as a paste event without the clipboard; if the composer is not ready the image goes on the clipboard and the person is told (brief 'Should' lines for this feature). (source: apps/desktop/electron/screenshot.ts:109-140)"
+     ]
+    }
+   ]
+  },
+  "20-features/014-attachment-intake-components/F014-05-screenshot-and-window-capture.md": {
+   "why": "the desktop pages describe the behaviour of 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "**What it does.** Desktop: captures the screen (hiding this app first) or another app's front window, puts the PNG on the clipboard, pastes it into the focused composer, then takes it back off the clipboard (apps/desktop/electron/screenshot.ts:109-244). Chrome: captures the visible tab as PNG and admits it as an attachment (side_panel.ts:14635-14670; background.ts:5610-5660)."
+     ],
+     "to": [
+      "**What it does.** Desktop: captures an area, a window or the screen (hiding this app first) or another app's front window and hands the PNG to the focused composer as a paste, without the clipboard (apps/desktop/electron/screenshot.ts, areaPicker.ts, composerPicture.ts). Chrome: captures the visible tab as PNG and admits it as an attachment (side_panel.ts:14635-14670; background.ts:5610-5660)."
+     ]
+    },
+    {
+     "from": [
+      "- The screen is not left on the clipboard (screenshot.ts:92-105)."
+     ],
+     "to": [
+      "- The screen is not put on the clipboard (composerPicture.ts)."
+     ]
+    },
+    {
+     "from": [
+      "4. The app window returns; earlier clipboard text is restored."
+     ],
+     "to": [
+      "4. The app window returns, or Quick Ask when the capture began there; the clipboard is as it was."
+     ]
+    },
+    {
+     "from": [
+      "- Desktop screen capture: hides Quick Ask and the main window, waits 300 ms, captures the display near the cursor, writes PNG to clipboard, pastes only into the same trusted page and conversation, restores text (screenshot.ts:190-244,13-15)."
+     ],
+     "to": [
+      "- Desktop screen capture: hides Quick Ask or the window used last, waits 300 ms, and attaches only into the same trusted page and conversation. On macOS the system's own picker opens: drag an area, press Space and click a window, press Return for the whole display, or Escape to cancel (areaPicker.ts). Windows and Linux take the display under the cursor."
+     ]
+    },
+    {
+     "from": [
+      "- Clipboard take-back only if the clipboard still holds the capture, so later copies are not overwritten (screenshot.ts:92-105)."
+     ],
+     "to": [
+      "- The clipboard is written only when the picture could not be attached, and a notification says so (screenshot.ts). With Control held, macOS writes the picture there itself; nothing is attached, and a notification says that a new picture is on the clipboard (areaPicker.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- Only prior clipboard text is restored; a prior image on the clipboard is lost (screenshot.ts:150,194 readText only)."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "2. After success the clipboard holds the earlier text again within about a second."
+     ],
+     "to": [
+      "2. After success the clipboard holds what it held before, a picture included."
+     ]
+    },
+    {
+     "from": [
+      "- The capture inherits the composer's attach rules (restricted free model, local model block) because it is pasted [inferred from webContents.paste at screenshot.ts:132]."
+     ],
+     "to": [
+      "- The capture inherits the composer's attach rules (restricted free model, local model block) because it goes through the composer's own paste handler (composerPicture.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- [proposed] Restore a previous clipboard image as well as text."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "| service | captureToChat / captureWindowToChat | `apps/desktop/electron/screenshot.ts` | Capture, clipboard, paste, take-back, notifications. |"
+     ],
+     "to": [
+      "| service | captureToChat / captureWindowToChat | `apps/desktop/electron/screenshot.ts` | Capture, hand-over, clipboard fallback, notifications. |"
+     ]
+    },
+    {
+     "from": [
+      "| service | clipboardService readImagePng | `apps/desktop/electron/runtime/clipboardService.ts` | Reads the clipboard image for the take-back check. |"
+     ],
+     "to": [
+      "| service | pickScreenArea | `apps/desktop/electron/areaPicker.ts` | Runs the macOS area picker and holds Return for the whole display. |"
+     ]
+    },
+    {
+     "from": [
+      "| Shortcut, menu or tray fires captureToChat; it reads the current clipboard text and records the paste destination (the trusted product page). | device | screenshot.ts:190-200 |",
+      "| App windows hide, 300 ms pass, the display near the cursor is captured as a PNG. | device | screenshot.ts:205-224 |",
+      "| PNG written to clipboard; window shown and focused; composer focused; webContents.paste() sends it to the composer paste handler, which runs normal attachment admission. | device | screenshot.ts:80-90,109-140; ChatComposerNew.tsx:2372 |",
+      "| After 1000 ms the capture is removed from the clipboard if still there and prior text is restored. | device | screenshot.ts:13-15,92-105 |"
+     ],
+     "to": [
+      "| Shortcut, menu or tray fires captureToChat; it records the destination (the trusted product page of Quick Ask when open, else of the window used last). | device | screenshot.ts |",
+      "| App windows hide, 300 ms pass, the person picks an area, a window or the whole display on macOS; elsewhere the display near the cursor is captured. | device | areaPicker.ts; screenshot.ts |",
+      "| The window is shown and focused; the composer is focused and receives a paste event that carries the PNG, which runs normal attachment admission. | device | composerPicture.ts; ChatComposerNew.tsx |",
+      "| When the composer did not take it, the PNG goes to the clipboard and a notification says so. | device | screenshot.ts |"
+     ]
+    },
+    {
+     "from": [
+      "| Capture PNG on the OS clipboard | system clipboard, briefly | no (unless a clipboard sync tool does) | removed after paste if unchanged (screenshot.ts:92-105); left in place when the person must paste (screenshot.ts:137) |"
+     ],
+     "to": [
+      "| Capture PNG | memory; an area passes through a private temporary file | no | temporary file removed at once (areaPicker.ts); on the clipboard only when the person must paste it |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/desktop/electron/__tests__/screenshot.test.ts`: take-back from clipboard, prior text restored, left only when told, no pasting into another conversation or untrusted page, no overwriting later copies"
+     ],
+     "to": [
+      "- `apps/desktop/electron/__tests__/screenshot.test.ts`, `areaPicker.test.ts`: area, whole display and Escape, Quick Ask as the destination, clipboard untouched unless told, nothing into another conversation or untrusted page"
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Image chip in the composer; the copied text is back on the clipboard."
+     ],
+     "to": [
+      "  - Expected: Image chip in the composer; the copied text or picture is still on the clipboard."
+     ]
+    },
+    {
+     "from": [
+      "- **Previous clipboard image not restored** Affects: Desktop. Evidence: screenshot.ts:150,194. Work needed: Save and restore non-text clipboard."
+     ],
+     "to": []
+    }
+   ]
+  },
+  "20-features/070-desktop-application/F070-01-app-window-and-lifecycle.md": {
+   "why": "the desktop pages describe the behaviour of 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Quit prompt: a warning dialog listing running coding agent turns, local commands and AGI Code turns, with a confirm and a cancel button; when AGI Code did not say, it counts as working (apps/desktop/electron/quitGuard.ts)."
+     ],
+     "to": [
+      "- Quit prompt: a warning dialog listing running coding agent turns, local commands, AGI Code turns and a computer use run (controlling the screen, or waiting for the hand back), with a confirm and a cancel button; when AGI Code did not say, it counts as working (apps/desktop/electron/quitGuard.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- Quit guard asks before quitting with live agent turns, AGI Code turns, local commands or an active phone remote session (apps/desktop/electron/quitGuard.ts, main.ts)."
+     ],
+     "to": [
+      "- Quit guard asks before quitting with live agent turns, AGI Code turns, a computer use run, local commands or an active phone remote session (apps/desktop/electron/quitGuard.ts, main.ts). Computer use takes no step while the question is open (runtime/computerUseSession.ts)."
+     ]
+    }
+   ]
+  },
+  "20-features/070-desktop-application/F070-02-menu-bar-dock-and-tray-icon.md": {
+   "why": "the desktop pages describe the behaviour of 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Tray: Open <app name>, New Chat, 'Waiting for Approval' and 'Running' lists, 'Stop All Agents...', 'Hand Back Screen Control', 'Stop Computer Use and Revoke Access...', Quick Ask, Screenshot to Chat, Window to Chat, Dictation (each with its chord), Shortcuts submenu, 'Check for Updates...', Quit. AGI Code's running turns stand under 'Running' as one line that opens the Code tab (apps/desktop/electron/tray.ts; agiCodeWorkLine in quitGuard.ts)."
+     ],
+     "to": [
+      "- Tray: Open <app name>, New Chat, 'Waiting for Approval' and 'Running' lists, 'Stop All Agents...', 'Hand Back Screen Control', 'Stop Computer Use and Revoke Access...', Quick Ask, Screenshot to Chat, Window to Chat, Dictation (each with its chord), Shortcuts submenu, 'Check for Updates...', Quit. AGI Code's running turns stand under 'Running' as one line that opens the Code tab (apps/desktop/electron/tray.ts; agiCodeWorkLine in quitGuard.ts). The chats and tasks working in the windows stand there as one line that opens the window (hostedWorkLine in quitGuard.ts)."
+     ]
+    },
+    {
+     "from": [
+      "| No running agents | Stop All Agents is disabled and no 'Running' list shows; a turn in AGI Code counts as running. | tray.ts:146-150 |"
+     ],
+     "to": [
+      "| No running agents | Stop All Agents is disabled and no 'Running' list shows; a turn in AGI Code, and a chat or task working in a window, count as running. | tray.ts:146-150 |"
+     ]
+    }
+   ]
+  },
+  "20-features/070-desktop-application/F070-03-global-shortcuts.md": {
+   "why": "the desktop pages describe the behaviour of 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Stop Agents shows a notification 'Agents stopped', 'Screen control is yours' or 'Nothing to stop' (main.ts:1804-1820)."
+     ],
+     "to": [
+      "- Stop Agents ends the coding turns on this computer, and has every window and Quick Ask press Stop for its own chats and tasks. The notification counts what ended, names what was told to stop and has not confirmed it, and says 'Nothing to stop' only when every window said that nothing was working (stopEverything in main.ts; stopReport.ts; hostedTurns.ts). Chat runs and coding turns whose page was replaced or closed are kept, reported and stopped too (apps/web/shared/lib/server-turns.ts; use-server-turns.ts); a picture being made when its page was replaced is not."
+     ]
+    }
+   ]
+  },
+  "20-features/070-desktop-application/F070-05-screen-capture-and-computer-use.md": {
+   "why": "the desktop pages describe the behaviour of 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "**What it does.** Captures the display under the cursor (or the front window of another app on macOS) to the clipboard, pastes it into the chat composer and clears the clipboard. Also runs computer use: screenshots, pointer, keyboard and app-open steps requested by the model, with stop, take over and hand back. (screenshot.ts:142-243, computerUseSession.ts:200-394)"
+     ],
+     "to": [
+      "**What it does.** Captures an area, a window or the whole display (or, with its own key, the front window of another app on macOS) and attaches it to the chat composer, or to Quick Ask when that was open, without the clipboard. Also runs computer use: screenshots, pointer, keyboard and app-open steps requested by the model, with stop, take over and hand back. (screenshot.ts, areaPicker.ts, composerPicture.ts, computerUseSession.ts:200-394)"
+     ]
+    },
+    {
+     "from": [
+      "- Prevent a screen picture from staying on the clipboard."
+     ],
+     "to": [
+      "- Keep a screen picture off the clipboard, where every app can read it."
+     ]
+    },
+    {
+     "from": [
+      "1. Screenshot: press the key. The Quick Ask panel and main window hide for 300 ms, the display under the cursor is captured, written to the clipboard, the main window is shown and the composer focused, and a paste runs (screenshot.ts:190-243).",
+      "2. After one second the clipboard is cleared, or the earlier text restored, if it still holds the capture (screenshot.ts:92-107, :235-238)."
+     ],
+     "to": [
+      "1. Screenshot: press the key. Quick Ask hides when it is open, otherwise the window used last does. On macOS the system's own picker opens: drag an area, press Space and click a window, press Return for the whole display, or Escape to cancel (areaPicker.ts). Windows and Linux take the display under the cursor.",
+      "2. Quick Ask, or the window used last, is shown with its composer focused, and the picture is handed to the composer as a paste. The clipboard is not used. A picture macOS puts there because Control was held stays there, and a notification says that nothing was attached (attachToChat in screenshot.ts; areaPicker.ts; composerPicture.ts). A computer use run pauses for the capture until the person hands the screen back (lendScreen in computerUseSession.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- Full-screen and front-window capture to chat with clipboard cleanup and destination checks (screenshot.ts:142-243)."
+     ],
+     "to": [
+      "- Area, window, whole-display and front-window capture to chat or Quick Ask, with destination checks and without the clipboard (screenshot.ts, areaPicker.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- Capture copies to the clipboard, pastes into chat, then clears the clipboard if it still holds only the capture. (source: task Should list; screenshot.ts:89-107)"
+     ],
+     "to": [
+      "- Capture attaches to the chat or Quick Ask without touching the clipboard. (source: task Should list, changed 2026-12-26; screenshot.ts)"
+     ]
+    },
+    {
+     "from": [
+      "1. Press the screenshot chord with the app visible: the composer receives the image of the display under the cursor and the clipboard no longer holds it a second later.",
+      "2. Copy text first, capture, wait: the text is back on the clipboard."
+     ],
+     "to": [
+      "1. Press the screenshot chord with the app visible and drag an area: the composer receives that area and nothing else.",
+      "2. Copy a picture first, capture: the copied picture is still on the clipboard."
+     ]
+    },
+    {
+     "from": [
+      "| service | screenshot | `apps/desktop/electron/screenshot.ts` | Capture, clipboard handling, paste and cleanup (screenshot.ts:142-243). |"
+     ],
+     "to": [
+      "| service | screenshot | `apps/desktop/electron/screenshot.ts` | Capture, destination checks and the clipboard fallback. The area picker is `areaPicker.ts`, the hand-over `composerPicture.ts`. |"
+     ]
+    },
+    {
+     "from": [
+      "| test | computerUseSession test | `apps/desktop/electron/runtime/__tests__/computerUseSession.test.ts` (not found) | Session phases and stop. |",
+      "| test | computerUseLoop test | `apps/desktop/electron/runtime/__tests__/computerUseLoop.test.ts` (not found) | Loop detection. |"
+     ],
+     "to": [
+      "| test | computerUseSession test | apps/desktop/electron/runtime/__tests__/computerUseSession.test.ts (not found) (not found) | Session phases and stop. |",
+      "| test | computerUseLoop test | apps/desktop/electron/runtime/__tests__/computerUseLoop.test.ts (not found) (not found) | Loop detection. |"
+     ]
+    },
+    {
+     "from": [
+      "| Screen capture picture | clipboard for about a second, then composer attachment in memory; uploaded as an attachment when sent | yes once sent, as part of the conversation [inferred] | Clipboard cleaned (screenshot.ts:92-107); retention of the sent image follows chat storage, unknown. |"
+     ],
+     "to": [
+      "| Screen capture picture | composer attachment in memory; an area passes through a private temporary file that is removed at once; uploaded as an attachment when sent | yes once sent, as part of the conversation [inferred] | On the clipboard only when it could not be attached, which a notification says; retention of the sent image follows chat storage, unknown. |"
+     ]
+    },
+    {
+     "from": [
+      "| User copied something after paste | Clipboard left alone. | screenshot.ts:96-100 |"
+     ],
+     "to": [
+      "| User copied something earlier or meanwhile | Clipboard left alone when the picture was attached. | screenshot.ts |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/desktop/electron/runtime/__tests__/computerUseSession.test.ts` (not found): Session phases, stop, take over, hand back.",
+      "- `apps/desktop/electron/runtime/__tests__/computerUseLoop.test.ts` (not found): Repeat and cycle detection.",
+      "- `apps/desktop/electron/runtime/__tests__/computerUseSteps.test.ts` (not found): Screen step handling.",
+      "- `apps/desktop/electron/runtime/__tests__/computerUseProtocol.test.ts` (not found): Helper protocol.",
+      "- `apps/desktop/electron/runtime/__tests__/computerUseServiceSecureInput.test.ts` (not found): Secure input handling."
+     ],
+     "to": [
+      "- apps/desktop/electron/runtime/__tests__/computerUseSession.test.ts (not found) (not found): Session phases, stop, take over, hand back.",
+      "- apps/desktop/electron/runtime/__tests__/computerUseLoop.test.ts (not found) (not found): Repeat and cycle detection.",
+      "- apps/desktop/electron/runtime/__tests__/computerUseSteps.test.ts (not found) (not found): Screen step handling.",
+      "- apps/desktop/electron/runtime/__tests__/computerUseProtocol.test.ts (not found) (not found): Helper protocol.",
+      "- apps/desktop/electron/runtime/__tests__/computerUseServiceSecureInput.test.ts (not found) (not found): Secure input handling."
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Image is in the composer; the clipboard no longer holds the image."
+     ],
+     "to": [
+      "  - Expected: Image is in the composer; the clipboard still holds what was copied before."
+     ]
+    }
+   ]
+  },
+  "20-features/070-desktop-application/README.md": {
+   "why": "the desktop pages describe the behaviour of 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "6. **6. Screen capture.** The app captures the screen or one window, puts the image on the clipboard, focuses the chat composer, pastes, and clears the clipboard again if it still holds only the capture. (`apps/desktop/electron/screenshot.ts:80`, `apps/desktop/electron/screenshot.ts:109`, `apps/desktop/electron/screenshot.ts:163-171`)"
+     ],
+     "to": [
+      "6. **6. Screen capture.** The person drags an area, clicks a window or takes the whole display (macOS), or captures the window in front. The app focuses the composer the capture began in, Quick Ask or the chat, and hands it the picture as a paste, without the clipboard. (`apps/desktop/electron/screenshot.ts`, `apps/desktop/electron/areaPicker.ts`, `apps/desktop/electron/composerPicture.ts`)"
+     ]
+    }
+   ]
+  },
+  "20-features/109-optional-native-and-ambient-extensions/F109-01-menu-bar-quick-menu-desktop.md": {
+   "why": "the desktop pages describe the behaviour of 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Activity block: heading 'Waiting for Approval' and 'Running' (each lists sessions, label cut at 60 characters), 'Stop All Agents…' (enabled only when a turn is running), 'Hand Back Screen Control' (only while the screen is taken over), 'Stop Computer Use and Revoke Access…' (only while computer use is granted) (tray.ts:46,141-164)."
+     ],
+     "to": [
+      "- Activity block: heading 'Waiting for Approval' and 'Running' (each lists sessions, label cut at 60 characters), 'Stop All Agents…' (enabled only when a turn, or a chat or task in a window, is running), 'Hand Back Screen Control' (only while the screen is taken over), 'Stop Computer Use and Revoke Access…' (only while computer use is granted) (tray.ts:46,141-164)."
+     ]
+    }
+   ]
+  },
+  "20-features/109-optional-native-and-ambient-extensions/F109-02-screen-and-window-capture-to-chat-desktop-shortcut.md": {
+   "why": "the desktop pages describe the behaviour of 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "On AGI Desktop, one global key captures the whole display under the pointer and another captures the app window in front. The picture is put on the clipboard and pasted into the main chat composer, then the old clipboard is restored. In Chrome, a separate key sends the visible tab to Desktop's chat."
+     ],
+     "to": [
+      "On AGI Desktop, one global key lets the person drag an area, click a window or take the whole display, and another captures the app window in front. The picture is attached to the chat in the window the person used last, or to Quick Ask when that was open, and the clipboard keeps what they had copied. In Chrome, a separate key sends the visible tab to Desktop's chat."
+     ]
+    },
+    {
+     "from": [
+      "**What it does.** Desktop captures a screen or one other app's window with Electron's capturer, copies the PNG to the clipboard, focuses the main chat composer and pastes (apps/desktop/electron/screenshot.ts:142-244). Chrome's 'capture_page' key sends the visible tab picture to Desktop, which pastes it the same way (apps/extension/src/background.ts:7764-7821; apps/desktop/electron/browserHandoff.ts:33-60)."
+     ],
+     "to": [
+      "**What it does.** Desktop captures an area or window with the macOS picker, or a screen or one other app's window with Electron's capturer, focuses the composer the capture began in and hands it the PNG as a paste (apps/desktop/electron/screenshot.ts, areaPicker.ts, composerPicture.ts). Chrome's 'capture_page' key sends the visible tab picture to Desktop, which pastes it the same way (apps/extension/src/background.ts:7764-7821; apps/desktop/electron/browserHandoff.ts:33-60)."
+     ]
+    },
+    {
+     "from": [
+      "2. Desktop hides Quick Ask and the main window (screen capture only), waits 300 ms, captures the display under the cursor (screenshot.ts:205-213).",
+      "3. The PNG goes on the clipboard; the main window is shown and focused, the composer is focused and the image pasted (screenshot.ts:109-140).",
+      "4. One second later the clipboard is put back: prior text restored, or cleared (screenshot.ts:92-107,235-238).",
+      "5. The main window is shown again if it was visible before (screenshot.ts:239-241)."
+     ],
+     "to": [
+      "2. Desktop hides Quick Ask or the window used last (screen capture only) and waits 300 ms. On macOS the system's own picker opens: drag an area, press Space and click a window, press Return for the whole display, or Escape to cancel (areaPicker.ts). Windows and Linux take the display under the cursor.",
+      "3. The window the capture began in is shown and focused, the composer is focused and receives the picture as a paste event (screenshot.ts, composerPicture.ts).",
+      "4. After Escape a window that was visible is shown again, behind the other app when that was in front (giveWindowBack in screenshot.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- The clipboard is restored only if it still holds the capture, so text the user copied since is kept (screenshot.ts:92-107).",
+      "- Chrome path validates a PNG signature on Desktop and pastes it with the same clipboard take-back (apps/desktop/electron/browser/bridgeServer.ts:581-591,720-723; browserHandoff.ts:24-31)."
+     ],
+     "to": [
+      "- The clipboard is not used unless the picture could not be attached (screenshot.ts). With Control held, macOS puts the picture there itself; nothing is attached, and a notification says that a new picture is on the clipboard (areaPicker.ts).",
+      "- Chrome path validates a PNG signature on Desktop and hands it to the composer the same way (apps/desktop/electron/browser/bridgeServer.ts; browserHandoff.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- The brief says 'one chosen window' but the code captures the window in front outside AGI; no picker (screenshot.ts:157; apps/desktop/electron/main.ts:1938)."
+     ],
+     "to": [
+      "- Screenshot to Chat picks one chosen window after Space on macOS; Window to Chat takes the window in front outside AGI without a picker (areaPicker.ts; screenshot.ts)."
+     ]
+    },
+    {
+     "from": [
+      "1. Press the Screenshot key with the main chat open: the image is in the composer and the clipboard text from before is back within about two seconds."
+     ],
+     "to": [
+      "1. Press the Screenshot key with the main chat open and drag an area: that area is in the composer and the clipboard is as it was."
+     ]
+    },
+    {
+     "from": [
+      "| service | captureToChat | `apps/desktop/electron/screenshot.ts` | Whole-screen capture, paste, clipboard restore. |"
+     ],
+     "to": [
+      "| service | captureToChat | `apps/desktop/electron/screenshot.ts` | Area, window or whole-screen capture, attached where it began. |"
+     ]
+    },
+    {
+     "from": [
+      "| service | putCaptureOnClipboard / takeCaptureBackFromClipboard | `apps/desktop/electron/screenshot.ts` | Clipboard write and fingerprint check before restore. |"
+     ],
+     "to": [
+      "| service | pastePicture / pickScreenArea | `apps/desktop/electron/composerPicture.ts`, `areaPicker.ts` | Hands the picture to the composer; runs the macOS picker. |"
+     ]
+    },
+    {
+     "from": [
+      "| Windows are hidden and Electron's capturer reads the screen or window as a PNG. | device | apps/desktop/electron/screenshot.ts:163-166,209-213 |",
+      "| PNG goes to the system clipboard; composer focused; paste; clipboard restored. | device | apps/desktop/electron/screenshot.ts:176-177,92-107 |"
+     ],
+     "to": [
+      "| Windows are hidden and the macOS picker or Electron's capturer reads the area, screen or window as a PNG. | device | apps/desktop/electron/areaPicker.ts; screenshot.ts |",
+      "| Composer focused; it receives the PNG as a paste event; the clipboard is not used. | device | apps/desktop/electron/composerPicture.ts |"
+     ]
+    },
+    {
+     "from": [
+      "| Capture PNG | System clipboard for about one second; then in the composer attachment state | Not synced by this feature; becomes part of the chat if sent | Taken off the clipboard after the paste (screenshot.ts:92-107). Not written to disk by this code. |"
+     ],
+     "to": [
+      "| Capture PNG | Memory, then the composer attachment state | Not synced by this feature; becomes part of the chat if sent | An area passes through a private temporary file that is removed at once (areaPicker.ts). On the clipboard only when it could not be attached. |"
+     ]
+    },
+    {
+     "from": [
+      "| Error thrown | Failure notice; capture still taken back from the clipboard | screenshot.ts:178-186,229-238 |"
+     ],
+     "to": [
+      "| Error thrown | Failure notice; nothing on the clipboard | screenshot.ts |"
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Image attached in the composer; clipboard shows the copied text again."
+     ],
+     "to": [
+      "  - Expected: Image attached in the composer; the clipboard still holds what was copied."
+     ]
+    },
+    {
+     "from": [
+      "- Console lines '[screenshot] capture failed', '[screenshot] window capture failed', '[screenshot] the capture could not be taken back off the clipboard'."
+     ],
+     "to": [
+      "- Console lines '[screenshot] capture failed', '[screenshot] window capture failed', '[composer] the picture could not be handed over'."
+     ]
+    },
+    {
+     "from": [
+      "- **No window picker; the brief wording is 'one chosen window'** Affects: Desktop users. Evidence: apps/desktop/electron/screenshot.ts:157. Work needed: Product decision: front-window is acceptable or add a picker."
+     ],
+     "to": []
+    }
+   ]
   }
  }
 }
