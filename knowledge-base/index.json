@@ -1138,7 +1138,7 @@
    "type": "requirements",
    "title": "Open product choices",
    "path": "10-requirements/open-product-choices.md",
-   "words": 13370,
+   "words": 13317,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1218,7 +1218,7 @@
    "type": "feature",
    "title": "Pricing, plans and usage explanations",
    "path": "20-features/002-public-website-and-acquisition-screens/F002-07-pricing-plans-and-usage-explanations.md",
-   "words": 3989,
+   "words": 4028,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1278,7 +1278,7 @@
    "type": "area",
    "title": "Public website and acquisition screens",
    "path": "20-features/002-public-website-and-acquisition-screens/README.md",
-   "words": 1617,
+   "words": 1620,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1638,7 +1638,7 @@
    "type": "feature",
    "title": "Breadcrumbs, back and forward, and links",
    "path": "20-features/005-application-shell-and-navigation-components/F005-07-breadcrumbs-back-and-forward-and-links.md",
-   "words": 2988,
+   "words": 2985,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1658,7 +1658,7 @@
    "type": "feature",
    "title": "Notification center",
    "path": "20-features/005-application-shell-and-navigation-components/F005-09-notification-center.md",
-   "words": 2056,
+   "words": 2058,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1818,7 +1818,7 @@
    "type": "feature",
    "title": "Brand marks and app icons",
    "path": "20-features/006-visual-foundations-and-spacing-conventions/F006-12-brand-marks-and-app-icons.md",
-   "words": 2261,
+   "words": 2211,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2178,7 +2178,7 @@
    "type": "feature",
    "title": "Activity feed, notification inbox, command palette and integration cards",
    "path": "20-features/009-compound-interface-components/F009-11-activity-feed-notification-inbox-command-palette-a.md",
-   "words": 3506,
+   "words": 3502,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2248,7 +2248,7 @@
    "type": "feature",
    "title": "Sources, uploads and screen share",
    "path": "20-features/010-modal-and-dialog-inventory/F010-06-sources-uploads-and-screen-share.md",
-   "words": 3319,
+   "words": 3316,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3148,7 +3148,7 @@
    "type": "feature",
    "title": "Copy, read aloud, share, export and save",
    "path": "20-features/017-assistant-message-components/F017-05-copy-read-aloud-share-export-and-save.md",
-   "words": 2763,
+   "words": 2769,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5208,7 +5208,7 @@
    "type": "feature",
    "title": "Schedule and notify",
    "path": "20-features/035-research-workspace/F035-10-schedule-and-notify.md",
-   "words": 2186,
+   "words": 2184,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5428,7 +5428,7 @@
    "type": "feature",
    "title": "Notebook notes",
    "path": "20-features/037-notebook-and-knowledge-workspace-product/F037-09-notebook-notes.md",
-   "words": 2375,
+   "words": 2387,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6468,7 +6468,7 @@
    "type": "feature",
    "title": "Progress and stop",
    "path": "20-features/046-video-generation-studio/F046-03-progress-and-stop.md",
-   "words": 3638,
+   "words": 3705,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8568,7 +8568,7 @@
    "type": "feature",
    "title": "Event triggers and webhooks",
    "path": "20-features/063-routines-schedules-and-triggers/F063-05-event-triggers-and-webhooks.md",
-   "words": 3651,
+   "words": 3717,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8588,7 +8588,7 @@
    "type": "feature",
    "title": "Pause, resume, edit, delete, share",
    "path": "20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md",
-   "words": 5482,
+   "words": 5535,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8808,7 +8808,7 @@
    "type": "feature",
    "title": "Files, search, editor, diagnostics and selected-code context",
    "path": "20-features/066-coding-workspace-frontend/F066-03-files-search-editor-diagnostics-and-selected-code.md",
-   "words": 3183,
+   "words": 3141,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8898,7 +8898,7 @@
    "type": "feature",
    "title": "Continue, share and move sessions",
    "path": "20-features/066-coding-workspace-frontend/F066-12-continue-share-and-move-sessions.md",
-   "words": 3224,
+   "words": 3264,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10318,7 +10318,7 @@
    "type": "feature",
    "title": "Plan catalog and plan lineup",
    "path": "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-01-plan-catalog-and-plan-lineup.md",
-   "words": 4129,
+   "words": 4140,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10408,7 +10408,7 @@
    "type": "feature",
    "title": "Usage meters and reset times",
    "path": "20-features/082-usage-dashboard-and-limit-ui/F082-02-usage-meters-and-reset-times.md",
-   "words": 3087,
+   "words": 3091,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10528,7 +10528,7 @@
    "type": "feature",
    "title": "Compare plans and pick monthly or yearly",
    "path": "20-features/083-billing-and-subscription-screens/F083-01-compare-plans-and-pick-monthly-or-yearly.md",
-   "words": 3843,
+   "words": 3864,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13028,7 +13028,7 @@
    "type": "feature",
    "title": "Projects with monthly credit limits",
    "path": "20-features/105-developer-platform-and-console/F105-01-projects-with-monthly-credit-limits.md",
-   "words": 3637,
+   "words": 3650,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13098,7 +13098,7 @@
    "type": "feature",
    "title": "Rate limits and budget caps",
    "path": "20-features/105-developer-platform-and-console/F105-08-rate-limits-and-budget-caps.md",
-   "words": 3616,
+   "words": 3638,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13728,7 +13728,7 @@
    "type": "feature",
    "title": "Projects: saved sources and answers",
    "path": "20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-06-projects-saved-sources-and-answers.md",
-   "words": 3349,
+   "words": 3364,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13838,10 +13838,10 @@
    "type": "surface",
    "title": "cli app",
    "path": "30-surfaces/cli.md",
-   "words": 4263,
+   "words": 4622,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
-   "revision": "main after PR 742, 2026-12-26"
+   "revision": "main after PR 746, 2026-12-26"
   },
   {
    "id": "SURF-desktop",
@@ -13868,10 +13868,10 @@
    "type": "surface",
    "title": "vscode app",
    "path": "30-surfaces/vscode.md",
-   "words": 8976,
+   "words": 9484,
    "has_metadata": true,
    "last_reviewed": "2026-12-26",
-   "revision": "main after PR 743, 2026-12-26"
+   "revision": "main after PR 758, 2026-12-27"
   },
   {
    "id": "SURF-web",
@@ -13938,7 +13938,7 @@
    "type": "system",
    "title": "Chat turn pipeline",
    "path": "40-systems/chat-turn-pipeline.md",
-   "words": 6149,
+   "words": 6203,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14008,7 +14008,7 @@
    "type": "system",
    "title": "Memory, projects and context",
    "path": "40-systems/memory-projects-and-context.md",
-   "words": 5675,
+   "words": 5740,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14028,7 +14028,7 @@
    "type": "system",
    "title": "Observability and operations",
    "path": "40-systems/observability-and-operations.md",
-   "words": 5667,
+   "words": 6062,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14068,7 +14068,7 @@
    "type": "system",
    "title": "AGI Subscription: plans, entitlements, usage and limits",
    "path": "40-systems/subscriptions-entitlements-and-usage.md",
-   "words": 8663,
+   "words": 8699,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14078,7 +14078,7 @@
    "type": "system",
    "title": "Sync, continuity and notifications",
    "path": "40-systems/sync-and-continuity.md",
-   "words": 6036,
+   "words": 6601,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14088,7 +14088,7 @@
    "type": "system",
    "title": "Voice, images and video",
    "path": "40-systems/voice-and-media.md",
-   "words": 6390,
+   "words": 6678,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14558,7 +14558,7 @@
    "type": "engineering",
    "title": "Monitoring",
    "path": "60-engineering/monitoring.md",
-   "words": 3480,
+   "words": 3708,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20828,7 +20828,7 @@
    "type": "meta",
    "title": "Project documents found out of date",
    "path": "90-meta/outdated-documents.md",
-   "words": 6435,
+   "words": 6471,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

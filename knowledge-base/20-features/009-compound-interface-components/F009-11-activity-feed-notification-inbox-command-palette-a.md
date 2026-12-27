@@ -62,7 +62,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web bell: top of the sidebar beside the wordmark (apps/web/shared/components/layout/SidebarBrandRow.tsx:4-10).
+- Web bell: foot of the sidebar beside the account (apps/web/shared/components/layout/AccountFooter.tsx).
 - Web palette: Ctrl+K or Cmd+K on any page (CommandPaletteProvider.tsx:16), mounted in apps/web/app/AppRuntimeMounts.tsx:19.
 - Activity: Settings, Account, panel 'Recent activity' under sessions (apps/web/features/settings/sections/AccountSection.tsx:883).
 - Connectors: Settings, Plugins, Connectors, or the connector directory detail view (packages/ui/ui/src/settings-modal/SettingsModal.tsx:1967 per brief; ConnectorDetailView.tsx).
@@ -181,7 +181,7 @@ From reading the code. Not a test result.
 | service | notification-feed-client | `apps/web/features/notifications/lib/notification-feed-client.ts` | Fetch and mark-read calls. |
 | endpoint | GET and PATCH /api/notifications | `apps/web/app/api/notifications/route.ts` | List and mark read. |
 | service | notification-service | `apps/web/lib/services/notification-service.ts` | Reads and updates public.notifications. |
-| component | SidebarBrandRow | apps/web/shared/components/layout/SidebarBrandRow.tsx (not found) (not found) | Places the bell. |
+| component | AccountFooter | `apps/web/shared/components/layout/AccountFooter.tsx` | Places the bell. |
 | component | CommandPalette | `apps/web/shared/components/CommandPalette/CommandPalette.tsx` | Commands, recents, search, filters. |
 | component | CommandPaletteProvider | `apps/web/shared/components/CommandPalette/CommandPaletteProvider.tsx` | Shortcut and lazy load. |
 | service | global-search-service | `apps/web/features/chat/services/global-search-service.ts` | Calls /api/search. |

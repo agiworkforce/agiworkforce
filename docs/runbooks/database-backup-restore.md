@@ -444,7 +444,8 @@ stopped production in December; a paid plan is the founder's decision.
 3. **You:** in Vercel, Production, import that settings file, because Vercel's own are those of the day of the move and its encryption
    keys may not open the rows. Leave `STRIPE_CHECKOUT_ENABLED` at `false`. Set `AGI_DATABASE_URL` to Neon's address with the
    new name at the end. Then delete the file and empty the Trash. Keep the cron jobs off, resume the project if it is paused,
-   and deploy the version step 2 named: `docs/architecture/release-architecture.md`, section 12.
+   and deploy the version step 2 named. If its policy pages describe our own server, the production build on Vercel stops
+   (`apps/web/scripts/check-hosting-disclosure.mjs`), so those pages change first: `docs/architecture/release-architecture.md`, section 12.
 4. On that deployment's own address, before anybody else can come in, call these with the `CRON_SECRET` of the file and the
    bypass header, as in "Replaying erased accounts before the database serves traffic". Repeat the first three until nothing is
    left to delete: `/api/cron/purge-deleted-accounts`, `/api/cron/purge-deleted-organizations`,

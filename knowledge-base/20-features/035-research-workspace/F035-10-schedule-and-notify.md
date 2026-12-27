@@ -59,7 +59,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: notification bell in the sidebar header (apps/web/shared/components/layout/SidebarBrandRow.tsx:10; apps/web/features/notifications/components/NotificationBell.tsx).
+- Web: notification bell at the foot of the sidebar (apps/web/shared/components/layout/AccountFooter.tsx; apps/web/features/notifications/components/NotificationBell.tsx).
 - Mobile: push, and the notifications screen (apps/mobile/app/(app)/notifications/index.tsx).
 - Public Desktop: the web bell (hosted web app, doc: AGENTS.md section 5).
 - CLI, VS Code, Chrome: none.
@@ -163,7 +163,7 @@ From reading the code. Not a test result.
 | service | sendPushToUser | `apps/web/lib/services/push-notification-service.ts` | Fan out to phone and browser, quiet hours |
 | service | cloud-agent-run-service research skip | `apps/web/lib/services/cloud-agent-run-service.ts` | Avoids a second run notice for a finished report |
 | component | NotificationBell | `apps/web/features/notifications/components/NotificationBell.tsx` | Web in-app feed |
-| component | SidebarBrandRow | apps/web/shared/components/layout/SidebarBrandRow.tsx (not found) (not found) | Places the bell |
+| component | AccountFooter | `apps/web/shared/components/layout/AccountFooter.tsx` | Places the bell |
 | service | notification-target | `apps/web/features/notifications/lib/notification-target.ts` | Maps target to /open/research/<id> |
 | service | product-link-resolver | `apps/web/lib/services/product-link-resolver.ts` | Resolves research link to the report's chat |
 | screen | open product link page | `apps/web/app/open/[target]/[id]/page.tsx` | Auth redirect and unavailable states |

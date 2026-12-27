@@ -152,7 +152,7 @@ From reading the code. Not a test result.
 | hook | resolveChatSidebarMode | `apps/web/features/chat/pages/web-chat-layout.ts` | Tablet with open panel gets the rail. |
 | component | Header | `apps/web/shared/components/layout/Header.tsx` | Header used by shell pages (exact role not traced). |
 | store | UI store sidebarCollapsed | `apps/web/shared/components/layout/WebAppShell.tsx` | Reads sidebarCollapsed and setSidebarCollapsed from useUIStore (lines 153-154). |
-| component | SidebarBrandRow | apps/web/shared/components/layout/SidebarBrandRow.tsx (not found) (not found) | Brand row inside the sidebar. |
+| component | SidebarWordmark | `apps/web/shared/components/agi/SidebarWordmark.tsx` | Brand mark in the top row of the sidebar. |
 | config | Chat labels | `packages/ui/i18n/locales/en/chat.json` | openNavigation text (line 62). |
 | test | app-shell-layout test | `apps/web/shared/components/layout/__tests__/app-shell-layout.test.ts` | Breakpoint and rotation rules. |
 | test | WebAppShell test | `apps/web/shared/components/layout/WebAppShell.test.tsx` | Shell behaviour. |

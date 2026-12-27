@@ -20,7 +20,7 @@ missing plan in [billing-support-and-refunds.md](../runbooks/billing-support-and
 Status on 2026-12-26: paid checkout is implemented on main and switched off. No plan is sold before
 2027-01-01 (`docs/product/commercial.md`, Bootstrap Rule). Credits without a plan (pay per use) are
 implemented on main, switched off and awaiting migration 0488. This page says what the code does,
-not what has been seen working in production. Sections 2, 3 and 7 and the tax alert were read against the
+not what has been seen working in production. Sections 2, 3 and 7, the checkout switch and the tax alert were read against the
 code on 2026-12-26; sections 1 and 6 were last read on 2026-12-24 and the rest on 2026-11-29.
 
 Read this before touching a price, a plan, a Stripe object or a store product.
@@ -114,8 +114,9 @@ subscriber has the same allowance whether they paid on the web, in iOS or in
 Google Play, in any country. The old `effectiveManagedUsageLimit` scaling, which
 gave India, iOS and Google Play buyers fewer credits for the same plan, is gone.
 
-A changed allowance is a new catalog version, never an edit of an old one. Free allowances belong to the early-access
-cohort configuration and are not part of this catalog.
+A changed allowance is a new catalog version, never an edit of an old one. Free is the exception: its allowance changes on
+a date (`FREE_ALLOWANCE_CHANGES_AT`, rules in [credits.md](credits.md)), for every account. Limits stored in
+`free_usage_controls` can only make it smaller (`freeWindowsFor` in `apps/web/lib/services/free-trial-service.ts`).
 
 ## 3. Financial authorization: the payment-cost policy
 
@@ -142,9 +143,10 @@ proceeds and Google Play earnings; a persistent gap revises the policy version.
 
 **Sellability check.** `channelSellability(plan, channel)` passes when a month
 of expected net proceeds, less an assumed refund share, pays for the plan's whole
-monthly allowance plus a provider-failure buffer, at the store's dearest
+monthly allowance, what the dearest provider adds to its list price in fees and sales tax
+(`dearestPurchaseMultiple`), and a provider-failure buffer, at the store's dearest
 (first-year) rate. `unsellableChannelOffers()` must be empty; the contracts test
-`billing-revenue.test.ts` fails CI otherwise. Both shares are the lead's assumed
+`billing-revenue.test.ts` fails CI otherwise. The refund share and the buffer are the lead's assumed
 pass-rule inputs and are replaced by measured rates when they exist. The check
 covers inference only; infrastructure, support and fixed cost are outside it
 ([cost-accounting.md](cost-accounting.md)).
@@ -194,7 +196,9 @@ Pricing pages show the USD base price and the footnote "Prices are in US dollars
 and don't include applicable tax. Checkout shows your total, in your local
 currency where available." The page never computes a local price.
 `/api/pricing/localized` keeps its wire shape for shipped clients and always
-returns USD entries (`localized: false`, `taxIncluded: false`).
+returns USD entries (`localized: false`, `taxIncluded: false`). It also says whether the server takes a
+checkout now (`checkoutOpen`), and the pricing page and the upgrade dialog follow that answer
+(`checkoutState` in `apps/web/features/billing/lib/localized-pricing.ts`).
 
 ### Plan changes
 
@@ -307,13 +311,22 @@ error in the log (`apps/web/app/api/stripe-webhook/lib/subscription-status.ts`).
 ### 7.2 Changing plan
 
 - **Up** between individual plans: `POST /api/upgrade` after `/api/upgrade/preview`. The new price is
-  charged that day, minus a credit for the unused time.
+  charged that day, minus a credit for the unused time. Both refuse, before anything is charged, while the plan is
+  set to end (`isSetToEnd`) or a smaller plan is scheduled (`readScheduleHold` in
+  `apps/web/lib/server/stripe-subscription-schedule.ts`). The person first keeps the current plan in Settings,
+  Billing. So a payment that fails never costs them the change they had planned. How Stripe itself lets go of a
+  finished schedule is untested (BILLING-SCHEDULE-RELEASE-STRIPE-UNVERIFIED-01).
 - **Down** between individual plans: `/api/billing/downgrade-preview` puts a Stripe subscription
   schedule on the subscription (`scheduleDowngrade` in `apps/web/lib/server/stripe-plan-change.ts`).
   The smaller plan starts at the period end, without proration. The person can take it back until then.
+- **From an individual plan to Team** is no upgrade (`upgradeRefusal` in `apps/web/lib/server/stripe-plan-change.ts`).
+  Team starts as a new plan: through sales, or bought after the current plan ends. Nobody can buy it while the workspace
+  they own is due to be deleted, or while another person's plan pays for it (`assertWorkspacePurchaseAllowed` in
+  `apps/web/lib/services/billing-plan-change-gate.ts`).
 - **Team seats** change in the workspace settings (`apps/web/app/api/settings/team/seats/route.ts`).
   Other changes of a Team plan go through the Stripe portal, whose proration is a Dashboard setting
-  this repository cannot see.
+  this repository cannot see. The plan does not follow a change of owner: the previous owner's card keeps paying, and no
+  Premium seat can be added until that plan ends (WEB-WORKSPACE-BILLING-HANDOVER-01).
 - **Enterprise** changes in the Stripe Dashboard under its contract
   (`docs/runbooks/enterprise-billing.md`).
 
@@ -329,7 +342,9 @@ An event that can never be matched to an account or an AGI price is not repeated
 several attempts over at least an hour it is recorded as `unprocessable` and answered with 200
 (`apps/web/app/api/stripe-webhook/lib/unprocessable-event.ts`). A person has to settle those rows.
 Credits paid for after the account was erased are recorded so at once, because a mail has already asked
-the founder to refund them.
+the founder to refund them. So is a plan purchase whose payment was refunded in full or disputed before we handled it: no
+plan starts, and a mail asks for the subscription to be cancelled in Stripe (`assertPaymentStillEntitles` in
+`apps/web/app/api/stripe-webhook/lib/payment-standing.ts`).
 
 | Event                                                                                       | What it changes                                                                                                                                                                  |
 | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -338,9 +353,9 @@ the founder to refund them.
 | `checkout.session.async_payment_failed`                                                     | Subscription: `past_due`. Credits: the open checkout is cleared                                                                                                                  |
 | `checkout.session.expired`                                                                  | An abandoned credit checkout stops counting against what the account may buy                                                                                                     |
 | `customer.subscription.created`, `.updated`, `.pending_update_applied`                      | Plan, status, period, price and seats; opens or carries the credit period; the Enterprise contract row                                                                           |
-| `customer.subscription.deleted`                                                             | The row becomes `canceled` and Free; seats are released; an Enterprise contract gets its end date                                                                                |
-| `invoice.paid`, `invoice.payment_succeeded`                                                 | Reads the subscription again from Stripe and applies it; Enterprise invoice row; referral reward                                                                                 |
-| `invoice.payment_failed`                                                                    | Stores the status Stripe has now and leaves an in-app notice. An open dispute keeps its own hold                                                                                 |
+| `customer.subscription.deleted`                                                             | The row becomes `canceled` and Free; the usage period closes; seats are released; an Enterprise contract gets its end date                                                       |
+| `invoice.paid`, `invoice.payment_succeeded`                                                 | Reads the subscription again from Stripe and applies it; Enterprise invoice row; referral reward, unless any of that payment was returned                                        |
+| `invoice.payment_failed`                                                                    | Stores the status Stripe has now and leaves an in-app notice; a replayed event leaves none for an invoice paid since. An open dispute keeps its own hold                         |
 | `invoice.created`, `.finalized`, `.updated`, `.marked_uncollectible`, `.voided`, `.overdue` | Enterprise invoice rows and collection dates only                                                                                                                                |
 | `charge.refunded`                                                                           | Takes back the refunded share of the credits, and ends the plan when the current period is refunded in full. Changes neither when the person who refunded chose to keep the plan |
 | `refund.created`, `refund.updated`, `refund.failed`, `charge.refund.updated`                | The state of a refund request, and the customer's update                                                                                                                         |
@@ -358,8 +373,10 @@ in `audit/decisions/founder-actions.md` ("Credits without a plan"), which points
 
 Events can arrive twice and out of order. The time of the last applied event is kept on the row
 (`last_stripe_event_at`), an older snapshot is ignored, and two events of the same second make the
-handler ask Stripe for the subscription as it is now. One case is still open:
-WEB-STRIPE-REDELIVERY-RESTORES-SUBSCRIPTION-01 in `audit/registers/known-flaws.md`.
+handler ask Stripe for the subscription as it is now. So does an event about a subscription we hold no row for. An ended
+subscription gives no plan then, and neither does one whose payment was refunded in full or disputed since, unless we won
+the dispute or the person who refunded chose to keep the plan. After a part refund the plan starts and the refunded share of
+its allowance is taken back.
 
 ### 7.4 Failed payments
 
@@ -395,6 +412,13 @@ A subscription ends in one of these ways:
 5. A dispute is lost.
 6. Stripe gives up on a failed payment.
 7. A store subscription ends in the App Store or Google Play. We cannot cancel it.
+8. We suspend or ban the account. The renewal stops, the plan ends with its current period, a failed payment is
+   not tried again and nothing is refunded. Restoring the account turns that renewal on again, unless the
+   suspension had to remove a scheduled change: then the plan ends. Only the customer can stop a store plan
+   (`apps/web/lib/server/account-status-plan-renewal.ts`).
+
+When a plan ends before its period does, its usage period closes at once. What happens to bought and given credits then
+is in [credits.md](credits.md), "Plan allowances". This needs migration 0500, which production does not have yet.
 
 Data is never deleted because a plan ended.
 
@@ -417,7 +441,8 @@ payment refunded by the webhook itself, and the person is told
 
 | Job (`vercel.json`)          | What it compares or repairs                                                                                                                                                                         |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `reconcile-credits`          | Settles usage left in the queue. Reads known Stripe subscriptions again, the longest unread first, and repairs status, period and cancellation. Imports fees and refunds                            |
+| `replay-stripe-events`       | Runs the events Stripe could not deliver, or that failed here, through the webhook's own code, the ones about money first. Reports what it could not apply                                          |
+| `reconcile-credits`          | Settles queued usage. Reads known Stripe subscriptions again, longest unread first, and repairs status, period and cancellation. Looks for paid plans no account holds. Imports fees and refunds    |
 | `reconcile-billed-plans`     | Compares the price Stripe charges with the plan we give. Repairs nothing; logs each difference, and mails a report only once enough subscriptions are compared (`STRIPE_RECONCILIATION_MIN_SAMPLE`) |
 | `reset-credits`              | Opens the next credit period                                                                                                                                                                        |
 | `expire-purchased-credits`   | Expires old credit packs and sends the reminder before it                                                                                                                                           |
@@ -428,40 +453,73 @@ payment refunded by the webhook itself, and the person is told
 | `report-enterprise-usage`    | Enterprise overage to Stripe's meter                                                                                                                                                                |
 | `reconcile-provider-costs`   | Provider bills against our ledger ([cost-accounting.md](cost-accounting.md))                                                                                                                        |
 
-Stripe repeats a failed live delivery for up to three days, then stops. A longer outage loses
-events until a person asks for them. That includes the time the production database is paused: the
+Stripe repeats a failed live delivery for up to three days, then stops. A longer outage leaves events
+undelivered. That includes the time the production database is paused: the
 endpoint cannot record an event without it and answers 500.
+
+Three things find what was lost. They are implemented on main and not deployed, and none has run against Stripe's test mode
+(BILLING-STRIPE-EVENT-MISSED-01 in `audit/registers/known-flaws.md`).
+
+1. **The event replay**, `replay-stripe-events`, once a day (`apps/web/app/api/stripe-webhook/lib/replay-events.ts`).
+   It lists the events Stripe could not deliver, from an hour old back to `REPLAY_WINDOW_SECONDS`, one day less than Stripe
+   lists them for, and adds those that failed here although Stripe holds them as delivered (`readFailedEvents`).
+   Each goes through `processStripeEvent` like a delivered one, so an event handled before changes
+   nothing. A checkout, a subscription or a failed invoice is read from Stripe again first, so what is applied is true now.
+   One run takes at most `MAX_EVENTS_PER_RUN` events and leaves the rest to the next day. An event that fails is tried again
+   the next day. One that is refused for good, such as a purchase of an erased account, is not. One report lists both. It goes
+   out like every incident alert, by mail and by the other channels that are set up (`notifyIncident` in
+   `apps/web/lib/server/incident/dispatch.ts`). After the database was restored from a backup, call it with `?since=` and the
+   time of that backup: it then reads every event since, delivered or not, no further back than the same window
+   ([database-backup-restore.md](../runbooks/database-backup-restore.md)).
+2. **The search for paid plans**, in `reconcile-credits` every night (`recoverUnheldPaidSubscriptions` in
+   `apps/web/lib/services/paid-subscription-recovery-service.ts`). It reads the active and trial subscriptions created within
+   `RECOVERY_WINDOW_SECONDS` and applies those that no account here holds. So it also finds a purchase that has no event, or
+   one too old for the replay. What it may not apply, it reports with the reason, in the same way.
+3. **The buyer.** When the plan has not started half a minute after the welcome page opens, the page offers "Check again"
+   (`POST /api/billing/resync`). The support assistant can do the same at any time. When the page finds a paid subscription and
+   may not apply it, it mails the billing mailbox, unless the bank is still processing the payment.
+
+The last two run `resyncSubscriptionFromStripe` (`apps/web/lib/support/actions/resync-subscription.ts`). It applies a
+subscription only when Stripe shows it paid and the payment still stands, and it never lowers a plan. A payment
+refunded in part goes to a person there.
 
 To recover after an outage (a founder action, because it uses the live Stripe account):
 
-1. Find the last event before the gap. This read is safe:
+1. Wait for the night, or call `replay-stripe-events` and then `reconcile-credits`. The call is in
+   [incident-response.md](../runbooks/incident-response.md), "Data integrity: reconcile before calling it resolved".
+2. Read the answer of the replay: `replayed`, `failed`, `needsPerson` and `deferred`. While `deferred` is not zero, call it
+   again. When `listingTruncated` is true, older events were not read: compare those payments in Stripe with our rows by hand.
+3. Read the events that were not applied. The next replay tries a `failed` one again. Settle an `unprocessable` one, or one that
+   keeps failing, by hand. This read is safe:
 
    ```sql
-   select event_id, status, processed_at, attempts
+   select event_id, status, attempts, last_error, updated_at
      from public.processed_stripe_events
-    order by processed_at desc
+    where status in ('failed', 'unprocessable')
+    order by updated_at desc
     limit 50;
    ```
 
-2. In Stripe, list the events of the endpoint that were not delivered since then. Stripe returns only
-   the last 30 days.
-3. Resend each one. The Dashboard resends for 15 days, the Stripe CLI for 30. A second copy changes
-   nothing, because the endpoint checks the event id. Order does not matter, except for an account with a
-   lost dispute: check its plan afterwards (the open case in section 7.3).
-4. Read the rows whose status is `failed` or `unprocessable` and settle each by hand.
-5. Let `reconcile-credits` and `reconcile-billed-plans` run, or call them, and read what they report.
+4. Where the replay cannot run, and in production until it is deployed, list the events that were not delivered in Stripe
+   and resend each one. Stripe returns only the last 30 days. The Dashboard resends for 15 days, the Stripe CLI for 30. A
+   second copy changes nothing, because the endpoint checks the event id. With the code on main, order does not matter.
+   In production until then, check the plan of each account afterwards.
+5. Let `reconcile-billed-plans` run, or call it, and read what it reports.
 
 What is missing today:
 
-- No script lists undelivered events, and nothing alerts on them. The webhook objective in
-  `apps/web/lib/server/slo/catalogue.ts` says itself that an event Stripe never delivered cannot
-  appear in it.
-- Both reconciliation jobs start from subscriptions our database already knows. A first purchase whose
-  events were all lost is found by neither. The support assistant can apply such a plan when the
-  person asks (`apps/web/lib/support/actions/resync-subscription.ts`); a lost credit purchase has no
-  such path and needs the event resent.
-- An event older than 30 days cannot be resent at all. The founder compares Stripe's payments with our
-  rows by hand.
+- The replay needs a Stripe key that may read events. Whether the production key may is not confirmed
+  (BILLING-STRIPE-EVENT-MISSED-01).
+- A credit purchase for which Stripe has no event is found by nothing (BILLING-CREDIT-PURCHASE-NO-EVENT-01), and neither is
+  one older than the replay reads. The founder compares Stripe's payments with our rows by hand.
+- The replay after a restore covers Stripe only. App Store and Google Play purchases made since the backup stay missing
+  (BILLING-STORE-PURCHASE-RESTORE-GAP-01).
+- The support desk has no control that applies a paid plan (BILLING-DESK-APPLY-PLAN-01).
+- The settlement report of `reconcile-credits` and the report of `reconcile-billed-plans` go out by one email and no other way
+  (BILLING-ALERTS-ONE-CHANNEL-01). A job that fails is not tried again before its next run
+  (INFRA-SCHEDULED-JOB-FAILURE-UNSEEN-01).
+- The webhook objective in `apps/web/lib/server/slo/catalogue.ts` does not count an event Stripe never delivered. The report of
+  the replay is what tells us about those.
 
 ### 7.7 History we keep
 
@@ -481,6 +539,13 @@ What is missing today:
 | `STRIPE_CHECKOUT_ENABLED`, `NEXT_PUBLIC_CHECKOUT_ENABLED`                          | `false` is a lock the console cannot open      |
 | `STRIPE_PRODUCT_ENTERPRISE`                                                        | enterprise contracts only                      |
 | every `STRIPE_PRICE_*`, `PRICE_ID_OVERRIDES`                                       | retired, not read (`RETIRED_BILLING_ENV_VARS`) |
+
+Checkout is closed until somebody opens it. `STRIPE_CHECKOUT_ENABLED=false` closes it whatever the console says. Otherwise
+the console's "Checkout and top-ups" switch decides. Until that switch is set once, the variable decides: `true` opens, unset
+stays closed. A switch that cannot be read also closes it (`resolveLever` in `apps/web/lib/feature-flags/platform-levers.ts`).
+Top-ups and auto-reload follow the same switch. `NEXT_PUBLIC_CHECKOUT_ENABLED=false` holds the buttons closed. It can never
+open what the server refuses. That unset means closed is on main and not deployed: the build in production reads an unset
+`STRIPE_CHECKOUT_ENABLED` as open, so keep `false` set there.
 
 The retired variables stay in the environment contract as `deprecated` until they
 are removed from Vercel, and boot warns while one is still set.
@@ -512,6 +577,10 @@ settlement monthly.
   `apps/web/lib/services/__tests__/billing-ledger-replay.live.test.ts`,
   `apps/web/lib/support/actions/__tests__/refund.stripe-test.live.test.ts` and
   `subscription.stripe-test.live.test.ts` beside it.
+- Lost events: `apps/web/app/api/cron/replay-stripe-events/route.test.ts` and
+  `apps/web/lib/services/paid-subscription-recovery-service.test.ts`. With its environment set,
+  `apps/web/lib/services/__tests__/lost-stripe-event-recovery.live.test.ts` runs them against a real database and a stand-in for
+  Stripe.
 - Prices on the page match the catalog: `apps/web/lib/billing/pricing-page-matches-catalog.test.ts`.
 - Guards: `pnpm check:entitlement-entry-point`, `pnpm check:billing-provider-ids`,
   `pnpm check:money-paths`, `pnpm check:ledger-postings`, `pnpm check:retired-plan-keys`.
