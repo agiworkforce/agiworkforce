@@ -696,7 +696,7 @@ describe('workspace console', () => {
 
   it('the console draws its list from the same entries, on the same width', () => {
     expectSource('apps/web/features/workspace-console/components/WorkspaceConsoleNav.tsx', [
-      '{WORKSPACE_CONSOLE_SECTIONS.map((section) => (',
+      'WORKSPACE_CONSOLE_SECTIONS.map((section) => (',
     ]);
     expectSource('apps/web/features/workspace-console/components/WorkspaceConsoleShell.tsx', [
       'md:w-60',
