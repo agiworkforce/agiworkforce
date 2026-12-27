@@ -332,6 +332,7 @@
     "surfaces.web.testE2e": "heavy",
     "surfaces.web.notices": "light",
     "surfaces.web.build": "heavy",
+    "surfaces.web.probeProjectContentHold": "light",
     "surfaces.mobile.dev": "heavy",
     "surfaces.mobile.typecheck": "heavy",
     "surfaces.mobile.test": "heavy",
