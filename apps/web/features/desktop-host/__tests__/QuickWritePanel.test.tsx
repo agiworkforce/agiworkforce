@@ -38,6 +38,15 @@ async function speak(mode: 'dictate' | 'speak' = 'dictate', change: Change = {})
   await panel.ask({ kind: 'finish', id: 1 });
 }
 
+/** So that a slow machine cannot use up a moment a test is about. */
+const stopTheClock = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+const pass = (milliseconds: number) =>
+  act(async () => void (await vi.advanceTimersByTimeAsync(milliseconds)));
+async function until(done: () => boolean) {
+  for (let tries = 0; tries < 300 && !done(); tries += 1) await pass(1);
+  expect(done()).toBe(true);
+}
+
 beforeEach(() => {
   panel = installPanel();
 });
@@ -298,8 +307,36 @@ describe('a new spoken request over a draft', () => {
   });
 });
 
+it('keeps a spoken follow-up to an answer an answer, never over the selection', async () => {
+  panel.context.mockResolvedValue({
+    selection: 'the original words',
+    selectionCut: false,
+    previous: '',
+    model: '',
+  });
+  server.writes('It means later.', 'answer');
+  await speak('speak');
+  await screen.findByRole('region', { name: QUICK_WRITE_COPY.answer });
+  await panel.ask({ kind: 'cancel', id: 1 });
+
+  server.writes('Later.', 'replace');
+  await panel.begin({ id: 2, mode: 'speak' });
+  await sound(undefined, 2);
+  await panel.ask({ kind: 'finish', id: 2 });
+  expect(await screen.findByRole('region', { name: QUICK_WRITE_COPY.answer })).toHaveTextContent(
+    'Later.',
+  );
+  expect(server.asked(1)).toMatchObject({ selection: 'It means later.' });
+  expect(panel.insert).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole('button', { name: QUICK_WRITE_COPY.insert }));
+  expect(panel.insert).toHaveBeenCalledExactlyOnceWith(
+    2,
+    expect.objectContaining({ text: 'Later.', source: '' }),
+  );
+});
+
 describe('a draft card', () => {
-  it('cannot be put in when only part of the selection was read', async () => {
+  it('offers only Copy when only part of the selection was read', async () => {
     panel.context.mockResolvedValue({
       selection: 'the first part',
       selectionCut: true,
@@ -310,7 +347,11 @@ describe('a draft card', () => {
     await speak('speak');
     const card = await screen.findByRole('region', { name: QUICK_WRITE_COPY.draft });
     expect(card).toHaveTextContent(/Only the first part of the selection was read/u);
-    expect(screen.queryByRole('button', { name: QUICK_WRITE_COPY.insert })).toBeNull();
+    expect(
+      screen
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label') ?? button.textContent),
+    ).toEqual([QUICK_WRITE_COPY.close, QUICK_WRITE_COPY.copy]);
     expect(panel.insert).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: QUICK_WRITE_COPY.copy }));
     expect(panel.copy).toHaveBeenCalledWith(
@@ -345,22 +386,43 @@ describe('a draft card', () => {
   });
 
   it.each([
+    [QUICK_WRITE_COPY.copy, 'copy'],
+    [QUICK_WRITE_COPY.insert, 'insert'],
+  ] as const)('keeps a held-back dictation a dictation through %s', async (button, answered) => {
+    panel.insert.mockResolvedValueOnce({ where: 'refused', reason: 'selection-changed' });
+    await speak('dictate', { cleanUp: false });
+    await userEvent.click(await screen.findByRole('button', { name: button }));
+    expect(panel[answered]).toHaveBeenLastCalledWith(
+      1,
+      expect.objectContaining({ kind: 'dictation', text: SPOKEN }),
+    );
+  });
+
+  it('says to the next press that it is still open', async () => {
+    server.writes('A line.\n'.repeat(10).trim());
+    await speak('speak');
+    await screen.findByRole('region', { name: QUICK_WRITE_COPY.draft });
+    expect(panel.setPhase).toHaveBeenLastCalledWith(1, 'draft');
+    expect(screen.getByRole('status')).toHaveTextContent(QUICK_WRITE_COPY.check);
+    await panel.ask({ kind: 'busy', id: 1 });
+    expect(screen.getByRole('status')).toHaveTextContent(QUICK_WRITE_COPY.open);
+    await waitFor(
+      () => expect(screen.getByRole('status')).toHaveTextContent(QUICK_WRITE_COPY.check),
+      { timeout: 4_000 },
+    );
+  });
+
+  it.each([
     ['Insert', true, QUICK_WRITE_COPY.insert],
     ['Copy, when there is no Insert,', false, QUICK_WRITE_COPY.copy],
   ] as const)(
-    'keeps the focus off its buttons at first, and puts %s under Return a moment later',
+    'keeps the focus off its buttons at first, and puts %s under Return a moment after the last key',
     async (_name, typesHere, button) => {
       server.writes('A line.\n'.repeat(10).trim());
       await open('speak');
       await sound();
       await panel.ask({ kind: 'about', id: 1, appKind: 'mail', hasSelection: false, typesHere });
-      // The clock stands still, so a slow machine cannot use up the moment.
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-      const until = async (done: () => boolean) => {
-        for (let tries = 0; tries < 300 && !done(); tries += 1)
-          await act(async () => void (await vi.advanceTimersByTimeAsync(1)));
-        expect(done()).toBe(true);
-      };
+      stopTheClock();
       await panel.ask({ kind: 'finish', id: 1 });
       await until(() => screen.queryByRole('button', { name: button }) !== null);
       const main = screen.getByRole('button', { name: button });
@@ -371,9 +433,14 @@ describe('a draft card', () => {
       await keys;
       expect(panel.insert).not.toHaveBeenCalled();
       expect(panel.copy).not.toHaveBeenCalled();
-      await act(async () => void (await vi.advanceTimersByTimeAsync(300)));
+      await pass(300);
+      const again = typing.keyboard('a');
+      await vi.advanceTimersByTimeAsync(50);
+      await again;
+      // More than the moment since it opened, less than the moment since the last key.
+      await pass(400);
       expect(screen.getByText(/^A line\./u)).toHaveFocus();
-      await act(async () => void (await vi.advanceTimersByTimeAsync(300)));
+      await pass(300);
       expect(main).toHaveFocus();
 
       vi.useRealTimers();
@@ -384,10 +451,14 @@ describe('a draft card', () => {
 
   it('leaves the focus where the person put it', async () => {
     server.writes('A line.\n'.repeat(10).trim());
-    await speak('speak');
-    const close = await screen.findByRole('button', { name: QUICK_WRITE_COPY.close });
+    await open('speak');
+    await sound();
+    stopTheClock();
+    await panel.ask({ kind: 'finish', id: 1 });
+    await until(() => screen.queryByRole('region') !== null);
+    const close = screen.getByRole('button', { name: QUICK_WRITE_COPY.close });
     close.focus();
-    await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+    await pass(700);
     expect(close).toHaveFocus();
   });
 });

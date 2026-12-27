@@ -219,15 +219,7 @@ export function installPanel(): FakePanel {
 export function removePanel(): void {
   vi.unstubAllGlobals();
   Reflect.deleteProperty(navigator, 'mediaDevices');
-  Reflect.deleteProperty(navigator, 'permissions');
   Reflect.deleteProperty(window, 'agiHost');
-}
-
-export function setMicrophonePermission(state: PermissionState): void {
-  Object.defineProperty(navigator, 'permissions', {
-    configurable: true,
-    value: { query: async () => ({ state }) },
-  });
 }
 
 export const LOUD = 8_000;
