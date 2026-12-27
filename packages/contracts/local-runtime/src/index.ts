@@ -341,6 +341,7 @@ export {
   DEFAULT_HOST_ZOOM_FACTOR,
   HOST_NAVIGATION_CHANNELS,
   HOST_NAVIGATION_DIRECTIONS,
+  HOST_FULL_SCREEN_CHANNELS,
   HOST_ZOOM_CHANNELS,
   isHostZoomFactor,
   NO_HOST_NAVIGATION,
@@ -382,6 +383,7 @@ export type {
   HostNavigation,
   HostNavigationDirection,
   HostNavigationState,
+  HostFullScreen,
   HostZoom,
   WindowLayoutCommand,
   AutoArchiveIdleDays,
@@ -602,6 +604,23 @@ export type {
   AgiCodeState,
   AgiCodeStatus,
 } from './agi-code';
+export {
+  AGI_CODE_ASKS,
+  AGI_CODE_COMMAND_CHORDS,
+  AGI_CODE_FRAME_CHANNELS,
+  AGI_CODE_FRAME_KEY,
+  AGI_CODE_FRAME_PLATFORMS,
+  AGI_CODE_SHORTCUT_OWNERS,
+  isAgiCodeAsk,
+  isAgiCodeFrame,
+} from './agi-code-frame';
+export type {
+  AgiCodeAsk,
+  AgiCodeDesktopFrame,
+  AgiCodeFrame,
+  AgiCodeFramePlatform,
+  AgiCodeShortcutOwner,
+} from './agi-code-frame';
 export {
   BROWSER_PANE_COMMANDS,
   CLOSED_BROWSER_PANE,

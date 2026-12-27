@@ -86,7 +86,7 @@ interface ModelState extends PersistedModelState {
 
 const CHAT_MODEL_TYPES = new Set(['chat', 'code', 'reasoning', 'multimodal', 'search']);
 function describeModel(metadata: ModelMetadata): string {
-  const bestFor = metadata.bestFor?.slice(0, 2).join(' · ');
+  const bestFor = metadata.bestFor?.slice(0, 2).join(', ');
   if (bestFor) {
     return bestFor;
   }
@@ -246,7 +246,7 @@ export function findSelectableModel(modelId: string | null | undefined): AIModel
       name: providerOfferingDisplayName(modelId) ?? free.displayName,
       provider: PROVIDER_LABELS[free.provider] ?? free.provider,
       providerKey: free.provider,
-      description: `Free quota · ${PROVIDER_LABELS[free.provider] ?? free.provider}`,
+      description: `Free quota, ${PROVIDER_LABELS[free.provider] ?? free.provider}`,
     };
   const canonicalModelId = normalizeModelId(modelId) ?? modelId;
   return (

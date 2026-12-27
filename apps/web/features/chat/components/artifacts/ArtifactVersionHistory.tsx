@@ -105,7 +105,7 @@ export function ArtifactVersionHistory({
     <section
       id={id}
       aria-label="Version history"
-      className="flex max-h-72 shrink-0 flex-col border-b border-border/30 bg-card"
+      className="flex max-h-72 shrink-0 flex-col border-b border-border bg-card"
       data-testid="artifact-version-history"
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return;
@@ -140,7 +140,7 @@ export function ArtifactVersionHistory({
               key={summary.index}
               className={cn(
                 'flex items-center gap-2 rounded-md px-2 py-1.5',
-                isShown ? 'bg-muted' : 'hover:bg-muted/60',
+                isShown ? 'bg-muted' : 'hover:bg-muted',
               )}
               data-testid="artifact-version-row"
             >
@@ -154,11 +154,11 @@ export function ArtifactVersionHistory({
                 <span className="text-sm font-medium text-foreground">
                   Version {summary.index + 1}
                   {isLatest ? (
-                    <span className="font-normal text-muted-foreground"> · Latest</span>
+                    <span className="font-normal text-muted-foreground">, latest</span>
                   ) : null}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
-                  {summary.when ? `${summary.when} · ${summary.change}` : summary.change}
+                  {summary.when ? `${summary.when}, ${summary.change}` : summary.change}
                 </span>
               </button>
               {!isLatest && (

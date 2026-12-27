@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
+import { Config } from '../platform/config';
 import {
   DEVELOPER_AGENT_MODE_LABELS,
   DEVELOPER_REASONING_EFFORTS,
@@ -36,6 +37,7 @@ function registerCommands(): Map<string, Handler> {
   const sidebarProvider = new Proxy(
     {
       activeModel: () => undefined,
+      sessionAgentMode: () => Config.agentMode(),
       checkpointsAvailable: async () => false,
     },
     {

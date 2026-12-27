@@ -459,7 +459,7 @@ export function McpAppCard({ body }: { body: McpAppCardBody }) {
         referrerPolicy="no-referrer"
       />
       {deviceAsk ? (
-        <div className="border-t border-border bg-muted/50 px-4 py-3">
+        <div className="border-t border-border bg-card px-4 py-3">
           <p className="text-xs text-foreground">{deviceAccessSentence(deviceAsk)}</p>
           <div className="mt-2 flex gap-2">
             <button
@@ -487,7 +487,7 @@ export function McpAppCard({ body }: { body: McpAppCardBody }) {
         </div>
       ) : null}
       {pendingApproval ? (
-        <div className="border-t border-border bg-muted/50 px-4 py-3">
+        <div className="border-t border-border bg-card px-4 py-3">
           <p className="text-xs text-foreground">
             This App wants to run <span className="font-mono">{pendingApproval.name}</span>.
           </p>

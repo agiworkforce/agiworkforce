@@ -13,14 +13,11 @@ import { localSessionIsArchived, localSessionMarker, type LocalSessionMarker } f
 /** What a row says instead of its age, on this device and in the cloud alike. */
 export type RailState = LocalSessionMarker;
 
-export type RailTone = 'strong' | 'plain' | 'quiet';
-
 const MINUTE_MS = 60_000;
 const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
 const DAYS_PER_WEEK = 7;
 const DAYS_PER_YEAR = 365;
-const RECENT_MS = HOURS_PER_DAY * MINUTES_PER_HOUR * MINUTE_MS;
 const SEPARATOR = '/';
 
 export function railStateWaits(state: RailState | null): boolean {
@@ -52,15 +49,6 @@ export function compactAge(at: string, now: number): string {
   if (days < DAYS_PER_WEEK) return `${days}d`;
   if (days < DAYS_PER_YEAR) return `${Math.floor(days / DAYS_PER_WEEK)}w`;
   return `${Math.floor(days / DAYS_PER_YEAR)}y`;
-}
-
-/**
- * How strongly a row's title reads. Nothing records when a session was last
- * opened, so a row that changed in the last day stands in for one not seen yet.
- */
-export function railTone(state: RailState | null, updatedAt: string, now: number): RailTone {
-  if (state !== null) return 'plain';
-  return now - Date.parse(updatedAt) < RECENT_MS ? 'strong' : 'quiet';
 }
 
 export interface LocalRailRow {

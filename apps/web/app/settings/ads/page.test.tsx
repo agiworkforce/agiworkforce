@@ -96,7 +96,7 @@ describe('the Ads controls page', () => {
     mocks.definitions = openAdsDefinitions();
 
     await expect(generateMetadata()).resolves.toMatchObject({
-      title: { absolute: 'Ads controls · AGI' },
+      title: { absolute: 'Ads controls | AGI' },
     });
   });
 

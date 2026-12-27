@@ -121,7 +121,7 @@ describe('MediaModelPreferenceRow', () => {
   });
 
   it('gives the hint the same width while loading, after a failure and with the list', async () => {
-    // jsdom has no layout: the hint wraps alike when the column beside it has one fixed share.
+    // jsdom has no layout: the hint wraps alike when what stands in for the list is as wide as it.
     const column = () => screen.getByText('Image model').parentElement!.nextElementSibling!;
     let refuse = true;
     const answers = fetchMock.getMockImplementation()!;
@@ -131,15 +131,14 @@ describe('MediaModelPreferenceRow', () => {
     render(<MediaModelPreferenceRow media="image" />);
 
     expect(within(column() as HTMLElement).getByRole('status')).toBeInTheDocument();
-    const whileLoading = column().className;
+    expect(column()).toHaveClass('sm:w-56', 'sm:shrink-0');
     const retry = await screen.findByRole('button', { name: 'Retry loading' });
-    const afterFailure = column().className;
+    expect(column()).toHaveClass('sm:w-56', 'sm:shrink-0');
     refuse = false;
     fireEvent.click(retry);
-    await screen.findByRole('combobox', { name: 'Image model' });
 
-    expect(column()).toHaveClass('sm:w-1/2', 'sm:shrink-0');
-    expect([whileLoading, afterFailure]).toEqual([column().className, column().className]);
+    expect(await screen.findByRole('combobox', { name: 'Image model' })).toHaveClass('sm:w-56');
+    expect(column()).toHaveClass('sm:shrink-0');
   });
 
   it('reads both answers even though the request is retired once the row has them', async () => {

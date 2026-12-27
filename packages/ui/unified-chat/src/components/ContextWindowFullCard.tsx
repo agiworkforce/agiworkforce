@@ -36,9 +36,8 @@ export interface ContextWindowFullCardProps {
 }
 
 const ACTION_CLASS =
-  'inline-flex min-h-8 shrink-0 items-center justify-center rounded-full px-3 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] disabled:cursor-default disabled:opacity-60 pointer-coarse:min-h-11';
-const PRIMARY_CLASS =
-  'bg-[var(--chat-accent-primary)] text-[var(--chat-accent-on-primary)] hover:opacity-90';
+  'inline-flex min-h-8 shrink-0 items-center justify-center rounded-md px-3 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] disabled:cursor-default disabled:opacity-60 pointer-coarse:min-h-11';
+const PRIMARY_CLASS = 'bg-[var(--chat-text-primary)] text-[var(--chat-bg)] hover:opacity-90';
 const SECONDARY_CLASS =
   'border border-[var(--chat-border-strong)] text-[var(--chat-text-primary)] hover:bg-[var(--chat-surface-hover)]';
 

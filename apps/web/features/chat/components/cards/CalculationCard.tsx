@@ -58,7 +58,7 @@ function FormulaDisplay({
   }
 
   return (
-    <div className="overflow-x-auto rounded-md bg-muted/50 px-4 py-3 text-center">
+    <div className="overflow-x-auto rounded-md bg-muted px-4 py-3 text-center">
       <code className="text-sm font-mono whitespace-pre-wrap">{expression}</code>
     </div>
   );
@@ -143,7 +143,7 @@ export function CalculationCard({ content }: CalculationCardProps) {
               </button>
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <div className="mt-2 space-y-1.5 rounded-lg bg-muted/30 p-3">
+              <div className="mt-2 space-y-1.5 rounded-lg bg-muted p-3">
                 {calc.steps.map((step, si) => (
                   <div
                     key={`step-${si}`}

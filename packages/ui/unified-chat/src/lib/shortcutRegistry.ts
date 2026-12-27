@@ -70,7 +70,7 @@ export const CHAT_SHORTCUTS: readonly ShortcutDefinition[] = [
     shift: true,
     id: 'new-conversation',
     firesInEditable: true,
-    description: 'New conversation',
+    description: 'New chat',
     category: 'conversation',
     scope: 'app',
   },

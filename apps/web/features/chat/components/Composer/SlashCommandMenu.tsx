@@ -87,7 +87,7 @@ interface SkillMeta {
   requiredTools?: readonly string[];
 }
 
-const REQUIREMENT_SEPARATOR = ' · ';
+const REQUIREMENT_SEPARATOR = ', ';
 const BUNDLED_SKILL_SOURCE = 'bundled';
 const BUNDLED_GROUP_LABEL = 'Skills';
 const COMMANDS_GROUP_LABEL = 'Commands';

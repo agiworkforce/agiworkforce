@@ -47,6 +47,7 @@ import {
   useOverlayDialog,
   useOverlayLayout,
 } from '../../hooks/use-overlay-dialog';
+import { HeaderCountButton } from '../HeaderCountButton';
 import { SidePanelResizeHandle, useSidePanelWidth } from '../SidePanelResizeHandle';
 import {
   PanelWindowButton,
@@ -105,7 +106,7 @@ const DOCK_ACTION_CLASS =
 const STEP_SUMMARY_CLASS =
   'flex min-w-0 cursor-pointer list-none items-start gap-2 rounded-md marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden';
 const CHIP_CLASS =
-  'inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-[var(--chat-surface-hover)] px-2.5 py-1 text-sm text-muted-foreground';
+  'inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-md bg-[var(--chat-surface-hover)] px-2.5 py-1 text-sm text-muted-foreground';
 const MAX_STEP_CHIPS = 4;
 const MAX_STACKED_CONNECTOR_MARKS = 3;
 const PLAN_STEP_PROGRESS_ID_PREFIX = 'agiwork:plan:';
@@ -804,25 +805,14 @@ export function WorkSessionToggleButton({
   const panelLabel = agiWork ? TASK_DOCK_PANEL_LABEL : CHAT_DOCK_PANEL_LABEL;
 
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      className={cn(
-        'relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors motion-reduce:transition-none',
-        open
-          ? 'bg-primary/15 text-primary'
-          : 'bg-card text-muted-foreground shadow-e1 hover:bg-muted/60 hover:text-foreground',
-      )}
-      aria-label={`${open ? CLOSE_ACTION_VERB : OPEN_ACTION_VERB} ${panelLabel}`}
+    <HeaderCountButton
+      icon={PanelRight}
+      label={`${open ? CLOSE_ACTION_VERB : OPEN_ACTION_VERB} ${panelLabel}`}
       title={panelLabel}
-    >
-      <PanelRight className="h-4 w-4" aria-hidden="true" />
-      {badgeCount > 0 && !open && (
-        <span className="absolute -end-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-caption font-bold text-primary-foreground">
-          {badgeCount > 99 ? '99+' : badgeCount}
-        </span>
-      )}
-    </button>
+      open={open}
+      count={badgeCount}
+      onToggle={onToggle}
+    />
   );
 }
 
@@ -914,12 +904,12 @@ function TaskDockProgressSection({
 
 function SlotTabs({ onShowArtifacts }: { onShowArtifacts: () => void }) {
   return (
-    <div className="flex items-center gap-1 border-b border-border/20 px-3 py-2" role="tablist">
+    <div className="flex items-center gap-1 border-b border-border px-3 py-2" role="tablist">
       <button
         type="button"
         role="tab"
         aria-selected
-        className="rounded-lg bg-primary/15 px-3 py-1.5 text-xs font-medium text-primary"
+        className="rounded-lg bg-muted px-3 py-1.5 text-xs font-medium text-primary"
       >
         {TASK_DOCK_LABEL}
       </button>
@@ -928,7 +918,7 @@ function SlotTabs({ onShowArtifacts }: { onShowArtifacts: () => void }) {
         role="tab"
         aria-selected={false}
         onClick={onShowArtifacts}
-        className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground motion-reduce:transition-none"
+        className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground motion-reduce:transition-none"
       >
         {TASK_DOCK_ARTIFACTS_LABEL}
       </button>
@@ -1125,7 +1115,7 @@ export function WorkSessionPanel({
           detached
             ? 'flex min-h-0 flex-1 flex-col bg-card outline-none'
             : cn(
-                'fixed inset-x-0 bottom-0 z-[var(--z-panel)] flex max-h-[85vh] w-full flex-col rounded-t-2xl border-t border-border/30 bg-card outline-none',
+                'fixed inset-x-0 bottom-0 z-[var(--z-panel)] flex max-h-[85vh] w-full flex-col rounded-t-2xl border-t border-border bg-card outline-none',
                 'animate-in slide-in-from-bottom duration-moved motion-reduce:animate-none',
                 'md:relative md:inset-auto md:z-auto md:max-h-none md:w-[380px] md:min-w-[280px] md:shrink md:rounded-none md:border-s md:border-t-0',
                 'md:animate-in md:slide-in-from-right',
@@ -1137,7 +1127,7 @@ export function WorkSessionPanel({
         {!detached && layout === 'desktop' && (
           <SidePanelResizeHandle label={`Resize ${panelLabel}`} />
         )}
-        <div className="flex items-center gap-2 border-b border-border/30 px-4 py-3">
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--chat-border-subtle)] px-4">
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-h5 text-foreground" title={dockTitle}>
               {dockTitle}

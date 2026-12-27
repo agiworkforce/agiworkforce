@@ -16,7 +16,7 @@ const buttonVariants = cva(
         outline:
           'border border-input bg-background hover:bg-accent hover:text-accent-foreground active:bg-surface-active',
         secondary:
-          'bg-secondary text-secondary-foreground hover:bg-secondary/80 active:brightness-95',
+          'bg-secondary text-secondary-foreground hover:bg-surface-active active:brightness-95',
         ghost: 'hover:bg-accent hover:text-accent-foreground active:bg-surface-active',
         link: 'text-primary underline-offset-4 hover:underline active:decoration-2',
       },

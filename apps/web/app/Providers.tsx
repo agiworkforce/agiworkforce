@@ -22,7 +22,6 @@ function AppToaster() {
       theme={actualTheme}
       offset={TOASTS_CLEAR_OF_APP_HEADER}
       mobileOffset={TOASTS_CLEAR_OF_APP_HEADER}
-      richColors
       closeButton
     />
   );

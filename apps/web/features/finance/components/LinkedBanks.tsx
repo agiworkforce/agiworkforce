@@ -121,7 +121,7 @@ export function LinkedBanks({ onChanged }: { onChanged: () => void }) {
       ) : null}
       <ul className="space-y-3">
         {(items ?? []).map((item) => (
-          <li key={item.id} className="rounded-lg border border-border/60 bg-card px-4 py-3">
+          <li key={item.id} className="rounded-lg border border-border bg-card px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-medium text-foreground">
                 {item.institutionName ?? 'Linked bank'}

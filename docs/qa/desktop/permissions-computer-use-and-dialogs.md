@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 Every window in which the program itself asks before a page or an agent may read a folder, run a command, use the screen, listen, or act in Chrome, and the permissions of macOS behind them. The settings with the same names are in `desktop/desktop-settings.md`.
 

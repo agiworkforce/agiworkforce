@@ -351,7 +351,7 @@ describe('ChatExportService turn labels and cards', () => {
 
     expect(markdown).toContain('**Acme Corp (ACME)**\n\n$123.45, up 1.2% today\n\n');
     expect(markdown).toContain(
-      `*Source: Example Quotes (https://quotes.example.test/acme) · As of ${asOf}*`,
+      `*Source: Example Quotes (https://quotes.example.test/acme), As of ${asOf}*`,
     );
     expect(markdown).toContain(`**Coffee near you**\n\nBlue Door Cafe\n\n*As of ${madeAt}*`);
   });
@@ -382,7 +382,7 @@ describe('ChatExportService turn labels and cards', () => {
           producedBy: { toolCallId: 'toolu_9', toolName: 'get_weather' },
           body: weatherAnswerUiBody({
             title: 'Chicago weather for Saturday, November 28',
-            placeLine: 'Chicago, Illinois · Tomorrow',
+            placeLine: 'Chicago, Illinois, Tomorrow',
             conditions: 'Overcast',
             high: { primary: '48°F', secondary: '9°C' },
             low: { primary: '33°F', secondary: '1°C' },
@@ -429,9 +429,9 @@ describe('ChatExportService turn labels and cards', () => {
     const markdown = new ChatExportService().exportAsMarkdown(session('Plan'), turns);
     const checkedAt = new Date('2026-11-27T09:00:00.000Z').toLocaleString();
 
-    expect(markdown).toContain('*Source: Forecast from Open-Meteo, updated 11:30 AM. · As of');
+    expect(markdown).toContain('*Source: Forecast from Open-Meteo, updated 11:30 AM., As of');
     expect(markdown).toContain(
-      `*Source: Shop A (https://shop.example.test/a); Shop B (https://shop.example.test/b) · As of ${checkedAt}*`,
+      `*Source: Shop A (https://shop.example.test/a); Shop B (https://shop.example.test/b), As of ${checkedAt}*`,
     );
   });
 

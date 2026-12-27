@@ -70,10 +70,7 @@ export function TaskSteerSection({ run, onSteer, onSendAsMessage }: TaskSteerSec
       {queued.length > 0 ? (
         <ul aria-label="Queued messages" className="mb-2 flex flex-col gap-1.5">
           {queued.map((steer) => (
-            <li
-              key={steer.id}
-              className="rounded-md border border-border/70 bg-muted/30 px-2.5 py-1.5"
-            >
+            <li key={steer.id} className="rounded-md border border-border bg-card px-2.5 py-1.5">
               <p className="whitespace-pre-wrap break-words text-xs text-foreground">
                 {steer.text}
               </p>

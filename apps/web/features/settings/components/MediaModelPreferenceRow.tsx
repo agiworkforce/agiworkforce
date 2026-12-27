@@ -19,10 +19,10 @@ const AUTOMATIC = '';
 // The settings window draws a list box taller on a touch screen, and so must what stands in for it.
 const LIST_HEIGHT_CLASS = 'flex h-8 shrink-0 items-center pointer-coarse:min-h-11';
 
-// One share of the row whatever it holds: the hint beside it then wraps the same before and after
-// the list comes, and the rows below stay where they are.
-const CONTROL_COLUMN_CLASS =
-  'flex min-w-0 max-w-full flex-col items-stretch gap-1 sm:w-1/2 sm:shrink-0 sm:items-end';
+// As wide as the list: the hint beside it then wraps the same before and after the list comes, and
+// the rows below stay where they are.
+const PLACEHOLDER_CLASS =
+  'flex min-w-0 max-w-full flex-col items-stretch gap-1 sm:w-56 sm:shrink-0 sm:items-end';
 
 type MediaKind = 'image' | 'video';
 
@@ -150,7 +150,7 @@ export function MediaModelPreferenceRow({ media }: { media: MediaKind }) {
   if (state.kind !== 'ready') {
     return (
       <SettingsPreferenceRow label={copy.label} hint={copy.hint} hintId={hintId}>
-        <div className={CONTROL_COLUMN_CLASS}>
+        <div className={PLACEHOLDER_CLASS}>
           {state.kind === 'loading' ? (
             <span role="status" className={`${LIST_HEIGHT_CLASS} text-xs text-muted-foreground`}>
               Loading {media} models…
@@ -179,7 +179,7 @@ export function MediaModelPreferenceRow({ media }: { media: MediaKind }) {
 
   return (
     <SettingsPreferenceRow label={copy.label} hint={copy.hint} hintId={hintId}>
-      <div className={CONTROL_COLUMN_CLASS}>
+      <div className="flex min-w-0 max-w-full flex-col items-stretch gap-1 sm:shrink-0 sm:items-end">
         <select
           value={value}
           disabled={saving}

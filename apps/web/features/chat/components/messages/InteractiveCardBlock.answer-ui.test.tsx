@@ -227,7 +227,7 @@ describe('InteractiveCardBlock with a weather card', () => {
       weatherEnvelope(
         weatherAnswerUiBody({
           title: 'Chicago weather for Saturday, November 28',
-          placeLine: 'Chicago, Illinois · Tomorrow',
+          placeLine: 'Chicago, Illinois, Tomorrow',
           conditions: 'Overcast',
           high: { primary: '48°F', secondary: '9°C' },
           low: { primary: '33°F', secondary: '1°C' },

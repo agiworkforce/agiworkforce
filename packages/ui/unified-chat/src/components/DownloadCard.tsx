@@ -23,19 +23,19 @@ function ArtifactIcon({ type }: { type: Artifact['type'] }) {
 function getTypeLabel(artifact: Artifact): string {
   switch (artifact.type) {
     case 'html':
-      return 'Code · HTML';
+      return 'Code, HTML';
     case 'react':
-      return 'Code · React';
+      return 'Code, React';
     case 'markdown':
-      return 'Document · Markdown';
+      return 'Document, Markdown';
     case 'json':
-      return 'Data · JSON';
+      return 'Data, JSON';
     case 'svg':
-      return 'Code · SVG';
+      return 'Code, SVG';
     case 'mermaid':
-      return 'Code · Mermaid';
+      return 'Code, Mermaid';
     case 'code':
-      return artifact.language ? `Code · ${artifact.language.toUpperCase()}` : 'Code';
+      return artifact.language ? `Code, ${artifact.language.toUpperCase()}` : 'Code';
     case 'document':
       return 'Document';
     case 'research':

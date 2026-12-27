@@ -22,6 +22,7 @@ import {
 import { caseEventLabel, formatDateTime, formatMoney } from '../lib/desk-format';
 import { DeskCaseActions } from './DeskCaseActions';
 import type { DeskViewer } from './desk-viewer';
+import { inPhrase } from '@shared/utils/format';
 
 const SECTION = 'flex flex-col gap-2 border-b border-border p-4';
 const HEADING = 'text-xs font-semibold text-muted-foreground';
@@ -128,8 +129,9 @@ export function DeskCasePanel({
                     onClick={() => onOpenCase(previous.ticketId)}
                     className="w-full truncate text-left text-sm underline-offset-2 hover:underline"
                   >
-                    <span className="font-mono text-xs">{previous.reference}</span> {previous.title}{' '}
-                    · {TICKET_STATUS_LABEL[previous.status]}
+                    <span className="font-mono text-xs">{previous.reference}</span> {previous.title}
+                    {', '}
+                    {inPhrase(TICKET_STATUS_LABEL[previous.status])}
                   </button>
                 </li>
               ))}
@@ -199,7 +201,7 @@ export function DeskCasePanel({
                     : run.actorKind === 'staff'
                       ? 'Specialist'
                       : 'Customer'}{' '}
-                  {run.kind === 'action' ? 'action' : 'check'} · {formatDateTime(run.startedAt)}
+                  {run.kind === 'action' ? 'action' : 'check'}, {formatDateTime(run.startedAt)}
                 </p>
               </li>
             ))}
@@ -230,10 +232,10 @@ export function DeskCasePanel({
                 <p className="text-xs text-muted-foreground">
                   {REFUND_ASSESSMENT_LABELS[refund.assessment]}
                   {refund.assessedRefundCents !== null
-                    ? ` · assessed ${formatMoney(refund.assessedRefundCents, refund.currency)}`
+                    ? `, assessed ${formatMoney(refund.assessedRefundCents, refund.currency)}`
                     : ''}
                   {refund.refundAmountCents !== null
-                    ? ` · refunded ${formatMoney(refund.refundAmountCents, refund.currency)}`
+                    ? `, refunded ${formatMoney(refund.refundAmountCents, refund.currency)}`
                     : ''}
                 </p>
                 {refund.status === 'pending' ? (
@@ -256,12 +258,9 @@ export function DeskCasePanel({
         ) : (
           <ol className="flex flex-col gap-2">
             {detail.notes.map((note) => (
-              <li
-                key={note.id}
-                className="rounded-lg border border-warning-fill/30 bg-warning-fill/10 p-2"
-              >
+              <li key={note.id} className="rounded-lg border border-border bg-card p-2">
                 <p className="text-xs text-muted-foreground">
-                  {note.author.displayName} · {formatDateTime(note.createdAt)}
+                  {note.author.displayName}, {formatDateTime(note.createdAt)}
                 </p>
                 <p className="mt-1 whitespace-pre-wrap break-words">{note.body}</p>
               </li>
@@ -281,7 +280,7 @@ export function DeskCasePanel({
             {detail.engineeringEscalations.map((escalation) => (
               <li key={escalation.id}>
                 <span className="font-mono text-xs">{escalation.referenceId}</span>{' '}
-                {escalation.severity} · {escalation.resolvedAt ? 'resolved' : 'open'}
+                {escalation.severity}, {escalation.resolvedAt ? 'resolved' : 'open'}
               </li>
             ))}
           </ul>
@@ -297,8 +296,8 @@ export function DeskCasePanel({
             <li key={event.id} className="text-xs">
               <span className="text-foreground">{caseEventLabel(event.eventType)}</span>
               <span className="text-muted-foreground">
-                {' '}
-                · {event.actor?.displayName ?? actorLabel(event.actorKind)} ·{' '}
+                {', '}
+                {event.actor?.displayName ?? actorLabel(event.actorKind)},{' '}
                 {formatDateTime(event.createdAt)}
               </span>
             </li>

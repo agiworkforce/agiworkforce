@@ -42,7 +42,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/auth/device` | "Connect a device.", "Confirm the code, signed-in account, and verified requesting app below. Only approve a request you started.", and "Approve device" greyed out | 15 s |
-| 2 | Look | "Approving as" with your name and address and the button "Use a different account" (it reads "Switching…" while it works); below, "Using Cloud models?" with "Compare plans →", and "Review the Terms of Service and Privacy Policy." | 3 s |
+| 2 | Look | "Approving as" with your name and address and the button "Use a different account" (it reads "Switching…" while it works); below, "Using Cloud models?" with "Compare plans", and "Review the Terms of Service and Privacy Policy." | 3 s |
 | 3 | Click the field "Device code" | The cursor blinks in it | 2 s |
 | 4 | Type the code from the terminal without the dash, in small letters | It becomes capitals with a dash after four | 3 s |
 | 5 | Look | "Verifying the requesting app…" and then "Verified requesting app" with "AGI CLI", "This approval grants:" and each granted item with a line of explanation | 15 s |

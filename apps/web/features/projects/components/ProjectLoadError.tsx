@@ -29,7 +29,7 @@ export function ProjectLoadError({ message, onRetry, testId }: ProjectLoadErrorP
         onClick={onRetry}
         style={{
           padding: 'var(--space-2) var(--space-4)',
-          borderRadius: 'var(--corner-pill)',
+          borderRadius: 'var(--corner-control)',
           border: '1px solid var(--agi-rule-strong)',
           background: 'transparent',
           color: 'var(--agi-ink-2)',

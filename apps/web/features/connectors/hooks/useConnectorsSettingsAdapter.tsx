@@ -501,7 +501,7 @@ function ConnectorsPlanNotice() {
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-h4 text-foreground">{BILLING_PLAN_CAPABILITY_LABELS.connectors}</h2>
-      <div role="status" className="rounded-lg border border-border bg-muted/40 px-4 py-4">
+      <div role="status" className="rounded-lg border border-border bg-card px-4 py-4">
         <p className="text-sm text-muted-foreground">
           {billingPlanCapabilityUpgradeMessage('connectors')}
         </p>
@@ -1050,7 +1050,7 @@ export function useConnectorsSettingsAdapter({
             <button
               type="button"
               onClick={() => void loadAccountState()}
-              className="shrink-0 rounded-full border border-border px-3 py-1 text-sm text-foreground transition-colors hover:bg-muted"
+              className="shrink-0 rounded-md border border-border px-3 py-1 text-sm text-foreground transition-colors hover:bg-muted"
             >
               Retry
             </button>
@@ -1326,7 +1326,7 @@ export function useConnectorsSettingsAdapter({
                   <SettingsPageLink
                     href={CLOUD_CODE_PAGE_ROUTE}
                     prefetch={false}
-                    className="inline-flex min-h-7 items-center text-foreground underline underline-offset-2 pointer-coarse:min-h-11"
+                    className="inline-flex min-h-7 items-center text-[var(--chat-accent-primary-text)] underline underline-offset-2 pointer-coarse:min-h-11"
                   >
                     {GITHUB_REPOSITORY_ACCESS_LINK}
                   </SettingsPageLink>
@@ -1334,7 +1334,7 @@ export function useConnectorsSettingsAdapter({
                     href={GITHUB_APP_INSTALLATIONS_SETTINGS_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-7 items-center text-foreground underline underline-offset-2 pointer-coarse:min-h-11"
+                    className="inline-flex min-h-7 items-center text-[var(--chat-accent-primary-text)] underline underline-offset-2 pointer-coarse:min-h-11"
                   >
                     {GITHUB_MANAGE_ACCESS_LINK}
                   </a>

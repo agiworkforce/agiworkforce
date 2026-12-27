@@ -52,7 +52,7 @@ describe('ResearchReportView', () => {
     expect(screen.getByRole('heading', { name: 'Overview' })).toBeInTheDocument();
     expect(screen.getByTestId('research-report-content')).not.toHaveTextContent('## Overview');
     expect(screen.getByText('nodejs.org releases')).toBeInTheDocument();
-    expect(screen.getByText('2 sources · 45s')).toBeInTheDocument();
+    expect(screen.getByText('2 sources, 45s')).toBeInTheDocument();
   });
 
   it('renders a favicon per citation, matching the Sources tab', () => {

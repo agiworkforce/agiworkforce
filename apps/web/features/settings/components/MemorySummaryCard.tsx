@@ -212,7 +212,7 @@ function OwnedMemorySummaryCard({
               }}
             >
               {writing ? <Spinner size="sm" aria-hidden="true" /> : null}
-              {data?.generatedAt ? 'Update summary' : 'Summarise my memories'}
+              {data?.generatedAt ? 'Update summary' : 'Summarize my memories'}
             </button>
             {data?.generatedAt ? (
               <span style={{ fontSize: 12, color: 'var(--text-3)' }}>

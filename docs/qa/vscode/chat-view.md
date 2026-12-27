@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The chat view of the AGI Code extension: its first screen, the message box and its menus, the list of sessions, the more menu and signing in. Approvals, the `@agi` participant, dictation and the other panels are in `vscode/approvals-and-panels.md`, the commands of the Command Palette in the three `vscode/commands` files, settings in `vscode/settings.md`.
 
@@ -217,6 +217,24 @@ First run: to confirm
 | 67 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 68 | Refresh | Type `Kept draft` | The words are in the box | 5 s |
 | 69 | Refresh | Set up PALETTE `Developer: Reload Window` | The same conversation is back with its answers, and "Kept draft" is in the box, unsent | 60 s |
+| 70 | Refresh | Choose "Ask first" in the mode menu | The button reads "Ask first" | 5 s |
+| 71 | Refresh | Set up PALETTE `AGI Code: Open Chat in Editor` | A tab "AGI Code" with an empty chat whose mode button reads "Ask first" | 15 s |
+| 72 | Refresh | Choose "Edit and run" in the mode menu of that tab | The tab reads "Edit and run", and the chat at the side still reads "Ask first": each chat keeps its own mode | 5 s |
+| 73 | Refresh | Press Command W | The tab is gone | 5 s |
+| 74 | Refresh | Type `My own words` in the message box | The words are in the box | 5 s |
+| 75 | Refresh | Drag over the first three lines of `app.js` | They are highlighted | 5 s |
+| 76 | Refresh | Set up PALETTE `AGI Code: Explain Selection` | The question about the code and its answer stand in the chat, and the box still holds "My own words", unsent | 30 s |
+| 77 | Refresh | Clear the message box | The grey words are back | 5 s |
+| 78 | Refresh | Type `QA long` | The words are in the box | 5 s |
+| 79 | Refresh | Press Return | Numbered lines appear | 30 s |
+| 80 | Refresh | Set up PALETTE `AGI Code: Restart Local Runtime` | A question "AGI Code: Restarting the AGI CLI now stops 1 running reply." with "Restart now" and "When replies end", and the lines go on. If a command still runs in the background, the question says that it stops too | 10 s |
+| 81 | Refresh | Click "When replies end" | The lines go on to their end, then the note "AGI Code: Local runtime restarted in 1 workspace." | 90 s |
+| 82 | Refresh | Type `QA long` | The words are in the box | 5 s |
+| 83 | Refresh | Press Return | Numbered lines appear | 30 s |
+| 84 | Refresh | Choose "Edit and run" in the mode menu | The button reads "Edit and run", and a line says "Edit and run counts from your next message. The running reply stays in Ask first." | 5 s |
+| 85 | Refresh | Choose "Plan" in the mode menu | The button reads "Plan", and a line says "Plan counts at once for everything that comes next. Only the running reply stays in Ask first until it ends or you stop it." | 5 s |
+| 86 | Refresh | Press Stop | The lines end | 5 s |
+| 87 | Refresh | Choose "Edit and run" in the mode menu | The button reads "Edit and run", and no new line appears | 5 s |
 
 ### Pass
 

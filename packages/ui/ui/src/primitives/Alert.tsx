@@ -24,14 +24,11 @@ function Alert({
       aria-live={liveValue}
       aria-atomic={ariaAtomic}
       className={cn(
-        'relative w-full rounded-lg border p-4',
-        variant === 'default' && 'bg-background text-foreground',
-        variant === 'destructive' &&
-          'border-destructive/50 text-danger dark:border-destructive [&>svg]:text-danger',
-        variant === 'success' &&
-          'border-success-fill/50 text-success-text [&>svg]:text-success-text',
-        variant === 'warning' &&
-          'border-warning-fill/50 text-warning-text [&>svg]:text-warning-text',
+        'relative w-full rounded-lg border border-border bg-card p-4',
+        variant === 'default' && 'text-foreground',
+        variant === 'destructive' && 'text-danger [&>svg]:text-danger',
+        variant === 'success' && 'text-success-text [&>svg]:text-success-text',
+        variant === 'warning' && 'text-warning-text [&>svg]:text-warning-text',
         className,
       )}
       {...props}

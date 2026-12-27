@@ -52,14 +52,14 @@ describe('ImageGenerationCard progress', () => {
     const elapsedStatus = () => container.querySelector('.tabular-nums')?.textContent ?? '';
 
     expect(screen.getByText('Generating image')).toBeInTheDocument();
-    expect(elapsedStatus()).toMatch(/waiting for the image provider · 0:00 elapsed/i);
+    expect(elapsedStatus()).toMatch(/waiting for the image provider, 0:00 elapsed/i);
     expect(screen.queryByText(/painting details|almost there|sketching it out/i)).toBeNull();
 
     act(() => {
       vi.advanceTimersByTime(12_000);
     });
 
-    expect(elapsedStatus()).toMatch(/waiting for the image provider · 0:12 elapsed/i);
+    expect(elapsedStatus()).toMatch(/waiting for the image provider, 0:12 elapsed/i);
   });
 
   it('isolates the ticking elapsed clock from the polite live region so it does not re-announce every second', () => {

@@ -16,9 +16,9 @@ import { mandatoryRestrictionResource } from '../lib/step-up-resources';
 import { sendWithStepUp } from './staff-admin-request';
 
 const ENDPOINT = OPERATOR_MANDATORY_RESTRICTIONS_PATH;
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
-  'rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 const KINDS: readonly MandatorySubjectKind[] = [
   'route',
   'model',
@@ -157,8 +157,8 @@ export default function MandatoryRestrictionsPanel() {
         <h2 className="text-h5">Mandatory restrictions</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Legal, privacy or security holds on a route, model, developer, operator or gateway
-          {revision !== null ? ` · revision ${revision}` : ''}. A hold stops model requests only;
-          web search is switched off under Kill switches.
+          {revision !== null ? `, revision ${revision}` : ''}. A hold stops model requests only; web
+          search is switched off under Kill switches.
         </p>
       </div>
       {dialog}
@@ -181,7 +181,7 @@ export default function MandatoryRestrictionsPanel() {
           ) : (
             <details>
               <summary className="cursor-pointer text-sm font-medium">
-                {subjects.length} restricted · show each with its reason and lift
+                {subjects.length} restricted, show each with its reason and lift
               </summary>
               <ul className="mt-2 flex flex-col divide-y divide-border">
                 {subjects.map((subject) => {
@@ -190,7 +190,7 @@ export default function MandatoryRestrictionsPanel() {
                   return (
                     <li key={key} className="flex flex-col gap-2 py-3">
                       <p className="text-sm font-medium">
-                        {subject.id} <span className="text-muted-foreground">· {subject.kind}</span>
+                        {subject.id} <span className="text-muted-foreground">{subject.kind}</span>
                       </p>
                       <p className="text-sm text-muted-foreground">{subject.reason}</p>
                       <p className="text-sm text-muted-foreground">

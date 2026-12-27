@@ -27,7 +27,7 @@ export function ImageTranscriptRecoveryNotice({
     <div
       role="alert"
       aria-live="polite"
-      className="flex shrink-0 items-start gap-3 border-b border-warning-fill/30 bg-warning-fill/10 px-4 py-3 text-sm"
+      className="flex shrink-0 items-start gap-3 border-b border-border bg-muted px-4 py-3 text-sm"
     >
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-text" aria-hidden="true" />
       <div className="min-w-0 flex-1">
@@ -49,7 +49,7 @@ export function ImageTranscriptRecoveryNotice({
           type="button"
           disabled={retrying}
           onClick={() => void onRetry()}
-          className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-warning-fill/30 bg-surface-elevated px-2.5 py-1 text-xs font-medium text-warning-text transition-colors hover:bg-surface-hover disabled:cursor-wait disabled:opacity-60"
+          className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-elevated px-2.5 py-1 text-xs font-medium text-warning-text transition-colors hover:bg-surface-hover disabled:cursor-wait disabled:opacity-60"
         >
           {retrying ? (
             <AgiMark spinning className="h-3.5 w-3.5" aria-hidden="true" />
@@ -69,7 +69,7 @@ export function ImageTranscriptRecoveryNotice({
         type="button"
         onClick={onDismiss}
         disabled={retrying}
-        className="rounded-md p-1 text-warning-text transition-colors hover:bg-warning-fill/10 disabled:opacity-50 dark:hover:text-white"
+        className="rounded-md p-1 text-warning-text transition-colors hover:bg-muted disabled:opacity-50 dark:hover:text-white"
         aria-label="Dismiss image save recovery"
       >
         <X className="h-4 w-4" aria-hidden="true" />

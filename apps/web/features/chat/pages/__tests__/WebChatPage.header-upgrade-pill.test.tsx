@@ -362,9 +362,19 @@ describe('the chat header upgrade pill', () => {
 
     const pill = await screen.findByTestId('header-upgrade-pill');
     expect(pill.textContent).toBe('navUpgrade');
+    expect(pill.parentElement?.firstElementChild).toBe(pill);
     fireEvent.click(pill);
 
     expect(await screen.findByTestId('upgrade-dialog')).toBeTruthy();
+  });
+
+  it('draws the line of the top row under the header of an empty chat too', async () => {
+    const { container } = render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await waitFor(() => expect(container.querySelector('[data-app-header]')).not.toBeNull());
+    const header = container.querySelector('[data-app-header]')!;
+    expect(header.className).toContain('h-12');
+    expect(header.className).toContain('border-b border-[var(--chat-border-subtle)]');
   });
 
   it('is absent on a paid plan', async () => {

@@ -291,6 +291,7 @@
       "parts": [
         "menu:web/artifact-preview",
         "file:apps/web/features/chat/components/artifacts/ArtifactsPanel*",
+        "file:apps/web/features/chat/components/HeaderCountButton*",
         "file:apps/web/features/chat/components/artifacts/ArtifactMoreMenu*",
         "file:apps/web/features/chat/components/artifacts/ArtifactTitleField*",
         "file:apps/web/features/chat/components/artifacts/ArtifactVersionHistory*",
@@ -1341,6 +1342,7 @@
         "web:/workspace/identity",
         "web:/workspace/audit",
         "file:apps/web/features/workspace-console/*",
+        "file:apps/web/shared/components/BackToChatRow*",
         "file:apps/web/features/settings/sections/WorkspaceAudit*",
         "file:apps/web/features/settings/sections/WorkspacePolicy*",
         "file:apps/web/features/settings/components/AuditLog*"

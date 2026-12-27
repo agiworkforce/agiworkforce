@@ -70,7 +70,7 @@ export function IdleAccountCover({ failed, onRetry }: { failed: boolean; onRetry
       tabIndex={-1}
       className="pointer-events-auto fixed inset-0 flex items-center justify-center overflow-y-auto bg-background p-4 text-foreground focus-visible:outline-none"
     >
-      <div className="grid w-full max-w-2xl gap-4 rounded-2xl border border-border/70 p-6 shadow-e4">
+      <div className="grid w-full max-w-2xl gap-4 rounded-2xl border border-border p-6 shadow-e4">
         <h1 id={titleId} className="text-lg font-semibold leading-none tracking-tight">
           {failed ? 'We could not log you out yet' : 'Logging you out'}
         </h1>

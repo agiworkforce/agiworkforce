@@ -427,7 +427,7 @@ describe('Chats and tasks page', () => {
   it('says so when the account has nothing yet', () => {
     state.conversations = [];
     render(<ChatsAndTasksList />);
-    expect(screen.getByText('No chats or tasks yet. Start one with New.')).toBeTruthy();
+    expect(screen.getByText('No chats or tasks yet')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Select' })).toBeNull();
   });
 
@@ -476,7 +476,7 @@ describe('Chats and tasks page', () => {
     ];
     state.hasMore = false;
     render(<ChatsAndTasksList />);
-    expect(screen.getByText('No chats or tasks yet. Start one with New.')).toBeTruthy();
+    expect(screen.getByText('No chats or tasks yet')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
   });
 

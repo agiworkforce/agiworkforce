@@ -378,7 +378,7 @@ describe('AdsPanel: switches', () => {
     const master = screen.getByRole('group', { name: 'Master switch' });
     expect(within(master).getByText('Serves off by default')).toBeVisible();
     expect(within(master).getByText(/Plans: free/)).toHaveTextContent(
-      'Plans: free · Surfaces: web · Countries: US, CA · 3 named accounts · Rollout: 5%',
+      'Plans: free, Surfaces: web, Countries: US, CA, 3 named accounts, Rollout: 5%',
     );
     for (const name of ['Surfaces', 'Regions', 'House ads']) {
       expect(screen.getByRole('group', { name })).toBeVisible();
@@ -419,7 +419,7 @@ describe('AdsPanel: switches', () => {
     render(<AdsPanel />);
 
     expect(await screen.findByText('Kill switch engaged')).toBeVisible();
-    expect(screen.getByText(/Staff only · Rollout: 0% to 50%/)).toBeVisible();
+    expect(screen.getByText(/Staff only, Rollout: 0% to 50%/)).toBeVisible();
     expect(screen.getByText('Ads are stopped by the kill switch.')).toBeVisible();
   });
 
@@ -630,7 +630,7 @@ describe('AdsPanel: house ads', () => {
 
     const reviewed = await screen.findByRole('group', { name: 'Reviewed draft' });
     expect(reviewed).toHaveTextContent('Draft');
-    expect(reviewed).toHaveTextContent('en · travel · Learn more to /pricing');
+    expect(reviewed).toHaveTextContent('en, travel, Learn more to /pricing');
     expect(reviewed).toHaveTextContent('Reviewed by you on');
     expect(reviewed).toHaveTextContent('Last change: reviewed by ops@example.com');
     expect(reviewed).toHaveTextContent('to no end');

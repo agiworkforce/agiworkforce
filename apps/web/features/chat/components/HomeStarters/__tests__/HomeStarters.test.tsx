@@ -107,7 +107,7 @@ describe('HomeStarters', () => {
 
     renderStarters('pills');
     const pillClass = screen.getAllByRole('button')[0]!.className;
-    expect(pillClass).toContain('rounded-full');
+    expect(pillClass).toContain('rounded-md');
     expect(pillClass).toContain('border-[var(--chat-border)]');
     expect(pillClass).toContain('h-9');
     expect(pillClass).toContain('pointer-coarse:min-h-11');

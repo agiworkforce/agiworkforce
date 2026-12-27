@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useConfirmAction } from '@agiworkforce/ui';
+import { tabClass, useConfirmAction } from '@agiworkforce/ui';
 import { FEEDBACK_SOURCES, type FeedbackSource } from '@agiworkforce/cloud-contracts';
 import {
   SUPPORT_REPORT_FIELDS,
@@ -28,6 +28,7 @@ import {
 import { FEEDBACK_TRIAGE_STATUSES, type FeedbackTriageStatus } from '../lib/feedback-triage';
 import { formatDateTime } from '../lib/operator-format';
 import { ACTION_CLASS } from '../lib/operator-styles';
+import { inPhrase } from '@shared/utils/format';
 import { toUserMessage } from '@/lib/user-error-message';
 
 const SUPPORT_CASE_PATH = '/admin/support?case=';
@@ -57,7 +58,7 @@ const SOURCE_LABEL: Record<FeedbackSource, string> = {
 };
 
 const SELECT_CLASS =
-  'min-h-9 rounded-lg border border-border bg-background px-3 text-sm outline-none focus-visible:border-foreground/40';
+  'rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 
 interface Filters {
   list: FeedbackList;
@@ -67,12 +68,6 @@ interface Filters {
 }
 
 const FIRST_FILTERS: Filters = { list: 'reports', status: 'new', kind: '', source: '' };
-
-function chipClass(active: boolean): string {
-  return `rounded-full border px-4 py-1.5 text-sm transition-colors ${
-    active ? 'border-primary bg-primary/10' : 'border-border bg-card hover:border-foreground/20'
-  }`;
-}
 
 function ReportContext({ context }: { context: SupportReportContext }) {
   const entries = SUPPORT_REPORT_FIELDS.flatMap((field) => {
@@ -290,7 +285,7 @@ export default function FeedbackInboxPanel({
         </button>
       ) : (
         <>
-          <div role="group" aria-label="Feedback list" className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Feedback list" className="flex flex-wrap gap-1">
             {FEEDBACK_LISTS.map((list) => (
               <button
                 key={list}
@@ -299,7 +294,7 @@ export default function FeedbackInboxPanel({
                 onClick={() =>
                   change({ list, status: list === 'ratings' ? 'all' : 'new', kind: '' })
                 }
-                className={chipClass(filters.list === list)}
+                className={tabClass(filters.list === list)}
               >
                 {LIST_LABEL[list]}
                 {page ? ` (${page.totals[list]})` : null}
@@ -307,14 +302,14 @@ export default function FeedbackInboxPanel({
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div role="group" aria-label="Feedback status" className="flex flex-wrap gap-2">
+            <div role="group" aria-label="Feedback status" className="flex flex-wrap gap-1">
               {FEEDBACK_STATUS_FILTERS.map((status) => (
                 <button
                   key={status}
                   type="button"
                   aria-pressed={filters.status === status}
                   onClick={() => change({ status })}
-                  className={chipClass(filters.status === status)}
+                  className={tabClass(filters.status === status)}
                 >
                   {STATUS_LABEL[status]}
                   {page ? ` (${page.counts[status]})` : null}
@@ -378,19 +373,19 @@ export default function FeedbackInboxPanel({
             <li
               key={row.id}
               data-testid="feedback-item"
-              className="rounded-2xl border border-border bg-card p-4"
+              className="rounded-xl border border-border bg-card p-4"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="text-sm font-medium">{row.subject || 'No subject'}</span>
                 <span className="text-sm text-muted-foreground">
-                  {STATUS_LABEL[row.triageStatus]} · {formatDateTime(row.createdAt)}
+                  {STATUS_LABEL[row.triageStatus]}, {formatDateTime(row.createdAt)}
                 </span>
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
                 {row.email ?? row.userId ?? 'Sent signed out'}
                 {row.userId && accounts ? (
                   <>
-                    {' · '}
+                    {', '}
                     <a
                       href={accountHref(accounts, row.userId)}
                       className="underline underline-offset-2"
@@ -432,8 +427,9 @@ export default function FeedbackInboxPanel({
                       Open the case
                     </a>
                     <span className="text-sm text-muted-foreground">
-                      {row.supportCase.reference ? `${row.supportCase.reference} · ` : ''}
-                      {TICKET_STATUS_LABEL[row.supportCase.status]}
+                      {row.supportCase.reference
+                        ? `${row.supportCase.reference}, ${inPhrase(TICKET_STATUS_LABEL[row.supportCase.status])}`
+                        : TICKET_STATUS_LABEL[row.supportCase.status]}
                     </span>
                   </>
                 ) : (

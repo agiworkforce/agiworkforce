@@ -83,7 +83,6 @@ export function EditableMessage({
     [handleSave, onCancel],
   );
 
-  const hasChanges = content.trim() !== message.content.trim();
   const isNearLimit = content.length > MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH * 0.9;
 
   return (
@@ -103,7 +102,7 @@ export function EditableMessage({
         className={cn(
           'w-full resize-none rounded-lg border bg-background px-3 py-2 text-sm',
           'placeholder:text-muted-foreground',
-          'focus:outline-none focus:ring-2 focus:ring-focus-ring/50 focus:border-primary/50',
+          'focus:outline-none focus:ring-2 focus:ring-focus-ring/50 focus:border-border',
           'border-border transition-[border-color,box-shadow] duration-quick',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           'min-h-[60px] max-h-[400px]',
@@ -161,7 +160,7 @@ export function EditableMessage({
             size="sm"
             onClick={handleSave}
             disabled={isSaving || tooLong || !content.trim()}
-            className={cn('h-8 gap-1.5 text-xs', hasChanges && 'ring-2 ring-primary/30')}
+            className="h-8 gap-1.5 text-xs"
           >
             <Check className="h-3.5 w-3.5" />
             {isSaving ? 'Saving...' : 'Save & Retry'}

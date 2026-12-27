@@ -75,13 +75,9 @@ export function TokenUsageDisplay({
               className={cn('flex items-center gap-1.5 text-xs font-normal', className)}
             >
               <Zap className="h-3 w-3" />
-              <span>{formatTokens(tokensUsed)} tokens</span>
-              {creditsLabel && (
-                <>
-                  <span className="text-muted-foreground">•</span>
-                  <span>{creditsLabel}</span>
-                </>
-              )}
+              <span>
+                {formatTokens(tokensUsed)} tokens{creditsLabel ? `, ${creditsLabel}` : null}
+              </span>
             </Badge>
           </TooltipTrigger>
           <TooltipContent className="max-w-xs">
@@ -121,7 +117,7 @@ export function TokenUsageDisplay({
   return (
     <div
       className={cn(
-        'flex items-center gap-4 rounded-lg border border-border bg-muted/30 p-3 text-xs',
+        'flex items-center gap-4 rounded-lg border border-border bg-card p-3 text-xs',
         className,
       )}
     >
@@ -142,8 +138,9 @@ export function TokenUsageDisplay({
         {inputTokens && outputTokens ? (
           <div className="text-muted-foreground">
             <span className="font-mono">{formatTokens(inputTokens)}</span>
-            {' → '}
+            {' in, '}
             <span className="font-mono">{formatTokens(outputTokens)}</span>
+            {' out'}
           </div>
         ) : null}
 

@@ -51,7 +51,7 @@ export function ProjectDefaultModelField({
         id={FIELD_ID}
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value || null)}
-        className="h-11 w-full rounded-xl border border-input bg-muted/40 px-3 text-sm text-foreground"
+        className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm text-foreground"
       >
         <option value="">No default, use the model you last picked</option>
         {!currentListed && value ? (

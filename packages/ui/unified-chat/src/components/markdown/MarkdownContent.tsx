@@ -65,7 +65,7 @@ import { CitationChip, CitationsContext, useMarkdownCitations } from './Citation
 import { citationForMarker } from '../../lib/message-sources';
 import type { CitationItem, MarkdownCitation } from './CitationChip';
 import type { Components } from 'react-markdown';
-import { ArrowUpRight, Check, Image as ImageIcon, ImageOff } from 'lucide-react';
+import { Check, Image as ImageIcon, ImageOff } from 'lucide-react';
 import 'katex/dist/katex.min.css';
 import './math-layout.css';
 import { approvedImageKeys, NO_TRUSTED_IMAGES, TrustedImagesContext } from './ImageTrust';
@@ -79,7 +79,7 @@ import {
 
 const IMAGE_LOADING_PLACEHOLDER_CLASS = 'aspect-[4/3] w-full max-w-sm';
 const IMAGE_NOTICE_CLASS =
-  'my-2 inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground';
+  'my-2 inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground';
 const LinkContentContext = createContext(false);
 
 const IMAGE_MAX_RETRIES = 2;
@@ -223,7 +223,7 @@ const MarkdownImage = ({ src, alt, title }: { src?: string; alt?: string; title?
     <>
       {status === 'loading' && (
         <span
-          className="absolute inset-0 animate-pulse rounded-lg bg-muted/50 motion-reduce:animate-none"
+          className="absolute inset-0 animate-pulse rounded-lg bg-muted motion-reduce:animate-none"
           aria-hidden="true"
         />
       )}
@@ -239,7 +239,7 @@ const MarkdownImage = ({ src, alt, title }: { src?: string; alt?: string; title?
         onLoad={() => setStatus('loaded')}
         onError={() => setStatus('error')}
         className={cn(
-          'max-h-[512px] max-w-full rounded-lg border border-border/50 object-contain',
+          'max-h-[512px] max-w-full rounded-lg border border-border object-contain',
           opensInNewTab && 'cursor-zoom-in',
         )}
       />
@@ -427,7 +427,7 @@ function sanitizedFragmentHref(href: string): string {
 }
 
 const LINK_CLASS =
-  'wrap-anywhere text-primary underline decoration-dotted decoration-[color-mix(in_srgb,currentColor_50%,transparent)] underline-offset-4 hover:decoration-solid hover:decoration-current';
+  'wrap-anywhere text-[var(--chat-accent-primary-text)] underline underline-offset-4';
 
 function saveBlob(blob: Blob, fileName: string): void {
   const objectUrl = URL.createObjectURL(blob);
@@ -521,13 +521,6 @@ const MarkdownLink = ({
       {...(samePage ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
     >
       <LinkContentContext.Provider value={true}>{children}</LinkContentContext.Provider>
-      {samePage ? null : (
-        <ArrowUpRight
-          className="ms-1 inline h-3 w-3 align-baseline"
-          aria-hidden="true"
-          data-external-link-icon=""
-        />
-      )}
     </a>
   );
 };
@@ -569,11 +562,8 @@ function hasClassToken(className: unknown, token: string): boolean {
  * The native disabled checkbox paints a white tick on light grey, about 1.5:1,
  * so a completed item read as an open box. The box is drawn here instead: the
  * input keeps the role and the checked state for assistive technology while
- * the square takes the accent fill and the on-fill token declared for it.
- * White is not that token on this surface: apps/web/app/globals.css overrides
- * both accents, and white measures 3.11:1 on what it resolves them to. The
- * boundary stays on the text-muted token in both states, because the accent
- * fill alone reaches only 2.82:1 against the page.
+ * the square takes the grey of secondary text, with the tick in the colour of
+ * the page. A finished step is quiet: blue is kept for what a person can press.
  */
 const MarkdownTaskCheckbox = ({ checked, disabled }: { checked?: boolean; disabled?: boolean }) => {
   const toggle = useContext(TaskToggleContext);
@@ -583,10 +573,8 @@ const MarkdownTaskCheckbox = ({ checked, disabled }: { checked?: boolean; disabl
     <span
       className={cn(
         'relative me-2 inline-flex h-[15px] w-[15px] shrink-0 items-center justify-center',
-        'translate-y-[0.15em] rounded-compact border border-[var(--chat-text-muted)] align-top',
-        checked
-          ? 'bg-[var(--chat-accent-primary)] text-[var(--chat-accent-on-primary)]'
-          : 'bg-transparent',
+        'translate-y-[calc((1lh-100%)/2)] rounded-compact border border-[var(--chat-text-muted)] align-top',
+        checked ? 'bg-[var(--chat-text-muted)] text-[var(--chat-bg)]' : 'bg-transparent',
         interactive && 'cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
       )}
     >
@@ -622,7 +610,9 @@ const MarkdownUnorderedList = ({
   <ul
     className={cn(
       'mb-3',
-      hasClassToken(className, TASK_LIST_CLASS) ? 'list-none ps-0' : 'list-disc ps-6',
+      hasClassToken(className, TASK_LIST_CLASS)
+        ? cn(TASK_LIST_CLASS, 'list-none ps-0')
+        : 'list-disc ps-6',
     )}
   >
     {children}
@@ -926,7 +916,7 @@ const MarkdownSpan: Components['span'] = ({ node: _node, className, children, ..
     return (
       <span
         data-answer-badge=""
-        className="mx-0.5 inline-flex items-center rounded-full bg-[color-mix(in_srgb,var(--chat-success)_18%,transparent)] px-2 py-0.5 text-xs font-medium text-[var(--chat-success-text)]"
+        className="mx-0.5 inline-flex items-center rounded-compact bg-[color-mix(in_srgb,var(--chat-success)_18%,transparent)] px-2 py-0.5 text-xs font-medium text-[var(--chat-success-text)]"
       >
         {children}
       </span>

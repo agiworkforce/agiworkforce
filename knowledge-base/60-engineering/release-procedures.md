@@ -16,7 +16,7 @@ Each surface ships by its own tag or path and none rolls back with the web. This
 
 | Surface | Trigger and workflow | Runbook | State on 2026-12-26 |
 |---|---|---|---|
-| Web | Manual Vercel deploy from a clean worktree; `deploy-production.yml` is disabled | `docs/architecture/release-architecture.md` section 12; `docs/runbooks/release-rollback.md` | Deployed: the merge of pull request 732, migrations through 0486. Later pull requests and 0487 to 0490 are on `main` only [code] |
+| Web | Manual Vercel deploy from a clean worktree; `deploy-production.yml` is disabled | `docs/architecture/release-architecture.md` section 12; `docs/runbooks/release-rollback.md` | Deployed: the merge of pull request 732, migrations through 0486. Later pull requests and 0487 to 0506 are on `main` only [code] |
 | CLI | Tag `v-cli-<semver>` equal to `apps/cli/Cargo.toml`; `release-cli.yml`; two approvals in `cli-release` | `docs/runbooks/cli-release.md` | `v-cli-0.0.1` published 2026-11-21; Cargo at 0.0.11 untagged, so 0.0.11 is next [code] |
 | Public Desktop (Electron) | Tag `v-cloud-desktop-*` or manual dispatch; `release-desktop-cloud.yml` builds, verifies and publishes in one run | `docs/runbooks/desktop-electron-macos-release.md` | Never released; `audit/blockers/38-desktop-public-release.md` [requirement] |
 | Retained Tauri | Tag `v-desktop-*`; `release-desktop.yml` (disabled) | `docs/runbooks/desktop-macos-release.md` | Internal scope only [requirement] |

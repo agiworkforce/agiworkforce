@@ -36,7 +36,7 @@ First run: to confirm
 | 5 | Look below the bars | A row "Responses running now" that reads "0 of" a number "at a time" | 10 s |
 | 6 | Look at the foot of the card | "Last updated: " a time, and a button "Refresh" (read aloud "Refresh usage data") | 5 s |
 | 7 | Look at the card "Credit balances" | "Past a plan limit, bonus credits go first, soonest to expire, then bought credits.", "Bonus credits" "None" with "Credits from referrals and promotions show here with the date they expire.", "Purchased credits" "None" with "Purchased credits expire 12 months after purchase, or 6 months in Japan." | 5 s |
-| 8 | Look at the card "Monthly spend limit" | "Caps the credits used past your plan limits each month.", a button "Manage" and "No limit set · Auto-reload off" | 10 s |
+| 8 | Look at the card "Monthly spend limit" | "Caps the credits used past your plan limits each month.", a button "Manage" and "No limit set, Auto-reload off" | 10 s |
 | 9 | Click "Refresh" | The button is greyed while it reads, then "Last updated: " the time now | 10 s |
 | 10 | Click "Buy credits" in the card "Credit balances" | The Billing page of the Settings window | 10 s |
 | 11 | Set up SIGN-IN max | The account button shows your name | 15 s |
@@ -92,7 +92,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look at "Current session" | "95% used" on the right and "5% left · Resets in " a time, then the date and time in brackets | 15 s |
+| 1 | Look at "Current session" | "95% used" on the right and "5% left. Resets in " a time, then the date and time in brackets | 15 s |
 | 2 | Look at the status line | "Getting close. Some limits are nearly used up." | 5 s |
 | 3 | Scroll to "Where your usage went" | A number of requests, for example "1 request"; write it down | 10 s |
 | 4 | Open `http://localhost:3000/chat` | A new chat; a line above the message box says how much of this session is used | 20 s |
@@ -156,17 +156,17 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click "Manage" | A field "Monthly limit in credits" with "Save limit" and "Cancel"; no "Remove limit" yet | 3 s |
-| 2 | Click "Cancel" | "No limit set · Auto-reload off" again | 3 s |
+| 2 | Click "Cancel" | "No limit set, Auto-reload off" again | 3 s |
 | 3 | Click "Manage" | The field again, empty | 3 s |
 | 4 | Type `100` | 100 in the field | 2 s |
-| 5 | Click "Save limit" | The button says "Saving…", then the line "0 credits of 100 credits used this month · Auto-reload off" | 10 s |
+| 5 | Click "Save limit" | The button says "Saving…", then the line "0 credits of 100 credits used this month, Auto-reload off" | 10 s |
 | 6 | Click "Auto-reload off" | The Billing page of the Settings window | 10 s |
 | 7 | Open `http://localhost:3000/settings/usage` | The limit of 100 credits is still there | 30 s |
 | 8 | Click "Manage" | The field holds 100, and there is a button "Remove limit" | 3 s |
 | 9 | Click "Remove limit" | A dialog "Remove your monthly limit?" with "Credits past your plan limits will no longer stop at 100 credits a month. You can set a new limit any time.", "Cancel" and "Remove limit" | 3 s |
 | 10 | Click "Cancel" in the dialog | The dialog closes and the field still holds 100 | 3 s |
 | 11 | Click "Remove limit" | The dialog again | 3 s |
-| 12 | Click "Remove limit" in the dialog | The button says "Removing…", then "No limit set · Auto-reload off" | 10 s |
+| 12 | Click "Remove limit" in the dialog | The button says "Removing…", then "No limit set, Auto-reload off" | 10 s |
 | 13 | Look for the card "Resets" | BLOCKED unless the operator switch for usage promotions is on: the card says "No resets right now" or "1 reset available", a sentence "A reset brings your 5-hour and weekly limits back to full.", and with a reset a button "Use reset" that asks "Use your reset?" and reads "Using reset…" while it works | 5 s |
 
 The limit caps credits used past the plan in one month. The field takes whole numbers from 1 to 200,000,000.
@@ -195,7 +195,7 @@ The limit caps credits used past the plan in one month. The field takes whole nu
 | 31 | Input limits | Type `200000001` | The number is in the field | 2 s |
 | 32 | Input limits | Click "Save limit" | "Enter a whole number of credits up to 200,000,000." | 10 s |
 | 33 | Empty | Click "Remove limit" | The dialog "Remove your monthly limit?" | 3 s |
-| 34 | Empty | Click "Remove limit" in the dialog | "No limit set · Auto-reload off" | 10 s |
+| 34 | Empty | Click "Remove limit" in the dialog | "No limit set, Auto-reload off" | 10 s |
 | 35 | Error | Set up GATE-FAIL-ONCE | The page of the gate says "Network gate: One server error" | 2 s |
 | 36 | Error | Click "Manage" | The field | 3 s |
 | 37 | Error | Type `25` | 25 in the field | 2 s |

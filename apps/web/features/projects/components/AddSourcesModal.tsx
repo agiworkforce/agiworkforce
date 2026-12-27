@@ -137,21 +137,13 @@ export function AddSourcesModal({
         aria-describedby={undefined}
         disableAnimation
         hideCloseButton
-        overlayProps={{ style: { background: 'var(--scrim)' } }}
         onEscapeKeyDown={(event) => {
           if (view === 'text-input') {
             event.preventDefault();
             backToSources();
           }
         }}
-        style={{
-          width: 'calc(100% - 2 * var(--space-4))',
-          maxWidth: 520,
-          background: 'var(--agi-bg)',
-          border: '1px solid var(--agi-rule-strong)',
-          borderRadius: 'var(--corner-panel)',
-          boxShadow: '0 8px 40px rgba(0,0,0,0.32)',
-        }}
+        style={{ width: 'calc(100% - 2 * var(--space-4))', maxWidth: 520 }}
       >
         {/* Header */}
         <div
@@ -216,13 +208,11 @@ export function AddSourcesModal({
                 onDragLeave={() => setIsDragging(false)}
                 onDrop={handleDrop}
                 style={{
-                  border: `2px dashed ${isDragging ? 'var(--color-primary)' : 'var(--agi-rule-strong)'}`,
+                  border: '1px dashed var(--agi-rule-strong)',
                   borderRadius: 'var(--corner-surface)',
                   padding: 'var(--space-6) var(--space-4)',
                   textAlign: 'center',
-                  background: isDragging
-                    ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)'
-                    : 'var(--agi-bg-2)',
+                  background: isDragging ? 'var(--chat-surface-selected)' : 'var(--agi-bg-2)',
                   transition: 'border-color 0.15s, background 0.15s',
                   marginBottom: 'var(--space-5)',
                 }}
@@ -330,7 +320,7 @@ export function AddSourcesModal({
                       border: 'none',
                       padding: 0,
                       fontSize: 12,
-                      color: 'var(--color-primary)',
+                      color: 'var(--chat-accent-primary-text)',
                       cursor: 'pointer',
                       textDecoration: 'underline',
                       display: 'inline-flex',
@@ -449,7 +439,7 @@ export function AddSourcesModal({
                   onClick={backToSources}
                   style={{
                     padding: 'var(--space-2) var(--space-4)',
-                    borderRadius: 'var(--corner-pill)',
+                    borderRadius: 'var(--corner-control)',
                     border: '1px solid var(--agi-rule-strong)',
                     background: 'transparent',
                     color: 'var(--agi-ink-2)',
@@ -465,7 +455,7 @@ export function AddSourcesModal({
                   onClick={() => void handleTextSubmit()}
                   style={{
                     padding: 'var(--space-2) var(--space-4)',
-                    borderRadius: 'var(--corner-pill)',
+                    borderRadius: 'var(--corner-control)',
                     border: 'none',
                     background:
                       textContent.trim() && !isUploading && !isSubmitting
@@ -582,11 +572,8 @@ function SourceButton({
         gap: 'var(--space-2)',
         padding: 'var(--space-4) var(--space-2) var(--space-3)',
         borderRadius: 'var(--corner-surface)',
-        border: `1px solid ${hovered && !disabled ? 'var(--color-primary)' : 'var(--agi-rule-strong)'}`,
-        background:
-          hovered && !disabled
-            ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)'
-            : 'var(--agi-bg-2)',
+        border: '1px solid var(--agi-rule-strong)',
+        background: hovered && !disabled ? 'var(--chat-surface-hover)' : 'var(--agi-bg-2)',
         cursor: disabled ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.5 : 1,
         transition: 'border-color 0.15s, background 0.15s',
@@ -611,9 +598,9 @@ function SourceButton({
         <span
           style={{
             fontSize: 12,
-            color: 'var(--color-primary)',
-            background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)',
-            borderRadius: 'var(--corner-pill)',
+            color: 'var(--agi-ink)',
+            background: 'var(--chat-surface-selected)',
+            borderRadius: 'var(--corner-control)',
             padding: 'var(--space-1) var(--space-2)',
             fontWeight: 500,
           }}

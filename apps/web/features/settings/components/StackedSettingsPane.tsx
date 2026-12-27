@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button, scrollColumnOf, scrollWithinColumn } from '@agiworkforce/ui';
+import { PANE_TITLE_CLASS } from '@shared/components/PaneTitle';
 
 export interface StackedSettingsSection {
   /** The section's own address, such as `security`. */
@@ -133,7 +134,7 @@ export function StackedSettingsPane({
           id={stackedSectionId(section.key)}
           aria-labelledby={headingId(section.key)}
           data-stacked-section={section.key}
-          className={`scroll-mt-4 [&_h1]:hidden ${index > 0 ? 'border-t border-border pt-8' : ''}`}
+          className={`[&_h1]:hidden ${index > 0 ? '-scroll-mt-4 border-t border-border pt-8' : 'scroll-mt-4'}`}
         >
           <h2
             id={headingId(section.key)}
@@ -150,7 +151,7 @@ export function StackedSettingsPane({
             // element and so open the section. Only a programmatic focus, from the
             // search reveal or an address, may.
             onMouseDown={section.deferred === undefined ? undefined : (e) => e.preventDefault()}
-            className="mb-4 text-h3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={`mb-4 ${PANE_TITLE_CLASS} outline-none focus-visible:ring-2 focus-visible:ring-ring`}
           >
             {section.heading}
           </h2>

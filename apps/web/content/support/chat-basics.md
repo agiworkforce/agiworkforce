@@ -66,7 +66,7 @@ Open Settings, choose **General**, and find **Appearance**. The **Theme** row se
 System follows your device, while Light and Dark stay as you chose. To switch to
 dark theme, choose Dark there.
 
-The rows beneath it change how the app looks. **Accent colour** offers AGI
+The rows beneath it change how the app looks. **Accent color** offers AGI
 amber, Green, Blue, Violet and Rose. **Contrast** offers System, which follows your device setting, and High. **Motion**
 offers System, which follows your device setting, and Reduced, which turns down
 animation in streaming responses and other interface elements. **Chat font**

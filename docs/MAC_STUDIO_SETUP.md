@@ -409,7 +409,7 @@ hour when none runs, and tell anybody whose task you see running to start it aga
    bash infrastructure/self-host/live.sh scheduled replay-stripe-events
    ```
 
-   It leaves the last hour to Stripe's own repeats.
+   It leaves the last hour to Stripe's own repeats. The scheduled job of the same name takes what is still missing each day.
 
    ```sh
    bash infrastructure/self-host/live.sh check

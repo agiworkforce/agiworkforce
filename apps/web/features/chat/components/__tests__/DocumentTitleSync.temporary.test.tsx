@@ -15,12 +15,12 @@ beforeEach(() => {
 describe('useDocumentTitleSync', () => {
   it('keeps the message out of the tab title in a temporary chat', () => {
     renderHook(() => useDocumentTitleSync(ID, true));
-    expect(document.title).toBe('Temporary chat · AGI');
+    expect(document.title).toBe('Temporary chat | AGI');
     expect(document.title).not.toContain('kestrel');
   });
 
   it('uses the chat title in a saved chat', () => {
     renderHook(() => useDocumentTitleSync(ID, false));
-    expect(document.title).toBe('Reply with the single word: kestrel · AGI');
+    expect(document.title).toBe('Reply with the single word: kestrel | AGI');
   });
 });

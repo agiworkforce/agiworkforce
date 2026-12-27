@@ -83,6 +83,7 @@ import {
   ToolApprovalProvider,
   ToolInputProvider,
   InteractiveCardResumeProvider,
+  isInputTurnLive,
   saveMessageToDb,
   shownParentId,
 } from '@/lib/hooks/useChatStream';
@@ -259,14 +260,7 @@ import {
   ExternalLink,
   SquarePen,
 } from '@agiworkforce/icons';
-import {
-  Button,
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-  TooltipProvider,
-  translateUiPlural,
-} from '@agiworkforce/ui';
+import { Button, translateUiPlural } from '@agiworkforce/ui';
 import { ShareConversationDialog } from '../components/share/ShareConversationDialog';
 import { useArtifactCloudSync } from '../hooks/use-artifact-cloud-sync';
 import { useBrowserReplyReadyPreference } from '../hooks/use-browser-reply-ready-preference';
@@ -306,7 +300,6 @@ import {
 import { useAuthStore } from '@shared/stores/authentication-store';
 import { useLogOut } from '@shared/hooks/useLogOut';
 import { useToolPermissionsStore } from '@/features/connectors/stores/tool-permissions-store';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@agiworkforce/ui';
 import { useSettingsModal } from '@features/settings/components/SettingsModalProvider';
 import {
   resolveWebSettingsSection,
@@ -347,7 +340,8 @@ import { HeaderUpgradeButton } from '../components/HeaderUpgradeButton';
 import { HomeStarters } from '../components/HomeStarters/HomeStarters';
 import { useNewChatDefaultModel } from '../hooks/use-new-chat-default-model';
 import { usePlanReplacedModelNotice } from '../hooks/use-plan-replaced-model-notice';
-import { SidebarBrandRow } from '@shared/components/layout/SidebarBrandRow';
+import { SidebarWordmark } from '@shared/components/agi/SidebarWordmark';
+import { focusDrawerItself } from '@shared/components/layout/drawer-focus';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import { APP_NAV_DESTINATIONS, buildAppNavItems } from '@shared/components/layout/app-nav-items';
 import { useAgentNavPins } from '@/features/agents/hooks/use-agent-nav-pins';
@@ -391,7 +385,7 @@ import {
   toggleProjectPin,
 } from '@shared/components/layout/sidebar-project-actions';
 import { toSidebarSessions } from '@shared/components/layout/sidebar-session-rows';
-import { AccountFooter } from '@shared/components/layout/AccountFooter';
+import { AccountFooter, AccountRail } from '@shared/components/layout/AccountFooter';
 import { useIsWorkspaceAdmin } from '@shared/hooks/use-workspace-admin';
 import {
   useDisabledWorkspaceFeatures,
@@ -417,6 +411,7 @@ import { TranscriptNotice } from '../components/messages/TranscriptNotice';
 import { ContextWindowFullNotice } from '../components/ContextWindowFullNotice';
 import { ApprovalInbox } from '../components/approvals/ApprovalInbox';
 import { hasPendingApproval } from '../lib/pending-approval';
+import { ApprovalDockProvider, useApprovalDockState } from '../components/approvals/ApprovalDock';
 import { savedMessageId } from '../lib/pending-message-saves';
 import { toastCopied } from '../lib/copied-toast';
 import {
@@ -1311,6 +1306,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   const appHeaderRef = useRef<HTMLElement>(null);
   useWindowEdgeOffset(appHeaderRef);
   const setSidebarCollapsed = useUIStore((state) => state.setSidebarCollapsed);
+  const sidebarWidth = useUIStore((state) => state.sidebarWidth);
+  const setSidebarWidth = useUIStore((state) => state.setSidebarWidth);
   const shellLayout = useShellLayout();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const mobileNavTriggerRef = useRef<HTMLButtonElement>(null);
@@ -1419,6 +1416,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         !compact && chatSidebarMode === 'persistent' && isDockingSidePanel(activeSecondaryPanel),
       sidebarCollapsed,
       setSidebarCollapsed,
+      sidebarWidth,
       panelWidth: sidePanelWidth,
     });
 
@@ -2117,7 +2115,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       usageWarningDismissals,
     ],
   );
-  const usageBanner = useMemo(() => renderUsageBanner(false), [renderUsageBanner]);
+  const usageLine = useMemo(() => renderUsageBanner(false), [renderUsageBanner]);
   const [modelSubstitution, setModelSubstitution] = useState<ModelSubstitution | null>(null);
   const managedBudget = useMemo(() => {
     const worst = getWorstUsageWindow(managedUsageSummary);
@@ -7629,9 +7627,21 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         {canUseAgiWorkHome && <HomeActiveTasks />}
       </>
     );
-  // The block of a wide empty chat is centred, so anything that joins it moves the composer. The
-  // usage line can arrive after typing has started, so there it hangs under the block instead.
-  const usageBannerHangs = isEmptyChat && !isNarrowViewport && !compact && !voiceModeActive;
+  // The block of a wide empty chat is centred, so anything that joins it moves the composer. A
+  // usage line that arrives under a draft hangs below the block instead of taking room in it.
+  const usageLineShown = liveUsageWarning !== null;
+  const [usageLineBeforeDraft, setUsageLineBeforeDraft] = useState(false);
+  if (!isUserTyping && usageLineBeforeDraft !== usageLineShown) {
+    setUsageLineBeforeDraft(usageLineShown);
+  }
+  const usageLineHangs =
+    isUserTyping &&
+    !usageLineBeforeDraft &&
+    isEmptyChat &&
+    !isNarrowViewport &&
+    !compact &&
+    !voiceModeActive;
+  const usageBanner = usageLineHangs ? null : usageLine;
   const voiceFocusMode = useVoiceSessionStore((state) => state.focusMode);
   const voiceActivityMessageId = useVoiceSessionStore((state) => state.activityMessageId);
   const setVoiceActivityMessageId = useVoiceSessionStore((state) => state.setActivityMessageId);
@@ -7933,8 +7943,20 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     lastChatMessage?.metadata?.['errorCode'] === 'provider_not_configured';
   const accountBlockOwnsTurn =
     lastChatMessage?.role === 'user' && (isTrialExhausted || Boolean(cloudUsageBlock));
+  const {
+    dock: approvalDock,
+    question: approvalQuestion,
+    waiting: approvalWaiting,
+    saysUnsent: questionSaysUnsent,
+  } = useApprovalDockState({
+    messages: displayedMessages,
+    conversationId: displayedConversationId,
+    onResolve: resolveToolApproval,
+  });
+  const questionOwnsTurnError =
+    questionSaysUnsent && !needsProviderConfiguration && !turnNeedsTwoFactor(lastChatMessage);
   const turnErrorNoticeElement =
-    turnErrorNotice && lastChatMessage && !accountBlockOwnsTurn ? (
+    turnErrorNotice && lastChatMessage && !accountBlockOwnsTurn && !questionOwnsTurnError ? (
       <TranscriptNotice
         role="alert"
         tone="danger"
@@ -7993,13 +8015,13 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     () => new Set([...loadingConversationIds, ...streamingConversationIds]),
     [loadingConversationIds, streamingConversationIds],
   );
-  const awaitingYouConversationId = useMemo(
-    () =>
-      displayedConversationId && hasPendingApproval(displayedMessages)
-        ? displayedConversationId
-        : null,
-    [displayedConversationId, displayedMessages],
+  const inputWaiting = displayedMessages.some(
+    (message) =>
+      message.metadata?.tools?.some((tool) => tool.status === 'awaiting_input') &&
+      isInputTurnLive(message.id),
   );
+  const requestOutdated = !approvalWaiting && hasPendingApproval(displayedMessages);
+  const openChatNeedsYou = approvalWaiting ? true : requestOutdated ? false : undefined;
   const sidebarSessions = useMemo<SidebarSession[]>(
     () =>
       toSidebarSessions(conversations, {
@@ -8009,13 +8031,16 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             ? { agiWork: true }
             : {}),
           ...(runningConversationIds.has(c.id) ? { runState: 'running' as const } : {}),
-          ...(c.needsYou || awaitingYouConversationId === c.id ? { needsYou: true } : {}),
+          ...(((c.id === displayedConversationId ? openChatNeedsYou : undefined) ?? c.needsYou)
+            ? { needsYou: true }
+            : {}),
         }),
       }),
     [
       conversations,
       isUnread,
-      awaitingYouConversationId,
+      displayedConversationId,
+      openChatNeedsYou,
       runningConversationIds,
       workModeByConversation,
     ],
@@ -8110,7 +8135,6 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       loading={isAccountLoading}
       displayName={displayName}
       initial={userInitial}
-      email={user?.email}
       tierLabel={tierLabel}
       isFreeTier={showFreeUpgrade}
       menuItems={accountMenuItems}
@@ -8122,29 +8146,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   );
 
   const sidebarCollapsedFooterSlot = (
-    <TooltipProvider>
-      <DropdownMenu>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label={`Account menu for ${displayName}`}
-                aria-busy={isAccountLoading}
-                disabled={isAccountLoading}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-wait disabled:opacity-70"
-              >
-                {userInitial}
-              </button>
-            </DropdownMenuTrigger>
-          </TooltipTrigger>
-          <TooltipContent side="right">{displayName}</TooltipContent>
-        </Tooltip>
-        <DropdownMenuContent side="right" align="end" className="w-56 mb-1">
-          {accountMenuItems}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </TooltipProvider>
+    <AccountRail
+      loading={isAccountLoading}
+      displayName={displayName}
+      initial={userInitial}
+      menuItems={accountMenuItems}
+    />
   );
 
   // ONE Sidebar wiring, rendered either as the desktop rail or inside the
@@ -8203,7 +8210,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     isLoadingMoreSessions: isLoadingMoreConversations,
     onLoadMoreSessions: () => void loadMoreConversations(),
     mode: 'cloud' as const,
-    headerSlot: <SidebarBrandRow />,
+    headerSlot: <SidebarWordmark />,
     onNewChat: handleSidebarNewChat,
     onOpenCode: disabledFeatures.includes('code') ? undefined : handleSidebarOpenCode,
     onToggleCollapse: handleToggleSidebar,
@@ -8285,6 +8292,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         <Sidebar
           {...sharedSidebarProps}
           collapsed={chatSidebarMode === 'rail' ? true : sidebarShownCollapsed}
+          width={sidebarWidth}
+          onWidthChange={setSidebarWidth}
           onToggleCollapse={
             chatSidebarMode === 'rail' ? () => setMobileNavOpen(true) : handleToggleSidebar
           }
@@ -8297,9 +8306,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             id={MOBILE_NAV_DRAWER_ID}
             side="left"
             hideCloseButton
-            className="w-[280px] max-w-[85vw] gap-0 overflow-y-auto overscroll-contain p-0 [scrollbar-width:thin]"
+            tabIndex={-1}
+            className="w-[280px] max-w-[85vw] gap-0 overflow-y-auto overscroll-contain p-0 outline-none [scrollbar-width:thin]"
             data-testid="chat-mobile-nav-drawer"
             onEscapeKeyDown={keepOpenForMenuEscape}
+            onOpenAutoFocus={focusDrawerItself}
             onCloseAutoFocus={(event) => {
               // The sheet opens from a button outside it, so Radix has no
               // trigger to hand focus back to and would drop it on the body.
@@ -8363,12 +8374,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               ref={appHeaderRef}
               data-app-header=""
               data-window-edge="offset"
-              className={cn(
-                '@container relative mb-[var(--agi-product-notice-inset,0px)] flex h-12 shrink-0 items-center justify-between gap-2 px-4 max-md:ps-2',
-                isEmptyChat
-                  ? 'border-b border-transparent'
-                  : 'border-b border-[var(--chat-border-subtle)]',
-              )}
+              className="@container relative mb-[var(--agi-product-notice-inset,0px)] flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--chat-border-subtle)] px-3 max-md:ps-2"
             >
               {hasMessages ? (
                 <h1 className="sr-only">
@@ -8409,7 +8415,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                     />
                     <span className="shrink-0">{t('chat:header.temporaryChat')}</span>
                     <span className="hidden truncate text-caption font-normal text-muted-foreground sm:inline">
-                      · {t('chat:header.temporaryChatRetentionNote')}
+                      {t('chat:header.temporaryChatRetentionNote')}
                     </span>
                   </div>
                 )}
@@ -8587,6 +8593,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               </div>
 
               <div className="hidden shrink-0 items-center gap-1.5 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11 @min-[40rem]:flex">
+                {onFreePlan && (
+                  <HeaderUpgradeButton
+                    onClick={() => handleOpenUpgradeDialog()}
+                    testId="header-upgrade-pill"
+                  />
+                )}
                 {hasMessages && !voiceModeActive && (
                   <ApprovalInbox
                     messages={displayedMessages}
@@ -8610,7 +8622,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                     aria-label={t('chat:shareConversation')}
                   >
                     <Share2 className="h-4 w-4" aria-hidden="true" />
-                    <span className="hidden text-xs @min-[52rem]:inline">{t('common:share')}</span>
+                    <span className="hidden text-sm @min-[52rem]:inline">{t('common:share')}</span>
                   </Button>
                 )}
                 {!voiceModeActive && hasMessages && showWorkSession && (
@@ -8638,12 +8650,6 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                     }
                   />
                 )}
-                {onFreePlan && (
-                  <HeaderUpgradeButton
-                    onClick={() => handleOpenUpgradeDialog()}
-                    testId="header-upgrade-pill"
-                  />
-                )}
               </div>
             </header>
           )}
@@ -8659,7 +8665,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               <div
                 role="alert"
                 aria-live="polite"
-                className="flex shrink-0 items-start justify-between gap-3 border-b border-danger-fill/30 bg-danger-fill/10 px-4 py-2 text-sm"
+                className="flex shrink-0 items-start justify-between gap-3 border-b border-border bg-muted px-4 py-2 text-sm"
               >
                 <span className="min-w-0 flex-1 break-words font-medium text-danger-text">
                   {turnFailureNotice.message}
@@ -8673,7 +8679,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                         (retryableTurnId ?? retryableCardResumeMessageId)!,
                       );
                     }}
-                    className="shrink-0 rounded-md border border-destructive/40 px-2 py-1 text-xs font-semibold text-danger transition-colors hover:bg-destructive/5"
+                    className="shrink-0 rounded-md border border-border px-2 py-1 text-xs font-semibold text-danger transition-colors hover:bg-muted"
                   >
                     Retry
                   </button>
@@ -8681,7 +8687,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 <button
                   type="button"
                   onClick={() => setChatError(null)}
-                  className="rounded-md p-1 text-danger transition-colors hover:bg-destructive/5"
+                  className="rounded-md p-1 text-danger transition-colors hover:bg-muted"
                   aria-label="Dismiss chat error"
                 >
                   <XIcon className="h-4 w-4" aria-hidden="true" />
@@ -8702,7 +8708,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
 
             {/* Notification permission banner · shown during long generations */}
             {showNotifBanner && (
-              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--chat-border-subtle)] bg-warning-fill/10 px-4 py-2 text-sm">
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--chat-border-subtle)] bg-muted px-4 py-2 text-sm">
                 <div className="flex items-center gap-2">
                   <Bell className="h-4 w-4 shrink-0 text-warning-text" aria-hidden="true" />
                   <span className="text-[var(--chat-text-secondary)]">
@@ -8772,76 +8778,79 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 >
                   {/* Provide the manual tool-approval resolver to per-message
                     approval cards (MessageBubble consumes it via context). */}
-                  <ToolApprovalProvider value={resolveToolApproval}>
-                    <ToolInputProvider value={resolveToolInput}>
-                      <MessageInlineEditProvider value={messageInlineEdit}>
-                        <InteractiveCardResumeProvider value={resumeInteractiveCardTurn}>
-                          <ResearchRunControlsProvider value={researchRunControls}>
-                            <AnswerUiFollowUpProvider value={sendAnswerUiFollowUp}>
-                              <ProjectAnswerSaveProvider value={projectAnswerSave}>
-                                <ConversationMailSendScope
-                                  conversationId={mailScopeConversationId({
-                                    conversationId: displayedConversationId ?? null,
-                                    keptOnDevice:
-                                      temporaryChatActive ||
-                                      localModelSelection !== null ||
-                                      conversationHoldsLocalTurns(displayedMessages),
-                                    savedOnServer:
-                                      Boolean(urlConversationId) || displayedConversation !== null,
-                                  })}
-                                >
-                                  <ChatMessageList
-                                    messages={chatMessages}
-                                    transcriptPatch={chatMessageProjection.patch}
-                                    currentTier={currentTier}
-                                    conversationId={displayedConversationId}
-                                    isLoading={isLoading && !isStreaming}
-                                    isUserTyping={isUserTyping}
-                                    onRegenerate={handleRegenerateMessage}
-                                    onScheduleTurn={handleScheduleTurn}
-                                    onRetryResearch={handleRetryResearch}
-                                    onResearchPlanDecision={handleResearchPlanDecision}
-                                    onAgiWorkPlanDecision={handleAgiWorkPlanDecision}
-                                    retryingResearchMessageId={retryingResearchMessageId}
-                                    onContinue={handleContinueMessage}
-                                    onEdit={handleEditMessage}
-                                    onFenceEdit={handleFenceEdit}
-                                    onDelete={handleDeleteMessage}
-                                    onDeleteVariant={handleDeleteVariant}
-                                    countVariantFollowers={countVariantFollowers}
-                                    onReact={handleReactMessage}
-                                    onPin={handlePinMessage}
-                                    branchGroupsByMessageId={branchGroupsByMessageId}
-                                    branchingMessageId={branchingMessageId}
-                                    onBranch={createBranch}
-                                    onSwitchBranch={switchBranch}
-                                    variantInfoByMessageId={variantInfoByMessageId}
-                                    onSelectVariant={handleSelectVariant}
-                                    activeLeafId={activeLeafId}
-                                    variantAnchorMessageId={variantAnchorMessageId}
-                                    jumpToMessageId={highlightMessageId}
-                                    isConversationStreaming={isStreaming}
-                                    onRegenerateImage={handleRegenerateImageInPlace}
-                                    onResumeVideo={handleResumeVideo}
-                                    onRetryVideo={handleRetryVideo}
-                                    onSendMessage={setComposerPrefill}
-                                    onSubmitPrompt={handleSubmitPrompt}
-                                    onPaywallUpgrade={handlePaywallRecovery}
-                                    onPaywallDismiss={handlePaywallDismiss}
-                                    onRegenerateWithModel={handleRegenerateWithModel}
-                                    regenerateModelOptions={regenerateModelOptions}
-                                    turnErrorActive={turnErrorNotice !== null}
-                                    temporaryChat={temporaryChatActive}
-                                    transcriptHeader={continuedFromHeader}
-                                  />
-                                </ConversationMailSendScope>
-                              </ProjectAnswerSaveProvider>
-                            </AnswerUiFollowUpProvider>
-                          </ResearchRunControlsProvider>
-                        </InteractiveCardResumeProvider>
-                      </MessageInlineEditProvider>
-                    </ToolInputProvider>
-                  </ToolApprovalProvider>
+                  <ApprovalDockProvider value={approvalDock}>
+                    <ToolApprovalProvider value={resolveToolApproval}>
+                      <ToolInputProvider value={resolveToolInput}>
+                        <MessageInlineEditProvider value={messageInlineEdit}>
+                          <InteractiveCardResumeProvider value={resumeInteractiveCardTurn}>
+                            <ResearchRunControlsProvider value={researchRunControls}>
+                              <AnswerUiFollowUpProvider value={sendAnswerUiFollowUp}>
+                                <ProjectAnswerSaveProvider value={projectAnswerSave}>
+                                  <ConversationMailSendScope
+                                    conversationId={mailScopeConversationId({
+                                      conversationId: displayedConversationId ?? null,
+                                      keptOnDevice:
+                                        temporaryChatActive ||
+                                        localModelSelection !== null ||
+                                        conversationHoldsLocalTurns(displayedMessages),
+                                      savedOnServer:
+                                        Boolean(urlConversationId) ||
+                                        displayedConversation !== null,
+                                    })}
+                                  >
+                                    <ChatMessageList
+                                      messages={chatMessages}
+                                      transcriptPatch={chatMessageProjection.patch}
+                                      currentTier={currentTier}
+                                      conversationId={displayedConversationId}
+                                      isLoading={isLoading && !isStreaming}
+                                      isUserTyping={isUserTyping}
+                                      onRegenerate={handleRegenerateMessage}
+                                      onScheduleTurn={handleScheduleTurn}
+                                      onRetryResearch={handleRetryResearch}
+                                      onResearchPlanDecision={handleResearchPlanDecision}
+                                      onAgiWorkPlanDecision={handleAgiWorkPlanDecision}
+                                      retryingResearchMessageId={retryingResearchMessageId}
+                                      onContinue={handleContinueMessage}
+                                      onEdit={handleEditMessage}
+                                      onFenceEdit={handleFenceEdit}
+                                      onDelete={handleDeleteMessage}
+                                      onDeleteVariant={handleDeleteVariant}
+                                      countVariantFollowers={countVariantFollowers}
+                                      onReact={handleReactMessage}
+                                      onPin={handlePinMessage}
+                                      branchGroupsByMessageId={branchGroupsByMessageId}
+                                      branchingMessageId={branchingMessageId}
+                                      onBranch={createBranch}
+                                      onSwitchBranch={switchBranch}
+                                      variantInfoByMessageId={variantInfoByMessageId}
+                                      onSelectVariant={handleSelectVariant}
+                                      activeLeafId={activeLeafId}
+                                      variantAnchorMessageId={variantAnchorMessageId}
+                                      jumpToMessageId={highlightMessageId}
+                                      isConversationStreaming={isStreaming}
+                                      onRegenerateImage={handleRegenerateImageInPlace}
+                                      onResumeVideo={handleResumeVideo}
+                                      onRetryVideo={handleRetryVideo}
+                                      onSendMessage={setComposerPrefill}
+                                      onSubmitPrompt={handleSubmitPrompt}
+                                      onPaywallUpgrade={handlePaywallRecovery}
+                                      onPaywallDismiss={handlePaywallDismiss}
+                                      onRegenerateWithModel={handleRegenerateWithModel}
+                                      regenerateModelOptions={regenerateModelOptions}
+                                      turnErrorActive={turnErrorNotice !== null}
+                                      temporaryChat={temporaryChatActive}
+                                      transcriptHeader={continuedFromHeader}
+                                    />
+                                  </ConversationMailSendScope>
+                                </ProjectAnswerSaveProvider>
+                              </AnswerUiFollowUpProvider>
+                            </ResearchRunControlsProvider>
+                          </InteractiveCardResumeProvider>
+                        </MessageInlineEditProvider>
+                      </ToolInputProvider>
+                    </ToolApprovalProvider>
+                  </ApprovalDockProvider>
                 </div>
               )}
               {!isConversationTranscriptPending && (
@@ -8855,7 +8864,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                   <div
                     className={cn(
                       'mx-auto w-full max-w-3xl px-gutter-compact',
-                      usageBannerHangs && 'relative',
+                      usageLineHangs && 'relative',
                     )}
                   >
                     {isEmptyChat && isNarrowViewport && (
@@ -8872,7 +8881,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                     {isEmptyChat && continuedFromHeader}
                     {!isEmptyChat && contextWindowFullNotice}
                     {!isEmptyChat && turnErrorNoticeElement}
-                    {!usageBannerHangs && usageBanner}
+                    {usageBanner}
+                    {voiceModeActive && approvalQuestion ? (
+                      <div className="mb-3">{approvalQuestion}</div>
+                    ) : null}
                     {voiceModeActive ? (
                       <VoiceModeSurface
                         variant={
@@ -8892,7 +8904,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                         onSteerQueuedMessage={handleSteerQueuedMessage}
                         {...(threadAgent ? { agentRedirect: { agentName: threadAgent.name } } : {})}
                         isLoading={isLoading}
-                        awaitingApproval={Boolean(awaitingYouConversationId)}
+                        awaitingApproval={approvalWaiting || inputWaiting}
+                        question={approvalQuestion}
                         isGenerating={isStreaming || imageTurnActive}
                         placeholder={
                           studyPlaceholder ??
@@ -8934,9 +8947,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                       />
                     )}
                     {isEmptyChat && !isNarrowViewport && emptyStateExtras}
-                    {usageBannerHangs && (
+                    {usageLineHangs && (
                       <div className="absolute inset-x-0 top-full px-gutter-compact pt-4 empty:hidden">
-                        {usageBanner}
+                        {usageLine}
                       </div>
                     )}
                   </div>

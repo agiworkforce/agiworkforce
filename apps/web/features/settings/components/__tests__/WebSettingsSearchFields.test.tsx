@@ -264,7 +264,7 @@ describe('web settings search reaches the chat font controls', () => {
 
     expect(APPEARANCE_FIELDS.map((field) => field.label)).toEqual([
       'Theme',
-      'Accent colour',
+      'Accent color',
       'Contrast',
       'Motion',
       'Chat font',

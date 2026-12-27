@@ -21,11 +21,7 @@ export interface SidebarSession {
    * than asserting a conversation is idle when it may not be.
    */
   runState?: 'running';
-  /**
-   * The row is an Work task rather than an ordinary chat. Both leaders mark
-   * this inline in the one shared list (ChatGPT a text badge, Claude a filled
-   * dot) instead of filing tasks somewhere else.
-   */
+  /** The chat ran a task. The row looks the same and says so in its accessible name. */
   agiWork?: boolean;
   /** Marked unread from the row menu; renders the title with more weight. */
   unread?: boolean;
@@ -47,9 +43,6 @@ export interface SidebarProject {
 
 export type SidebarMode = 'local' | 'cloud';
 
-export type SidebarTemporalGroup =
-  'today' | 'yesterday' | 'thisWeek' | 'last7Days' | 'last30Days' | 'older';
-
 export interface SidebarNavItem {
   id: string;
   label: string;
@@ -58,8 +51,7 @@ export interface SidebarNavItem {
   isActive?: boolean;
   badge?: string | number;
   /**
-   * A status dot after the label, as an agent's Working or Needs input. The
-   * label is read out with it, so the dot never carries meaning by colour alone.
+   * A state after the label in one word, as an agent's Working or Needs input.
    */
   indicator?: SidebarNavIndicator;
   group?: 'more';

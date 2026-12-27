@@ -5,8 +5,8 @@ import { Sidebar } from '../Sidebar';
 import type { SidebarSession } from '../types';
 
 const RATE_LIMIT_DETAIL = 'Too many requests. Please wait before trying again.';
-const EMPTY_STATE = 'No conversations yet';
-const LOAD_FAILED = "Couldn't load conversations";
+const EMPTY_STATE = 'No chats yet';
+const LOAD_FAILED = "Couldn't load chats";
 
 const loadedSessions: SidebarSession[] = [
   { id: 'a', title: 'Release notes', updatedAt: new Date().toISOString() },

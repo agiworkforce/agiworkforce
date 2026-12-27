@@ -164,7 +164,7 @@ const pinIdle = 'border-[var(--chat-bg)] bg-[var(--chat-text-primary)] text-[var
 const pinActive =
   'border-[var(--chat-bg)] bg-[var(--chat-accent-primary)] text-[var(--chat-accent-on-primary)] ring-2 ring-[var(--chat-focus-ring)]';
 const chipClass =
-  'inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11';
+  'inline-flex min-h-8 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11';
 const chipIdle =
   'border-[var(--chat-border-strong)] text-[var(--chat-text-primary)] hover:bg-[var(--chat-surface-hover)]';
 const chipOn = 'border-transparent bg-[var(--chat-text-primary)] text-[var(--chat-bg)]';

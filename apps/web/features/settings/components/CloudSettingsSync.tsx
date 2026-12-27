@@ -77,7 +77,7 @@ const LOCALE_MARK = 'language.locale';
 
 const SETTING_NAMES: Readonly<Record<string, string>> = {
   theme: 'Theme',
-  accentColor: 'Accent colour',
+  accentColor: 'Accent color',
   font: 'Chat font',
   textSize: 'Chat text size',
   motion: 'Motion',

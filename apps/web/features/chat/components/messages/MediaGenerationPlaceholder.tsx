@@ -62,7 +62,7 @@ const DOT_FIELD = {
 
 const TURN = Math.PI * 2;
 const PILL =
-  'rounded-full border border-[var(--chat-border-strong)] bg-[var(--chat-surface-elevated)] px-3 text-sm font-medium text-[var(--chat-text-primary)]';
+  'rounded-md border border-[var(--chat-border-strong)] bg-[var(--chat-surface-elevated)] px-3 text-sm font-medium text-[var(--chat-text-primary)]';
 
 function formatElapsed(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;

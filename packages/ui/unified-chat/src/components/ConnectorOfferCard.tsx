@@ -35,9 +35,9 @@ export interface ConnectorOfferCardProps {
 }
 
 const PRIMARY_ACTION_CLASS =
-  'inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60 pointer-coarse:min-h-11';
+  'inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60 pointer-coarse:min-h-11';
 const QUIET_ACTION_CLASS =
-  'inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:min-h-11';
+  'inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:min-h-11';
 
 function ConnectorOfferCardImpl({
   rows,
@@ -68,10 +68,7 @@ function ConnectorOfferCardImpl({
     <section
       aria-label={heading}
       data-testid="connector-offer-card"
-      className={cn(
-        'my-3 max-w-lg rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5',
-        className,
-      )}
+      className={cn('my-3 max-w-lg rounded-xl border border-border bg-card px-3 py-2.5', className)}
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">{heading}</p>

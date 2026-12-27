@@ -131,7 +131,7 @@ export function ToolTimeline({
   }
 
   return (
-    <div className={cn('border border-border/30 rounded-lg overflow-hidden', className)}>
+    <div className={cn('border border-border rounded-lg overflow-hidden', className)}>
       <button
         type="button"
         onClick={() => {
@@ -144,7 +144,7 @@ export function ToolTimeline({
           }
         }}
         aria-expanded={isOpen}
-        className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted/30 transition-colors"
+        className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
       >
         <motion.div animate={{ rotate: isOpen ? 180 : 0 }} transition={{ duration: 0.2 }}>
           <ChevronDown className="w-3 h-3" />
@@ -185,7 +185,7 @@ export function ToolTimeline({
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="px-3 pb-2 space-y-1.5 border-t border-border/20 pt-2">
+            <div className="px-3 pb-2 space-y-1.5 border-t border-border pt-2">
               {groupedEntries.map((group) => {
                 const isParallelGroup =
                   group.parallelGroup !== undefined && group.entries.length > 1;

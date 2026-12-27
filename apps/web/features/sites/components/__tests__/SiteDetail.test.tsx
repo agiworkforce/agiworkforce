@@ -445,9 +445,7 @@ describe('SiteDetail', () => {
     await openDataTab();
 
     expect(await screen.findByTestId('site-data-entry')).toHaveTextContent('scores');
-    expect(screen.getByTestId('site-data-summary')).toHaveTextContent(
-      '1 entry · 2.0 KB of 20.0 MB',
-    );
+    expect(screen.getByTestId('site-data-summary')).toHaveTextContent('1 entry, 2.0 KB of 20.0 MB');
     expect(screen.getByTestId('site-data-personal')).toHaveTextContent(
       'Each signed-in visitor’s own data stays private to them',
     );
@@ -484,7 +482,7 @@ describe('SiteDetail', () => {
         }),
       ),
     );
-    expect(await screen.findByText('Nothing shared yet.')).toBeInTheDocument();
+    expect(await screen.findByText('Nothing shared yet')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Clear shared data' })).toBeDisabled();
   });
 

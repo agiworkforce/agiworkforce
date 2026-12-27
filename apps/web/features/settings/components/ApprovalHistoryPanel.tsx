@@ -29,7 +29,7 @@ export function ApprovalHistoryPanel() {
   return (
     <section className="space-y-3" aria-labelledby="approval-history-heading">
       <div>
-        <h3 id="approval-history-heading" className="text-sm font-medium text-muted-foreground">
+        <h3 id="approval-history-heading" className="text-h3 text-foreground">
           Approval history
         </h3>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -62,7 +62,7 @@ export function ApprovalHistoryPanel() {
         </p>
       ) : (
         <ul
-          className="divide-y divide-border/50 rounded-lg border border-border/40"
+          className="divide-y divide-border rounded-lg border border-border"
           aria-label="Approval history entries"
         >
           {approvals.map((entry) => (

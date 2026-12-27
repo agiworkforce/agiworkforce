@@ -119,13 +119,13 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | A voice name with its kind of English and two round arrows ("Previous voice", "Next voice"). No button to hear a sample | 10 s |
-| 2 | Click the right arrow ("Next voice") | The next voice's name | 3 s |
+| 1 | Look | The rows "Voice" and "Language", each with one list, then "Dictation". No button to hear a sample | 10 s |
+| 2 | Choose the next name in the list "Voice" | The new name stands in the list | 3 s |
 | 3 | Click the left arrow ("Previous voice") | The first name again | 3 s |
 | 4 | Look at "Language" | A list whose first value is "Auto-detect" | 3 s |
-| 5 | Click the list beside "Language" | A menu that starts with "Auto-detect" and then lists languages | 3 s |
+| 5 | Click the list beside "Language" | A list that starts with "Auto-detect", then each language in its own words | 3 s |
 | 6 | Press Escape | The menu closes; "Auto-detect" stays | 3 s |
-| 7 | Click the switch "Dictation" | It is off; "Microphone" and "Dictation language" are greyed out. Under "Dictation": "Speak into the composer with the microphone button." | 3 s |
+| 7 | Click the switch "Dictation" | It is off; "Microphone" and "Dictation language" are greyed out. Under "Dictation": "Speak into the message box with the microphone button." | 3 s |
 | 8 | Click the switch "Dictation" | It is on | 3 s |
 | 9 | Look at "Microphone" | "Used for dictation" with "System default" and the Mac's microphones. The row may be missing when the browser lists none | 5 s |
 | 10 | Click the list "Dictation language" | A list of languages, each in its own words, such as "English" and "Español" | 3 s |
@@ -137,19 +137,19 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 13 | Refresh | Reload | The voice, "English" and "Dictation" on, as left | 20 s |
-| 14 | Repeated press | Rapid-click "Next voice" | The name moves five places and stops; no sound starts by itself | 3 s |
+| 14 | Repeated press | Choose five names one after the other | The last name stands in the list; no sound starts by itself | 3 s |
 | 15 | Input limits | Not applicable: this part holds arrows, a switch and lists, so nothing can be typed. | - | - |
 | 16 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 17 | Loading | Reload | The part comes complete, with no jumping afterwards | 40 s |
 | 18 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 19 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 20 | Error | Click the right arrow ("Next voice") | The next voice's name: this part needs nothing from the server | 15 s |
+| 20 | Error | Choose the next name in the list "Voice" | The new name: this part needs nothing from the server | 15 s |
 | 21 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 22 | Offline | Set up BROWSER-OFFLINE | The window stays | 2 s |
-| 23 | Offline | Click the right arrow ("Next voice") | The name changes at once | 3 s |
+| 23 | Offline | Choose another name in the list "Voice" | The name changes at once | 3 s |
 | 24 | Offline | Set up BROWSER-ONLINE | The window stays | 2 s |
 | 25 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the window | 5 s |
-| 26 | Session ends mid-action | Click the right arrow ("Next voice") | The name changes; it is kept on this browser | 3 s |
+| 26 | Session ends mid-action | Choose another name in the list "Voice" | The name changes; it is kept on this browser | 3 s |
 | 27 | Session ends mid-action | Set up SIGN-IN premium | A signed-in page | 30 s |
 | 28 | Empty | Open `http://localhost:3000/settings/voice` | A voice is always shown, never an empty name | 15 s |
 

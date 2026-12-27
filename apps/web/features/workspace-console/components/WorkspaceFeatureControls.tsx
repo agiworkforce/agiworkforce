@@ -148,7 +148,7 @@ export function describeLayer(layer: WorkspaceControlsLayer): string {
   }
   if (layer.allowedCountries?.length) parts.push(`only from ${layer.allowedCountries.join(', ')}`);
   else if (layer.countryRestrictionActive === true) parts.push('no countries permitted');
-  return parts.join(' · ') || 'No changes';
+  return parts.join(', ') || 'No changes';
 }
 
 function WorkspaceDefaults({
@@ -261,7 +261,7 @@ function WorkspaceDefaults({
           </li>
         ))}
       </ul>
-      <div className="grid gap-3 px-5 py-4 sm:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-5 py-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-xs" style={{ color: 'var(--text-3)' }}>
           Default model, used when a member leaves the model on Auto
           <select

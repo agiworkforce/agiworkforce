@@ -70,7 +70,7 @@ function citationDateLabel(citation: Citation): string | null {
   return (
     [published ? `Published ${published}` : null, retrieved ? `Retrieved ${retrieved}` : null]
       .filter(Boolean)
-      .join(' · ') || null
+      .join(', ') || null
   );
 }
 
@@ -92,7 +92,7 @@ function CitationRow({ citation, index }: { citation: Citation; index: number })
 
   const content = (
     <>
-      <span className="mt-0.5 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-compact bg-primary/10 px-1 text-sm font-semibold text-primary">
+      <span className="mt-0.5 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-compact bg-muted px-1 text-sm font-semibold text-primary">
         {citation.id || index + 1}
       </span>
       <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
@@ -115,7 +115,7 @@ function CitationRow({ citation, index }: { citation: Citation; index: number })
           {citation.title || host}
         </span>
         <span className="block truncate text-sm text-muted-foreground">
-          {[host, citationDateLabel(citation)].filter(Boolean).join(' · ')}
+          {[host, citationDateLabel(citation)].filter(Boolean).join(', ')}
         </span>
       </span>
       {href && (
@@ -135,14 +135,14 @@ function CitationRow({ citation, index }: { citation: Citation; index: number })
           target="_blank"
           rel="noopener noreferrer"
           className={cn(
-            'group flex items-start gap-2 rounded-lg border border-border/20 bg-muted/20 p-2.5',
-            'no-underline transition-colors hover:border-border/50 hover:bg-muted/40',
+            'group flex items-start gap-2 rounded-lg border border-border bg-card p-2.5',
+            'no-underline transition-colors hover:border-border hover:bg-muted',
           )}
         >
           {content}
         </a>
       ) : (
-        <div className="flex items-start gap-2 rounded-lg border border-border/20 bg-muted/20 p-2.5">
+        <div className="flex items-start gap-2 rounded-lg border border-border bg-card p-2.5">
           {content}
         </div>
       )}
@@ -359,7 +359,7 @@ export function ResearchReportView({
 
   const view = (
     <div className="flex h-full min-h-0 flex-col" data-testid="research-report-view">
-      <div className="flex flex-col gap-2 border-b border-border/30 px-4 py-3">
+      <div className="flex flex-col gap-2 border-b border-border px-4 py-3">
         <div className="flex min-w-0 items-start gap-2">
           <Telescope className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <div className="min-w-0">
@@ -372,13 +372,13 @@ export function ResearchReportView({
                 other: '{{count}} sources',
               })}
               {typeof report.totalDurationMs === 'number' &&
-                ` · ${formatResearchElapsed(report.totalDurationMs)}`}
+                `, ${formatResearchElapsed(report.totalDurationMs)}`}
               {typeof report.settledCostMicrousd === 'number'
-                ? ` · ${formatCredits(creditsFromMicrousd(report.settledCostMicrousd), {
+                ? `, ${formatCredits(creditsFromMicrousd(report.settledCostMicrousd), {
                     maximumFractionDigits: 2,
                   })}`
                 : typeof report.planSharePercent === 'number' &&
-                  ` · ${formatPlanShare(report.planSharePercent)}`}
+                  `, ${formatPlanShare(report.planSharePercent)}`}
             </p>
           </div>
         </div>
@@ -511,19 +511,13 @@ export function ResearchReportView({
       </div>
 
       {exportError && (
-        <p
-          role="alert"
-          className="border-b border-destructive/30 bg-destructive/5 px-4 py-2 text-sm text-danger"
-        >
+        <p role="alert" className="border-b border-border bg-muted px-4 py-2 text-sm text-danger">
           {exportError}
         </p>
       )}
 
       {saveError && (
-        <p
-          role="alert"
-          className="border-b border-destructive/30 bg-destructive/5 px-4 py-2 text-sm text-danger"
-        >
+        <p role="alert" className="border-b border-border bg-muted px-4 py-2 text-sm text-danger">
           {saveError}
         </p>
       )}
@@ -532,7 +526,7 @@ export function ResearchReportView({
         <p
           role="status"
           data-testid="research-report-saved-to-project"
-          className="border-b border-border/30 bg-muted/30 px-4 py-2 text-sm text-muted-foreground"
+          className="border-b border-border bg-card px-4 py-2 text-sm text-muted-foreground"
         >
           Saved to {savedProjectName}. It is one of that project&rsquo;s sources now.
         </p>
@@ -542,14 +536,14 @@ export function ResearchReportView({
         <p
           role="status"
           data-testid="research-report-saved-to-library"
-          className="border-b border-border/30 bg-muted/30 px-4 py-2 text-sm text-muted-foreground"
+          className="border-b border-border bg-card px-4 py-2 text-sm text-muted-foreground"
         >
           Saved to your library. It is a file of its own now, and it outlives this conversation.
         </p>
       )}
 
       {incomplete && (
-        <p className="flex items-center gap-2 border-b border-border/30 bg-muted/30 px-4 py-2 text-sm text-muted-foreground">
+        <p className="flex items-center gap-2 border-b border-border bg-card px-4 py-2 text-sm text-muted-foreground">
           <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {isPausedResearchReport(report)
             ? `This research is paused. Resume it from its card in the chat to continue from where it stopped.`
@@ -590,7 +584,7 @@ export function ResearchReportView({
 
           {headings.length >= 3 && (
             <nav
-              className="mb-4 rounded-lg border border-border/30 bg-muted/20 p-3"
+              className="mb-4 rounded-lg border border-border bg-card p-3"
               aria-label="Report contents"
             >
               <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
@@ -674,7 +668,7 @@ export function ResearchReportView({
 
       {onAskFollowUp && (
         <form
-          className="shrink-0 border-t border-border/30 p-3"
+          className="shrink-0 border-t border-border p-3"
           data-testid="research-report-follow-up"
           onSubmit={(event) => {
             event.preventDefault();
@@ -683,7 +677,7 @@ export function ResearchReportView({
         >
           <div
             className={cn(
-              'flex items-end gap-2 rounded-lg border border-border/30 bg-muted/20 p-2',
+              'flex items-end gap-2 rounded-lg border border-border bg-card p-2',
               'focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]',
               readingColumn,
             )}

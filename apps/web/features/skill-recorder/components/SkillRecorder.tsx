@@ -302,7 +302,7 @@ function ConsentDialog({ open, onClose }: { open: boolean; onClose: () => void }
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="justify-self-start rounded-full"
+                  className="justify-self-start rounded-md"
                   onClick={() => void openScreenRecordingSettings().catch(() => undefined)}
                 >
                   {OPEN_SETTINGS_LABEL}
@@ -314,13 +314,13 @@ function ConsentDialog({ open, onClose }: { open: boolean; onClose: () => void }
             <Button
               type="button"
               variant="secondary"
-              className="rounded-full"
+              className="rounded-md"
               disabled={starting}
               onClick={onClose}
             >
               {CANCEL_LABEL}
             </Button>
-            <Button type="submit" className="rounded-full" disabled={starting} autoFocus>
+            <Button type="submit" className="rounded-md" disabled={starting} autoFocus>
               {starting && <Spinner size="sm" />}
               {starting ? STARTING_LABEL : START_LABEL}
             </Button>
@@ -365,7 +365,7 @@ function CaptureBar({
   return createPortal(
     <aside
       aria-label={CAPTURE_BAR_LABEL}
-      className="fixed bottom-6 left-1/2 z-[var(--z-popover)] flex w-[min(92vw,34rem)] -translate-x-1/2 flex-col gap-1 rounded-full border border-border bg-popover px-4 py-2 text-popover-foreground shadow-e4"
+      className="fixed bottom-6 left-1/2 z-[var(--z-popover)] flex w-[min(92vw,34rem)] -translate-x-1/2 flex-col gap-1 rounded-md border border-border bg-popover px-4 py-2 text-popover-foreground shadow-e4"
     >
       <div className="flex items-center gap-3">
         <span
@@ -378,15 +378,15 @@ function CaptureBar({
         <p role="status" aria-live="polite" className="min-w-0 flex-1 truncate text-sm">
           <span className="font-semibold">{recording ? RECORDING_LABEL : STOPPED_LABEL}</span>
           <span className="text-muted-foreground">
-            {' '}
-            · {screenshotCount(status.frameCount)} · {formatClock(elapsed)}
+            {', '}
+            {screenshotCount(status.frameCount)}, {formatClock(elapsed)}
           </span>
         </p>
         <Button
           type="button"
           variant="secondary"
           size="sm"
-          className="rounded-full"
+          className="rounded-md"
           disabled={busy}
           onClick={onDiscard}
         >
@@ -395,7 +395,7 @@ function CaptureBar({
         <Button
           type="button"
           size="sm"
-          className="rounded-full"
+          className="rounded-md"
           disabled={busy}
           onClick={recording ? onDone : onReview}
         >
@@ -467,7 +467,7 @@ function SummaryDialog({
         )}
         <DialogFooter>
           {empty ? (
-            <Button type="button" className="rounded-full" disabled={busy} onClick={onDiscard}>
+            <Button type="button" className="rounded-md" disabled={busy} onClick={onDiscard}>
               {CLOSE_LABEL}
             </Button>
           ) : (
@@ -475,13 +475,13 @@ function SummaryDialog({
               <Button
                 type="button"
                 variant="secondary"
-                className="rounded-full"
+                className="rounded-md"
                 disabled={busy}
                 onClick={onDiscard}
               >
                 {DISCARD_LABEL}
               </Button>
-              <Button type="button" className="rounded-full" disabled={busy} onClick={onChoose}>
+              <Button type="button" className="rounded-md" disabled={busy} onClick={onChoose}>
                 {busy && <Spinner size="sm" />}
                 {CHOOSE_LABEL}
               </Button>
@@ -589,12 +589,12 @@ function ReviewDialog({
           </p>
         )}
         <DialogFooter>
-          <Button type="button" variant="secondary" className="rounded-full" onClick={onDiscard}>
+          <Button type="button" variant="secondary" className="rounded-md" onClick={onDiscard}>
             {DISCARD_LABEL}
           </Button>
           <Button
             type="button"
-            className="rounded-full"
+            className="rounded-md"
             disabled={selected.size === 0 || draftBlockedReason !== null || busy}
             onClick={() => onDraft([...selected])}
           >

@@ -166,7 +166,7 @@ intent_pattern!(
 );
 intent_pattern!(
     OWN_CONTENT_SCOPE_PATTERN,
-    r###"(?i)\b(?:from|in|using|use|through|search|check|read|based\s+on|according\s+to|out\s+of|go(?:ing)?\s+through|look(?:ing)?\s+(?:in|at|through))\s+(?:my|our)\s+(?:own\s+)?(?:(?:private|personal|saved|uploaded|project|past|earlier|previous|prior)\s+)?(?:notes?|notebooks?|files?|documents?|docs|uploads?|attachments?|chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|records?|drafts?)\b"###
+    r###"(?i)\b(?:from|in|using|use|through|search|check|read|based\s+on|according\s+to|out\s+of|go(?:ing)?\s+through|look(?:ing)?\s+(?:in|at|through))\s+(?:(?:this|the)\s+project['’]s\s+(?:sources?|files?|notes?)|(?:my|our)\s+(?:own\s+)?(?:(?:private|personal|saved|uploaded|project|past|earlier|previous|prior)\s+)?(?:notes?|notebooks?|files?|documents?|docs|uploads?|attachments?|chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|records?|drafts?))\b"###
 );
 intent_pattern!(
     WEB_NOUN_PATTERN,
@@ -177,8 +177,8 @@ intent_pattern!(
     r###"(?i)\b(?:do\s+not|don't|dont|never|avoid|without|no)\s+(?:(?:use|perform|performing)\s+)?(?:(?:a|the)\s+)?(?:web\s+search(?:es)?|search(?:ing)?\s+(?:(?:the|on)\s+)?(?:(?:public\s+)?(?:web|internet)|online)|browse(?:ing)?\s+(?:the\s+)?(?:public\s+)?web|look(?:ing)?\s+(?:it|this|that)\s+up)\b"###
 );
 intent_pattern!(
-    PRIVATE_SCOPE_ONLY_PATTERN,
-    r###"(?i)\b(?:(?:only|just)\s+(?:search|use|check|look\s+(?:in|at|through)|draw\s+on)|(?:search|use|check)\s+only(?:\s+(?:in|through))?)\s+(?:my|our)\s+(?:own\s+)?(?:private\s+)?(?:(?:past|earlier|previous|prior|old|saved|other)\s+)?(?:chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|files?|documents?|notes?)\b"###
+    PRIVATE_SCOPE_ONLY_PHRASES,
+    r###"(?i)\b(?:(?:only|just)\s+(?:search|use|check|look\s+(?:in|at|through)|draw\s+on)|(?:search|use|check)\s+only(?:\s+(?:in|through))?)\s+(?:(?:this|the)\s+project['’]s\s+(?:sources?|files?|notes?)|(?:my|our)\s+(?:own\s+)?(?:private\s+)?(?:(?:past|earlier|previous|prior|old|saved|other)\s+)?(?:chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|files?|documents?|notes?))\b"###
 );
 intent_pattern!(
     UI_SEARCH_LABEL,
@@ -517,6 +517,25 @@ fn phrase_pattern(phrases: &[&str]) -> Regex {
 }
 
 static SEARCH_VERB_PATTERN: Lazy<Regex> = Lazy::new(|| phrase_pattern(SEARCH_VERB_PHRASES));
+const WEB_SEARCH_NOUN: &str = r"web\s+search(?:es)?";
+
+/// A search that names the web: "look it up" may mean the person's own notes.
+static NAMED_WEB_SEARCH: Lazy<Regex> = Lazy::new(|| {
+    let noun = Regex::new(&format!("(?i){WEB_SEARCH_NOUN}")).expect("valid noun pattern");
+    let mut named: Vec<_> = SEARCH_VERB_PHRASES
+        .iter()
+        .filter(|phrase| WEB_NOUN_PATTERN.is_match(phrase) && !noun.is_match(phrase))
+        .map(|phrase| regex::escape(phrase))
+        .collect();
+    named.push(format!(
+        r"(?:do|run|use|perform|make)\s+(?:(?:a|the)\s+(?:quick\s+)?)?{WEB_SEARCH_NOUN}"
+    ));
+    Regex::new(&format!(r"(?i)\b(?:{})\b", named.join("|"))).expect("valid named search pattern")
+});
+intent_pattern!(
+    BEFORE_AN_UNASKED_SEARCH,
+    r"(?i)(?:\b(?:not|never|than|without|cannot|how)\s+(?:to\s+)?|n['\u{2019}]t\s+)$"
+);
 static CITATION_PATTERN: Lazy<Regex> = Lazy::new(|| phrase_pattern(CITATION_PHRASES));
 static LINK_REQUEST_PATTERN: Lazy<Regex> = Lazy::new(|| phrase_pattern(LINK_REQUEST_PHRASES));
 intent_pattern!(REQUEST_WORD_CHARACTER, r"^[\p{L}\p{N}_]$");
@@ -678,8 +697,29 @@ fn refused_web_search_ranges(request: &str) -> Vec<(usize, usize)> {
     ranges
 }
 
+/// Whether a search that names the web is asked for, rather than refused or only spoken of.
+fn asks_for_named_web_search(request: &str) -> bool {
+    let mut from = 0;
+    while let Some(phrase) = NAMED_WEB_SEARCH.find_at(request, from) {
+        if !BEFORE_AN_UNASKED_SEARCH.is_match(&request[..phrase.start()]) {
+            return true;
+        }
+        from = phrase.end();
+    }
+    false
+}
+
+/// "Use only my notes" keeps the turn off the web, unless the rest of the message asks for it.
+fn stays_in_private_scope(request: &str) -> bool {
+    let outside_scope = PRIVATE_SCOPE_ONLY_PHRASES.replace_all(request, "\n");
+    outside_scope != request
+        && !asks_for_named_web_search(
+            &SEARCH_REFUSAL_NAMED_TARGET.replace_all(&outside_scope, "\n"),
+        )
+}
+
 fn has_explicit_web_search_opt_out(request: &str) -> bool {
-    if SEARCH_OPT_OUT_PATTERN.is_match(request) || PRIVATE_SCOPE_ONLY_PATTERN.is_match(request) {
+    if SEARCH_OPT_OUT_PATTERN.is_match(request) || stays_in_private_scope(request) {
         return true;
     }
     let mut ranges = refused_web_search_ranges(request);
@@ -1175,13 +1215,41 @@ mod tests {
     }
 
     #[test]
+    fn only_my_notes_keeps_a_turn_off_the_web_unless_the_rest_asks_for_it() {
+        for asks in [
+            "For the summary use only this project's notes, then search the web for competitors.",
+            "Use only the project's notes for the background. Then search the web for this week's prices and cite sources.",
+            "use only my notes, then search the web",
+            "Use only this project's sources for the outline, then do a quick web search for reviews.",
+        ] {
+            assert!(!has_explicit_web_search_opt_out(asks), "{asks}");
+        }
+        for stays in [
+            "Use only my notes and search for the budget.",
+            "Use only this project's notes, not web search.",
+            "Use only my notes rather than search the web.",
+            "Use only my notes. I'd rather you didn't search the web.",
+            "Use only this project's notes to explain how to search the web for patents.",
+            "Use only this project\u{2019}s sources. Cite the source of each point.",
+        ] {
+            assert!(has_explicit_web_search_opt_out(stays), "{stays}");
+        }
+        assert!(!asks_for_web_sources(
+            "Write a briefing from this project's sources. Cite the source of each point."
+        ));
+        assert!(asks_for_web_sources(
+            "Use this project's files and cite sources from the web."
+        ));
+    }
+
+    #[test]
     fn canonical_search_purpose_patterns_and_catalogs_match_their_owner() {
         let source = canonical_source_at("../../packages/ai/search/src/explicit-search-intent.ts");
         for (name, ported) in [
             ("OWN_CONTENT_SCOPE_PATTERN", &*OWN_CONTENT_SCOPE_PATTERN),
             ("WEB_NOUN_PATTERN", &*WEB_NOUN_PATTERN),
             ("SEARCH_OPT_OUT_PATTERN", &*SEARCH_OPT_OUT_PATTERN),
-            ("PRIVATE_SCOPE_ONLY_PATTERN", &*PRIVATE_SCOPE_ONLY_PATTERN),
+            ("PRIVATE_SCOPE_ONLY_PHRASES", &*PRIVATE_SCOPE_ONLY_PHRASES),
             ("UI_SEARCH_LABEL", &*UI_SEARCH_LABEL),
             ("EXPLICIT_LOOKUP_PREFIX", &*EXPLICIT_LOOKUP_PREFIX),
             ("REFUSED_LIST_SEPARATOR", &*REFUSED_LIST_SEPARATOR),

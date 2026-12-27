@@ -4,6 +4,7 @@ import * as React from 'react';
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 import { cn } from '../cn';
 import { useFocusReturn } from './focusReturn';
+import { wasLastInputKey } from '../lib/last-input';
 
 const AlertDialog = AlertDialogPrimitive.Root;
 
@@ -52,12 +53,17 @@ function AlertDialogContent({
   getRestoreTarget,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onKeyDownCapture,
   ...props
 }: AlertDialogContentProps) {
+  const [openedByPointer, setOpenedByPointer] = React.useState(false);
   const focusReturn = useFocusReturn({
     opener,
     getRestoreTarget,
-    onOpenAutoFocus,
+    onOpenAutoFocus: (event) => {
+      setOpenedByPointer(!wasLastInputKey());
+      onOpenAutoFocus?.(event);
+    },
     onCloseAutoFocus,
   });
 
@@ -67,6 +73,7 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Content
         ref={ref}
         aria-modal="true"
+        data-opened-by-pointer={openedByPointer ? '' : undefined}
         {...focusReturn}
         className={cn(
           // The height cap without a scroll path is what put a dialog's own
@@ -74,10 +81,15 @@ function AlertDialogContent({
           // while Cancel and Send sat at y=462-502, and a wheel over the dialog
           // moved nothing. Scrolling the content keeps every control reachable;
           // the x axis stays hidden so the rounded corners still clip.
-          'fixed left-[50%] top-[50%] z-[var(--z-modal)] grid w-[min(96vw,36rem)] max-h-[calc(100dvh-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overflow-x-hidden overscroll-contain rounded-2xl border border-border/70 bg-background p-6 shadow-e4 duration-quick data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]',
+          'fixed left-[50%] top-[50%] z-[var(--z-modal)] grid w-[min(96vw,36rem)] max-h-[calc(100dvh-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overflow-x-hidden overscroll-contain rounded-2xl border border-border bg-background p-6 shadow-e4 duration-quick data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]',
+          'data-[opened-by-pointer]:[&_:focus-visible]:[box-shadow:none]',
           className,
         )}
         {...props}
+        onKeyDownCapture={(event) => {
+          setOpenedByPointer(false);
+          onKeyDownCapture?.(event);
+        }}
       />
     </AlertDialogPortal>
   );
@@ -85,12 +97,7 @@ function AlertDialogContent({
 AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName;
 
 function AlertDialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn('flex flex-col space-y-2 text-center sm:text-start', className)}
-      {...props}
-    />
-  );
+  return <div className={cn('flex flex-col space-y-2 text-start', className)} {...props} />;
 }
 AlertDialogHeader.displayName = 'AlertDialogHeader';
 
@@ -98,7 +105,7 @@ function AlertDialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDiv
   return (
     <div
       className={cn(
-        'flex flex-col-reverse gap-2 border-t border-border/60 pt-4 sm:flex-row sm:justify-end sm:space-x-0',
+        'flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end sm:space-x-0',
         className,
       )}
       {...props}

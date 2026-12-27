@@ -59,6 +59,11 @@ export function showNativeMessage(
   return window ? dialog.showMessageBox(window, text) : dialog.showMessageBox(text);
 }
 
+/** For a question Chromium waits on, such as whether a page may be left. */
+export function showNativeMessageSync(window: BrowserWindow, options: MessageBoxOptions): number {
+  return dialog.showMessageBoxSync(window, nativeMessageText(options));
+}
+
 export function nativeNotificationText(
   options: NotificationConstructorOptions,
 ): NotificationConstructorOptions {

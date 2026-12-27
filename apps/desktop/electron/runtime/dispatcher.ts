@@ -125,6 +125,7 @@ import {
   AgiCodeRefused,
   actOnAgiCode,
   hideAgiCode,
+  openAgiCodeSettings,
   openAgiCodeThread,
   showAgiCode,
 } from '../agiCode';
@@ -778,7 +779,7 @@ const CAPABILITY_BY_COMMAND: Record<string, CommandRequirement> = {
   developer_sessions_allow: {
     capability: 'shell.execute',
     reason:
-      'Showing the coding sessions saved for this folder starts the AGI CLI agent in it, which loads the hooks, commands and tool servers the folder configures. It can read and change files here and run programs with your account.',
+      'Showing the coding sessions saved for this folder starts the AGI CLI agent in it, which loads the hooks, commands and tool servers the folder configures. It can read and change files here and run programs with your account. Local routines waiting for this folder can then run, at once if their time has passed.',
   },
   developer_worktree_delete: {
     capability: 'shell.execute',
@@ -2597,6 +2598,8 @@ async function execute(
       return hideAgiCode(requirePaneWindow(window));
     case 'agi_code_open_thread':
       return openAgiCodeThread(requirePaneWindow(window), requireBounds(args), args['threadId']);
+    case 'agi_code_open_settings':
+      return openAgiCodeSettings(requirePaneWindow(window), requireBounds(args));
     case 'agi_code_act':
       return actOnAgiCode(requirePaneWindow(window), args['action']);
     case 'simulator_supported':

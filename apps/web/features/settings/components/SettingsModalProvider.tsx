@@ -43,7 +43,7 @@ function SettingsModalLoading() {
           openerRef.current = active instanceof HTMLElement ? active : null;
         }}
         closeLabel={t('modal.close', { defaultValue: 'Close settings' })}
-        className="flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-border/60 bg-background p-0 shadow-e4 cramped:max-h-none cramped:border-0 roomy:h-[min(90vh,800px)] roomy:w-[min(96vw,1024px)] roomy:rounded-xl"
+        className="flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-clip rounded-none border-border bg-background p-0 shadow-e4 cramped:max-h-none cramped:border-0 roomy:h-[min(90vh,800px)] roomy:w-[min(96vw,1024px)] roomy:rounded-xl"
       >
         <DialogTitle className="px-4 pe-12 pt-7 text-base font-semibold text-foreground cramped:flex cramped:h-12 cramped:items-center cramped:pt-0">
           {t('modal.title', { defaultValue: 'Settings' })}

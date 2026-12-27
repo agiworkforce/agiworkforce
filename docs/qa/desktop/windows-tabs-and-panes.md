@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 How the windows of the program behave: two at once, the row of tabs, find, the side chat, the small Quick Ask panel, panels in windows of their own, the Code tab with AGI Code in it, and what is asked before work is stopped. The screens inside AGI Code are in `docs/qa/agi-code`; the coding sessions of the program itself are in `code/local-code-in-desktop-sessions.md`.
 
@@ -38,7 +38,7 @@ How the windows of the program behave: two at once, the row of tabs, find, the s
 
 DESK-START, the start line, DESK-SIGN-IN, DESK-LINK, DESK-OFFLINE and the movement MENU are in `desktop/first-start-sign-in-and-updates.md`; TWO-CHATS and SYMBOL in `desktop/menus-tray-and-shortcuts.md`.
 
-- **CODE-STAND-IN word.** AGI Code is a program of its own that AGI Desktop starts. No installer carries it yet, so a run from the repository names it. Quit AGI Desktop. In Terminal 8, in `apps/desktop`, Run `export AGI_CODE_HOME="$HOME/agi-qa-code-home" AGI_DESKTOP_CODE_SERVER="$PWD/electron/agiCode/__tests__/fixtures/fake-agi-code-server.mjs"`, then `export FAKE_AGI_CODE_MODE=idle` with your word in place of `idle`, then do DESK-START. This stand-in draws one page, "Rotate the billing keys", covered by a button "Approve". The words: `idle` has no work, `working` says that one turn is running, `exits` ends at once, `silent` never answers, `crashes` ends just after it started.
+- **CODE-STAND-IN word.** AGI Code is a program of its own that AGI Desktop starts. No installer carries it yet, so a run from the repository names it. Quit AGI Desktop. In Terminal 8, in `apps/desktop`, Run `export AGI_CODE_HOME="$HOME/agi-qa-code-home" AGI_DESKTOP_CODE_SERVER="$PWD/electron/agiCode/__tests__/fixtures/fake-agi-code-server.mjs"`, then `export FAKE_AGI_CODE_MODE=idle` with your word in place of `idle`, then do DESK-START. This stand-in draws one page, "Rotate the billing keys", covered by a button "Approve", with "Home", "Settings of the app", a line that says what the app told it and a line "Last key". What a step says about the list of AGI Code needs CODE-REAL. The words: `idle` has no work, `working` says that one turn is running, `exits` ends at once, `silent` never answers, `crashes` ends just after it started.
 - **CODE-REAL.** For a run with the true AGI Code, build it as `docs/MAC_STUDIO_SETUP.md` says ("AGI Code, inside AGI Desktop") and give the program that build names to `AGI_DESKTOP_CODE_SERVER` instead. Run flow DESK-CODE-01 once with it before a release; with it the page is AGI Code itself.
 - **CODE-ON.** Press Command comma, "General" under "Desktop app", turn the switch "AGI Code" on and answer "Turn On AGI Code". Close Settings.
 
@@ -74,7 +74,7 @@ First run: to confirm
 | 14 | Click the arrow down ("Next match") | The next place | 2 s |
 | 15 | Click the arrow up ("Previous match") | The place before | 2 s |
 | 16 | Press Escape | The box and the mark are gone | 2 s |
-| 17 | Look at the bottom right of the window | A button "New side chat" | 3 s |
+| 17 | Look at the row under the message box | A button "New side chat" beside "Tool approvals"; in a narrow window only its icon. It covers nothing | 3 s |
 | 18 | Click "New side chat" | A box "Side chat" with "A chat of its own beside this one. Neither chat sees the other.", a field "Message", "Send" greyed out, "New side chat" and "Close side chat" | 3 s |
 | 19 | Type `QA echo from the side` in "Message" | The words are there and "Send" is dark | 3 s |
 | 20 | Press Return | The answer "from the side" in the box, and "Open as full chat". The chat behind it is unchanged, and the sidebar lists the side chat by its first words | 20 s |
@@ -285,7 +285,7 @@ First run: to confirm
 
 - Start: Set up CODE-STAND-IN `idle`, signed in as `lane-desktop`, window 1280 by 800, gate on Normal.
 - State: the switch "AGI Code" is off. The folder `agi-qa-code-home` does not exist yet.
-- Anchors: "Code" in the sidebar; in Settings, "Desktop app", "General", near the end, the row "AGI Code".
+- Anchors: "Code" in the sidebar; in Settings, "Desktop app", "General", near the end, the group "Code" with the row "AGI Code".
 
 ### Steps
 
@@ -300,73 +300,79 @@ First run: to confirm
 | 7 | Click the switch "AGI Code" | No question and the switch stays off: the program does not ask the same thing twice in a minute. A red line at the top of the page ends "so it was not asked again. Try again in a minute." | 5 s |
 | 8 | Wait 60 seconds | The minute is over | 65 s |
 | 9 | Click the switch "AGI Code" | The question again | 5 s |
-| 10 | Click "Turn On AGI Code" | The switch is on | 5 s |
+| 10 | Click "Turn On AGI Code" | The switch is on. Under it two more rows, "AGI Code settings" and "Earlier sessions", each with "Open" | 5 s |
 | 11 | Click the x at the top right ("Close settings") | The page | 5 s |
-| 12 | Click "Code" in the sidebar | A turning ring with "Starting AGI Code" and "This can take a minute the first time.", then the page of AGI Code. Above it a thin bar with "Earlier sessions" | 60 s |
+| 12 | Click "Code" in the sidebar | A turning ring with "Starting AGI Code" and "This can take a minute the first time.", then AGI Code in the whole window: one list at the left, no second one beside it and no bar above it. Its first row stands clear of the red, yellow and green buttons | 60 s |
 | 13 | Press Tab | The ring that marks the chosen control is inside AGI Code | 2 s |
-| 14 | Press F6 | The keyboard left AGI Code (on a keyboard with bright keys hold fn too) | 2 s |
-| 15 | Press Tab | The ring is on a control of AGI Desktop, such as the sidebar | 2 s |
-| 16 | Press F6 | The keyboard is in AGI Code again | 2 s |
+| 14 | Press F6 | The ring moves to the next part of AGI Code (on a keyboard with bright keys hold fn too) | 2 s |
+| 15 | Press Control Command F | The window fills the screen. The first row of AGI Code starts at the left edge: no empty place where the buttons were | 5 s |
+| 16 | Press Control Command F | The window as before, with the room for the three buttons back at once | 5 s |
 | 17 | Press Command Option . | A notification "Nothing to stop": no work runs in it | 10 s |
-| 18 | Click the account button at the bottom of the sidebar | The menu can be read whole; AGI Code steps aside where the menu lies over it | 3 s |
-| 19 | Click "Settings" in that menu | The Settings window can be read whole and no part of AGI Code covers it | 5 s |
-| 20 | Click the x at the top right ("Close settings") | AGI Code is back at once, without "Starting AGI Code" | 3 s |
-| 21 | Click "Earlier sessions" | The program's own Code page with your old sessions and, at the top of its left column, "Back to AGI Code" | 15 s |
-| 22 | Click "Back to AGI Code" | AGI Code at once | 5 s |
-| 23 | Click "Home" or a chat in the sidebar | The chat, with nothing of AGI Code over it | 10 s |
-| 24 | Click "Code" in the sidebar | AGI Code at once | 5 s |
-| 25 | Press Command Shift N | A second window on a new chat | 15 s |
-| 26 | Click "Code" in the second window | AGI Code there too; the first window still shows it | 15 s |
-| 27 | Press Command W | The second window is gone; the first still shows AGI Code | 5 s |
-| 28 | Click the AGI symbol at the top right of the screen | No line names AGI Code. Write it if one does | 3 s |
-| 29 | Press Escape | The list closes | 2 s |
-| 30 | Quit AGI Desktop | The program ends without a question, within 10 seconds, because no work runs | 12 s |
+| 18 | Press Command + | Everything in AGI Code is larger | 3 s |
+| 19 | Press Command 0 | The normal size | 3 s |
+| 20 | Press Command , (comma) | The Settings window can be read whole and no part of AGI Code covers it | 5 s |
+| 21 | Click the x at the top right ("Close settings") | AGI Code is back at once, without "Starting AGI Code" | 3 s |
+| 22 | Click "Open" beside "Earlier sessions" in Settings, "Desktop app", "General" | The program's own Code page with your old sessions and, at the top of its left column, "Back to AGI Code" | 15 s |
+| 23 | Click "Back to AGI Code" | AGI Code at once | 5 s |
+| 24 | Click "Home", in AGI Code the house at the top right of its list | The chat, with nothing of AGI Code over it. The house and the brackets ("Code") stand at the same place there | 10 s |
+| 25 | Click "Code" in the sidebar | AGI Code at once | 5 s |
+| 26 | Press Command N | A new chat in AGI Code, not in Home. The stand-in says "Last key: Command n" | 5 s |
+| 27 | Choose "New Chat" in the menu "File" | The same | 5 s |
+| 28 | Look at "Open Folder" in the menu "File" | Greyed out. "Find Next" and "Find Previous" under "Edit", "Find" are too | 3 s |
+| 29 | Click "Open" beside "AGI Code settings" in Settings, "Desktop app", "General" | The settings window closes and AGI Code shows its own settings | 10 s |
+| 30 | Choose "Dark" for the appearance of the app, in Settings, "Appearance" | AGI Code is dark too | 5 s |
+| 31 | Press Command Shift N | A second window on a new chat | 15 s |
+| 32 | Click "Code" in the second window | AGI Code there too; the first window still shows it | 15 s |
+| 33 | Press Command W | The second window is gone; the first still shows AGI Code | 5 s |
+| 34 | Click the AGI symbol at the top right of the screen | No line names AGI Code. Write it if one does | 3 s |
+| 35 | Press Escape | The list closes | 2 s |
+| 36 | Quit AGI Desktop | The program ends without a question, within 10 seconds, because no work runs | 12 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 31 | Loading | Set up CODE-STAND-IN `silent` | The program is open | 40 s |
-| 32 | Loading | Click "Code" in the sidebar | "Starting AGI Code" for a minute, then "AGI Code is taking too long" with "It did not answer within a minute, so it was stopped. Security software that blocks programs on this computer can cause this.", "Try again" and "Copy details" | 75 s |
-| 33 | Repeated press | Set up CODE-STAND-IN `idle` | The program is open | 40 s |
-| 34 | Repeated press | Rapid-click "Code" in the sidebar | One AGI Code | 30 s |
-| 35 | Session ends while idle | Set up SESSION-REVOKED | AGI Code still shows: its work is on this Mac | 75 s |
-| 36 | Session ends while idle | Click a chat in the sidebar | "Sign in to AGI", or the chat page that then asks. AGI Code does not cover it | 20 s |
-| 37 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
-| 38 | Session ends mid-action | Look at AGI Code in the Code tab | It shows at once, or after "Starting AGI Code" | 30 s |
-| 39 | Input limits | Press Command + six times | The page is very large, and in place of AGI Code "Not enough room" with "Make this window larger to use AGI Code." | 5 s |
-| 40 | Input limits | Press Command 0 | AGI Code is back | 5 s |
-| 41 | Empty | Look at the Code tab in a copy without AGI Code | The switch "AGI Code" is not in Settings and the Code tab is the program's own page. Start without `AGI_DESKTOP_CODE_SERVER` to see it | 5 s |
-| 42 | Error | Set up CODE-STAND-IN `exits` | The program is open | 40 s |
-| 43 | Error | Click "Code" in the sidebar | "AGI Code did not start" with "Your threads are safe. Try again, or copy the details for support.", "Try again" and "Copy details" | 30 s |
-| 44 | Error | Click "Copy details" | "Copied" for two seconds, then "Copy details" | 3 s |
-| 45 | Error | Press Command N | A new chat | 15 s |
-| 46 | Error | Press Command V in the message box | "The database could not be opened." with "<data folder>" and "<port>" in place of your folder and a number | 3 s |
-| 47 | Error | Clear the message box | The grey words are back | 2 s |
-| 48 | Error | Click "Code" in the sidebar | "AGI Code did not start" | 10 s |
-| 49 | Error | Click "Try again" | "Starting AGI Code", then the same words | 30 s |
-| 50 | Error | Set up CODE-STAND-IN `crashes` | The program is open | 40 s |
-| 51 | Error | Click "Code" in the sidebar | "AGI Code stopped" with "Your threads are saved. A turn that was running stopped where it was.", "Try again" and "Copy details" | 30 s |
-| 52 | Error | Set up CODE-STAND-IN `idle` | The program is open | 40 s |
-| 53 | Error | Click "Code" in the sidebar | AGI Code | 30 s |
-| 54 | Error | Wait 65 seconds | It still shows | 70 s |
-| 55 | Error | Run `pkill -f fake-agi-code-server` | AGI Code goes away and comes back by itself, with "Starting AGI Code" between | 20 s |
-| 56 | Error | Quit AGI Desktop | The program is gone | 12 s |
-| 57 | Error | Run `mkdir -p ~/agi-qa-code-home/userdata && echo "{\"pid\":$$}" > ~/agi-qa-code-home/userdata/server-runtime.json` | Terminal is ready. This says that another program holds the threads | 2 s |
-| 58 | Error | Set up DESK-START | The program is open | 40 s |
-| 59 | Error | Click "Code" in the sidebar | "AGI Code is already open" with "Its own app is using your threads on this computer. Continue there, or quit it and use AGI Code here.", "Open AGI Code" and "Try again" | 15 s |
-| 60 | Error | Click "Open AGI Code" | The app AGI Code opens where it is installed; else nothing | 5 s |
-| 61 | Error | Run `rm ~/agi-qa-code-home/userdata/server-runtime.json` | Terminal is ready | 2 s |
-| 62 | Error | Click "Try again" | AGI Code | 30 s |
-| 63 | Error | Look | BLOCKED: "AGI Code is not installed" with "This copy of AGI Desktop does not include it. Update AGI Desktop, then try again." and "AGI Code did not open" with "It is running but did not accept this window. Try again." need a broken copy | 2 s |
-| 64 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 65 | Offline | Look at AGI Code | It is unchanged: it runs on this Mac | 5 s |
-| 66 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 67 | Refresh | Choose "Reload" in the menu "View" | The page loads again and AGI Code is back at once | 15 s |
-| 68 | Refresh | Set up CODE-STAND-IN `working` | The program is open | 40 s |
-| 69 | Refresh | Click "Code" in the sidebar | AGI Code | 30 s |
-| 70 | Refresh | Click the switch "AGI Code" in Settings, "Desktop app", "General" | "A turn is still running in AGI Code." with "It stops where it is. Your threads and the changes it already made are kept.", "Cancel" and "Stop and Turn Off" | 10 s |
-| 71 | Refresh | Click "Stop and Turn Off" | The switch is off and the Code tab is the program's own page | 15 s |
+| 37 | Loading | Set up CODE-STAND-IN `silent` | The program is open | 40 s |
+| 38 | Loading | Click "Code" in the sidebar | "Starting AGI Code" for a minute, then "AGI Code is taking too long" with "It did not answer within a minute, so it was stopped. Security software that blocks programs on this computer can cause this.", "Try again" and "Copy details" | 75 s |
+| 39 | Repeated press | Set up CODE-STAND-IN `idle` | The program is open | 40 s |
+| 40 | Repeated press | Rapid-click "Code" in the sidebar | One AGI Code | 30 s |
+| 41 | Session ends while idle | Set up SESSION-REVOKED | AGI Code still shows: its work is on this Mac | 75 s |
+| 42 | Session ends while idle | Click the house ("Home") | "Sign in to AGI", or the chat page that then asks. AGI Code does not cover it | 20 s |
+| 43 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
+| 44 | Session ends mid-action | Look at AGI Code in the Code tab | It shows at once, or after "Starting AGI Code" | 30 s |
+| 45 | Input limits | Press Command + six times | The page is very large, and in place of AGI Code "Not enough room" (only in a small window) with "Make this window larger to use AGI Code." | 5 s |
+| 46 | Input limits | Press Command 0 | AGI Code is back | 5 s |
+| 47 | Empty | Look at the Code tab in a copy without AGI Code | The switch "AGI Code" is not in Settings and the Code tab is the program's own page. Start without `AGI_DESKTOP_CODE_SERVER` to see it | 5 s |
+| 48 | Error | Set up CODE-STAND-IN `exits` | The program is open | 40 s |
+| 49 | Error | Click "Code" in the sidebar | "AGI Code did not start" with "Your threads are safe. Try again, or copy the details for support.", "Try again" and "Copy details" | 30 s |
+| 50 | Error | Click "Copy details" | "Copied" for two seconds, then "Copy details" | 3 s |
+| 51 | Error | Click the house ("Home") at the top left | A new chat | 15 s |
+| 52 | Error | Press Command V in the message box | "The database could not be opened." with "<data folder>" and "<port>" in place of your folder and a number | 3 s |
+| 53 | Error | Clear the message box | The grey words are back | 2 s |
+| 54 | Error | Click "Code" in the sidebar | "AGI Code did not start" | 10 s |
+| 55 | Error | Click "Try again" | "Starting AGI Code", then the same words | 30 s |
+| 56 | Error | Set up CODE-STAND-IN `crashes` | The program is open | 40 s |
+| 57 | Error | Click "Code" in the sidebar | "AGI Code stopped" with "Your threads are saved. A turn that was running stopped where it was.", "Try again" and "Copy details" | 30 s |
+| 58 | Error | Set up CODE-STAND-IN `idle` | The program is open | 40 s |
+| 59 | Error | Click "Code" in the sidebar | AGI Code | 30 s |
+| 60 | Error | Wait 65 seconds | It still shows | 70 s |
+| 61 | Error | Run `pkill -f fake-agi-code-server` | AGI Code goes away and comes back by itself, with "Starting AGI Code" between | 20 s |
+| 62 | Error | Quit AGI Desktop | The program is gone | 12 s |
+| 63 | Error | Run `mkdir -p ~/agi-qa-code-home/userdata && echo "{\"pid\":$$}" > ~/agi-qa-code-home/userdata/server-runtime.json` | Terminal is ready. This says that another program holds the threads | 2 s |
+| 64 | Error | Set up DESK-START | The program is open | 40 s |
+| 65 | Error | Click "Code" in the sidebar | "AGI Code is already open" with "Its own app is using your threads on this computer. Continue there, or quit it and use AGI Code here.", "Open AGI Code" and "Try again" | 15 s |
+| 66 | Error | Click "Open AGI Code" | The app AGI Code opens where it is installed; else nothing | 5 s |
+| 67 | Error | Run `rm ~/agi-qa-code-home/userdata/server-runtime.json` | Terminal is ready | 2 s |
+| 68 | Error | Click "Try again" | AGI Code | 30 s |
+| 69 | Error | Look | BLOCKED: "AGI Code is not installed" with "This copy of AGI Desktop does not include it. Update AGI Desktop, then try again." and "AGI Code did not open" with "It is running but did not accept this window. Try again." need a broken copy | 2 s |
+| 70 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 71 | Offline | Look at AGI Code | It is unchanged: it runs on this Mac | 5 s |
+| 72 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 73 | Refresh | Choose "Reload" in the menu "View" | The page loads again and AGI Code is back at once | 15 s |
+| 74 | Refresh | Set up CODE-STAND-IN `working` | The program is open | 40 s |
+| 75 | Refresh | Click "Code" in the sidebar | AGI Code | 30 s |
+| 76 | Refresh | Click the switch "AGI Code" in Settings, "Desktop app", "General" | "A turn is still running in AGI Code." with "It stops where it is. Your threads and the changes it already made are kept.", "Cancel" and "Stop and Turn Off" | 10 s |
+| 77 | Refresh | Click "Stop and Turn Off" | The switch is off, its two rows are gone and the Code tab is the program's own page | 15 s |
 
 ### Pass
 
@@ -405,7 +411,7 @@ First run: to confirm
 | 7 | Choose "Clear Cache and Restart…" under "Troubleshooting" in the menu "Help" | The question about the cache | 5 s |
 | 8 | Click "Clear and Restart" | The question "Quitting stops the work running on this computer." first | 5 s |
 | 9 | Click "Cancel" | Nothing was cleared and nothing stopped | 3 s |
-| 10 | Click "Earlier sessions" | The program's own Code page | 10 s |
+| 10 | Click "Open" beside "Earlier sessions" in Settings, "Desktop app", "General" | The program's own Code page | 10 s |
 | 11 | Type `QA long` in a session of `agi-qa-code` | The words are in the box | 2 s |
 | 12 | Press Return | Lines appear | 20 s |
 | 13 | Choose "Stop All Agents…" in the AGI symbol | "This stops every agent working on this computer." with "1 coding agent turn still running", "1 AGI Code turn still running", that AGI Code itself stops too and keeps its threads, "Cancel" and "Stop All" | 5 s |

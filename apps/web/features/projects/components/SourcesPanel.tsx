@@ -13,12 +13,11 @@ import {
   FileText,
   HardDrive,
   RefreshCw,
-  Search,
   Trash2,
   Upload,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
+import { useConfirmAction, translateUiPlural, SearchInput } from '@agiworkforce/ui';
 import { FilePreviewModal } from './FilePreviewModal';
 import { ProjectLoadError } from './ProjectLoadError';
 import {
@@ -423,7 +422,7 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
               background: 'transparent',
               border: 0,
               padding: 0,
-              color: 'var(--agi-error)',
+              color: 'var(--chat-accent-primary-text)',
               fontSize: 12,
               cursor: 'pointer',
               textDecoration: 'underline',
@@ -522,10 +521,10 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
               data-testid="sources-add-btn"
               style={{
                 padding: 'var(--space-3) var(--space-5)',
-                borderRadius: 'var(--corner-pill)',
+                borderRadius: 'var(--corner-control)',
                 border: 'none',
-                background: 'var(--chat-accent-primary)',
-                color: 'var(--chat-accent-on-primary)',
+                background: 'var(--color-primary)',
+                color: 'var(--color-primary-foreground)',
                 fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -572,16 +571,16 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
                   data-testid="sources-add-btn-inline"
                   style={{
                     padding: 'var(--space-1) var(--space-3)',
-                    borderRadius: 'var(--corner-pill)',
-                    border: '1px solid var(--color-primary)',
+                    borderRadius: 'var(--corner-control)',
+                    border: '1px solid var(--agi-rule-strong)',
                     background: 'transparent',
-                    color: 'var(--color-primary)',
+                    color: 'var(--agi-ink)',
                     fontSize: 12,
                     fontWeight: 500,
                     cursor: 'pointer',
                   }}
                 >
-                  + Add sources
+                  Add sources
                 </button>
               )}
             </div>
@@ -631,38 +630,14 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
             </div>
           </div>
 
-          <label
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 'var(--space-2)',
-              marginBottom: 'var(--space-3)',
-              padding: '0 var(--space-3)',
-              minHeight: 36,
-              borderRadius: 'var(--corner-field)',
-              border: '1px solid var(--agi-rule-strong)',
-              background: 'var(--agi-bg-2)',
-            }}
-          >
-            <Search size={14} aria-hidden style={{ color: 'var(--agi-ink-2)' }} />
-            <span className="sr-only">Search sources</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search sources by name or summary"
-              data-testid="sources-search"
-              style={{
-                flex: 1,
-                minWidth: 0,
-                border: 0,
-                background: 'transparent',
-                color: 'var(--agi-ink)',
-                fontSize: 13,
-                outline: 'none',
-              }}
-            />
-          </label>
+          <SearchInput
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search sources"
+            placeholder="Search sources by name or summary"
+            data-testid="sources-search"
+            containerClassName="mb-3"
+          />
 
           {/* File list */}
           {displayedFiles.length === 0 ? (

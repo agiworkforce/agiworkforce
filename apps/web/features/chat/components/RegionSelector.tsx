@@ -94,7 +94,7 @@ export function RegionSelector({ imageUrl, onMaskChange }: RegionSelectorProps) 
       <img
         src={imageUrl}
         alt="Image to select an area on"
-        className="max-h-full max-w-full rounded-xl object-contain shadow-lg"
+        className="max-h-full max-w-full rounded-xl object-contain"
         onLoad={(event) =>
           setSize({
             width: event.currentTarget.naturalWidth,
