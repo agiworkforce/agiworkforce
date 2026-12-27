@@ -5,10 +5,11 @@ import userEvent from '@testing-library/user-event';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@shared/lib/get-auth-token', () => ({ getAuthToken: async () => 'token' }));
+type IdentityClientModule = typeof import('@/lib/identity/client');
 vi.mock('@/lib/identity/client', async (importOriginal) => {
   const session = { isLoaded: true, isSignedIn: true, getToken: async () => 'token' };
   return {
-    ...(await importOriginal<typeof import('@/lib/identity/client')>()),
+    ...(await importOriginal<IdentityClientModule>()),
     useSession: () => session,
   };
 });
