@@ -1,7 +1,15 @@
-import { fireEvent, render, screen, type RenderOptions } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+  type RenderOptions,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Sidebar } from '../Sidebar';
-import type { SidebarSession } from '../types';
+import { Sidebar, type SidebarProps } from '../Sidebar';
+import { SHORT_VIEWPORT_QUERY } from '../useShortViewport';
+import type { SidebarProject, SidebarSession } from '../types';
 
 let id = 0;
 let session: SidebarSession;
@@ -15,9 +23,14 @@ beforeEach(() => {
   onRename.mockReset();
   onSelect.mockReset();
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  cleanup();
+  press('Escape');
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
-function page(open: boolean, options: RenderOptions = {}) {
+function page(open: boolean, options: RenderOptions = {}, list: Partial<SidebarProps> = {}) {
   return render(
     <Sidebar
       sessions={[session]}
@@ -28,6 +41,7 @@ function page(open: boolean, options: RenderOptions = {}) {
       onRename={onRename}
       onDelete={vi.fn()}
       getSessionHref={(s) => `/chat/${s.id}`}
+      {...list}
     />,
     options,
   );
@@ -236,5 +250,136 @@ describe('when the page is gone before the second press', () => {
     expect(document.activeElement).toBe(document.body);
     page(true);
     expect(field()).toBeNull();
+  });
+});
+
+describe("when the new page's list starts without the chat", () => {
+  const open = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+  /** Double-clicks the chat where `reach` brings it into view, then opens the page the same way. */
+  function openedFrom(list: Partial<SidebarProps>, reach: () => void) {
+    const before = page(false, {}, list);
+    reach();
+    doubleClick(row());
+    before.unmount();
+    page(true, {}, list);
+  }
+
+  function goesOnInTheList() {
+    const list = screen.getByRole('navigation', { name: 'Chat history' });
+    expect(document.activeElement).toBe(within(list).getByRole('textbox', { name: 'Chat name' }));
+    type('Rome');
+    fireEvent.keyDown(field()!, { key: 'Enter' });
+    expect(onRename).toHaveBeenCalledExactlyOnceWith(session.id, 'Rome');
+  }
+
+  function projectList(count: number, inProject: string): Partial<SidebarProps> {
+    const projects: SidebarProject[] = Array.from({ length: count }, (_, i) => ({
+      id: `p${i + 1}`,
+      name: `Project ${i + 1}`,
+    }));
+    session = { ...session, projectId: inProject };
+    return { projects, onProjectOpen: vi.fn() };
+  }
+
+  it('shows the archived chats when the chat is one of them', () => {
+    session = { ...session, archived: true };
+    openedFrom({}, () => open('Archived (1)'));
+    goesOnInTheList();
+    expect(screen.getByRole('button', { name: 'Show active' })).toBeTruthy();
+  });
+
+  it('shows them too when the second press comes after the page', () => {
+    session = { ...session, archived: true };
+    const before = page(false);
+    open('Archived (1)');
+    fireEvent.click(row(), { detail: 1 });
+    before.unmount();
+    page(true);
+    secondPress(document.body);
+    goesOnInTheList();
+  });
+
+  it('shows them when React mounts the new list twice', () => {
+    session = { ...session, archived: true };
+    const before = page(false);
+    open('Archived (1)');
+    doubleClick(row());
+    before.unmount();
+    page(true, { reactStrictMode: true });
+    goesOnInTheList();
+  });
+
+  it('saves the name when the project of the chat is not listed', () => {
+    openedFrom(projectList(1, 'gone'), () => {
+      open('Organize chats');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'In one list' }));
+    });
+    expect(document.activeElement).toBe(document.body);
+    expect(document.querySelectorAll('input')).toHaveLength(0);
+  });
+
+  it('shows all projects when the chat is in the fourth one', () => {
+    openedFrom(projectList(5, 'p4'), () => {
+      open('Show more');
+      open('Project 4');
+    });
+    goesOnInTheList();
+  });
+
+  it('shows all chats of the project when the chat is the sixth one', () => {
+    const list = projectList(1, 'p1');
+    const newer = Array.from({ length: 5 }, (_, i) => ({
+      id: `newer-${id}-${i}`,
+      title: `Newer ${i}`,
+      projectId: 'p1',
+      updatedAt: `2026-12-27T10:0${i}:00.000Z`,
+    }));
+    openedFrom({ ...list, sessions: [...newer, session] }, () => {
+      open('Project 1');
+      open('Show more');
+    });
+    goesOnInTheList();
+  });
+
+  it('opens the projects that a low window folds away', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === SHORT_VIEWPORT_QUERY,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    openedFrom(projectList(1, 'p1'), () => {
+      open('Projects');
+      open('Project 1');
+    });
+    goesOnInTheList();
+  });
+
+  it('keeps the letters while the list is still loading', () => {
+    const before = page(false);
+    doubleClick(row());
+    before.unmount();
+    type('Rome');
+    const after = page(true, {}, { sessions: [], isLoading: true });
+    type(' in May');
+    expect(onRename).not.toHaveBeenCalled();
+    after.unmount();
+    page(true);
+    expect(field()?.value).toBe('Rome in May');
+  });
+
+  it.each([
+    ['a loaded list does not hold the chat', { sessions: [] }],
+    ['the list is folded to its strip', { collapsed: true }],
+  ])('saves the name and lets go of the keyboard when %s', (_when, list) => {
+    const before = page(false);
+    doubleClick(row());
+    before.unmount();
+    type('Rome');
+    page(true, {}, list);
+    expect(onRename).toHaveBeenCalledExactlyOnceWith(session.id, 'Rome');
+    expect(document.activeElement).toBe(document.body);
+    expect(document.querySelectorAll('input')).toHaveLength(0);
   });
 });

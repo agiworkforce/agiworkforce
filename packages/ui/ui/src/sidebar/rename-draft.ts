@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { isImeComposingKey } from '../lib/ime-composition';
 
 /**
@@ -25,6 +26,12 @@ interface RenameStart {
   save: (name: string) => void;
 }
 
+/** A name in the unseen field, which holds the keyboard until a row takes it or `finish` saves it. */
+export interface WaitingRename {
+  sessionId: string;
+  finish: () => void;
+}
+
 export interface CarriedRename {
   value: string;
   start: number;
@@ -34,6 +41,28 @@ export interface CarriedRename {
 let current: Rename | null = null;
 let forgetFirstPress: (() => void) | null = null;
 const rows = new Map<string, () => void>();
+let waiting: WaitingRename | null = null;
+const lists = new Set<() => void>();
+
+function setWaiting(next: WaitingRename | null): void {
+  waiting = next;
+  for (const tellList of lists) tellList();
+}
+
+export function waitingRename(): WaitingRename | null {
+  return waiting;
+}
+
+function subscribeList(tellList: () => void): () => void {
+  lists.add(tellList);
+  return () => {
+    lists.delete(tellList);
+  };
+}
+
+export function useWaitingRename(): WaitingRename | null {
+  return useSyncExternalStore(subscribeList, waitingRename, () => null);
+}
 
 function release(): void {
   const end = current?.end;
@@ -136,11 +165,13 @@ function waitForRow(
       clearTimeout(timer);
       listeners.abort();
       field.remove();
+      setWaiting(null);
     },
   };
   document.body.append(field);
   field.focus({ preventScroll: true });
   field.setSelectionRange(start, end);
+  setWaiting({ sessionId, finish });
 }
 
 /** The row is taken off the page with the name still being written. */
