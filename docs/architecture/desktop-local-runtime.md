@@ -215,15 +215,24 @@ A local command counts as running until the last program known to be its own has
 ended, also when it was not started to keep running and its answer was given long
 before. So quitting, stopping it or removing its folder reaches a server whose
 launcher is gone. A program is told to be the command's own by its parents, by
-the terminal session or the process group the command has to itself, by a mark in
-its environment, or by its pid together with its start time, never by a pid alone
-(`shellPrograms.ts`). A program that left the terminal and the group, and lost its
-launcher before the app looked, is known by the mark only. It is not found when
-macOS hides its environment, as it does for the programs it ships, or when it was
-started with another environment (`DESKTOP-COMMAND-LEFTOVER-UNMARKED-01`). A
-process list that fails is never read as an empty one. A sign-out or a change of
-account ends every local command. The page names an account by its email only, so
-each report of an account without one counts as a change.
+the terminal session or the process group the command has to itself, by its pid
+together with its start time, and by its sandbox (`shellPrograms.ts`), never by a
+pid alone or by anything a program says about itself. No program leaves the
+sandbox it was started in, and only the sandbox of one run may write to that run's
+scratch folder and not to the folder around it. macOS tells that of any program
+through `sandbox_check`, which has no public documentation and is asked through
+`osascript`; when it does not answer, the other signs still count. A list that
+fails is never read as an empty one.
+
+Without a sandbox, which is always so on Linux, a program that left the terminal
+and the group and lost its launcher before the app looked is not found. On Windows
+a run that quits or is stopped while its launcher lives is ended with all below it,
+but what a finished command left behind is neither listed nor ended there
+(`DESKTOP-COMMAND-LEFTOVER-UNMARKED-01`).
+
+A sign-out or a change of account ends every local command. The page names an
+account by its email only, so each report of an account without one counts as a
+change.
 
 A local command runs under a Seatbelt profile whose write rules follow the
 CLI's (`seatbelt_profile` in the sandbox-policy crate), rule for rule and in

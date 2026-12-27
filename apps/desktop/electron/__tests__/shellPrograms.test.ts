@@ -10,16 +10,18 @@ type ChildProcessModule = typeof import('node:child_process');
 const lookups = vi.hoisted(() => ({
   /** The system does not answer, as when it is too busy. */
   fail: false,
+  /** The process list never comes, so only its time limit ends the question. */
+  hang: false,
   /** How many of the next lists show nothing of a run, as between two of its programs. */
   blind: 0,
-  /** Programs that end between the list and the question for their environment. */
+  /** The system does not tell which programs are in a sandbox. */
   unread: false,
 }));
 
 vi.mock('node:child_process', async (importOriginal) => {
   const original = await importOriginal<ChildProcessModule>();
   const change = (file: string, args: readonly string[], stdout: string): string => {
-    if (file === '/bin/ps' && args.includes('-p') && lookups.unread) return '';
+    if (file === '/usr/bin/osascript' && lookups.unread) return '';
     if (file !== '/bin/ps' || !args.includes('-ax') || lookups.blind === 0) return stdout;
     lookups.blind -= 1;
     return stdout.split('\n').slice(0, 1).join('\n');
@@ -36,6 +38,8 @@ vi.mock('node:child_process', async (importOriginal) => {
   };
   const execFileSync = (file: string, args: string[], options: object) => {
     if (file === '/bin/ps' && lookups.fail) throw new Error('the system did not answer');
+    if (file === '/bin/ps' && lookups.hang)
+      return original.execFileSync('/bin/sleep', ['30'], options);
     return change(file, args, String(original.execFileSync(file, args, options)));
   };
   return {
@@ -58,7 +62,7 @@ const {
   startBackgroundCommand,
   stopBackgroundCommand,
 } = await import('../runtime/shellService');
-const { createRunMark, findProgramsNow } = await import('../runtime/shellPrograms');
+const { findProgramsNow } = await import('../runtime/shellPrograms');
 const { AccountLeft } = await import('../runtime/deviceStepRuns');
 const { detectShellSandbox } = await import('../runtime/shellSandbox');
 
@@ -67,6 +71,7 @@ let root: WorkspaceRoot;
 let hostSandbox: Awaited<ReturnType<typeof detectShellSandbox>>;
 const own = new Set<number>();
 
+const soon = () => Date.now() + 5_000;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function isAlive(pid: number): boolean {
@@ -111,16 +116,18 @@ const script = async (name: string, source: string): Promise<string> => {
 };
 
 /** A program of the person's own that has lost its launcher and has no terminal. */
-async function startStranger(program: string, args: string[], cwd: string): Promise<number> {
-  const launcher = spawn(
-    '/bin/sh',
-    ['-c', '"$@" >/dev/null 2>&1 & echo $!', 'sh', program, ...args],
-    {
-      cwd,
-      detached: true,
-      stdio: ['ignore', 'pipe', 'ignore'],
-    },
-  );
+async function startStranger(
+  program: string,
+  args: string[],
+  { cwd = folder, env = process.env }: { cwd?: string; env?: NodeJS.ProcessEnv } = {},
+): Promise<number> {
+  const source = '"$@" >/dev/null 2>&1 & echo $!';
+  const launcher = spawn('/bin/sh', ['-c', source, 'sh', program, ...args], {
+    cwd,
+    env,
+    detached: true,
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
   let printed = '';
   launcher.stdout.on('data', (data: Buffer) => (printed += data.toString()));
   await new Promise((resolve) => launcher.once('close', resolve));
@@ -137,6 +144,7 @@ beforeAll(async () => {
 
 afterEach(async () => {
   lookups.fail = false;
+  lookups.hang = false;
   lookups.blind = 0;
   lookups.unread = false;
   cancelAllShellRuns();
@@ -157,34 +165,129 @@ const ends = [
 // llm-guardrail-allow: asserts POSIX process lists, groups and signals
 describe.skipIf(process.platform === 'win32')('whose a program is', () => {
   it.each(ends)(
-    '%s leaves alone a program of the person whose arguments or folder name the mark',
+    '%s leaves alone a program of the person that has all a command could give it',
     async (_case, end) => {
       const command = await script(
-        'name-the-mark.js',
+        'give-away.js',
         `const fs = require('fs');
-         const mark = 'AGI_LOCAL_COMMAND=' + process.env.AGI_LOCAL_COMMAND;
-         fs.mkdirSync('work ' + mark + ' here', { recursive: true });
-         fs.writeFileSync('work ' + mark + ' here/notes', mark);
-         fs.writeFileSync('mark', mark);
+         fs.writeFileSync('environment.json', JSON.stringify(process.env));
          console.log('PIDS ' + process.pid + ';');
          setInterval(() => {}, 1000);`,
       );
       const { runId, pids } = await startPrinting(command);
-      const mark = await fs.readFile(path.join(folder, 'mark'), 'utf8');
-      const named = path.join(folder, `work ${mark} here`);
+      const env = JSON.parse(await fs.readFile(path.join(folder, 'environment.json'), 'utf8'));
+      const inside = {
+        NOTE: Object.entries(env)
+          .map((entry) => entry.join('='))
+          .join(' '),
+      };
       const wait = ['-e', 'setInterval(()=>{},1000)'];
       const strangers = [
-        await startStranger('/usr/bin/tail', ['-f', `${folder}/work ${mark} here/notes`], folder),
-        await startStranger(process.execPath, [...wait, ` ${mark} `], folder),
-        await startStranger(process.execPath, wait, named),
+        await startStranger(process.execPath, wait, { env, cwd: env.TMPDIR }),
+        await startStranger(process.execPath, [...wait, inside.NOTE]),
+        await startStranger(process.execPath, wait, { env: { ...process.env, ...inside } }),
+        await startStranger('/usr/bin/tail', ['-f', path.join(folder, 'environment.json')], {
+          env,
+        }),
       ];
       await pause(300);
 
       await end(runId);
       await pause(300);
 
-      expect(strangers.map(isAlive)).toEqual([true, true, true]);
+      expect(strangers.map(isAlive)).toEqual([true, true, true, true]);
       expect(pids.filter(isAlive)).toEqual([]);
+    },
+    20_000,
+  );
+
+  // llm-guardrail-allow: only macOS has a sandbox here
+  it.skipIf(process.platform !== 'darwin').each(ends)(
+    '%s leaves alone a program in a sandbox of its own that may write everywhere',
+    async (_case, end) => {
+      const { runId } = await startPrinting(
+        await script('stay.js', "console.log('PIDS '+process.pid+';');setInterval(()=>{},1000)"),
+      );
+      const open = '(version 1)(allow default)(deny network*)';
+      const stranger = await startStranger('/usr/bin/sandbox-exec', [
+        '-p',
+        open,
+        '/bin/sleep',
+        '30',
+      ]);
+      await pause(300);
+      await end(runId);
+      await pause(300);
+      expect(isAlive(stranger)).toBe(true);
+    },
+    20_000,
+  );
+
+  // llm-guardrail-allow: only macOS has a sandbox here
+  it.skipIf(process.platform !== 'darwin').each(ends)(
+    '%s ends a program that hides where it came from',
+    async (_case, end) => {
+      const { runId, pids } = await startPrinting(
+        await script(
+          'hide.js',
+          `const { spawn } = require('child_process');
+           const options = { detached: true, stdio: 'ignore' };
+           const wait = ['-e', 'process.title = "other";setInterval(()=>{},1000)'];
+           const pids = [
+             spawn('/bin/sleep', ['30'], options).pid,
+             spawn(process.execPath, wait, { ...options, env: {} }).pid,
+           ];
+           console.log('PIDS ' + pids.join(',') + ';');
+           process.exit();`,
+        ),
+      );
+      await pause(800);
+      expect(shellRunsIn(root.id)).toEqual([runId]);
+      await end(runId);
+      await pause(300);
+      expect(pids.filter(isAlive)).toEqual([]);
+    },
+    20_000,
+  );
+
+  // llm-guardrail-allow: only macOS has a sandbox here
+  it.skipIf(process.platform !== 'darwin').each(ends)(
+    '%s ends a program that hands over to a new copy of itself all the time',
+    async (_case, end) => {
+      await script(
+        'hop.js',
+        `process.on('SIGTERM', () => {});
+         const fs = require('fs');
+         fs.appendFileSync('beat', '.');
+         const options = { detached: true, stdio: 'ignore' };
+         if (!fs.existsSync('halt')) setTimeout(() => {
+           require('child_process').spawn(process.execPath, ['hop.js'], options).unref();
+           setTimeout(() => process.exit(), 0);
+         }, 15);`,
+      );
+      const { runId } = await startPrinting(
+        await script(
+          'start-hop.js',
+          `const options = { detached: true, stdio: 'ignore' };
+           require('child_process').spawn(process.execPath, ['hop.js'], options).unref();
+           console.log('PIDS ' + process.pid + ';');
+           setInterval(() => {}, 1000);`,
+        ),
+      );
+      const beats = async () => (await fs.stat(path.join(folder, 'beat'))).size;
+      await vi.waitFor(async () => expect(await beats()).toBeGreaterThan(3), { timeout: 5_000 });
+      try {
+        await end(runId);
+        await pause(300);
+        const then = await beats();
+        await pause(1_000);
+        expect(await beats()).toBe(then);
+      } finally {
+        await fs.writeFile(path.join(folder, 'halt'), '');
+        await pause(300);
+        await fs.rm(path.join(folder, 'halt'));
+        await fs.rm(path.join(folder, 'beat'));
+      }
     },
     20_000,
   );
@@ -197,18 +300,18 @@ describe.skipIf(process.platform === 'win32')('whose a program is', () => {
       child: Object.assign(new ChildProcess(), { pid: 1, exitCode: 0 }),
       startedAtMs: Date.now(),
       group: null,
-      mark: createRunMark(),
+      scratchDirectory: null,
       seen,
     });
     const alive = {
       ...owner(new Map()),
       child: program,
     };
-    expect(findProgramsNow([alive])!.of(alive)).toEqual([pid]);
+    expect(findProgramsNow([alive], soon())!.of(alive)).toEqual([pid]);
 
     const same = owner(new Map(alive.seen));
     const another = owner(new Map([[pid, 'Thu Jan  1 00:00:00 1970']]));
-    const found = findProgramsNow([same, another])!;
+    const found = findProgramsNow([same, another], soon())!;
     expect(found.of(same)).toEqual([pid]);
     expect(found.of(another)).toEqual([]);
   });
@@ -227,11 +330,11 @@ describe.skipIf(process.platform === 'win32')('whose a program is', () => {
       child,
       startedAtMs: Date.now(),
       group: { endedAtMs },
-      mark: createRunMark(),
+      scratchDirectory: null,
       seen: new Map<number, string>(),
     });
     const [ended, before] = [owner(Date.now()), owner(Date.now() - 60_000)];
-    const found = findProgramsNow([ended, before])!;
+    const found = findProgramsNow([ended, before], soon())!;
     expect(found.of(ended)).toEqual([pid]);
     expect(found.of(before)).toEqual([]);
   });
@@ -310,43 +413,79 @@ describe.skipIf(process.platform === 'win32')('a process list that says too litt
     expect(last.exitCode).toBe(3);
   }, 15_000);
 
-  it('does not take a command for ended while a program was gone before its mark was read', async () => {
-    lookups.unread = true;
-    const { runId, pids } = await startPrinting(
-      await script(
-        'hand-over.js',
-        `const options = { detached: true, stdio: 'ignore' };
+  // llm-guardrail-allow: only macOS has a sandbox here
+  it.skipIf(process.platform !== 'darwin')(
+    'does not take a command for ended at once while the system does not tell what is in its sandbox',
+    async () => {
+      lookups.unread = true;
+      const { runId, pids } = await startPrinting(
+        await script(
+          'hand-over.js',
+          `const options = { detached: true, stdio: 'ignore' };
          const child = require('child_process').spawn(process.execPath, ['-e', 'setInterval(()=>{},1000)'], options);
          console.log('PIDS ' + child.pid + ';');
          child.unref();`,
-      ),
-    );
-    await pause(1_000);
-    expect(shellRunsIn(root.id)).toEqual([runId]);
-    lookups.unread = false;
-    await stopBackgroundCommand(runId, root.id);
-    expect(pids.filter(isAlive)).toEqual([]);
+        ),
+      );
+      await pause(1_000);
+      expect(shellRunsIn(root.id)).toEqual([runId]);
+      lookups.unread = false;
+      await stopBackgroundCommand(runId, root.id);
+      expect(pids.filter(isAlive)).toEqual([]);
+    },
+    15_000,
+  );
+
+  it('lets a command that has ended go after a while when the system never tells of sandboxes', async () => {
+    lookups.unread = true;
+    await startBackgroundCommand(input('sh -c "exit 3"'));
+    await vi.waitFor(() => expect(shellRunsIn(root.id)).toEqual([]), { timeout: 8_000 });
   }, 15_000);
 
-  it('reads the marks of the others when a program left behind has very long arguments', async () => {
-    const { pids } = await startPrinting(
+  it('is not held up by programs of the person that come, go and change their name', async () => {
+    const asked = input('sh -c "sleep 2; exit 3"');
+    const stopped = await startPrinting(
+      await script('stay.js', "console.log('PIDS '+process.pid+';');setInterval(()=>{},1000)"),
+    );
+    expect(await startBackgroundCommand(asked)).toMatchObject({ running: true });
+    const changing = "let n=0;setInterval(()=>{process.title='t'+(n++%2?'a':'b')+n},1)";
+    await fs.writeFile(path.join(folder, 'changing.js'), changing);
+    await startStranger(process.execPath, ['changing.js'], { env: {} });
+    const coming = setInterval(() => void startStranger('/bin/sleep', ['0.05']), 60);
+    try {
+      const outcome = await stopBackgroundCommand(stopped.runId, root.id);
+      expect(outcome.running).toBe(false);
+      await vi.waitFor(() => expect(shellRunsIn(root.id)).toEqual([]), { timeout: 4_000 });
+    } finally {
+      clearInterval(coming);
+      await pause(200);
+    }
+  }, 15_000);
+
+  it('never holds the end of the app up for long when the list does not come', async () => {
+    const { text } = await startPrinting(
       await script(
-        'long-apart.js',
+        'deep.js',
         `const { spawn } = require('child_process');
-         const options = { detached: true, stdio: 'ignore' };
-         const pids = [spawn(process.execPath, ['-e', 'setInterval(()=>{},1000)'], options).pid];
-         const long = ['-c', 'trap "" HUP TERM; sleep 45; : "$0"', '\\n'.repeat(900000)];
-         const bare = { ...options, env: { PATH: '/usr/bin:/bin' } };
-         for (let i = 0; i < 22; i += 1) pids.push(spawn('/bin/sh', long, bare).pid);
-         console.log('PIDS ' + pids.join(',') + ';');
-         process.exit();`,
+         const left = Number(process.argv[2] ?? 30);
+         console.log('PIDS ' + process.pid + ';');
+         process.on('SIGHUP', () => {});
+         if (left > 0) spawn(process.execPath, ['deep.js', left - 1], { stdio: 'inherit', detached: true });
+         setInterval(() => {}, 1000);`,
       ),
     );
-    await pause(1_200);
-    expect(isAlive(pids[0]!)).toBe(true);
+    await vi.waitFor(() => expect(text().match(/PIDS \d+;/gu)).toHaveLength(31), {
+      timeout: 10_000,
+    });
+    const pids = [...text().matchAll(/PIDS (\d+);/gu)].map(([, pid]) => Number(pid));
+    for (const pid of pids) own.add(pid);
+    lookups.hang = true;
+    const before = Date.now();
     cancelAllShellRuns();
-    await pause(200);
-    expect(isAlive(pids[0]!)).toBe(false);
+    const took = Date.now() - before;
+    lookups.hang = false;
+    expect(took).toBeLessThan(2_600);
+    expect(pids.filter(isAlive)).toEqual([]);
   }, 20_000);
 
   describe('once the grace period is over', () => {
@@ -376,15 +515,18 @@ describe.skipIf(process.platform === 'win32')('a process list that says too litt
       expect(pids.filter(isAlive)).toEqual([]);
     }, 15_000);
 
-    it('kills again when the first time found nothing to kill', async () => {
-      const pids = await stopStubborn();
-      lookups.fail = true;
-      await pause(400);
-      expect(pids.filter(isAlive)).toEqual(pids);
-      lookups.fail = false;
-      await pause(600);
-      expect(pids.filter(isAlive)).toEqual([]);
-    }, 15_000);
+    // llm-guardrail-allow: only macOS has a sandbox here
+    it.skipIf(process.platform !== 'darwin')(
+      'ends what is in the sandbox also while the list does not come',
+      async () => {
+        const pids = await stopStubborn();
+        lookups.fail = true;
+        await pause(1_000);
+        expect(pids.filter(isAlive)).toEqual([]);
+        expect(shellRunsIn(root.id)).toHaveLength(1);
+      },
+      15_000,
+    );
   });
 });
 

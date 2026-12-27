@@ -28,12 +28,12 @@ import {
 import { PathRefused, resolveWithinRoot } from './pathGuard';
 import { AccountLeft } from './deviceStepRuns';
 import {
-  createRunMark,
   childTreeNow,
   findPrograms,
   findProgramsNow,
   hasEnded,
-  markedEnvironment,
+  killSandboxed,
+  killSandboxedNow,
   type ProgramOwner,
 } from './shellPrograms';
 import {
@@ -156,6 +156,11 @@ const EMPTY_LOOKUPS_NEEDED = 2;
 /** What has not ended by then does not end by being killed. It stays listed. */
 const KILL_LIMIT_MS = 30_000;
 const QUIT_LIMIT_MS = 2_000;
+/** How often the sandboxes are emptied while quitting when the system does not do it at once. */
+const SANDBOX_SWEEPS = 2;
+const CHILD_TREE_LIMIT_MS = 500;
+/** A command that has ended is not listed for ever because the system does not tell of sandboxes. */
+const UNCERTAIN_LIMIT_MS = 3_000;
 /** Time for a program that had to be killed to be gone. */
 const STOPPED_SETTLE_MS = 1_000;
 
@@ -522,13 +527,17 @@ export function cancelAllShellRuns(): void {
     return;
   }
   const until = Date.now() + QUIT_LIMIT_MS;
+  // Leaves time for what the list did not say when the system is slow to give it.
+  const listUntil = () => Date.now() + (until - Date.now()) / 2;
   let empty = 0;
-  while (live.length > 0 && empty < EMPTY_LOOKUPS_NEEDED && Date.now() < until) {
-    const found = findProgramsNow(live);
+  let sweeps = SANDBOX_SWEEPS;
+  while (live.length > 0 && (empty < EMPTY_LOOKUPS_NEEDED || sweeps > 0) && Date.now() < until) {
+    const found = findProgramsNow(live, listUntil());
     for (const run of live) {
-      signalRun(run, found?.of(run) ?? childTreeNow(run.child), 'SIGKILL');
+      signalRun(run, found?.of(run) ?? childTreeNow(run.child, until), 'SIGKILL');
     }
-    empty = found?.certain && live.every((run) => found.of(run).length === 0) ? empty + 1 : 0;
+    empty = found && live.every((run) => found.of(run).length === 0) ? empty + 1 : 0;
+    if (sweeps > 0) sweeps = killSandboxedNow(live, until) ? 0 : sweeps - 1;
   }
 }
 
@@ -606,7 +615,7 @@ function trackCommand(
   input: RunShellCommandInput,
   prepared: PreparedCommand,
   child: ChildProcessWithoutNullStreams,
-  { mark, terminal }: { mark: string; terminal: boolean },
+  terminal: boolean,
 ): StartedCommand {
   const group: ProgramOwner['group'] =
     terminal || process.platform === 'win32' ? null : { endedAtMs: null };
@@ -631,7 +640,6 @@ function trackCommand(
     previewTail: '',
     previewUrl: null,
     group,
-    mark,
     seen: new Map(),
     stopping: false,
     lookAgain: () => undefined,
@@ -848,10 +856,17 @@ async function runClaimedCommand(
   claim: RunClaim,
 ): Promise<ShellRunResult> {
   const prepared = await prepareShellCommand(input, false, claim);
-  const { command, verdict, program, cwd, spawnCommand, spawnArgs, scratchDirectory, sandboxed } =
-    prepared;
-  const mark = createRunMark();
-  const env = { ...prepared.env, ...markedEnvironment(mark) };
+  const {
+    command,
+    verdict,
+    program,
+    cwd,
+    env,
+    spawnCommand,
+    spawnArgs,
+    scratchDirectory,
+    sandboxed,
+  } = prepared;
   const timeoutMs = boundedTimeout(input.timeoutMs);
   const runId = input.runId;
   const startedAtMs = Date.now();
@@ -872,7 +887,7 @@ async function runClaimedCommand(
       return;
     }
 
-    const run = trackCommand(input, prepared, child, { mark, terminal: false });
+    const run = trackCommand(input, prepared, child, false);
     running.set(runId, run);
 
     let stdout = '';
@@ -1055,6 +1070,7 @@ async function killAfterGrace(run: StartedCommand): Promise<void> {
   const until = Date.now() + KILL_LIMIT_MS;
   while (!run.exited && Date.now() < until) {
     await signalPrograms(run, 'SIGKILL');
+    await killSandboxed([run]);
     await settle(run, STOPPING_CHECK_MS);
   }
   run.stopping = false;
@@ -1066,23 +1082,36 @@ async function signalPrograms(run: StartedCommand, signal: NodeJS.Signals): Prom
     return;
   }
   const found = await findPrograms([run]);
-  signalRun(run, found?.of(run) ?? childTreeNow(run.child), signal);
+  signalRun(
+    run,
+    found?.of(run) ?? childTreeNow(run.child, Date.now() + CHILD_TREE_LIMIT_MS),
+    signal,
+  );
 }
 
 /** Resolves once the programs a run left behind when its child ended have ended too. */
 async function nothingLeftOf(run: StartedCommand, onLeft?: () => void): Promise<void> {
   if (run.child.pid === undefined || process.platform === 'win32') return;
   let empty = 0;
+  let looksWithSome = 0;
+  let uncertainSince: number | null = null;
   while (empty < EMPTY_LOOKUPS_NEEDED) {
     const found = await findPrograms([run]);
     const left = found === null || found.of(run).length > 0;
     empty = !left && found.certain ? empty + 1 : 0;
-    if (found && left) onLeft?.();
+    looksWithSome = left ? looksWithSome + 1 : 0;
+    // The last programs of a command may still be ending when its answer is there.
+    const stays = looksWithSome > 1;
+    if (found && stays) onLeft?.();
     if (empty >= EMPTY_LOOKUPS_NEEDED) return;
+    if (left || found.certain) uncertainSince = null;
+    else uncertainSince ??= Date.now();
+    const uncertainFor = uncertainSince === null ? 0 : Date.now() - uncertainSince;
+    if (uncertainFor >= UNCERTAIN_LIMIT_MS && !run.stopping) return;
     await new Promise<void>((resolve) => {
       run.lookAgain = resolve;
-      const soon = run.stopping || !left;
-      setTimeout(resolve, soon ? STOPPING_CHECK_MS : LEFT_BEHIND_CHECK_MS).unref?.();
+      const ended = stays ? LEFT_BEHIND_CHECK_MS : STOPPING_CHECK_MS + uncertainFor / 2;
+      setTimeout(resolve, run.stopping ? STOPPING_CHECK_MS : ended).unref?.();
     });
   }
 }
@@ -1115,10 +1144,8 @@ async function startClaimedBackgroundCommand(
 ): Promise<BackgroundShellOutput> {
   const terminal = process.platform === 'darwin';
   const prepared = await prepareShellCommand(input, terminal, claim);
-  const mark = createRunMark();
   const env: NodeJS.ProcessEnv = {
     ...prepared.env,
-    ...markedEnvironment(mark),
     TERM: 'xterm-256color',
     PAGER: 'cat',
     GIT_PAGER: 'cat',
@@ -1147,7 +1174,7 @@ async function startClaimedBackgroundCommand(
   }
   child.stdin.on('error', () => undefined);
 
-  const run = trackCommand(input, prepared, child, { mark, terminal });
+  const run = trackCommand(input, prepared, child, terminal);
   background.set(input.runId, run);
 
   const finish = (code: number | null) => {

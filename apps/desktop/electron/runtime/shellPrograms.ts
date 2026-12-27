@@ -1,27 +1,13 @@
 import { execFile, execFileSync, type ChildProcess } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
-
-const RUN_MARK = 'AGI_LOCAL_COMMAND';
-
-/**
- * A value for the environment of a run, unlike any other. A command can read it
- * and name a file or a folder after it. The two slashes keep that apart from the
- * mark itself, because a path the system gives out never holds two in a row.
- */
-export function createRunMark(): string {
-  return `//${randomUUID()}`;
-}
-
-export function markedEnvironment(mark: string): NodeJS.ProcessEnv {
-  return { [RUN_MARK]: mark };
-}
+import path from 'node:path';
 
 export interface ProgramOwner {
   readonly child: ChildProcess;
   readonly startedAtMs: number;
   /** When its end was known here, for a run whose child leads a process group of its own. */
   readonly group: { endedAtMs: number | null } | null;
-  readonly mark: string;
+  /** A folder that the sandbox of this run may write to, and no other, or null without a sandbox. */
+  readonly scratchDirectory: string | null;
   /** The programs of this run seen so far: when each pid was started. */
   readonly seen: Map<number, string>;
 }
@@ -29,8 +15,9 @@ export interface ProgramOwner {
 export interface FoundPrograms {
   of: (run: ProgramOwner) => number[];
   /**
-   * False when a program ended or changed while its mark was looked for. It may
-   * have handed over to another one, so finding nothing proves nothing then.
+   * False when the system did not say what is in the sandboxes, or when one of
+   * them has ended since and may have handed over to another. Nothing found then
+   * proves nothing.
    */
   certain: boolean;
 }
@@ -43,36 +30,93 @@ interface ListedProgram {
   leadsSession: boolean;
   terminal: string | null;
   started: string;
+  /** Has ended and waits for its parent to ask how, so it is no program any more. */
+  ended: boolean;
 }
 
 const PS = '/bin/ps';
 const PGREP = '/usr/bin/pgrep';
+const OSASCRIPT = '/usr/bin/osascript';
 const LOOKUP_OPTIONS = {
   encoding: 'utf8',
   env: { LC_ALL: 'C', TZ: 'UTC' },
   maxBuffer: 64 * 1024 * 1024,
-  timeout: 2_000,
+  killSignal: 'SIGKILL',
 } as const;
+const LOOKUP_LIMIT_MS = 2_000;
 
 /** Numbers and times only: nothing in it grows with what a command writes about itself. */
 const LIST_ARGS = ['-ax', '-o', 'pid=,ppid=,pgid=,uid=,stat=,tty=,lstart='];
 const LISTED =
   /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(\S+)\s+(\S+\s+\S+\s+\d+\s+[\d:]+\s+\d+)\s*$/u;
 
-const TEXT_ARGS = {
-  arguments: process.platform === 'darwin' ? '-ww' : 'ww',
-  environment: process.platform === 'darwin' ? '-Eww' : 'eww',
-};
-const TEXT_LINE = /^\s*(\d+)\s+(\S+\s+\S+\s+\d+\s+[\d:]+\s+\d+)\s(.*)$/u;
-const TEXTS_AT_ONCE = 64;
-/** A command may leave thousands of programs behind; reading them all must not hold the app up. */
-const MARK_LOOKUP_LIMIT_MS = 1_500;
+/**
+ * Names the programs in the sandboxes of runs, and kills them if asked to. A
+ * program never leaves the sandbox it was started in, whatever it does to its
+ * name, its environment or its session, and no other program is ever in it. The
+ * sandbox of a run may write to its own scratch folder and not to the folder
+ * around that. One that may write to both is another sandbox, or none.
+ *
+ * It lists the programs itself and looks until several looks in a row show
+ * nothing new, because one that hands over to a copy of itself again and again
+ * is gone before an answer about it has come back here.
+ *
+ * `sandbox_check` takes the path as a variable argument. Those are passed on the
+ * stack on Apple silicon and in the next register on Intel, so it is given twice.
+ */
+const SANDBOX_SCRIPT = `
+ObjC.import('Foundation');
+ObjC.bindFunction('kill', ['int', ['int', 'int']]);
+ObjC.bindFunction('usleep', ['int', ['int']]);
+ObjC.bindFunction('proc_listallpids', ['int', ['void *', 'int']]);
+ObjC.bindFunction('sandbox_check', ['int',
+  ['int', 'char *', 'int', 'char *', 'long', 'long', 'long', 'long', 'char *']]);
+const PATH_WITHOUT_REPORT = 1 | 0x40000000;
+const DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const SIZE = 4 * 32768;
+const buffer = $.NSMutableData.dataWithLength(SIZE);
+function listPids() {
+  const count = $.proc_listallpids(buffer.mutableBytes, SIZE);
+  if (count <= 0) throw new Error('no list');
+  const used = buffer.subdataWithRange($.NSMakeRange(0, 4 * count));
+  const text = ObjC.unwrap(used.base64EncodedStringWithOptions(0));
+  const bytes = [];
+  for (let at = 0; at < text.length; at += 4) {
+    const [a, b, c, d] = [0, 1, 2, 3].map((next) => Math.max(0, DIGITS.indexOf(text[at + next])));
+    bytes.push((a << 2) | (b >> 4), ((b & 15) << 4) | (c >> 2), ((c & 3) << 6) | d);
+  }
+  return Array.from({ length: count }, (_, at) =>
+    bytes[4 * at] | (bytes[4 * at + 1] << 8) | (bytes[4 * at + 2] << 16));
+}
+function run(argv) {
+  const { folders, kill, forMs } = JSON.parse(argv[0]);
+  const mayWrite = (pid, path) =>
+    $.sandbox_check(pid, 'file-write-data', PATH_WITHOUT_REPORT, path, 0, 0, 0, 0, path) === 0;
+  const until = Date.now() + forMs;
+  const known = new Set();
+  const found = folders.map(() => []);
+  for (let quiet = 0; quiet < 4 && Date.now() < until; quiet += 1) {
+    for (const pid of listPids()) {
+      if (known.has(pid)) continue;
+      known.add(pid);
+      const own = folders.findIndex(([own, around]) => mayWrite(pid, own) && !mayWrite(pid, around));
+      if (own < 0) continue;
+      found[own].push(pid);
+      if (kill) {
+        $.kill(pid, 9);
+        quiet = -1;
+      }
+    }
+    $.usleep(2000);
+  }
+  return JSON.stringify(found);
+}`;
+const SANDBOX_LOOK_MS = 1_000;
 
 function parsePrograms(stdout: string): ListedProgram[] {
   return stdout.split('\n').flatMap((line) => {
     const [, pid, parent, group, user, state, terminal, started] = LISTED.exec(line) ?? [];
-    // One that has ended and waits for its parent to ask how is no program any more.
-    if (!pid || !state || !terminal || !started || state.startsWith('Z')) return [];
+    if (!pid || !state || !terminal || !started) return [];
     return {
       pid: Number(pid),
       parent: Number(parent),
@@ -81,6 +125,7 @@ function parsePrograms(stdout: string): ListedProgram[] {
       leadsSession: state.includes('s'),
       terminal: terminal.startsWith('?') ? null : terminal,
       started,
+      ended: state.startsWith('Z'),
     };
   });
 }
@@ -99,7 +144,7 @@ export function hasEnded(child: ChildProcess): boolean {
  * included. A pid alone proves nothing, because the system gives it out again.
  * A program is the run's own when it is the child this app started, holds the
  * terminal that child's session has to itself, is in the child's own process
- * group, carries the run's mark, was seen as the run's own before and
+ * group, is in the run's own sandbox, was seen as the run's own before and
  * started at that same time, or was started by one of these.
  *
  * A group keeps its number from new programs for as long as it has a member, so
@@ -109,7 +154,7 @@ export function hasEnded(child: ChildProcess): boolean {
 function attribute(
   run: ProgramOwner,
   listed: readonly ListedProgram[],
-  marked: ReadonlySet<number>,
+  sandboxed: ReadonlySet<number>,
 ): Map<number, string> {
   const alive = !hasEnded(run.child);
   const childPid = run.child.pid;
@@ -130,7 +175,7 @@ function attribute(
       (session !== undefined && program.terminal === session.terminal) ||
       inOwnGroup(program) ||
       run.seen.get(program.pid) === program.started ||
-      marked.has(program.pid),
+      sandboxed.has(program.pid),
   );
   while (next.length > 0) {
     for (const { pid, started } of next) found.set(pid, started);
@@ -142,108 +187,72 @@ function attribute(
 /** What a lookup asks the system for, and what it answered: null when it did not. */
 type Lookup<T> = Generator<{ file: string; args: string[] }, T, string | null>;
 
-function parseTexts(stdout: string): Map<string, string> {
-  return new Map(
-    stdout.split('\n').flatMap((line): [string, string][] => {
-      const [, pid, started, text] = TEXT_LINE.exec(line) ?? [];
-      return pid && started ? [[`${pid} ${started}`, text ?? '']] : [];
-    }),
-  );
+/** Asks for the programs in the sandbox of each run that has one, which `kill` ends at once. */
+function sandboxQuestion(runs: readonly ProgramOwner[], kill: boolean, forMs: number) {
+  const folders = runs.map(({ scratchDirectory }) => [
+    scratchDirectory,
+    path.dirname(scratchDirectory!),
+  ]);
+  const asked = JSON.stringify({ folders, kill, forMs });
+  return { file: OSASCRIPT, args: ['-l', 'JavaScript', '-e', SANDBOX_SCRIPT, asked] };
 }
 
-/**
- * The environments of programs. The system shows them only behind the arguments,
- * and anyone's arguments may name anything, so what it shows without them is
- * taken off first. One program with very long arguments must not hide the
- * others, so what is too much at once is asked for in halves.
- */
-function* readEnvironments(
-  programs: readonly ListedProgram[],
-  until: number,
-): Lookup<Map<number, string>> {
-  const environments = new Map<number, string>();
-  if (programs.length === 0 || Date.now() > until) return environments;
-  if (programs.length <= TEXTS_AT_ONCE) {
-    const ask = (shown: string) => ({
-      file: PS,
-      args: [shown, '-o', 'pid=,lstart=,command=', '-p', programs.map(({ pid }) => pid).join(',')],
-    });
-    const withEnvironment = yield ask(TEXT_ARGS.environment);
-    const alone = withEnvironment === null ? null : yield ask(TEXT_ARGS.arguments);
-    if (withEnvironment !== null && alone !== null) {
-      const commands = parseTexts(alone);
-      for (const [program, text] of parseTexts(withEnvironment)) {
-        const command = commands.get(program);
-        if (command === undefined || !text.startsWith(command)) continue;
-        environments.set(Number.parseInt(program, 10), text.slice(command.length));
-      }
-      return environments;
-    }
-    if (programs.length === 1) return environments;
-  }
-  const middle = Math.ceil(programs.length / 2);
-  for (const half of [programs.slice(0, middle), programs.slice(middle)]) {
-    for (const [pid, environment] of yield* readEnvironments(half, until)) {
-      environments.set(pid, environment);
-    }
-  }
-  return environments;
+function withSandbox(runs: readonly ProgramOwner[]): ProgramOwner[] {
+  return runs.filter(({ scratchDirectory }) => scratchDirectory !== null);
 }
 
-/** Those that lost their launcher and have no terminal, so only a mark can tell whose they are. */
-function strangers(
-  runs: readonly ProgramOwner[],
-  listed: readonly ListedProgram[],
-  known: ReadonlySet<number>,
-): ListedProgram[] {
-  const user = process.getuid?.();
-  const earliest = Math.min(...runs.map(({ startedAtMs }) => startedAtMs)) - 1_000;
-  return listed.filter(
-    (program) =>
-      !known.has(program.pid) &&
-      program.user === user &&
-      program.terminal === null &&
-      // Linux may hand such a program to a manager of the user's session instead.
-      (process.platform !== 'darwin' || program.parent === 1) &&
-      startedMs(program) >= earliest,
-  );
-}
-
-function* lookUp(runs: readonly ProgramOwner[]): Lookup<FoundPrograms | null> {
-  const stdout = yield { file: PS, args: LIST_ARGS };
-  const listed = stdout === null ? [] : parsePrograms(stdout);
-  if (listed.length === 0) return null;
-  const none = new Set<number>();
-  const own = new Set(runs.flatMap((run) => [...attribute(run, listed, none).keys()]));
-  const unknown = strangers(runs, listed, own);
-  const environments = yield* readEnvironments(unknown, Date.now() + MARK_LOOKUP_LIMIT_MS);
-  const programs = new Map(
-    runs.map((run): [ProgramOwner, number[]] => {
-      const entry = ` ${RUN_MARK}=${run.mark} `;
-      const marked = [...environments].filter(([, text]) => `${text} `.includes(entry));
-      const found = attribute(run, listed, new Set(marked.map(([pid]) => pid)));
-      for (const [pid, started] of found) run.seen.set(pid, started);
-      return [run, [...found.keys()]];
-    }),
-  );
-  return {
-    of: (run) => programs.get(run) ?? [],
-    certain: unknown.every(({ pid }) => environments.has(pid)),
-  };
-}
-
-function answerNow(file: string, args: readonly string[]): string | null {
+function parseSandboxes(stdout: string | null, runs: readonly ProgramOwner[]) {
   try {
-    return execFileSync(file, args, { ...LOOKUP_OPTIONS, stdio: ['ignore', 'pipe', 'ignore'] });
+    const found: unknown = JSON.parse(stdout ?? '');
+    if (!Array.isArray(found) || found.length !== runs.length) return null;
+    return new Map(runs.map((run, index) => [run, found[index] as number[]]));
+  } catch {
+    return null;
+  }
+}
+
+function* lookUp(
+  runs: readonly ProgramOwner[],
+  inSandbox: readonly ProgramOwner[],
+): Lookup<FoundPrograms | null> {
+  const sandboxes =
+    inSandbox.length === 0
+      ? new Map<ProgramOwner, number[]>()
+      : parseSandboxes(yield sandboxQuestion(inSandbox, false, SANDBOX_LOOK_MS), inSandbox);
+  const stdout = yield { file: PS, args: LIST_ARGS };
+  const all = stdout === null ? [] : parsePrograms(stdout);
+  if (all.length === 0) return null;
+  const listed = all.filter(({ ended }) => !ended);
+  const pids = new Set(all.map(({ pid }) => pid));
+  const programs = new Map<ProgramOwner, number[]>();
+  for (const run of runs) {
+    const found = attribute(run, listed, new Set(sandboxes?.get(run)));
+    for (const [pid, started] of found) run.seen.set(pid, started);
+    programs.set(run, [...found.keys()]);
+  }
+  const stillThere = [...(sandboxes?.values() ?? [])].flat().every((pid) => pids.has(pid));
+  return { of: (run) => programs.get(run) ?? [], certain: sandboxes !== null && stillThere };
+}
+
+/** `until` is when the app has to go on, whether the system has answered or not. */
+function answerNow(file: string, args: readonly string[], until: number): string | null {
+  const timeout = Math.min(LOOKUP_LIMIT_MS, until - Date.now());
+  if (timeout <= 0) return null;
+  try {
+    return execFileSync(file, args, {
+      ...LOOKUP_OPTIONS,
+      timeout,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
   } catch (error) {
-    // Asked for programs that have all ended, both tools print nothing and exit 1.
+    // Asked for the children of a program without any, `pgrep` prints nothing and exits 1.
     return (error as { status?: unknown }).status === 1 ? '' : null;
   }
 }
 
 function answer(file: string, args: readonly string[]): Promise<string | null> {
   return new Promise((resolve) => {
-    execFile(file, args, LOOKUP_OPTIONS, (error, stdout) =>
+    execFile(file, args, { ...LOOKUP_OPTIONS, timeout: LOOKUP_LIMIT_MS }, (error, stdout) =>
       resolve(error && error.code !== 1 ? null : stdout),
     );
   });
@@ -251,26 +260,50 @@ function answer(file: string, args: readonly string[]): Promise<string | null> {
 
 /** The programs of each run, or null when the system did not say. Null is not "none". */
 export async function findPrograms(runs: readonly ProgramOwner[]): Promise<FoundPrograms | null> {
-  const lookup = lookUp(runs);
+  const lookup = lookUp(runs, withSandbox(runs));
   let step = lookup.next();
   while (!step.done) step = lookup.next(await answer(step.value.file, step.value.args));
   return step.value;
 }
 
-export function findProgramsNow(runs: readonly ProgramOwner[]): FoundPrograms | null {
-  const lookup = lookUp(runs);
+/**
+ * As `findPrograms`, but without a look into the sandboxes, which costs more than
+ * the rest together. `killSandboxedNow` empties those by itself.
+ */
+export function findProgramsNow(
+  runs: readonly ProgramOwner[],
+  until: number,
+): FoundPrograms | null {
+  const lookup = lookUp(runs, []);
   let step = lookup.next();
-  while (!step.done) step = lookup.next(answerNow(step.value.file, step.value.args));
+  while (!step.done) step = lookup.next(answerNow(step.value.file, step.value.args, until));
   return step.value;
 }
 
+/** Kills every program in the sandboxes of these runs, also what is started meanwhile. */
+export async function killSandboxed(runs: readonly ProgramOwner[]): Promise<void> {
+  const inSandbox = withSandbox(runs);
+  if (inSandbox.length === 0) return;
+  const { file, args } = sandboxQuestion(inSandbox, true, SANDBOX_LOOK_MS);
+  await answer(file, args);
+}
+
+/** False when the system did not do it. */
+export function killSandboxedNow(runs: readonly ProgramOwner[], until: number): boolean {
+  const inSandbox = withSandbox(runs);
+  if (inSandbox.length === 0) return true;
+  const forMs = Math.min(SANDBOX_LOOK_MS, (until - Date.now()) / 2);
+  const { file, args } = sandboxQuestion(inSandbox, true, forMs);
+  return parseSandboxes(answerNow(file, args, until), inSandbox) !== null;
+}
+
 /** The child of a run and what is still below it, for when the system does not list programs. */
-export function childTreeNow(child: ChildProcess): number[] {
+export function childTreeNow(child: ChildProcess, until: number): number[] {
   if (child.pid === undefined || hasEnded(child)) return [];
   const found = [child.pid];
   let frontier = found;
   while (frontier.length > 0) {
-    const listed = answerNow(PGREP, ['-P', frontier.join(',')]) ?? '';
+    const listed = answerNow(PGREP, ['-P', frontier.join(',')], until) ?? '';
     frontier = listed
       .split('\n')
       .map((line) => Number.parseInt(line, 10))
