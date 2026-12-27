@@ -500,7 +500,9 @@ describe('current CLI help articles distinguish implementation from release avai
     expect(credentials).toContain('Enter your ${PRODUCT_BRAND} API key.');
     expect(credentials).toContain('await setApiKey(context.secrets, apiKey.trim());');
     expect(credentials).toContain('await clearApiKey(context.secrets);');
-    expect(setup).toContain('const result = await localRuntimes.restartAll();');
+    expect(setup).toContain('const result = await restartOnRequest(localRuntimes);');
+    const restart = repoText('apps', 'extension-vscode', 'src', 'core', 'runtimeRestart.ts');
+    expect(restart).toContain('return runtimes.restartAll();');
     expect(setup).toContain(
       'const result = await probeResolvedCli(resolveConfiguredCli(), runCliVersion);',
     );

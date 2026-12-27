@@ -28,7 +28,7 @@ const LANE_MARKERS = {
   ],
   rust: ['cargo clippy', 'cargo deny', 'cargo test'],
   security: ['semgrep scan', 'pnpm audit --audit-level'],
-  database: ['pnpm test:db-migrate', 'db:migrate -- verify', 'db:rls-probe'],
+  database: ['pnpm test:db-migrate', 'db:migrate -- verify', 'db:rls-probe', 'db:hold-probe'],
   e2e: ['playwright test', 'detox build', 'test:e2e', 'a11y:audit'],
 };
 

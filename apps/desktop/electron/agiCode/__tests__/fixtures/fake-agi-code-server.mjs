@@ -91,14 +91,15 @@ const server = createServer((request, response) => {
     response.end('notes');
   } else {
     response.setHeader('content-type', 'text/html');
-    response.end(`<!doctype html><title>${THREAD_TITLE}</title><body style="background:Canvas;color:CanvasText">
+    response.write(`<!doctype html><title>${THREAD_TITLE}</title><body style="background:Canvas;color:CanvasText">
       <h1>${signedIn ? THREAD_TITLE : 'Pair this browser'}</h1><p>${THREAD_PATH}</p>
       <p id="path">${url.pathname}</p><button id="approve" style="position:fixed;inset:0"
       onclick="document.title='approved'">Approve</button>
       <nav style="position:fixed;z-index:1;inset:0 0 auto 160px;background:Canvas">
       <button id="home">Home</button> <button id="settings">Settings of the app</button>
-      <p>The app says: <span id="frame"></span></p><p>Last key: <span id="key"></span></p></nav>
-      <script>${FRAME_SCRIPT}</script></body>`);
+      <p>The app says: <span id="frame"></span></p><p>Last key: <span id="key"></span></p></nav>`);
+    // Apart, so nothing that comes from the request is written beside a script.
+    response.end(`<script>${FRAME_SCRIPT}</script></body>`);
   }
 });
 
