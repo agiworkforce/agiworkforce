@@ -1017,9 +1017,9 @@
       "ledger": "POSTURE",
       "label": "Production access governance",
       "owner": "Security",
-      "reviewedOn": "2026-12-25",
+      "reviewedOn": "2026-12-27",
       "asOf": "2026-12-25",
-      "digest": "b9e4b88c05a581a9",
+      "digest": "05b6a4123ff6026f",
       "implementation": [
         "docs/runbooks/break-glass-production-access.md",
         "apps/web/app/api/admin/support-access/route.ts"

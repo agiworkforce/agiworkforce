@@ -31,11 +31,12 @@ const ORG = randomUUID();
 const MEMBER = `consent_live_member_${RUN}`;
 const OWNER = `consent_live_owner_${RUN}`;
 const ADMIN = `consent_live_admin_${RUN}`;
+const SUSPENDED_ADMIN = `consent_live_suspended_${RUN}`;
 const OTHER_ORG = randomUUID();
 const OTHER_OWNER = `consent_live_other_${RUN}`;
 const OPERATOR = `consent_live_operator_${RUN}`;
 const APPROVER = `consent_live_approver_${RUN}`;
-const PEOPLE = [MEMBER, OWNER, ADMIN, OTHER_OWNER, OPERATOR, APPROVER];
+const PEOPLE = [MEMBER, OWNER, ADMIN, SUSPENDED_ADMIN, OTHER_OWNER, OPERATOR, APPROVER];
 const address = (id: string) => `${id}@example.test`;
 const REFUSED = /signed in, gave that consent/;
 const LOCKED = /lock timeout/;
@@ -250,7 +251,7 @@ const leaveWorkspace = () =>
 const setStatus = (status: string) =>
   db.execute('update public.profiles set account_status = $2 where id = $1', [MEMBER, status]);
 
-// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0509.
+// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0510.
 describe.skipIf(!connectionString)(
   'consent to staff access (live PostgreSQL)',
   { timeout: 60_000 },
@@ -270,9 +271,10 @@ describe.skipIf(!connectionString)(
           [ORG, `consent-${RUN}`, OTHER_ORG, `consent-other-${RUN}`],
         );
         await tx.query(
-          `insert into public.organization_members (organization_id, user_id, role)
-             values ($1::uuid, $2, 'owner'), ($1::uuid, $3, 'admin'), ($4::uuid, $5, 'owner')`,
-          [ORG, OWNER, ADMIN, OTHER_ORG, OTHER_OWNER],
+          `insert into public.organization_members (organization_id, user_id, role, status)
+             values ($1::uuid, $2, 'owner', 'active'), ($1::uuid, $3, 'admin', 'active'),
+                    ($4::uuid, $5, 'owner', 'active'), ($1::uuid, $6, 'admin', 'suspended')`,
+          [ORG, OWNER, ADMIN, OTHER_ORG, OTHER_OWNER, SUSPENDED_ADMIN],
         );
       });
       await joinWorkspace();
@@ -499,11 +501,50 @@ describe.skipIf(!connectionString)(
         for (const hidden of [...PEOPLE, ticket.id]) expect(words).not.toContain(hidden);
 
         expect((await trailReadBy(tx, ADMIN)).flat()).toHaveLength(steps.length);
+        expect((await trailReadBy(tx, SUSPENDED_ADMIN)).flat()).toEqual([]);
         expect((await trailReadBy(tx, MEMBER)).flat()).toEqual([]);
         expect((await trailReadBy(tx, OTHER_OWNER)).flat()).toEqual([]);
         expect((await trailReadBy(tx, OTHER_OWNER, { organizationId: OTHER_ORG })).flat()).toEqual(
           [],
         );
+      });
+    });
+
+    it('what the workspace reads stays as it was logged when the request is rewritten', async () => {
+      const service = await access();
+      await undone(async (tx) => {
+        const asked = await service.requestSupportAccess({
+          db: tx,
+          organizationId: ORG,
+          requestedByUserId: OPERATOR,
+          reason: 'The nightly import of this workspace fails since Monday.',
+          ticketRef: 'SUP-4821',
+          purpose: 'support',
+          scopes: ['background_jobs'],
+        });
+        const grant = await approvalOf(tx, asked.id);
+        await service.revokeSupportAccess({ db: tx, grantId: grant.id, actorUserId: APPROVER });
+        const before = await trailReadBy(tx, OWNER);
+        expect(before.flat()).toEqual([
+          expect.objectContaining({ step: 'revoked', data: ['background_jobs'] }),
+          expect.objectContaining({ step: 'approved', accessUntil: grant.expiresAt }),
+          expect.objectContaining({ step: 'requested', purpose: 'support', reason: grant.reason }),
+        ]);
+
+        await tx.execute(
+          `update public.support_access_grants
+              set reason = 'A reason nobody gave when the access was asked for.',
+                  purpose = 'legal', scopes = '{billing}',
+                  expires_at = requested_at + interval '8 hours'
+            where id = $1::uuid`,
+          [grant.id],
+        );
+        expect(await trailReadBy(tx, OWNER)).toEqual(before);
+
+        await tx.execute('delete from public.support_access_grants where id = $1::uuid', [
+          grant.id,
+        ]);
+        expect(await trailReadBy(tx, OWNER)).toEqual(before);
       });
     });
 

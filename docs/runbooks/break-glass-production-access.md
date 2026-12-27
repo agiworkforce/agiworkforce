@@ -87,8 +87,10 @@ Mac's password. No code can stop that person, so these make it visible instead:
    `POST /api/admin/support-access` with `action: "request"`, the workspace id,
    the scopes (`conversations`, `files`, `projects`, `connectors`, `billing`,
    `audit_logs`, `workspace_settings`, `background_jobs`), the ticket, and a reason of at least 20
-   characters. The workspace's owners and admins read that reason under Workspace, Audit, so write
-   it for them. In the console this is Accounts, Support access. Only the scopes in
+   characters. The workspace's owners and admins read that reason under Workspace, Audit, and it
+   cannot be taken back from the log, so write it for them. Name no other customer, no colleague and
+   no member, the one who consented included: the list hides ids, names and tickets, but not a name
+   typed into the reason. In the console this is Accounts, Support access. Only the scopes in
    `SUPPORT_ACCESS_SCOPES_WITH_A_PAGE` (today `background_jobs`) have a page that reads with them,
    and the questions before a request and before an approval say so. Requesting and approving each ask for a fresh confirmation of the
    operator's identity (`requireStepUp` in the same route).
@@ -129,8 +131,11 @@ while it runs, it still ends by itself within eight hours of the request. End it
 
 ## What is recorded, and what a customer can check
 
-Every transition, every read taken under a grant, and **every read refused for
-want of one** is appended to `support_access_events`. That table is append-only
+Every transition and every read taken under a grant is appended to `support_access_events`. A page
+that finds no grant leaves the content out and appends nothing, because nothing was read: today that is
+Operations (`readOperatorContentUnderGrants`), and the general audit log still records that the page was
+opened. `assertSupportAccess`, the gate in front of a workspace's encryption keys, does append a
+`refused` entry, but no caller asks for keys as support today. That table is append-only
 three ways:
 
 - the application role holds no `INSERT`, `UPDATE` or `DELETE` privilege;
@@ -141,11 +146,13 @@ three ways:
   still leaves a break.
 
 `GET /api/admin/support-access?action=verify&organizationId=…` recomputes the
-chain and names the first entry that does not reconcile. A workspace's owners
+chain and names the first entry that does not reconcile. Only a platform operator can run it. A workspace's owners
 and admins read their own trail under Workspace, Audit, "Support access"
 (`GET /api/settings/organization/support-access`), on their own connection and through row-level
-security, so the record is not one we can edit and screenshot for them. It shows each step, the purpose,
-the reason, the data and the times. It names no operator, no ticket and not the member who consented.
+security. It shows each step, the purpose, the reason, the data and the times, all taken from
+`support_access_events`: `support_access_grants` can be rewritten by a direct connection, and a change
+there does not reach this list. A direct connection that rewrites the log itself still leaves the break
+that the verify endpoint names. The list names no operator, no ticket and not the member who consented.
 
 ## Keys, and why support cannot read around this
 
@@ -228,8 +235,9 @@ Twice a year, and after any change to the tables above:
 
 1. Request a grant against a scratch workspace and have a second operator
    approve it. Confirm `expires_at` is set and no longer than asked for.
-2. Attempt a support read after it expires. Confirm the refusal, then confirm a
-   `refused` row exists for it.
+2. Ask for `background_jobs` in step 1, on a workspace with a job that failed for good, and open
+   Operations: the reason of the failure shows, and one `accessed` entry is appended. Open it again
+   after the grant has ended: the content is withheld and no entry is appended.
 3. Run the verify endpoint. Confirm `intact: true`.
 4. On a throwaway copy of the database only, delete one event row with the trigger
    disabled and re-run verify. Confirm it reports the break and names the entry.
