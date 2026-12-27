@@ -12,7 +12,11 @@ import {
   COMPOSER_EDITOR_MODES,
   COMPOSER_EDITOR_QUERY_PARAM,
 } from '@features/chat/lib/composer-editor-gate';
-import { __resetPageAccountForTests, notePageAccount } from '@shared/stores/page-account';
+import {
+  __resetPageAccountForTests,
+  forgetPageWords,
+  notePageAccount,
+} from '@shared/stores/page-account';
 import { ChatComposerNew } from './ChatComposerNew';
 import {
   __resetComposerDraftStorageForTests,
@@ -217,6 +221,19 @@ describe('draft survives a composer remount · textarea arm', () => {
     expect(textarea().value).toBe(`${DRAFT}\n\ntyped since`);
     expect(await screen.findByText(/Queued: a waiting message/)).toBeInTheDocument();
     expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it('forgets what was typed once the person logged out, and tells no other device', async () => {
+    act(() => notePageAccount('user-1'));
+    render(<ChatComposerNew onSend={vi.fn()} conversationId="conv-1" />);
+    typeInTextarea(DRAFT);
+    expect(JSON.stringify({ ...window.localStorage })).toContain(DRAFT);
+
+    act(() => forgetPageWords());
+
+    expect(textarea().value).toBe('');
+    expect(JSON.stringify({ ...window.localStorage })).not.toContain(DRAFT);
+    expect(draftFor('conv-1')).toBe(DRAFT);
   });
 
   it('leaves the composer empty when the remount lands on another conversation', async () => {

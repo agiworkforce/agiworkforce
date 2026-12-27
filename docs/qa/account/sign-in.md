@@ -108,7 +108,7 @@ First run: to confirm
 | 47 | Offline | Click "Log In" | The heading "Log In", the field "Email address" with the cursor in it, "Continue" and "Back" | 2 s |
 | 48 | Offline | Type the address of `free` | The address is in the field | 2 s |
 | 49 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 5 s |
-| 50 | Offline | Click "Continue" | A red message under the field: "We could not reach the server. Check your connection and try again." The address stays | 40 s |
+| 50 | Offline | Click "Continue" | A red message under the field: "We could not reach the server. Check your connection and try again." "Try again" stands beside "Back". The address stays | 40 s |
 | 51 | Offline | Set up BROWSER-ONLINE | The panel says "No throttling" and the address is still in the field | 5 s |
 | 52 | Offline | Click "Continue" | "Check your inbox" | 30 s |
 | 53 | Refresh | Reload | The first screen "Log in or sign up" with "Log In" and "Sign Up"; the code screen is not kept and nobody is signed in | 15 s |
@@ -257,7 +257,7 @@ First run: to confirm
 | 13 | Set up SIGN-IN free | The chat page | 60 s |
 | 14 | Open `http://localhost:3000/login/verify?redirectTo=%2Fchat` | The chat page: this account needs no extra check | 60 s |
 | 15 | Open `http://localhost:3000/login` | The sign-in page does not stay: you land on the chat page | 20 s |
-| 16 | Open `http://localhost:3000/login/complete?review=terms` | "Finishing signing in" for a moment, then the chat page, because `free` has accepted the current terms. If "Continue to your workspace" with "Open chat" shows instead, click "Open chat" | 30 s |
+| 16 | Open `http://localhost:3000/login/complete?review=terms` | "Loading sign in" for a moment, then the chat page, because `free` has accepted the current terms. If "Continue to your workspace" with "Open chat" shows instead, click "Open chat" | 30 s |
 | 17 | Look | Two screens need an account no seed makes, so they are BLOCKED: "Confirm your email address" (unconfirmed address), and "Finish signing in" with "Review the details below to continue.", "Sign out", "Acceptable Use Policy" and "Data Use Guidelines" (at `/login/complete?review=terms`, for an account on older terms) | 3 s |
 | 18 | Set up SIGN-IN suspended in a second browser | "This account is suspended", an appeal form with "Submit appeal", "When accounts are suspended" and "Sign out" | 60 s |
 | 19 | Close the second browser | The first window is as before, signed in as `free` | 5 s |
@@ -274,7 +274,7 @@ First run: to confirm
 | 25 | Session ends while idle | Set up SIGN-IN free | The chat page | 60 s |
 | 26 | Session ends while idle | Set up SESSION-REVOKED | The first browser goes by itself to the sign-in page "Log in or sign up", with "Your session ended. Sign in again to continue." | 75 s |
 | 27 | Session ends while idle | Wait 90 seconds | The sign-in page still stands in the first browser, with no loop between pages | 95 s |
-| 28 | Session ends while idle | Open `http://localhost:3000/chat/projects` in the first browser | "Your session expired." with "Sign in again", or already the sign-in page; never the projects list. The identity service decides which; write which | 60 s |
+| 28 | Session ends while idle | Open `http://localhost:3000/chat/projects` in the first browser | The sign-in page at once, at `/login?redirectTo=%2Fchat%2Fprojects`; never the projects list | 60 s |
 | 29 | Session ends while idle | Click "Sign in again" if it shows | The sign-in page "Log in or sign up" | 30 s |
 | 30 | Session ends while idle | Click "Log In" | The heading "Log In", the field "Email address" with the cursor in it, "Continue" and "Back" | 2 s |
 | 31 | Session ends while idle | Type the address of `free` in "Email address" | The address is in the field | 2 s |

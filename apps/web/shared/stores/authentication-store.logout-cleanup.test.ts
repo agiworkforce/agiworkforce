@@ -364,9 +364,12 @@ describe('a sign-out scoped to one session', () => {
   });
 
   it('stops clearing storage once a replacement session has taken over mid-cleanup', async () => {
-    localStorage.setItem('agi-user-profile-store', '{"name":"Replacement"}');
-    sessionStorage.setItem('agi.project.pendingHandoff.v1', '{"content":"draft"}');
-    publicationCleanupMocks.reset.mockImplementation(() => replaceActiveSession('session-b'));
+    localStorage.setItem('agi-user-profile-store', '{"name":"Ada"}');
+    publicationCleanupMocks.reset.mockImplementation(() => {
+      replaceActiveSession('session-b');
+      localStorage.setItem('agi-user-profile-store', '{"name":"Replacement"}');
+      sessionStorage.setItem('agi.project.pendingHandoff.v1', '{"content":"draft"}');
+    });
 
     await useAuthStore.getState().logout({ sessionId: 'session-a' });
 
@@ -416,14 +419,14 @@ describe('a sign-out scoped to one session', () => {
     const stopCleanupForAccountA = async () => {
       useAuthStore.setState({ user: accountA, isAuthenticated: true, initialized: true });
       localStorage.setItem('agi.cache-scope', 'account-a/personal');
-      localStorage.setItem('agi-user-profile-store', '{"name":"Ada"}');
       publicationCleanupMocks.reset.mockImplementation(() => replaceActiveSession('session-b'));
       await useAuthStore.getState().logout({ sessionId: 'session-a' });
       publicationCleanupMocks.reset.mockReset();
       // Whatever the stopped cleanup did not reach is still the old account's.
       useMediaStore.getState().addJob(job, mediaOwner);
+      localStorage.setItem('agi-user-profile-store', '{"name":"Ada"}');
       expect(useAuthStore.getState().user).toEqual(accountA);
-      expect(localStorage.getItem('agi-user-profile-store')).toBe('{"name":"Ada"}');
+      expect(localStorage.getItem('agi.cache-scope')).toBe('account-a/personal');
     };
 
     afterEach(() => {

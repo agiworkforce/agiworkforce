@@ -11,7 +11,12 @@ import {
   stopWaitingForLateAnswer,
 } from '@/lib/identity/end-session';
 import { useMediaStore } from './media-store';
-import { DRAFT_DOCUMENT_OWNER_KEY, notePageAccount, pageAuthorId } from './page-account';
+import {
+  DRAFT_DOCUMENT_OWNER_KEY,
+  forgetPageWords,
+  notePageAccount,
+  pageAuthorId,
+} from './page-account';
 import {
   noteLoggedOutInAnotherTab,
   noteSessionEnd,
@@ -275,13 +280,16 @@ function isClearedOnSignOut(key: string): boolean {
   return APP_STORAGE_KEY_PATTERNS.some((pattern) => pattern.test(key));
 }
 
-function purgeAppOwnedStorage(area: Storage | undefined, spared: string | null = null): number {
+function purgeAppOwnedStorage(
+  area: Storage | undefined,
+  ...spared: readonly (string | null)[]
+): number {
   if (!area) return 0;
   const doomed: string[] = [];
   try {
     for (let i = 0; i < area.length; i++) {
       const key = area.key(i);
-      if (key && key !== spared && isClearedOnSignOut(key)) doomed.push(key);
+      if (key && !spared.includes(key) && isClearedOnSignOut(key)) doomed.push(key);
     }
   } catch {
     return 0;
@@ -1389,6 +1397,27 @@ async function applyResolution(
   _resolvedFromSessionToken = settled ? token : null;
 }
 
+/**
+ * The page can be gone before `cleanupAllStores` has run: the next one is often a page load of its
+ * own, and with our server out of reach it is the browser's error page, which cleans nothing. So the
+ * saved entries go in the same breath in which the session is over, and what the stores write after
+ * that goes with the page. Returns what ends the wait for the page to go, for when the cleanup is done.
+ */
+function purgeStoredAccountAtOnce(keptFor: string | null, isCurrent: () => boolean): () => void {
+  const purge = (...spared: string[]) => {
+    const kept = keepsUnsentWorkOf(keptFor) ? KEPT_UNSENT_WORK_KEY : null;
+    purgeAppOwnedStorage(window.localStorage, kept, ...spared);
+    purgeAppOwnedStorage(window.sessionStorage, kept && DRAFT_DOCUMENT_OWNER_KEY);
+  };
+  // The other tabs still have to read that this is a log out, and the cleanup whose entries these were.
+  purge(LOGGING_OUT_KEY, CACHE_SCOPE_STORAGE_KEY);
+  const purgeWithPage = () => {
+    if (isCurrent()) purge();
+  };
+  window.addEventListener('pagehide', purgeWithPage);
+  return () => window.removeEventListener('pagehide', purgeWithPage);
+}
+
 /** Ends the session and clears what this browser holds of its account. False when another took over. */
 async function endAccountSession(scope: LogoutScope | undefined): Promise<boolean> {
   const { getState: get, setState: set } = useAuthStore;
@@ -1409,25 +1438,45 @@ async function endAccountSession(scope: LogoutScope | undefined): Promise<boolea
   if (!alreadyEnded && isBrowserOffline()) throw new SessionNotEndedError();
   // A replacement session leaves this account's data to its own resolution.
   const abandon = () => {
+    stopPurgingWithPage();
     markUnfinishedCleanup(previousAccountId);
     set({ isLoading: false });
   };
   let keptFor: string | null = null;
   let over = false;
+  let stopPurgingWithPage = () => {};
   // Not before the session is over: another tab believes the note, and unsent work moves.
   const sessionIsOver = () => {
     if (over) return;
     over = true;
-    if (!keepsWork) noteLoggingOut(previousAccountId ?? recordedAccountId());
-    else {
+    // A lookup still under way would sign the account in again and put its kept work back.
+    retireAccountEpoch();
+    if (!keepsWork) {
+      noteLoggingOut(previousAccountId ?? recordedAccountId());
+      forgetPageWords();
+    } else {
       // A page loaded again can end the session before a lookup has said whose it is.
       const accountId = previousAccountId ?? subject ?? recordedAccountId();
-      if (accountId && keepUnsentWork(accountId, 'inactivity')) keptFor = accountId;
+      // Another tab can have kept it a moment ago, for the same end of the same session.
+      if (accountId && (keepUnsentWork(accountId, 'inactivity') || keepsUnsentWorkOf(accountId)))
+        keptFor = accountId;
     }
+    stopPurgingWithPage = purgeStoredAccountAtOnce(keptFor, () => {
+      const held = clerkSessionId();
+      return held === null || held === endingId;
+    });
     scope?.onEnded?.();
   };
 
   const forgetAccount = async () => {
+    try {
+      await clearWhatIsHeld();
+    } finally {
+      stopPurgingWithPage();
+    }
+  };
+
+  const clearWhatIsHeld = async () => {
     await retireAccountMutationsNow();
     await cleanupAllStores({
       ...(endingId !== null ? { isCurrent: () => !superseded() } : {}),

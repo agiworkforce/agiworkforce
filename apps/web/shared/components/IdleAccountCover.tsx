@@ -4,7 +4,6 @@ import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Spinner, translateUi } from '@agiworkforce/ui';
 import { accountIsCovered } from '@shared/lib/account-cover';
-import { SITE_DISPLAY_NAME } from '@/lib/seo/site';
 
 // Listens from when this module loads, before any part of the page does: the page's own shortcuts
 // would carry on behind the cover. The browser still moves the focus and presses the button.
@@ -19,28 +18,9 @@ if (typeof window !== 'undefined') {
     );
 }
 
-/** The title of the tab names the open chat, and the page can set it again at any time. */
-function useNeutralTitle(): void {
-  useEffect(() => {
-    let title = document.title;
-    const hide = () => {
-      if (document.title === SITE_DISPLAY_NAME) return;
-      title = document.title;
-      document.title = SITE_DISPLAY_NAME;
-    };
-    hide();
-    const observer = new MutationObserver(hide);
-    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
-    return () => {
-      observer.disconnect();
-      document.title = title;
-    };
-  }, []);
-}
-
 /**
- * What stands in place of the account from the moment its inactivity limit is up until its log out
- * has gone through: nobody is known to be watching, and whoever comes first need not be its owner.
+ * What stands in place of the account from the moment its inactivity limit is up until the page that
+ * showed it is gone: nobody is known to be watching, and whoever comes first need not be its owner.
  * `globals.css` takes everything else in the page out of sight, print, selection, find and reach
  * meanwhile, so this neither traps the focus nor has to lie on top. The page stays mounted under it
  * and keeps the words that were not sent.
@@ -49,7 +29,6 @@ export function IdleAccountCover({ failed, onRetry }: { failed: boolean; onRetry
   const cover = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const reasonId = useId();
-  useNeutralTitle();
 
   useEffect(() => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);

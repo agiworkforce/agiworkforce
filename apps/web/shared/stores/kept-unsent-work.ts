@@ -6,7 +6,12 @@ import {
 } from '@/features/chat/lib/unsent-artifact-record';
 import { clerkSessionEnded } from '@/lib/clerk-session';
 import { logger } from '@shared/lib/logger';
-import { isOnlyAccountSince, noteSignedInAccount, sessionReachedItsEnd } from './session-note';
+import {
+  hasSessionNote,
+  isOnlyAccountSince,
+  noteSignedInAccount,
+  sessionReachedItsEnd,
+} from './session-note';
 
 /**
  * Work an account had not sent when its session came to its own end. It waits in this one entry,
@@ -189,7 +194,10 @@ export function keepUnsentWork(
   try {
     const storage = window.localStorage;
     // Asked here, in one breath with the move: another tab may have signed in as somebody else.
-    if (recordedAccountId() !== accountId || !isOnlyAccountSince(accountId)) return false;
+    if (recordedAccountId() !== accountId) return false;
+    // This end was settled a moment ago, by a page that is still on its way out: that stands.
+    if (!hasSessionNote()) return currentKept(now)?.ownerId === accountId;
+    if (!isOnlyAccountSince(accountId)) return false;
     if (isBeingLoggedOut(accountId, now)) return false;
     if (reason === 'gone' && !sessionReachedItsEnd(accountId, now)) return false;
     const found: Entries = {};

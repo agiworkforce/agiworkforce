@@ -4,8 +4,9 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { IdleAccountCover } from '@shared/components/IdleAccountCover';
 import { useSessionTimeout } from '@shared/hooks/useSessionTimeout';
-import { ACCOUNT_COVERED_ATTRIBUTE } from '@shared/lib/account-cover';
+import { coverAccount, uncoverAccount } from '@shared/lib/account-cover';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import { usedUpSessionId } from '@shared/stores/session-note';
 import { hasClerkSessionCookie } from '@/lib/clerk-session';
 import { keptUnsentWorkSentence } from '@shared/lib/kept-unsent-work-sentence';
 
@@ -88,7 +89,7 @@ export function SessionTimeoutGuard() {
     toast.dismiss(SIGNED_OUT_NOTICE_ID);
   }, [signedInAs]);
 
-  const { isTimedOut, logOutFailed, forceLogout } = useSessionTimeout({
+  const { isTimedOut, isLoggedOut, logOutFailed, forceLogout } = useSessionTimeout({
     onWarning: () => {
       if (!pageIsShown() || warnedRef.current) return;
       warnedRef.current = true;
@@ -111,10 +112,17 @@ export function SessionTimeoutGuard() {
   });
 
   // Takes over from `AccountCoverScript`, which can have set it before this ran.
+  const isLoggedOutRef = useRef(false);
   useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.toggleAttribute(ACCOUNT_COVERED_ATTRIBUTE, isTimedOut);
-    return () => root.removeAttribute(ACCOUNT_COVERED_ATTRIBUTE);
+    isLoggedOutRef.current = isLoggedOut;
+  }, [isLoggedOut]);
+  useLayoutEffect(() => {
+    if (isTimedOut) {
+      coverAccount();
+      return () => uncoverAccount({ accountStays: !isLoggedOutRef.current });
+    }
+    if (usedUpSessionId() === null) uncoverAccount({ accountStays: true });
+    return undefined;
   }, [isTimedOut]);
 
   if (!isTimedOut) return null;

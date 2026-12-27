@@ -170,6 +170,30 @@ function wantsConfirmation(cause: unknown): boolean {
   );
 }
 
+const PASSKEY_NOT_ADDED = 'No passkey was added.';
+const NO_PASSKEY_ON_THIS_DEVICE = `This device cannot create a passkey. ${PASSKEY_NOT_ADDED}`;
+
+/**
+ * Why the browser made no passkey, by the SDK's code for it. The SDK sends the service a passkey only
+ * once the browser has made one, so after any of these the account is as it was.
+ */
+const PASSKEY_NOT_CREATED: Readonly<Record<string, string>> = {
+  passkey_not_supported: NO_PASSKEY_ON_THIS_DEVICE,
+  passkey_pa_not_supported: NO_PASSKEY_ON_THIS_DEVICE,
+  passkey_already_exists: `This device already has a passkey for this account. ${PASSKEY_NOT_ADDED}`,
+  passkey_registration_cancelled: PASSKEY_NOT_ADDED,
+  passkey_operation_aborted: PASSKEY_NOT_ADDED,
+  passkey_registration_failed: PASSKEY_NOT_ADDED,
+  passkey_invalid_rpID_or_domain: PASSKEY_NOT_ADDED,
+};
+
+function whyNoPasskeyWasCreated(cause: unknown): string | null {
+  const code = (cause as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && Object.hasOwn(PASSKEY_NOT_CREATED, code)
+    ? (PASSKEY_NOT_CREATED[code] ?? null)
+    : null;
+}
+
 export interface IdentityPasskey {
   id: string;
   name: string | null;
@@ -187,7 +211,10 @@ export interface IdentityPasskeyOperation {
 export interface IdentityPasskeyScope {
   authority: RequestAuthority;
   onDispatch: () => void;
-  /** The service refused the change until the person confirms it is them; it can be sent again. */
+  /**
+   * Nothing was changed: the service first wants the person to confirm it is them, or the browser
+   * made no passkey. It can be tried again.
+   */
   onRefused?: () => void;
 }
 
@@ -302,10 +329,13 @@ export function usePasskeys(): IdentityPasskeysState {
             }
           } catch (cause) {
             assertCurrent();
-            if (!wantsConfirmation(cause)) throw cause;
+            const notCreated = kind === 'create' ? whyNoPasskeyWasCreated(cause) : null;
+            if (notCreated === null && !wantsConfirmation(cause)) throw cause;
             dispatched = false;
             onRefused?.();
-            throw new IdentityConfirmationRequiredError();
+            throw notCreated === null
+              ? new IdentityConfirmationRequiredError()
+              : new Error(notCreated);
           }
         },
       };
@@ -414,7 +444,7 @@ export interface IdentityConnectedAccountsState {
   ) => IdentityPasskeyOperation;
 }
 
-const VERIFIED_EMAIL_STATUS = 'verified';
+const VERIFIED_STATUS = 'verified';
 
 export const UNCONFIRMED_EMAIL_CONNECT_MESSAGE =
   'Confirm your email address before you connect another way to sign in.';
@@ -434,13 +464,15 @@ export function useConnectedAccounts(): IdentityConnectedAccountsState {
       userLoaded && clerk.loaded && user && clerk.user === user && clerk.session?.user === user,
     );
   const isLoaded = isCurrent();
-  const accounts: IdentityConnectedAccount[] = (isLoaded ? (user?.externalAccounts ?? []) : []).map(
-    (account) => ({
+  // The service lists a connection from the moment it is started, and nobody can sign in with one
+  // that was never finished. Connecting again starts a new one beside it.
+  const accounts: IdentityConnectedAccount[] = (isLoaded ? (user?.externalAccounts ?? []) : [])
+    .filter((account) => account.verification?.status === VERIFIED_STATUS)
+    .map((account) => ({
       id: account.id,
       provider: account.provider,
       email: optional(account.emailAddress),
-    }),
-  );
+    }));
   const capture = useCallback<IdentityConnectedAccountsState['capture']>(
     (selection, { authority, onDispatch, onRefused }) => {
       authority.assertCurrent();
@@ -499,7 +531,7 @@ export function useConnectedAccounts(): IdentityConnectedAccountsState {
           if (dispatched) throw new Error('This sign-in change has already started.');
           if (
             submitted.kind === 'connect' &&
-            capturedUser.primaryEmailAddress?.verification?.status !== VERIFIED_EMAIL_STATUS
+            capturedUser.primaryEmailAddress?.verification?.status !== VERIFIED_STATUS
           ) {
             throw new Error(UNCONFIRMED_EMAIL_CONNECT_MESSAGE);
           }

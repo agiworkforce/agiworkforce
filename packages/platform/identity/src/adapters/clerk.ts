@@ -220,6 +220,7 @@ function toUser(user: ClerkUser): IdentityUser {
     linkedAccounts: (user.externalAccounts ?? []).map((account) => ({
       id: account.externalAccountId ?? account.id,
       emailAddress: optional(account.emailAddress),
+      verified: account.verification?.status === VERIFIED_STATUS,
     })),
     passwordUpdatedAt: user.raw?.password_last_updated_at ?? null,
   };

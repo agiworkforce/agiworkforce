@@ -13,7 +13,13 @@ jest.mock('expo-apple-authentication', () => ({
 
 interface FakeSession {
   id: string;
-  user: { externalAccounts: { provider: string; providerUserId: string }[] };
+  user: {
+    externalAccounts: {
+      provider: string;
+      providerUserId: string;
+      verification: { status: string };
+    }[];
+  };
 }
 const mockClerk: { session: FakeSession | null; client: { signedInSessions: FakeSession[] } } = {
   session: null,
@@ -31,9 +37,17 @@ function runOn(os: 'ios' | 'android') {
   Object.defineProperty(Platform, 'OS', { get: () => os, configurable: true });
 }
 
-const session = (id: string, provider: 'apple' | 'google'): FakeSession => ({
+const session = (
+  id: string,
+  provider: 'apple' | 'google',
+  status: 'verified' | 'unverified' = 'verified',
+): FakeSession => ({
   id,
-  user: { externalAccounts: [{ provider, providerUserId: `${provider}-of-${id}` }] },
+  user: {
+    externalAccounts: [
+      { provider, providerUserId: `${provider}-of-${id}`, verification: { status } },
+    ],
+  },
 });
 
 function signedInOnThisPhone(...sessions: FakeSession[]) {
@@ -84,6 +98,15 @@ describe('AppleRevokeListener', () => {
     await revokeAndSettle();
 
     expect(signOut.mock.calls).toEqual([[{ sessionId: 'sess_apple' }]]);
+  });
+
+  it('leaves an account that only started to connect Apple', async () => {
+    signedInOnThisPhone(session('sess_started', 'apple', 'unverified'));
+    render(<AppleRevokeListener />);
+
+    await revokeAndSettle();
+
+    expect(signOut).not.toHaveBeenCalled();
   });
 
   it('asks Apple which of several accounts was revoked', async () => {

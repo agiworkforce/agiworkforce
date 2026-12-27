@@ -279,15 +279,20 @@ export function SecuritySection({
     passwordFocus.current?.();
   }, []);
 
+  const savedTimeout = serverSettings ? resolveSessionTimeout(serverSettings) : null;
+  const savingTimeout = updateSettingsMutation.isPending;
   useEffect(() => {
-    if (serverSettings) {
-      securityForm.reset({
-        session_timeout: resolveSessionTimeout(serverSettings),
-      });
-    }
-    // securityForm is stable from useForm; only re-run when server data changes.
+    // While a choice is being saved the cached settings already hold it, and give it up again if
+    // the save fails: what the person chose stays theirs until then, and to try again after.
+    if (savedTimeout === null || savingTimeout) return;
+    const chosen = securityForm.getValues('session_timeout');
+    const isUnsaved =
+      chosen !== securityForm.formState.defaultValues?.session_timeout && chosen !== savedTimeout;
+    securityForm.reset({ session_timeout: savedTimeout });
+    if (isUnsaved) securityForm.setValue('session_timeout', chosen, { shouldDirty: true });
+    // securityForm is stable from useForm.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serverSettings]);
+  }, [savedTimeout, savingTimeout]);
 
   const handleSaveSecurity = useCallback(
     (data: SecuritySettingsFormData) => {

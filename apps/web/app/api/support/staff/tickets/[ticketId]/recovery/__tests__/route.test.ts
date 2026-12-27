@@ -507,9 +507,10 @@ describe('POST /api/support/staff/tickets/[ticketId]/recovery', { timeout: 20_00
       primaryEmailAddressId: 'idn_old',
       emailAddresses: [OLD_ADDRESS, NEW_ADDRESS],
       linkedAccounts: [
-        { id: 'eac_old', emailAddress: 'Old@example.com' },
-        { id: 'eac_unnamed', emailAddress: null },
-        { id: 'eac_new', emailAddress: 'New@example.com' },
+        { id: 'eac_old', emailAddress: 'Old@example.com', verified: true },
+        { id: 'eac_unnamed', emailAddress: null, verified: true },
+        { id: 'eac_new', emailAddress: 'New@example.com', verified: true },
+        { id: 'eac_unfinished', emailAddress: 'New@example.com', verified: false },
       ],
     });
 
@@ -522,6 +523,7 @@ describe('POST /api/support/staff/tickets/[ticketId]/recovery', { timeout: 20_00
     expect(mocks.removeLinkedAccount.mock.calls).toEqual([
       [CUSTOMER, 'eac_old'],
       [CUSTOMER, 'eac_unnamed'],
+      [CUSTOMER, 'eac_unfinished'],
     ]);
     expect(mocks.removeLinkedAccount.mock.invocationCallOrder[1]).toBeLessThan(
       mocks.removeEmailAddress.mock.invocationCallOrder[0]!,
@@ -532,7 +534,7 @@ describe('POST /api/support/staff/tickets/[ticketId]/recovery', { timeout: 20_00
     mocks.getUser.mockResolvedValue({
       primaryEmailAddressId: 'idn_old',
       emailAddresses: [OLD_ADDRESS, NEW_ADDRESS],
-      linkedAccounts: [{ id: 'eac_old', emailAddress: 'old@example.com' }],
+      linkedAccounts: [{ id: 'eac_old', emailAddress: 'old@example.com', verified: true }],
     });
     mocks.removeLinkedAccount.mockRejectedValue(new Error('refused'));
 

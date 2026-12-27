@@ -151,17 +151,32 @@ describe('PasskeysPanel owned intent lifetime', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     expect(fixture.listeners.size).toBe(0);
   });
-  it.each(['mutation', 'reload', 'cancel'] as const)(
+  // The words and codes of @clerk/clerk-js 6.42.2, which throws these before it sends a passkey.
+  it.each([
+    ['passkey_not_supported', /This device cannot create a passkey/],
+    ['passkey_pa_not_supported', /This device cannot create a passkey/],
+    ['passkey_already_exists', /This device already has a passkey/],
+    ['passkey_registration_cancelled', /^No passkey was added\.$/],
+  ])('says that nothing was added after %s, and lets the person try again', async (code, words) => {
+    fixture.user.createPasskey.mockRejectedValueOnce(
+      Object.assign(new Error('Passkeys are not supported on this device.'), { code }),
+    );
+    render(<PasskeysPanel />);
+    await userEvent.click(add());
+    expect(screen.getByRole('alert')).toHaveTextContent(words);
+    expect(screen.queryByRole('button', { name: 'I have reviewed my passkeys' })).toBeNull();
+    expect(add()).toBeEnabled();
+
+    await userEvent.click(add());
+    expect(fixture.user.createPasskey).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+  it.each(['mutation', 'reload'] as const)(
     'requires review after opaque %s failure',
     async (phase) => {
       if (phase === 'reload')
         fixture.user.reload.mockRejectedValueOnce(new Error('refresh failed'));
-      else
-        fixture.user.createPasskey.mockRejectedValueOnce(
-          phase === 'cancel'
-            ? new DOMException('The operation was cancelled', 'NotAllowedError')
-            : new Error('network'),
-        );
+      else fixture.user.createPasskey.mockRejectedValueOnce(new Error('network'));
       render(<PasskeysPanel />);
       await userEvent.click(add());
       expect(screen.getByRole('alert')).toHaveTextContent(/may already have completed/);

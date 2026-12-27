@@ -20,7 +20,10 @@ interface AppleLinkedSession {
 
 function appleLinkedSessions(clerk: DeviceAccountsClerk): AppleLinkedSession[] {
   return (clerk.client?.signedInSessions ?? []).flatMap((session) => {
-    const apple = session.user?.externalAccounts?.find(({ provider }) => provider === 'apple');
+    // The service lists a connection from the moment it is started, also one that was never finished.
+    const apple = session.user?.externalAccounts?.find(
+      ({ provider, verification }) => provider === 'apple' && verification?.status === 'verified',
+    );
     // The SDK keeps the id Apple knows the person by, but leaves it out of its public type.
     const appleUserId = (apple as { providerUserId?: string } | undefined)?.providerUserId ?? null;
     return apple ? [{ sessionId: session.id, appleUserId }] : [];

@@ -280,7 +280,7 @@ import {
   type QueuedFollowUp,
   type QueuedFollowUpArgs,
 } from '@features/chat/lib/queued-follow-ups';
-import { pageAuthorId } from '@shared/stores/page-account';
+import { onPageWordsForgotten, pageAuthorId } from '@shared/stores/page-account';
 import { composerTextWithIncoming } from '@agiworkforce/utils/composer-incoming';
 import { useClipboardDraftLifetime } from './use-clipboard-draft-lifetime';
 import type { DraftReplacement } from '@features/chat/hooks/use-conversation-draft-sync';
@@ -5185,6 +5185,17 @@ const ChatComposerNewComponent = ({
         if (stored.length > 0) changeQueue(() => stored.map(restoreQueuedFollowUp));
       }),
     [changeQueue, queueOwner, writeComposerMessage],
+  );
+  // What the account's other devices hold of this draft stays: only this page forgets it.
+  useEffect(
+    () =>
+      onPageWordsForgotten(() => {
+        retireClipboardDraft();
+        clearAttachmentDraft();
+        writeComposerMessage('');
+        changeQueue(() => []);
+      }),
+    [changeQueue, clearAttachmentDraft, retireClipboardDraft, writeComposerMessage],
   );
 
   const queueWriteFailedRef = useRef(false);
