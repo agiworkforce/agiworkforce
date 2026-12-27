@@ -56,9 +56,10 @@ const KEY_ON_ONE_LINE = String.raw`(?:\\+[nr]|[ \t])*(?:(?:Proc-Type|DEK-Info):[
 
 /**
  * The first `eyJ` of a run. What follows the run decides whether it heads a token, so a later `eyJ`
- * of the same run fails wherever the first one does.
+ * of the same run fails wherever the first one does. The look back comes after the match, because an
+ * engine that does not skip ahead to an `eyJ` would else read the run back from every letter.
  */
-const JWT_START = String.raw`(?<!eyJ[A-Za-z0-9_-]*?)eyJ`;
+const JWT_START = String.raw`eyJ(?<!eyJ[A-Za-z0-9_-]*?eyJ)`;
 
 export const SECRET_PATTERN_RULES = Object.freeze({
   'private-key': {

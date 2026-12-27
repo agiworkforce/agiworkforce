@@ -36,6 +36,7 @@ describe('the address and token rules on long runs', () => {
     ['a run behind an address', `a@b.example ${repeated('a.')}`],
     ['a run before an @ without a domain', `${repeated('a')}@`],
     ['token heads without a dot', repeated('eyJ-')],
+    ['half token heads in a text of wide letters', `日 ${repeated('ey')}`],
   ])('passes over %s once', (_name, text) => {
     const started = threadCpuUsage();
     redactSecrets(text);

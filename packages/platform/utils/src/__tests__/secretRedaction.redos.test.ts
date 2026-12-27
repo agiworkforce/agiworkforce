@@ -109,6 +109,10 @@ const ADVERSARIAL = {
   'token heads without a dot': repeated('eyJ'),
   'token heads between dashes': repeated('eyJ-'),
   'token heads before a payload without an end': after(`eyJ${'a'.repeat(20)}.`, repeated('eyJ')),
+  // One letter outside Latin-1 keeps V8 from skipping to a token head, as other engines never do.
+  'half token heads in a text of wide letters': after('日 ', repeated('ey')),
+  'half token heads between dashes, wide': after('日 ', repeated('y-e')),
+  'a long run of token letters, wide': after('日 ', repeated('QUJDRGVm')),
   'programs that take a password': repeated('mysql '),
   'compound names without a value': repeated('api_key password= '),
 } satisfies Record<string, Hostile>;
@@ -169,7 +173,7 @@ describe('the CPU growth instrument', () => {
     ],
     [
       'token rule tried at every eyJ',
-      unbounded('jwt', /^\(\?<!.*?\)(?=eyJ)/, ''),
+      unbounded('jwt', /\(\?<!.*?\)/, ''),
       ADVERSARIAL['token heads without a dot'],
     ],
     [

@@ -16,7 +16,7 @@ export const MAX_ATTRIBUTE_LENGTH = 256;
 const VALUE_PATTERNS: readonly RegExp[] = [
   /\b(?:bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}/giu,
   // Only the first `eyJ` of a run: the later ones fail where it does, after reading the run again.
-  /\b(?<!\beyJ[A-Za-z0-9_-]*?)eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}/gu,
+  /\beyJ(?<!\beyJ[A-Za-z0-9_-]*?eyJ)[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}/gu,
   /\b(?:sk|pk|rk|whsec)[-_](?:live|test|proj|ant)?[-_]?[A-Za-z0-9_-]{12,}/gu,
   /\bgh[pousr]_[A-Za-z0-9]{16,}/gu,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/gu,
