@@ -1126,7 +1126,11 @@ interface ChatState {
     conversationId?: string | null,
   ) => void;
   /** Move the new-chat toggles onto the conversation the first send created. */
-  adoptPendingComposerToggles: (conversationId: string | null | undefined) => void;
+  adoptPendingComposerToggles: (
+    conversationId: string | null | undefined,
+    /** The chat they were chosen for: the next new one, or one left before it was saved. */
+    fromId?: string,
+  ) => void;
   /** Record that a turn in this conversation ran as Work; a later chat turn never clears it. */
   markConversationWork: (conversationId: string | null | undefined) => void;
 
@@ -2253,14 +2257,12 @@ export const useChatStore = create<ChatState>()(
          * same reason: a connector switched off before the first message is
          * sent must stay off once that message creates the real conversation.
          */
-        adoptPendingComposerToggles: (conversationId) =>
+        adoptPendingComposerToggles: (conversationId, fromId = PENDING_CONVERSATION_KEY) =>
           set(
             (state) => {
-              const pending = state.composerTogglesByConversation[PENDING_CONVERSATION_KEY];
-              const pendingDisabledConnectors =
-                state.disabledConnectorIdsByConversation[PENDING_CONVERSATION_KEY];
-              const pendingMemoryDisabled =
-                state.memoryDisabledByConversation[PENDING_CONVERSATION_KEY];
+              const pending = state.composerTogglesByConversation[fromId];
+              const pendingDisabledConnectors = state.disabledConnectorIdsByConversation[fromId];
+              const pendingMemoryDisabled = state.memoryDisabledByConversation[fromId];
               if (
                 (!pending && !pendingDisabledConnectors && !pendingMemoryDisabled) ||
                 !conversationId
@@ -2271,8 +2273,7 @@ export const useChatStore = create<ChatState>()(
               const update: Partial<ChatState> = {};
               if (pending) {
                 const existingTargetToggles = state.composerTogglesByConversation[targetKey];
-                const { [PENDING_CONVERSATION_KEY]: _pending, ...rest } =
-                  state.composerTogglesByConversation;
+                const { [fromId]: _pending, ...rest } = state.composerTogglesByConversation;
                 update.composerTogglesByConversation = {
                   ...rest,
                   [targetKey]: {
@@ -2283,8 +2284,7 @@ export const useChatStore = create<ChatState>()(
                 };
               }
               if (pendingDisabledConnectors) {
-                const { [PENDING_CONVERSATION_KEY]: _pendingIds, ...rest } =
-                  state.disabledConnectorIdsByConversation;
+                const { [fromId]: _pendingIds, ...rest } = state.disabledConnectorIdsByConversation;
                 update.disabledConnectorIdsByConversation = {
                   ...rest,
                   [targetKey]: state.disabledConnectorIdsByConversation[targetKey] ?? [
@@ -2293,8 +2293,7 @@ export const useChatStore = create<ChatState>()(
                 };
               }
               if (pendingMemoryDisabled !== undefined) {
-                const { [PENDING_CONVERSATION_KEY]: _pendingMemory, ...rest } =
-                  state.memoryDisabledByConversation;
+                const { [fromId]: _pendingMemory, ...rest } = state.memoryDisabledByConversation;
                 update.memoryDisabledByConversation = {
                   ...rest,
                   [targetKey]:

@@ -1,4 +1,4 @@
-import { afterRouterMove, routerIsMoving } from '@shared/lib/router-move';
+import { afterRouterMove, endRouterMove, routerIsMoving } from '@shared/lib/router-move';
 
 export function conversationIdFromPath(
   pathname: string | null | undefined,
@@ -17,6 +17,20 @@ function isStillAt(from: URL): boolean {
   return (
     now.pathname === from.pathname &&
     now.searchParams.get('projectId') === from.searchParams.get('projectId')
+  );
+}
+
+/**
+ * Whether a move to `to` asks for a new chat while the page already is at the address of one. The
+ * page shows a chat there until it is saved, and an address that stays the same, or changes only its
+ * project, changes no page: without this the press would do nothing.
+ */
+export function asksForAnotherNewChat(to: URL, newChatPath: string): boolean {
+  const now = new URL(window.location.href);
+  if (now.pathname !== newChatPath || to.pathname !== newChatPath) return false;
+  return (
+    to.search === now.search ||
+    to.searchParams.get('projectId') !== now.searchParams.get('projectId')
   );
 }
 
@@ -61,4 +75,5 @@ export function openNewChatUrl(href: string): void {
   callOffAdoption();
   if (`${window.location.pathname}${window.location.search}` === href) return;
   window.history.pushState(null, '', href);
+  endRouterMove();
 }

@@ -169,7 +169,11 @@ function waitForRow(name: NewName, { value, start, end }: Written): void {
   document.body.append(field);
 
   const signal = hold(name, field, { unseen: true, close: () => {} });
-  const finishWhenIdle = () => current?.field === field && current.finish();
+  // An unfinished word is only letters, so the timer never ends a name at one.
+  const finishWhenIdle = () => {
+    if (composingIn === field) timer = setTimeout(finishWhenIdle, IDLE_MS);
+    else if (current?.field === field) current.finish();
+  };
   let timer = setTimeout(finishWhenIdle, IDLE_MS);
   let afterWord: ReturnType<typeof setTimeout> | undefined;
   signal.addEventListener('abort', () => {

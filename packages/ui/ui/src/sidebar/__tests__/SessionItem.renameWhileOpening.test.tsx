@@ -260,6 +260,34 @@ describe('while neither page shows its list', () => {
       expect(list().contains(document.activeElement)).toBe(true);
       expect(field()?.value).toBe('\ud55c\uad6d');
     });
+
+    it('never saves the letters of an unfinished word by itself, however long it is left', () => {
+      betweenPages();
+      compose('beijing');
+      const composing = document.activeElement;
+      page(true);
+
+      act(() => void vi.advanceTimersByTime(31_000));
+      act(() => void vi.advanceTimersByTime(31_000));
+      expect(onRename).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(composing);
+
+      choose('\u5317\u4eac');
+      act(() => void vi.advanceTimersByTime(0));
+      expect(list().querySelector('input')).toBe(document.activeElement);
+      expect(field()?.value).toBe('\u5317\u4eac');
+      expect(onRename).not.toHaveBeenCalled();
+    });
+
+    it('still saves the name by itself once the word is chosen and no row comes', () => {
+      betweenPages();
+      compose('beijing');
+      act(() => void vi.advanceTimersByTime(31_000));
+      choose('\u5317\u4eac');
+      act(() => void vi.advanceTimersByTime(31_000));
+
+      expect(onRename).toHaveBeenCalledWith(session.id, '\u5317\u4eac');
+    });
   });
 
   it('leaves the message box of the new page alone', () => {

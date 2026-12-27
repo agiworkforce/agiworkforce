@@ -3,6 +3,7 @@ import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import { startTransition, use, useEffect, useState, type ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+type AttachmentUploadModule = typeof import('../../services/chat-attachment-upload');
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
 type ScanModule2 = typeof import('@/lib/hooks/useMediaGeneration');
@@ -26,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   enterVoiceSession: vi.fn(),
   sendMessage: vi.fn(),
   generateImage: vi.fn(),
+  uploadChatAttachments: vi.fn(),
   connectors: {
     connectedIds: new Set<string>(),
     sources: {} as Record<string, string>,
@@ -50,21 +52,24 @@ const mocks = vi.hoisted(() => ({
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000912';
 
 const nextRouter = vi.hoisted(() => ({
-  committed: { pathname: '/chat', params: {} as Record<string, string> },
+  committed: { pathname: '/chat', search: '', params: {} as Record<string, string> },
   pending: null as null | { discarded: boolean; land: () => void },
   setState: null as null | ((state: unknown) => void),
+  announce: null as null | ((href: string) => void),
   writeHistory: null as null | ((href: string) => void),
 }));
 
-function routeFor(pathname: string) {
+function routeFor(href: string) {
+  const { pathname, search } = new URL(href, window.location.href);
   const sessionId = pathname.startsWith('/chat/') ? pathname.slice('/chat/'.length) : '';
-  return { pathname, params: sessionId ? { sessionId } : ({} as Record<string, string>) };
+  return { pathname, search, params: sessionId ? { sessionId } : ({} as Record<string, string>) };
 }
 
 vi.mock('next/navigation', async () => {
   const React = await import('react');
   const RouteContext = React.createContext(nextRouter.committed);
   const navigate = (href: string) => {
+    nextRouter.announce?.(href);
     if (nextRouter.pending) nextRouter.pending.discarded = true;
     const navigation = { discarded: false, land: () => {} };
     const landed = new Promise((resolve) => {
@@ -90,7 +95,10 @@ vi.mock('next/navigation', async () => {
     }),
     useParams: () => React.useContext(RouteContext).params,
     usePathname: () => React.useContext(RouteContext).pathname,
-    useSearchParams: () => new URLSearchParams(),
+    useSearchParams: () => {
+      const { search } = React.useContext(RouteContext);
+      return React.useMemo(() => new URLSearchParams(search), [search]);
+    },
   };
 });
 
@@ -157,6 +165,12 @@ vi.mock('@/lib/hooks/useManagedUsageSummary', async (importOriginal) => ({
   getWorstUsagePercent: () => 0,
   readManagedUsageBuckets: () => [],
   useManagedUsageSummary: () => ({ usage: null }),
+}));
+
+vi.mock('../../services/chat-attachment-upload', async (importOriginal) => ({
+  ...(await importOriginal<AttachmentUploadModule>()),
+  uploadChatAttachments: mocks.uploadChatAttachments,
+  stageChatAttachment: () => undefined,
 }));
 
 vi.mock('@/lib/hooks/useMediaGeneration', async (importOriginal) => {
@@ -283,10 +297,21 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
   const actual = await importOriginal<ScanModule5>();
   return {
     ...actual,
-    Sidebar: ({ onNewChat }: { onNewChat?: () => void }) => (
-      <button type="button" onClick={onNewChat}>
-        New chat
-      </button>
+    Sidebar: ({
+      onNewChat,
+      onProjectNewChat,
+    }: {
+      onNewChat?: () => void;
+      onProjectNewChat?: (projectId: string) => void;
+    }) => (
+      <>
+        <button type="button" onClick={onNewChat}>
+          New chat
+        </button>
+        <button type="button" onClick={() => onProjectNewChat?.('p1')}>
+          New chat in the project
+        </button>
+      </>
     ),
   };
 });
@@ -333,15 +358,18 @@ import {
 } from '../../components/Composer/composer-draft-storage';
 import * as navigationModule from 'next/navigation';
 import WebChatPage from '../WebChatPage';
-import { useChatStore } from '@shared/stores/web-chat-store';
+import { selectDeferredUnsentDraft, useChatStore } from '@shared/stores/web-chat-store';
+import { useProjectStore } from '@features/projects';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { probeNodeIdentity } from './nodeIdentityProbe';
 import { noteRouterMove } from '@shared/lib/router-move';
 
+type Route = { pathname: string; search: string; params: Record<string, string> };
+
 const RouteContext = (
   navigationModule as unknown as {
-    RouteContext: React.Context<{ pathname: string; params: Record<string, string> }>;
+    RouteContext: React.Context<Route>;
   }
 ).RouteContext;
 
@@ -355,8 +383,6 @@ function PublicComposer({ children }: { children: ReactNode }) {
   );
 }
 
-type Route = { pathname: string; params: Record<string, string> };
-
 function NextAppRouter() {
   const [state, setState] = useState<Route | Promise<Route>>(nextRouter.committed);
   nextRouter.setState = setState as (state: unknown) => void;
@@ -368,8 +394,10 @@ function NextAppRouter() {
     const restore = (url: string | URL) => {
       if (nextRouter.pending) nextRouter.pending.discarded = true;
       nextRouter.pending = null;
+      const { pathname, search } = new URL(url, window.location.href);
       nextRouter.committed = {
-        pathname: new URL(url, window.location.href).pathname,
+        pathname,
+        search,
         params: nextRouter.committed.params,
       };
       const restored = nextRouter.committed;
@@ -737,5 +765,281 @@ describe('New chat from an open chat, then typing at once', () => {
     expect(composer().value).toBe(TYPED_NEXT);
     fireEvent.change(composer(), { target: { value: '' } });
     await waitFor(() => expect(composer().value).toBe(PICTURE_REQUEST));
+  });
+
+  describe('pressed again while the first message of that chat is still being saved', () => {
+    const SECOND_CONVERSATION_ID = '00000000-0000-4000-8000-000000000a02';
+    const NOTES = () => new File(['notes'], 'notes.txt', { type: 'text/plain' });
+    let saves: Array<(saved: boolean) => void> = [];
+    let uploads: Array<{ done: () => void; fail: () => void }> = [];
+
+    beforeEach(() => {
+      saves = [];
+      uploads = [];
+      nextRouter.announce = noteRouterMove;
+      useProjectStore.getState().setActiveProject(null);
+      mocks.createConversation.mockImplementation(
+        (title: string, _model: unknown, projectId: string | null) =>
+          new Promise((resolve) => {
+            const id = saves.length === 0 ? NEW_CONVERSATION_ID : SECOND_CONVERSATION_ID;
+            saves.push((saved) => {
+              if (!saved) return resolve(null);
+              const conversation = {
+                id,
+                title,
+                projectId,
+                createdAt: '2026-11-28T00:01:00.000Z',
+                updatedAt: '2026-11-28T00:01:00.000Z',
+              };
+              useChatStore.getState().addConversation(conversation);
+              resolve(conversation);
+            });
+          }),
+      );
+      mocks.uploadChatAttachments.mockReset();
+      mocks.uploadChatAttachments.mockImplementation(
+        () =>
+          new Promise((resolve, reject) => {
+            uploads.push({
+              done: () => resolve([]),
+              fail: () => reject(new Error('Storage unavailable')),
+            });
+          }),
+      );
+    });
+
+    afterEach(() => {
+      nextRouter.announce = null;
+      useProjectStore.getState().setActiveProject(null);
+    });
+
+    const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    const type = (words: string) => fireEvent.change(composer(), { target: { value: words } });
+    const send = () => fireEvent.keyDown(composer(), { key: 'Enter', metaKey: true });
+    const isSaved = (index: number, saved = true) => act(async () => saves[index]?.(saved));
+    const questionsIn = (conversationId: string) =>
+      (useChatStore.getState().messagesByConversation[conversationId] ?? []).map(
+        ({ content }) => content,
+      );
+
+    async function sendFirst(words: string, files: File[] = []): Promise<void> {
+      render(<NextAppRouter />, { wrapper: PublicComposer });
+      await waitFor(() => expect(document.querySelector('textarea')).not.toBeNull());
+      press('New chat');
+      await act(async () => nextRouter.pending?.land());
+      await sendHere(words, files);
+    }
+
+    /** As the real send does: the question stays in its chat, with Retry, when the save is refused. */
+    function keepsQuestionWhenRefused(): void {
+      mocks.sendMessage.mockImplementation(
+        async (
+          content: string,
+          options: {
+            conversationId: string;
+            userMessageId: string;
+            ensureConversationId?: () => Promise<string | null>;
+          },
+        ) => {
+          useChatStore.getState().addMessage(
+            {
+              id: options.userMessageId,
+              role: 'user',
+              content,
+              createdAt: '2026-11-28T00:01:00.000Z',
+            },
+            options.conversationId,
+          );
+          return Boolean(await options.ensureConversationId?.());
+        },
+      );
+    }
+
+    async function sendHere(words: string, files: File[] = []): Promise<void> {
+      if (files.length > 0) {
+        const input = document.querySelector<HTMLInputElement>('input[type="file"][multiple]');
+        await act(async () => void fireEvent.change(input!, { target: { files } }));
+        await screen.findAllByText(/notes\.txt/);
+      }
+      type(words);
+      send();
+      if (files.length > 0) await waitFor(() => expect(uploads).toHaveLength(1));
+      else await waitFor(() => expect(saves.length).toBeGreaterThan(0));
+      expect(composer().value).toBe('');
+    }
+
+    function expectTheNewChat(words: string): void {
+      expect(window.location.pathname).toBe('/chat');
+      expect(useChatStore.getState().activeConversationId).toBeNull();
+      expect(composer().value).toBe(words);
+    }
+
+    it.each([
+      { sent: 'a message', words: TYPED, title: TYPED },
+      { sent: 'a picture request', words: PICTURE_REQUEST, title: 'Image generation' },
+    ])('stays in the new chat, and lists the chat of $sent', async ({ words, title }) => {
+      await sendFirst(words);
+
+      press('New chat');
+      type(TYPED_NEXT);
+      await isSaved(0);
+
+      expectTheNewChat(TYPED_NEXT);
+      expect(questionsIn(NEW_CONVERSATION_ID)).toContain(words);
+      expect(
+        useChatStore.getState().conversations.find(({ id }) => id === NEW_CONVERSATION_ID)?.title,
+      ).toBe(title);
+    });
+
+    it('stays in the new chat while files are still on their way, and sends them', async () => {
+      await sendFirst(TYPED, [NOTES()]);
+
+      press('New chat');
+      type(TYPED_NEXT);
+      await act(async () => uploads[0]?.done());
+      await waitFor(() => expect(saves).toHaveLength(1));
+      await isSaved(0);
+
+      await waitFor(() =>
+        expect(mocks.delivered).toEqual([{ content: TYPED, conversationId: NEW_CONVERSATION_ID }]),
+      );
+      expectTheNewChat(TYPED_NEXT);
+    });
+
+    it('sends the files on their way in a chat that was saved before', async () => {
+      render(<NextAppRouter />, { wrapper: PublicComposer });
+      await waitFor(() => expect(document.querySelector('textarea')).not.toBeNull());
+      await sendHere(TYPED, [NOTES()]);
+
+      press('New chat');
+      await act(async () => uploads[0]?.done());
+
+      await waitFor(() =>
+        expect(mocks.delivered).toEqual([{ content: TYPED, conversationId: CONVERSATION_ID }]),
+      );
+      expectTheNewChat('');
+    });
+
+    it('opens the new chat of a project at once, and sends what is written there into it', async () => {
+      await sendFirst(TYPED);
+
+      press('New chat in the project');
+      expect(window.location.search).toBe('?projectId=p1');
+      expectTheNewChat('');
+      type(TYPED_NEXT);
+      send();
+      await waitFor(() => expect(saves).toHaveLength(2));
+      await isSaved(0);
+      expect(window.location.pathname + window.location.search).toBe('/chat?projectId=p1');
+      await isSaved(1);
+
+      expect(mocks.createConversation.mock.calls.map((call) => call[2])).toEqual([null, 'p1']);
+      await waitFor(() => expect(mocks.delivered).toHaveLength(2));
+      expect(questionsIn(NEW_CONVERSATION_ID)).toEqual([TYPED]);
+      expect(questionsIn(SECOND_CONVERSATION_ID)).toEqual([TYPED_NEXT]);
+      expect(window.location.pathname).toBe(`/chat/${SECOND_CONVERSATION_ID}`);
+    });
+
+    it('leaves the chat of a project the same way', async () => {
+      render(<NextAppRouter />, { wrapper: PublicComposer });
+      await waitFor(() => expect(document.querySelector('textarea')).not.toBeNull());
+      press('New chat in the project');
+      await sendHere(TYPED);
+
+      press('New chat');
+      expect(window.location.search).toBe('');
+      expect(useProjectStore.getState().activeProjectId).toBeNull();
+      await isSaved(0);
+
+      expectTheNewChat('');
+      expect(mocks.createConversation.mock.calls[0]?.[2]).toBe('p1');
+      expect(questionsIn(NEW_CONVERSATION_ID)).toEqual([TYPED]);
+    });
+
+    it('answers a link to a new chat, which leads to the address the page is at', async () => {
+      await sendFirst(TYPED);
+
+      act(() => noteRouterMove('/chat'));
+      type(TYPED_NEXT);
+      await isSaved(0);
+
+      expectTheNewChat(TYPED_NEXT);
+    });
+
+    it.each([
+      { sent: 'a message', words: TYPED },
+      { sent: 'a picture request', words: PICTURE_REQUEST },
+    ])('lets the next message go while $sent is still on its way', async ({ words }) => {
+      await sendFirst(words);
+
+      press('New chat');
+      type(TYPED_NEXT);
+      send();
+      await waitFor(() => expect(saves).toHaveLength(2));
+      await isSaved(1);
+      await isSaved(0);
+
+      expect(questionsIn(NEW_CONVERSATION_ID)).toContain(words);
+      expect(questionsIn(SECOND_CONVERSATION_ID)).toEqual([TYPED_NEXT]);
+      expect(window.location.pathname).toBe(`/chat/${SECOND_CONVERSATION_ID}`);
+      expect(useChatStore.getState().activeConversationId).toBe(SECOND_CONVERSATION_ID);
+    });
+
+    it('keeps what was chosen for the first chat with it', async () => {
+      render(<NextAppRouter />, { wrapper: PublicComposer });
+      await waitFor(() => expect(document.querySelector('textarea')).not.toBeNull());
+      press('New chat');
+      act(() => useChatStore.getState().setMemoryEnabled(false, null));
+      await sendHere(TYPED);
+
+      press('New chat');
+      expect(useChatStore.getState().getMemoryEnabled(null)).toBe(true);
+      await isSaved(0);
+
+      expect(useChatStore.getState().getMemoryEnabled(NEW_CONVERSATION_ID)).toBe(false);
+      expect(useChatStore.getState().getMemoryEnabled(null)).toBe(true);
+    });
+
+    it('gives the words back above the new ones when the first chat is refused', async () => {
+      keepsQuestionWhenRefused();
+      await sendFirst(TYPED);
+
+      press('New chat');
+      type(TYPED_NEXT);
+      await isSaved(0, false);
+
+      expectTheNewChat(TYPED_NEXT);
+      expect(selectDeferredUnsentDraft(null)(useChatStore.getState())).toBe(TYPED);
+    });
+
+    it.each([
+      { sent: 'a message', words: TYPED },
+      { sent: 'a picture request', words: PICTURE_REQUEST },
+    ])('leaves nothing of $sent in a temporary chat behind when it is refused', async (first) => {
+      keepsQuestionWhenRefused();
+      render(<NextAppRouter />, { wrapper: PublicComposer });
+      await waitFor(() => expect(document.querySelector('textarea')).not.toBeNull());
+      press('New chat');
+      act(() => useChatStore.getState().setPendingTemporaryChat(true));
+      await sendHere(first.words);
+
+      press('New chat');
+      await isSaved(0, false);
+
+      expectTheNewChat('');
+      expect(selectDeferredUnsentDraft(null)(useChatStore.getState())).toBe('');
+    });
+
+    it('gives the words and files back when the files do not arrive', async () => {
+      await sendFirst(TYPED, [NOTES()]);
+
+      press('New chat');
+      expect(screen.queryByText(/notes\.txt/)).toBeNull();
+      await act(async () => uploads[0]?.fail());
+
+      await waitFor(() => expect(composer().value).toBe(TYPED));
+      expect(screen.getAllByText(/notes\.txt/).length).toBeGreaterThan(0);
+      expect(mocks.createConversation).not.toHaveBeenCalled();
+    });
   });
 });

@@ -140,9 +140,24 @@ function describeSystem(device: LinkedDevice): string {
   return parts.join(', ');
 }
 
+/**
+ * Another sign-in holds this computer's entry and has not ended, as far as the list can tell. A
+ * computer set up from a copy of this one carries the same install, so the entry can be that one's.
+ */
+function describeOtherHolder(device: LinkedDevice): string | null {
+  if (device.isCurrent === true || device.isThisInstall !== true) return null;
+  if (device.hasLiveCredential === false) return null;
+  const state = device.hasLiveCredential === null ? 'may still be active' : 'is still active';
+  return `This computer’s entry is held by another sign-in that ${state}, which can be another computer set up from a copy of this one.`;
+}
+
 function unlinkConsequence(device: LinkedDevice): string {
   if (device.isCurrent === true) {
     return 'This is the device you are using now. You will be signed out here and have to sign in again.';
+  }
+  const otherHolder = describeOtherHolder(device);
+  if (otherHolder) {
+    return `${otherHolder} That sign-in ends and you stay signed in here. The app links this computer again by itself, without any name you gave it.`;
   }
   if (device.isThisInstall === true) {
     return 'This is the computer you are using now, linked through another sign-in. That sign-in ends and you stay signed in here. The app links this computer again by itself, without any name you gave it.';
@@ -350,6 +365,8 @@ export function LinkedDevicesPanel() {
   const knowsCurrentDevice = devices.every((device) => typeof device.isCurrent === 'boolean');
   const otherDevices = devices.filter((device) => !isThisDevice(device));
   const keptDeviceName = devices.some(isThisDevice) ? 'This device' : 'This browser';
+  const otherHolder = devices.map(describeOtherHolder).find((holder) => holder !== null);
+  const keptEntryNote = otherHolder ? ` ${otherHolder} Unlink it in its own row to end it.` : '';
   const signedIn = devices.filter((device) => device.hasLiveCredential !== false);
   const signedOut = devices.filter((device) => device.hasLiveCredential === false);
 
@@ -513,7 +530,7 @@ export function LinkedDevicesPanel() {
             onClick={() =>
               confirm({
                 title: `Unlink ${otherDevices.length} other ${otherDevices.length === 1 ? 'device' : 'devices'}?`,
-                description: `Those devices are signed out and their stored credentials are revoked. Each has to be linked again from the device itself to regain access. ${keptDeviceName} stays signed in.`,
+                description: `Those devices are signed out and their stored credentials are revoked. Each has to be linked again from the device itself to regain access. ${keptDeviceName} stays signed in.${keptEntryNote}`,
                 confirmLabel: 'Unlink other devices',
                 onConfirm: () => {
                   void handleUnlinkAll();
