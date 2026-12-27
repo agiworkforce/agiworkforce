@@ -431,6 +431,60 @@ describe('where the list opens over the page', () => {
     expect(onRename).not.toHaveBeenCalled();
   });
 
+  describe('for the chat that is open already', () => {
+    /** The first press closes the drawer, which is still on the page for a moment. */
+    function OpenChat() {
+      const [drawer, setDrawer] = useState<'open' | 'closing' | 'gone'>('open');
+      closed = () => setDrawer('gone');
+      return (
+        <>
+          <List
+            collapsed
+            sheet={{ open: drawer === 'open', id: 'sheet' }}
+            onToggleCollapse={() => setDrawer('open')}
+          />
+          {drawer !== 'gone' && (
+            <div role="dialog">
+              <List activeSessionId={session.id} onSelect={() => setDrawer('closing')} />
+            </div>
+          )}
+          <MessageBox />
+        </>
+      );
+    }
+    let closed: () => void;
+
+    it.each([
+      ['still meets the row', false],
+      ['comes when the row has gone', true],
+    ])('opens it again when the second press %s', (_when, gone) => {
+      render(<OpenChat />);
+      act(() => press(link()!, 1));
+      if (gone) act(() => closed());
+      act(() => press(link() ?? messageBox()!, 2));
+      act(() => type('Rome'));
+      if (!gone) act(() => closed());
+      act(() => type(' in May'));
+      expect(field()?.closest('[role="dialog"]')).not.toBeNull();
+      expect(field()?.value).toBe('Rome in May');
+      expect(messageBox()?.value).toBe('');
+      expect(onRename).not.toHaveBeenCalled();
+    });
+
+    it('only opens it under a finger', () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === '(hover: none)',
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+      render(<OpenChat />);
+      act(() => press(link()!, 1));
+      act(() => press(link()!, 2));
+      expect(document.querySelector('input')).toBeNull();
+    });
+  });
+
   it('goes on in the list beside the page when the drawer goes and that list is there', () => {
     const lists = (drawer: boolean) => (
       <>

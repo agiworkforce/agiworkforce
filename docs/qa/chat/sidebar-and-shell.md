@@ -231,10 +231,23 @@ First run: to confirm
 | 76 | Offline | Click "Archive" | A toast "Could not archive this conversation"; the row stays | 15 s |
 | 77 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 78 | Refresh | Reload | The name, pin and place as they were | 15 s |
-| 79 | Repeated press | Click the three dots of the row | The menu | 3 s |
-| 80 | Repeated press | Click "Delete" | "Delete chat?" | 3 s |
-| 81 | Repeated press | Rapid-click "Delete chat" | One chat is deleted; the gate counts one "DELETE" request | 10 s |
-| 82 | Empty | Look | With no chat left: "No chats yet" and "Start a new chat" | 5 s |
+| 79 | Input limits | Resize the window to 390 by 844 | The list is gone; "Open list" stands at the top left | 5 s |
+| 80 | Input limits | Click "Open list" | The list slides in over the page, with the open chat in it | 3 s |
+| 81 | Input limits | Double-click the row of the open chat | The list closes and opens again by itself, and the row is a field with the words selected | 5 s |
+| 82 | Input limits | Type `Drawer name` | The words stand in the field, and the message box is empty | 2 s |
+| 83 | Input limits | Press Return | The row says "Drawer name" | 5 s |
+| 84 | Input limits | Resize the window to 1280 by 800 | The list is beside the chat again | 5 s |
+| 85 | Input limits | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 86 | Input limits | Open `http://localhost:3000/chat/projects` | The projects, and the row "Drawer name" under "Recents" | 40 s |
+| 87 | Input limits | Double-click the row "Drawer name" with the keyboard "Pinyin - Simplified" on | A line that says it is loading, or the chat. BLOCKED up to step 90 when that keyboard is not installed | 3 s |
+| 88 | Input limits | Type `beijing` as soon as the line says it is loading | A small list of words opens and stays open, also once the chat is there. Write "too fast" when the chat came before the first letter | 40 s |
+| 89 | Input limits | Press the space bar | The row is a field that holds the two Chinese characters for Beijing, not the letters | 5 s |
+| 90 | Input limits | Press Return | The row says the two characters. Set the keyboard back to your own | 5 s |
+| 91 | Input limits | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
+| 92 | Repeated press | Click the three dots of the row | The menu | 3 s |
+| 93 | Repeated press | Click "Delete" | "Delete chat?" | 3 s |
+| 94 | Repeated press | Rapid-click "Delete chat" | One chat is deleted; the gate counts one "DELETE" request | 10 s |
+| 95 | Empty | Look | With no chat left: "No chats yet" and "Start a new chat" | 5 s |
 
 ### Pass
 

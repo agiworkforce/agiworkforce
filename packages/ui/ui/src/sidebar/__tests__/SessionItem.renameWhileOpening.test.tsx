@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -30,21 +32,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function page(open: boolean, options: RenderOptions = {}, list: Partial<SidebarProps> = {}) {
-  return render(
+function List(props: Partial<SidebarProps>) {
+  return (
     <Sidebar
       sessions={[session]}
-      {...(open ? { activeSessionId: session.id } : {})}
       onNewChat={vi.fn()}
       onOpenSearch={vi.fn()}
       onSelect={onSelect}
       onRename={onRename}
       onDelete={vi.fn()}
       getSessionHref={(s) => `/chat/${s.id}`}
-      {...list}
-    />,
-    options,
+      {...props}
+    />
   );
+}
+
+function page(open: boolean, options: RenderOptions = {}, list: Partial<SidebarProps> = {}) {
+  return render(<List {...(open ? { activeSessionId: session.id } : {})} {...list} />, options);
 }
 
 const row = () => screen.getByRole('link', { name: /Trip to Rome/ });
@@ -189,6 +193,73 @@ describe('while neither page shows its list', () => {
     page(true);
     expect(field()).toBeNull();
     expect(onRename).not.toHaveBeenCalled();
+  });
+
+  describe('and an input method is still at a word', () => {
+    const compose = (letters: string) => {
+      fireEvent.compositionStart(document.activeElement!);
+      type(letters);
+    };
+    const choose = (word: string) => {
+      const target = document.activeElement as HTMLInputElement;
+      fireEvent.input(target, { target: { value: word } });
+      fireEvent.compositionEnd(target);
+    };
+    const list = () => screen.getByRole('navigation', { name: 'Chat history' });
+
+    it.each([
+      ['once', false],
+      ['twice', true],
+    ])('leaves it the keyboard until the word is chosen, the list mounted %s', (_n, strict) => {
+      betweenPages();
+      compose('beijing');
+      const composing = document.activeElement;
+      page(true, { reactStrictMode: strict });
+      expect(document.activeElement).toBe(composing);
+      expect(list().querySelector('input')).toBeNull();
+
+      choose('\u5317\u4eac');
+      fireEvent.keyDown(composing!, { key: 'Enter', keyCode: 229 });
+      act(() => void vi.advanceTimersByTime(0));
+
+      expect(onRename).not.toHaveBeenCalled();
+      expect(list().querySelector('input')).toBe(document.activeElement);
+      type('!');
+      expect(field()?.value).toBe('\u5317\u4eac!');
+      expect(document.querySelectorAll('input')).toHaveLength(1);
+    });
+
+    it('opens a list over the page only after the word, for that takes the keyboard', () => {
+      betweenPages();
+      compose('beijing');
+      const open = vi.fn();
+      page(
+        true,
+        {},
+        { collapsed: true, sheet: { open: false, id: 'drawer' }, onToggleCollapse: open },
+      );
+      expect(open).not.toHaveBeenCalled();
+      choose('\u5317\u4eac');
+      act(() => void vi.advanceTimersByTime(0));
+      expect(open).toHaveBeenCalledOnce();
+      expect((document.activeElement as HTMLInputElement).value).toBe('\u5317\u4eac');
+    });
+
+    it('waits on when the next word starts at once', () => {
+      betweenPages();
+      compose('han');
+      const composing = document.activeElement;
+      page(true);
+      choose('\ud55c');
+      fireEvent.compositionStart(composing!);
+      act(() => void vi.advanceTimersByTime(0));
+      expect(document.activeElement).toBe(composing);
+
+      choose('\ud55c\uad6d');
+      act(() => void vi.advanceTimersByTime(0));
+      expect(list().contains(document.activeElement)).toBe(true);
+      expect(field()?.value).toBe('\ud55c\uad6d');
+    });
   });
 
   it('leaves the message box of the new page alone', () => {
@@ -361,15 +432,44 @@ describe("when the new page's list starts without the chat", () => {
     expect(field()?.value).toBe('Rome in May');
   });
 
-  it.each([
-    ['a loaded list does not hold the chat', { sessions: [] }],
-    ['the list is folded to its strip', { collapsed: true }],
-  ])('never cuts the name off when %s', (_when, list) => {
+  it('opens a list that is folded beside the page, so the name is in view', () => {
     const before = page(false);
     doubleClick(row());
     before.unmount();
     type('Rome');
-    page(true, {}, list);
+    function Folded() {
+      const [collapsed, setCollapsed] = useState(true);
+      return <List collapsed={collapsed} onToggleCollapse={() => setCollapsed(!collapsed)} />;
+    }
+    render(<Folded />, { reactStrictMode: true });
+    expect(screen.getByRole('navigation', { name: 'Chat history' }).contains(field())).toBe(true);
+    type(' in May');
+    expect(field()?.value).toBe('Rome in May');
+    expect(onRename).not.toHaveBeenCalled();
+  });
+
+  it('opens it again when the page folds it over the name', () => {
+    let fold!: () => void;
+    function Beside() {
+      const [collapsed, setCollapsed] = useState(false);
+      fold = () => setCollapsed(true);
+      return <List collapsed={collapsed} onToggleCollapse={() => setCollapsed(!collapsed)} />;
+    }
+    render(<Beside />);
+    doubleClick(row());
+    type('Rome');
+    act(() => fold());
+    type(' in May');
+    expect(screen.getByRole('navigation', { name: 'Chat history' }).contains(field())).toBe(true);
+    expect(field()?.value).toBe('Rome in May');
+  });
+
+  it('never cuts the name off when a loaded list does not hold the chat', () => {
+    const before = page(false);
+    doubleClick(row());
+    before.unmount();
+    type('Rome');
+    page(true, {}, { sessions: [] });
     type(' in May');
     expect(onRename).not.toHaveBeenCalled();
     vi.advanceTimersByTime(60_000);
