@@ -385,8 +385,12 @@ const PAGE_SENDER = {
   tab: { id: 9, url: `${harness.SITE}/form`, windowId: 1 },
 };
 
+/** Shorter than the limit of a test, so that a test that waits in vain ends with its own words. */
+const SETTLED_WITHIN_MS = 15_000;
+
 async function settled(predicate: () => boolean): Promise<void> {
-  for (let attempt = 0; attempt < 2_000 && !predicate(); attempt += 1)
+  const until = performance.now() + SETTLED_WITHIN_MS;
+  while (!predicate() && performance.now() < until)
     await new Promise((resolve) => setTimeout(resolve, 5));
 }
 
