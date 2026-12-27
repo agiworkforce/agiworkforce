@@ -666,6 +666,8 @@
   },
   "followUps": {
     "sendNow": "지금 보내기",
+    "notSent": "보내지 않음",
+    "putBack": "입력란에 다시 넣기",
     "editing": "편집 중",
     "attachAgain": "다시 첨부: {{files}}",
     "leftWaiting": "나온 채팅에 대기 중인 메시지가 남아 있습니다. 그 채팅을 다시 열기 전에는 전송되지 않습니다."

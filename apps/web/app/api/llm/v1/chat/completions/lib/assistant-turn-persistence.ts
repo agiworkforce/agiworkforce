@@ -1,6 +1,7 @@
 import 'server-only';
 
 import {
+  CONNECTOR_OFFER_METADATA_KEY,
   OUTSIDE_CONTENT_METADATA_KEY,
   projectPersistedMessageMetadata,
   readPersistedInteractiveCards,
@@ -37,6 +38,7 @@ import {
   resolveSourceUrlRedirectMap,
   SOURCE_URL_METADATA_KEYS,
 } from '@/lib/web-search/source-url-metadata';
+import { RESEARCH_OFFER_METADATA_KEY } from '@/lib/research-offer';
 import { retryLockConflict } from '@/lib/server/lock-conflict-retry';
 import { scheduleArtifactIndexing } from '@/app/api/chat/conversations/[id]/messages/lib/index-artifacts';
 import {
@@ -233,6 +235,8 @@ export type AssistantTurnOrigin = Pick<
       | 'assistantParentId'
       | 'userMessageId'
       | 'projectSources'
+      | 'researchOffer'
+      | 'connectorOffer'
       | 'routeLane'
       | 'routePlanId'
       | 'resolvedSlot'
@@ -815,6 +819,12 @@ export async function persistAssistantTurn(params: {
     ...(snapshot.research ? { research: snapshot.research } : {}),
     ...(processed.projectSources?.length
       ? { [PROJECT_FILE_CITATIONS_METADATA_KEY]: processed.projectSources }
+      : {}),
+    // The offers travel in the headers of the first response alone, which a page that is
+    // reloaded while the answer is written never sees.
+    ...(processed.researchOffer ? { [RESEARCH_OFFER_METADATA_KEY]: true } : {}),
+    ...(processed.connectorOffer
+      ? { [CONNECTOR_OFFER_METADATA_KEY]: processed.connectorOffer }
       : {}),
   };
   if (interactiveCards.length > 0) {

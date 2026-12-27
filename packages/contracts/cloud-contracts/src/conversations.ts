@@ -238,6 +238,8 @@ export const ManagedCloudCreateMessageRequestSchema = z.object({
   metadata: ManagedCloudMessageMetadataSchema.optional().default({}),
   skipLlm: z.boolean().optional().default(false),
   parentId: z.string().uuid().nullable().optional(),
+  /** `parentId` is the last message the page shows, not the place of an edit. */
+  continues: z.literal(true).optional(),
 });
 export type ManagedCloudCreateMessageRequest = z.input<
   typeof ManagedCloudCreateMessageRequestSchema

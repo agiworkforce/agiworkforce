@@ -668,6 +668,8 @@
   },
   "followUps": {
     "sendNow": "Enviar agora",
+    "notSent": "Não enviada",
+    "putBack": "Colocar na caixa de mensagem",
     "editing": "Editando",
     "attachAgain": "Anexe de novo: {{files}}",
     "leftWaiting": "Uma mensagem na fila ainda espera na conversa que você deixou. Ela só será enviada quando você abrir essa conversa de novo."

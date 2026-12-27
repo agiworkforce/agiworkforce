@@ -21,6 +21,7 @@ import {
 import { compactionUsageFields } from './context-window';
 import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
 import { addConnectorOfferHeader } from '@/lib/connectors/connector-offer-header';
+import { addResearchOfferHeader } from '@/lib/research-offer';
 import { addWorkModeHeaders } from './turn-work-mode';
 import { FREE_LANE_RECOVERY } from '@/lib/services/free-lane/stage';
 import { describeSecretRedactionNotice } from '@agiworkforce/cloud-contracts';
@@ -389,6 +390,7 @@ export async function buildNonStreamResponse(
   addRouteLaneHeader(responseHeaders, processed);
   addWorkModeHeaders(responseHeaders, processed);
   addContextWindowNoticeHeader(responseHeaders, processed);
+  addResearchOfferHeader(responseHeaders, processed);
   addConnectorOfferHeader(responseHeaders, processed);
   if (quotaWarningHeader) {
     responseHeaders['X-Quota-Warning'] = quotaWarningHeader;

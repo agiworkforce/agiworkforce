@@ -6,6 +6,7 @@ import {
   pageAuthorId,
   pageReaderId,
 } from '@shared/stores/page-account';
+import { textFingerprint } from '../../lib/text-fingerprint';
 
 const DRAFT_STORAGE_PREFIX = 'agi-composer-draft';
 const DRAFT_RECORD_VERSION = 2;
@@ -50,6 +51,11 @@ interface DraftOrigin {
   accountId?: string;
   /** The returned draft these words already took in, so it is not taken in twice. */
   tookIn?: string;
+  /**
+   * Fingerprints of what the server's copy of the draft could say when these words were written.
+   * While it still says one of them, nobody else has changed it and these words are the newer ones.
+   */
+  over?: string[];
 }
 
 interface StoredDraftRecord extends DraftOrigin {
@@ -138,6 +144,7 @@ function originOf(record: StoredDraftRecord | null): DraftOrigin {
   return {
     ...(typeof record?.accountId === 'string' ? { accountId: record.accountId } : {}),
     ...(typeof record?.tookIn === 'string' ? { tookIn: record.tookIn } : {}),
+    ...(Array.isArray(record?.over) ? { over: record.over } : {}),
   };
 }
 
@@ -262,8 +269,11 @@ export function createComposerDraftStorage(
     return {
       ...(accountId === null ? {} : { accountId }),
       ...(origin.tookIn ? { tookIn: origin.tookIn } : {}),
+      ...(origin.over ? { over: origin.over } : {}),
     };
   };
+  /** By chat: what the server's copy of the draft was last seen to say, then a save on its way. */
+  const serverCopies = new Map<string, string[]>();
 
   let migrationComplete = true;
   for (const previousOwnerId of previousOwnerIds) {
@@ -363,7 +373,7 @@ export function createComposerDraftStorage(
       queued: byId([...back.queued, ...mine.queued]),
       unsent: byId([...back.unsent, ...mine.unsent]),
     };
-    const origin = { ...authored(), tookIn: returned.id };
+    const origin = { ...authored(originOf(own)), tookIn: returned.id };
     writeRecord(storage, draftStorageKey(ownerId, conversationId), content, origin);
     return { ...content, ...origin, version: DRAFT_RECORD_VERSION } as StoredDraftRecord;
   };
@@ -459,12 +469,11 @@ export function createComposerDraftStorage(
     settleReturned(conversationId, content);
     settleCopies(conversationId, contentOf(current).text, content.text);
     if (!isEmptyContent({ ...content, text: content.text.trim() })) {
-      return writeRecord(
-        storage,
-        draftStorageKey(ownerId, conversationId),
-        content,
-        authored(originOf(current)),
-      );
+      const over = conversationId === null ? undefined : serverCopies.get(conversationId);
+      return writeRecord(storage, draftStorageKey(ownerId, conversationId), content, {
+        ...authored(originOf(current)),
+        ...(over ? { over } : {}),
+      });
     }
     remove(conversationId);
     return true;
@@ -472,6 +481,11 @@ export function createComposerDraftStorage(
 
   const write = (conversationId: string | null, text: string): boolean =>
     store(conversationId, { text });
+
+  const noteServerCopies = (conversationId: string, copies: string[]): void => {
+    serverCopies.set(conversationId, copies);
+    if (ownRecord(conversationId)) store(conversationId, {});
+  };
 
   const readQueued = (conversationId: string | null): StoredQueuedMessage[] => [
     ...contentOf(currentRecord(conversationId)).queued,
@@ -531,6 +545,20 @@ export function createComposerDraftStorage(
   return {
     read,
     write,
+    /** The server's copy of this draft was read into the box or saved from it. */
+    noteOnServer: (conversationId: string, text: string): void =>
+      noteServerCopies(conversationId, [textFingerprint(text.trim())]),
+    /** A save that is never answered may have arrived or not, so the copy before it counts too. */
+    noteOnItsWay: (conversationId: string, text: string): void =>
+      noteServerCopies(conversationId, [
+        ...(serverCopies.get(conversationId) ?? []).slice(0, 1),
+        textFingerprint(text.trim()),
+      ]),
+    readAheadOf: (conversationId: string, serverDraft: string): string => {
+      const record = currentRecord(conversationId);
+      const isAhead = record?.over?.includes(textFingerprint(serverDraft.trim())) === true;
+      return isAhead ? contentOf(record).text : '';
+    },
     readAttachments,
     writeAttachments,
     readQueued,
@@ -631,6 +659,19 @@ export function readPersistedDraft(conversationId: string | null): string {
 
 export function writePersistedDraft(conversationId: string | null, text: string): boolean {
   return currentStorage()?.write(conversationId, text) ?? false;
+}
+
+/** The words of this browser when they were written over what the server still has; '' otherwise. */
+export function readDraftAheadOfServer(conversationId: string, serverDraft: string): string {
+  return currentStorage()?.readAheadOf(conversationId, serverDraft) ?? '';
+}
+
+export function noteDraftOnServer(conversationId: string, text: string): void {
+  currentStorage()?.noteOnServer(conversationId, text);
+}
+
+export function noteDraftOnItsWay(conversationId: string, text: string): void {
+  currentStorage()?.noteOnItsWay(conversationId, text);
 }
 
 export function readPersistedDraftAttachments(conversationId: string | null): string[] {

@@ -7,6 +7,7 @@ import {
   noteCorrectedQuestion,
   takeUnsentQuestions,
 } from '@/features/chat/lib/unsent-questions';
+import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { IN_FLIGHT_TURN_SETTLED_EVENT, announceTranscriptReread } from './inFlightTurnRecovery';
@@ -281,6 +282,157 @@ describe('a message sent while another tab is being answered', () => {
   });
 });
 
+describe('an answer that is being asked again', () => {
+  const NEW = '66666666-6666-4666-8666-666666666666';
+  const run = {
+    id: RUN,
+    userId: 'user-1',
+    requestId: `agi.chat.web.send.${NEW}`,
+    conversationId: CHAT.id,
+    originSurface: 'web',
+    workMode: 'chat',
+    state: 'running',
+    provider: 'qa-provider',
+    model: 'qa-model',
+    lastEventSequence: 1,
+    cancellationRequestedAt: null,
+    completedAt: null,
+    createdAt: '2026-12-26T11:00:00.000Z',
+    updatedAt: '2026-12-26T11:00:01.000Z',
+  };
+  const events = [
+    { type: 'lifecycle', phase: 'started' },
+    { type: 'text-delta', delta: 'line 1' },
+  ].map((event, sequence) => ({
+    schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+    sessionId: CHAT.id,
+    turnId: NEW,
+    sequence,
+    emittedAtMs: Date.parse(run.createdAt) + sequence,
+    event,
+  }));
+  const serveRun = (): Sent[] => {
+    const sent: Sent[] = [];
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const { pathname, searchParams } = new URL(String(input), 'http://localhost');
+      sent.push({ path: pathname, method: init?.method ?? 'GET', body: {} });
+      if (pathname === '/api/llm/v1/chat/completions') return running();
+      if (pathname === '/api/llm/v1/chat/completions/runs') {
+        return json({ runs: [{ ...run, staleForMs: 0 }] });
+      }
+      const after = Number(searchParams.get('afterSequence') ?? -1);
+      const news = events.filter(({ sequence }) => sequence > after);
+      return json({ run, events: news, nextAfterSequence: 1 });
+    });
+    return sent;
+  };
+  const asked = (question: Message): Message => ({
+    ...question,
+    metadata: { answeringRunId: RUN },
+  });
+  const shown = () => useChatStore.getState().messages.map(({ id }) => id);
+  const all = () =>
+    (useChatStore.getState().messagesByConversation[CHAT.id] ?? []).map(({ id }) => id);
+  const A2 = '88888888-8888-4888-8888-888888888888';
+
+  it.each<[string, Message[], string | null, string[]]>([
+    [
+      'after a reload, beside the half answer',
+      [asked(LINE[0]!), row(A1, 'assistant', 1, { metadata: { finishReason: 'stopped' } })],
+      null,
+      [Q1, NEW],
+    ],
+    [
+      'after a reload, beside the red line of a failed send',
+      [asked(LINE[0]!), row(A1, 'assistant', 1, { error: true })],
+      null,
+      [Q1, NEW],
+    ],
+    ['in a chat with versions', [asked(VERSIONS[0]!), ...VERSIONS.slice(1)], A1B, [Q1, NEW]],
+    [
+      'under an earlier question',
+      [asked(LINE[0]!), LINE[1]!, row(Q2, 'user', 2), row(A2, 'assistant', 3)],
+      null,
+      [Q1, NEW],
+    ],
+    [
+      'without hiding a message that came meanwhile',
+      [asked(LINE[0]!), row(Q2, 'user', 2)],
+      null,
+      [Q1, NEW, Q2],
+    ],
+  ])('is followed %s', async (_name, rows, leafId, path) => {
+    open(rows, leafId);
+    serveRun();
+    const page = renderHook(() => useChatStream());
+
+    await vi.waitFor(() =>
+      expect(useChatStore.getState().messages.find(({ id }) => id === NEW)).toMatchObject({
+        content: 'line 1',
+        isStreaming: true,
+      }),
+    );
+    expect(shown()).toEqual(path);
+    expect(all()).toEqual(expect.arrayContaining([...rows.map(({ id }) => id), NEW]));
+    expect(useChatStore.getState().loadingConversationIds).toContain(CHAT.id);
+    page.unmount();
+  });
+
+  it('is followed in a tab that reads the chat again', async () => {
+    open(LINE);
+    const sent = serveRun();
+    const page = renderHook(() => useChatStream());
+    await act(async () => undefined);
+    expect(asksAfterRuns(sent)).toBe(0);
+
+    await act(async () => {
+      open([asked(LINE[0]!), LINE[1]!]);
+      announceTranscriptReread(CHAT.id);
+    });
+
+    await vi.waitFor(() => expect(shown()).toEqual([Q1, NEW]));
+    page.unmount();
+  });
+
+  it('is not asked after once the page has the answer of that run', async () => {
+    const answered = row(A1, 'assistant', 1, {
+      metadata: { cloudAgentRun: { runId: RUN } as never },
+    });
+    open([asked(LINE[0]!), answered]);
+    const sent = serveRun();
+    renderHook(() => useChatStream());
+    await act(async () => announceTranscriptReread(CHAT.id));
+    expect(asksAfterRuns(sent)).toBe(0);
+  });
+
+  it('has the chat read again before it shows, when the page has not got its question', async () => {
+    open(LINE);
+    serveRun();
+    // The page reads a chat again only while nothing in it is loading.
+    const reread = vi.fn(() =>
+      useChatStore.getState().loadingConversationIds.includes(CHAT.id) ? 'refused' : 'read',
+    );
+    window.addEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, reread);
+    const page = renderHook(() => useChatStream());
+    await act(async () => {
+      await page.result.current.sendMessage('refused', { conversationId: CHAT.id });
+    });
+    // The first read came back before it knew the question another tab asked.
+    await act(async () => announceTranscriptReread(CHAT.id));
+    await vi.waitFor(() => expect(reread).toHaveBeenCalledTimes(2));
+    expect(reread.mock.results.map(({ value }) => value)).toEqual(['read', 'read']);
+
+    await act(async () => {
+      open([...LINE, asked(row(Q2, 'user', 2))]);
+      announceTranscriptReread(CHAT.id);
+    });
+
+    await vi.waitFor(() => expect(shown()).toEqual([Q1, A1, Q2, NEW]));
+    page.unmount();
+    window.removeEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, reread);
+  });
+});
+
 describe('the place a message names', () => {
   const question = (sent: Sent[]) =>
     sent.find(({ path }) => path === '/api/llm/v1/chat/completions')?.body['user_message'];
@@ -303,6 +455,50 @@ describe('the place a message names', () => {
     });
     expect(question(sent)).toMatchObject({ parent_id: A1B });
     expect(question(sent)).not.toHaveProperty('continues');
+  });
+
+  const tooMany = () =>
+    json({ error: { code: 'concurrent_turn_limit_reached', message: 'One at a time.' } }, 429);
+  const savedQuestion = (sent: Sent[]) =>
+    savedMessages(sent).find(({ body }) => body['role'] === 'user')?.body;
+
+  it('is only the last one shown for a message the page saves itself, and its place for an edit', async () => {
+    open(VERSIONS, A1B);
+    const sent = serve(tooMany);
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('go on', { conversationId: CHAT.id });
+    });
+    expect(savedQuestion(sent)).toMatchObject({ parentId: A1B, continues: true });
+
+    open(VERSIONS, A1B);
+    sent.length = 0;
+    await act(async () => {
+      await result.current.sendMessage('go on, edited', {
+        conversationId: CHAT.id,
+        userMessageParentId: A1B,
+      });
+    });
+    expect(savedQuestion(sent)).toMatchObject({ parentId: A1B });
+    expect(savedQuestion(sent)).not.toHaveProperty('continues');
+  });
+
+  it('is only the last one shown for a message whose turn was stopped before it was answered', async () => {
+    open(VERSIONS, A1B);
+    let refuse = (_error: unknown): void => undefined;
+    const sent = serve(() => new Promise<Response>((_resolve, reject) => (refuse = reject)));
+    const { result } = renderHook(() => useChatStream());
+    let turn: Promise<boolean> = Promise.resolve(false);
+    await act(async () => {
+      turn = result.current.sendMessage('go on', { conversationId: CHAT.id });
+      await vi.waitFor(() => expect(question(sent)).toBeDefined());
+    });
+    await act(async () => {
+      result.current.stopGeneration(CHAT.id);
+      refuse(new DOMException('stopped', 'AbortError'));
+      await turn;
+    });
+    expect(savedQuestion(sent)).toMatchObject({ parentId: A1B, continues: true });
   });
 
   it('is the question for an answer that was stopped, in a chat without versions too', async () => {

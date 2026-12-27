@@ -304,6 +304,8 @@ export interface PendingImage {
 export interface MessageMetadata {
   /** On a question whose last answer was deleted, so it does not read as one never answered. */
   answerDeleted?: boolean;
+  /** On a question, the run last started to answer it. The server writes it. */
+  answeringRunId?: string;
   contentSaveConflict?: boolean;
   assistantContentEdit?: string;
   /** The model id the composer asked for, so a reloaded turn still says Auto picked its answer. */
@@ -1085,6 +1087,8 @@ interface ChatState {
   /** Discard one conversation's parked draft. */
   clearDraftContent: (conversationId?: string | null) => void;
   /** Discard a failed send after its composer has restored it. */
+  /** Leaves words waiting above the composer of a chat, after any that wait there already. */
+  deferUnsentDraft: (content: string, conversationId: string | null) => void;
   clearDeferredUnsentDraft: (conversationId?: string | null) => void;
   /** Replace the messages waiting in one conversation. */
   setQueuedFollowUps: (
@@ -1612,6 +1616,12 @@ export const useChatStore = create<ChatState>()(
                 fromQueue === undefined
                   ? state.queuedFollowUpsByConversation
                   : { ...otherQueues, [toId]: fromQueue };
+              const { [fromId]: fromDeferred, ...otherDeferred } =
+                state.deferredUnsentDraftsByConversation;
+              const deferredUnsentDraftsByConversation =
+                fromDeferred === undefined
+                  ? state.deferredUnsentDraftsByConversation
+                  : { ...otherDeferred, [toId]: fromDeferred };
               const { [fromId]: fromWorkMode, ...otherWorkModes } = state.workModeByConversation;
               const workModeByConversation =
                 fromWorkMode === undefined
@@ -1631,6 +1641,7 @@ export const useChatStore = create<ChatState>()(
                 draftsByConversation,
                 draftOwnersByConversation,
                 queuedFollowUpsByConversation,
+                deferredUnsentDraftsByConversation,
                 workModeByConversation,
                 streamingConversationIds,
                 loadingConversationIds,
@@ -2125,6 +2136,22 @@ export const useChatStore = create<ChatState>()(
             'chat/setQueuedFollowUps',
           ),
 
+        deferUnsentDraft: (content, conversationId) =>
+          set(
+            (state) => {
+              const key = conversationKey(conversationId);
+              const waiting = state.deferredUnsentDraftsByConversation[key];
+              return {
+                deferredUnsentDraftsByConversation: {
+                  ...state.deferredUnsentDraftsByConversation,
+                  [key]: waiting ? `${waiting}\n\n${content}` : content,
+                },
+              };
+            },
+            undefined,
+            'chat/deferUnsentDraft',
+          ),
+
         clearDeferredUnsentDraft: (conversationId) =>
           set(
             (state) => {
@@ -2568,29 +2595,4 @@ export function firstParkedSend(
     return { fingerprint, content };
   }
   return null;
-}
-
-/**
- * Hand text back to the user after a send that never reached a model. A newer
- * live draft stays in place while the failed send waits for that composer to
- * become empty.
- */
-export function parkUnsentDraft(conversationId: string | null, content: string): void {
-  if (!content.trim()) return;
-  const state = useChatStore.getState();
-  const key = conversationKey(conversationId);
-  if (state.draftsByConversation[key]) {
-    useChatStore.setState(
-      (current) => ({
-        deferredUnsentDraftsByConversation: {
-          ...current.deferredUnsentDraftsByConversation,
-          [key]: content,
-        },
-      }),
-      undefined,
-      'chat/parkDeferredUnsentDraft',
-    );
-    return;
-  }
-  state.setDraftContent(content, conversationId);
 }

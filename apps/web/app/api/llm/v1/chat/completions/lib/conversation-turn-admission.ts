@@ -61,7 +61,7 @@ export interface ConversationTurnAdmissionInput {
   workMode: CloudAgentWorkMode;
   provider: string;
   model: string;
-  /** The question this turn answers, when the chat holds it already. */
+  /** The message this turn answers. Only a question the chat holds already is tied to the run. */
   questionId?: string | undefined;
   /** The plan whose concurrent-turn ceiling the user's live chat runs are held to. */
   planTier: string | null | undefined;

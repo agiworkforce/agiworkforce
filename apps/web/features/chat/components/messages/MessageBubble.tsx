@@ -4993,6 +4993,7 @@ function metadataEqual(prev: Message['metadata'], next: Message['metadata']): bo
     prev?.paywall === next?.paywall &&
     prev?.interactiveCards === next?.interactiveCards &&
     prev?.connectorOffer === next?.connectorOffer &&
+    prev?.researchOffer === next?.researchOffer &&
     prev?.imageUrl === next?.imageUrl &&
     prev?.imageData === next?.imageData &&
     prev?.imageGenPrompt === next?.imageGenPrompt &&

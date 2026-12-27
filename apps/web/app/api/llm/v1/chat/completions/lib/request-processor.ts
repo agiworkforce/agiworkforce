@@ -84,6 +84,7 @@ import {
 import { DEFAULT_DATA_REGION, allowedDeveloperJurisdictions } from '@agiworkforce/compliance';
 import { ToolCallResponseArraySchema } from '@/lib/validations/tool-calls';
 import { modelSupportsResearch } from '@/features/chat/lib/research-capability-gate';
+import { offersDeepResearch } from './research-offer-decision';
 import { readActiveStudyInstruction } from '@/features/study/server/study-session-store';
 import { AgiWorkGoalSchema, AgiWorkSuppliedPlanSchema } from './agiwork-plan';
 import {
@@ -2410,6 +2411,8 @@ export type ProcessedRequest = {
    * first frame and sent in `X-AGI-Connector-Offer`. Absent for no card.
    */
   connectorOffer?: ConnectorOffer | null;
+  /** This reply offers to run Deep Research on its question. Absent for no offer. */
+  researchOffer?: true;
   /** The custom agent this conversation runs as, already checked usable for this turn. */
   agentTurn?: AgentTurnConfig | null;
   toolExecutionObserved?: boolean;
@@ -9262,6 +9265,21 @@ async function processAdmittedRequest(
     });
   }
 
+  const researchOffer = await offersDeepResearch({
+    taskType: resolvedTaskType,
+    researchAsked: chatRequest.research === true,
+    continuesAnswer: ownership.assistantContinuationSeed !== undefined,
+    plan: turnPlan,
+    pickedModel: selectionIsNamed
+      ? {
+          capabilities: resolvedModelCaps,
+          contextWindow: getModelMetadataById(chatRequest.model)?.contextWindow,
+        }
+      : null,
+    readLockdown: readAccountLockdown,
+    killSwitchSubject,
+  });
+
   return {
     ok: true,
     ...(replacesEarlierTurn ? { commitReplacedTurn } : {}),
@@ -9363,6 +9381,7 @@ async function processAdmittedRequest(
     ...(creditFunded ? { creditFunded: true as const } : {}),
     routePlanId: buildInterimRoutePlanId(servedRoute),
     resolvedTaskType,
+    ...(researchOffer ? { researchOffer } : {}),
     searchRequirement,
     searchEnforcement,
     executionRequirement,

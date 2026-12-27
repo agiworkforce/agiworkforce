@@ -18,6 +18,7 @@ import {
 } from '@/features/chat/lib/cached-transcript';
 import { trackMessageSave } from '@/features/chat/lib/pending-message-saves';
 import { forgetUnsentQuestion, keepUnsentQuestion } from '@/features/chat/lib/unsent-questions';
+import { parkUnsentDraft } from '@/features/chat/lib/parked-draft';
 import type { ChatOutputFormat } from '@/lib/chat-output-format';
 import { EMPTY_KEPT_ASSISTANT_CONTENT } from '@/lib/chat-kept-messages';
 import {
@@ -56,6 +57,7 @@ import {
   type StreamSequenceState,
 } from '@agiworkforce/types';
 import {
+  answeringRunOf,
   CLIENT_CAPABILITIES_REQUEST_HEADER,
   PLAN_UPGRADE_CAPABILITY,
   parseInteractiveCardDelta,
@@ -85,7 +87,6 @@ import {
 import {
   useChatStore,
   selectIsActiveConversationStreaming,
-  parkUnsentDraft,
   type Message,
   type Attachment,
   type MessageMetadata,
@@ -968,6 +969,8 @@ async function saveMessageToDb(
      * parent already counts as being saved.
      */
     parentId?: string | null | (() => Promise<string | null | undefined>);
+    /** `parentId` is only the last message this page shows, and not the place of an edit. */
+    continues?: boolean;
   },
   getAuthToken: AuthTokenProvider,
   options: SaveRetryOptions = {},
@@ -1001,6 +1004,7 @@ async function saveMessageToDb(
         // Null is a value the route reads, not an omission: it is the only way
         // to say "root sibling" rather than "continue from the leaf".
         ...(parentId === undefined ? {} : { parentId }),
+        ...(parentId && message.continues ? { continues: true } : {}),
       },
       options,
     );
@@ -1904,6 +1908,47 @@ export interface ReattachableRun {
   startedAtMs: number;
 }
 
+function holdsRow(conversationId: string, messageId: string): boolean {
+  return readConversationRows(conversationId).some((row) => row.id === messageId);
+}
+
+/**
+ * The question a running turn answers: the one that names its run, wherever it stands, and in a
+ * chat where none does the last one, unless it is only on this page. Undefined when the page has
+ * not read that question yet.
+ */
+function questionOfRun(conversationId: string, runId: string): Message | undefined {
+  const named = readConversationRows(conversationId).find(
+    (row) => row.role === 'user' && answeringRunOf(row) === runId,
+  );
+  if (named) return named;
+  const last = readConversationMessages(conversationId).at(-1);
+  const isItsQuestion =
+    last?.role === 'user' && answeringRunOf(last) === null && !isMessageUnsent(last.id);
+  return isItsQuestion ? last : undefined;
+}
+
+/**
+ * Shows the answer of a run under its question. One that is asked again becomes a version beside
+ * the answer it has, and a message sent in the meantime moves below the new answer.
+ */
+function addAnswerOfRun(conversationId: string, question: Message, answer: Message): void {
+  const store = useChatStore.getState();
+  if (regenerateCreatesSibling(conversationId, question.id)) {
+    store.ensureLocalThreadParents(conversationId);
+  }
+  if (!resolveAssistantParentId(conversationId, question.id)) {
+    store.addMessage(answer, conversationId);
+    return;
+  }
+  const shown = readConversationMessages(conversationId);
+  const next = shown[shown.findIndex((row) => row.id === question.id) + 1];
+  store.addMessage({ ...answer, parentId: question.id }, conversationId);
+  const movesBelow = next?.role === 'user' && next.parentId === question.id;
+  if (movesBelow) store.updateMessage(next.id, { parentId: answer.id }, conversationId);
+  store.setActiveLeaf(conversationId, movesBelow ? (shown.at(-1)?.id ?? null) : answer.id);
+}
+
 export async function reattachRunningTurn(
   run: ReattachableRun,
   conversationId: string,
@@ -1923,41 +1968,32 @@ export async function reattachRunningTurn(
   }
   if (!tokenOwnerCurrent(getAuthToken)) return false;
   const store = useChatStore.getState();
-  if (!findConversationMessage(conversationId, run.assistantMessageId)) {
-    const messages = readConversationMessages(conversationId);
-    const parent = messages[messages.length - 1];
-    // The run answers a question of the server, and not one that is only on this page.
-    if (parent?.role !== 'user' || isMessageUnsent(parent.id)) return false;
-    store.addMessage(
-      {
-        id: run.assistantMessageId,
-        role: 'assistant',
-        content: '',
-        createdAt: new Date(
-          Math.max(run.startedAtMs, Date.parse(parent.createdAt) + 1),
-        ).toISOString(),
-        model: run.model,
-        isStreaming: true,
-        ...(resolveAssistantParentId(conversationId, parent.id) ? { parentId: parent.id } : {}),
-        metadata: {
-          reasoningRequested: turnRequestsReasoning({
-            modelId: run.model,
-            requestedThinking: replayedThinking(run.model, parent.metadata?.sendReplay),
-            requestedEffort: parent.metadata?.sendReplay?.thinkingEffort,
-          }),
-          agentActivity: startAgentActivityLocally({
-            sessionId: conversationId,
-            turnId: run.assistantMessageId,
-            summary: deriveAgentActivityLabel({ kind: 'idle' }),
-            startedAtMs: run.startedAtMs,
-          }),
-        },
+  if (!holdsRow(conversationId, run.assistantMessageId)) {
+    const question = questionOfRun(conversationId, run.runId);
+    if (!question) return false;
+    addAnswerOfRun(conversationId, question, {
+      id: run.assistantMessageId,
+      role: 'assistant',
+      content: '',
+      createdAt: new Date(
+        Math.max(run.startedAtMs, Date.parse(question.createdAt) + 1),
+      ).toISOString(),
+      model: run.model,
+      isStreaming: true,
+      metadata: {
+        reasoningRequested: turnRequestsReasoning({
+          modelId: run.model,
+          requestedThinking: replayedThinking(run.model, question.metadata?.sendReplay),
+          requestedEffort: question.metadata?.sendReplay?.thinkingEffort,
+        }),
+        agentActivity: startAgentActivityLocally({
+          sessionId: conversationId,
+          turnId: run.assistantMessageId,
+          summary: deriveAgentActivityLabel({ kind: 'idle' }),
+          startedAtMs: run.startedAtMs,
+        }),
       },
-      conversationId,
-    );
-    if (resolveAssistantParentId(conversationId, parent.id)) {
-      store.setActiveLeaf(conversationId, run.assistantMessageId);
-    }
+    });
   }
   store.updateMessage(run.assistantMessageId, { followedAfterReload: true }, conversationId);
   onAttached();
@@ -2627,7 +2663,8 @@ async function consumeStreamLeg(ctx: ConsumeStreamContext): Promise<StreamOutcom
     const current = findConversationMessage(conversationId, assistantMessageId)?.metadata;
     updateMessage(assistantMessageId, { metadata: { ...current, connectorOffer } }, conversationId);
   }
-  if (readResearchOfferHeader(response.headers.get(RESEARCH_OFFER_HEADER))) {
+  const researchOffer = readResearchOfferHeader(response.headers.get(RESEARCH_OFFER_HEADER));
+  if (researchOffer) {
     const current = findConversationMessage(conversationId, assistantMessageId)?.metadata;
     updateMessage(
       assistantMessageId,
@@ -3409,10 +3446,13 @@ async function consumeStreamLeg(ctx: ConsumeStreamContext): Promise<StreamOutcom
       metadata.contextWindow = streamContextWindowNotice;
     }
     // A continuation of the same reply (an approval, a resumed run) carries
-    // no offer header; the reply keeps the offer its first response made.
+    // no offer header; the reply keeps the offers its first response made.
     const offer = connectorOffer ?? seedMetadata?.connectorOffer;
     if (offer) {
       metadata.connectorOffer = offer;
+    }
+    if (researchOffer || seedMetadata?.researchOffer) {
+      metadata.researchOffer = true;
     }
     if (movedFromModel) {
       metadata.movedFromModel = movedFromModel;
@@ -5185,6 +5225,7 @@ export function useChatStream(
     let stopped = false;
     let announcedSettled = false;
     let asking = false;
+    const readForRuns = new Set<string>();
 
     const ask = async (): Promise<void> => {
       if (asking) return;
@@ -5214,6 +5255,7 @@ export function useChatStream(
               abortControllersRef.current.has(conversationId as string)),
           isTemporaryConversation:
             store.conversations.find((entry) => entry.id === conversationId)?.isTemporary ?? false,
+          rows: readConversationRows(conversationId ?? ''),
           knownToRun: runningElsewhereRef.current.has(conversationId ?? ''),
         })
       ) {
@@ -5255,6 +5297,21 @@ export function useChatStream(
         adopted = { conversationId: conversationId as string, runId };
       } else if (!activeRunsRef.current.get(conversationId as string)?.assistantMessageId) {
         activeRunsRef.current.delete(conversationId as string);
+      }
+      // Another tab asked what is being answered, and this page has not read it. A chat that is
+      // loading is not read again, so it is read before it is shown as answering.
+      if (
+        verdict === 'running' &&
+        runId &&
+        recovery.assistantMessageId &&
+        !readForRuns.has(runId) &&
+        !holdsRow(conversationId as string, recovery.assistantMessageId) &&
+        !questionOfRun(conversationId as string, runId)
+      ) {
+        readForRuns.add(runId);
+        announceInFlightTurnSettled(conversationId as string);
+        timer = setTimeout(() => void ask(), IN_FLIGHT_TURN_RECHECK_MS);
+        return;
       }
       useChatStore.getState().setLoading(verdict === 'running', conversationId as string);
       if (verdict !== 'running') runningElsewhereRef.current.delete(conversationId as string);
@@ -5729,6 +5786,7 @@ export function useChatStream(
               asked?.parentId === undefined
                 ? undefined
                 : await sentParentId(conversationId, asked.parentId),
+            continues: !questionVersions.has(userMessageId),
           }
         : null;
 
@@ -5915,7 +5973,7 @@ export function useChatStream(
                     ...(questionToSave.parentId === undefined
                       ? {}
                       : { parent_id: questionToSave.parentId }),
-                    ...(questionToSave.parentId && !questionVersions.has(questionToSave.id)
+                    ...(questionToSave.parentId && questionToSave.continues
                       ? { continues: true }
                       : {}),
                     ...(options.replacesMessageIds?.length
@@ -7694,6 +7752,7 @@ interface StreamErrorContext {
     content: string;
     metadata?: MessageMetadata;
     parentId?: string | null;
+    continues?: boolean;
   };
   /** The completions route answered, so it has already saved the user message. */
   userMessageAccepted?: boolean;
@@ -7787,6 +7846,7 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
           content: ctx.userMessage.content,
           metadata: ctx.userMessage.metadata,
           ...(ctx.userMessage.parentId !== undefined ? { parentId: ctx.userMessage.parentId } : {}),
+          ...(ctx.userMessage.continues ? { continues: true } : {}),
         },
         getAuthToken,
       ).then(
@@ -7880,6 +7940,7 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
           content: question.content,
           metadata: usageRefusal ? { ...question.metadata, ...usageRefusal } : question.metadata,
           ...(question.parentId !== undefined ? { parentId: question.parentId } : {}),
+          ...(ctx.userMessage?.continues ? { continues: true } : {}),
         },
         getAuthToken,
       );

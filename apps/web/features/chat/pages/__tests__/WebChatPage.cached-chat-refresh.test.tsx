@@ -256,9 +256,16 @@ import WebChatPage from '../WebChatPage';
 const workspaceFixture = createWebChatWorkspaceFixture();
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { TRANSCRIPT_REREAD_EVENT } from '@/lib/hooks/inFlightTurnRecovery';
-import { __resetComposerDraftStorageForTests } from '../../components/Composer/composer-draft-storage';
+import {
+  __resetComposerDraftStorageForTests,
+  writePersistedDraft,
+} from '../../components/Composer/composer-draft-storage';
 import { __resetSavedCopiesForTests, noteMessageHeld } from '../../lib/cached-transcript';
-import { __resetUnsentQuestionsForTests, keepUnsentQuestion } from '../../lib/unsent-questions';
+import {
+  __resetUnsentQuestionsForTests,
+  keepUnsentQuestion,
+  takeUnsentQuestions,
+} from '../../lib/unsent-questions';
 
 function cacheConversation(): void {
   useChatStore.getState().reset();
@@ -384,5 +391,31 @@ describe('WebChatPage opening a chat it already holds', () => {
     await waitFor(() =>
       expect(useChatStore.getState().getDraftContent(CONVERSATION_ID)).toBe('lost send?'),
     );
+  });
+
+  it('shows them as waiting when the message box has other words, and keeps them stored', async () => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    __resetComposerDraftStorageForTests();
+    __resetUnsentQuestionsForTests();
+    __resetSavedCopiesForTests();
+    const nextLoad = () => {
+      __resetUnsentQuestionsForTests();
+      __resetComposerDraftStorageForTests();
+    };
+    writePersistedDraft(CONVERSATION_ID, 'next words');
+    keepUnsentQuestion(CONVERSATION_ID, { id: crypto.randomUUID(), text: 'refused words' });
+    nextLoad();
+    cacheConversation();
+
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await waitFor(() =>
+      expect(useChatStore.getState().deferredUnsentDraftsByConversation).toEqual({
+        [CONVERSATION_ID]: 'refused words',
+      }),
+    );
+    nextLoad();
+    expect(takeUnsentQuestions(CONVERSATION_ID, () => false)).toEqual(['refused words']);
   });
 });

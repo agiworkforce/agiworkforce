@@ -267,7 +267,11 @@ function delay(ms: number): Promise<void> {
   });
 }
 
-function makeAgiWorkRequest(idempotencyKey: string, questionId?: string): NextRequest {
+function makeAgiWorkRequest(
+  idempotencyKey: string,
+  questionId?: string,
+  asksAgain = false,
+): NextRequest {
   return new NextRequest('http://localhost/api/llm/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -282,7 +286,11 @@ function makeAgiWorkRequest(idempotencyKey: string, questionId?: string): NextRe
       stream: true,
       work_mode: 'agiwork',
       conversation_id: CONVERSATION_ID,
-      ...(questionId ? { user_message: { id: questionId } } : {}),
+      ...(questionId
+        ? asksAgain
+          ? { assistant_parent_id: questionId }
+          : { user_message: { id: questionId } }
+        : {}),
     }),
   });
 }
@@ -490,9 +498,11 @@ describe('WEB-ROUTE-NEAR-SIMULTANEOUS-TURNS-SAME-01', () => {
     );
   });
 
-  it('scopes the admission lock to the owner and the conversation', async () => {
+  it('scopes the admission lock to the chat, and ties an answer asked again to its question', async () => {
     vi.clearAllMocks();
     const advisoryKeys: string[] = [];
+    const answering = new Map<string, string>();
+    const askedAgain = '0190a000-0000-7000-8000-0000000000c1';
 
     mockGetClerkAuthUser.mockResolvedValue({
       userId: USER_ID,
@@ -501,7 +511,7 @@ describe('WEB-ROUTE-NEAR-SIMULTANEOUS-TURNS-SAME-01', () => {
     });
     mockGetSubscription.mockResolvedValue(makeSubscription());
     rlsMocks.getUserScopedDb.mockResolvedValue({
-      db: makeLockingDb(advisoryKeys),
+      db: makeLockingDb(advisoryKeys, 0, answering),
       userId: USER_ID,
       organizationId: null,
     });
@@ -548,13 +558,14 @@ describe('WEB-ROUTE-NEAR-SIMULTANEOUS-TURNS-SAME-01', () => {
       updatedAt: '2026-09-07T00:00:00.000Z',
     });
 
-    const response = await POST(makeAgiWorkRequest('solo-turn'));
+    const response = await POST(makeAgiWorkRequest('solo-turn', askedAgain, true));
 
     expect(response.status).toBe(SUCCESS_STATUS);
     expect(advisoryKeys).toEqual([
       userTurnsLockKey(USER_ID),
       conversationTurnLockKey(USER_ID, CONVERSATION_ID),
     ]);
+    expect([...answering]).toEqual([[askedAgain, 'run-solo-1']]);
   });
 
   it('refuses a turn while detached runs hold every turn the plan allows', async () => {

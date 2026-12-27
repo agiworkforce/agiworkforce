@@ -3,6 +3,7 @@ import 'server-only';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   ANSWER_DELETED_METADATA_KEY,
+  ANSWERING_RUN_METADATA_KEY,
   MANAGED_CLOUD_MESSAGE_SUBTREE_PARAM,
   MANAGED_CLOUD_MESSAGE_SUBTREE_VALUE,
   SIRI_MESSAGE_SOURCE,
@@ -27,13 +28,6 @@ export type ThreadScope = {
   organizationId: string | null;
 };
 
-/**
- * On a question, the run that was started to answer it. The server alone writes it, in the
- * transaction that admits the run, so a request refused because of that run can tell whether
- * the answer being written is its own.
- */
-const ANSWERING_RUN_METADATA_KEY = 'answeringRunId';
-
 // Idempotent on the client-supplied id so a retry of an already-committed
 // message does not throw a unique violation or duplicate the row. The
 // on-conflict update is scoped to the SAME conversation: a cross-conversation
@@ -48,10 +42,7 @@ const ANSWERING_RUN_METADATA_KEY = 'answeringRunId';
 const SAVED_AGAIN_SQL = `
   on conflict (id) do update
     set content = excluded.content,
-        metadata = ${withServerOwnedMetadataKeptSql('web_messages', ASSISTANT_CONTENT_PRESERVED_METADATA_SQL)}
-          || jsonb_strip_nulls(jsonb_build_object(
-               '${ANSWERING_RUN_METADATA_KEY}', web_messages.metadata -> '${ANSWERING_RUN_METADATA_KEY}'
-             )),
+        metadata = ${withServerOwnedMetadataKeptSql('web_messages', ASSISTANT_CONTENT_PRESERVED_METADATA_SQL)},
         model = excluded.model
     where web_messages.conversation_id = excluded.conversation_id
       and ${CLIENT_ASSISTANT_CONTENT_WRITE_ALLOWED_SQL}

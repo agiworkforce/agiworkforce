@@ -30,6 +30,11 @@ import { useThinkingStore } from '@shared/stores/thinking-store';
 import { hasPendingDraftClear } from '@/features/chat/lib/pending-draft-clear';
 import { observeConversationDraftRevision } from '@/features/chat/services/conversation-draft';
 import {
+  noteDraftOnServer,
+  readDraftAheadOfServer,
+  writePersistedDraft,
+} from '@/features/chat/components/Composer/composer-draft-storage';
+import {
   MANAGED_CLOUD_CHAT_DEFAULT_PAGE_SIZE,
   MANAGED_CLOUD_CHAT_MAX_MESSAGE_PAGE_SIZE,
   MANAGED_CLOUD_TRANSCRIPT_VERSION_HEADER,
@@ -857,12 +862,16 @@ export function useConversations(): UseConversationsReturn {
         // A draft this device has not seen belongs in the composer: it was
         // typed on another machine, or before a reload here. A draft already
         // parked locally wins, because it is what the person in front of this
-        // composer typed most recently.
+        // composer typed most recently. So do the words this browser kept when
+        // the page went away before they were saved.
         const serverDraft = loadedConversationWire.draft?.trim() ?? '';
         if (hasPendingDraftClear(id) && !useChatStore.getState().getDraftContent(id)) {
           useChatStore.getState().clearDraftContent(id);
         } else if (serverDraft && !useChatStore.getState().getDraftContent(id)) {
-          useChatStore.getState().setDraftContent(serverDraft, id);
+          const ahead = readDraftAheadOfServer(id, serverDraft);
+          if (!ahead) writePersistedDraft(id, serverDraft);
+          noteDraftOnServer(id, serverDraft);
+          useChatStore.getState().setDraftContent(ahead || serverDraft, id);
         }
 
         const messages: Message[] = loadedMessageWires.map((m) => {
