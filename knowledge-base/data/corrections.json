@@ -4331,6 +4331,51 @@
      ]
     }
    ]
+  },
+  "20-features/074-browser-extension/F074-08-desktop-app-pairing-and-connection-status.md": {
+   "why": "chrome waits for a closed desktop since 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- After an unpair that Desktop could not hear: 'Unpaired in this browser, but Desktop could not be reached to remove the pairing. It is removed the next time Desktop is open while Chrome is running, or you can remove it in Desktop's settings now.' (pairing.ts:31)."
+     ],
+     "to": [
+      "- After an unpair that Desktop did not hear or could not save: 'Unpaired in this browser, but Desktop has not removed the pairing yet. Chrome asks Desktop again while both are open, or you can remove it in Desktop's settings now.' (pairing.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- Reconnect back-off: 1 s doubling to a 30 s cap; the timed delays are 1, 2, 4, 8, 16, 30, 30 seconds; at the 8th scheduling the delay is null, the worker gives up and logs 'Max native reconnect attempts reached; giving up until user action' (reconnect.ts:1-30; background.ts:1698-1735). The give-up flag is saved in session storage so it survives a worker restart (background.ts:1462-1472). Manual 'Reconnect' (RECONNECT_NATIVE) resets it (background.ts:1668-1698)."
+     ],
+     "to": [
+      "- Reconnect: eight quick attempts first (1 s doubling to a 30 s cap). After them the one-minute maintenance alarm waits for Desktop for as long as the pairing is valid: it asks the bridge port on this computer, without a token or an account, whether anything answers, and starts the host only then. When another program answers there, the gaps grow to 15 minutes. The place in the sequence is kept in session storage, so a new worker does not start over. A missing or refused host, an unpair, an owed unpair and an account change still end it (reconnect.ts; background.ts, resumeDesktopConnection)."
+     ]
+    },
+    {
+     "from": [
+      "- Unpair: the worker tells Desktop while the pairing still authorises the message. If Desktop is unreachable the unpair is recorded as owed, the pairing is released here, and the notice above shows; it is retried at most every 5 minutes. Only when the debt cannot be stored is the pairing kept, with 'Desktop could not be reached, so the pairing was kept. Try again.' (background.ts:1553-1580, 5115-5122; pairing.ts:455-495). The first draft described only the kept case."
+     ],
+     "to": [
+      "- Unpair: the worker tells Desktop while the pairing still authorises the message. If Desktop is unreachable the unpair is recorded as owed, the pairing is released here, and the notice above shows; it is retried at most every 5 minutes. Only when the debt cannot be stored is the pairing kept, with 'Desktop has not removed the pairing, so it was kept. Try again.' (background.ts:1553-1580, 5115-5122; pairing.ts:455-495). The first draft described only the kept case."
+     ]
+    },
+    {
+     "from": [
+      "| service | Reconnect policy | `apps/extension/src/features/native-bridge/reconnect.ts` | Delay schedule, attempt cap and permanent-error test. |"
+     ],
+     "to": [
+      "| service | Reconnect policy | `apps/extension/src/features/native-bridge/reconnect.ts` | Quick attempts, the wait after them and the permanent-error test. |"
+     ]
+    },
+    {
+     "from": [
+      "| The side panel learns the state from GET_CONNECTION_STATUS and pushes; failures schedule timed reconnects or give up. | device | background.ts:1698-1735, 5074-5110 |"
+     ],
+     "to": [
+      "| The side panel learns the state from GET_CONNECTION_STATUS and pushes; failures schedule timed reconnects, then a check once a minute. | device | background.ts:1698-1735, 5074-5110 |"
+     ]
+    }
+   ]
   }
  }
 }
