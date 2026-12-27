@@ -127,7 +127,7 @@ function InstructionField({
         placeholder={label}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={handleKeyDown}
-        className="min-w-0 flex-1 resize-none bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+        className="min-w-0 flex-1 resize-none rounded-md bg-transparent px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground"
       />
       {/* The first Tab from the field goes to Write, which is drawn below Cancel. */}
       <div className="flex shrink-0 flex-col-reverse justify-between">
@@ -231,17 +231,19 @@ export function QuickWritePanel() {
       {view.at === 'recording' && (
         <>
           <Bars levels={quickWrite.bars} />
-          {/* The newest words stay in sight: the line grows from its end. */}
-          <p
-            dir="auto"
-            className="flex min-w-0 flex-1 justify-end overflow-hidden whitespace-nowrap text-sm"
-          >
-            <span
-              className={view.heard === '' ? 'me-auto text-muted-foreground' : 'text-foreground'}
+          {view.heard === '' ? (
+            <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+              {recordingLabel(view)}
+            </p>
+          ) : (
+            // The newest words stay in sight: the line grows from its end.
+            <p
+              dir="auto"
+              className="flex min-w-0 flex-1 justify-end overflow-hidden whitespace-nowrap text-sm text-foreground"
             >
-              {view.heard || recordingLabel(view)}
-            </span>
-          </p>
+              <span>{view.heard}</span>
+            </p>
+          )}
           {view.secondsLeft !== null && (
             <p role="status" className="shrink-0 text-xs text-muted-foreground">
               {QUICK_WRITE_COPY.limit}
