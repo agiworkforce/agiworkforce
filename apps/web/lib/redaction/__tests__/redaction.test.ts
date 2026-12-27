@@ -1,3 +1,4 @@
+import { threadCpuUsage } from 'node:process';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -22,6 +23,34 @@ describe('redactSecrets', () => {
 
   it('leaves text carrying no secret untouched', () => {
     expect(redactSecrets('upload accepted in 12ms')).toBe('upload accepted in 12ms');
+  });
+});
+
+describe('the address and token rules on long runs', () => {
+  const LENGTH = 100_000;
+  const repeated = (unit: string) => unit.repeat(Math.ceil(LENGTH / unit.length)).slice(0, LENGTH);
+
+  // Read again from every character, each of these took seconds; read once, a few milliseconds.
+  it.each([
+    ['a run without an address', repeated('a')],
+    ['a run behind an address', `a@b.example ${repeated('a.')}`],
+    ['a run before an @ without a domain', `${repeated('a')}@`],
+    ['token heads without a dot', repeated('eyJ-')],
+  ])('passes over %s once', (_name, text) => {
+    const started = threadCpuUsage();
+    redactSecrets(text);
+    const { user, system } = threadCpuUsage(started);
+    expect((user + system) / 1_000).toBeLessThan(1_000);
+  });
+
+  it.each([
+    ['a@b.com1c@d.org', `${REDACTED}${REDACTED}`],
+    ['a@b, c@d.example', `a@b, ${REDACTED}`],
+    ['a@b@c.example', `a@${REDACTED}`],
+    ['one two@ three.example', 'one two@ three.example'],
+    ['x-eyJaaa.eyJaaaaaaaa.eyJbbbbbbbb.cccc', `x-eyJaaa.${REDACTED}`],
+  ])('masks %s as before', (text, expected) => {
+    expect(redactSecrets(text)).toBe(expected);
   });
 });
 
