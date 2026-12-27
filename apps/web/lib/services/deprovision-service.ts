@@ -4,6 +4,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type { IdentityProvider } from '@agiworkforce/identity';
 
 import { assertActiveSessionPage } from '@/lib/server/active-session-page';
+import { isAlreadyGone } from '@/lib/server/session-revocation';
 import { SESSION_STATUS_ACTIVE } from '@/lib/server/session-status';
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -110,7 +111,7 @@ async function revokeProviderSessions(
     const results = await Promise.allSettled(batch.map((id) => identity.revokeSession(id)));
     for (const result of results) {
       if (result.status === 'fulfilled') revoked += 1;
-      else failed += 1;
+      else if (!isAlreadyGone(result.reason)) failed += 1;
     }
   }
 

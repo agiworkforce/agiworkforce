@@ -1,7 +1,11 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { subjectIsStoredUserId, type IdentityProvider } from '@agiworkforce/identity';
+import {
+  isIdentityRequestRejected,
+  subjectIsStoredUserId,
+  type IdentityProvider,
+} from '@agiworkforce/identity';
 import {
   DEVICE_HEARTBEAT_INTERVAL_MS,
   advertisedDeviceCapability,
@@ -91,8 +95,9 @@ type CredentialEvidence = Pick<
  * Whether an identity session is still live and still this account's. A
  * recorded session id proves only that the device once signed in: revoking the
  * session, signing out everywhere and a compromise response all end it at the
- * provider without touching the registry. A provider that cannot be read
- * rejects, which callers hold as unknown rather than as signed out.
+ * provider without touching the registry, and a session the provider no longer
+ * holds has ended too. A provider that cannot be read rejects, which callers
+ * hold as unknown rather than as signed out.
  */
 export type IdentitySessionCheck = (userId: string, sessionId: string) => Promise<boolean>;
 
@@ -113,15 +118,17 @@ export function identitySessionCheck(
       // Only a provider whose subject is the stored user id can be compared
       // here; any other ends the pairing rather than guess at its owner.
       answer = subjectIsStoredUserId(provider.name)
-        ? provider
-            .getSession(sessionId)
-            .then(
-              (session) =>
-                session !== null &&
-                session.id === sessionId &&
-                session.userId === userId &&
-                session.status === SESSION_STATUS_ACTIVE,
-            )
+        ? provider.getSession(sessionId).then(
+            (session) =>
+              session !== null &&
+              session.id === sessionId &&
+              session.userId === userId &&
+              session.status === SESSION_STATUS_ACTIVE,
+            (error: unknown) => {
+              if (isIdentityRequestRejected(error) && error.absent) return false;
+              throw error;
+            },
+          )
         : Promise.resolve(false);
       answers.set(key, answer);
     }

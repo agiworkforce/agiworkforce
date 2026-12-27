@@ -243,6 +243,10 @@ export interface IdentityProvider<Request = unknown> {
   deleteUser(userId: string): Promise<void>;
   setUserSuspended(userId: string, suspended: boolean): Promise<void>;
   listUserSessions(userId: string, options?: ListUserSessionsOptions): Promise<IdentitySessionPage>;
+  /**
+   * Rejects with `absent` set, as `deleteUser` does, when the provider holds no such session:
+   * that session has ended. Every other rejection leaves its state unknown.
+   */
   getSession(sessionId: string): Promise<IdentitySession | null>;
   /** Rejects with `absent` set, as `deleteUser` does, when the provider holds no such session. */
   revokeSession(sessionId: string): Promise<void>;

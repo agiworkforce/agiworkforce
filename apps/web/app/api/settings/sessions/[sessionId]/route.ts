@@ -13,6 +13,7 @@ import { revokeSessionMobileIntentTokens } from '@/lib/server/mobile-intent-toke
 import { getNeonDb } from '@/lib/server/neon-db';
 import { handleIdentitySecurityEvent } from '@/lib/services/identity-events';
 import { revokeSignedOutPushDelivery } from '@/lib/services/push-notification-service';
+import { isAlreadyGone } from '@/lib/server/session-revocation';
 import { SESSION_STATUS_ACTIVE } from '@/lib/server/session-status';
 
 const PROVIDER_SESSION_ID = /^sess_[A-Za-z0-9]+$/;
@@ -38,8 +39,12 @@ async function handleRevoke(
   let target;
   try {
     target = await identity.getSession(sessionId);
-  } catch {
-    throw createError.notFound('Session not found');
+  } catch (error) {
+    if (isAlreadyGone(error)) throw createError.notFound('Session not found');
+    logger.warn({ error, userId }, 'Account session could not be read');
+    throw createError
+      .serviceUnavailable('This session could not be checked just now. Try again in a moment.')
+      .asUserSafe();
   }
   if (!target || target.userId !== userId || target.id !== sessionId) {
     throw createError.notFound('Session not found');

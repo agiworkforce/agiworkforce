@@ -3,6 +3,7 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   devicePresence,
+  readDeviceInstallIdHeader,
   type DeviceCapabilities,
   type DevicePresence,
   DEVICE_SURFACES,
@@ -10,7 +11,11 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { withErrorHandler } from '@/lib/error-handler';
+import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
+import { getIdentityProvider } from '@/lib/server/identity';
+import { listActiveIdentitySessions } from '@/lib/server/session-revocation';
+import { subjectIsStoredUserId } from '@agiworkforce/identity';
 import { resolveSessionsPrincipal } from '../sessions/session-principal';
 
 const MAX_DEVICES = 200;
@@ -45,6 +50,7 @@ interface RegistrationRow {
   created_at: string;
   live_credential: boolean | null;
   identity_session_id: string | null;
+  install_id: string;
 }
 
 export interface ListedDevice {
@@ -64,6 +70,8 @@ export interface ListedDevice {
   capabilities: DeviceCapabilities | null;
   /** The listed device is the one this request's own session signed in through. */
   isCurrent: boolean;
+  /** The listed device is the install that asks, whichever sign-in it is registered with. */
+  isThisInstall: boolean;
 }
 
 const REGISTRY = `
@@ -71,7 +79,7 @@ const REGISTRY = `
          r.app_version, r.shell, r.organization_id::text as organization_id,
          r.browser_available, r.computer_use_available, r.local_models_available,
          r.local_mcp_available, r.remote_enabled, r.last_seen_at, r.created_at,
-         r.identity_session_id,
+         r.identity_session_id, r.install_id,
          case
            when r.credential_family_id is null then null
            else exists (
@@ -95,10 +103,49 @@ async function readRegistry(
   return db.query<RegistrationRow>(REGISTRY, [userId]);
 }
 
+/** Whether a session is still active: null when the provider did not say. */
+type SessionActivity = (sessionId: string) => boolean | null;
+
+/**
+ * A device that signs in with a session holds no credential of its own, so only
+ * the provider knows whether it is still signed in. One page answers for the
+ * whole list. A session missing from an incomplete page, and every session of a
+ * provider that cannot be read, stays unknown.
+ */
+async function readSessionActivity(
+  userId: string,
+  registry: readonly RegistrationRow[],
+): Promise<SessionActivity> {
+  const asked = registry.some(
+    (row) => row.live_credential === null && row.identity_session_id !== null,
+  );
+  const identity = getIdentityProvider();
+  if (!asked || !subjectIsStoredUserId(identity.name)) return () => null;
+  try {
+    const { sessions, truncated } = await listActiveIdentitySessions(identity, userId);
+    const active = new Set(sessions.map((session) => session.id));
+    return (sessionId) => active.has(sessionId) || (truncated ? null : false);
+  } catch (error) {
+    logger.warn({ error, userId }, '[devices] sign-ins of linked devices could not be read');
+    return () => null;
+  }
+}
+
+function hasLiveSignIn(row: RegistrationRow, sessionActivity: SessionActivity): boolean | null {
+  if (row.live_credential !== null || row.identity_session_id === null) return row.live_credential;
+  return sessionActivity(row.identity_session_id);
+}
+
+interface ListingRequest {
+  now: number;
+  currentSessionId: string | null;
+  installId: string | null;
+  sessionActivity: SessionActivity;
+}
+
 function fromRegistration(
   row: RegistrationRow,
-  now: number,
-  currentSessionId: string | null,
+  { now, currentSessionId, installId, sessionActivity }: ListingRequest,
 ): ListedDevice {
   return {
     id: row.device_id,
@@ -108,7 +155,7 @@ function fromRegistration(
     version: row.app_version,
     lastSeenAt: row.last_seen_at,
     registeredAt: row.created_at,
-    hasLiveCredential: row.live_credential,
+    hasLiveCredential: hasLiveSignIn(row, sessionActivity),
     osVersion: row.os_version,
     architecture: row.architecture,
     shell: row.shell,
@@ -122,6 +169,7 @@ function fromRegistration(
       remoteControl: row.remote_enabled,
     },
     isCurrent: currentSessionId !== null && row.identity_session_id === currentSessionId,
+    isThisInstall: installId !== null && row.install_id === installId,
   };
 }
 
@@ -214,8 +262,14 @@ async function handleList(request: NextRequest) {
   const now = Date.now();
   const registry = await readRegistry(db, userId);
   const grants = await db.query<SignInGrantRow>(SIGN_IN_GRANTS, [userId]);
+  const listing: ListingRequest = {
+    now,
+    currentSessionId: currentSessionId ?? null,
+    installId: readDeviceInstallIdHeader(request.headers),
+    sessionActivity: await readSessionActivity(userId, registry),
+  };
   const devices: ListedDevice[] = [
-    ...registry.map((row) => fromRegistration(row, now, currentSessionId ?? null)),
+    ...registry.map((row) => fromRegistration(row, listing)),
     ...grants.map((row) => ({
       id: row.device_id,
       kind: grantKind(row.kind),
@@ -232,6 +286,7 @@ async function handleList(request: NextRequest) {
       presence: null,
       capabilities: null,
       isCurrent: false,
+      isThisInstall: false,
     })),
     ...rows.map((row) => ({
       id: row.device_id,
@@ -249,6 +304,7 @@ async function handleList(request: NextRequest) {
       presence: row.last_seen_at ? devicePresence(row.last_seen_at, now, row.kind) : null,
       capabilities: null,
       isCurrent: false,
+      isThisInstall: false,
     })),
   ].slice(0, MAX_DEVICES);
 

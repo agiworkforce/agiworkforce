@@ -59,6 +59,7 @@ vi.mock('@/lib/server/mobile-intent-tokens', async () => ({
   revokeEveryMobileIntentToken: mocks.mobile,
 }));
 
+import { IdentityRequestRejectedError } from '@agiworkforce/identity';
 import { turnOffFromEmailLink } from '../undo';
 type LoggerModule = typeof import('@/lib/logger');
 type IdentityModule = typeof import('@/lib/server/identity');
@@ -210,6 +211,20 @@ describe('turnOffFromEmailLink with a durable cleanup record', () => {
       expect(store.record).toBeNull();
     },
   );
+
+  it('finishes when the provider no longer holds the session that turned it on', async () => {
+    mocks.revoke.mockRejectedValue(
+      new IdentityRequestRejectedError('Session not found', 'resource_not_found', true),
+    );
+
+    await turnOffFromEmailLink(db, 'undo-token-fixture', request);
+
+    expect(mocks.record).toHaveBeenCalledWith(
+      db,
+      expect.objectContaining({ settled: { enrollingSession: 'ended' } }),
+    );
+    expect(store.record).toBeNull();
+  });
 
   it('keeps the unfinished record when a mandatory step rejects and still attempts the rest', async () => {
     mocks.mobile.mockRejectedValue(new Error('mobile failed'));

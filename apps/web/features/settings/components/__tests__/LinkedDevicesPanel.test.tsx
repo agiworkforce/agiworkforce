@@ -1,11 +1,13 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/client/csrf', () => ({
   addCsrfHeaders: vi.fn(async () => ({ 'x-csrf-token': 'test-token' })),
 }));
 
+import { DEVICE_INSTALL_ID_HEADER } from '@agiworkforce/cloud-contracts';
+import { DEVICE_REGISTRY_PROFILE_COMMAND } from '@agiworkforce/local-runtime-contract';
 import { LinkedDevicesPanel } from '../LinkedDevicesPanel';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
@@ -73,6 +75,57 @@ describe('LinkedDevicesPanel', () => {
         name: `Unlink the ${PRODUCT_NAMES.desktop} app on Work laptop`,
       }),
     ).toBeVisible();
+  });
+
+  describe('in the desktop app', () => {
+    beforeEach(() => {
+      vi.stubGlobal('agiHost', {
+        version: 1,
+        shell: 'electron',
+        platform: 'darwin',
+        invokeRuntime: async (command: string) => ({
+          ok: command === DEVICE_REGISTRY_PROFILE_COMMAND,
+          value: { installId: 'install-of-this-app' },
+        }),
+      });
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('marks this computer among others of the same name, also while another sign-in holds it', async () => {
+      const mac = { ...DESKTOP, name: 'Mac', isCurrent: false, isThisInstall: false };
+      fetchMock.mockResolvedValue(
+        jsonResponse({
+          devices: [
+            { ...mac, id: '22222222-2222-4333-8444-555555555555' },
+            { ...mac, version: '9.9.9', isThisInstall: true },
+          ],
+          totalCount: 2,
+        }),
+      );
+
+      render(<LinkedDevicesPanel />);
+
+      const mark = await screen.findByText('This device');
+      expect(mark.parentElement?.parentElement).toHaveTextContent('9.9.9');
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/settings/devices',
+        expect.objectContaining({
+          headers: { [DEVICE_INSTALL_ID_HEADER]: 'install-of-this-app' },
+        }),
+      );
+    });
+  });
+
+  it('names no install in a browser', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ devices: [DESKTOP], totalCount: 1 }));
+
+    render(<LinkedDevicesPanel />);
+
+    await screen.findByText(/Work laptop/);
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ headers: {} });
+    expect(screen.queryByText('This device')).toBeNull();
   });
 
   it('folds signed-out devices into a collapsed group below the signed-in ones', async () => {
