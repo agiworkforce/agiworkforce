@@ -180,6 +180,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - What you type or attach right after asking for a picture or a video in a new chat stays in the message box, and the request shows at once.
 - A picture that is still being made when you reload or close the page keeps its card, with a working Stop, and shows in the chat when it is ready. A new version of a picture does the same.
 - On a phone the project button no longer lies on the picture controls below the message box; the tool approvals move to the next line.
+- The form for a custom style can be filled in with the keyboard: Tab goes to the next field, the arrow keys stay in the text, and the menu no longer closes and loses what you typed.
 
 ## [Unreleased, account, limits, projects and settings], 2026-12-26
 
