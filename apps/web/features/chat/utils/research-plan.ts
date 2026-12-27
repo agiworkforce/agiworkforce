@@ -151,6 +151,8 @@ export function completedResearchSteps(steps: ResearchStep[] | undefined): Resea
   );
 }
 
+export const GUIDANCE_STEP_LABEL = 'Your guidance';
+
 export function isResearchGuidanceStep(step: ResearchStep): boolean {
   return step.type === 'analyze';
 }

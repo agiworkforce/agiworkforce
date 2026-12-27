@@ -54,6 +54,7 @@ import type { MessageResearchState } from '@shared/stores/web-chat-store';
 import { AgiMark, useUiTranslation } from '@agiworkforce/ui';
 import { useBrowserReplyReadyPreference } from '../../hooks/use-browser-reply-ready-preference';
 import {
+  GUIDANCE_STEP_LABEL,
   RESEARCH_PLAN_AUTOSTART_SECONDS,
   RESEARCH_QUESTIONS_AUTOSKIP_SECONDS,
   isResearchGuidanceStep,
@@ -81,8 +82,6 @@ const SUPERSEDED_PLAN_LABEL = 'Plan not started';
 const PLAN_CANCELLED_LABEL = 'Plan cancelled';
 const COMPACT_FAVICONS = 3;
 const START_AGAIN_LABEL = 'Start again';
-
-const GUIDANCE_STEP_LABEL = 'Your guidance';
 
 const DROPPED_STEP_LABEL = 'Not run';
 
