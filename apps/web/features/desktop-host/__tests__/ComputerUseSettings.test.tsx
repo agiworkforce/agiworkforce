@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type {
@@ -249,6 +249,30 @@ describe('refusing an app from the page', () => {
     expect(await within(refused).findByText('Control Terminal')).toBeInTheDocument();
     expect(within(refused).getByText('Control Mail')).toBeInTheDocument();
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  // The app reports the changed list and refuses the answer in one turn, so the
+  // list the page reads again arrives after the reason.
+  it('keeps the reason a refusal was not saved when the list is read again', async () => {
+    const { invokeRuntime } = installHost();
+    render(<ComputerUseSettings />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add app' }));
+    await screen.findByRole('listbox', { name: 'Installed apps' });
+    invokeRuntime.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'io-error', message: 'The app is refused for now, but not saved.' },
+    });
+
+    await userEvent.click(screen.getByRole('option', { name: 'Notes' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('refused for now, but not saved');
+    const readsBefore = invokeRuntime.mock.calls.length;
+    const listen = window.agiHost?.onRuntimeEvent as unknown as ReturnType<typeof vi.fn>;
+    await act(async () => {
+      for (const [heard] of listen.mock.calls) heard({ kind: 'permission-changed' });
+    });
+
+    expect(invokeRuntime.mock.calls.length).toBeGreaterThan(readsBefore);
+    expect(screen.getByRole('alert')).toHaveTextContent('refused for now, but not saved');
   });
 
   it('picks the highlighted app with the keyboard', async () => {

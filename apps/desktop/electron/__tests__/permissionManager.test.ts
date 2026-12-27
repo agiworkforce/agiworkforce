@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { blockStoreFile } from './blockedStoreFile';
 
 let userData = '';
 
@@ -409,6 +410,52 @@ describe('asking for a permission', () => {
     }
     const highRisk = (showMessageBox.mock.calls.at(-1) as unknown[])[0] as { buttons: string[] };
     expect(highRisk.buttons).toHaveLength(2);
+  });
+
+  describe('and the answer cannot be saved', () => {
+    const NOTES = { kind: 'application', target: 'com.apple.Notes' } as const;
+    const store = () => path.join(userData, 'desktop-permissions.json');
+    const never = async (runtime: Awaited<ReturnType<typeof freshRuntime>>) =>
+      runtime.requestPermission(null, 'application.control', NOTES, 'To write a note.', {
+        targetLabel: 'Notes',
+        offerNeverAllow: true,
+      });
+
+    afterEach(async () => {
+      await fs.rm(store(), { recursive: true, force: true });
+      vi.restoreAllMocks();
+    });
+
+    it('keeps a Never allow for now and says that a restart can bring the question back', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const runtime = await freshRuntime();
+      blockStoreFile(store(), false);
+      showMessageBox.mockResolvedValueOnce({ response: 2 });
+      showMessageBox.mockResolvedValueOnce({ response: 0 });
+
+      await expect(never(runtime)).resolves.toBe('denied');
+
+      expect(runtime.getPermissionState('application.control', NOTES)).toBe('denied');
+      expect(runtime.permissionsSaved()).toBe(false);
+      expect(showMessageBox).toHaveBeenCalledTimes(2);
+      expect(showMessageBox.mock.calls[1]?.[0]).toMatchObject({
+        type: 'error',
+        message: 'Your answer could not be saved on this computer.',
+      });
+    });
+
+    it('says nothing more when it was saved', async () => {
+      const runtime = await freshRuntime();
+      showMessageBox.mockResolvedValueOnce({ response: 2 });
+
+      await expect(never(runtime)).resolves.toBe('denied');
+
+      expect(runtime.permissionsSaved()).toBe(true);
+      expect(showMessageBox).toHaveBeenCalledTimes(1);
+      expect((await freshRuntime()).getPermissionState('application.control', NOTES)).toBe(
+        'denied',
+      );
+    });
   });
 
   it('asks in the name the rest of this app uses', async () => {

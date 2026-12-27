@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
+import { blockStoreFile } from './blockedStoreFile';
 
 let userData = '';
 const beforeRename = vi.hoisted(() => vi.fn<(target: string) => void>());
@@ -129,6 +130,26 @@ describe('the workspaces the app has been given', () => {
     expect(getPermissionState('filesystem.write', { kind: 'workspace', target: again.path })).toBe(
       'prompt',
     );
+  });
+
+  it('stay when the grants made on them could not be taken off the saved list', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const ledger = await grantRoot(project('ledger'));
+    const scope = { kind: 'workspace', target: ledger.path } as const;
+    recordDecision('filesystem.write', scope, 'granted', 'always');
+    const restore = blockStoreFile(path.join(userData, 'desktop-permissions.json'));
+
+    expect(() => revokeRoot(ledger.id)).toThrow(/the folder was not removed/u);
+    expect(listRoots().map((root) => root.id)).toEqual([ledger.id]);
+    expect(getPermissionState('filesystem.write', scope)).toBe('prompt');
+
+    restore();
+    expect(revokeRoot(ledger.id)).toBe(true);
+    expect(listRoots()).toEqual([]);
+    expect(
+      JSON.parse(readFileSync(path.join(userData, 'desktop-permissions.json'), 'utf8')),
+    ).toEqual([]);
+    warn.mockRestore();
   });
 
   it('answer false, and forget nothing, for a folder that was never approved', async () => {

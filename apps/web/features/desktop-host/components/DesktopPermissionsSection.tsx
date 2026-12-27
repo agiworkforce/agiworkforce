@@ -116,7 +116,10 @@ export interface DesktopPermissions {
 export function useDesktopPermissions(): DesktopPermissions {
   const host = useElectronHost();
   const [review, setReview] = useState<DesktopPermissionsReview | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Kept apart from the reading: the app reports a changed list before it answers a change it could
+  // not save, and the list read then must not take the reason away.
+  const [changeError, setChangeError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [refusing, setRefusing] = useState(false);
 
@@ -124,9 +127,9 @@ export function useDesktopPermissions(): DesktopPermissions {
     readDesktopPermissions()
       .then((next) => {
         setReview(next);
-        setError(null);
+        setLoadError(null);
       })
-      .catch((cause: unknown) => setError(toUserMessage(cause, LOAD_FAILED)));
+      .catch((cause: unknown) => setLoadError(toUserMessage(cause, LOAD_FAILED)));
   }, []);
 
   useEffect(() => {
@@ -148,9 +151,9 @@ export function useDesktopPermissions(): DesktopPermissions {
     revokeDesktopPermission(decision)
       .then((next) => {
         setReview(next);
-        setError(null);
+        setChangeError(null);
       })
-      .catch((cause: unknown) => setError(toUserMessage(cause, REMOVE_FAILED)))
+      .catch((cause: unknown) => setChangeError(toUserMessage(cause, REMOVE_FAILED)))
       .finally(() => setRemoving(null));
   }, []);
 
@@ -159,13 +162,13 @@ export function useDesktopPermissions(): DesktopPermissions {
     refuseDesktopApplication(bundleId)
       .then((next) => {
         setReview(next);
-        setError(null);
+        setChangeError(null);
       })
-      .catch((cause: unknown) => setError(toUserMessage(cause, REFUSE_FAILED)))
+      .catch((cause: unknown) => setChangeError(toUserMessage(cause, REFUSE_FAILED)))
       .finally(() => setRefusing(false));
   }, []);
 
-  return { review, error, removing, refusing, refresh, remove, refuse };
+  return { review, error: changeError ?? loadError, removing, refusing, refresh, remove, refuse };
 }
 
 export function PermissionAnswerRow({

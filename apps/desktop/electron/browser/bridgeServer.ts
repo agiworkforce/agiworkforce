@@ -52,7 +52,14 @@ import {
   refreshInstalledHost,
   uninstallNativeHost,
 } from './hostInstaller';
-import { bridgeToken, clearPairing, hostToken, readPairing, savePairing } from './pairingStore';
+import {
+  bridgeToken,
+  clearPairing,
+  hostToken,
+  readPairing,
+  savePairing,
+  type PairingRecord,
+} from './pairingStore';
 
 const MAX_PAIR_BODY_BYTES = 4 * 1024;
 const MAX_NATIVE_BODY_BYTES = 32 * 1024 * 1024;
@@ -361,14 +368,44 @@ function takeConfirmedPairRequest(
   return request.extensionId;
 }
 
-function completePairing(extensionId: string, port: number): Record<string, unknown> {
-  const { manifestPaths } = installNativeHost({
+function installHostFor(extensionId: string, port: number): { manifestPaths: string[] } {
+  return installNativeHost({
     extensionId,
     port,
     ...homeDirectory(),
     ...(extraDirectories().length > 0 ? { extraManifestDirectories: extraDirectories() } : {}),
   });
-  const record = savePairing(extensionId);
+}
+
+function removeHostFiles(): void {
+  try {
+    uninstallNativeHost(extraDirectories(), deps?.home);
+  } catch (error) {
+    // A host left behind reaches nothing: without a pairing every message is refused.
+    console.warn('[browser-bridge] could not remove the browser host:', error);
+  }
+}
+
+/** Best effort: "Register the browser host again" in Settings does the same. */
+function restoreHostFor(extensionId: string, port: number): void {
+  try {
+    installHostFor(extensionId, port);
+  } catch (error) {
+    console.warn('[browser-bridge] could not put the browser host back:', error);
+  }
+}
+
+function completePairing(extensionId: string, port: number): Record<string, unknown> {
+  const before = readPairing();
+  const { manifestPaths } = installHostFor(extensionId, port);
+  let record: PairingRecord;
+  try {
+    record = savePairing(extensionId);
+  } catch (error) {
+    if (before) restoreHostFor(before.extensionId, port);
+    else removeHostFiles();
+    throw error;
+  }
   publishState();
   return {
     token: record.pairToken,
@@ -441,10 +478,16 @@ function handlePairConfirmRoute(
     sendText(response, 401, error instanceof Error ? error.message : 'Pairing refused');
     return;
   }
+  answerPairing(response, extensionId);
+}
+
+function answerPairing(response: ServerResponse, extensionId: string): void {
   try {
     sendJson(response, 200, completePairing(extensionId, listeningPort));
   } catch (error) {
     sendText(response, 500, error instanceof Error ? error.message : 'Pairing failed');
+    // The code was used up, so the page must stop saying that a pairing waits for it.
+    publishState();
   }
 }
 
@@ -455,11 +498,7 @@ function handlePairLegacyRoute(
 ): void {
   const extensionId = pairingExtension(response, fromExtension, body);
   if (extensionId === null) return;
-  try {
-    sendJson(response, 200, completePairing(extensionId, listeningPort));
-  } catch (error) {
-    sendText(response, 500, error instanceof Error ? error.message : 'Pairing failed');
-  }
+  answerPairing(response, extensionId);
 }
 
 function nextQueuedCommand(): BrowserCommandRequest | null {
@@ -700,7 +739,16 @@ async function handleNativeMessageRoute(
   }
   if (type === NATIVE_BROWSER_UNPAIR_MESSAGE) {
     // Keeping the record would leave clients offering tools that never answer.
-    removeHostAndPairing();
+    try {
+      removeHostAndPairing();
+    } catch (error) {
+      // The extension then keeps the unpair as owed and asks for it again.
+      sendJson(response, 200, {
+        success: false,
+        error: error instanceof Error ? error.message : 'The browser was not unpaired.',
+      });
+      return;
+    }
     sendJson(response, 200, { success: true });
     return;
   }
@@ -1109,21 +1157,19 @@ export function sendBrowserCommand(
 export function installHostForPairedExtension(): string[] {
   const pairing = readPairing();
   if (!pairing) throw new BrowserBridgeError('Pair a browser before installing the host.');
-  const { manifestPaths } = installNativeHost({
-    extensionId: pairing.extensionId,
-    port: listeningPort,
-    ...homeDirectory(),
-    ...(extraDirectories().length > 0 ? { extraManifestDirectories: extraDirectories() } : {}),
-  });
+  const { manifestPaths } = installHostFor(pairing.extensionId, listeningPort);
   publishState();
   return manifestPaths;
 }
 
 /**
  * The one owner: the shell's Unpair control and the browser's own unpair both
- * land here, so the two cannot leave different state behind.
+ * land here, so the two cannot leave different state behind. It throws, with
+ * the pairing and its host as they were, when the change cannot be saved: a
+ * browser shown as unpaired would be paired again after a restart.
  */
 export function removeHostAndPairing(): void {
+  clearPairing();
   for (const waiter of pollWaiters.splice(0)) waiter(null);
   for (const [id] of pendingResults) {
     takePendingResult(id)?.reject(
@@ -1132,8 +1178,7 @@ export function removeHostAndPairing(): void {
   }
   pendingResults.clear();
   queuedCommands.length = 0;
-  uninstallNativeHost(extraDirectories(), deps?.home);
-  clearPairing();
+  removeHostFiles();
   forgetPolling();
   publishState();
 }
