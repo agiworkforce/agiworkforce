@@ -193,7 +193,7 @@ test.describe('QA responsive sweep', () => {
       await page.setViewportSize(viewport);
       await page.goto('/chat');
       await page
-        .getByRole('button', { name: /Open navigation|Toggle sidebar/ })
+        .getByRole('button', { name: /Open list|Close list/ })
         .first()
         .click();
 

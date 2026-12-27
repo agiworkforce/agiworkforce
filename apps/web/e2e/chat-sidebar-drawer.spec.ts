@@ -20,7 +20,7 @@ import { signIn } from './qa-capability-harness';
 
 const MOBILE_VIEWPORT = { width: 390, height: 844 } as const;
 const DRAWER_TEST_ID = 'chat-mobile-nav-drawer';
-const TRIGGER_NAME = 'Open navigation';
+const TRIGGER_NAME = 'Open list';
 // An open drawer puts the trigger inside an aria-hidden, inert subtree, the
 // modal contract working as intended, so it leaves the accessibility tree and
 // no role query resolves it. State asserted while the drawer is open has to
@@ -89,7 +89,7 @@ test.describe('chat sidebar drawer', () => {
       await expect(drawer).toBeVisible();
       const actions = [
         drawer.getByRole('button', { name: 'New chat', exact: true }),
-        drawer.getByRole('button', { name: 'AGI Code', exact: true }),
+        drawer.getByRole('button', { name: 'Code', exact: true }),
         drawer.getByRole('button', { name: /^Search/ }),
       ];
 

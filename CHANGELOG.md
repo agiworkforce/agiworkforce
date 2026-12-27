@@ -24,6 +24,12 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A permission question asks in plain words, shows the whole email or change, and has Deny and Allow at the message box.
 - Notifications moved into your account menu at the foot of the list. Approvals you gave are in Settings, Capabilities, Approval history.
 - Code on the web says where a chat works and whether it can reach the internet in plain words.
+- The list stays in its place, and where you scrolled it, while the next page loads and when you switch between Home and Code.
+
+### Fixed
+
+- On a phone, a notice moves up with the message box when the keyboard opens, and closing the list no longer opens a hint about a keyboard shortcut.
+- Without a connection the start page says so once and no longer offers a Retry that cannot work.
 
 ## [Unreleased, Council], 2026-12-26
 

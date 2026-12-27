@@ -7,7 +7,7 @@ import { ListChecks } from '@agiworkforce/icons';
 import { Button, Spinner } from '@agiworkforce/ui';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
 import { pollWhileWatched } from '@agiworkforce/client-runtime';
-import { isLiveTaskState, isPausableState } from '@agiworkforce/unified-chat';
+import { isLiveTaskState, isPausableState, useOnlineStatus } from '@agiworkforce/unified-chat';
 import { useAuthStore } from '@shared/stores/authentication-store';
 import {
   useAccountReadFailed,
@@ -43,6 +43,7 @@ function runHref(run: CloudAgentRun): string {
 /** The work this person left open, one press away; the Tasks page holds the rest. */
 export function HomeActiveTasks() {
   const { t } = useTranslation('chat');
+  const online = useOnlineStatus();
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const accountFailed = useAccountReadFailed();
   const accountReading = useAccountReading();
@@ -101,6 +102,8 @@ export function HomeActiveTasks() {
   const label = t('start.unfinished', { defaultValue: 'Unfinished work' });
 
   if (userId ? loadFailed && !runs : accountFailed) {
+    // Without a connection the page already says so, and a retry could not succeed.
+    if (online === false) return null;
     const retrying = userId ? reloading : accountReading;
     return (
       <section

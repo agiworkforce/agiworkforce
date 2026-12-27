@@ -348,6 +348,7 @@ import {
 import { useConnectors } from '@/features/connectors/hooks/use-connectors';
 import { CONNECTORS } from '@/features/connectors/data/connectors';
 import { useSoftKeyboardInset } from './soft-keyboard-inset';
+import { useColumnMoves } from './BoxColumn';
 import {
   USAGE_RESET_REMINDER_COPY,
   type UsageResetReminderOutcome,
@@ -1187,6 +1188,7 @@ const ChatComposerNewComponent = ({
     };
   }, [uploadAttemptFiles, uploadAttemptId]);
   const softKeyboardInset = useSoftKeyboardInset();
+  const columnMoves = useColumnMoves();
   const [showOverflowMenu, setShowOverflowMenu] = useState(false);
   // The Connectors row's own submenu (list of connected connectors, each with
   // an enable/disable checkbox). Collapsed whenever the plus-menu closes, so
@@ -5762,7 +5764,9 @@ const ChatComposerNewComponent = ({
       data-testid="chat-composer"
       className={MESSAGE_BOX_CONTAINER_CLASS}
       style={
-        softKeyboardInset > 0 ? { transform: `translateY(-${softKeyboardInset}px)` } : undefined
+        softKeyboardInset > 0 && !columnMoves
+          ? { transform: `translateY(-${softKeyboardInset}px)` }
+          : undefined
       }
       data-soft-keyboard-inset={softKeyboardInset > 0 ? softKeyboardInset : undefined}
     >

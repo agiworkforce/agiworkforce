@@ -3,7 +3,7 @@
 import { useDefaultRoutingProfile } from '@features/chat/hooks/use-new-chat-default-model';
 import { SshConnectionControl } from './components/SshConnectionControl';
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from '@/lib/identity/client';
 import { useShellLayout } from '@shared/components/layout/app-shell-layout';
@@ -623,7 +623,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     [confirm, localEditorDirty],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     const query = window.matchMedia(`(max-width: ${CODE_SIZES.narrowViewport}px)`);
     const update = () => setNarrow(query.matches);

@@ -233,6 +233,12 @@ const SELECTED_ROW = 'bg-[var(--chat-surface-selected)] hover:bg-[var(--chat-sur
 /** The newest chats Recents lists before the way to all of them. */
 const RECENTS_SHOWN = 20;
 
+/** Every page builds the list anew, so the place the person scrolled to is kept outside it. */
+let listScrollTop = 0;
+const restoreListScroll = (list: HTMLDivElement | null) => {
+  if (list) list.scrollTop = listScrollTop;
+};
+
 function shiftedShortcutLabel({ key }: { key: string }, isMac: boolean): string {
   return isMac ? `⇧⌘${key}` : `Shift+Ctrl+${key}`;
 }
@@ -964,6 +970,10 @@ export function Sidebar(props: SidebarProps) {
           could not fit even its own heading. */}
       <div
         data-sidebar-region="list"
+        ref={restoreListScroll}
+        onScroll={(event) => {
+          listScrollTop = event.currentTarget.scrollTop;
+        }}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-2 [scrollbar-width:thin]"
       >
         {!isSimpleMode && (directNavItems.length + moreNavItems.length > 0 || archivedRow) && (

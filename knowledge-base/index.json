@@ -8068,7 +8068,7 @@
    "type": "feature",
    "title": "Approve or deny one action",
    "path": "20-features/059-approvals-and-human-in-the-loop-ui/F059-01-approve-or-deny-one-action.md",
-   "words": 3684,
+   "words": 3757,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8128,7 +8128,7 @@
    "type": "feature",
    "title": "Edit or redirect a pending action",
    "path": "20-features/059-approvals-and-human-in-the-loop-ui/F059-07-edit-or-redirect-a-pending-action.md",
-   "words": 3916,
+   "words": 3997,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8138,7 +8138,7 @@
    "type": "feature",
    "title": "Approval timing and resuming a run",
    "path": "20-features/059-approvals-and-human-in-the-loop-ui/F059-08-approval-timing-and-resuming-a-run.md",
-   "words": 3381,
+   "words": 3410,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

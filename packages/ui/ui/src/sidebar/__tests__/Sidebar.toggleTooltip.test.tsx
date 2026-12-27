@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { toggleSidebarAriaKeyShortcuts, toggleSidebarShortcutLabel } from '../SidebarHead';
@@ -49,7 +49,7 @@ describe('sidebar toggle names its shortcut', () => {
   it('opens it on keyboard focus too', async () => {
     renderSidebar(false);
 
-    fireEvent.focus(screen.getByRole('button', { name: 'Close list' }));
+    act(() => screen.getByRole('button', { name: 'Close list' }).focus());
 
     const tooltip = await screen.findByRole('tooltip');
     expect(within(tooltip).getByText(toggleSidebarShortcutLabel())).toBeTruthy();

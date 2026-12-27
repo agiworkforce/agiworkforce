@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 export const SHELL_TABLET_MIN_WIDTH = 768;
 export const SHELL_REGULAR_MIN_WIDTH = 1024;
@@ -56,7 +56,7 @@ const SERVER_LAYOUT = resolveShellLayout({
 export function useShellLayout(): ShellLayout {
   const [layout, setLayout] = useState<ShellLayout>(SERVER_LAYOUT);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const update = () => {
       const next = resolveShellLayout({ width: window.innerWidth, height: window.innerHeight });
       setLayout((current) =>

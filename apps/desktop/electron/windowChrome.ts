@@ -28,6 +28,9 @@ const MACOS_WINDOW_BUTTON_LEADING_INSET = 13;
 const MACOS_WINDOW_BUTTON_DIAMETER = 12;
 const MACOS_WINDOW_BUTTON_PITCH = 23;
 
+/** Chromium draws minimise, maximise and close 46px wide each on Windows. */
+const WINDOWS_WINDOW_BUTTONS_WIDTH = 46 * 3;
+
 /**
  * Where the window buttons stop, so a page can be told where it may start.
  *
@@ -49,6 +52,10 @@ export function windowButtonsTrailingEdge(): number {
  */
 export function windowButtonsTrailingGutter(): number {
   return MACOS_WINDOW_BUTTON_LEADING_INSET;
+}
+
+export function windowsWindowButtonsWidth(): number {
+  return WINDOWS_WINDOW_BUTTONS_WIDTH;
 }
 
 export function titleStripHeight(): number {

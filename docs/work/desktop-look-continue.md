@@ -24,8 +24,9 @@ is empty. The decision is `docs/decisions/2026-12-26-one-look-and-code-in-deskto
 
 ## Still to correct
 
-- The knowledge base pages F059-01, F059-07, F059-08 and F004-05 still describe the Approvals button of
-  the header and its window. The question stands at the message box now, and past answers in Settings.
+- The pages of the knowledge base cannot be rebuilt from their data as they stand: about 80 feature pages
+  were corrected by hand without an entry in `knowledge-base/data/corrections.json`, and on Linux step 2
+  stops at F006-05, because its correction expects the file names of a Mac (`input.tsx` for `Input.tsx`).
 
 ## After it
 

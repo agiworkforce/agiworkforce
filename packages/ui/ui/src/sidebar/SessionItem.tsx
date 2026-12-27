@@ -115,6 +115,7 @@ function SessionItemBase({
   // which is exactly what went stale and left the ring on a neighboring row.
   const selectButtonRef = useRef<HTMLAnchorElement | HTMLButtonElement>(null);
   const returnFocusOnExitRef = useRef(false);
+  const focusReturnsRef = useRef(false);
 
   useEffect(() => {
     if (isRenaming && inputRef.current) {
@@ -124,7 +125,9 @@ function SessionItemBase({
     }
     if (returnFocusOnExitRef.current) {
       returnFocusOnExitRef.current = false;
+      focusReturnsRef.current = true;
       selectButtonRef.current?.focus();
+      focusReturnsRef.current = false;
     }
   }, [isRenaming]);
 
@@ -280,7 +283,13 @@ function SessionItemBase({
       <div className="flex items-center">
         <TooltipProvider delayDuration={ROW_TOOLTIP_DELAY_MS}>
           <Tooltip>
-            <TooltipTrigger asChild>
+            <TooltipTrigger
+              asChild
+              // Opened by the focus that comes back from a rename, it would take the next Escape.
+              onFocus={(event) => {
+                if (focusReturnsRef.current) event.preventDefault();
+              }}
+            >
               {href ? (
                 <a
                   ref={(el) => {

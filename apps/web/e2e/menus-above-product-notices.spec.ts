@@ -183,7 +183,7 @@ async function measureDialogControls(dialog: Locator): Promise<DialogMeasurement
 async function openUpgradeDialog(page: Page, width: number): Promise<void> {
   if (width <= NARROW_SHELL_MAX_WIDTH) {
     await page
-      .getByRole('button', { name: /Open navigation|Toggle sidebar/ })
+      .getByRole('button', { name: /Open list|Close list/ })
       .first()
       .click();
   }

@@ -341,6 +341,7 @@ import {
   type ComposerSendResult,
   type ComposerStarterRequest,
 } from '../components/Composer/ChatComposerNew';
+import { BoxColumn } from '../components/Composer/BoxColumn';
 import { GreetingBanner } from '../components/GreetingBanner/GreetingBanner';
 import { HomeActiveTasks } from '../components/HomeActiveTasks';
 import { HomeStarters } from '../components/HomeStarters/HomeStarters';
@@ -8955,7 +8956,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 ref={boxPlaceRef}
                 className="relative w-full shrink-0 max-md:pb-[env(safe-area-inset-bottom,0px)]"
               >
-                <div className="chat-box-column">
+                <BoxColumn>
                   {!startHeadingShown && phoneStartRows}
                   {!startHeadingShown && notices}
                   {!isConversationTranscriptPending && (
@@ -9037,7 +9038,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                       ) : null}
                     </>
                   )}
-                </div>
+                </BoxColumn>
               </div>
             </div>
           </ChatConversationBoundary>

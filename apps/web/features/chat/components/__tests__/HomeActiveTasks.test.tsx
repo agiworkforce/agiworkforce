@@ -152,6 +152,16 @@ describe('HomeActiveTasks', () => {
     useAuthStore.setState({ fetchUser });
   });
 
+  it('leaves it to the page to say that there is no connection', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    mocks.listRuns.mockRejectedValue(new Error('Failed to fetch'));
+    render(<HomeActiveTasks />);
+    await waitFor(() => expect(mocks.listRuns).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByText('Could not load your active tasks.')).toBeNull();
+    vi.restoreAllMocks();
+  });
+
   it('keeps the line and the focus on Retry while the account is read again', async () => {
     useAuthStore.setState({ user: null });
     const { fetchUser } = useAuthStore.getState();

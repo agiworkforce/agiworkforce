@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop chat: inline tool card and Approvals popover (ToolCallCard.tsx:371; ApprovalInbox.tsx:224).
+- Web and Desktop chat: the question at the message box, and the tool card in the answer (ApprovalDock.tsx; ToolCallCard.tsx:371).
 - Web and Desktop Tasks page: 'Waiting for your approval' card with 'asked <time ago>' (TasksPage.tsx:891-905).
 - Mobile: chat tool timeline and Tasks detail sheet (ToolCallTimeline.tsx:362,396; CloudRunDetailSheet.tsx:417).
 - CLI: Tool Approval overlay and a system line after expiry (tui_app.rs:8396).
@@ -78,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Allow, Deny, Approve, Decline buttons by app; 'Resend' button on an expired inline card where regenerate is wired (ToolCallCard.tsx:372-380).
 - Expired card text: 'This approval request expired or is no longer active.' with 'Send a new message to try again.' (ToolCallCard.tsx:371; ToolCallTimeline.tsx:362).
-- Web popover expired text: 'This request expired. Open the conversation to rerun the turn.' (ApprovalInbox.tsx:224).
+- Web question at the message box: it leaves by itself when its time is over, and the message box comes back; the card in the answer says that it expired (ApprovalDock.tsx, useExpiryNotice).
 - Device step expired text: 'This step waited too long for <device>. Ask again on that device.' (ToolCallCard.tsx:362).
 - Tasks page conflict text 'Another device already answered this approval.' and 'This approval expired and the task can no longer continue from it.' (TasksPage.tsx:175-184).
 
@@ -196,7 +196,7 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | Tool loop hits a call that needs approval and saves a checkpoint (messages, request, pending calls, event cursor) in state pending. | our servers | cloud-agent-run-service.ts:1416-1500 |
-| The app shows the waiting card from stream events or from the persisted projection. | device | useChatStream.ts:1138; ApprovalInbox.tsx:66-75 |
+| The app shows the waiting card from stream events or from the persisted projection. | device | useChatStream.ts:1138; ApprovalDock.tsx |
 | Person decides every pending call; the app posts the resume. | device and our servers | useChatStream.ts:5699-5730 |
 | Server checks the 24 hour window, locks the row, checks decisions match exactly, sets resuming with a lease, sets the run running. | our servers | cloud-agent-run-service.ts:1930-1992 |
 | Server applies connector permission denials, then resumes the turn on a durable workflow or inline fallback. | our servers | route.ts:520-600 |
@@ -251,7 +251,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/api/llm/v1/chat/completions/approve/route.test.ts`: Approve route, lease release on failure
 - `apps/web/app/api/llm/v1/chat/completions/approve/route.degraded-transport.test.ts`: Inline fallback when the durable workflow is down
 - `apps/web/lib/hooks/useChatStream.approval.test.tsx`: Resume flow, expired older approval, remote answer
-- `apps/web/features/chat/components/approvals/pending-approvals.test.ts`: Expired approvals stay visible without buttons (line 180)
+- `apps/web/features/chat/components/approvals/ApprovalDock.expiry.test.tsx`: A question whose time is over leaves and the message box comes back.
 - `packages/ui/unified-chat/src/components/tasks/__tests__/TasksPage.approvals.test.tsx`: Race and expiry messages (lines 117,132)
 - `apps/web/lib/services/__tests__/cloud-agent-device-checkpoint.test.ts`: Device checkpoint
 - `apps/mobile/__tests__/cloud-tool-approval-expired.test.ts`: Live and expired approval state, cold start rehydrate

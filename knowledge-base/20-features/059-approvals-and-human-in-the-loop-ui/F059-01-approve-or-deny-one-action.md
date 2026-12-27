@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web, and Desktop (the public Desktop shows the hosted web app, per AGENTS.md section 5): a card inside the assistant message. Plain tool card buttons: 'Allow' and 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:419 via TOOL_APPROVAL_ACTION_LABELS). Reviewed connector tool card buttons: 'Allow once', 'Allow in this chat', 'Always allow', 'Deny' (packages/contracts/cloud-contracts/src/tool-approval-presentation.ts:25, apps/web/features/chat/components/approvals/ToolApprovalCard.tsx:43).
-- Web: 'Approvals (N pending)' button in the chat header opens an inbox with 'Approve', 'Deny' and 'Show in conversation' per request (apps/web/features/chat/components/approvals/ApprovalInbox.tsx:156, :249, :264).
+- Web and Desktop: a waiting request stands in the place of the message box, one at a time ('Question 1 of 2'), with the change itself on show and the buttons 'Deny' and 'Allow'; 'Allow in this chat' and 'Say what to change' are in its further answers (apps/web/features/chat/components/approvals/ApprovalDock.tsx, DockedApproval.tsx). The chat header has no Approvals button any more. Past answers are in Settings.
 - Web, Desktop, Mobile Tasks list: 'Waiting for your approval' card with 'Approve' and 'Deny' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:891).
 - Mobile chat: the tool row shows 'Allow once', 'Allow in this chat', 'Always allow' (when offered) and 'Deny' (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:109).
 - CLI: 'Tool Approval' overlay with buttons y Yes, n No, s Allow Session, a Always allow, d Deny All, t Allow All; Tab adds a note (apps/cli/src/tui/widgets/approval_overlay.rs:5-21, :51, :100).
@@ -78,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Card header with tool name, status, Allow/Deny buttons, the Request block (command, diff or JSON) and the stakes list (ToolCallCard.tsx:446, :461).
-- Optional guidance text box: web inbox 'Add guidance to steer the run (optional)' (ApprovalInbox.tsx:237); Mobile 'Add guidance' then 'Tell the agent what to do instead' (CloudToolApprovalControls.tsx:305, :421); CLI Tab note (approval_overlay.rs:100); VS Code uses the message box itself, which says 'Or tell AGI what to do instead' while a question waits (webviewContent.ts).
+- Optional guidance text box: web 'Say what to change' brings the message box back, and sending the message closes the question (ApprovalDock.tsx); Mobile 'Add guidance' then 'Tell the agent what to do instead' (CloudToolApprovalControls.tsx:305, :421); CLI Tab note (approval_overlay.rs:100); VS Code uses the message box itself, which says 'Or tell AGI what to do instead' while a question waits (webviewContent.ts).
 
 **Journey**
 
@@ -167,7 +167,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | component | ToolCallCard | `packages/ui/unified-chat/src/components/ToolCallCard.tsx` | Shared card: waiting, expired, Allow/Deny, stakes, request block. |
 | component | ToolApprovalCard | `apps/web/features/chat/components/approvals/ToolApprovalCard.tsx` | Web card for a reviewed connector call with scope buttons. |
-| component | ApprovalInbox | `apps/web/features/chat/components/approvals/ApprovalDock.tsx` | Header popover listing pending approvals with Approve/Deny. |
+| component | ApprovalDock | `apps/web/features/chat/components/approvals/ApprovalDock.tsx` | Puts the request that waits in the place of the message box, with Deny, Allow and the further answers. |
 | hook | useResolveToolApproval | `apps/web/lib/hooks/useChatStream.ts` | Collects decisions, posts the resume request, streams the continuation (line 5494). |
 | endpoint | POST /api/llm/v1/chat/completions/approve | `apps/web/app/api/llm/v1/chat/completions/approve/route.ts` | Claims the checkpoint, rechecks policy, resumes the run (lines 156, 706). |
 | service | claimCloudAgentApprovalCheckpoint / releaseCloudAgentApprovalCheckpoint | `apps/web/lib/services/cloud-agent-run-service.ts` | Lease on the saved approval (lines 1908, 2027). |
@@ -233,8 +233,8 @@ From reading the code. Not a test result.
 | Session expired while deciding | Web restores controls and shows 'Your session has expired. Please sign in again.' | useChatStream.ts:5494 region |
 | Cancel / abort | If the request is aborted before send, controls are restored; CLI Esc means No; in VS Code Stop response in the message box ends the turn. | useChatStream.ts:5494 region, approval_overlay.rs:21, webviewContent.ts:7037 |
 | Headless CLI | Without a terminal an unanswered approval is denied. | apps/cli/src/features/exec/tools/mod.rs:985 |
-| Offline, or the answer never reaches the server | Web keeps the request open with its buttons and says 'Your answer was not sent. Try again.' in the message and in the Approvals window. When the server did receive the answer and only the reply was lost, the retry waits for the run instead of failing. | apps/web/lib/hooks/useChatStream.ts (isPausedAnswerUnsent, answerUnconfirmed); apps/web/features/chat/components/approvals/ApprovalInbox.tsx; useChatStream tests |
-| Accessibility | Web inbox buttons have aria-labels; Mobile buttons have accessibilityLabel with the summary and selected state; VS Code first button is focused. | ApprovalInbox.tsx:249, CloudToolApprovalControls.tsx:109-285, webviewContent.ts:7290 region |
+| Offline, or the answer never reaches the server | Web keeps the request open with its buttons and says 'Your answer was not sent. Try again.' in the question at the message box. When the server did receive the answer and only the reply was lost, the retry waits for the run instead of failing. | apps/web/lib/hooks/useChatStream.ts (isPausedAnswerUnsent, answerUnconfirmed); apps/web/features/chat/components/approvals/ApprovalDock.tsx; useChatStream tests |
+| Accessibility | Web inbox buttons have aria-labels; Mobile buttons have accessibilityLabel with the summary and selected state; VS Code first button is focused. | ApprovalDock.tsx, CloudToolApprovalControls.tsx:109-285, webviewContent.ts:7290 region |
 
 ## 9. Verification
 
@@ -245,7 +245,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/api/llm/v1/chat/completions/approve/route.test.ts`: Checkpoint boundary: malformed body rejected before claim, forged decisions rejected, other users' runs not disclosed, claim released when processing refuses.
 - `apps/web/lib/hooks/useChatStream.approval.test.tsx`: Card appears on suspend, allow and deny, resume request, guidance, consecutive approval boundaries.
 - `packages/ui/unified-chat/src/components/tasks/__tests__/TasksPage.approvals.test.tsx`: Tasks card shows the ask, one decision for all calls, explicit rejection, race with another device.
-- `apps/web/features/chat/components/approvals/pending-approvals.test.ts`: Inbox entries, legacy fallback, decisions through the resolver, typed guidance.
+- `apps/web/features/chat/components/approvals/ApprovalDock.test.tsx`: One request at a time at the message box, its position, the further answers, decisions through the resolver, an answer that was not sent.
 - `apps/mobile/__tests__/DeclinedApprovalResume.test.ts`: A declined tool request whose resumed turn ends without text.
 - `apps/mobile/__tests__/cloud-tool-approval-expired.test.ts`: isApprovalTurnLive after suspend and after a cold start.
 - `apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts`: The VS Code card renders all four choices and question answers.
@@ -297,7 +297,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Four label sets for the same decision (Allow, Approve, Allow once, Approve once).** Affects: All apps, tester and user clarity. Evidence: ToolCallCard.tsx:419, ApprovalInbox.tsx:264, tool-approval-presentation.ts:25, webviewContent.ts:7034. Work needed: Pick one wording per scope and use the shared label table.
+- **Four label sets for the same decision (Allow, Approve, Allow once, Approve once).** Affects: All apps, tester and user clarity. Evidence: ToolCallCard.tsx:419, DockedApproval.tsx, tool-approval-presentation.ts:25, webviewContent.ts:7034. Work needed: Pick one wording per scope and use the shared label table.
 - **Expiry differs: 24 hours server, 10 minutes CLI, in-memory on web.** Affects: Web, CLI users. Evidence: cloud-agent-run-service.ts:457, tui_app.rs:38. Work needed: Decide one product rule and show the time left.
 - **Brief cites stale line numbers for several files (for example tui_app.rs:861 is unrelated).** Affects: Anyone tracing the brief. Evidence: tui_app.rs:850-900 is image attachment code. Work needed: Refresh the brief's code references.
 - **Mobile has no Local-mode approval; Local policy is stored but no reader found.** Affects: Mobile Local users. Evidence: apps/mobile/src/features/settings/tool-approvals/toolApprovalPolicyOwner.ts:86, search of toolApprovalPolicy consumers. Work needed: Confirm whether Local tools exist; wire or remove the Local setting.

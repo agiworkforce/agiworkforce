@@ -120,9 +120,8 @@ function PanelTab({
         onClick={onSelect}
         className={cn(
           'flex h-full min-w-0 items-center gap-1.5 rounded-md ps-2 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]',
-          selected
-            ? 'pe-7 pointer-coarse:pe-9'
-            : 'pe-2 group-hover/tab:pe-7 group-focus-within/tab:pe-7',
+          'pe-7',
+          selected ? 'pointer-coarse:pe-9' : 'pointer-coarse:pe-2',
         )}
       >
         <span className="flex shrink-0 items-center" aria-hidden="true">

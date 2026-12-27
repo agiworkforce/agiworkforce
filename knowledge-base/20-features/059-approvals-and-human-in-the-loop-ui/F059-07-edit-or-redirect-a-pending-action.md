@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Approvals button (ShieldCheck icon, label 'Approvals') in the chat header opens a popover with a guidance box per request (apps/web/features/chat/components/approvals/ApprovalInbox.tsx:116,237). The inline tool card has Allow and Deny only (packages/ui/unified-chat/src/components/ToolCallCard.tsx:419).
+- Web and Desktop: the question at the message box has 'Say what to change' among its further answers. It brings the message box back; the message the person sends closes the question and starts the next turn (apps/web/features/chat/components/approvals/ApprovalDock.tsx). The Tasks page has a guidance box per request (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx).
 - Web and Desktop Tasks page (web page titled 'Tasks', route /tasks; Desktop renders the same TasksPage): card 'Waiting for your approval' with a box 'Add guidance to steer this run (optional)' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:891,921; apps/web/app/tasks/page.tsx:16; apps/desktop/src/features/tasks/DesktopTasks.tsx:13).
 - Mobile chat: approval card with an 'Add guidance' button that opens a box 'Tell the agent what to do instead' (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:305,410).
 - CLI TUI: Tool Approval overlay, Tab on Yes or No adds a note (apps/cli/src/tui/widgets/approval_overlay.rs:102,130).
@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Guidance text box, up to 4000 characters (packages/contracts/cloud-contracts/src/tool-approval-resume.ts:32).
-- Web Approvals popover: Deny and Approve buttons (labels from TOOL_APPROVAL_ACTION_LABELS, packages/contracts/types/src/tool-approval-policy.ts:23); guidance goes with either one (ApprovalInbox.tsx:263).
+- Web question at the message box: Deny, Allow and 'Say what to change', whose hint says 'Sending it closes this question.' (ApprovalDock.tsx). On the Tasks page guidance goes with either decision.
 - Mobile card: Allow once / Allow in this chat / Always allow, Deny, and Add guidance; text goes with any decision (CloudToolApprovalControls.tsx:145).
 - CLI overlay buttons: Yes, No, Allow Session, Always allow, Deny All, Allow All; Tab opens the note only for Yes and No (approval_overlay.rs:130,377).
 - VS Code question: Allow, Deny, the wider choices behind the arrow beside Allow, and the button that opens the proposed file in the editor (webviewContent.ts).
@@ -86,7 +86,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. 1. The agent asks to run a tool and pauses.
-2. 2. The person opens the approval card (or the Approvals popover, Tasks page, notification, or CLI overlay).
+2. 2. The person opens the approval card (or the question at the message box, the Tasks page, notification, or CLI overlay).
 3. 3. Redirect: the person types a note. Edit (VS Code only): the person opens the proposed file in the editor and changes it there.
 4. 4. The person presses Allow or Deny (CLI: Tab, type, Enter).
 5. 5. The note or edited text is sent with the decision.
@@ -112,7 +112,7 @@ From reading the code. Not a test result.
 - Cloud API accepts optional guidance (trimmed, 1 to 4000 characters) beside the decisions (packages/contracts/cloud-contracts/src/tool-approval-resume.ts:34-39) and passes it to the resumed turn (apps/web/app/api/llm/v1/chat/completions/approve/route.ts:582).
 - Server screens guidance for secrets: a block returns 400, a redaction replaces the text (route.ts:84,205-212 region; applySecretHandlingToTexts call before the claim).
 - Model sees a denied-with-guidance result 'The user denied permission to run this tool, so it did not run. Follow what the user says next instead.' (tool-loop.ts:3168,6600) and the guidance as a user message after all tool results (tool-loop.ts:6669).
-- Web: Approvals popover and Tasks page send guidance (ApprovalInbox.tsx:237,263; useChatStream.ts:5543,5724; TasksPage.tsx:470-480). Desktop shows the hosted web UI and the same TasksPage.
+- Web: 'Say what to change' at the message box sends the words as the next message (ApprovalDock.tsx); the Tasks page sends guidance with a decision (TasksPage.tsx). Desktop shows the hosted web UI and the same TasksPage.
 - Mobile chat sends per-call guidance joined with a blank line (apps/mobile/stores/chat/chatExecutionStore.ts:731-743,4383); unsent text survives list recycling (apps/mobile/__tests__/CloudToolApprovalReview.test.tsx:265).
 - CLI TUI note on Yes or No is delivered to the model (approval_overlay.rs:130; apps/cli/src/tui/approval_broker.rs:365; apps/cli/src/agent/chat.rs:3254).
 - VS Code local: deny text is sent as an approval note when the runtime offers approvalNotes, else as a new chat message (ChatStateManager.ts:1857,1876). VS Code cloud Reject reason is sent as guidance (cloudRunApproval.ts:94-110).
@@ -122,7 +122,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Edit covers file content only. No app can edit a command, a recipient, a URL or message text before approval (none found in ToolCallCard.tsx, CloudToolApprovalControls.tsx, bubbles.ts, approval_overlay.rs). The cloud resume request has no edit field (tool-approval-resume.ts:34-39).
-- Web inline tool card has no guidance box; only the Approvals popover and Tasks page do (ToolCallCard.tsx:405-430; MessageBubble.tsx:965-975).
+- Web chat sends no guidance together with a decision: the words go as a message of their own. Only the Tasks page has a guidance box (ApprovalDock.tsx; TasksPage.tsx).
 - Mobile Tasks detail sheet approves or denies with no guidance (apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:417-440; apps/mobile/src/features/tasks/service.ts:64-72).
 - VS Code local guidance box works on Deny only (webviewContent.ts:7248).
 - CLI note limit in the TUI: not established (the 4000-character limit is in the app-server, apps/cli/src/platform/runtime/session.rs:416).
@@ -148,7 +148,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. On Web, open Approvals, type a note, press Deny: the request body has guidance and the transcript shows 'Applied your guidance'.
+1. On Web, choose 'Say what to change' in the question at the message box, write a note and send it: the question closes and the agent continues with the note.
 2. On Mobile, tap Add guidance, type, press Allow once: the resume request carries the text; the card shows 'Decision saved: Allowed'.
 3. In the CLI, Tab on No, type a note, Enter: the tool does not run and its output ends with the note line.
 4. In VS Code, open the proposed file from the question, change it, press Allow: the file on disk holds the changed text.
@@ -173,7 +173,7 @@ From reading the code. Not a test result.
 | schema | ToolApprovalResumeRequestSchema | `packages/contracts/cloud-contracts/src/tool-approval-resume.ts` | Wire shape: run_id, tool_approvals, optional guidance up to 4000 characters, detached |
 | endpoint | POST /api/llm/v1/chat/completions/approve | `apps/web/app/api/llm/v1/chat/completions/approve/route.ts` | Validates, screens guidance for secrets, claims the checkpoint, resumes the run with guidance |
 | service | tool-loop resume branch | `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts` | Turns guidance into a denied-with-guidance tool result and a user message; emits 'Applied your guidance' |
-| component | ApprovalInbox | `apps/web/features/chat/components/approvals/ApprovalDock.tsx` | Web Approvals popover with guidance box, Deny and Approve |
+| component | ApprovalDock | `apps/web/features/chat/components/approvals/ApprovalDock.tsx` | Web question at the message box with Deny, Allow and 'Say what to change' |
 | hook | useChatStream resolveToolApproval | `apps/web/lib/hooks/useChatStream.ts` | Collects decisions and guidance, posts the resume, restores controls on failure |
 | component | TasksPage | `packages/ui/unified-chat/src/components/tasks/TasksPage.tsx` | Shared Tasks page (Web and Desktop) with approval card and guidance box |
 | component | ToolCallCard | `packages/ui/unified-chat/src/components/ToolCallCard.tsx` | Inline Allow and Deny card (no guidance box) |
@@ -198,7 +198,7 @@ From reading the code. Not a test result.
 
 | Step | Runs on | Source |
 |---|---|---|
-| Person types a note or edits file text and presses Allow or Deny in the app. | device | ApprovalInbox.tsx:263; CloudToolApprovalControls.tsx:145; approval_overlay.rs:355; ChatStateManager.ts:3440 |
+| Person types a note or edits file text and presses Allow or Deny in the app. | device | ApprovalDock.tsx; CloudToolApprovalControls.tsx:145; approval_overlay.rs:355; ChatStateManager.ts:3440 |
 | Cloud: the app posts run id, one decision per pending call and optional guidance to the approve endpoint. | device and our servers | useChatStream.ts:5724; route.ts:200 |
 | Server checks managed compute, organization policy and spend limit, screens guidance for secrets, then claims the pending checkpoint. | our servers | route.ts:167-228 |
 | Server resumes the same run; the tool loop builds the tool results and the guidance message and calls the model again. | our servers | route.ts:560-590; tool-loop.ts:6600,6669 |
@@ -239,7 +239,7 @@ From reading the code. Not a test result.
 | Notebook file has unsaved edits | VS Code turns the allow into a deny with a reason | ChatStateManager.ts:3423-3430 |
 | Edited content sent with a deny | app-server refuses: 'Edited content is sent with an approval, not a denial' | developer_host.rs:5205 |
 | Offline or send failure | Web and Mobile restore the approval controls; Chrome shows the error | useChatStream.ts:5560-5600; chatExecutionStore.ts:4846-4990 |
-| Accessibility | Mobile box has an accessibility label and hint 'Sent to the agent with Allow or Deny'; Web box has an aria-label; CLI note has a visible 'Note with' line | CloudToolApprovalControls.tsx:309; ApprovalInbox.tsx:238; approval_overlay.rs:415 |
+| Accessibility | Mobile box has an accessibility label and hint 'Sent to the agent with Allow or Deny'; Web box has an aria-label; CLI note has a visible 'Note with' line | CloudToolApprovalControls.tsx:309; approval_overlay.rs:415 |
 | Countdown or empty-guidance retry | not handled in the code | searched the files above |
 
 ## 9. Verification
@@ -262,10 +262,10 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Test scenarios**
 
-- **Web redirect through Approvals popover**
+- **Web redirect from the question at the message box**
   1. Sign in on Web, ask for a task that needs a tool approval.
-  2. Open Approvals, type 'use the other folder', press Deny.
-  - Expected: Resume request contains guidance; transcript shows 'Applied your guidance'; the agent continues with the other folder.
+  2. Choose 'Say what to change', type 'use the other folder' and send it.
+  - Expected: The question closes, the step does not run, and the agent continues with the other folder.
 - **Mobile redirect**
   1. Trigger a Cloud approval on Mobile.
   2. Tap Add guidance, type text, press Allow once.
