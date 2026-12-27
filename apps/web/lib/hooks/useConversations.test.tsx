@@ -1990,12 +1990,65 @@ describe('useConversations offline error', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     act(() => {
-      useChatStore.getState().setError('Failed to update conversation', undefined);
+      useChatStore.getState().setError('Failed to create conversation', undefined);
     });
     act(() => {
       window.dispatchEvent(new Event('online'));
     });
-    expect(useChatStore.getState().error).toBe('Failed to update conversation');
+    expect(useChatStore.getState().error).toBe('Failed to create conversation');
+  });
+});
+
+describe("a refused change of a chat and the turn's own error", () => {
+  beforeEach(() => {
+    __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
+    useChatStore.getState().reset();
+    useChatProjectStore.setState({ projects: [], activeProjectId: null });
+    authMocks.getToken.mockResolvedValue('session-token');
+  });
+
+  async function openChatOnARefusingServer() {
+    const list = new Response(
+      JSON.stringify({ conversations: [WIRE_CONVERSATION], hasMore: true, nextOffset: 1 }),
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn(async () => new Response(JSON.stringify({ error: 'no' }), { status: 500 }))
+        .mockResolvedValueOnce(list),
+    );
+    const { result } = renderHook(() => useConversations());
+    await waitFor(() => expect(result.current.hasMoreConversations).toBe(true));
+    act(() => useChatStore.getState().setActiveConversation(WIRE_CONVERSATION.id));
+    return result;
+  }
+
+  type Chats = ReturnType<typeof useConversations>;
+  const CHANGES: ReadonlyArray<readonly [string, (chats: Chats) => Promise<boolean>]> = [
+    ['rename', (chats) => chats.updateConversation(WIRE_CONVERSATION.id, { title: 'Rome' })],
+    ['pin', (chats) => chats.updateConversation(WIRE_CONVERSATION.id, { pinned: true })],
+    ['archive', (chats) => chats.updateConversation(WIRE_CONVERSATION.id, { archived: true })],
+    ['move', (chats) => chats.updateConversation(WIRE_CONVERSATION.id, { projectId: null })],
+    ['delete', (chats) => chats.deleteConversation(WIRE_CONVERSATION.id)],
+    ['next page of the list', (chats) => chats.loadMoreConversations()],
+  ];
+
+  it.each(CHANGES)('leaves the open chat without an error: %s', async (_name, change) => {
+    const result = await openChatOnARefusingServer();
+    await act(async () => {
+      expect(await change(result.current)).toBe(false);
+    });
+    expect(useChatStore.getState().error).toBeNull();
+  });
+
+  it.each(CHANGES)('leaves the error of a failed answer alone: %s', async (_name, change) => {
+    const result = await openChatOnARefusingServer();
+    act(() => useChatStore.getState().setError('The answer failed', WIRE_CONVERSATION.id));
+    await act(async () => {
+      expect(await change(result.current)).toBe(false);
+    });
+    expect(useChatStore.getState().error).toBe('The answer failed');
   });
 });
 
@@ -2667,7 +2720,7 @@ describe('useConversations session-owned reads', () => {
       await waitFor(() => expect(hook.result.current.hasMoreConversations).toBe(true));
       const oldPage = deferredBody(status);
       vi.mocked(fetch).mockResolvedValueOnce(oldPage.response);
-      let loading!: Promise<void>;
+      let loading!: Promise<boolean>;
       await act(async () => {
         loading = hook.result.current.loadMoreConversations();
       });
@@ -2681,7 +2734,7 @@ describe('useConversations session-owned reads', () => {
       await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
       const currentPage = deferredResponse();
       vi.mocked(fetch).mockReturnValueOnce(currentPage.promise);
-      let currentLoading!: Promise<void>;
+      let currentLoading!: Promise<boolean>;
       await act(async () => {
         currentLoading = hook.result.current.loadMoreConversations();
       });

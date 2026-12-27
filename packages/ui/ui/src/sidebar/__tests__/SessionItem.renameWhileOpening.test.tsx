@@ -203,17 +203,6 @@ describe('while neither page shows its list', () => {
     expect(field()?.value).toBe('Rome!');
     box.remove();
   });
-
-  it('does not keep the keyboard from the chat that a drawer closes over', () => {
-    const drawer = document.createElement('div');
-    drawer.setAttribute('role', 'dialog');
-    document.body.append(drawer);
-    const before = page(false, { container: drawer });
-    doubleClick(row());
-    before.unmount();
-    expect(document.activeElement).toBe(document.body);
-    drawer.remove();
-  });
 });
 
 describe('when the page is gone before the second press', () => {
@@ -310,12 +299,15 @@ describe("when the new page's list starts without the chat", () => {
     goesOnInTheList();
   });
 
-  it('saves the name when the project of the chat is not listed', () => {
+  it('keeps the name until the person ends it when the project of the chat is not listed', () => {
     openedFrom(projectList(1, 'gone'), () => {
       open('Organize chats');
       fireEvent.click(screen.getByRole('menuitem', { name: 'In one list' }));
     });
-    expect(document.activeElement).toBe(document.body);
+    type('Rome');
+    expect(onRename).not.toHaveBeenCalled();
+    press('Enter');
+    expect(onRename).toHaveBeenCalledExactlyOnceWith(session.id, 'Rome');
     expect(document.querySelectorAll('input')).toHaveLength(0);
   });
 
@@ -372,13 +364,16 @@ describe("when the new page's list starts without the chat", () => {
   it.each([
     ['a loaded list does not hold the chat', { sessions: [] }],
     ['the list is folded to its strip', { collapsed: true }],
-  ])('saves the name and lets go of the keyboard when %s', (_when, list) => {
+  ])('never cuts the name off when %s', (_when, list) => {
     const before = page(false);
     doubleClick(row());
     before.unmount();
     type('Rome');
     page(true, {}, list);
-    expect(onRename).toHaveBeenCalledExactlyOnceWith(session.id, 'Rome');
+    type(' in May');
+    expect(onRename).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(60_000);
+    expect(onRename).toHaveBeenCalledExactlyOnceWith(session.id, 'Rome in May');
     expect(document.activeElement).toBe(document.body);
     expect(document.querySelectorAll('input')).toHaveLength(0);
   });

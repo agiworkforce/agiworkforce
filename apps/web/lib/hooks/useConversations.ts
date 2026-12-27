@@ -406,7 +406,8 @@ interface UseConversationsReturn {
   hasMoreConversations: boolean;
   isLoadingMoreConversations: boolean;
   fetchConversations: () => Promise<void>;
-  loadMoreConversations: () => Promise<void>;
+  /** False when the next page could not be read; the caller says so where it was asked for. */
+  loadMoreConversations: () => Promise<boolean>;
   createConversation: (
     title?: string,
     model?: string,
@@ -570,18 +571,17 @@ export function useConversations(): UseConversationsReturn {
     await applyListFetch(startConversationListFetch(cache));
   }, [applyListFetch, canRead, session]);
 
-  const loadMoreConversations = useCallback(async () => {
+  const loadMoreConversations = useCallback(async (): Promise<boolean> => {
     if (!session?.isCurrent() || loadMoreOwnerRef.current || !hasMoreConversations) {
-      return;
+      return true;
     }
     const authority: RequestAuthority | null = createReadAuthority(
       () => loadMoreOwnerRef.current === authority,
     );
-    if (!authority) return;
+    if (!authority) return true;
     loadMoreOwnerRef.current = authority;
 
     setIsLoadingMoreConversations(true);
-    setError(null);
 
     try {
       // W07: the next page starts after the rows still held, not after the
@@ -614,9 +614,9 @@ export function useConversations(): UseConversationsReturn {
 
       nextOffsetRef.current = data.nextOffset;
       setHasMoreConversations(data.hasMore);
-    } catch (err) {
-      if (!authority.isCurrent()) return;
-      setError(toUserMessage(err, 'Failed to load more conversations'));
+      return true;
+    } catch {
+      return !authority.isCurrent();
     } finally {
       if (loadMoreOwnerRef.current === authority) {
         loadMoreOwnerRef.current = null;
@@ -631,7 +631,6 @@ export function useConversations(): UseConversationsReturn {
     hasMoreConversations,
     conversations,
     setConversations,
-    setError,
   ]);
 
   const createConversation = useCallback(
@@ -1058,13 +1057,13 @@ export function useConversations(): UseConversationsReturn {
             .reassignConversation(id, previousProjectId, saved.projectId ?? null);
         }
         return true;
-      } catch (err) {
+      } catch {
+        // The caller says so. The store's error belongs to the turn, whose Retry asks the model.
         if (sentTitle) takeTitleBack(sentTitle);
-        setError(toUserMessage(err, 'Failed to update conversation'), id);
         return false;
       }
     },
-    [getAuthHeaders, updateConversationInStore, setError],
+    [getAuthHeaders, updateConversationInStore],
   );
 
   const deleteConversation = useCallback(
@@ -1097,12 +1096,11 @@ export function useConversations(): UseConversationsReturn {
 
         deleteConversationFromStore(id);
         return true;
-      } catch (err) {
-        setError(toUserMessage(err, 'Failed to delete conversation'), id);
+      } catch {
         return false;
       }
     },
-    [getAuthHeaders, deleteConversationFromStore, setError],
+    [getAuthHeaders, deleteConversationFromStore],
   );
 
   useEffect(() => {

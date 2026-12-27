@@ -507,4 +507,12 @@ describe('Chats and tasks page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
     expect(state.loadMoreConversations).toHaveBeenCalledTimes(1);
   });
+
+  it('says when the next page did not come', async () => {
+    state.hasMore = true;
+    state.loadMoreConversations.mockResolvedValueOnce(false);
+    render(<ChatsAndTasksList />);
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    await waitFor(() => expect(state.toastError).toHaveBeenCalledWith("Couldn't load chats"));
+  });
 });

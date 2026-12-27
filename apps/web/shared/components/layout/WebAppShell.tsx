@@ -54,6 +54,7 @@ import {
   conversationDeleteConfirm,
   conversationHref,
   conversationShareHref,
+  loadMoreChats,
   projectDeleteConfirm,
   runSessionRowAction,
   toggleConversationArchive,
@@ -583,7 +584,11 @@ export function WebAppShell({ children, rail = true, onToggleSidebar }: WebAppSh
     onRetryLoad: () => void fetchConversations(),
     hasMoreSessions: hasMoreConversations,
     isLoadingMoreSessions: isLoadingMoreConversations,
-    onLoadMoreSessions: () => void loadMoreConversations(),
+    onLoadMoreSessions: () =>
+      void loadMoreChats(
+        loadMoreConversations,
+        t('chat:sidebar.loadFailed', "Couldn't load chats"),
+      ),
     mode: 'cloud' as const,
     headerSlot: <SidebarWordmark />,
     navItems: sidebarNavItems,

@@ -14,8 +14,7 @@ export interface DestructiveConfirmCopy {
 /**
  * The row menu closes the instant an item is chosen, so a mutation that fails
  * after that point leaves the user looking at an unchanged row with nothing to
- * read. `useConversations` reports every one of these as `false` and records
- * the reason in the chat store, which no shell outside `/chat` renders, so the
+ * read. `useConversations` reports every one of these as `false`, so the
  * failure is a toast, as it is for projects (`sidebar-project-actions.ts`).
  */
 export type SessionRowAction =
@@ -42,6 +41,13 @@ export async function runSessionRowAction(
   const succeeded = await run();
   if (!succeeded) toast.error(SESSION_ROW_ACTION_FAILURE[action]);
   return succeeded;
+}
+
+export async function loadMoreChats(
+  load: () => Promise<boolean>,
+  failureMessage: string,
+): Promise<void> {
+  if ((await load()) === false) toast.error(failureMessage);
 }
 
 /**
