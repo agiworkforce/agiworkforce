@@ -1706,6 +1706,17 @@ describe('ChatComposerNew', () => {
       );
     });
 
+    it('says its cost in the place the page gives it, so the box does not move', async () => {
+      const slot = document.body.appendChild(document.createElement('div'));
+      const view = render(composer({ noticeSlot: slot }));
+      await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      await userEvent.click(screen.getByRole('button', { name: /^Council/ }));
+
+      expect(slot).toContainElement(await screen.findByTestId('council-composer-cost'));
+      view.unmount();
+      slot.remove();
+    });
+
     it('sends the limit that was shown, and none that was shown for another council', async () => {
       const { suggestedLimit } = estimate();
       const ask = vi

@@ -5696,6 +5696,16 @@ const ChatComposerNewComponent = ({
   const primaryOverflowActive = overflowActiveOptions[0];
   const PrimaryOverflowIcon = primaryOverflowActive?.Icon;
 
+  const councilCost =
+    councilArmed && !councilSetupOpen ? (
+      <CouncilComposerCost
+        config={councilConfig}
+        objective={message}
+        conversationId={conversationId ?? null}
+        projectId={unsavedChatProjectId}
+        onLimit={keepCouncilLimit}
+      />
+    ) : null;
   const limitNotice = trialExhausted ? (
     <NoticeCard
       role="alert"
@@ -5779,15 +5789,7 @@ const ChatComposerNewComponent = ({
         />
       ) : null}
 
-      {councilArmed && !councilSetupOpen ? (
-        <CouncilComposerCost
-          config={councilConfig}
-          objective={message}
-          conversationId={conversationId ?? null}
-          projectId={unsavedChatProjectId}
-          onLimit={keepCouncilLimit}
-        />
-      ) : null}
+      {noticeSlot ? createPortal(councilCost, noticeSlot) : councilCost}
 
       {statusLines && (
         <NoticeCard
