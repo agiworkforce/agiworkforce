@@ -124,6 +124,31 @@
       "shippedIn": ["cli", "desktop-gpui"]
     },
     {
+      "name": "zbus",
+      "upstream": "https://github.com/z-galaxy/zbus",
+      "license": "MIT",
+      "commit": "7518d73db4dbf830ec1c9c43865bf8aeae9a8ffd",
+      "commitBasis": "the commit crates.io records for zbus 5.19.0, the version copied; notices list the copy as the crate zbus 5.19.0+agi.1, not through this entry",
+      "licenseFile": "patches/zbus/LICENSE",
+      "packages": ["patches/zbus"],
+      "paths": ["patches/zbus"],
+      "changed": [
+        "patches/zbus/Cargo.toml",
+        "patches/zbus/README.md",
+        "patches/zbus/src/blocking/connection/builder.rs",
+        "patches/zbus/src/connection/builder.rs",
+        "patches/zbus/src/connection/socket/mod.rs",
+        "patches/zbus/src/message/encoded_fields.rs",
+        "patches/zbus/src/message/field_code.rs",
+        "patches/zbus/src/message/fields.rs",
+        "patches/zbus/src/message/header.rs",
+        "patches/zbus/src/message/mod.rs",
+        "patches/zbus/src/object_server/interface/dispatch_result.rs",
+        "patches/zbus/src/object_server/mod.rs"
+      ],
+      "shippedIn": []
+    },
+    {
       "name": "OpenClaw",
       "upstream": "https://github.com/openclaw/openclaw",
       "license": "MIT",

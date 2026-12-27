@@ -39,6 +39,9 @@ apps/web/lib/support/agent/corpus.generated.json
 docs/product/surface-feature-matrix.json
 docs/product/surface-feature-matrix.md
 
+# A published crate with a small repair. Its own files stay as they were, so that they compare.
+patches/zbus
+
 # Built by knowledge-base/tools from data. The build owns the layout of the pages
 # it writes; formatting them here would make every rebuild a diff.
 knowledge-base
