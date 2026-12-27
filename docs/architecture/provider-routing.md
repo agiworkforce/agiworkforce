@@ -40,6 +40,8 @@ The routes of one model are ranked in this order (`rankRoutes`):
 
 After that, a chat stays on the route that holds its prompt cache if that route is healthy and costs only a little more, unless our staff chose another route. The Rust resolver in `crates/agiworkforce-model-registry/src/lib.rs` ranks routes for the CLI and the retained Tauri app. The files in `packages/ai/routing/src/__tests__/fixtures` hold the decisions both must give.
 
+A helper call on a chat, such as its title, follow-up questions, memory or a summary, first tries a small model of the provider that the chat's model belongs to. When that provider has none, it takes the usual order (`utilitySlotsBeside` in `apps/web/lib/server/managed-cloud-routing/admission.ts`). On Auto, a summary or a memory update made during a turn follows the model that answers the turn, and a title or a follow-up question takes the usual order.
+
 Fallbacks are limited to four, and an Auto plan keeps at most two of them on the same model before it offers another model (`MAX_FALLBACK_ROUTES` and `MAX_SAME_MODEL_FALLBACKS_BEFORE_SUBSTITUTION`).
 
 ## Provider capability matrix
@@ -79,7 +81,9 @@ are not derivable from the catalog.
   provider hosts and may not point into a private network. One exception: a site that itself runs on this
   machine, by its `NEXT_PUBLIC_APP_URL`, and is not a production deployment may use a model on this
   machine (`validateProviderBaseUrl` in `apps/web/lib/egress-policy.ts`). That is how the written tests in
-  `docs/qa/` reach the test model. Two gaps are open: `WEB-PROVIDER-ADDRESS-GATEWAYS-UNCHECKED-01` and
+  `docs/qa/` reach the test model. Qwen and Z.ai (`zhipu`) are held to one region: any other remote host set for them is
+  ignored, although the shared list has it (`allowedManagedHosts` in
+  `apps/web/lib/services/provider-adapter-service.ts`). Two gaps are open: `WEB-PROVIDER-ADDRESS-GATEWAYS-UNCHECKED-01` and
   `WEB-PROVIDER-ADDRESS-SDK-READS-REFUSED-01`.
 
 ## Model identity and serving routes
@@ -319,7 +323,7 @@ This is what stops one bad provider from failing every chat, and what stops us f
 | The model refused for safety                                        | Never moves                           | Never moves                            |
 | The request itself was refused (400)                                | Moves only when a gateway refused it  | May move, on the first call only       |
 
-Free is the exception. A Free turn on a picked model gets no second route unless the Free lane is on (`AGI_FREE_LANE_MODE`, off by default) or bought credits pay; only the retries on the same route apply. A Free turn left to Auto can move once, to the plan's second family (`freeAutoFallbacks`), when what is left of its Free hold covers the call. Both are decided by `failoverRoutes` in `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts`, and gap 1 in [`model-selection.md`](model-selection.md).
+Free is the exception. A Free turn on a picked model gets no second route unless the Free lane is on (`AGI_FREE_LANE_MODE`, off by default) or bought credits pay; only the retries on the same route apply. A Free turn left to Auto tries the other route of the Free default model, then the plan's second family (`freeAutoFallbacks`). It moves only when what is left of its Free hold covers the call (`withinFreeHold` in `managed-failover.ts`). Both are decided by `failoverRoutes` in `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts`; gap 1 in [`model-selection.md`](model-selection.md) lists the turns that stay where they are.
 
 A turn never moves after text has reached the person, or after a provider has started a tool call that needs an answer. A route the person pinned is never left. Every move is checked again against the workspace rules and the switches that hold at that moment. The turn has one reservation, and it is charged for the model that answered.
 
@@ -378,7 +382,9 @@ To stop something instead of moving it, use the kill switches for a model, a pro
 | What does each route cost us?              | `provider_cost_events`, and `/admin`, section `money`                                                                                                                           |
 | Which call failed, inside one request?     | The span around each provider call (`withProviderSpan` in `packages/ai/provider-runtime/src/tracing.ts`), where the host has tracing installed                                  |
 
-What you will not be told: an empty provider account sends a warning mail and no page (`apps/web/lib/server/incident/provider-account.ts`), beside the error log line `managed_account_unfunded` and the health page. That mail is on `main` and not deployed. Two trace gaps are open: after a move, the trace keeps the first route with the answer of the second (`ROUTING-TRACE-SERVED-ROUTE-01`), and a turn the person stopped never closes its trace (`ROUTING-TRACE-STOPPED-TURN-OPEN-01`). The provider's own error type is not logged (`MODELS-PROVIDER-ERROR-TYPE-NOT-CARRIED-01`).
+An account of ours that is empty, or that refuses our key, sends one warning a day, by mail and to the pager where one is set, until it works again (`apps/web/lib/server/incident/provider-account.ts`). An empty one also writes the error log line `managed_account_unfunded` and shows on the health page. The warning is on `main` and not deployed.
+
+What you will not be told: two trace gaps are open. After a move, the trace keeps the first route with the answer of the second (`ROUTING-TRACE-SERVED-ROUTE-01`), and a turn the person stopped never closes its trace (`ROUTING-TRACE-STOPPED-TURN-OPEN-01`). The provider's own error type is not logged (`MODELS-PROVIDER-ERROR-TYPE-NOT-CARRIED-01`).
 
 ## Rollout: observed health, region, canary, shadow and the decision trace
 

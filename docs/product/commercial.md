@@ -244,6 +244,9 @@ on the old one. Stripe refuses `proration_date` with that reset, so the credit r
 person confirms and the order page says the charge can end a few cents higher. Before charging,
 the server previews again and refuses when the price moved by more than that. A seat increase
 keeps the renewal date, and the preview and the charge share one signed `proration_date`.
+Nothing is charged, and the upgrade is refused, while the plan is set to end or a smaller plan is
+scheduled: the person first keeps the current plan. An individual plan cannot be upgraded to Team, which
+starts as a new plan (`docs/architecture/billing-and-pricing.md`, section 7.2).
 Raw usage survives the change: `SubscriptionService.carryCreditsForUpgradePeriod`
 refuses any non-upgrade delta and `CreditService.carryUsageIntoUpgradedPeriod` mutates
 the existing `token_credits` row in place, `credits_used_cents` is never reset and
@@ -303,7 +306,8 @@ takes the whole balance and records how much of it was bought, and after a renew
 part comes back.
 
 A plan refund takes back the refunded share of the plan allowance of the period the
-payment covered, through `revoke_plan_allowance_microusd`, and never purchased credits.
+payment covered, through `revoke_plan_allowance_microusd`, and never purchased credits, nor given ones
+once migration 0500 is applied.
 It ends the entitlement only when the current period's payment is refunded in full; a
 refund of an earlier period's payment changes neither credits nor plan. An operator can
 also refund and keep the plan, and then the plan and its allowance stay as they are

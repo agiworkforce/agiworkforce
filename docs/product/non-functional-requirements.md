@@ -51,9 +51,10 @@ Two readings use it. The burn alerts ask how fast the budget is going right now 
 a burn rate means nothing, so there an entry about speed says nothing, and any other entry warns in two cases only: at
 least `FEW_SAMPLES_MIN` events counted and none was good, or one event failed in an entry marked `everyFailureMatters`,
 because each of those is somebody's money. An entry that cannot be read is mailed too: nobody is watching it then.
-`/status` shows the share that was measured. A proposal to
-add, drop or move an objective says who measured what for how long, and is agreed by the platform lead and the founder,
-because it decides what wakes somebody up.
+`/status` shows the share that was measured.
+
+A proposal to add, drop or move an objective says who measured what for how long, and is agreed by the platform lead
+and the founder, because it decides what wakes somebody up.
 
 ## Error budget policy: not decided
 

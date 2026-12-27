@@ -10,8 +10,8 @@ of a long conversation. One section covers what the local engine does on a devic
 sits in the request is in `chat-turn-pipeline.md`; what may be stored where under Local, BYOK and
 Managed Cloud is owned by `trust-boundaries.md`; how a task runs is in `agent-runtime.md`.
 
-The agent memory, tool result and device sections and the known gaps were read against the code on
-2026-12-26. The rest was read on 2026-12-04.
+The agent memory, tool result, chat file scope and device sections and the known gaps were read against
+the code on 2026-12-26. The rest was read on 2026-12-04.
 
 ## What owns what
 
@@ -141,6 +141,26 @@ with vector distance when a query embedding is available, and falls back to full
 is not. Chat attachments are searched by keyword only. Past-chat recall uses the same search
 provider over the account's conversations.
 
+### Which files a chat may search
+
+The model's file tools (`search_files` and `open_file` in `apps/web/lib/server/tools/file-search-tool.ts`)
+and the file source of Deep Research (`apps/web/lib/services/research-file-source-service.ts`) read only
+what the chat may use. The server takes the project from the conversation, never from the request
+(`loadConversationProjectScope` in `apps/web/lib/services/managed-memory-context-service.ts`), and
+`fileScopeDocuments` in `apps/web/lib/services/retrieval-search-service.ts` turns it into a list of
+documents. Implemented on main, not deployed; it needs migration 0494.
+
+| Chat                                                     | Files it can search                                                                                      |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| In a project                                             | The project's sources, whoever added them, and the person's library files used in a chat of that project |
+| In a project that also draws on the account's own memory | The same, and the person's other library files (`uses_global_memory` on the project)                     |
+| In no project                                            | The person's library files                                                                               |
+
+A library file used only in the chats of another project stays out of all three. One also used in a live
+chat outside projects stays in the second and the third (`WEB-LIBRARY-FILE-KEPT-BY-PROJECT-01`: nothing
+tells the person that a file is now found only inside one project). A temporary chat searches none of the
+person's saved files.
+
 ## On the device: the local engine
 
 The CLI, and the VS Code and Desktop coding sessions that run it, assemble context on the computer.
@@ -222,6 +242,8 @@ Mobile keeps a separate Local memory (`apps/mobile/src/features/memory/services/
   project's instructions as binding when the server does not add them.
 - `VSCODE-OLDER-CLI-PROJECT-FILES-UNSAID-01`: with the published CLI 0.0.1, VS Code cannot say that a
   project's files were left out.
+- `CLI-MEMORY-WORKSPACE-CURSOR-01`: the CLI keeps one memory cache for all workspaces, so after a switch
+  the older memories of the new workspace do not arrive.
 - `CONNECTOR-OUTLOOK-DATA-TRAINING-MEMORY-01`: memory can save from Microsoft mail, file and Teams
   data, which the rule for Google data prevents.
 - `WEB-RETRIEVAL-INDEX-BACKLOG-SINCE-2026-11-09-01`: documents that exhausted their retries during

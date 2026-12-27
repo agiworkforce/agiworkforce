@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-13
+Last updated: 2026-12-26
 
 Until launch nobody uses the product and nobody can pay, so the scheduled jobs that only matter
 with real users run less often. This page lists every job that ran more often than daily, the
@@ -33,7 +33,7 @@ schedule it has now, and the schedule to restore on launch day. `vercel.json` is
 | `/api/cron/reap-code-turns`           | `5 * * * *`    | `5,20,35,50 * * * *`       | Ends a turn whose invocation died; only matters when a turn dies.                                                                                                                        |
 | `/api/cron/index-retrieval-documents` | `1 * * * *`    | `*/10 * * * *`             | A new upload becomes searchable at the next run, so an upload waits up to an hour instead of ten minutes. Hourly is the floor.                                                           |
 | `/api/cron/sweep-chat-file-intakes`   | `2 * * * *`    | `*/5 * * * *`              | Recovery path only: re-dispatches a check whose run died and frees abandoned uploads. A normal upload does not wait on it. Hourly is the floor.                                          |
-| `/api/cron/reap-agent-runs`           | `10 * * * *`   | `10,25,40,55 * * * *`      | Ends a cloud agent run whose invocation died, and shrinks the event log of runs finished three days ago.                                                                                 |
+| `/api/cron/reap-agent-runs`           | `10 * * * *`   | `10,25,40,55 * * * *`      | Ends a cloud agent run whose invocation died, shrinks the event log of runs finished three days ago, and deletes old runs that belong to no saved chat.                                  |
 | `/api/cron/recover-reservations`      | `0 * * * *`    | `0,15,30,45 * * * *`       | Returns quota a dead turn still holds. Until launch no one is told they hit a limit.                                                                                                     |
 | `/api/cron/run-auto-reloads`          | `4 7 * * *`    | `7,17,27,37,47,57 * * * *` | Charges auto-reload top-ups; checkout is off, so there is nothing to charge.                                                                                                             |
 | `/api/cron/health-probe`              | `*/10 * * * *` | `*/10 * * * *`             | Kept: a test pins it, and its failure streak expires after 1800 seconds, so an hourly probe would never see a second miss and never page.                                                |

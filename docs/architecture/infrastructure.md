@@ -133,6 +133,7 @@ flowchart TB
       timer["Scheduler"] --> web
       web --> pg[("Postgres")]
       web --> redis[("Redis")]
+      relay --> pg
     end
   end
   cf --> tunnel
@@ -145,7 +146,7 @@ flowchart TB
 
 What changes: Vercel, Neon and Upstash are replaced by containers on one machine
 (`infrastructure/self-host/compose.yaml`). No port of the machine is open; the tunnel calls out to Cloudflare. The
-database and the cache sit on an inner network without internet. What does not change: the addresses, R2, Clerk,
+database and the cache sit on inner networks without internet, one for each group of programs that talk. What does not change: the addresses, R2, Clerk,
 Stripe, Resend, E2B, the model providers, and the code.
 
 What becomes weaker is written down in `docs/runbooks/self-host.md`, "What is weaker than today": one

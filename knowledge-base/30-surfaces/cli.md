@@ -5,7 +5,7 @@ title: "cli app"
 basis: "code inspection, project documents, verification records and a read-only GitHub release listing"
 second_reader: "not challenged; refreshed against the tree on 2026-12-05"
 last_reviewed: "2026-12-05"
-revision: "main after PR 742, 2026-12-26"
+revision: "main after PR 746, 2026-12-26"
 corrected_on: "2026-12-26"
 ---
 # cli app
@@ -200,10 +200,11 @@ Quote a row from `audit/registers/known-flaws.md` by ID before reporting anythin
 
 - Approval and command safety: CLI-NEVER-RUN-FLOOR-SPELLINGS-01, CLI-SAFE-RUNTIME-PROC-ENVIRON-01, CLI-WINDOWS-COMMAND-APPROVAL-UNAVAILABLE-01.
 - Free and plan display: CLI-MANAGED-DEFAULT-MODEL-PLAN-01, CLI-CLOSED-TOPUP-RECOVERY-COPY-01, CLI-RESUME-NAMES-WRONG-MODEL-01.
-- Account copy and projects: CLI-ACCOUNT-NOTICES-TERMINAL-ONLY-01, CLI-FIRST-RELEASE-REWIND-REMAINDERS-01, CLI-PROJECT-INSTRUCTIONS-READ-AS-BACKGROUND-01.
+- Account copy and projects: CLI-ACCOUNT-NOTICES-TERMINAL-ONLY-01, CLI-FIRST-RELEASE-REWIND-REMAINDERS-01, CLI-PROJECT-INSTRUCTIONS-READ-AS-BACKGROUND-01, CLI-MEMORY-WORKSPACE-CURSOR-01.
+- Lost answers: CLI-MCP-LOST-REPLY-OUTCOME-01, CLI-IMAGE-CUTOFF-LOSES-JOB-01. `agi schedules run` does say it: when the answer is lost it names the run history to check before another run (on main, not in 0.0.1).
 - Local models: CLI-OLLAMA-CONTEXT-WINDOW-01.
-- Release and install: WEB-CLI-DISTRIBUTION-STATUS-COPY-01, WEB-CLI-ARCHIVE-INTEGRITY-UX-01, WEB-CLI-ARCHIVE-SMOKE-COVERAGE-01, CLI-RELEASE-MANIFEST-VERSION-UNBOUND-01, CLI-UPDATE-INSTALL-METHOD-01.
-- Data safety: CLI-FILE-WRITE-TRUNCATES-FIRST-01, CLI-MEMORY-SECRET-REDACTION-01.
+- Release and install: WEB-CLI-DISTRIBUTION-STATUS-COPY-01, WEB-CLI-ARCHIVE-INTEGRITY-UX-01, WEB-CLI-ARCHIVE-SMOKE-COVERAGE-01, CLI-RELEASE-MANIFEST-VERSION-UNBOUND-01, CLI-UPDATE-INSTALL-METHOD-01, CLI-UPDATE-REQUIRED-WORDING-01.
+- Data safety: CLI-FILE-WRITE-TRUNCATES-FIRST-01, CLI-MEMORY-REDACT-PASSWORD-LINE-01.
 - Dependencies: RUST-DEPENDENCY-ADVISORIES-01.
 
 ## Verification record (surface cli)

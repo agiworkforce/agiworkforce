@@ -160,6 +160,14 @@
      "to": [
       "- `apps/web/db/neon/organization-spend-ceiling.live.test.ts`: the organization spend ceiling at reservation against real PostgreSQL (customer limit, workspace policy cap, contract ceiling, billing states, concurrent members, injected faults)"
      ]
+    },
+    {
+     "from": [
+      "- Project cap refusal body: type insufficient_quota, code project_spend_limit_reached, project_id, reset_at, status 429 (project-spend.ts:73-85)."
+     ],
+     "to": [
+      "- Project cap refusal body, status 429: type insufficient_quota, code project_spend_limit_reached, project_id, reset_at when the limit is spent; type rate_limit_error, code project_spend_limit_held, project_id and a Retry-After header when running requests hold the rest of it (project-spend.ts)."
+     ]
     }
    ]
   },
@@ -2926,6 +2934,46 @@
      "to": [
       "| SLO burn alerts use a fast window (1 h, rate 14.4, critical) and a slow window (6 h, rate 6, warning). Under 20 samples they warn only when nothing worked, or when one Stripe event or credit settlement failed. | read in the code | `apps/web/lib/server/slo/attainment.ts` (`BURN_RATE_THRESHOLDS`, `fewSampleSeverity`) |"
      ]
+    },
+    {
+     "from": [
+      "| Alert path drill on a preview | Remove `DATABASE_URL` and `AGI_DATABASE_URL` from the preview, call the probe twice, expect `\"alerted\":true,\"delivery\":\"delivered\"` | [requirement] (incident-response.md, drill section). Not recorded as run [unknown]. |"
+     ],
+     "to": [
+      "| Alert path drill on a preview | Set `AGI_ALLOW_INVALID_ENV=1` and `AGI_ALLOW_NON_PRODUCTION_EMAIL=1` on the preview, remove `DATABASE_URL` and `AGI_DATABASE_URL`, call the probe twice, expect `\"alerted\":true,\"delivery\":\"delivered\"` | [requirement] (incident-response.md, drill section). Not recorded as run [unknown]. |"
+     ]
+    },
+    {
+     "from": [
+      "- **Email needs both `RESEND_API_KEY` and a valid `AGI_SUPPORT_FROM_EMAIL`.** Pager needs `PAGER_WEBHOOK_URL`. Channel needs `INCIDENT_CHANNEL_WEBHOOK_URL` [requirement] (incident-response.md)."
+     ],
+     "to": [
+      "- **Email needs `RESEND_API_KEY` and a sender on a domain verified at Resend.** `AGI_SUPPORT_FROM_EMAIL` sets the sender; without it the support address is used. Pager needs `PAGER_WEBHOOK_URL`. Channel needs `INCIDENT_CHANNEL_WEBHOOK_URL` [requirement] (incident-response.md)."
+     ]
+    },
+    {
+     "from": [
+      "- **Low-power mode delays crons.** With `AGI_DB_LOW_POWER=1`, crons that run more than once an hour do work only in the first 15 UTC minutes of each hour and otherwise answer `{\"skipped\":\"db_low_power\"}`. The health probe calls this skip, so in that mode probing is hourly, not every 10 minutes [code] (apps/web/lib/server/cron-low-power.ts:5-19; health-probe/route.ts:196-197) and [requirement] (capacity-and-load-testing.md). The `.env.example` default is `0` [code] (apps/web/.env.example:31). Whether production has it on is [unknown]."
+     ],
+     "to": [
+      "- **Low-power mode delays crons.** With `AGI_DB_LOW_POWER=1`, crons that call `lowPowerCronSkip` do work only in the first 15 UTC minutes of each hour and otherwise answer `{\"skipped\":\"db_low_power\"}`; `page-security-anomalies` does not call it. The health probe does, so in that mode it runs only at :00 and :10 of each hour [code] (apps/web/lib/server/cron-low-power.ts; health-probe/route.ts) and [requirement] (capacity-and-load-testing.md). The `.env.example` default is `0` [code] (apps/web/.env.example:31). Whether production has it on is [unknown]."
+     ]
+    },
+    {
+     "from": [
+      "| AGI_DB_LOW_POWER=1 restricts multi-per-hour crons, including the health probe, to the first 15 UTC minutes of each hour; .env.example default is 0; production value unknown. | read in the code | `apps/web/lib/server/cron-low-power.ts:5-19`; `apps/web/app/api/cron/health-probe/route.ts:196-197`; `apps/web/.env.example:31` |"
+     ],
+     "to": [
+      "| AGI_DB_LOW_POWER=1 restricts the crons that call lowPowerCronSkip, the health probe among them, to the first 15 UTC minutes of each hour; .env.example default is 0; production value unknown. | read in the code | `apps/web/lib/server/cron-low-power.ts:5-19`; `apps/web/app/api/cron/health-probe/route.ts:196-197`; `apps/web/.env.example:31` |"
+     ]
+    },
+    {
+     "from": [
+      "- Is AGI_DB_LOW_POWER=1 set in production? If so, health probing is hourly, not every 10 minutes."
+     ],
+     "to": [
+      "- Is AGI_DB_LOW_POWER=1 set in production? If so, the health probe runs only at :00 and :10 of each hour, not every 10 minutes."
+     ]
     }
    ]
   },
@@ -2940,6 +2988,30 @@
       "This is the list as it was found on 2026-11-24, kept as a record. Most of the documents in it have been rewritten since, many of them on 2026-12-26, so read a document itself before you act on a line here. A finding that is still open belongs in `audit/doc-corrections/contradictions-register.md`.",
       "",
       "112 places in 101 project documents (and code comments) that no longer match the code, found while writing the system, app and engineering pages. Each names what is outdated, what the code says, and where. On main since 2026-11-24, 26 of these, in 23 documents, are corrected; each was confirmed against the code by a second reader. Sixteen other corrections were made and then taken back because they were not plain facts or did not hold. Findings about decision records, generated documents, the known-flaws register, the pinned design skill and `AGENTS.md` itself were not applied. The project's own register for such findings is `audit/doc-corrections/contradictions-register.md`."
+     ]
+    },
+    {
+     "from": [
+      "- **Outdated:** Messages list targets local|ci|branch|production. **The code says:** Allowed targets also include staging, and the staging workflow uses it. (scripts/lib/neon-migrations.mjs:16; scripts/neon-migrate.mjs:111,126; .github/workflows/deploy-staging.yml:145; found by ENG-deployment)"
+     ],
+     "to": [
+      "- **Corrected since, read on 2026-12-26: the text now names staging.** It was outdated: Messages list targets local|ci|branch|production. **The code says:** Allowed targets also include staging, and the staging workflow uses it. (scripts/lib/neon-migrations.mjs:16; scripts/neon-migrate.mjs:111,126; .github/workflows/deploy-staging.yml:145; found by ENG-deployment)"
+     ]
+    },
+    {
+     "from": [
+      "- **Outdated:** Lists targets local, ci, branch and production only. **The code says:** MIGRATION_TARGETS also includes staging, and the staging deploy workflow uses it. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145; found by SYS-data-model-and-migrations)"
+     ],
+     "to": [
+      "- **Corrected since, read on 2026-12-26: the text now names staging.** It was outdated: Lists targets local, ci, branch and production only. **The code says:** MIGRATION_TARGETS also includes staging, and the staging deploy workflow uses it. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145; found by SYS-data-model-and-migrations)"
+     ]
+    },
+    {
+     "from": [
+      "- **Outdated:** Lists targets local|ci|branch|production. **The code says:** MIGRATION_TARGETS also includes staging, used by the staging workflow. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145; found by ENG-migrations)"
+     ],
+     "to": [
+      "- **Corrected since, read on 2026-12-26: the text now names staging.** It was outdated: Lists targets local|ci|branch|production. **The code says:** MIGRATION_TARGETS also includes staging, used by the staging workflow. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145; found by ENG-migrations)"
      ]
     }
    ]
@@ -2970,6 +3042,30 @@
       "| 6 | Free-quota-first | Optional replay lane: a Free request may first be tried on a free-quota route, and a refusal can fall back to it. | route.ts:1488-1512 |"
      ],
      "to": []
+    },
+    {
+     "from": [
+      "| 7 | Request processing | `processRequest`: idempotency key to requestId; body size cap (413); JSON + zod schema parse; model-tier and workspace-policy checks; persist the user message BEFORE any model call (failure returns 503 `user_message_persistence_failed`, no model request sent); hydrate attachments; resolve context; select model and route; check credits; reserve usage; apply custom instructions; compact the context window. | lib/request-processor.ts:3386-6770 (phases listed in lib/turn-phases.ts) |"
+     ],
+     "to": [
+      "| 7 | Request processing | `processRequest`: idempotency key to requestId; body size cap (413); JSON + zod schema parse; model-tier and workspace-policy checks; persist the user message BEFORE any model call (failure returns 503 `user_message_persistence_failed`, no model request sent), except a message that replaces an earlier turn, which is saved only once nothing can refuse the turn any more (`commitReplacedTurn`); hydrate attachments; resolve context; select model and route; check credits; reserve usage; apply custom instructions; compact the context window. | lib/request-processor.ts:3386-6770 (phases listed in lib/turn-phases.ts) |"
+     ]
+    },
+    {
+     "from": [
+      "| table:web_messages | User row (saved by the route before the model call) and assistant row (upsert by client-supplied id with `on conflict`, so server and client writes converge). Holds content, model, provider, token counts, metadata JSON, parent_id (branching). | assistant-turn-persistence.ts:56-75 |"
+     ],
+     "to": [
+      "| table:web_messages | User row (saved by the route before the model call, or, when it replaces an earlier turn, once nothing can refuse the turn any more) and assistant row (upsert by client-supplied id with `on conflict`, so server and client writes converge). Holds content, model, provider, token counts, metadata JSON, parent_id (branching). | assistant-turn-persistence.ts:56-75 |"
+     ]
+    },
+    {
+     "from": [
+      "| The user message is persisted before any model call; if that fails the route returns 503 user_message_persistence_failed and sends no model request. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4083-4122` |"
+     ],
+     "to": [
+      "| The user message is persisted before any model call; if that fails the route returns 503 user_message_persistence_failed and sends no model request. A message that replaces an earlier turn is saved later, once nothing can refuse the turn any more. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4083-4122` |"
+     ]
     }
    ]
   },
@@ -3119,6 +3215,14 @@
       "- What is the Neon history_retention_seconds of the production project today? (One drill saw 21,600 seconds on 2026-09-19.)"
      ],
      "to": []
+    },
+    {
+     "from": [
+      "- Does the mobile image status poll (every 2 s) hit the 10 per minute image rate bucket in production? The identifier used by the limiter and the production rate-limit scale were not checked."
+     ],
+     "to": [
+      "- Answered on 2026-12-26: the mobile image status poll does not use the image rate bucket. It has its own, `image-status` (`rateLimitConfigs` in apps/web/lib/rate-limit.ts; apps/web/app/api/media/image/status/route.ts)."
+     ]
     }
    ]
   },
@@ -3334,6 +3438,19 @@
      ],
      "to": [
       "  - Expected: File 'Answer from <title> (<message id end>).md' listed; new chat uses it."
+     ]
+    }
+   ]
+  },
+  "20-features/105-developer-platform-and-console/F105-01-projects-with-monthly-credit-limits.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- API refusal for a capped key: HTTP 429, error code project_spend_limit_reached, with project_id and reset_at (project-spend.ts:73-83)."
+     ],
+     "to": [
+      "- API refusal for a capped key: HTTP 429, error code project_spend_limit_reached with project_id and reset_at, or project_spend_limit_held with Retry-After while running requests hold the rest of the limit (project-spend.ts)."
      ]
     }
    ]

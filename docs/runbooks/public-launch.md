@@ -75,7 +75,7 @@ A surface joins the launch when all six are true. One "no" keeps it at "Coming s
 5. Its label in `apps/web/lib/surface-status.ts`, its help article and its store text say the same thing.
 6. `node scripts/check-audit-progress.mjs` shows no release-blocking row for the surface, or each one has
    a reviewed line in `audit/registers/release-classification.csv`. The check reads all surfaces together.
-   On 2026-12-26 it fails, with 363 release-blocking rows and 10 blocker files; the count by app is in
+   On 2026-12-26 it fails, with 388 release-blocking rows and 10 blocker files; the count by app is in
    `docs/standards/qa-governance.md`, section 16. Whether rows of the shared sections and of other apps
    count is not decided; the founder answers.
 
@@ -108,7 +108,7 @@ of the release (D-2026-12-01-11 against blocker 14); see "Open decisions".
 | Release environments and signing         | Partly done                                                                                                                                    | founder-actions, "[Release] GitHub environments and variables"                                |
 | Model providers answer and are funded    | The production key of one provider was rejected on 2026-12-04 and one gateway needs credit; not read again                                     | founder-actions, "[Models]" and "[Providers]"                                                 |
 | Free model pools stay on                 | Their terms review ends on 2026-12-31. Without a renewal they switch off                                                                       | founder-actions, "[Free quota]"; `docs/runbooks/free-quota-models.md`                         |
-| Rollback practised                       | The drill cannot run yet (`CI-ROLLBACK-DRILL-CONFIG-MISSING-01`), and the rollback floor is not set; blocker 33 lists the other gaps           | `docs/runbooks/release-rollback.md`                                                           |
+| Rollback practised                       | The drill cannot run yet (`CI-ROLLBACK-DRILL-CONFIG-MISSING-01`) and no floor is set (`RELEASE-ROLLBACK-FLOOR-UNSET-01`); more in blocker 33   | `docs/runbooks/release-rollback.md`                                                           |
 | Free cannot be stopped by a few accounts | Open (`BILLING-FREE-SHARED-STOP-MULTI-ACCOUNT-01`)                                                                                             | `audit/registers/launch-risks.md`, LR-01                                                      |
 | Mail reaches a reader                    | `contact@agiworkforce.com` has no confirmed reader                                                                                             | F12 in founder-actions                                                                        |
 | Help covers what Free includes           | Done in text: `apps/web/content/support/billing-and-plans.md`, "What Free includes"; `check:help-feature-map` guards it                        | `docs/runbooks/support-operations.md`                                                         |

@@ -61,7 +61,9 @@ Set `AGI_STATUS_MIRROR_WRITE_URL` (and `AGI_STATUS_MIRROR_TOKEN`) to an origin
 this deployment does not serve, such as an object-storage bucket behind its own
 CDN. An alert of the health probe that reaches the out-of-band path also PUTs a
 snapshot there; other alerts do not (`publishStatus` in
-`apps/web/lib/server/incident/dispatch.ts`). Set `AGI_STATUS_MIRROR_URL` to the public address of the same object;
+`apps/web/lib/server/incident/dispatch.ts`). Set it up only after the next web
+deployment: the build in production writes an alert's own words there, not a fixed
+sentence. Set `AGI_STATUS_MIRROR_URL` to the public address of the same object;
 `/status` links to it under "Where to read this when this page is down", and it
 is the address to publish in support replies and release notes.
 
@@ -123,12 +125,18 @@ Do this after any change to the alerting code or to either webhook.
 1. Point `INCIDENT_OUT_OF_BAND_WEBHOOK_URL` at a request bin you control.
 2. Unset the Resend API key in a preview environment so email reports
    undeliverable.
-3. Fire the health probe. Expect `outOfBand: 'paged'` in the dispatch result,
-   one POST at the bin, and no "no human has been told" error in the logs.
+3. Remove the database address and fire the health probe twice, as in
+   `docs/runbooks/incident-response.md`, "Verifying the alert path (drill)". Expect
+   `"delivery":"delivered"` in the second answer, one POST at the bin, and no
+   "no human has been told" error in the logs.
 4. With `AGI_STATUS_MIRROR_WRITE_URL` set, expect a PUT carrying
    `status: 'disrupted'` for a critical alert.
-5. Restore the key and confirm the fallback stops firing: it must not send on an
-   incident that email already delivered.
+5. Restore the key and the database address, and set `AGI_ALLOW_NON_PRODUCTION_EMAIL=1`,
+   without which a Vercel preview sends no mail. Let one healthy run pass, then remove
+   the address and fire the probe twice again. Without the healthy run an unchanged
+   alert is held back, so silence would prove nothing
+   (`docs/runbooks/incident-response.md`, "Escalation"). Confirm that the mail comes
+   and the fallback stays quiet: it must not send on an incident that email delivered.
 
 `apps/web/lib/server/incident/__tests__/dispatch.test.ts` covers each of these
 at unit level. Step 1 through 5 is what proves the endpoint on the other side is

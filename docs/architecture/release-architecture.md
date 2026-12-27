@@ -232,8 +232,9 @@ database does not.
    (`docs/runbooks/release-rollback.md`, "From a laptop"). When it is enabled, `workflow_dispatch` on `deploy-production.yml`
    with `rollback: true` and a required `rollback_reason` runs
    `scripts/release/rollback.mjs`, which resolves the last ready deployment
-   before the one serving, requests the rollback, appends to the release audit
-   trail, and then re-verifies the serving path.
+   before the one serving that production has served, requests the rollback, appends to the release audit
+   trail, and then re-verifies the serving path. When the host does not say whether a build was ever live, the
+   script stops and asks for the deployment by name.
 2. Do not roll the database back. A migration that has run has run; the
    forward-fix is a new migration. `docs/runbooks/release-rollback.md` section
    "What the rollback does not do" is the authority on this.
@@ -252,7 +253,10 @@ serves.
 
 **Clients.** A released client is older than the server for as long as its users
 take to update, and a mobile or desktop user may never update. The server
-therefore cannot assume a client version. `.github/workflows/cross-version-compatibility.yml`
+therefore cannot assume a client version. For a build that must stop being used,
+`AGI_MINIMUM_CLIENT_VERSIONS` names the oldest build of the CLI, Chrome, VS Code or
+Mobile that the server answers, and an older one is told to update (on main, not deployed;
+`docs/standards/deprecation-policy.md`). Unset, every build is answered. `.github/workflows/cross-version-compatibility.yml`
 is the part of this that is tested, and it is honest about its own limits: only
 the CLI has a published predecessor to pair against, the cross-surface chain
 needs a QA enterprise tenant that does not exist, and
@@ -394,7 +398,8 @@ fallback and not the rule. The migration steps are owned by
 0. Export `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` and `VERCEL_AUTOMATION_BYPASS_SECRET` (step 5 needs
    the last one); the founder holds them. A clean worktree has no `.vercel` folder, and the CLI finds the project
    through the first three. Read `/api/version` and write down its
-   `deploymentId`: it is the way back.
+   `deploymentId`: it is the way back. While that build still serves, set the rollback floor to it
+   (`docs/runbooks/release-rollback.md`, "The rollback floor"; `RELEASE-ROLLBACK-FLOOR-UNSET-01`).
 1. Start from a clean worktree at a `main` commit whose `CI`, `CodeQL analysis`,
    `Priority Level 1 tests` and `Security scanning` push runs are green
    (`scripts/config/deploy-gates.json`).

@@ -5,7 +5,7 @@ title: "vscode app"
 basis: "code inspection of the 2026-12-13 working tree, project documents, the VS Code readiness runs of 2026-12-13 and the evidence records"
 second_reader: "not challenged; corrected after the consistency check across pages"
 last_reviewed: "2026-12-25"
-revision: "main after PR 742, 2026-12-26"
+revision: "main after PR 746, 2026-12-26"
 corrected_on: "2026-12-26"
 ---
 # vscode app
@@ -314,6 +314,8 @@ Defects live in `audit/registers/known-flaws.md`; this table points to them and 
 | Coding surfaces sync every catalog skill (SKILLS-CODING-SURFACE-DEFAULTS-01). | [executed] 2026-12-13 |
 | The applied effort is not shown when the server lowers it (VSCODE-APPLIED-EFFORT-NOT-SHOWN-01). | [executed] 2026-12-13 |
 | With the published CLI 0.0.1 the panel does not say when a chat is answered without its project's files (VSCODE-OLDER-CLI-PROJECT-FILES-UNSAID-01). | [code] `turnAccountContext.ts` |
+| The cloud Code screens do not say that work not pushed is deleted 24 hours after the last use, as the website does (MOBILE-CODE-SESSION-KEEP-LIMIT-NOT-SHOWN-01). | [code] `src/features/trees/cloudSessions.ts` |
+| When the answer to Run now on a schedule is lost and the Retry prompt is dismissed, the next Run now can start a second run once the first has ended (VSCODE-SCHEDULE-RUN-KEY-01). | [code] `src/features/schedules/scheduleActions.ts` |
 | Right-to-left locales render left to right (VSCODE-WEBVIEW-RTL-DIR-01); new translations are unreviewed drafts (VSCODE-L10N-UNREVIEWED-DRAFTS-01); on-screen ja and ar were not captured (language packs not installed). | [code] |
 | Local mode, Windows, Linux, remote, WSL and Dev Containers were not run. | no run |
 | Not driven: accepting or rejecting single hunks inside the diff editor, expiry or account switch mid-turn, a real cloud handoff, remote MCP with OAuth, `@agi` in VS Code's Chat view (needs a GitHub Copilot sign-in), screen-reader announcements. | [executed] limits of the 2026-12-13 and 2026-12-25 runs |

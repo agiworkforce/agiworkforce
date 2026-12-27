@@ -113,8 +113,8 @@ numbers there.
 
 | Queue              | What its jobs do                                                                                                                                                                                      |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `notifications`    | Scheduled-task results, delayed device notifications, product updates                                                                                                                                 |
-| `email`            | Scheduled-task mail, "your export is ready" mail                                                                                                                                                      |
+| `notifications`    | Scheduled-task results, delayed device notifications, product updates, telling members that their workspace will be deleted                                                                           |
+| `email`            | Scheduled-task mail, "your export is ready" mail, telling our reviewers about reported content                                                                                                        |
 | `webhooks`         | Developer webhooks, audit events to a workspace's log system, device revocation at the relay, account status at the identity provider                                                                 |
 | `data-deletion`    | Account erasure that is due, project files that were removed                                                                                                                                          |
 | `file-processing`  | Deleting refused or abandoned uploads                                                                                                                                                                 |
@@ -371,8 +371,8 @@ These jobs exist because a process can die at any moment. Each one finds work no
 5. **Is it a webhook?** Look at the sender's delivery log first, then our row: `processed_stripe_events`,
    `github_webhook_deliveries`, `event_trigger_events` or `developer_webhook_deliveries`. Stripe goes on listing an event
    as undelivered after `replay-stripe-events` applied it, so there our row is the answer.
-6. **Can you run it by hand?** Yes, once you know it is safe: the same `GET` with the secret. Locally set `CRON_SECRET`
-   and use a local database. Against production this is an outward action that needs the founder's word.
+6. **Can you run it by hand?** Yes, once you know it is safe: the same `GET` with the secret, or on our own machine
+   `live.sh scheduled <name>`. Locally set `CRON_SECRET` and use a local database. Against production this is an outward action that needs the founder's word.
 
 ## Tests and guards
 

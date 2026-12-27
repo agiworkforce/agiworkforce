@@ -139,7 +139,7 @@ for it (`harnessNeedsUserCredential` in `apps/web/lib/e2b/templates.ts`).
 | Web cloud session                      | `cloud_code_sessions` and the tables beside it, in Neon                                       | Every signed-in Code screen; `agi code list`; open ones in the chat History of VS Code |
 | AGI Code window                        | `~/.agi-code`, or `AGI_CODE_HOME`; shared with the AGI Code app                               | That app. A thread its `agi` agent ran is also a CLI session                           |
 
-Four facts to know before you change any of this:
+Five facts to know before you change any of this:
 
 1. **A Cloud session of the CLI is copied to the account after every turn.** `sync_to_account` in
    `apps/cli/src/agent/mod.rs` pushes it to `/api/chat/sync`. VS Code and Desktop local sessions run the
@@ -183,6 +183,20 @@ Four facts to know before you change any of this:
      shows it and Desktop does not yet (`CLI-ACCOUNT-NOTICES-TERMINAL-ONLY-01`).
    - What the model then gets of the project is in
      [memory-and-context.md](memory-and-context.md#an-account-project-in-a-coding-chat).
+5. **The sandbox of a web cloud session holds the only copy of work that was not pushed.** Implemented on
+   main, not deployed.
+   - The sandbox is kept for `SANDBOX_MAX_AGE_MS` (24 hours) after the last use, running or paused
+     (`apps/web/lib/e2b/reclaim-schedule.ts`, `apps/web/lib/e2b/reclaim.ts`). Then it is deleted with what
+     was not pushed, and the transcript stays. The paused sandbox of an ordinary chat goes earlier
+     (`PAUSED_SANDBOX_MAX_AGE_MS`).
+   - It is never removed to make room for another sandbox (`evictColdestPausedSandbox` in
+     `apps/web/lib/e2b/runtime.ts`). When the plan's sandboxes are all in use, a new session is refused, and
+     closing an earlier one frees a place (`apps/web/lib/services/cloud-code-session-service.ts`).
+   - A command, a cell or a file that fails keeps the session open (`releaseSessionAfterError` in
+     `cloud-code-session-service.ts`). Among errors, only a sandbox that is gone ends it.
+   - The website says the limit in the Changes panel. The phone and VS Code do not yet
+     (`MOBILE-CODE-SESSION-KEEP-LIMIT-NOT-SHOWN-01`), and nothing warns a person before the work goes
+     (`WEB-CODE-IDLE-WORK-DELETED-24H-01`).
 
 **Moving work across.** Nothing moves between the computer and the cloud by itself, apart from the
 account copy above. `agi code handoff` continues a local session in a new cloud session, and
@@ -283,7 +297,7 @@ quickest way to split the two. VS Code turns reach the server labelled `cli`
 - **A request is cut while a cloud turn runs.** The page can offer Retry for a turn that still runs on
   the server (`WEB-CODE-TURN-DISCONNECT-RECOVERY-01`).
 - **The sandbox provider is down or its limit is reached.** Cloud sessions cannot run; local sessions
-  are not affected.
+  are not affected. An open cloud session keeps its files meanwhile, up to the time in the section above.
 
 ## How it is tested
 

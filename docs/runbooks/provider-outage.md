@@ -187,10 +187,11 @@ first two have already stopped the product.
 
 ### The database (Neon today)
 
-- **People:** everything that needs an account fails. Public pages answer. An appeal or a recovery request that a
-  signed-out person sends meanwhile can be lost (`WEB-SIGNED-OUT-APPEAL-LOST-IN-OUTAGE-01`), so support looks for people
-  who wrote by mail. **New:** both forms, and the error screens of log-in and sign-up, say that we have a problem when
-  they can read the incident notice, and give our address.
+- **People:** everything that needs an account fails. Public pages answer. In production today an appeal or a recovery
+  request that a signed-out person sends meanwhile can be lost, so support looks for people who wrote by mail. **New:** it
+  is stored before the answer, and a form whose request could not be stored says that it was not sent
+  (`apps/web/app/api/support/appeal/route.ts`, `apps/web/app/api/support/recovery/route.ts`). The error screens of log-in
+  and sign-up say that we have a problem when they can read the incident notice, and give our address.
 - **Health:** the `database` check, critical.
 - **Do, today:** open the Neon console. A suspended compute, a used-up allowance and a region incident look the same
   from here and need different answers. Then check that `AGI_DATABASE_URL` is still set in Vercel. An allowance ends
@@ -233,13 +234,15 @@ The production database is recorded as paused until about 2027-01-01, so this st
 ### Mail (Resend)
 
 - **People:** no invitations, codes, notices or replies from support. Mail that is a job (task results, "your export
-  is ready") waits and is tried again for hours; other mail is tried twice and then not sent.
+  is ready") waits and is tried again for hours. Support mail is tried up to five times (`MAX_ATTEMPTS` in
+  `apps/web/lib/support/notifications/dispatch.ts`). Other mail is tried twice and then not sent.
 - **It also silences us:** alerts leave by the same vendor. The channels that do not are in
   `docs/runbooks/incident-communication.md`. The settlement and billed plan reports have no other channel
   (`BILLING-ALERTS-ONE-CHANNEL-01`).
 - **Do:** when it is back, open `/admin#operations`, background jobs, and retry the dead mail jobs. Tell support
-  which hours are affected, so they can write to people who waited. A support mail from a time when no sender was
-  configured is never sent later (`WEB-SUPPORT-EMAIL-BLOCKED-NOT-RESENT-01`).
+  which hours are affected, so they can write to people who waited. The build in production never sends a support mail
+  that was held back because no sender was configured. **New:** it goes out once mail works, if it is not older than
+  `BLOCKED_SEND_DAYS` in the same file, seven days.
 
 ### Web search
 

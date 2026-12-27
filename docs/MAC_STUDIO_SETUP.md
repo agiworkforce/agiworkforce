@@ -409,14 +409,13 @@ hour when none runs, and tell anybody whose task you see running to start it aga
    bash infrastructure/self-host/live.sh scheduled replay-stripe-events
    ```
 
-   It leaves the last hour to Stripe's own repeats.
+   It leaves the last hour to Stripe's own repeats. The scheduled job of the same name takes what is still missing each day.
 
    ```sh
    bash infrastructure/self-host/live.sh check
    ```
 
-7. **You:** in Stripe look at the webhooks: no new failures. Stripe repeats what it could not
-   deliver for up to three days, and the daily job `replay-stripe-events` applies what is still missing. Clerk sends us none. Leave the project in Vercel paused, not
+7. **You:** in Stripe look at the webhooks: no new failures. Clerk sends us none. Leave the project in Vercel paused, not
    deleted: it is the way back.
 8. **You:** Tunnels, `agi-live`, Routes: delete `next`. It served for testing and would stay a second public address that nobody
    watches. The name in our own settings can stay.

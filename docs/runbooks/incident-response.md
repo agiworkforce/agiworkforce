@@ -18,10 +18,13 @@ steps marked "Today"; the `live.sh` steps are for after the move.
 **Newer than production.** These are implemented on main and wait for the next web
 deployment (`docs/architecture/release-architecture.md`, "Current state"): the
 Stripe event replay, the search for paid plans, the mails about provider accounts,
-billing faults, security alerts and unread service levels, the warning with too few
-samples, and holding back an unchanged alert. Until then, look at the security panel
-on `/admin#safety` at least once a week, send a lost Stripe event again from the
-Stripe dashboard, and expect a mail on each run while a condition stands.
+billing faults, security alerts, unread service levels, reported content and feedback
+sorted as a security problem, the warning with too few samples, the fixed sentence on
+the status mirror, and holding back an unchanged alert. In the build that production serves, a
+security alert goes only to the pager, and without `PAGER_WEBHOOK_URL` it leaves a log
+line and the security panel on `/admin#safety`. Until then, look at that panel at least
+once a week, send a lost Stripe event again from the Stripe dashboard, and expect a mail
+on each run while a condition stands.
 
 **Who does what.** Whoever sees it first leads until somebody else says "I have
 it". The lead decides, keeps the record with times in UTC, and is the only one who
@@ -94,17 +97,12 @@ Some detectors do not use it, or not for every alert, so those alerts have no es
 and no out-of-band fallback. The free quota reminder and the model rollout evaluation post to
 the pager and send their own mail. The billed plan reconciler sends mail only, and so
 does the credit reconciler for abandoned settlements and for subscriptions that differ
-from Stripe (`BILLING-ALERTS-ONE-CHANNEL-01`). Billing faults send mail only too.
+from Stripe (`BILLING-ALERTS-ONE-CHANNEL-01`). Billing faults, video charges that a person must
+settle and reported content that waits for a reviewer send mail only too.
 The two comparisons with Stripe mail nobody until enough subscriptions were compared
 and the share that differs passes the limit (`STRIPE_RECONCILIATION_MIN_SAMPLE` and
 `STRIPE_RECONCILIATION_ALERT_RATIO` in
 `apps/web/lib/services/stripe-settlement-reconciliation-service.ts`).
-
-**This is the code on `main`, not yet the build that production serves** (that one is of
-2026-12-21). There the security anomaly alert goes only to the pager, and without
-`PAGER_WEBHOOK_URL` it leaves a log line and the security panel on `/admin#safety`: read
-that panel at least once a week until the next release. That build also has no Stripe
-event replay and no alert on a provider account.
 
 1. **Email** to whoever the rotation says holds the pager, through the Resend
    transport (`apps/web/lib/support/handoff/resend-client.ts`). With no rotation
@@ -348,11 +346,6 @@ reaches somebody else. The timing is `repeatAfterMs` in
 `apps/web/lib/server/incident/dispatch.ts`. The record of what was sent is kept
 for the same six hours, so a job that runs once a day mails on each run while its
 condition stands. With no key-value store every run mails.
-
-An unchanged condition does not send a mail on every run. A warning is sent
-again after a day; a critical alert after about an hour, then two, four and
-eight hours, and at most once a day after that. A condition that gets worse is
-sent at once. The timing is in `apps/web/lib/server/incident/dispatch.ts`.
 
 ## Customer notice
 
@@ -647,8 +640,8 @@ rule answers **HTTP 500** and the next run checks again, but no mail says so.
 
 `identity` means the sign-in provider did not answer twice. `chat` and `voice` are read
 from the catalogue and from what real turns recorded: `every route degraded` means each
-provider that serves the default model was marked as failing. Files, sandboxes, web
-search and mail have no check at all. For all of them, and for a mail that our account
+provider that serves the default model was marked as failing. No check tries files,
+sandboxes, web search or mail. For all of them, and for a mail that our account
 at a provider `has no credit left` or `refuses our key`, follow
 `docs/runbooks/provider-outage.md`.
 
@@ -663,10 +656,9 @@ the deployment that now serves traffic, and read what each one reports:
 
 | Reconciler                           | What it compares                                                                                                                                        | What it repairs on its own                                                                                                                                                                                |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/cron/replay-stripe-events`     | The events Stripe could not deliver against the events applied here                                                                                     | Applies them. It reports one that failed again or that a person has to settle                                                                                                                             |
+| `/api/cron/replay-stripe-events`     | The events Stripe could not deliver against the events applied here; after a restore every one since the copy, with `?since=<its time>`                 | Applies each missing one once. It reports one that failed again or that a person has to settle                                                                                                            |
 | `/api/cron/reconcile-credits`        | Stored subscription state against the payment provider, and the paid plans there against the accounts here; settles the durable credit settlement queue | Settlements, a subscription whose status, period or cancellation differs from Stripe, and a paid plan that no account held. It reports one that Stripe does not know or that it could not repair or apply |
 | `/api/cron/reconcile-billed-plans`   | The plan each subscription is stored on against the price the payment provider is charging                                                              | Nothing: a price difference is a decision, not a fault                                                                                                                                                    |
-| `/api/cron/replay-stripe-events`     | The payment events Stripe could not deliver; after a restore every one since the copy, with `?since=<its time>`                                         | Applies each missing payment, refund and dispute once                                                                                                                                                     |
 | `/api/cron/recover-reservations`     | Usage reservations whose turn is gone against the quota they still hold                                                                                 | Returns the held quota                                                                                                                                                                                    |
 | `/api/cron/reconcile-provider-costs` | The settled usage ledger against what each provider reports it charged for the same day                                                                 | Fetches a recent day a provider has no report for                                                                                                                                                         |
 | `/api/cron/purge-deleted-accounts`   | The erasure tombstones in the database against the erasure ledger kept outside it                                                                       | Re-arms a tombstone a restore rolled back, then erases                                                                                                                                                    |

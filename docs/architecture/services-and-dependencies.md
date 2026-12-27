@@ -136,7 +136,7 @@ Owner names come from `docs/agent-context/lanes.json`. A dash means no lane cove
 
 | Service               | How it is deployed                                                                                                     | Status on 2026-12-26                                                                                                                                                                                                                                                                                                               |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web application       | By hand from a prebuilt Vercel deployment; `deploy-production.yml` and `deploy-staging.yml` are switched off on GitHub | Deployed: the merge of PR 732 with migrations through 0486. Everything merged after it (pull request 735 and later, with migrations 0487 to 0490) is on main and not deployed. A production build on Vercel stops while the legal pages describe our own server ([`release-architecture.md`](release-architecture.md), section 12) |
+| Web application       | By hand from a prebuilt Vercel deployment; `deploy-production.yml` and `deploy-staging.yml` are switched off on GitHub | Deployed: the merge of PR 732 with migrations through 0486. Everything merged after it (pull request 735 and later, with migrations 0487 to 0506) is on main and not deployed. A production build on Vercel stops while the legal pages describe our own server ([`release-architecture.md`](release-architecture.md), section 12) |
 | Signaling relay       | `deploy-signaling-server.yml` (Railway, or Fly by hand), switched off on GitHub                                        | Implemented on main, switched off: Remote Control is Coming soon (`packages/contracts/types/src/remote-control-release.ts`). Whether an instance still runs at a vendor was not checked                                                                                                                                            |
 | Upload scanner        | By hand with `services/upload-scanner/fly.toml`; no workflow exists                                                    | Implemented on main, not deployed. Production runs the built-in structural checks only (D-2026-12-01-10, `docs/security/upload-scanning.md`)                                                                                                                                                                                       |
 | Artifact sandbox      | A second Vercel project, or Cloudflare when the switch in `docs/runbooks/artifact-sandbox-cloudflare.md` is made       | Deployed. Which host serves it is in [`infrastructure.md`](infrastructure.md#the-environments)                                                                                                                                                                                                                                     |
@@ -325,18 +325,18 @@ events in [`background-work-and-events.md`](background-work-and-events.md#webhoo
 
 ## Checks and tests
 
-| What is checked                                                          | Command or test                                                                              |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| Every listener and vendor in the code is in the setup guide              | `pnpm check:service-inventory`                                                               |
-| Every outside call has a deadline                                        | `pnpm check:dependency-deadlines`                                                            |
-| Every signed-in route reaches the account gate                           | `pnpm check:route-account-gate`                                                              |
-| Local, own-key and managed paths stay apart                              | `pnpm check:trust-boundaries`, `pnpm check:rust-egress-boundary`                             |
-| Packages and applications import each other only in the allowed ways     | `pnpm check:boundaries`, `pnpm check:dependency-direction`                                   |
-| The relay's pairing, limits and standing check                           | `services/signaling-server/__tests__`                                                        |
-| The scanner's contract with the web application                          | `services/upload-scanner/__tests__`                                                          |
-| The self-hosted stack's settings, scheduler and recovery                 | `infrastructure/self-host/self-host.test.mjs`, `infrastructure/self-host/scheduler.test.mjs` |
-| The improvement runner, its sandbox and its calls to the web application | `pnpm test:improvement-runner`                                                               |
-| The sandbox page's headers are the same on both hosts                    | `infrastructure/sandbox/configure.test.mjs`                                                  |
+| What is checked                                                          | Command or test                                                                                  |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Every listener and vendor in the code is in the setup guide              | `pnpm check:service-inventory`                                                                   |
+| Every outside call has a deadline                                        | `pnpm check:dependency-deadlines`                                                                |
+| Every signed-in route reaches the account gate                           | `pnpm check:route-account-gate`                                                                  |
+| Local, own-key and managed paths stay apart                              | `pnpm check:trust-boundaries`, `pnpm check:rust-egress-boundary`                                 |
+| Packages and applications import each other only in the allowed ways     | `pnpm check:boundaries`, `pnpm check:dependency-direction`                                       |
+| The relay's pairing, limits and standing check                           | `services/signaling-server/__tests__`                                                            |
+| The scanner's contract with the web application                          | `services/upload-scanner/__tests__`                                                              |
+| The self-hosted stack's settings, scheduler and recovery                 | `self-host.test.mjs`, `scheduler.test.mjs` and `recovery.test.mjs` in `infrastructure/self-host` |
+| The improvement runner, its sandbox and its calls to the web application | `pnpm test:improvement-runner`                                                                   |
+| The sandbox page's headers are the same on both hosts                    | `infrastructure/sandbox/configure.test.mjs`                                                      |
 
 ## Known gaps
 
