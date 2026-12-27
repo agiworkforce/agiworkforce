@@ -116,7 +116,7 @@ notes). Claude did it for accounts with the new experience (READ support.claude.
 
 ## 3. Measures
 
-Pixels read with a script and a script. Drawn pictures of the makers are good to about 1 pt, the Claude iPhone numbers come from a photograph (about 2 pt).
+Pixels read by a script. Drawn pictures of the makers are good to about 1 pt, the Claude iPhone numbers come from a photograph (about 2 pt).
 
 | Part                          | ChatGPT new (iPhone) | ChatGPT older (iPhone)    | Claude new (iPhone, photo) | Claude new (Android)        | Gemini Agent (Android)     | Gemini (iPhone)           |
 | ----------------------------- | -------------------- | ------------------------- | -------------------------- | --------------------------- | -------------------------- | ------------------------- |
