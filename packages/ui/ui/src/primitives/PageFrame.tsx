@@ -5,7 +5,9 @@ import { cn } from '../cn';
 export const PAGE_FRAME_CLASS =
   'mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-12 pt-6 text-foreground sm:px-6 md:pt-12';
 
-export const PAGE_TITLE_CLASS = 'text-display font-medium text-foreground';
+/** A name of one long word breaks at the edge of the page; no other title breaks inside a word. */
+export const PAGE_TITLE_CLASS =
+  'max-w-full wrap-break-word text-display font-medium text-foreground';
 
 /** The way back stands in the top space, so the title keeps its place. */
 export const PAGE_BACK_CLASS =
