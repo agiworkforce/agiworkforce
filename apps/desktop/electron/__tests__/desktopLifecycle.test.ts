@@ -74,6 +74,7 @@ vi.mock('electron', () => {
       windowOwnHandlers.set(event, [...(windowOwnHandlers.get(event) ?? []), listener]);
     });
     hide = vi.fn();
+    close = vi.fn();
     setFullScreen = vi.fn();
     loadURL = vi.fn(async (url: string) => {
       loadedUrls.push(url);
@@ -1739,5 +1740,45 @@ describe('the window a capture goes to', () => {
     }
     capture();
     expect(vi.mocked(captureToChat).mock.calls.at(-1)?.[0]).toBe(first);
+  });
+});
+
+describe('the account of the app changing while a chat uses this computer', () => {
+  /** A step that goes on until the app ends it. */
+  async function begin(stepId: string): Promise<{ ended: () => boolean }> {
+    const { deviceStepSignal, runDeviceStep } = await import('../runtime/deviceStepRuns');
+    let signal: AbortSignal | undefined;
+    void runDeviceStep({ stepId, command: 'shell_run', startedBefore: false }, async () => {
+      signal = deviceStepSignal();
+      await new Promise<void>((resolve) => signal!.addEventListener('abort', () => resolve()));
+      return { ok: true, value: null };
+    });
+    return { ended: () => signal!.aborted };
+  }
+  const report = async (signedIn: boolean, email: string | null) => {
+    const { reportShellIdentity } = await import('../shellIdentity');
+    reportShellIdentity({ signedIn, email });
+  };
+
+  it('ends the steps of the account that is gone, and of no other', async () => {
+    await report(true, 'one@example.com');
+    const first = await begin('run-1:call_1');
+    await report(true, 'one@example.com');
+    expect(first.ended()).toBe(false);
+    await report(true, 'two@example.com');
+    expect(first.ended()).toBe(true);
+
+    const second = await begin('run-2:call_1');
+    await report(false, null);
+    expect(second.ended()).toBe(true);
+  });
+
+  it('ends them at a sign-out also when the account has no email to tell it by', async () => {
+    await report(true, null);
+    const step = await begin('run-3:call_1');
+    await report(true, null);
+    expect(step.ended()).toBe(false);
+    await report(false, null);
+    expect(step.ended()).toBe(true);
   });
 });

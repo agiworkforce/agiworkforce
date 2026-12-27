@@ -17,16 +17,21 @@ import {
 interface DeviceStepRun {
   readonly command: string;
   readonly stopping: AbortController;
+  readonly startedAtMs: number;
   questions: number;
   answer: Promise<DesktopRuntimeResponse>;
 }
 
-const ANSWER_KEPT_MS = DEVICE_STEP_TTL_MINUTES * 60_000;
+/** The server lets go of a step after this long, so nothing it gives later reaches its chat. */
+const STEP_TTL_MS = DEVICE_STEP_TTL_MINUTES * 60_000;
 /** Answers hold pictures of the screen, so only the latest few are kept. */
 const MAX_KEPT_ANSWERS = 16;
 
 const STEP_LOST =
   'The app was closed or restarted while this step ran, so it is not known whether it finished. Check what it changed before you ask for it again.';
+
+const ACCOUNT_LEFT =
+  'You signed out or changed accounts in the app after this step was asked for, so what it gave was not kept. Check what it changed before you ask for it again.';
 
 const running = new Map<string, DeviceStepRun>();
 const answered = new Map<
@@ -47,7 +52,7 @@ export function configureDeviceStepQuestions(onChange: () => void): void {
 }
 
 function dropOldAnswers(): void {
-  const oldest = Date.now() - ANSWER_KEPT_MS;
+  const oldest = Date.now() - STEP_TTL_MS;
   for (const [stepId, { atMs }] of answered) {
     if (atMs >= oldest && answered.size <= MAX_KEPT_ANSWERS) return;
     answered.delete(stepId);
@@ -74,11 +79,13 @@ export function runDeviceStep(
   const run: DeviceStepRun = {
     command,
     stopping: new AbortController(),
+    startedAtMs: Date.now(),
     questions: 0,
     answer: Promise.resolve(runtimeFailure('cancelled', STEP_LOST)),
   };
   running.set(stepId, run);
   run.answer = currentStep.run(run, async () => {
+    const timeOver = setTimeout(() => run.stopping.abort(), STEP_TTL_MS);
     try {
       const answer = await work();
       if (!run.stopping.signal.aborted) {
@@ -87,6 +94,7 @@ export function runDeviceStep(
       }
       return answer;
     } finally {
+      clearTimeout(timeOver);
       running.delete(stepId);
     }
   });
@@ -98,6 +106,18 @@ export function endDeviceStep(stepId: string): boolean {
   const run = running.get(stepId);
   run?.stopping.abort();
   return answered.delete(stepId) || run !== undefined;
+}
+
+/**
+ * Ends every step, because the account they are for is no longer the app's. What
+ * they gave is dropped, and none is begun again if that account comes back.
+ */
+export function endAllDeviceSteps(): void {
+  const answer = runtimeFailure('cancelled', ACCOUNT_LEFT);
+  for (const [stepId, { command }] of [...answered, ...running]) {
+    answered.set(stepId, { command, answer, atMs: Date.now() });
+  }
+  for (const { stopping } of running.values()) stopping.abort();
 }
 
 /** The end of the step this call is part of, for what cannot be interrupted by a throw. */
@@ -123,6 +143,8 @@ export async function whileDeviceStepAsks<T>(question: Promise<T>): Promise<T> {
   try {
     return await question;
   } finally {
+    // No timer runs while the computer sleeps, so an answer may come after the step's time.
+    if (Date.now() - run.startedAtMs >= STEP_TTL_MS) run.stopping.abort();
     run.questions -= 1;
     announce();
   }

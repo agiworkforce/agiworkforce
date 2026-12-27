@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { runtimeSuccess } from '@agiworkforce/local-runtime-contract';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEVICE_STEP_TTL_MINUTES, runtimeSuccess } from '@agiworkforce/local-runtime-contract';
 
 const showMessageBox = vi.fn();
 
@@ -10,7 +10,9 @@ const { configureDevicePrompts } = await import('../runtime/devicePrompts');
 const {
   assertDeviceStepGoesOn,
   DeviceStepEnded,
+  deviceStepSignal,
   deviceStepsAsking,
+  endAllDeviceSteps,
   endDeviceStep,
   resetDeviceSteps,
   runDeviceStep,
@@ -128,5 +130,94 @@ describe('ending a device step', () => {
     answers[0]!(1);
     await run;
     expect(seen.at(-1)).toEqual([false, []]);
+  });
+});
+
+describe('the time of a device step', () => {
+  const TTL_MS = DEVICE_STEP_TTL_MINUTES * 60_000;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('closes a question nobody answered, with no page to say so', async () => {
+    const answers = openDialogs();
+    const run = runDeviceStep(step('run:1'), ask);
+    const ended = expect(run).rejects.toBeInstanceOf(DeviceStepEnded);
+    await vi.advanceTimersByTimeAsync(TTL_MS - 1_000);
+    expect(answers).toHaveLength(1);
+    expect(deviceStepsAsking()).toEqual(['run:1']);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await ended;
+    expect(deviceStepsAsking()).toEqual([]);
+  });
+
+  it('ends the work that goes on for longer', async () => {
+    let stopped = false;
+    const run = runDeviceStep(step('run:1'), async () => {
+      const signal = deviceStepSignal()!;
+      await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve()));
+      stopped = signal.aborted;
+      return runtimeSuccess('killed');
+    });
+    await vi.advanceTimersByTimeAsync(TTL_MS);
+    await run;
+    expect(stopped).toBe(true);
+  });
+
+  it('takes no late yes after a sleep in which no timer ran', async () => {
+    const answers = openDialogs();
+    const run = runDeviceStep(step('run:1'), ask);
+    const ended = expect(run).rejects.toBeInstanceOf(DeviceStepEnded);
+    await vi.advanceTimersByTimeAsync(0);
+    vi.setSystemTime(Date.now() + TTL_MS);
+    answers[0]!(1);
+    await ended;
+  });
+
+  it('leaves no timer behind a step that finished', async () => {
+    await runDeviceStep(step('run:1'), async () => runtimeSuccess('done'));
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('the end of the account the steps are for', () => {
+  it('ends every step, its question and its work', async () => {
+    openDialogs();
+    const asking = runDeviceStep(step('run:1'), ask);
+    const working = runDeviceStep(step('run:2'), async () => {
+      const signal = deviceStepSignal()!;
+      await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve()));
+      return runtimeSuccess('text of a file');
+    });
+    await vi.waitFor(() => expect(deviceStepsAsking()).toEqual(['run:1']));
+    endAllDeviceSteps();
+    await expect(asking).rejects.toBeInstanceOf(DeviceStepEnded);
+    await working;
+    expect(deviceStepsAsking()).toEqual([]);
+  });
+
+  it('keeps no answer, and begins no step again for whoever asks for it next', async () => {
+    const work = vi.fn(async () => runtimeSuccess('text of a file'));
+    await runDeviceStep(step('run:1'), work);
+    const cut = runDeviceStep(step('run:2'), async () => {
+      work();
+      const signal = deviceStepSignal()!;
+      await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve()));
+      return runtimeSuccess('half of it');
+    });
+    endAllDeviceSteps();
+    await cut;
+    for (const stepId of ['run:1', 'run:2']) {
+      expect(await runDeviceStep(step(stepId), work)).toMatchObject({
+        ok: false,
+        error: { code: 'cancelled' },
+      });
+    }
+    expect(work).toHaveBeenCalledTimes(2);
   });
 });

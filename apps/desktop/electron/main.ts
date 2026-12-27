@@ -88,6 +88,7 @@ import {
   runBrowserCommand,
   windowAnswersUserInput,
 } from './runtime/dispatcher';
+import { endAllDeviceSteps } from './runtime/deviceStepRuns';
 import { activeShellRunCount, cancelAllShellRuns } from './runtime/shellService';
 import {
   answerDeveloperApproval,
@@ -839,6 +840,8 @@ function resumeAfterBrowserSignIn(): void {
  */
 function followSignedInState(signedIn: boolean, account: string | null): void {
   if (!signedIn) {
+    // An account without an email has no fingerprint, so its sign-out is no change of account.
+    endAllDeviceSteps();
     for (const entry of liveWindows()) {
       if (isSignedInProductPage(entry.win.webContents.getURL(), CLOUD_APP_ORIGIN)) {
         signInScreens.show(entry.win);
@@ -1061,6 +1064,7 @@ function adoptReportedAccount(account: string | null): void {
   signedInAccount = account;
   patchShellWindowState(adoptAccount(readShellWindowState(), account));
   if (!changed) return;
+  endAllDeviceSteps();
   if (remoteControlActive()) stopRemoteControl();
 
   const plan = planSignOut(openWindows());
