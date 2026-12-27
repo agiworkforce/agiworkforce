@@ -191,6 +191,15 @@ const STORAGE: StorageRow[] = [
     source: 'shared/lib/ended-session-notice.ts',
   },
   {
+    key: 'agi.notice.session-over',
+    store: 'Local storage',
+    holds:
+      'From the moment your session ends here, or you ask to log out: whether you did it yourself, when, and a short code worked out from that session, so that your other open tabs hide your account at once and say the right thing. It contains neither the id of the session nor anything about your account.',
+    clearedBy:
+      'By itself after two minutes, or the next time a page of ours that uses it opens. Also a log-out that fails, the next sign-in in this browser, or clearing site data. Signing out does not remove it.',
+    source: 'shared/stores/session-over.ts',
+  },
+  {
     key: 'agi.logging-out',
     store: 'Local storage',
     holds:

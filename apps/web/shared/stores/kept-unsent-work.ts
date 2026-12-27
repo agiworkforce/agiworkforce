@@ -13,6 +13,7 @@ import {
   noteSignedInAccount,
   sessionReachedItsEnd,
 } from './session-note';
+import { noteLoggedOut } from './session-over';
 
 /**
  * Work an account had not sent when its session came to its own end. It waits in this one entry,
@@ -257,20 +258,22 @@ export function expireKeptUnsentWork(now: number = Date.now()): void {
   hasKeptUnsentWork(now);
 }
 
-export function noteLoggingOut(accountId: string | null): void {
+export function noteLoggingOut(accountId: string | null, sessionId: string | null): void {
   forgetKeptUnsentWork();
-  noteLoggedOutByPerson(accountId);
+  noteLoggedOutByPerson(accountId, sessionId);
 }
 
 /** So no tab, this one included, says of a log out by the person that their session ended. */
-export function noteLoggedOutByPerson(accountId: string | null): void {
+export function noteLoggedOutByPerson(accountId: string | null, sessionId: string | null): void {
   noteSessionEndExplained();
-  if (accountId === null) return;
   try {
-    window.localStorage.setItem(LOGGING_OUT_KEY, JSON.stringify({ accountId, at: Date.now() }));
+    if (accountId !== null)
+      window.localStorage.setItem(LOGGING_OUT_KEY, JSON.stringify({ accountId, at: Date.now() }));
   } catch {
     logger.debug('Could not note the log-out for the other tabs');
   }
+  // Last: the other tabs act on it, and read what is noted above.
+  noteLoggedOut(sessionId);
 }
 
 function forgetLoggingOut(): void {

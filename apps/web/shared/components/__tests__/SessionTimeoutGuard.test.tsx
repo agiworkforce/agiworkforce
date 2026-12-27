@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   warning: vi.fn(),
   info: vi.fn(),
   dismiss: vi.fn(),
-  router: { replace: vi.fn() },
+  router: { replace: vi.fn(), refresh: vi.fn() },
 }));
 
 type NavigationModule = typeof import('next/navigation');
@@ -53,6 +53,7 @@ import {
   notePageLoggedOut,
 } from '@shared/stores/page-account';
 import { noteSignedInAccount, takeSessionEndedWhileShown } from '@shared/stores/session-note';
+import { SESSION_OVER_KEY } from '@shared/stores/session-over';
 import { endedSessionNotice } from '@shared/lib/ended-session-notice';
 import { SessionTimeoutGuard } from '../SessionTimeoutGuard';
 import { SignedOutNotice } from '../SignedOutNotice';
@@ -74,6 +75,16 @@ async function advance(ms: number) {
 function showPage(next: DocumentVisibilityState) {
   visibility = next;
   document.dispatchEvent(new Event('visibilitychange'));
+}
+
+const openNextPage = () => render(<main>Log in or sign up</main>);
+
+/** What covers a page whose session is over stays until the next page is there. */
+async function leavePage() {
+  cleanup();
+  openNextPage();
+  await Promise.resolve();
+  cleanup();
 }
 
 beforeEach(() => {
@@ -99,10 +110,11 @@ beforeEach(() => {
   mocks.warning.mockClear();
   mocks.info.mockClear();
   mocks.router.replace.mockClear();
+  mocks.router.refresh.mockClear();
 });
 
-afterEach(() => {
-  cleanup();
+afterEach(async () => {
+  await leavePage();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -267,6 +279,8 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
     expect(document.documentElement).toHaveAttribute('data-account-covered');
 
     view.unmount();
+    openNextPage();
+    await advance(0);
     expect(document.documentElement).not.toHaveAttribute('data-account-covered');
   });
 
@@ -332,6 +346,8 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
       expect(replace).not.toHaveBeenCalled();
 
       view.unmount();
+      openNextPage();
+      await advance(0);
       expect(document.documentElement).not.toHaveAttribute('data-account-covered');
       expect(document.title).not.toContain('lawyer');
       document.title = 'The home page';
@@ -625,6 +641,19 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
     });
   }
 
+  /** Another tab has written what it says of the end, which this one hears of. */
+  function hearFromAnotherTab() {
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: SESSION_OVER_KEY,
+          newValue: localStorage.getItem(SESSION_OVER_KEY),
+          storageArea: localStorage,
+        }),
+      );
+    });
+  }
+
   beforeEach(() => {
     replace.mockClear();
     reload.mockClear();
@@ -635,8 +664,8 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
     cookiesChange('1760000000', TOKEN);
   });
 
-  afterEach(() => {
-    cleanup();
+  afterEach(async () => {
+    await leavePage();
     __resetPageAccountForTests();
     mocks.auth.user = { id: 'u1' };
     document.title = '';
@@ -661,6 +690,8 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
       expect(reload).not.toHaveBeenCalled();
 
       view.unmount();
+      openNextPage();
+      await advance(0);
       expect(isCovered()).toBe(false);
       expect(document.title).not.toContain('lawyer');
     });
@@ -692,7 +723,7 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
 
     it('does not leave word of an ended session when the person logged out in another tab', async () => {
       openAt('/chat/1');
-      noteLoggedOutByPerson('u1');
+      noteLoggedOutByPerson('u1', 'session-1');
       cookiesChange('0', '');
       await advance(11_000);
       expect(reload).toHaveBeenCalledOnce();
@@ -703,6 +734,7 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
       const view = openAt('/chat/1');
       cookiesChange('0', '');
       view.unmount();
+      openNextPage();
       await advance(60_000);
       expect(isCovered()).toBe(false);
       expect(reload).not.toHaveBeenCalled();
@@ -755,11 +787,100 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
     it('leaves that address to the page for visitors when the person logged out in another tab', async () => {
       notePageAccount('u1');
       openAt('/');
-      noteLoggedOutByPerson('u1');
+      noteLoggedOutByPerson('u1', 'session-1');
       cookiesChange('0', '');
       await advance(5_000);
       expect(mocks.router.replace).not.toHaveBeenCalled();
+      expect(mocks.router.refresh).toHaveBeenCalledOnce();
+      expect(screen.getByRole('alertdialog', { name: 'You are logged out' })).not.toHaveTextContent(
+        'sign-in page',
+      );
       expect(takeSessionEndedWhileShown()).toBe(false);
+      await advance(6_000);
+      expect(reload).toHaveBeenCalledOnce();
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it('is covered as soon as another tab says so, before the cookies are gone, and moves then', async () => {
+      notePageAccount('u1');
+      openAt('/chat/1');
+      noteLoggedOutByPerson('u1', 'session-1');
+      hearFromAnotherTab();
+      expect(isCovered()).toBe(true);
+      expect(mocks.router.refresh).not.toHaveBeenCalled();
+      cookiesChange('0', '');
+      expect(isCovered()).toBe(true);
+      expect(mocks.router.refresh).toHaveBeenCalledOnce();
+    });
+
+    it('stays open when another tab speaks of a session that is not the one here', async () => {
+      openAt('/chat/1');
+      noteLoggedOutByPerson('u2', 'session-0');
+      hearFromAnotherTab();
+      expect(isCovered()).toBe(false);
+    });
+
+    describe('while this page was still loading', () => {
+      beforeEach(() => {
+        cookiesChange('0', '');
+      });
+
+      it.each(['/', '/agi-work', '/chat/1'])(
+        'brings what a visitor gets at %s at once, without the sentence, after a log out',
+        (address) => {
+          noteLoggedOutByPerson('u1', 'session-1');
+          openAt(address);
+          expect(mocks.router.refresh).toHaveBeenCalledOnce();
+          expect(mocks.router.replace).not.toHaveBeenCalled();
+          expect(takeSessionEndedWhileShown()).toBe(false);
+        },
+      );
+
+      it('asks for a sign-in at once when nobody logged out', () => {
+        openAt('/');
+        expect(mocks.router.replace).toHaveBeenCalledExactlyOnceWith(
+          '/login?redirectTo=%2F%3Fm%3D1',
+        );
+        expect(takeSessionEndedWhileShown()).toBe(true);
+      });
+    });
+
+    describe('and the page after it is slow to come', () => {
+      const cover = () => screen.queryByRole('alertdialog', { name: 'You are logged out' });
+
+      it('stays covered from the redirect, which draws nothing, until that page is drawn', async () => {
+        const view = openAt('/chat/1');
+        cookiesChange('0', '');
+        view.unmount();
+        await advance(30_000);
+        expect(cover()).toHaveTextContent('Taking you to the sign-in page.');
+        expect(isCovered()).toBe(true);
+
+        document.title = 'Log in';
+        await advance(0);
+        openNextPage();
+        await advance(0);
+        expect(cover()).toBeNull();
+        expect(isCovered()).toBe(false);
+        expect(document.title).toBe('Log in');
+      });
+
+      it('is loaded again when that page never comes', async () => {
+        const view = openAt('/chat/1');
+        cookiesChange('0', '');
+        view.unmount();
+        await advance(60_000);
+        expect(reload).toHaveBeenCalledOnce();
+        openNextPage();
+        await advance(0);
+      });
+
+      it('is not covered when a page goes away whose session stands', async () => {
+        openAt('/chat/1').unmount();
+        await advance(0);
+        expect(cover()).toBeNull();
+        expect(isCovered()).toBe(false);
+      });
     });
 
     it('gives the tab its title back when the session was only gone for a moment', async () => {

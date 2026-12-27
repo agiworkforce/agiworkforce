@@ -68,9 +68,9 @@ function base64Url(value: unknown): string {
   return btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function signInCookies(subject: string): void {
+function signInCookies(subject: string, sessionId?: string): void {
   document.cookie = `__client_uat=100; path=/`;
-  document.cookie = `__session=${base64Url({ alg: 'none' })}.${base64Url({ sub: subject })}.x; path=/`;
+  document.cookie = `__session=${base64Url({ alg: 'none' })}.${base64Url({ sub: subject, sid: sessionId })}.x; path=/`;
 }
 
 function providerSession(subject: string | null): void {
@@ -225,9 +225,12 @@ function leaveWorkBehind({ artifacts, artifactDrafts, composer }: Page): void {
   localStorage.setItem('agi-response-style', 'private');
 }
 
+/** Without what names no account and goes by itself: the scope of nobody, and that a session is over. */
+const NAMES_NO_ACCOUNT = ['agi.cache-scope', 'agi.notice.session-over'];
+
 function appKeys(): string[] {
   return Object.keys(localStorage)
-    .filter((key) => key.startsWith('agi') && key !== 'agi.cache-scope')
+    .filter((key) => key.startsWith('agi') && !NAMES_NO_ACCOUNT.includes(key))
     .sort();
 }
 
@@ -439,7 +442,7 @@ describe('a person who logs out', () => {
     const page = await openPage();
     leaveWorkBehind(page);
     vi.setSystemTime(Date.now() + SESSION_LASTS);
-    page.kept.noteLoggingOut('user-1');
+    page.kept.noteLoggingOut('user-1', 'session-1');
     await page.noticesTheEnd();
     expect(appKeys()).toEqual([]);
   });
@@ -505,7 +508,9 @@ describe('a page that is gone before the clean-up has run', () => {
     page.composer.writePersistedDraft(null, 'an unsent question');
     expect(accountInBrowser()).not.toBeNull();
     window.dispatchEvent(new Event('pagehide'));
-    expect(Object.keys(localStorage).filter((key) => key.startsWith('agi'))).toEqual([]);
+    expect(Object.keys(localStorage).filter((key) => key.startsWith('agi'))).toEqual([
+      'agi.notice.session-over',
+    ]);
     expect(accountInBrowser()).toBeNull();
   });
 
@@ -514,7 +519,11 @@ describe('a page that is gone before the clean-up has run', () => {
     leaveWorkBehind(page);
     await goneWhileLeaving(page, { endedByItself: true });
     window.dispatchEvent(new Event('pagehide'));
-    expect(Object.keys(localStorage).filter((key) => key.startsWith('agi'))).toEqual([KEPT_KEY]);
+    expect(
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith('agi'))
+        .sort(),
+    ).toEqual(['agi.notice.session-over', KEPT_KEY]);
 
     whileThePageLeaves = undefined;
     signInCookies('user-1');
@@ -978,7 +987,7 @@ describe('what is remembered of the session', () => {
 
   it('a log-out mark left by a tab that died does not count days later', async () => {
     const page = await openPage();
-    page.kept.noteLoggingOut('user-1');
+    page.kept.noteLoggingOut('user-1', 'session-1');
     leaveWorkBehind(page);
     await page.sessionEnds();
     expect(appKeys()).toEqual([KEPT_KEY]);
@@ -1035,10 +1044,22 @@ describe('what the sign-in screen may say of a session that is over', () => {
       const first = await openPage();
       await first.inTab(() => first.auth.getState().logout());
 
-      tellOthers('agi.logging-out', JSON.stringify({ accountId: 'user-1', at: Date.now() }));
+      tellOthers('agi.notice.session-over', localStorage.getItem('agi.notice.session-over'));
       tellOthers('agi.cache-scope', null);
 
       expect(tab.sessionNote.takeSessionEndedWhileShown()).toBe(false);
+    });
+
+    it.each([
+      ['finds the session over', (page: Page) => page.noticesTheEnd()],
+      [
+        'reached the inactivity limit',
+        (page: Page) => page.inTab(() => page.auth.getState().logout({ endedByItself: true })),
+      ],
+    ])('is passed on by the tab that %s, as no log out of the person', async (_what, end) => {
+      await end(await openPage());
+      const mark: unknown = JSON.parse(localStorage.getItem('agi.notice.session-over') ?? 'null');
+      expect(mark).toMatchObject({ why: 'ended' });
     });
 
     it('is told when the server says so before the cookies are gone', async () => {
@@ -1057,7 +1078,7 @@ describe('what the sign-in screen may say of a session that is over', () => {
       const other = await openPage();
       const written = vi.spyOn(Storage.prototype, 'setItem');
       await other.inTab(() => other.auth.getState().logout());
-      const notes = written.mock.calls.filter(([key]) => key === 'agi.logging-out');
+      const notes = written.mock.calls.filter(([key]) => key === 'agi.notice.session-over');
       written.mockRestore();
       expect(localStorage.getItem('agi.logging-out')).toBeNull();
       const heard = () => {
@@ -1091,7 +1112,7 @@ describe('what the sign-in screen may say of a session that is over', () => {
     it('it is said of a later session that ends elsewhere', async () => {
       const { tab, heard } = await twoTabs();
       heard();
-      signInCookies('user-1');
+      signInCookies('user-1', 'session-2');
       document.cookie = '__client_uat=200; path=/';
       providerSession('user-1');
       await tab.inTab(() => tab.auth.getState().resyncSession());
@@ -1104,7 +1125,7 @@ describe('what the sign-in screen may say of a session that is over', () => {
     const page = await openPage();
     signOutCookies();
     expect(page.kept.holdsAccountOfEndedSession()).toBe(true);
-    page.kept.noteLoggingOut('user-1');
+    page.kept.noteLoggingOut('user-1', 'session-1');
     expect(page.kept.holdsAccountOfEndedSession()).toBe(false);
   });
 });

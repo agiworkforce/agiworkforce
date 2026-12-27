@@ -13,7 +13,7 @@ const ENDED_SESSION_KEY = 'agi.notice.ended-session';
 const BEFORE_MARK = '|';
 
 /** Tells one session from another without naming it: it outlives the session in this browser. */
-function markOf(sessionId: string | null): string {
+export function markOfSession(sessionId: string | null): string {
   let hash = 0;
   for (const char of sessionId ?? '')
     hash = (Math.imul(hash, 31) + (char.codePointAt(0) ?? 0)) >>> 0;
@@ -26,7 +26,7 @@ function markOf(sessionId: string | null): string {
  */
 function isAnotherSession(mark: string): boolean {
   const held = clerkSessionId();
-  return held !== null && markOf(held) !== mark;
+  return held !== null && markOfSession(held) !== mark;
 }
 
 /** Somebody is signed in here. */
@@ -71,7 +71,7 @@ export function endedSessionNotice(key: `agi.notice.${string}`): EndedSessionNot
   return {
     read,
     keep: (what, sessionId) => {
-      const mark = markOf(sessionId);
+      const mark = markOfSession(sessionId);
       try {
         window.localStorage.setItem(ENDED_SESSION_KEY, mark);
         window.sessionStorage.setItem(key, `${what}${BEFORE_MARK}${mark}`);
