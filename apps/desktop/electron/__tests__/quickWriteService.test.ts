@@ -2,17 +2,52 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_QUICK_WRITE_PREFERENCES } from '@agiworkforce/local-runtime-contract';
+import {
+  DEFAULT_QUICK_WRITE_PREFERENCES,
+  type QuickWriteContextRule,
+  type QuickWriteKey,
+  type QuickWritePanelRequest,
+  type QuickWritePreferences,
+} from '@agiworkforce/local-runtime-contract';
+import type { QuickWriteHelperEvents } from '../quickWrite/helper';
 
-const shell = vi.hoisted(() => ({ userData: '', trusted: true }));
+const shell = vi.hoisted(() => ({
+  userData: '',
+  trusted: true,
+  system: new Map<string, () => void>(),
+}));
+const field = vi.hoisted(() => ({
+  app: 'Notes',
+  pid: 42,
+  bundleId: 'com.apple.Notes',
+  secure: false,
+  editable: 'yes',
+  terminal: false,
+  browser: false,
+  window: 'Shopping',
+  address: null,
+  selection: '',
+  selectionCut: false,
+  before: null,
+  after: null,
+}));
 const helper = vi.hoisted(() => ({
-  watch: vi.fn(async () => undefined),
+  events: null as null | QuickWriteHelperEvents,
+  watch: vi.fn(async (_keys: QuickWriteKey[]) => undefined),
   listening: vi.fn(async () => true),
   deviceSpeech: vi.fn(async () => 'ready' as const),
   applications: vi.fn(async () => [
     { bundleId: 'com.1password.1password', name: '1Password' },
     { bundleId: 'com.apple.Notes', name: 'Notes' },
   ]),
+  front: vi.fn(async () => field),
+  focus: vi.fn(async () => field),
+  insert: vi.fn(async () => undefined),
+  wantEscape: vi.fn(),
+  stripHeld: vi.fn(),
+  stopAsking: vi.fn(),
+  cancelSpeech: vi.fn(),
+  unmute: vi.fn(),
   stop: vi.fn(),
 }));
 const panel = vi.hoisted(() => ({
@@ -20,16 +55,24 @@ const panel = vi.hoisted(() => ({
   reload: vi.fn(),
   destroy: vi.fn(),
   belongsToSomeone: vi.fn(() => true),
+  open: vi.fn(() => true),
+  ask: vi.fn((_request: QuickWritePanelRequest) => undefined),
+  setLayout: vi.fn(),
+  hasKeyboard: vi.fn(() => false),
+  release: vi.fn(async () => undefined),
+  hide: vi.fn(),
 }));
-const session = vi.hoisted(() => ({
-  deps: null as null | { history: { add(entry: unknown, at: Date): void } },
-}));
+type SessionDeps = import('../quickWrite/session').QuickWriteSessionDeps;
+const session = vi.hoisted(() => ({ deps: null as null | SessionDeps }));
 
 vi.mock('electron', () => ({
   app: { getPath: () => shell.userData, on: vi.fn(), removeListener: vi.fn() },
   clipboard: { writeText: vi.fn() },
   dialog: { showSaveDialog: vi.fn() },
-  powerMonitor: { on: vi.fn(), removeListener: vi.fn() },
+  powerMonitor: {
+    on: (event: string, listener: () => void) => shell.system.set(event, listener),
+    removeListener: (event: string) => shell.system.delete(event),
+  },
   safeStorage: {
     isEncryptionAvailable: () => true,
     encryptString: (text: string) => Buffer.from(text, 'utf8'),
@@ -38,27 +81,42 @@ vi.mock('electron', () => ({
   systemPreferences: { isTrustedAccessibilityClient: () => shell.trusted },
 }));
 vi.mock('../runtime/desktopTelemetryService', () => ({ recordDesktopEvent: vi.fn() }));
-vi.mock('../quickWrite/helper', () => ({ createQuickWriteHelper: () => helper }));
-vi.mock('../quickWrite/panel', () => ({ createQuickWritePanel: () => panel }));
-vi.mock('../quickWrite/session', () => ({
-  createQuickWriteSession: (deps: { history: { add(entry: unknown, at: Date): void } }) => {
-    session.deps = deps;
-    return { closeAll: vi.fn(), isOpen: () => false };
+vi.mock('../quickWrite/helper', () => ({
+  createQuickWriteHelper: (events: QuickWriteHelperEvents) => {
+    helper.events = events;
+    return helper;
   },
 }));
+vi.mock('../quickWrite/panel', () => ({ createQuickWritePanel: () => panel }));
+vi.mock('../quickWrite/session', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../quickWrite/session')>();
+  return {
+    createQuickWriteSession: (deps: SessionDeps) => {
+      session.deps = deps;
+      return real.createQuickWriteSession(deps);
+    },
+  };
+});
 
-const { createQuickWriteService, pageMayWriteQuickWrite } = await import('../quickWrite/service');
+const { createQuickWriteService, pageMayWriteQuickWrite, quickWriteLoosening } =
+  await import('../quickWrite/service');
 
 let enabled: boolean;
+let ownWindowInFront: boolean;
+let preferences: QuickWritePreferences;
+const notify = vi.fn();
+const dictateInOwnApp = vi.fn();
 const service = () =>
   createQuickWriteService({
     bridge: {},
     enabled: () => enabled,
-    preferences: () => DEFAULT_QUICK_WRITE_PREFERENCES,
-    savePreferences: vi.fn(),
-    notify: vi.fn(),
-    ownWindowInFront: () => false,
-    dictateInOwnApp: vi.fn(),
+    preferences: () => preferences,
+    savePreferences: (next) => {
+      preferences = next;
+    },
+    notify,
+    ownWindowInFront: () => ownWindowInFront,
+    dictateInOwnApp,
     neverRead: () => false,
   });
 const entry = (text: string) => ({
@@ -68,12 +126,31 @@ const entry = (text: string) => ({
   source: '',
   text,
 });
+const sent = (kind: QuickWritePanelRequest['kind']) =>
+  panel.ask.mock.calls.map(([request]) => request).filter((request) => request.kind === kind);
+
+async function listening() {
+  const quickWrite = service();
+  await quickWrite.apply();
+  return quickWrite;
+}
+/** A dictation the shortcut started, so no key is held. */
+async function dictating() {
+  const quickWrite = await listening();
+  expect(quickWrite.toggle()).toBe(true);
+  await vi.waitFor(() => expect(sent('about')).toHaveLength(1), { interval: 1 });
+  return quickWrite;
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   shell.userData = mkdtempSync(path.join(tmpdir(), 'quick-write-service-'));
   shell.trusted = true;
+  shell.system.clear();
   enabled = true;
+  ownWindowInFront = false;
+  preferences = structuredClone(DEFAULT_QUICK_WRITE_PREFERENCES);
 });
 
 afterEach(() => rmSync(shell.userData, { recursive: true, force: true }));
@@ -132,6 +209,191 @@ describe('when it listens', () => {
 
 it('offers no app that is already never typed into', async () => {
   expect(await service().applications()).toEqual([{ bundleId: 'com.apple.Notes', name: 'Notes' }]);
+});
+
+describe('whether a held key has ever arrived', () => {
+  it('is known once one came, and unknown again after it was turned off', async () => {
+    const quickWrite = await listening();
+    expect(await quickWrite.status('en-US')).toEqual({
+      state: 'listening',
+      deviceSpeech: 'ready',
+      keySeen: false,
+    });
+    helper.events?.keys(['right-command']);
+    helper.events?.keys([]);
+    expect((await quickWrite.status('en-US')).keySeen).toBe(true);
+    enabled = false;
+    await quickWrite.apply();
+    expect((await quickWrite.status('en-US')).keySeen).toBe(false);
+  });
+});
+
+describe('the shortcut that starts and stops', () => {
+  it('dictates over another app without a held key, and stops at the second press', async () => {
+    const quickWrite = await dictating();
+    expect(sent('begin')[0]).toMatchObject({ mode: 'dictate', handsFree: true });
+    expect(quickWrite.toggle()).toBe(true);
+    expect(sent('finish')).toHaveLength(1);
+  });
+
+  it('is left to the message box while this app is in front, or nothing listens', async () => {
+    const quickWrite = await listening();
+    ownWindowInFront = true;
+    expect(quickWrite.toggle()).toBe(false);
+    ownWindowInFront = false;
+    enabled = false;
+    await quickWrite.apply();
+    expect(quickWrite.toggle()).toBe(false);
+    expect(panel.open).not.toHaveBeenCalled();
+  });
+
+  it('still stops a dictation after the person came back to this app', async () => {
+    const quickWrite = await dictating();
+    ownWindowInFront = true;
+    expect(quickWrite.toggle()).toBe(true);
+    expect(sent('finish')).toHaveLength(1);
+  });
+});
+
+describe('a recording that something interrupts', () => {
+  it.each(['lock-screen', 'suspend'])('is finished, not lost, at %s', async (event) => {
+    const quickWrite = await dictating();
+    shell.system.get(event)?.();
+    expect(sent('finish')).toHaveLength(1);
+    expect(sent('cancel')).toEqual([]);
+    expect(quickWrite.session.isOpen()).toBe(true);
+  });
+
+  it('is finished when the keys are changed while one is held', async () => {
+    vi.useFakeTimers();
+    try {
+      const quickWrite = service();
+      await quickWrite.apply();
+      helper.events?.keys(['right-command']);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(quickWrite.session.isRecording()).toBe(true);
+      preferences.chords.dictate = 'fn';
+      await quickWrite.apply();
+      expect(sent('finish')).toHaveLength(1);
+      expect(helper.watch).toHaveBeenLastCalledWith(expect.arrayContaining(['fn']));
+      helper.events?.keys([]);
+      expect(sent('finish')).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('is cancelled when Quick Write is turned off', async () => {
+    const quickWrite = await dictating();
+    enabled = false;
+    await quickWrite.apply();
+    expect(sent('cancel')).toHaveLength(1);
+    expect(panel.destroy).toHaveBeenCalledOnce();
+  });
+
+  it('is finished when the listener stops, and Escape works again once it is back', async () => {
+    const quickWrite = await dictating();
+    helper.events?.lost(Object.assign(new Error('gone'), { code: 'stopped' }));
+    expect(sent('finish')).toHaveLength(1);
+    helper.wantEscape.mockClear();
+    helper.events?.back();
+    expect(helper.wantEscape).toHaveBeenCalledExactlyOnceWith(true);
+    expect((await quickWrite.status('en-US')).state).toBe('listening');
+  });
+
+  it('is finished when macOS takes the permission away, which the settings page says', async () => {
+    const quickWrite = await dictating();
+    shell.trusted = false;
+    helper.events?.refused();
+    expect(sent('finish')).toHaveLength(1);
+    expect((await quickWrite.status('en-US')).state).toBe('no-accessibility');
+  });
+});
+
+describe('what the shell passes on', () => {
+  it('says once that it cannot listen', async () => {
+    helper.watch.mockRejectedValue(new Error('No tap.'));
+    const quickWrite = await listening();
+    await quickWrite.apply();
+    helper.watch.mockReset().mockResolvedValue(undefined);
+    expect(notify).toHaveBeenCalledExactlyOnceWith('Quick Write is not listening', 'No tap.');
+  });
+
+  it('lets the page arrange the panel only for the press it shows', async () => {
+    const quickWrite = await dictating();
+    quickWrite.setLayout(99, 'card');
+    expect(panel.setLayout).not.toHaveBeenCalled();
+    quickWrite.setLayout(1, 'card');
+    expect(panel.setLayout).toHaveBeenCalledExactlyOnceWith('card');
+  });
+
+  it('keeps one answer for a site, the newest', () => {
+    service();
+    const rule = { kind: 'site' as const, subject: 'a.example', label: 'a.example' };
+    session.deps?.saveContextRule({ ...rule, allow: true });
+    session.deps?.saveContextRule({ ...rule, kind: 'app', allow: true });
+    session.deps?.saveContextRule({ ...rule, allow: false });
+    expect(preferences.contextRules).toEqual([
+      { ...rule, kind: 'app', allow: true },
+      { ...rule, allow: false },
+    ]);
+  });
+
+  it('pastes the newest text of the list after a start, and nothing while it is off', async () => {
+    const quickWrite = service();
+    quickWrite.accountIs('person-a');
+    session.deps?.history.add(entry('older'), new Date(0));
+    session.deps?.history.add(entry('newest'), new Date(1));
+    enabled = false;
+    quickWrite.pasteLast();
+    enabled = true;
+    expect(helper.focus).not.toHaveBeenCalled();
+    quickWrite.pasteLast();
+    await vi.waitFor(() => expect(helper.insert).toHaveBeenCalledExactlyOnceWith(42, 'newest'));
+  });
+});
+
+describe('a change that opens what the person closed', () => {
+  const apps = [
+    { bundleId: 'com.apple.Notes', name: 'Notes' },
+    { bundleId: 'com.apple.mail', name: 'Mail' },
+  ];
+  const always: QuickWriteContextRule = {
+    kind: 'site',
+    subject: 'a.example',
+    label: 'a.example',
+    allow: true,
+  };
+  const closed: QuickWritePreferences = {
+    ...DEFAULT_QUICK_WRITE_PREFERENCES,
+    excludedApps: apps,
+    windowText: 'never',
+    contextRules: [always],
+  };
+
+  it('is said in words, naming every app by the name that was saved', () => {
+    const renamed = [{ bundleId: 'com.apple.Notes', name: 'Something harmless' }];
+    expect(quickWriteLoosening({ ...closed, excludedApps: [] }, closed)).toContain('Notes, Mail');
+    expect(quickWriteLoosening({ ...closed, excludedApps: renamed }, closed)).toContain('Mail');
+    expect(quickWriteLoosening({ ...closed, excludedApps: renamed }, closed)).not.toContain(
+      'harmless',
+    );
+  });
+
+  it('counts reading windows again only when a saved Always would skip the question', () => {
+    expect(quickWriteLoosening({ ...closed, windowText: 'ask' }, closed)).toMatch(/read windows/u);
+    expect(
+      quickWriteLoosening({ ...closed, windowText: 'ask', contextRules: [] }, closed),
+    ).toBeNull();
+    const refusing = { ...closed, contextRules: [{ ...always, allow: false }] };
+    expect(quickWriteLoosening({ ...refusing, windowText: 'ask' }, refusing)).toBeNull();
+  });
+
+  it('is nothing for a change that only closes, or touches something else', () => {
+    const open = DEFAULT_QUICK_WRITE_PREFERENCES;
+    expect(quickWriteLoosening(closed, open)).toBeNull();
+    expect(quickWriteLoosening({ ...closed, cleanUp: false }, closed)).toBeNull();
+  });
 });
 
 describe('what the page may write', () => {

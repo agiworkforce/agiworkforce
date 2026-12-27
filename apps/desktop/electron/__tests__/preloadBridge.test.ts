@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HOST_NAVIGATION_CHANNELS, HOST_ZOOM_CHANNELS } from '@agiworkforce/local-runtime-contract';
-import { ELECTRON_IPC_CHANNELS } from '../../src/lib/tauri-electron/bridgeContract';
+import {
+  ELECTRON_IPC_CHANNELS,
+  QUICK_WRITE_PANEL_ARGUMENT,
+} from '../../src/lib/tauri-electron/bridgeContract';
 
 const exposed = new Map<string, Record<string, unknown>>();
 
@@ -95,6 +98,52 @@ describe('a dictation press for the page', () => {
     expect(send).toHaveBeenCalledWith(ELECTRON_IPC_CHANNELS.voiceHeard);
     stop();
     expect(subscriptions.has(ELECTRON_IPC_CHANNELS.voiceHotkey)).toBe(false);
+  });
+});
+
+describe('Quick Write for the page', () => {
+  type Panel = {
+    onRequest: (callback: (request: unknown) => void) => () => void;
+    ready: () => void;
+    insert: (id: number, result: unknown) => Promise<unknown>;
+  };
+  const platform = process.platform;
+  afterEach(() => Object.defineProperty(process, 'platform', { value: platform }));
+  const on = (value: NodeJS.Platform) =>
+    Object.defineProperty(process, 'platform', { value, configurable: true });
+
+  it('offers the settings on a Mac only, and the panel to its own window only', async () => {
+    on('darwin');
+    const page = await loadPreload([]);
+    expect(page).toHaveProperty('quickWrite');
+    expect(page).not.toHaveProperty('quickWritePanel');
+    expect(await loadPreload([QUICK_WRITE_PANEL_ARGUMENT])).toHaveProperty('quickWritePanel');
+    on('win32');
+    expect(await loadPreload([])).not.toHaveProperty('quickWrite');
+  });
+
+  it('carries a press to the panel and its text back', async () => {
+    on('darwin');
+    const bridge = await loadPreload([QUICK_WRITE_PANEL_ARGUMENT]);
+    const panel = bridge['quickWritePanel'] as Panel;
+    const seen = vi.fn();
+    const stop = panel.onRequest(seen);
+    panel.ready();
+    expect(send).toHaveBeenCalledWith(
+      ELECTRON_IPC_CHANNELS.quickWriteSignal,
+      'ready',
+      undefined,
+      undefined,
+    );
+    const request = { kind: 'finish', id: 4 };
+    subscriptions.get(ELECTRON_IPC_CHANNELS.quickWriteRequest)?.({}, request);
+    expect(seen).toHaveBeenCalledExactlyOnceWith(request);
+    await panel.insert(4, { text: 'hello' });
+    expect(invoke).toHaveBeenLastCalledWith(ELECTRON_IPC_CHANNELS.quickWritePanel, 'insert', 4, {
+      text: 'hello',
+    });
+    stop();
+    expect(subscriptions.has(ELECTRON_IPC_CHANNELS.quickWriteRequest)).toBe(false);
   });
 });
 

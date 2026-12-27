@@ -146,6 +146,7 @@ describe('normalizeShortcuts', () => {
       windowShotShortcut: DEFAULT_SHORTCUTS.windowShotShortcut,
       voiceShortcut: DEFAULT_SHORTCUTS.voiceShortcut,
       voiceNewChatShortcut: '',
+      pasteLastShortcut: '',
       stopShortcut: '',
     });
 

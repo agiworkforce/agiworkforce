@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QuickWriteKey, QuickWriteMode } from '@agiworkforce/local-runtime-contract';
-import { HOLD_TO_TALK_MS, HOLD_TO_TYPE_MS, createGestures } from '../quickWrite/gestures';
+import {
+  DOUBLE_TAP_MS,
+  HOLD_TO_TALK_MS,
+  HOLD_TO_TYPE_MS,
+  SHORTCUT_WINDOW_MS,
+  createGestures,
+} from '../quickWrite/gestures';
 
 const CHORDS = {
   dictate: 'right-command',
@@ -12,15 +18,15 @@ const OPTION: QuickWriteKey[] = ['right-option'];
 const BOTH: QuickWriteKey[] = ['right-command', 'right-option'];
 
 const handlers = {
-  begin: vi.fn((_mode: QuickWriteMode) => true),
+  begin: vi.fn((_mode: QuickWriteMode, _handsFree: boolean) => true),
   change: vi.fn(),
   finish: vi.fn(),
   abandon: vi.fn(),
 };
 
-function listening() {
+function listening(twoTaps = false) {
   const gestures = createGestures(handlers);
-  gestures.setChords(CHORDS);
+  gestures.setChords(CHORDS, twoTaps);
   gestures.keys([]);
   return gestures;
 }
@@ -40,7 +46,7 @@ describe('holding a key to talk', () => {
     vi.advanceTimersByTime(HOLD_TO_TALK_MS - 1);
     expect(handlers.begin).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
-    expect(handlers.begin).toHaveBeenCalledExactlyOnceWith('dictate');
+    expect(handlers.begin).toHaveBeenCalledExactlyOnceWith('dictate', false);
     expect(handlers.finish).not.toHaveBeenCalled();
     gestures.keys([]);
     expect(handlers.finish).toHaveBeenCalledOnce();
@@ -92,7 +98,7 @@ describe('two keys together', () => {
       vi.advanceTimersByTime(60);
       gestures.keys(BOTH);
       vi.advanceTimersByTime(HOLD_TO_TALK_MS);
-      expect(handlers.begin).toHaveBeenCalledExactlyOnceWith('speak');
+      expect(handlers.begin).toHaveBeenCalledExactlyOnceWith('speak', false);
       gestures.keys([]);
     }
   });
@@ -125,7 +131,7 @@ describe('the typing key', () => {
     vi.advanceTimersByTime(HOLD_TO_TALK_MS);
     expect(handlers.begin).not.toHaveBeenCalled();
     vi.advanceTimersByTime(HOLD_TO_TYPE_MS);
-    expect(handlers.begin).toHaveBeenCalledExactlyOnceWith('type');
+    expect(handlers.begin).toHaveBeenCalledExactlyOnceWith('type', false);
     gestures.otherKey();
     gestures.keys([]);
     expect(handlers.finish).not.toHaveBeenCalled();
@@ -139,7 +145,7 @@ describe('the first hold after the keys were set', () => {
     gestures.setChords(CHORDS);
     gestures.keys(COMMAND);
     vi.advanceTimersByTime(HOLD_TO_TALK_MS);
-    expect(handlers.begin).toHaveBeenCalledExactlyOnceWith('dictate');
+    expect(handlers.begin).toHaveBeenCalledExactlyOnceWith('dictate', false);
     gestures.keys([]);
 
     gestures.setChords(CHORDS);
@@ -174,6 +180,217 @@ describe('what the listener is told to watch', () => {
     gestures.keys(COMMAND);
     vi.advanceTimersByTime(HOLD_TO_TALK_MS);
     gestures.keys([]);
+    expect(handlers.finish).not.toHaveBeenCalled();
+  });
+});
+describe('another key or a click during a hold', () => {
+  it('early means a shortcut and throws the recording away, later keeps what was said', () => {
+    const gestures = listening();
+    gestures.keys(COMMAND);
+    vi.advanceTimersByTime(HOLD_TO_TALK_MS + SHORTCUT_WINDOW_MS - 1);
+    gestures.otherKey();
+    expect(handlers.abandon).toHaveBeenCalledOnce();
+    expect(handlers.finish).not.toHaveBeenCalled();
+    gestures.keys([]);
+
+    vi.clearAllMocks();
+    gestures.keys(COMMAND);
+    vi.advanceTimersByTime(HOLD_TO_TALK_MS + SHORTCUT_WINDOW_MS);
+    gestures.otherKey();
+    expect(handlers.finish).toHaveBeenCalledOnce();
+    expect(handlers.abandon).not.toHaveBeenCalled();
+    gestures.keys([]);
+    expect(handlers.finish).toHaveBeenCalledOnce();
+  });
+});
+
+describe('two taps', () => {
+  type Listening = ReturnType<typeof listening>;
+  const tap = (gestures: Listening, held = COMMAND) => {
+    gestures.keys(held);
+    vi.advanceTimersByTime(40);
+    gestures.keys([]);
+  };
+  function handsFree() {
+    const gestures = listening(true);
+    tap(gestures);
+    vi.advanceTimersByTime(100);
+    tap(gestures);
+    expect(handlers.begin).toHaveBeenCalledExactlyOnceWith('dictate', true);
+    return gestures;
+  }
+
+  it('start listening without a held key, and one more tap ends it', () => {
+    const gestures = handsFree();
+    vi.advanceTimersByTime(60_000);
+    expect(handlers.finish).not.toHaveBeenCalled();
+    gestures.keys(COMMAND);
+    expect(handlers.finish).not.toHaveBeenCalled();
+    gestures.keys([]);
+    expect(handlers.finish).toHaveBeenCalledOnce();
+    expect(handlers.begin).toHaveBeenCalledOnce();
+    vi.runAllTimers();
+
+    tap(gestures);
+    vi.advanceTimersByTime(100);
+    tap(gestures);
+    expect(handlers.begin).toHaveBeenCalledTimes(2);
+  });
+
+  it('are two single taps when they are too far apart, and nothing when it is off', () => {
+    const slow = listening(true);
+    tap(slow);
+    vi.advanceTimersByTime(DOUBLE_TAP_MS + 1);
+    tap(slow);
+    vi.runAllTimers();
+    const off = listening(false);
+    tap(off);
+    tap(off);
+    vi.runAllTimers();
+    expect(handlers.begin).not.toHaveBeenCalled();
+  });
+
+  it('leave a held second tap to be an ordinary hold when the first was long ago', () => {
+    const gestures = listening(true);
+    tap(gestures);
+    vi.advanceTimersByTime(DOUBLE_TAP_MS + 1);
+    gestures.keys(COMMAND);
+    vi.advanceTimersByTime(HOLD_TO_TALK_MS);
+    expect(handlers.begin).toHaveBeenCalledExactlyOnceWith('dictate', false);
+    gestures.keys([]);
+    expect(handlers.finish).toHaveBeenCalledOnce();
+  });
+
+  it('do not count a tap that was part of a shortcut', () => {
+    const gestures = listening(true);
+    gestures.keys(COMMAND);
+    gestures.otherKey();
+    gestures.keys([]);
+    tap(gestures);
+    vi.runAllTimers();
+    expect(handlers.begin).not.toHaveBeenCalled();
+  });
+
+  it('do not count when something was typed between them', () => {
+    const gestures = listening(true);
+    tap(gestures);
+    gestures.otherKey();
+    tap(gestures);
+    vi.runAllTimers();
+    expect(handlers.begin).not.toHaveBeenCalled();
+  });
+
+  it('are given up when the second one becomes a shortcut', () => {
+    const gestures = listening(true);
+    tap(gestures);
+    gestures.keys(COMMAND);
+    expect(handlers.begin).toHaveBeenCalledOnce();
+    gestures.otherKey();
+    expect(handlers.abandon).toHaveBeenCalledOnce();
+    gestures.keys([]);
+    vi.runAllTimers();
+    expect(handlers.finish).not.toHaveBeenCalled();
+    expect(handlers.begin).toHaveBeenCalledOnce();
+  });
+
+  it('leave the hands free to type, click and use shortcuts', () => {
+    const gestures = handsFree();
+    gestures.otherKey();
+    gestures.otherKey();
+    gestures.keys(COMMAND);
+    gestures.otherKey();
+    gestures.keys([]);
+    gestures.keys(OPTION);
+    gestures.keys([]);
+    vi.runAllTimers();
+    expect(handlers.finish).not.toHaveBeenCalled();
+    expect(handlers.abandon).not.toHaveBeenCalled();
+    tap(gestures);
+    expect(handlers.finish).toHaveBeenCalledOnce();
+  });
+
+  it('listen for the dictation key only', () => {
+    const gestures = listening(true);
+    tap(gestures, OPTION);
+    tap(gestures, OPTION);
+    tap(gestures, BOTH);
+    tap(gestures, BOTH);
+    vi.runAllTimers();
+    expect(handlers.begin).not.toHaveBeenCalled();
+  });
+
+  it('end by themselves when the press ends otherwise, and the next tap starts nothing', () => {
+    const gestures = handsFree();
+    gestures.ended();
+    tap(gestures);
+    vi.runAllTimers();
+    expect(handlers.finish).not.toHaveBeenCalled();
+    expect(handlers.begin).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(DOUBLE_TAP_MS + 1);
+    gestures.keys(COMMAND);
+    vi.advanceTimersByTime(HOLD_TO_TALK_MS);
+    expect(handlers.begin).toHaveBeenLastCalledWith('dictate', false);
+  });
+});
+
+describe('the keys being changed while someone speaks', () => {
+  it('finishes a hold, and what is still held starts nothing', () => {
+    const gestures = listening();
+    gestures.keys(COMMAND);
+    vi.advanceTimersByTime(HOLD_TO_TALK_MS);
+    gestures.setChords({ ...CHORDS, dictate: 'right-control' });
+    expect(handlers.finish).toHaveBeenCalledOnce();
+    gestures.keys(OPTION);
+    vi.advanceTimersByTime(HOLD_TO_TYPE_MS);
+    gestures.keys([]);
+    expect(handlers.finish).toHaveBeenCalledOnce();
+    expect(handlers.begin).toHaveBeenCalledOnce();
+  });
+
+  it('finishes a hands-free dictation, whose key may be gone', () => {
+    const gestures = listening(true);
+    gestures.keys(COMMAND);
+    gestures.keys([]);
+    gestures.keys(COMMAND);
+    gestures.keys([]);
+    gestures.setChords({ ...CHORDS, dictate: '' }, true);
+    expect(handlers.finish).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the typing field open', () => {
+    const gestures = listening();
+    gestures.keys(OPTION);
+    vi.advanceTimersByTime(HOLD_TO_TYPE_MS);
+    gestures.setChords(CHORDS);
+    expect(handlers.finish).not.toHaveBeenCalled();
+  });
+});
+
+describe('a press that ended while its key is down', () => {
+  it('ignores the rest of the hold, and the next hold counts', () => {
+    const gestures = listening();
+    gestures.keys(COMMAND);
+    vi.advanceTimersByTime(HOLD_TO_TALK_MS);
+    gestures.ended();
+    gestures.keys(BOTH);
+    gestures.otherKey();
+    gestures.keys([]);
+    expect(handlers.change).not.toHaveBeenCalled();
+    expect(handlers.finish).not.toHaveBeenCalled();
+    expect(handlers.abandon).not.toHaveBeenCalled();
+
+    gestures.keys(COMMAND);
+    vi.advanceTimersByTime(HOLD_TO_TALK_MS);
+    expect(handlers.begin).toHaveBeenCalledTimes(2);
+  });
+
+  it('forgets a hold that was still waiting when the listener restarted', () => {
+    const gestures = listening();
+    gestures.keys(COMMAND);
+    gestures.reset();
+    vi.runAllTimers();
+    gestures.keys([]);
+    expect(handlers.begin).not.toHaveBeenCalled();
     expect(handlers.finish).not.toHaveBeenCalled();
   });
 });

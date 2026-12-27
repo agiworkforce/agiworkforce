@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  DEFAULT_QUICK_WRITE_PREFERENCES,
   HOST_NAVIGATION_CHANNELS,
   HOST_SHORTCUT_CHOICES,
   HOST_ZOOM_CHANNELS,
@@ -120,6 +121,7 @@ vi.mock('../settingsStore', () => ({
     windowShotShortcut: storedSettings['windowShotShortcut'] ?? HOST_SHORTCUT_CHOICES.windowShot[0],
     voiceShortcut: storedSettings['voiceShortcut'] ?? HOST_SHORTCUT_CHOICES.voice[0],
     voiceNewChatShortcut: storedSettings['voiceNewChatShortcut'] ?? NO_HOST_SHORTCUT,
+    pasteLastShortcut: storedSettings['pasteLastShortcut'] ?? NO_HOST_SHORTCUT,
     stopShortcut: storedSettings['stopShortcut'] ?? HOST_SHORTCUT_CHOICES.stop[0],
   }),
   getPreferences: () => ({
@@ -133,6 +135,7 @@ vi.mock('../settingsStore', () => ({
       sound: true,
     },
     quickWriteEnabled: storedSettings['quickWriteEnabled'] === true,
+    quickWrite: storedSettings['quickWrite'] ?? DEFAULT_QUICK_WRITE_PREFERENCES,
     agiCode: storedSettings['agiCode'] === true,
     preventSleepWhileRunning: storedSettings['preventSleepWhileRunning'] !== false,
     askWhereToSave: storedSettings['askWhereToSave'] !== false,
@@ -353,6 +356,7 @@ describe('the host preferences channel', () => {
     expect(state.preferences['quickAskShortcut']).toBe(HOST_SHORTCUT_CHOICES.quickAsk[0]);
     expect(Object.keys(state.shortcutStatus).sort()).toEqual([
       'newChat',
+      'pasteLast',
       'quickAsk',
       'screenshot',
       'stop',
@@ -362,6 +366,7 @@ describe('the host preferences channel', () => {
     ]);
     expect(state.preferences['voiceNewChatShortcut']).toBe(NO_HOST_SHORTCUT);
     expect(state.shortcutStatus['voiceNewChat']).toBe('off');
+    expect(state.shortcutStatus['pasteLast']).toBe('off');
   });
 
   it('applies launch at login rather than only recording it, once the user says yes here', async () => {
@@ -465,6 +470,89 @@ describe('the host preferences channel', () => {
     showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
     await invoke({ quickWriteEnabled: true });
     expect(storedSettings['quickWriteEnabled']).not.toBe(true);
+  });
+
+  describe('what a page may loosen in Quick Write', () => {
+    const notes = { bundleId: 'com.apple.Notes', name: 'Notes' };
+    const always = { kind: 'site', subject: 'a.example', label: 'a.example', allow: true };
+    const saved = () => storedSettings['quickWrite'] as Record<string, unknown>;
+
+    beforeEach(() => {
+      storedSettings = {
+        quickWrite: {
+          ...DEFAULT_QUICK_WRITE_PREFERENCES,
+          excludedApps: [notes],
+          windowText: 'never',
+          contextRules: [always],
+        },
+      };
+    });
+
+    it('saves a change that only adds protection without asking', async () => {
+      await invoke({
+        quickWrite: { excludedApps: [notes, { bundleId: 'com.apple.mail', name: 'Mail' }] },
+      });
+      expect(saved()['excludedApps']).toHaveLength(2);
+      expect(showMessageBox).not.toHaveBeenCalled();
+    });
+
+    it('asks here before an app may be typed into again, naming it, and keeps it on Cancel', async () => {
+      showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+      await invoke({ quickWrite: { excludedApps: [], cleanUp: false } });
+      const options = (showMessageBox.mock.calls[0] as unknown[]).at(-1) as {
+        buttons: string[];
+        defaultId: number;
+        cancelId: number;
+        detail: string;
+      };
+      expect(options).toMatchObject({ buttons: ['Cancel', 'Allow'], defaultId: 0, cancelId: 0 });
+      expect(options.detail).toContain('Notes');
+      expect(saved()).toMatchObject({ excludedApps: [notes], cleanUp: true });
+
+      resetNativeQuestions();
+      showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+      await invoke({ quickWrite: { excludedApps: [] } });
+      expect(saved()['excludedApps']).toEqual([]);
+    });
+
+    it('asks here before windows are read again without a question', async () => {
+      showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+      await invoke({ quickWrite: { windowText: 'ask' } });
+      expect(showMessageBox).toHaveBeenCalledOnce();
+      expect(saved()['windowText']).toBe('never');
+    });
+
+    it('drops a permission to read a window that the page wrote by itself', async () => {
+      await invoke({
+        quickWrite: { contextRules: [always, { ...always, subject: 'bank.example' }] },
+      });
+      expect(saved()['contextRules']).toEqual([always]);
+    });
+
+    it('refuses two actions on one key', async () => {
+      const chords = { dictate: 'right-option', speak: '', type: 'right-option' };
+      expect(await refusalOf({ quickWrite: { chords } })).toMatch(/cannot use the same key/u);
+      expect(saved()['chords']).toEqual(DEFAULT_QUICK_WRITE_PREFERENCES.chords);
+    });
+  });
+
+  it('shows and takes the Paste Last chord on a Mac, and names neither elsewhere', async () => {
+    const platform = process.platform;
+    try {
+      Object.defineProperty(process, 'platform', { value: 'darwin' });
+      const before = (await invoke(null)) as State;
+      expect(before.preferences['pasteLastShortcut']).toBe(NO_HOST_SHORTCUT);
+      for (const chord of [...HOST_SHORTCUT_CHOICES.pasteLast, NO_HOST_SHORTCUT]) {
+        const state = (await invoke({ pasteLastShortcut: chord })) as State;
+        expect(state.preferences['pasteLastShortcut']).toBe(chord);
+      }
+      Object.defineProperty(process, 'platform', { value: 'win32' });
+      const elsewhere = (await invoke(null)) as State;
+      expect(elsewhere.preferences).not.toHaveProperty('pasteLastShortcut');
+      expect(elsewhere.preferences).not.toHaveProperty('quickWrite');
+    } finally {
+      Object.defineProperty(process, 'platform', { value: platform });
+    }
   });
 
   describe('AGI Code', () => {

@@ -34,7 +34,7 @@ describe('host shortcuts', () => {
   });
 
   it('leaves only shortcuts that may be off without a key until the person chooses one', () => {
-    expect(OFF_BY_DEFAULT_HOST_SHORTCUTS).toEqual(['voiceNewChat']);
+    expect(OFF_BY_DEFAULT_HOST_SHORTCUTS).toEqual(['voiceNewChat', 'pasteLast']);
     for (const key of OFF_BY_DEFAULT_HOST_SHORTCUTS) {
       expect(defaultHostShortcut(key)).toBe(NO_HOST_SHORTCUT);
       expect(hostShortcutMayBeOff(key)).toBe(true);
@@ -52,6 +52,7 @@ describe('host shortcuts', () => {
       'windowShotShortcut',
       'voiceShortcut',
       'voiceNewChatShortcut',
+      'pasteLastShortcut',
       'stopShortcut',
     ]);
   });

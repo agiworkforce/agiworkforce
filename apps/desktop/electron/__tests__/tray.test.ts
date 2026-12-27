@@ -98,6 +98,8 @@ function makeHandlers() {
     onWindowShot: vi.fn(),
     onVoice: vi.fn(),
     onVoiceNewChat: vi.fn(),
+    onPasteLast: vi.fn(),
+    quickWriteOn: vi.fn(() => false),
     onStopAgents: vi.fn(),
     onStopAll: vi.fn(),
     onHandBackScreen: vi.fn(),
@@ -168,6 +170,7 @@ describe('tray shortcut customization', () => {
         onWindowShot: handlers.onWindowShot,
         onVoice: handlers.onVoice,
         onVoiceNewChat: handlers.onVoiceNewChat,
+        onPasteLast: handlers.onPasteLast,
         onStop: handlers.onStopAgents,
       },
     );
@@ -287,8 +290,39 @@ describe('tray dictation shortcut', () => {
     const group = choices.slice(heading + 1, heading + 5);
     expect(group.map((entry) => entry.checked)).toEqual([false, false, false, true]);
     expect(group.at(-1)?.label).toBe('No Shortcut');
-    expect(choices.filter((entry) => entry.label === 'No Shortcut')).toHaveLength(6);
+    const headings = choices.filter((entry) => entry.enabled === false);
+    expect(choices.filter((entry) => entry.label === 'No Shortcut')).toHaveLength(
+      headings.length - 1,
+    );
     expect(choices.at(-1)?.label).not.toBe('No Shortcut');
+  });
+
+  it('offers Paste Last Quick Write only while Quick Write is on, and its chord only on a Mac', () => {
+    const platform = process.platform;
+    const headings = () =>
+      submenuOf(latestMenu(), 'Shortcuts').map((entry) => entry.label as string | undefined);
+    try {
+      Object.defineProperty(process, 'platform', { value: 'darwin' });
+      const handlers = makeHandlers();
+      createTray(handlers);
+      expect(latestMenu().map((entry) => entry.label)).not.toContain('Paste Last Quick Write');
+      expect(headings()).toContain('Paste Last Quick Write');
+
+      handlers.quickWriteOn.mockReturnValue(true);
+      refreshTrayMenu(handlers);
+      itemLabelled(latestMenu(), 'Paste Last Quick Write').click?.(
+        {} as Electron.MenuItem,
+        undefined as unknown as Electron.BrowserWindow,
+        {} as Electron.KeyboardEvent,
+      );
+      expect(handlers.onPasteLast).toHaveBeenCalledTimes(1);
+
+      Object.defineProperty(process, 'platform', { value: 'win32' });
+      refreshTrayMenu(handlers);
+      expect(headings()).not.toContain('Paste Last Quick Write');
+    } finally {
+      Object.defineProperty(process, 'platform', { value: platform });
+    }
   });
 
   it('dictates a new chat from the menu', () => {
