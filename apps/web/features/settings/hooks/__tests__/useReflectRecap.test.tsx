@@ -52,6 +52,7 @@ vi.mock('@/features/workspaces/hooks/use-workspaces', async (importOriginal) => 
       return {
         data: fixture.data,
         isLoading: false,
+        readFailed: owner?.phase === 'unavailable',
         requiresReload: owner?.phase === 'uncertain',
         refetch: fixture.refetch,
       };
@@ -138,6 +139,18 @@ describe('Reflect read ownership', () => {
       MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('is loading, not unavailable, until the session is known', async () => {
+    fixture.session = null;
+    const { result, rerender } = renderHook(() => useReflectRecap('30d', 'UTC'));
+    expect(result.current.loading).toBe(true);
+    expect(result.current.error).toBeNull();
+    act(() => {
+      session();
+      rerender();
+    });
+    await waitFor(() => expect(result.current.recap).not.toBeNull());
   });
 
   it('uses an explicit organization rather than the ambient selection', async () => {

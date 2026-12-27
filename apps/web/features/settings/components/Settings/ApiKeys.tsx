@@ -901,7 +901,7 @@ export function ApiKeysManager() {
               ? 'Reload this page to confirm the current workspace before managing API keys.'
               : 'Your current workspace must finish loading before you can manage API keys.'}
           </p>
-          {workspace.isUnavailable && !workspace.requiresReload && !workspace.isSwitching ? (
+          {workspace.readFailed && !workspace.isLoading ? (
             <Button
               onClick={() => {
                 void workspace.refetch();
