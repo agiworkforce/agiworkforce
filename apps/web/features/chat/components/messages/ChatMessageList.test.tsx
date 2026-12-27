@@ -1134,10 +1134,13 @@ describe('ChatMessageList actions', () => {
 
   it('calls onRegenerate with correct messageId for assistant messages', () => {
     const onRegenerate = vi.fn();
-    const messages = [makeMessage({ id: 'msg-2', role: 'assistant', content: 'reply' })];
+    const messages = [
+      makeMessage({ id: 'msg-1', role: 'user', content: 'question' }),
+      makeMessage({ id: 'msg-2', role: 'assistant', content: 'reply' }),
+    ];
     render(<ChatMessageList messages={messages} onRegenerate={onRegenerate} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'regenerate' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'regenerate' }).at(-1)!);
     expect(onRegenerate).toHaveBeenCalledWith('msg-2');
   });
 

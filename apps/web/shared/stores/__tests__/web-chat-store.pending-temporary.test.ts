@@ -32,6 +32,22 @@ describe('pendingTemporaryChat', () => {
     expect(useChatStore.getState().pendingTemporaryChat).toBeNull();
   });
 
+  it('is consumed when a chat shown before it was saved gets its saved id', () => {
+    useChatStore.getState().setActiveConversation('unsaved');
+    useChatStore.getState().setPendingTemporaryChat(true);
+    useChatStore.getState().renameConversationId('unsaved', 'conv-1');
+
+    expect(useChatStore.getState().pendingTemporaryChat).toBeNull();
+  });
+
+  it('stays armed when a chat left behind gets its saved id', () => {
+    useChatStore.getState().setActiveConversation(null);
+    useChatStore.getState().setPendingTemporaryChat(true);
+    useChatStore.getState().renameConversationId('unsaved', 'conv-1');
+
+    expect(useChatStore.getState().pendingTemporaryChat).toBe(true);
+  });
+
   it('clears when switching to a different existing conversation', () => {
     useChatStore.getState().setActiveConversation('conv-1');
     useChatStore.getState().setPendingTemporaryChat(true);

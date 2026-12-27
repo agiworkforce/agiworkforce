@@ -123,6 +123,7 @@ export async function findLibraryChatFile(
 /**
  * Moves the copy a draft stored to Recently deleted, unless something else uses it. False means
  * the file was left alone, which is also the answer when the discard names another draft's copy.
+ * A draft whose upload got no answer names only its own id, which no other draft's copy carries.
  *
  * A message names its files in `metadata.attachments`, the list `readPersistedAttachments` reads.
  * Saving a message touches its conversation, so only the conversation the copy was stored for and
@@ -133,17 +134,20 @@ export async function findLibraryChatFile(
 export async function discardStagedChatCopy(
   db: Pick<DatabaseAdapter, 'transaction'>,
   owner: MediaOwner,
-  assetId: string,
-  draftId?: string,
+  { assetId, draftId }: { assetId?: string | undefined; draftId?: string | undefined },
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [copy] = await tx.query<{ id: string }>(
       `select id
          from public.media_assets
-        where ${OWNED_LIVE_ASSET_SQL}
+        where ($1::uuid is null or id = $1::uuid)
+          and user_id = $2
+          and organization_id is not distinct from $3::uuid
+          and deleted_at is null
           and metadata->>'${STAGED_COPY_METADATA_KEY}' = $4::text
+        limit 1
         for update`,
-      [assetId, owner.userId, owner.organizationId, draftId ?? 'true'],
+      [assetId ?? null, owner.userId, owner.organizationId, draftId ?? 'true'],
     );
     if (!copy) return false;
     const discarded = await tx.query<{ id: string }>(

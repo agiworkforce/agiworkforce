@@ -82,6 +82,13 @@ describe('the image-mode chips read at the size of the Project chip beside them'
     for (const chip of [project, exit, aspect]) {
       for (const token of TYPE_TOKENS) expect(chip.className).toContain(token);
     }
+
+    // In a narrow composer the two groups take a line each, so neither is squeezed over the other.
+    const row = exit.closest('.chat-composer-controls');
+    const group = exit.closest('.chat-composer-leading-end');
+    expect(row).toHaveClass('@max-md/composer:flex-wrap');
+    expect(group).toHaveClass('@max-md/composer:basis-full');
+    expect(group).toContainElement(project);
   });
 });
 

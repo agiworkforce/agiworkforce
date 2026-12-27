@@ -1960,6 +1960,7 @@ export function CodeComposer({
             <AttachmentPreview
               previews={images.previews}
               onRemove={images.removeFile}
+              onLastRemovedByKey={() => inputRef.current?.focus()}
               disableRemove={busy}
             />
           )}

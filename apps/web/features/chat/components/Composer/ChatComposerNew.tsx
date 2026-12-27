@@ -171,6 +171,7 @@ import {
   type ComposerImageSettings,
   type ComposerToggleState,
 } from '@shared/stores/web-chat-store';
+import { conversationContinues } from '@shared/stores/conversation-continuity';
 import { useModelStore } from '@shared/stores/model-store';
 import {
   getAllowedAutoModesForTier,
@@ -2088,12 +2089,20 @@ const ChatComposerNewComponent = ({
     dictationSwitchedOffReason(s.disabledFeatures),
   );
   const setPendingTemporaryChat = useChatStore((s) => s.setPendingTemporaryChat);
+  const openConversationIsSaved = useChatStore((s) =>
+    s.conversations.some((c) => c.id === s.activeConversationId),
+  );
   const isIncognito = useChatStore((s) => {
     const id = s.activeConversationId;
-    return id
-      ? (s.conversations.find((c) => c.id === id)?.isTemporary ?? false)
-      : resolveNewChatTemporary(s.pendingTemporaryChat, newChatsTemporary, newChatProjectId);
+    if (!id) {
+      return resolveNewChatTemporary(s.pendingTemporaryChat, newChatsTemporary, newChatProjectId);
+    }
+    // A chat shown before the server saved it has no row yet; its choice is still armed.
+    const conversation = s.conversations.find((c) => c.id === id);
+    return conversation ? (conversation.isTemporary ?? false) : s.pendingTemporaryChat === true;
   });
+  const temporaryChatUnsaved =
+    isIncognito && Boolean(activeConversationId) && !openConversationIsSaved;
   const chatProjectId = useChatStore((s) => {
     const id = s.activeConversationId;
     return id ? (s.conversations.find((c) => c.id === id)?.projectId ?? null) : newChatProjectId;
@@ -2132,13 +2141,18 @@ const ChatComposerNewComponent = ({
   }, [activeConversationId, isIncognito, onSetTemporaryChat, setPendingTemporaryChat]);
   const canToggleIncognito =
     (activeConversationId ? Boolean(onSetTemporaryChat) : true) &&
+    !temporaryChatUnsaved &&
     !isTurnActive &&
     !disabled &&
     !isSavingIncognito;
   const deleteConversationFromStore = useChatStore((s) => s.deleteConversation);
   const { confirm: confirmEndTemporaryChat, dialog: endTemporaryChatDialog } = useConfirmAction();
   const canEndTemporaryChat =
-    isIncognito && Boolean(activeConversationId) && Boolean(onEndTemporaryChat) && !isTurnActive;
+    isIncognito &&
+    Boolean(activeConversationId) &&
+    !temporaryChatUnsaved &&
+    Boolean(onEndTemporaryChat) &&
+    !isTurnActive;
 
   // Thinking / effort store
   // Styles and response length live on the account, not just in localStorage,
@@ -2305,6 +2319,14 @@ const ChatComposerNewComponent = ({
     }
     textareaRef.current?.focus();
   }, []);
+
+  /** For a button that goes away when it is pressed: pressed by a key, it had the focus. */
+  const focusComposerAfterKey = useCallback(
+    (event: React.MouseEvent) => {
+      if (event.detail === 0) focusComposer();
+    },
+    [focusComposer],
+  );
 
   const focusComposerEnd = useCallback(() => {
     const editor = composerEditorRef.current;
@@ -4767,11 +4789,23 @@ const ChatComposerNewComponent = ({
     const previousClaim = claimedArrivalDraftRef.current;
     if (previousClaim?.owner !== owner) {
       claimedArrivalDraftRef.current = { owner };
-      setComposerExpanded(false);
-      const typedBeforeArrival = previousClaim === null && messageRef.current.trim() !== '';
-      if (!typedBeforeArrival) {
-        const parked = useChatStore.getState().getDraftContent(conversationId);
-        writeComposerMessage(parked || readPersistedDraft(owner));
+      const typed = messageRef.current;
+      if (previousClaim && typed.trim() && conversationContinues(previousClaim.owner, owner)) {
+        clearPersistedDraft(previousClaim.owner);
+        if (!isIncognitoRef.current) {
+          writePersistedDraft(owner, typed);
+          if (conversationId) {
+            seenParkedDraftRef.current = typed;
+            setDraftContent(typed, conversationId);
+          }
+        }
+      } else {
+        setComposerExpanded(false);
+        const typedBeforeArrival = previousClaim === null && typed.trim() !== '';
+        if (!typedBeforeArrival) {
+          const parked = useChatStore.getState().getDraftContent(conversationId);
+          writeComposerMessage(parked || readPersistedDraft(owner));
+        }
       }
     }
     return () => {
@@ -5900,7 +5934,10 @@ const ChatComposerNewComponent = ({
           <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-xs text-success-text">
             /{selectedSkillName}
             <button
-              onClick={() => setSelectedSkillName(null)}
+              onClick={(event) => {
+                focusComposerAfterKey(event);
+                setSelectedSkillName(null);
+              }}
               className="rounded-compact p-0.5 hover:bg-muted"
               aria-label={`Remove ${selectedSkillName} skill`}
             >
@@ -5927,7 +5964,10 @@ const ChatComposerNewComponent = ({
           ))}
           <button
             type="button"
-            onClick={() => setSelectedMcpContext(null)}
+            onClick={(event) => {
+              focusComposerAfterKey(event);
+              setSelectedMcpContext(null);
+            }}
             className="rounded-compact p-1 text-muted-foreground hover:bg-muted"
             aria-label="Remove selected connector context"
           >
@@ -5992,7 +6032,8 @@ const ChatComposerNewComponent = ({
             )}
             <button
               type="button"
-              onClick={() => {
+              onClick={(event) => {
+                focusComposerAfterKey(event);
                 for (let index = attachments.length - 1; index >= 0; index -= 1) {
                   if (unusedMediaAttachments.includes(attachments[index]!)) removeDraftFile(index);
                 }
@@ -6042,7 +6083,10 @@ const ChatComposerNewComponent = ({
             ) : null}
             <button
               type="button"
-              onClick={clearAttachments}
+              onClick={(event) => {
+                focusComposerAfterKey(event);
+                clearAttachments();
+              }}
               className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium"
             >
               {plural('counts.removeAttachments', attachments.length, {
@@ -6098,7 +6142,10 @@ const ChatComposerNewComponent = ({
             <button
               type="button"
               data-testid="local-attachment-remove"
-              onClick={clearAttachments}
+              onClick={(event) => {
+                focusComposerAfterKey(event);
+                clearAttachments();
+              }}
               className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium"
             >
               {plural('counts.removeAttachments', attachments.length, {
@@ -6176,7 +6223,8 @@ const ChatComposerNewComponent = ({
             </button>
             <button
               type="button"
-              onClick={() => {
+              onClick={(event) => {
+                focusComposerAfterKey(event);
                 clearAttachments();
                 setShowCompatibleModels(false);
               }}
@@ -6562,6 +6610,7 @@ const ChatComposerNewComponent = ({
               statuses={attachmentUploadAttempt.statuses}
               onRetry={handleRetryAttachmentUpload}
               onRemove={handleRemoveAttachmentUpload}
+              onLastRemovedByKey={focusComposer}
               disableRemove={
                 !onRemoveAttachmentUpload ||
                 attachmentUploadAttempt.statuses.every((status) => status.phase === 'complete')
@@ -6574,6 +6623,7 @@ const ChatComposerNewComponent = ({
             statuses={stagedAttachments.statuses}
             onRetry={stagedAttachments.retry}
             onRemove={removeDraftFile}
+            onLastRemovedByKey={focusComposer}
             numberImages={
               (imageMode &&
                 imageModelSupportsEdit &&
@@ -7286,12 +7336,14 @@ const ChatComposerNewComponent = ({
           className={cn(
             'chat-composer-controls me-[var(--chat-composer-trailing-offset)] flex w-full min-w-0 flex-row flex-nowrap items-center gap-x-1 gap-y-1 sm:gap-x-2',
             videoMode && 'max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:gap-y-1.5',
+            imageMode && '@max-md/composer:flex-wrap',
           )}
         >
           <div
             className={cn(
               'chat-composer-leading-end flex min-w-0 flex-row items-center gap-1 sm:gap-2',
               videoMode ? 'max-sm:me-0' : 'shrink',
+              imageMode && '@max-md/composer:basis-full',
             )}
           >
             {projectPicker && !videoMode && (
@@ -7332,7 +7384,10 @@ const ChatComposerNewComponent = ({
                   {pickerHasSelection && (
                     <button
                       type="button"
-                      onClick={handleClearPickerSelection}
+                      onClick={(event) => {
+                        if (event.detail === 0) projectPickerTriggerRef.current?.focus();
+                        handleClearPickerSelection();
+                      }}
                       className="shrink-0 rounded-compact p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       aria-label="Clear project or folder selection"
                     >

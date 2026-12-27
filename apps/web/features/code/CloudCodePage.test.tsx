@@ -56,6 +56,7 @@ import { listLocalBranches, listWorkspaceFiles, switchLocalBranch } from '@/feat
 import { CloudCodePage } from './CloudCodePage';
 import { CodeComposerDraftProvider } from './CodeComposerDrafts';
 import { CODE_NEXT_STEP_COPY } from './code-next-step';
+import { onePixelPng } from '@features/chat/lib/__tests__/picture-fixtures';
 import { CodeComposer, EMPTY_CODE_DRAFT, type CodeLocalState } from './components/CodeComposer';
 import { forgetLocalSession } from './local-session-memory';
 import {
@@ -4995,6 +4996,25 @@ describe('the environment the composer starts a session in', () => {
     expect(files.queryByRole('button', { name: 'Delete file' })).not.toBeInTheDocument();
     expect(startDeveloperSession).not.toHaveBeenCalled();
     expect(startDeveloperTurn).not.toHaveBeenCalled();
+  });
+
+  it('puts the cursor in the message box when a key removes the last picture', async () => {
+    const user = userEvent.setup();
+    host = { shell: 'electron' };
+    localGroups = [folder({ sessions: [] })];
+    render(<CloudCodePage api={createApi()} />);
+    await screen.findByRole('button', { name: 'Change the folder: qa-project' });
+    const field = await enabledComposer();
+    await user.click(field);
+    await user.paste({
+      files: [onePixelPng('shot.png')],
+    } as unknown as DataTransfer);
+    const remove = await screen.findByRole('button', { name: 'Remove shot.png' });
+
+    act(() => remove.focus());
+    await user.keyboard('{Enter}');
+
+    expect(field).toHaveFocus();
   });
 
   it('opens and focuses draft Files through the existing app find command', async () => {

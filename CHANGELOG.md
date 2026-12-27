@@ -191,6 +191,18 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - In a narrow list of all models, the labels of a model stand under its name instead of over its star and its question mark.
 - A picture in Recently deleted no longer says that it is unavailable, and a restored picture shows at once.
 
+- What you type or attach right after asking for a picture or a video in a new chat stays in the message box, and the request shows at once.
+- A picture that is still being made when you reload or close the page keeps its card, with a working Stop, and shows in the chat when it is ready. A new version of a picture does the same.
+- On a phone the project button no longer lies on the picture controls below the message box; the tool approvals move to the next line.
+- The form for a custom style can be filled in with the keyboard: Tab goes to the next field, the arrow keys stay in the text, and the menu no longer closes and loses what you typed.
+- A rating that could not be saved shows one notice instead of two.
+- When research, an edit or a new answer could not start, a short notice says why and the turn that was there stays. It no longer offers a Retry that gave an ordinary answer in place of the research.
+- Regenerate is no longer offered under an answer whose question was deleted, and its keyboard shortcut says why.
+- The red line of a failed answer goes away when you step to another version.
+- A file you take off the message box while it is still being checked goes to Recently deleted and no longer uses storage. The same holds when its upload lost its answer, also after a Retry, or when you leave the chat or the page.
+- Taking a file card off with the keyboard moves the cursor to the next card or to the message box, also in Code and in the Chrome side panel.
+- When a new Temporary chat could not be made and your words come back, the chat is still temporary when you send them again.
+
 ## [Unreleased, account, limits, projects and settings], 2026-12-26
 
 ### Changed

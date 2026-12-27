@@ -77,6 +77,7 @@ export { repairContinuationSeam, SEAM_INSPECTION_WINDOW } from './lib/continuati
 export {
   getRegenerateReplayDecision,
   planRegenerateRollback,
+  REGENERATE_NEEDS_QUESTION_MESSAGE,
   replayToSendOptions,
 } from './lib/regenerateReplay';
 export type {

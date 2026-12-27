@@ -439,12 +439,12 @@ function notDeleted(file: File): Error {
  */
 async function discardStoredCopy(
   file: File,
-  attachment: Attachment,
+  attachment: Attachment | undefined,
   send: Fetch,
   { draftId, keepalive = false }: { draftId?: string; keepalive?: boolean } = {},
 ): Promise<void> {
   const query = new URLSearchParams({
-    assetId: attachment.assetId ?? attachment.id,
+    ...(attachment ? { assetId: attachment.assetId ?? attachment.id } : {}),
     ...(draftId ? { draftId } : {}),
   });
   const csrfToken = await getCsrfToken();
@@ -733,7 +733,13 @@ interface StagedUpload {
   status: StagedChatAttachmentStatus;
   settled: Promise<Attachment | null>;
   attachment?: Attachment;
+  /** The server was asked to store the file, so a lost answer or a closed page can leave a copy. */
+  mayBeStored: boolean;
+  /** An upload tried before this one, under the same draft id, may have left a copy. */
+  leftByEarlierTry: boolean;
   released: boolean;
+  /** Set once an upload released while the server was storing it lets go of its copy. */
+  discarded?: Promise<void>;
   draftId: string;
 }
 
@@ -804,27 +810,45 @@ function stagedFor(
   );
 }
 
+function copyMayExist(entry: StagedUpload): boolean {
+  return entry.attachment !== undefined || entry.mayBeStored || entry.leftByEarlierTry;
+}
+
+/** Released uploads whose copy is not discarded yet, so leaving the page can still ask for it. */
+const releasedUploads = new Map<StagedUpload, File>();
+
+/** Without the attachment the copy is named by its draft alone, which only its own row carries. */
 async function letGoOfStoredCopy(
   file: File,
-  attachment: Attachment,
+  attachment: Attachment | undefined,
   { authority, draftId }: StagedUpload,
   keepalive = false,
 ): Promise<void> {
   if (authority && !authority.isCurrent()) return;
-  if (libraryAssets.get(file) === (attachment.assetId ?? attachment.id)) return;
+  if (attachment && libraryAssets.get(file) === (attachment.assetId ?? attachment.id)) return;
   await discardStoredCopy(file, attachment, sendAs(authority), { draftId, keepalive });
 }
 
-/** Stops an upload still running; a finished copy is discarded unless something else uses it. */
-function discardStaged(file: File, entry: StagedUpload): Promise<void> {
+/**
+ * Stops an upload still running; a finished copy is discarded unless something else uses it. The
+ * server finishes storing a file it was asked to store whether or not the page still listens, so
+ * that request is waited for and its copy discarded then.
+ */
+async function discardStaged(file: File, entry: StagedUpload): Promise<void> {
   entry.released = true;
-  // A failed upload has nothing left that could be discarded late.
-  if (entry.status.phase !== 'failed') retireDraftId(file, entry);
-  if (!entry.attachment) {
-    entry.controller.abort();
-    return Promise.resolve();
+  retireDraftId(file, entry);
+  releasedUploads.set(entry, file);
+  try {
+    if (entry.attachment || entry.status.phase === 'failed') {
+      if (copyMayExist(entry)) await letGoOfStoredCopy(file, entry.attachment, entry);
+      return;
+    }
+    if (!entry.mayBeStored) entry.controller.abort();
+    await entry.settled;
+    await entry.discarded;
+  } finally {
+    releasedUploads.delete(entry);
   }
-  return letGoOfStoredCopy(file, entry.attachment, entry);
 }
 
 interface HiddenStagedCopy {
@@ -838,22 +862,25 @@ let pageLifecycleWatched = false;
 
 /**
  * Leaving the page ends the draft, and no unmount runs then, so every copy
- * stored on attach that no send has taken is discarded with a request that
- * outlives the page. Best effort: the request leaves only when the CSRF and
+ * stored on attach that no send has taken, or that the person removed and that
+ * is not discarded yet, is discarded with a request that outlives the page. Best effort: the request leaves only when the CSRF and
  * session tokens are already cached. A page kept in the back-forward cache
  * uploads its files again when it is shown.
  */
 function releaseStagedOnPageHide(event: Event): void {
   const persisted = (event as PageTransitionEvent).persisted === true;
   let released = false;
+  for (const [entry, file] of releasedUploads) {
+    if (!copyMayExist(entry)) continue;
+    void letGoOfStoredCopy(file, entry.attachment, entry, true).catch(() => undefined);
+  }
   for (const [file, entry] of stagedUploads) {
-    const attachment = entry.attachment;
-    if (!attachment || entry.released) continue;
+    if (!copyMayExist(entry) || entry.released) continue;
     stagedUploads.delete(file);
     entry.released = true;
     released = true;
     retireDraftId(file, entry);
-    void letGoOfStoredCopy(file, attachment, entry, true).catch(() => undefined);
+    void letGoOfStoredCopy(file, entry.attachment, entry, true).catch(() => undefined);
     if (persisted) {
       hiddenStagedCopies.push({
         file,
@@ -894,6 +921,15 @@ export function stageChatAttachment(
   context: ChatAttachmentStageContext,
   authority?: RequestAuthority,
 ): void {
+  startStaging(file, context, authority, false);
+}
+
+function startStaging(
+  file: File,
+  context: ChatAttachmentStageContext,
+  authority: RequestAuthority | undefined,
+  leftByEarlierTry: boolean,
+): void {
   if (!canStageChatAttachment(file) || (authority && !authority.isCurrent())) return;
   watchPageLifecycle();
   const ownerId = authority?.session.userId;
@@ -912,6 +948,8 @@ export function stageChatAttachment(
     controller,
     status: { phase: 'preparing' },
     settled: Promise.resolve(null),
+    mayBeStored: false,
+    leftByEarlierTry,
     released: false,
     draftId: draftIdOf(file),
   };
@@ -926,6 +964,11 @@ export function stageChatAttachment(
       declineLargeFiles: true,
       draftIds: [entry.draftId],
       onStatus: (status) => {
+        if (status.phase === 'verifying') entry.mayBeStored = true;
+        else if (status.phase === 'uploading') {
+          entry.mayBeStored = false;
+          if (entry.released) controller.abort();
+        }
         if (!current() || status.phase === 'complete') return;
         entry.status = {
           phase: status.phase,
@@ -941,7 +984,8 @@ export function stageChatAttachment(
       if (!attachment) return null;
       entry.attachment = attachment;
       if (entry.released) {
-        void letGoOfStoredCopy(file, attachment, entry).catch(() => undefined);
+        entry.discarded = letGoOfStoredCopy(file, attachment, entry);
+        entry.discarded.catch(() => undefined);
         return null;
       }
       if (current()) {
@@ -951,6 +995,16 @@ export function stageChatAttachment(
       return attachment;
     },
     (error: unknown) => {
+      if (
+        error instanceof ManagedCloudChatAttachmentHttpError &&
+        !isRetryableAttachmentUploadError(error)
+      ) {
+        entry.mayBeStored = false;
+      }
+      if (entry.released && copyMayExist(entry)) {
+        entry.discarded = letGoOfStoredCopy(file, undefined, entry);
+        entry.discarded.catch(() => undefined);
+      }
       if (current() && !entry.released) {
         entry.status =
           entry.status.phase === 'failed'
@@ -976,7 +1030,7 @@ export function retryStagedChatAttachment(
   const existing = stagedUploads.get(file);
   if (existing?.status.phase !== 'failed') return;
   stagedUploads.delete(file);
-  stageChatAttachment(file, context, authority);
+  startStaging(file, context, authority, copyMayExist(existing));
 }
 
 /** The person removed the file from the draft: stop its upload and discard what it stored. */
@@ -1008,10 +1062,11 @@ export async function uploadChatAttachments(
     const entry = stagedUploads.get(file);
     if (!entry) return;
     stagedUploads.delete(file);
-    if (entry.status.phase !== 'failed' && stagedFor(entry, ownerId, context)) {
-      taken.set(index, entry);
-    } else {
+    if (!stagedFor(entry, ownerId, context)) {
       void discardStaged(file, entry).catch(() => undefined);
+    } else if (entry.status.phase !== 'failed') {
+      // A failed one is uploaded again under the same draft id, which finds the copy it may have.
+      taken.set(index, entry);
     }
   });
   if (taken.size > 0) announceStaged();
