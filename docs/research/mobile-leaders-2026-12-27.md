@@ -5,8 +5,8 @@ Owner: UX researcher role
 Last updated: 2026-12-27
 
 Read on 2026-12-27 from store pictures, help pages, release notes, demo films and press. The pictures
-themselves are not kept in the repository; a name such as `store/ios-chatgpt-03.jpg` says what kind of
-picture a sentence rests on. It is the newest record of the frame of these apps, and it is input for
+themselves are not kept in the repository; a sentence says on what kind of picture
+it rests. It is the newest record of the frame of these apps, and it is input for
 [the native phone apps](../specs/native-mobile-apps/README.md).
 
 Words used here: SEEN = I looked at the picture. READ = I read the page. REPORTED = press or a search summary only.
@@ -26,7 +26,7 @@ Three of the big apps now have a row of places at the bottom, under the message 
 | ------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | ChatGPT | 2026-11-19 (Pro test), 2026-12-02 (Plus, Pro, Business) | Home, the assistant ("dot"), More; tools can be pinned to the bar. iPhone and Android, not iPad | READ help.openai.com 6825453 and 20001723 (page updated 2026-12-23)                                              |
 | Claude  | 2026-11-20 iPhone, 2026-11-23 Android                   | Chat, Projects, Code, Artifacts                                                                 | READ claude.com/changelog/claude-for-ios-design-refresh; 9to5google.com 2026-11-23; designcompass.org 2026-11-23 |
-| Copilot | shown in the store pictures of 2026-12-18               | Chat, Cowork, Search, More, and a round New chat button beside the bar                          | SEEN `store/ios-copilot-01.jpg`, `-08.jpg`                                                                       |
+| Copilot | shown in the store pictures of 2026-12-18               | Chat, Cowork, Search, More, and a round New chat button beside the bar                          | SEEN store pictures                                                                                              |
 
 Gemini went another way: it kept the side list, moved New chat to a blue button at its bottom right (2026-12-09), made the message box
 lower "throughout the app" and added one endless conversation, "Agent" (2026-12-14, READ 9to5google.com 2026-12-09, 12-14, 12-16).
@@ -40,79 +40,79 @@ notes). Claude did it for accounts with the new experience (READ support.claude.
 
 ### ChatGPT (iPhone 1.2026.342, 2026-12-17; Android updated 2026-12-21)
 
-- **First row.** Home: menu left, voice right, nothing in the middle. More: menu left, settings right (SEEN `press/oai-help-1.png`, `-2.png`).
-  In a chat the older design shows menu, then New chat and three dots in one capsule (SEEN `store/ios-chatgpt-03.jpg`). In the new design New chat
+- **First row.** Home: menu left, voice right, nothing in the middle. More: menu left, settings right (SEEN press or help pictures).
+  In a chat the older design shows menu, then New chat and three dots in one capsule (SEEN store picture). In the new design New chat
   moved into the three-dot menu; other ways are tapping Home twice and swiping up (REPORTED tomsguide.fr, canaltech.com.br, pcquest.com, December).
 - **List.** The menu opens a side list with recent chats, newest first, and search that includes archived chats. Projects moved to More (READ 20001723).
 - **Start page.** "Good morning", a grey second line, a hairline, three suggestions with small coloured pictures. No cards.
 - **Message box.** One row: plus, centred "Ask anything", microphone. Voice left the box and sits top right. Tapping expands the box; the model name then
   stands beside the plus and opens a slider (READ 20001723 and release note 2026-12-14).
 - **Voice.** Stays inside the chat; the box shrinks and mute and close stand beside it. Plus menu in voice: Camera, Photos, Files, Plugins, Share screen
-  (SEEN `press/m-voicevideo-02.webp`, 9to5mac.com 2026-12-18). Camera and screen for paid plans since 2026-12-18.
+  (SEEN press or help picture, 9to5mac.com 2026-12-18). Camera and screen for paid plans since 2026-12-18.
 - **Permission.** A card names the app and the action. Buttons can be Deny, Allow once, Allow low-risk actions, Always allow (READ help.openai.com 20001495).
   In voice, approval is only by tapping the screen, never by speaking (READ 20001274).
-- **Tasks.** Activity: a plain list with title, two grey lines, a small picture; inside a task a vertical line of done steps with times (SEEN `press/m-newmob-02.webp`).
+- **Tasks.** Activity: a plain list with title, two grey lines, a small picture; inside a task a vertical line of done steps with times (SEEN press or help picture).
 - **System.** Live voice on the Lock Screen and in the Dynamic Island (2026-08-31), Apple Watch (12-17), Reminders, Contacts, Home and Alarms (12-17), Health Connect on Android (11-19).
 
 ### Claude (iPhone 1.261223.19, 2026-12-24; Android updated 2026-12-26)
 
 - **First row.** Home: menu left, private chat right. In a chat: menu, title at the left beside it, then New chat and three dots as two joined buttons
-  (SEEN `press/claude-and-m3-4.png`). The iPhone store pictures also show a ring with the number 23 before New chat; I found no page that explains it.
+  (SEEN press or help picture). The iPhone store pictures also show a ring with the number 23 before New chat; I found no page that explains it.
   The Google Play pictures of Claude still show the older cream look with serif answers; do not measure from those.
 - **Bar.** Four icons without words. Tap, slide along it, or hold: holding a place opens a small list of its last four items plus "New project" or
-  "New session" just above the thumb (SEEN `video/f/dc3-1.jpg`). It stays in an open chat when the box is at rest (Android picture) and is gone while photos are being chosen; with the keyboard open I did not see it.
+  "New session" just above the thumb (SEEN demo film). It stays in an open chat when the box is at rest (Android picture) and is gone while photos are being chosen; with the keyboard open I did not see it.
   Their first drafts used Apple's own bar; they made their own because it left more attention to the message box (READ ithinkdiff.com 2026-11-21, quoting the designer).
 - **List.** Now mostly history, with search at its bottom. A row can be held to move it into a section (READ support 18694317).
 - **Start page.** The mark, "Afternoon, <name>", nothing else.
-- **Message box.** One row at rest: plus, "Ask anything", microphone, black voice button. In use: two rows, and the model name with a small effort mark stands beside the plus (SEEN `video/f/dc4-1.jpg`).
-- **Plus menu.** A small menu grows out of the plus and covers it: Camera, Photos, Files, Project, a gap, Connectors, Skills, More. No full-width sheet, no descriptions (SEEN `press/claude-dc-detail.jpg`).
+- **Message box.** One row at rest: plus, "Ask anything", microphone, black voice button. In use: two rows, and the model name with a small effort mark stands beside the plus (SEEN demo film).
+- **Plus menu.** A small menu grows out of the plus and covers it: Camera, Photos, Files, Project, a gap, Connectors, Skills, More. No full-width sheet, no descriptions (SEEN press or help picture).
   Photos open under the box, which stays visible.
 - **Model and effort.** A sheet "Model": a wheel of names; the chosen row shows five small marks and the word "Medium" for effort; one grey line below says what the model is for
-  (SEEN `press/claude-and-m3-2.png`). Holding the model name in the box goes straight to effort (READ ithinkdiff.com).
+  (SEEN press or help picture). Holding the model name in the box goes straight to effort (READ ithinkdiff.com).
 - **Answer.** No box around the answer; own words in a pale blue bubble; six small grey icons below; one grey line "Claude is AI and can make mistakes".
-- **Files.** A made file is a wide card with a picture of it; opening it lays a sheet over the chat with close left, share and three dots right (SEEN `store/ios-claude-05.jpg`, `-06.jpg`).
-- **Code.** One list: Devices, Pinned, Recent sessions; each row two lines ("Waiting for you", repository, added and removed lines) and one state mark at the right (SEEN `store/ios-claude-08.jpg`).
-- **System.** Widgets that a person describes in chat (12-14), on Lock Screen, Control Center and Action button (12-21), Apple Watch (12-01), CarPlay. The new look needs iOS 26 or later. On the folding iPhone the bar stands upright at the right edge (SEEN `video/f/dc5-1.jpg`).
+- **Files.** A made file is a wide card with a picture of it; opening it lays a sheet over the chat with close left, share and three dots right (SEEN store pictures).
+- **Code.** One list: Devices, Pinned, Recent sessions; each row two lines ("Waiting for you", repository, added and removed lines) and one state mark at the right (SEEN store picture).
+- **System.** Widgets that a person describes in chat (12-14), on Lock Screen, Control Center and Action button (12-21), Apple Watch (12-01), CarPlay. The new look needs iOS 26 or later. On the folding iPhone the bar stands upright at the right edge (SEEN demo film).
 
 ### Gemini (iPhone 1.2026.5070000, 2026-12-22; Android updated 2026-12-21)
 
 - **First row.** Menu, "Gemini Flash" with a chevron (the model), New chat and three dots in a capsule. Agent page: menu, moving mark in the middle, account and three dots; no model choice.
-- **List.** Covers the whole screen. Library, Images, Scheduled, Daily brief, More, then Notebooks and All; settings bottom left, blue "Chat" bottom right (SEEN `press/g5-sidechat-03.jpg`).
+- **List.** Covers the whole screen. Library, Images, Scheduled, Daily brief, More, then Notebooks and All; settings bottom left, blue "Chat" bottom right (SEEN press or help picture).
 - **Message box.** One row: plus, "Ask Gemini", microphone, voice. With a tool chosen: a removable label above the text ("Videos" with a cross).
 - **Voice.** Same pill as the message box; typing works while it listens. Buttons: plus, camera, microphone, close (READ 9to5google.com 2026-12-12).
-- **Permission.** The question is the thing itself: the finished mail with one button "Send", the calendar entry with "Add to Calendar" (SEEN `video/f/gagent2.jpg`).
+- **Permission.** The question is the thing itself: the finished mail with one button "Send", the calendar entry with "Add to Calendar" (SEEN demo film).
 - **Agent chat.** Swipe to reply, hold for a menu (Reply, Copy, Share, Select, Listen, Report); several messages can be sent without waiting.
-- **Settings.** One page since October, in groups with grey headings outside dark boxes (SEEN `press/gemini-and-Gemini-app-settings-redesign-1.jpg`).
+- **Settings.** One page since October, in groups with grey headings outside dark boxes (SEEN press or help picture).
 
 ### Google Antigravity on the phone (new 2026-12-21), the closest thing to our Code
 
 - List by state: Pinned, Unread, Running, Idle; each row two lines. Search is a round button at the bottom beside the box.
 - **Its permission card is almost exactly the founder's rule**: small grey line "Grant access", the question "Run webhook integration suite?", the command in a grey box,
-  then **Deny** (grey) and **Allow** (blue), each with a small arrow for more; it stands directly above the message box, which stays usable ("Steer or ask") (SEEN `press/g5-antigrav-05.jpg`).
-- Tools are one grey line: "Used Read file, Edit file, and 1 more" with a chevron. Changes page: "2 files changed +32 -8", then file cards with red and green lines (SEEN `-06.jpg`).
+  then **Deny** (grey) and **Allow** (blue), each with a small arrow for more; it stands directly above the message box, which stays usable ("Steer or ask") (SEEN press or help picture).
+- Tools are one grey line: "Used Read file, Edit file, and 1 more" with a chevron. Changes page: "2 files changed +32 -8", then file cards with red and green lines (SEEN store picture).
 - A push message comes only when the work is blocked or finished (READ 9to5google.com 2026-12-21).
 
 ### Grok (iPhone 1.4.79, 2026-12-22; Android updated 2026-12-26)
 
-- Menu, "Ask / Build" (Android: "Ask, Imagine, Build" with a line below) in the middle, New chat right. Box always two rows: plus, mode ("Auto", "Expert") with chevron, and a white button with the word "Speak" (SEEN `store/ios-grok-02.jpg`, `store/android-grok-02.png`).
+- Menu, "Ask / Build" (Android: "Ask, Imagine, Build" with a line below) in the middle, New chat right. Box always two rows: plus, mode ("Auto", "Expert") with chevron, and a white button with the word "Speak" (SEEN store pictures).
 - Grok Bot, a separate app: Allow once and Deny; drafts are saved per chat; Live Activity on the Lock Screen with buttons to cancel or send (READ docs.x.ai/grok-bot/mobile). Its designers dropped both "three moving dots" and a running text of the current step: the moving mark shows that it works, details on request (READ x.ai/news/designing-grok-bot).
 
 ### Copilot (2.120, 2026-12-18; the old separate Copilot app is no longer in Google Play)
 
-- Menu, "Auto" with chevron in the middle, shield and three dots. The model menu lists Auto, Quick response, Thinks deeper, then GPT and Claude, each with one grey line (SEEN `store/ios-copilot-04.jpg`).
+- Menu, "Auto" with chevron in the middle, shield and three dots. The model menu lists Auto, Quick response, Thinks deeper, then GPT and Claude, each with one grey line (SEEN store picture).
 - The only one with **words under the icons**. New chat is a round button at the bottom right, in thumb reach.
-- Working: "Working on it" with a chevron, then grey lines per step. Sending a mail: a sheet with the whole mail, Cancel and Send (SEEN `-05.jpg`).
+- Working: "Working on it" with a chevron, then grey lines per step. Sending a mail: a sheet with the whole mail, Cancel and Send (SEEN store picture).
 
 ### Kimi (iPhone 3.2.4, 2026-12-18; Android updated 2026-12-24) and Meta AI (304.0.0, 2026-12-19)
 
-- Kimi: menu, "Kimi K3.1 Pro", New chat and sound. Tools are quiet rows in light boxes ("Read, Screenshot.mov") with a chevron; a long task shows one pill at the top, "Task progress 6/6" (SEEN `store/ios-kimi-04.jpg`).
-- Meta AI: menu, title at the left, New chat and three dots. "Show thinking" as one grey line; box two rows with "Thinking" as a button (SEEN `store/ios-metaai-03.jpg`, `-06.jpg`).
+- Kimi: menu, the name of the model, New chat and sound. Tools are quiet rows in light boxes ("Read, Screenshot.mov") with a chevron; a long task shows one pill at the top, "Task progress 6/6" (SEEN store picture).
+- Meta AI: menu, title at the left, New chat and three dots. "Show thinking" as one grey line; box two rows with "Thinking" as a button (SEEN store pictures).
 
 ### Perplexity (26.50.1, 2026-12-23) and Manus (26.20.15, 2026-12-20)
 
 - Perplexity's store pictures are old (they show data from 2024 and 2025), so its present look is **not** proven by them. The founder's pictures of 2026-11-12 and 12-04 are the best record: avatar left, name in the middle, two round buttons right, two-row box with "Model", list as a full page with search at the bottom.
-  Sources: small round logos with "Sources" under the title, a sheet with one row per source (SEEN `store/android-perplexity-02.png`, `-03.png`; old).
-- Manus's pictures show almost no own screens: a two-row box with plus, connectors, computer, voice, microphone, send, and a remote-control screen with five named buttons (SEEN `store/ios-manus-01.jpg`, `-07.jpg`). First row, list and settings: not seen.
+  Sources: small round logos with "Sources" under the title, a sheet with one row per source (SEEN store pictures; old).
+- Manus's pictures show almost no own screens: a two-row box with plus, connectors, computer, voice, microphone, send, and a remote-control screen with five named buttons (SEEN store pictures). First row, list and settings: not seen.
 
 ## 3. Measures
 
@@ -165,7 +165,7 @@ Reading text is 16 to 17 with 23 to 24 between lines in all of them. All own-mes
 ## 6. What people praise and complain about
 
 Reviews: 443 different ChatGPT reviews (2026-12-17 to 12-25) and 447 Claude reviews (2026-11-24 to 12-25), App Store US, UK and Canada; only about 25 in each speak about the design, so these are voices, not percentages.
-Copilot 400 (201 of them with one star), Gemini 300, Grok 300, Perplexity 250. Apple refused part of the pages, so the sets are not complete.
+400 of Copilot (201 of them with one star), 300 each of Gemini and Grok, 250 of Perplexity. Apple refused part of the pages, so the sets are not complete.
 
 - **Missing New chat button** in the new ChatGPT is the main complaint ("so annoying to have to tap twice to start a new chat"). OpenAI's product lead explained three other ways on 2026-12-07 and hinted that it may return (REPORTED tomsguide.fr, pcquest.com, analyticsinsight.net, canaltech.com.br).
 - **Projects further away and mixed into the history**, project colours gone, the model jumps back by itself, no way back to the old design (same sources). A blind user: every change of the model on its own is a burden (App Store 2026-12-23).
@@ -174,7 +174,7 @@ Copilot 400 (201 of them with one star), Gemini 300, Grok 300, Perplexity 250. A
   "Taking a picture pulls up a tiny little screen ... more functional and less toy-like" (12-09). "Unable to access the model picker" (11-28). The serif font for answers was called unreadable (12-03); fonts can now be chosen.
 - **Copilot**: mixing the work and private apps, small text without a setting, lost chats (October to December). One praise: "a temporary chat button at the bottom is enough for me to give it five stars" (10-04).
 - **Praise**: pinning one's own tools to the bar (REPORTED TechRadar, December). Claude's look on Android fits the system better than before; its back gesture lacks the preview of the previous page (READ 9to5Google 11-23). Gemini's Chat button at the bottom is "nice for reachability" and shows more history (READ 9to5Google 12-09). Widgets made by describing them (App Store 12-25).
-- **Voice**: being interrupted, a rushed voice and push-to-talk that lets go are the usual complaints (Perplexity 12-10, 12-12; Claude 11-26).
+- **Voice**: being interrupted, a rushed voice and push-to-talk that lets go are the usual complaints (Perplexity 12-10, 12-12; Claude on 11-26).
 
 ## 7. System features the leaders use
 
@@ -192,7 +192,7 @@ Copilot 400 (201 of them with one star), Gemini 300, Grok 300, Perplexity 250. A
 5. Permission question like Antigravity's: action as a question, the command or change, Deny and Allow, right above the message box, which stays usable.
 6. Thinking and tools as one grey line. No moving dots.
 7. Do not take: see-through glass bars and glowing voice boxes (ChatGPT, Copilot, Gemini), coloured tile pages (ChatGPT More), emoji in greetings, icons without words. They break the founder's rules or Apple's advice.
-8. Contradiction to note: the founder's rule says no leader uses the word "risk". On the permission card itself that is nearly true, but ChatGPT's settings and one of its buttons do say "low-risk", and its settings say "Elevated risk" (SEEN `press/oai-perm-01.png`, web). The rule stands as a rule; the reason given for it is not fully correct.
+8. Contradiction to note: the founder's rule says no leader uses the word "risk". On the permission card itself that is nearly true, but ChatGPT's settings and one of its buttons do say "low-risk", and its settings say "Elevated risk" (SEEN press or help picture, web). The rule stands as a rule; the reason given for it is not fully correct.
 
 ## 9. What I could not see
 
