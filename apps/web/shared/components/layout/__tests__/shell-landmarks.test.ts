@@ -266,32 +266,27 @@ function drawnModules(file: string, sourceFile: ts.SourceFile): string[] {
   return [...drawn];
 }
 
-interface Screen {
-  drawn: string[];
-  target: boolean;
-}
-
-const screens = new Map<string, Screen>();
-
-function screenOf(file: string): Screen {
-  const known = screens.get(file);
-  if (known) return known;
-  const sourceFile = parse(file);
-  const screen = {
-    drawn: drawnModules(file, sourceFile),
-    target: rendersSkipTarget(sourceFile),
+function once<T>(read: (file: string) => T): (file: string) => T {
+  const known = new Map<string, T>();
+  return (file) => {
+    if (!known.has(file)) known.set(file, read(file));
+    return known.get(file)!;
   };
-  screens.set(file, screen);
-  return screen;
 }
+
+const parsed = once(parse);
+const drawnBy = once((file) => drawnModules(file, parsed(file)));
+const hasSkipTarget = once((file) => {
+  const sourceFile = parsed(file);
+  return sourceFile.text.includes('main-content') && rendersSkipTarget(sourceFile);
+});
 
 function reachesSkipTarget(files: string[]): boolean {
   const seen = new Set(files);
   const queue = [...files];
   for (let file = queue.pop(); file; file = queue.pop()) {
-    const screen = screenOf(file);
-    if (screen.target) return true;
-    for (const next of screen.drawn) {
+    if (hasSkipTarget(file)) return true;
+    for (const next of drawnBy(file)) {
       if (seen.has(next)) continue;
       seen.add(next);
       queue.push(next);
@@ -301,8 +296,8 @@ function reachesSkipTarget(files: string[]): boolean {
 }
 
 /** The components a layout puts around its screens. What it draws instead of them does not count. */
-function framesOf(layout: string): string[] {
-  const sourceFile = parse(layout);
+const framesOf = once((layout) => {
+  const sourceFile = parsed(layout);
   const imported = importsOf(sourceFile);
   const frames: string[] = [];
   const visit = (node: ts.Node, around: string[]): void => {
@@ -319,7 +314,7 @@ function framesOf(layout: string): string[] {
     const specifier = CONTEXT_ONLY.test(name) ? undefined : imported.get(name);
     return (specifier && resolveImport(layout, specifier)) || [];
   });
-}
+});
 
 function withFrames(screen: string): string[] {
   const files = [screen];
@@ -332,8 +327,11 @@ function withFrames(screen: string): string[] {
 
 const onlyRedirects = (file: string) => {
   const source = readFileSync(file, 'utf8');
-  return screenOf(file).drawn.length === 0 && /\b(redirect|permanentRedirect)\(/.test(source);
+  return drawnBy(file).length === 0 && /\b(redirect|permanentRedirect)\(/.test(source);
 };
+
+/** Several hundred files are read and parsed, which a busy machine does not do in five seconds. */
+const READS_EVERY_SCREEN_MS = 30_000;
 
 describe('the skip link of every screen leads to its content', () => {
   const served = sourceFiles(resolve(webRoot, 'app')).filter(
@@ -354,10 +352,14 @@ describe('the skip link of every screen leads to its content', () => {
     );
   });
 
-  it('finds the target in what each of them draws', () => {
-    const lost = served
-      .filter((file) => !onlyRedirects(file) && !reachesSkipTarget(withFrames(file)))
-      .map((file) => relative(webRoot, file));
-    expect(lost).toEqual([]);
-  });
+  it(
+    'finds the target in what each of them draws',
+    () => {
+      const lost = served
+        .filter((file) => !onlyRedirects(file) && !reachesSkipTarget(withFrames(file)))
+        .map((file) => relative(webRoot, file));
+      expect(lost).toEqual([]);
+    },
+    READS_EVERY_SCREEN_MS,
+  );
 });
