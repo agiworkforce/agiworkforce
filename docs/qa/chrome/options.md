@@ -426,22 +426,23 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Look | With AGI Desktop showing a code: "Enter the code shown in Desktop", a box `ABCD-EFGH` and "Confirm Code"; then "Paired" and "Unpair" | 5 s |
 | 2 | Look | "Unpair" asks "Unpair the desktop app? Browser actions that run through Desktop stop working until you pair again." with "Keep paired" and "Unpair" | 5 s |
-| 3 | Look | A managed Chrome profile can set blocked and allowed sites ("AGI site policy", "Blocked sites", "Allowed sites"); a blocked one is refused | 5 s |
+| 3 | Quit the paired AGI Desktop, wait three minutes, then open it again | The panel's line "Desktop tools are optional and currently disconnected." goes by itself; nothing has to be pressed | 90 s |
+| 4 | Look | A managed Chrome profile can set blocked and allowed sites ("AGI site policy", "Blocked sites", "Allowed sites"); a blocked one is refused | 5 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 4 | Loading | Look | The button reads "Pairing…" while it waits | 3 s |
-| 5 | Repeated press | Look | "Confirm Code" is greyed while the code is checked | 2 s |
-| 6 | Session ends while idle | Look | The pairing belongs to the account that made it. It ends with a log out on the web too, also while this page is closed | 2 s |
-| 7 | Session ends mid-action | Look | A log out unpairs, and the page asks to pair again; one that could not be confirmed keeps the pairing | 2 s |
-| 8 | Input limits | Look | The code box takes at most 12 characters | 2 s |
-| 9 | Empty | Look | With no code shown there is no box | 2 s |
-| 10 | Error | Look | A wrong code shows the reason in red | 2 s |
-| 11 | Offline | Set up BROWSER-OFFLINE | Chrome is offline; pairing is between two programs on this Mac | 5 s |
-| 12 | Offline | Set up BROWSER-ONLINE | Chrome is online | 5 s |
-| 13 | Refresh | Reload | The pairing state is kept | 10 s |
+| 5 | Loading | Look | The button reads "Pairing…" while it waits | 3 s |
+| 6 | Repeated press | Look | "Confirm Code" is greyed while the code is checked | 2 s |
+| 7 | Session ends while idle | Look | The pairing belongs to the account that made it. It ends with a log out on the web too, also while this page is closed | 2 s |
+| 8 | Session ends mid-action | Look | A log out unpairs, and the page asks to pair again; one that could not be confirmed keeps the pairing | 2 s |
+| 9 | Input limits | Look | The code box takes at most 12 characters | 2 s |
+| 10 | Empty | Look | With no code shown there is no box | 2 s |
+| 11 | Error | Look | A wrong code shows the reason in red | 2 s |
+| 12 | Offline | Set up BROWSER-OFFLINE | Chrome is offline; pairing is between two programs on this Mac | 5 s |
+| 13 | Offline | Set up BROWSER-ONLINE | Chrome is online | 5 s |
+| 14 | Refresh | Reload | The pairing state is kept | 10 s |
 
 ### Pass
 

@@ -23,6 +23,9 @@ const harness = vi.hoisted(() => {
   const installListeners: Array<(details: { reason: string }) => void> = [];
   const cookie = { value: '1', listeners: [] as Array<(change: unknown) => void> };
   const open = new Set<string>();
+  const connectNative = vi.fn(() => {
+    throw new Error('the native host is not part of this file');
+  });
   const event = () => ({ addListener: vi.fn(), removeListener: vi.fn() });
   const area = (store: Record<string, unknown>) => ({
     QUOTA_BYTES: 10 * 1024 * 1024,
@@ -68,6 +71,7 @@ const harness = vi.hoisted(() => {
       onSuspend: event(),
       onSuspendCanceled: event(),
       sendMessage: () => Promise.resolve(),
+      connectNative,
     },
     storage: {
       local: area(localStore),
@@ -127,7 +131,10 @@ const harness = vi.hoisted(() => {
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     }),
-    fetch: () => Promise.reject(new Error('no network in this file')),
+    fetch: (input: unknown) =>
+      String(input).startsWith('http://localhost:8787')
+        ? Promise.resolve(new Response('Not found', { status: 404 }))
+        : Promise.reject(new Error('no network in this file')),
   });
   return {
     EXTENSION_ID,
@@ -139,6 +146,7 @@ const harness = vi.hoisted(() => {
     installListeners,
     cookie,
     open,
+    connectNative,
     notifications: chromeMock.notifications,
     createClerkClient: vi.fn(),
     executeChat: vi.fn(),
@@ -329,6 +337,35 @@ describe('everything of an account goes before the next one can use it', () => {
     );
     await dispatch({ type: 'MANAGED_CLOUD_AUTH_CHANGED', previousOwner: FIRST });
     expect(kept()).toEqual(OWNED_KEYS);
+  });
+});
+
+describe('a paired Desktop this browser is waiting for', () => {
+  const waiting = { agi_native_reconnect: { attempt: 8, lastAttemptAt: 0 } };
+
+  async function minuteOf(owner: ManagedCloudOwner): Promise<void> {
+    harness.localStore['connectedToDesktop'] = true;
+    Object.assign(harness.sessionStore, structuredClone(waiting));
+    harness.connectNative.mockClear();
+    harness.createClerkClient.mockResolvedValue(signedIn(owner));
+    await startWorker();
+    for (const listener of harness.alarmListeners) listener({ name: 'agi-maintenance' });
+    await pause(50);
+  }
+
+  it('is connected to again for the account that paired it', async () => {
+    await minuteOf(FIRST);
+    expect(harness.connectNative).toHaveBeenCalled();
+  });
+
+  it('is unpaired and never connected to for another account', async () => {
+    await minuteOf(NEXT);
+    await vi.waitFor(() => expect(harness.localStore['agi_paired_desktop']).toBeUndefined());
+    const tokens = harness.connectNative.mock.calls.length;
+    expect(harness.localStore['connectedToDesktop']).not.toBe(true);
+    // The one connection left is the unpair that Desktop is still owed.
+    expect(tokens).toBeLessThanOrEqual(1);
+    expect(harness.localStore['agi_pending_desktop_revocation']).toBeDefined();
   });
 });
 

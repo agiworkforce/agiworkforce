@@ -268,7 +268,7 @@ describe('page context is never silently missing', () => {
       start,
       background.indexOf('chrome.tabs.captureVisibleTab', start),
     );
-    expect(capture).toContain('if (!state.isNativeConnected)');
+    expect(capture).toContain('if (!(await reachDesktopNow()))');
     expect(capture).toContain('PAGE_CAPTURE_UNAVAILABLE_MESSAGE');
   });
 });

@@ -113,6 +113,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Fields that format what is typed, such as phone numbers, no longer interrupt a browser task.
 - A browser task that reads a page's console or requests says when nothing was recorded, and records errors that happen while a page reloads.
 - Pressing Stop twice quickly no longer sends the draft you were writing.
+- A browser paired with AGI Desktop connects again by itself, usually within a minute, after Desktop was closed for an update, a restart or overnight. Before, it stopped trying after about 90 seconds. Sending a selection or a page screenshot to Desktop now tries at once.
 - A task that stops because you switched accounts says so.
 - What belonged to one account in the Chrome extension is gone before the next account can use it, however the first one left: here, on the website, from another device or while the browser was closed. That covers the approval for websites, tasks, Desktop pairing, unfinished recordings, the autofill profile and project names.
 - A lost connection or a fault in the sign-in service is no longer taken for a log out, so nothing is removed because of it.

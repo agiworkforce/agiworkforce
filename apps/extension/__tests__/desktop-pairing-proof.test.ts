@@ -1,6 +1,14 @@
 import { createHmac } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NATIVE_BROWSER_POLL_MESSAGE, NATIVE_BROWSER_UNPAIR_MESSAGE } from '@agiworkforce/types';
+import {
+  NATIVE_BROWSER_POLL_MESSAGE,
+  NATIVE_BROWSER_UNPAIR_MESSAGE,
+  NATIVE_SELECTED_TEXT_MESSAGE,
+} from '@agiworkforce/types';
+import {
+  CONTEXT_HANDOFF_STORAGE_KEY,
+  createSelectionContextHandoff,
+} from '../src/features/context-handoff';
 import { NATIVE_RECONNECT_MAX_DELAY_MS } from '../src/features/native-bridge/reconnect';
 
 type DesktopAnswer = Record<string, unknown> | null;
@@ -18,6 +26,11 @@ const harness = vi.hoisted(() => {
     (message: unknown, sender: unknown, sendResponse: (response?: unknown) => void) => unknown
   > = [];
   const tabRemovedListeners: Array<(tabId: number) => void> = [];
+  const alarmListeners: Array<(alarm: { name: string }) => void> = [];
+  const commandListeners: Array<(command: string, tab?: unknown) => void> = [];
+  const alarms = new Map<string, { name: string; periodInMinutes?: number }>();
+  // Whether a program listens on the bridge's port. A closed Desktop leaves nobody there.
+  const bridge = { listening: false, asked: 0 };
   const desktop = {
     answer: (_message: Record<string, unknown>): DesktopAnswer => ({ success: true }),
     disconnectWith: null as string | null,
@@ -206,11 +219,21 @@ const harness = vi.hoisted(() => {
       onEvent: event(),
     },
     alarms: {
-      create: vi.fn((_name: string, _info: unknown, callback?: () => void) => callback?.()),
-      get: vi.fn(() => Promise.resolve(undefined)),
-      clear: vi.fn(() => Promise.resolve(true)),
-      getAll: vi.fn(() => Promise.resolve([])),
-      onAlarm: event(),
+      create: vi.fn((name: string, info: { periodInMinutes?: number }, callback?: () => void) => {
+        if (!fromRetiredWorker()) alarms.set(name, { name, ...info });
+        callback?.();
+      }),
+      get: vi.fn((name: string) => Promise.resolve(alarms.get(name))),
+      clear: vi.fn((name: string) =>
+        Promise.resolve(fromRetiredWorker() ? false : alarms.delete(name)),
+      ),
+      getAll: vi.fn(() => Promise.resolve([...alarms.values()])),
+      onAlarm: {
+        addListener: vi.fn((listener: (alarm: { name: string }) => void) =>
+          alarmListeners.push(listener),
+        ),
+        removeListener: vi.fn(),
+      },
     },
     notifications: {
       create: vi.fn(),
@@ -227,7 +250,14 @@ const harness = vi.hoisted(() => {
       setPanelBehavior: vi.fn(() => Promise.resolve()),
       open: vi.fn(() => Promise.resolve()),
     },
-    commands: { onCommand: event() },
+    commands: {
+      onCommand: {
+        addListener: vi.fn((listener: (command: string, tab?: unknown) => void) =>
+          commandListeners.push(listener),
+        ),
+        removeListener: vi.fn(),
+      },
+    },
     action: {
       onClicked: event(),
       setBadgeText: vi.fn(),
@@ -298,7 +328,13 @@ const harness = vi.hoisted(() => {
 
   Object.assign(globalThis, {
     chrome: chromeMock,
-    fetch: vi.fn(() => Promise.reject(new Error('offline in tests'))),
+    fetch: vi.fn((input: unknown) => {
+      if (String(input).startsWith('http://localhost:8787')) {
+        bridge.asked += 1;
+        if (bridge.listening) return Promise.resolve(new Response('Not found', { status: 404 }));
+      }
+      return Promise.reject(new TypeError('Failed to fetch'));
+    }),
   });
 
   return {
@@ -309,6 +345,10 @@ const harness = vi.hoisted(() => {
     posted,
     messageListeners,
     tabRemovedListeners,
+    alarmListeners,
+    commandListeners,
+    alarms,
+    bridge,
     desktop,
     page,
     ports,
@@ -345,7 +385,7 @@ async function envelopeCryptoSettled(): Promise<void> {
     await new Promise<void>((resolve) => setImmediate(resolve));
 }
 
-function useFakeClock(): void {
+function startFakeClock(): void {
   harness.asLiveWorker(() =>
     vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'Date'] }),
   );
@@ -368,6 +408,8 @@ function clearStore(store: Record<string, unknown>): void {
 async function startWorker(): Promise<void> {
   harness.messageListeners.length = 0;
   harness.tabRemovedListeners.length = 0;
+  harness.alarmListeners.length = 0;
+  harness.commandListeners.length = 0;
   vi.resetModules();
   await harness.asLiveWorker(() => import('../src/background'));
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -402,6 +444,9 @@ beforeEach(() => {
   harness.desktop.disconnectWith = null;
   harness.page.recording = true;
   harness.page.reachable = true;
+  harness.alarms.clear();
+  harness.bridge.listening = false;
+  harness.bridge.asked = 0;
 });
 
 afterEach(async () => {
@@ -439,7 +484,7 @@ describe('a profile proves its pairing before it runs Desktop work', () => {
   });
 
   it('drops a pairing Desktop no longer recognizes instead of retrying it', async () => {
-    useFakeClock();
+    startFakeClock();
     harness.localStore['connectedToDesktop'] = true;
     harness.localStore['agi_paired_desktop'] = {
       fingerprint: 'eeee',
@@ -463,7 +508,7 @@ describe('a profile proves its pairing before it runs Desktop work', () => {
 
 describe('command pickup after Desktop has been away', () => {
   it('keeps asking with backoff and picks up work once Desktop answers again', async () => {
-    useFakeClock();
+    startFakeClock();
     harness.localStore['connectedToDesktop'] = true;
     harness.localStore['agi_paired_desktop'] = {
       fingerprint: 'eeee',
@@ -495,9 +540,275 @@ describe('command pickup after Desktop has been away', () => {
   });
 });
 
+const MAINTENANCE_ALARM = 'agi-maintenance';
+const DESKTOP_AWAY_MS = 3 * 60_000;
+const PAIRED = { fingerprint: 'eeee', accountId: null, token: PAIR_TOKEN };
+
+/** The host Chrome starts always runs; with Desktop closed it can only say so. */
+function closeDesktop(): void {
+  harness.bridge.listening = false;
+  harness.desktop.answer = () => ({ success: false, error: 'Desktop is not running.' });
+}
+
+function openDesktop(): void {
+  harness.bridge.listening = true;
+  harness.desktop.answer = (message) =>
+    message['type'] === NATIVE_BROWSER_POLL_MESSAGE ? null : { success: true };
+}
+
+/** What Chrome does each minute, and only while the extension keeps the alarm set. */
+async function minutePasses(): Promise<void> {
+  await advanceFakeTime(60_000);
+  if (harness.alarms.has(MAINTENANCE_ALARM))
+    harness.asLiveWorker(() => harness.alarmListeners.at(-1)?.({ name: MAINTENANCE_ALARM }));
+  await advanceFakeTime(1_000);
+}
+
+async function pairedWorkerWithDesktopAway(): Promise<void> {
+  startFakeClock();
+  harness.localStore['connectedToDesktop'] = true;
+  harness.localStore['agi_paired_desktop'] = { ...PAIRED };
+  harness.localStore['agi_site_allowlist'] = [harness.SITE];
+  closeDesktop();
+  await startWorker();
+  for (let gone = 0; gone < DESKTOP_AWAY_MS; gone += 1_000) await advanceFakeTime(1_000);
+}
+
+const isPolling = (): boolean => postedTypes().includes(NATIVE_BROWSER_POLL_MESSAGE);
+
+describe('a paired Desktop that was away comes back by itself', () => {
+  it('is connected again within a minute of being opened, with no action from the person', async () => {
+    await pairedWorkerWithDesktopAway();
+    expect(isPolling()).toBe(false);
+
+    openDesktop();
+    await minutePasses();
+    await settled(isPolling);
+
+    expect(isPolling()).toBe(true);
+    await minutePasses();
+    expect(harness.alarms.has(MAINTENANCE_ALARM)).toBe(false);
+  });
+
+  it('starts no host process while Desktop stays closed, also in new workers and for pages', async () => {
+    await pairedWorkerWithDesktopAway();
+    const quickAttempts = harness.connectNative.mock.calls.length;
+    expect(quickAttempts).toBeGreaterThan(1);
+
+    for (let minute = 0; minute < 5; minute += 1) {
+      await minutePasses();
+      await startWorker();
+      expect(await dispatch({ type: 'GET_CONNECTION_STATUS' }, PAGE_SENDER)).toMatchObject({
+        success: true,
+        nativeConnected: false,
+      });
+      await advanceFakeTime(1_000);
+    }
+
+    expect(harness.connectNative).toHaveBeenCalledTimes(quickAttempts);
+    expect(harness.alarms.has(MAINTENANCE_ALARM)).toBe(true);
+    openDesktop();
+    await minutePasses();
+    await settled(isPolling);
+    expect(isPolling()).toBe(true);
+  });
+
+  it('asks another program on that port for Desktop at most twice a minute', async () => {
+    await pairedWorkerWithDesktopAway();
+    const quickAttempts = harness.connectNative.mock.calls.length;
+    harness.bridge.listening = true;
+
+    for (let load = 0; load < 20; load += 1) {
+      await dispatch({ type: 'GET_CONNECTION_STATUS' }, PAGE_SENDER);
+      await advanceFakeTime(1_000);
+    }
+
+    expect(harness.connectNative).toHaveBeenCalledTimes(quickAttempts + 1);
+  });
+
+  it('is still tried now and then when its port cannot be asked', async () => {
+    await pairedWorkerWithDesktopAway();
+    openDesktop();
+    harness.bridge.listening = false;
+
+    for (let minute = 0; minute < 16 && !isPolling(); minute += 1) await minutePasses();
+    await settled(isPolling);
+
+    expect(isPolling()).toBe(true);
+  });
+
+  it('keeps its place when Chrome stops the worker between two quick attempts', async () => {
+    startFakeClock();
+    harness.localStore['connectedToDesktop'] = true;
+    harness.localStore['agi_paired_desktop'] = { ...PAIRED };
+    closeDesktop();
+    await startWorker();
+    await settled(() => harness.connectNative.mock.calls.length > 0);
+    for (let second = 0; second < 8; second += 1) await advanceFakeTime(1_000);
+
+    expect(harness.alarms.has(MAINTENANCE_ALARM)).toBe(true);
+    const progress = harness.sessionStore['agi_native_reconnect'] as { attempt: number };
+    expect(progress.attempt).toBeGreaterThan(1);
+  });
+
+  it('gives a new worker only the quick attempts that are left', async () => {
+    harness.sessionStore['agi_native_reconnect'] = { attempt: 6, lastAttemptAt: 0 };
+    await pairedWorkerWithDesktopAway();
+
+    expect(harness.connectNative).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets go of an open connection when Desktop stays away, and takes it up again', async () => {
+    startFakeClock();
+    harness.localStore['connectedToDesktop'] = true;
+    harness.localStore['agi_paired_desktop'] = { ...PAIRED };
+    openDesktop();
+    harness.desktop.answer = (message) =>
+      message['type'] === NATIVE_BROWSER_POLL_MESSAGE
+        ? { success: false, error: 'Desktop is not running.' }
+        : { success: true };
+    harness.bridge.listening = false;
+    await startWorker();
+    await settled(isPolling);
+    const opened = harness.connectNative.mock.calls.length;
+
+    for (let gone = 0; gone < 2 * DESKTOP_AWAY_MS; gone += 1_000) await advanceFakeTime(1_000);
+
+    expect(harness.ports.at(-1)?.disconnect).toHaveBeenCalled();
+    await minutePasses();
+    expect(harness.connectNative).toHaveBeenCalledTimes(opened);
+    expect(await dispatch({ type: 'GET_CONNECTION_STATUS' })).toMatchObject({
+      nativeConnected: false,
+    });
+    harness.posted.length = 0;
+    openDesktop();
+    await minutePasses();
+    await settled(isPolling);
+    expect(isPolling()).toBe(true);
+  });
+});
+
+describe('work that needs Desktop does not wait for the next attempt', () => {
+  const HANDOFF_ID = 'ctx_desktop_back_1';
+  const holdSelection = (): void => {
+    harness.sessionStore[CONTEXT_HANDOFF_STORAGE_KEY] = createSelectionContextHandoff({
+      selectedText: 'Quarterly numbers',
+      pageUrl: 'https://recorded.example/form',
+      tabId: 9,
+      id: HANDOFF_ID,
+    });
+  };
+  const approve = () => dispatch({ type: 'APPROVE_CONTEXT_HANDOFF', handoffId: HANDOFF_ID });
+  const sentSelections = (): number =>
+    postedTypes().filter((type) => type === NATIVE_SELECTED_TEXT_MESSAGE).length;
+
+  it('sends a selection at once when Desktop is open again', async () => {
+    await pairedWorkerWithDesktopAway();
+    openDesktop();
+    holdSelection();
+
+    expect(await approve()).toMatchObject({ success: true });
+    expect(sentSelections()).toBe(1);
+  });
+
+  it('sends it once when the button is pressed twice while the connection is made', async () => {
+    await pairedWorkerWithDesktopAway();
+    openDesktop();
+    holdSelection();
+
+    const answers = await Promise.all([approve(), approve()]);
+
+    expect(answers.filter((answer) => answer['success'] === true)).toHaveLength(1);
+    expect(sentSelections()).toBe(1);
+  });
+
+  it('keeps the selection when Desktop is still closed', async () => {
+    await pairedWorkerWithDesktopAway();
+    holdSelection();
+
+    expect(await approve()).toMatchObject({ success: false, consumed: false });
+    expect(harness.sessionStore[CONTEXT_HANDOFF_STORAGE_KEY]).toMatchObject({ id: HANDOFF_ID });
+    expect(sentSelections()).toBe(0);
+  });
+
+  it('waits for a handshake that is already under way', async () => {
+    startFakeClock();
+    harness.localStore['connectedToDesktop'] = true;
+    harness.localStore['agi_paired_desktop'] = { ...PAIRED };
+    openDesktop();
+    holdSelection();
+    await startWorker();
+
+    expect(await approve()).toMatchObject({ success: true });
+    expect(harness.connectNative).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the connection for the page screenshot shortcut', async () => {
+    await pairedWorkerWithDesktopAway();
+    openDesktop();
+
+    harness.asLiveWorker(() => harness.commandListeners.at(-1)?.('capture_page'));
+    await settled(isPolling);
+
+    expect(isPolling()).toBe(true);
+  });
+});
+
+describe('what ends the wait for Desktop', () => {
+  const attemptsAfter = async (stop: () => Promise<unknown>): Promise<number> => {
+    await pairedWorkerWithDesktopAway();
+    await stop();
+    const before = harness.connectNative.mock.calls.length;
+    openDesktop();
+    for (let minute = 0; minute < 3; minute += 1) await minutePasses();
+    await startWorker();
+    await advanceFakeTime(1_000);
+    return harness.connectNative.mock.calls.length - before;
+  };
+
+  it('a host that is gone for good', async () => {
+    const attempts = await attemptsAfter(async () => {
+      harness.bridge.listening = true;
+      harness.desktop.answer = () => null;
+      harness.desktop.disconnectWith = 'Specified native messaging host not found.';
+      await minutePasses();
+      await settled(() => harness.localStore['agi_paired_desktop'] === undefined);
+      harness.desktop.disconnectWith = null;
+    });
+
+    expect(attempts).toBe(0);
+    expect(harness.localStore['agi_paired_desktop']).toBeUndefined();
+    expect(harness.alarms.has(MAINTENANCE_ALARM)).toBe(false);
+  });
+
+  it('a pairing Desktop no longer holds', async () => {
+    const attempts = await attemptsAfter(async () => {
+      harness.bridge.listening = true;
+      harness.desktop.answer = () => ({ success: false, code: 'pairing-rejected', error: 'No.' });
+      await minutePasses();
+      await settled(() => harness.localStore['agi_paired_desktop'] === undefined);
+    });
+
+    expect(attempts).toBe(0);
+    expect(harness.alarms.has(MAINTENANCE_ALARM)).toBe(false);
+  });
+
+  it('an unpair, which is delivered and never turned into a connection', async () => {
+    await attemptsAfter(async () => {
+      expect(await dispatch({ type: 'UNPAIR_NATIVE' })).toMatchObject({ revocationOwed: true });
+    });
+    await settled(() => harness.localStore['agi_pending_desktop_revocation'] === undefined);
+
+    expect(harness.localStore['agi_paired_desktop']).toBeUndefined();
+    expect(harness.localStore['agi_pending_desktop_revocation']).toBeUndefined();
+    expect(isPolling()).toBe(false);
+    expect(harness.alarms.has(MAINTENANCE_ALARM)).toBe(false);
+  });
+});
+
 describe('a pairing Desktop removes while this browser is connected', () => {
   it('is dropped here at once, the port is closed and nothing polls again', async () => {
-    useFakeClock();
+    startFakeClock();
     harness.localStore['connectedToDesktop'] = true;
     harness.localStore['agi_paired_desktop'] = {
       fingerprint: 'eeee',
@@ -607,7 +918,7 @@ describe('an unpair Desktop could not hear is finished later', () => {
   });
 
   it('delivers the owed unpair on a later worker start, with no action from the user', async () => {
-    useFakeClock();
+    startFakeClock();
     harness.localStore['agi_pending_desktop_revocation'] = { id: 'owed-1', token: OWED_TOKEN };
     harness.desktop.answer = (message) =>
       message['type'] === 'connect'

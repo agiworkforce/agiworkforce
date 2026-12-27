@@ -51,6 +51,7 @@ export function isValidPairingCode(value: string): boolean {
 
 const DEFAULT_BRIDGE_URL = DEFAULT_AGI_BRIDGE_URL;
 const REQUEST_TIMEOUT_MS = 8000;
+const BRIDGE_PROBE_TIMEOUT_MS = 2000;
 
 const IDLE_STATE: PairingState = {
   phase: 'idle',
@@ -330,6 +331,24 @@ async function getLocalBridgeBaseUrl(): Promise<string> {
     throw new Error('Pairing is only supported with local desktop bridge');
   }
   return baseUrl;
+}
+
+/**
+ * Whether anything listens where Desktop does. It sends nothing about the
+ * pairing and proves nothing about who answers: the handshake does that.
+ */
+export async function isDesktopBridgeAnswering(): Promise<boolean> {
+  try {
+    await fetch(await getLocalBridgeBaseUrl(), {
+      mode: 'no-cors',
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(BRIDGE_PROBE_TIMEOUT_MS),
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function postToBridge(

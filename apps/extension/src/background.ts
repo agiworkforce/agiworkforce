@@ -372,8 +372,12 @@ import {
 import { purgeLegacyProviderCredentials } from './features/security/legacyProviderCredentials';
 import {
   isPermanentNativeDisconnect,
+  isWaitingAttemptDue,
+  isWaitingForDesktop,
   nativeReconnectDelayMs,
   NATIVE_RECONNECT_MAX_ATTEMPTS,
+  parseNativeReconnectProgress,
+  type NativeReconnectProgress,
 } from './features/native-bridge/reconnect';
 import { parseBlocklistStrict, urlBlockedBy } from './features/site-policy/blockMatch';
 import { isUserBlockedSite } from './features/site-policy/userBlocklist';
@@ -519,6 +523,7 @@ import {
   desktopPairingRejectsAccount,
   readPairedDesktopRecord,
   oweDesktopRevocation,
+  isDesktopBridgeAnswering,
   readDesktopPairToken,
   readPendingDesktopRevocation,
   releaseStoredDesktopPairing,
@@ -1841,7 +1846,7 @@ const TAB_GROUP_NAME = 'AGI';
 
 const _bgCtx = {
   nativeReconnectTimer: null as ReturnType<typeof setTimeout> | null,
-  nativeReconnectAttempt: 0,
+  nativeReconnect: { attempt: 0, lastAttemptAt: 0 } as NativeReconnectProgress,
   nativeConnectAttempt: 0,
   nativeHandshakeInFlight: false,
   nativeReconnectGaveUp: false,
@@ -1898,17 +1903,21 @@ function setNativeSessionSecret(hex: string | undefined): void {
 }
 
 const NATIVE_RECONNECT_GAVE_UP_KEY = 'agi_native_reconnect_gave_up';
+const NATIVE_RECONNECT_PROGRESS_KEY = 'agi_native_reconnect';
 const DESKTOP_PAIRED_KEY = 'connectedToDesktop';
 
 /**
  * Held in session storage rather than a worker-local flag: MV3 restarts the
  * worker freely, and a fresh one used to retry a host that had already been
  * declared permanently unavailable earlier in the same browser session.
+ * The progress is kept beside it: a Desktop that is only closed is waited for,
+ * and a new worker must not start its quick attempts again.
  */
-const nativeReconnectGaveUpRestored: Promise<void> = chrome.storage.session
-  .get(NATIVE_RECONNECT_GAVE_UP_KEY)
+const nativeReconnectRestored: Promise<void> = chrome.storage.session
+  .get([NATIVE_RECONNECT_GAVE_UP_KEY, NATIVE_RECONNECT_PROGRESS_KEY])
   .then((stored) => {
     if (stored[NATIVE_RECONNECT_GAVE_UP_KEY] === true) _bgCtx.nativeReconnectGaveUp = true;
+    _bgCtx.nativeReconnect = parseNativeReconnectProgress(stored[NATIVE_RECONNECT_PROGRESS_KEY]);
   })
   .catch((error: unknown) => {
     logger.warn('Failed to restore the native reconnect state', error);
@@ -1923,6 +1932,22 @@ function setNativeReconnectGaveUp(gaveUp: boolean): void {
     });
 }
 
+function setNativeReconnectProgress(progress: NativeReconnectProgress): void {
+  _bgCtx.nativeReconnect = progress;
+  void chrome.storage.session
+    .set({ [NATIVE_RECONNECT_PROGRESS_KEY]: progress })
+    .catch((error: unknown) => {
+      logger.warn('Failed to persist the native reconnect progress', error);
+    });
+}
+
+/**
+ * `connectedToDesktop` records that the native host has answered on this
+ * profile, not that it is answering right now. A closed Desktop app is a
+ * reconnect, not an unpairing, so only a permanently unavailable host, an
+ * explicit unpair, Desktop refusing this profile's pair token, or a Managed
+ * Cloud account change clears it.
+ */
 function setDesktopPaired(paired: boolean): void {
   void storageUtils.setItem(DESKTOP_PAIRED_KEY, paired);
 }
@@ -2111,10 +2136,44 @@ async function readDesktopConnectCredential(): Promise<{
 }
 
 async function shouldAutoConnectToDesktop(): Promise<boolean> {
-  await nativeReconnectGaveUpRestored;
+  await nativeReconnectRestored;
   if (_bgCtx.nativeReconnectGaveUp) return false;
   if (await revokeMismatchedDesktopPairing()) return false;
   return (await storageUtils.getItem<boolean>(DESKTOP_PAIRED_KEY, false)) === true;
+}
+
+/**
+ * Takes the automatic attempt that is due, if one is. Returns whether a paired
+ * Desktop is still being waited for, which is what keeps the alarm set.
+ */
+async function resumeDesktopConnection(): Promise<boolean> {
+  await nativeReconnectRestored;
+  if (isWaitingForDesktop(_bgCtx.nativeReconnect)) {
+    if (!(await holdsDesktopPairing())) return false;
+    if (!(await isWaitingAttemptDue(_bgCtx.nativeReconnect, Date.now(), isDesktopBridgeAnswering)))
+      return holdsDesktopPairing();
+  }
+  if (!(await shouldAutoConnectToDesktop()) || !(await holdsDesktopPairing())) return false;
+  connectToNativeHost();
+  return true;
+}
+
+async function holdsDesktopPairing(): Promise<boolean> {
+  return (
+    !_bgCtx.nativeReconnectGaveUp &&
+    (await storageUtils.getItem<boolean>(DESKTOP_PAIRED_KEY, false)) === true &&
+    (await readDesktopPairToken()) !== null
+  );
+}
+
+/** Work that needs Desktop tries it now: the next automatic attempt can be a minute away. */
+async function reachDesktopNow(): Promise<boolean> {
+  if (state.nativePort && state.isNativeConnected) return true;
+  await nativeReconnectRestored;
+  if (_bgCtx.nativeReconnectGaveUp || (await revokeMismatchedDesktopPairing())) return false;
+  if ((await readDesktopPairToken()) === null) return false;
+  connectToNativeHost();
+  return waitForNativeConnection(NATIVE_CONNECT_MAX_WAIT_MS);
 }
 
 function clearNativeReconnectTimer(): void {
@@ -2167,17 +2226,38 @@ async function deliverOwedDesktopRevocation(
   port: chrome.runtime.Port,
   revocationId: string,
 ): Promise<void> {
-  const receipt = (await sendNativeRequest({
-    type: NATIVE_BROWSER_UNPAIR_MESSAGE,
-  })) as unknown as { success?: boolean } | null;
+  const receipt = (await sendNativeRequest(
+    { type: NATIVE_BROWSER_UNPAIR_MESSAGE },
+    { handshakePort: port },
+  )) as unknown as { success?: boolean } | null;
   if (state.nativePort !== port) return;
   if (receipt?.success !== true) throw new Error('Desktop did not remove the pairing.');
   await settlePendingDesktopRevocation(revocationId);
   dropNativeConnection(port, 'The browser was unpaired from Desktop.');
 }
 
+/**
+ * Leaves a connection Desktop no longer answers on. The host process goes with
+ * the port, and so does what kept this worker awake.
+ */
+function leaveNativeConnection(port: chrome.runtime.Port | null, error: string): void {
+  if (port) rejectPendingNativeRequests(port, 'The original AGI Desktop connection failed.');
+  state.isNativeConnected = false;
+  state.connectionStatus = 'disconnected';
+  state.nativePort = null;
+  nativeSessionSecret = null;
+  _bgCtx.nativeHandshakeInFlight = false;
+  try {
+    port?.disconnect();
+  } catch (disconnectError) {
+    logger.debug('Native port disconnect after a failed connection failed', disconnectError);
+  }
+  state.lastNativeError = error;
+  void notifyConnectionStatusChange();
+}
+
 function resetNativeReconnectState(): void {
-  _bgCtx.nativeReconnectAttempt = 0;
+  setNativeReconnectProgress({ attempt: 0, lastAttemptAt: 0 });
   setNativeReconnectGaveUp(false);
   clearNativeReconnectTimer();
 }
@@ -2215,19 +2295,20 @@ async function triggerManualReconnect(): Promise<ExtensionResponse> {
 }
 
 function scheduleNativeReconnect(trigger: string): void {
+  // The timers below end with the worker, so the alarm is set from the first attempt on.
+  armMaintenanceAlarm();
   if (_bgCtx.nativeReconnectTimer) {
     return;
   }
 
-  _bgCtx.nativeReconnectAttempt = Math.min(
-    _bgCtx.nativeReconnectAttempt + 1,
-    NATIVE_RECONNECT_MAX_ATTEMPTS,
-  );
+  setNativeReconnectProgress({
+    ..._bgCtx.nativeReconnect,
+    attempt: Math.min(_bgCtx.nativeReconnect.attempt + 1, NATIVE_RECONNECT_MAX_ATTEMPTS),
+  });
 
-  const delay = nativeReconnectDelayMs(_bgCtx.nativeReconnectAttempt);
+  const delay = nativeReconnectDelayMs(_bgCtx.nativeReconnect.attempt);
   if (delay === null) {
-    logger.warn('Max native reconnect attempts reached; giving up until user action', { trigger });
-    setNativeReconnectGaveUp(true);
+    logger.info('AGI Desktop is still away; the maintenance alarm waits for it', { trigger });
     state.connectionStatus = 'disconnected';
     void notifyConnectionStatusChange();
     return;
@@ -2235,7 +2316,7 @@ function scheduleNativeReconnect(trigger: string): void {
 
   logger.info('Scheduling native reconnect', {
     trigger,
-    attempt: _bgCtx.nativeReconnectAttempt,
+    attempt: _bgCtx.nativeReconnect.attempt,
     delayMs: delay,
   });
 
@@ -2294,11 +2375,7 @@ function initialize(): void {
   void leaveAccountThatEndedUnseen().catch((error: unknown) =>
     logger.warn('The account of the last worker could not be checked', error),
   );
-  void shouldAutoConnectToDesktop().then((autoConnect) => {
-    if (!autoConnect) return;
-    connectToNativeHost();
-    void checkDesktopConnection();
-  });
+  void resumeDesktopConnection();
   void restoreScheduledTaskAlarms()
     .then(recoverScheduledTaskRuns)
     .catch((error) => logger.warn('Failed to restore scheduled Managed Cloud work', error));
@@ -2550,6 +2627,7 @@ function openNativeConnection(credential: {
     void notifyConnectionStatusChange();
 
     logger.info('Connecting to native host', { host: NATIVE_HOST_NAME });
+    setNativeReconnectProgress({ ..._bgCtx.nativeReconnect, lastAttemptAt: Date.now() });
     const port = chrome.runtime.connectNative(NATIVE_HOST_NAME);
     nativePortPairTokens.set(port, credential.token);
     state.nativePort = port;
@@ -2566,11 +2644,14 @@ function openNativeConnection(credential: {
 
     void (async () => {
       try {
-        const connectResult = (await sendNativeRequest({
-          type: 'connect',
-          extension_id: chrome.runtime.id,
-          pair_token: credential.token,
-        })) as unknown as NativeResponseEnvelope;
+        const connectResult = (await sendNativeRequest(
+          {
+            type: 'connect',
+            extension_id: chrome.runtime.id,
+            pair_token: credential.token,
+          },
+          { handshakePort: port },
+        )) as unknown as NativeResponseEnvelope;
         if (state.nativePort !== port) return;
         if (!connectResult?.success) {
           throw new Error(connectResult?.error ?? 'Native connect handshake failed');
@@ -2579,9 +2660,10 @@ function openNativeConnection(credential: {
           throw new Error('Native host did not negotiate an authenticated session');
         }
 
-        const pingResult = (await sendNativeRequest({
-          type: 'ping',
-        })) as unknown as NativeResponseEnvelope;
+        const pingResult = (await sendNativeRequest(
+          { type: 'ping' },
+          { handshakePort: port },
+        )) as unknown as NativeResponseEnvelope;
         if (state.nativePort !== port) return;
         if (!pingResult?.success) {
           throw new Error(pingResult?.error ?? 'Native ping failed');
@@ -2594,10 +2676,8 @@ function openNativeConnection(credential: {
 
         state.isNativeConnected = true;
         void pollDesktopBrowserCommands();
-        _bgCtx.nativeReconnectAttempt = 0;
-        setNativeReconnectGaveUp(false);
+        resetNativeReconnectState();
         setDesktopPaired(true);
-        clearNativeReconnectTimer();
         state.connectionStatus = 'connected';
         void notifyConnectionStatusChange();
       } catch (error) {
@@ -2651,6 +2731,8 @@ interface NativeRequestOptions {
   timeoutMs?: number;
   requireAuthenticatedSession?: boolean;
   connection?: { port: chrome.runtime.Port; sessionSecret: ArrayBuffer };
+  /** Set by the handshake alone: everything else waits until the port is connected. */
+  handshakePort?: chrome.runtime.Port;
   signal?: AbortSignal;
 }
 
@@ -2683,16 +2765,12 @@ function sendNativeRequest(
         });
         return;
       }
-      const portReadyForHandshake = !!state.nativePort && _bgCtx.nativeHandshakeInFlight;
-      if (!portReadyForHandshake && (!state.nativePort || !state.isNativeConnected)) {
-        if (!_bgCtx.nativeReconnectGaveUp) {
-          connectToNativeHost();
-        }
-        const connected = await waitForNativeConnection(NATIVE_CONNECT_MAX_WAIT_MS);
-        if (!connected || !state.nativePort || !state.isNativeConnected) {
-          resolve({ success: false, error: 'Not connected to native host' });
-          return;
-        }
+      const reached = options.handshakePort
+        ? state.nativePort === options.handshakePort
+        : (await reachDesktopNow()) && !!state.nativePort && state.isNativeConnected;
+      if (!reached) {
+        resolve({ success: false, error: 'Not connected to native host' });
+        return;
       }
 
       const activePort = state.nativePort;
@@ -4312,10 +4390,7 @@ async function runMaintenancePass(): Promise<boolean> {
     outstanding = true;
   }
 
-  if (!state.isNativeConnected && (await shouldAutoConnectToDesktop())) {
-    connectToNativeHost();
-    outstanding = true;
-  }
+  if (!state.isNativeConnected && (await resumeDesktopConnection())) outstanding = true;
   await settleOwedDesktopRevocation();
 
   return outstanding;
@@ -5825,6 +5900,7 @@ async function listDesktopBrowserTabs(): Promise<BrowserTabSummary[]> {
 const DESKTOP_POLL_TIMEOUT_MS = BROWSER_COMMAND_POLL_WINDOW_MS + 10_000;
 const DESKTOP_POLL_RETRY_BASE_MS = 5_000;
 const DESKTOP_POLL_RETRY_MAX_MS = 60_000;
+const DESKTOP_POLL_FAILURES_BEFORE_LEAVING = 6;
 
 /**
  * Reads that may name a tab other than the foreground one, as the desktop's
@@ -5849,7 +5925,8 @@ let activePairedBrowserCommand: {
  * The native client only resolves responses to its own requests, so a host that
  * pushed a command would be talking to nobody. The native host belongs to
  * Chrome and outlives a Desktop restart, so a failed poll backs off and asks
- * again for as long as this connection lasts: nothing else would restart it.
+ * again. An open port keeps this worker and that host running, so when Desktop
+ * stays closed the port is let go and the maintenance alarm waits for it.
  */
 async function pollDesktopBrowserCommands(): Promise<void> {
   if (desktopPollRunning) return;
@@ -5882,6 +5959,19 @@ async function pollDesktopBrowserCommands(): Promise<void> {
         if (await releaseRevokedDesktopConnection(port, error)) return;
         failures += 1;
         logger.debug('Desktop browser command poll failed', error);
+        if (
+          failures >= DESKTOP_POLL_FAILURES_BEFORE_LEAVING &&
+          !(await isDesktopBridgeAnswering())
+        ) {
+          if (!isCurrentConnection()) return;
+          leaveNativeConnection(port, error instanceof Error ? error.message : 'Desktop is away');
+          setNativeReconnectProgress({
+            attempt: NATIVE_RECONNECT_MAX_ATTEMPTS,
+            lastAttemptAt: Date.now(),
+          });
+          scheduleNativeReconnect('desktop_away');
+          return;
+        }
         const retryAt =
           Date.now() +
           Math.min(DESKTOP_POLL_RETRY_BASE_MS * 2 ** (failures - 1), DESKTOP_POLL_RETRY_MAX_MS);
@@ -6264,10 +6354,9 @@ async function handleMessageAsync(
       if (
         !state.isNativeConnected &&
         !_bgCtx.nativeHandshakeInFlight &&
-        !_bgCtx.nativeReconnectGaveUp &&
-        (await shouldAutoConnectToDesktop())
+        !_bgCtx.nativeReconnectGaveUp
       ) {
-        connectToNativeHost();
+        await resumeDesktopConnection();
       }
       if (state.isNativeConnected) {
         const port = state.nativePort;
@@ -6275,20 +6364,10 @@ async function handleMessageAsync(
         void sendNativeRequest({ type: 'ping' }).catch((error) => {
           if (state.nativePort !== port || nativeSessionSecret !== sessionSecret) return;
           logger.warn('Native ping failed during status check', error);
-          if (port)
-            rejectPendingNativeRequests(port, 'The original AGI Desktop connection failed.');
-          state.isNativeConnected = false;
-          state.connectionStatus = 'disconnected';
-          state.nativePort = null;
-          nativeSessionSecret = null;
-          _bgCtx.nativeHandshakeInFlight = false;
-          try {
-            port?.disconnect();
-          } catch (disconnectError) {
-            logger.debug('Native port disconnect after ping failure failed', disconnectError);
-          }
-          state.lastNativeError = error instanceof Error ? error.message : 'Native ping failed';
-          void notifyConnectionStatusChange();
+          leaveNativeConnection(
+            port,
+            error instanceof Error ? error.message : 'Native ping failed',
+          );
           scheduleNativeReconnect('status_ping_failed');
         });
       }
@@ -6393,10 +6472,21 @@ async function handleMessageAsync(
         } as ExtensionResponse;
       }
 
+      if (pendingContextHandoffApprovals.has(pending.id)) {
+        return {
+          success: false,
+          error: 'This context handoff is already being sent.',
+        } as ExtensionResponse;
+      }
+      pendingContextHandoffApprovals.add(pending.id);
       let approvedMessage: ReturnType<typeof toApprovedNativeSelectionMessage>;
       try {
-        approvedMessage = toApprovedNativeSelectionMessage(pending, nativeSessionSecret !== null);
+        approvedMessage = toApprovedNativeSelectionMessage(
+          pending,
+          (await reachDesktopNow()) && nativeSessionSecret !== null,
+        );
       } catch (error) {
+        pendingContextHandoffApprovals.delete(pending.id);
         return {
           success: false,
           error:
@@ -6407,7 +6497,6 @@ async function handleMessageAsync(
         } as ExtensionResponse;
       }
 
-      pendingContextHandoffApprovals.add(pending.id);
       await chrome.storage.session.remove(CONTEXT_HANDOFF_STORAGE_KEY);
       try {
         const nativeResponse = (await sendNativeRequest(
@@ -9088,50 +9177,6 @@ async function forwardToContentScript(
   }
 }
 
-/**
- * `connectedToDesktop` records that the native host has answered on this
- * profile, not that it is answering right now. A closed Desktop app is a
- * reconnect, not an unpairing, so only a permanently unavailable host, an
- * explicit unpair, Desktop refusing this profile's pair token, or a Managed
- * Cloud account change clears it.
- */
-async function checkDesktopConnection(): Promise<void> {
-  if (!state.nativePort || !state.isNativeConnected) {
-    if (!_bgCtx.nativeReconnectGaveUp && !_bgCtx.nativeHandshakeInFlight) {
-      connectToNativeHost();
-      return;
-    }
-    return;
-  }
-
-  if (state.nativePort && state.isNativeConnected) {
-    try {
-      const ping = (await sendNativeRequest({
-        type: 'ping',
-      })) as unknown as NativeResponseEnvelope;
-      if (!ping?.success) {
-        throw new Error(ping?.error ?? 'Native ping failed');
-      }
-      if (state.connectionStatus !== 'connected') {
-        state.connectionStatus = 'connected';
-        void notifyConnectionStatusChange();
-      }
-      setDesktopPaired(true);
-      return;
-    } catch (error) {
-      logger.warn('Native ping failed', error);
-    }
-  }
-
-  state.nativePort = null;
-  state.isNativeConnected = false;
-  if (state.connectionStatus !== 'disconnected') {
-    state.connectionStatus = 'disconnected';
-    void notifyConnectionStatusChange();
-  }
-  scheduleNativeReconnect('ping_failed');
-}
-
 async function notifyConnectionStatusChange(): Promise<void> {
   const statusPayload = {
     type: 'CONNECTION_STATUS_CHANGED',
@@ -9510,12 +9555,13 @@ function focusSidePanelFromShortcut(tab: chrome.tabs.Tab | undefined): void {
 }
 
 async function captureCurrentPage(): Promise<void> {
-  if (!state.isNativeConnected) {
-    showNotification(PAGE_CAPTURE_UNDELIVERED_TITLE, PAGE_CAPTURE_UNAVAILABLE_MESSAGE);
-    return;
-  }
   try {
+    // The page is the one in front when the keys were pressed, not after the connection is made.
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!(await reachDesktopNow())) {
+      showNotification(PAGE_CAPTURE_UNDELIVERED_TITLE, PAGE_CAPTURE_UNAVAILABLE_MESSAGE);
+      return;
+    }
 
     if (!tab?.id) {
       logger.warn('No active tab found');
