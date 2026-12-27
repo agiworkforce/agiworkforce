@@ -49,7 +49,7 @@ First run: to confirm
 | 7 | Type `subscription` in "Search help articles" | "Searching help articles", then article titles with their section and a few words, and "Ask the assistant instead" under them | 15 s |
 | 8 | Clear the field | The first view is back | 3 s |
 | 9 | Click "How do I cancel my subscription?" | The header reads "Support assistant". Your question shows with "Sending", then three moving dots, then an answer under "AGI Workforce Support assistant" | 60 s |
-| 10 | Look under the answer | Two thumbs, "This answer helped" and "This answer did not help". There may be sources that open in a new tab, and "Did that solve it?" with "Yes, it is resolved" and "No, talk to a person". Sources are read aloud with "(opens in a new tab)". If the assistant could not answer, a line with "Ask again" and "Talk to a person" shows instead | 3 s |
+| 10 | Look under the answer | Two thumbs, "This answer helped" and "This answer did not help". There may be sources that open in a new tab, and "Did that solve it?" with "Yes, it is resolved" and "No, talk to a person". Sources are read aloud with "(opens in a new tab)". If the assistant could not answer, a line with "Ask again" and "Talk to a person" shows instead. The test model gives no answer in the form support needs, so there it is such a line every time, for example "I drafted an answer but couldn't tie everything in it to a verified source, so I'm not showing it. A person on the support team can help." | 3 s |
 | 11 | Click the thumb "This answer helped" | "Thanks for telling us." and the thumb stays marked | 10 s |
 | 12 | Type `QA short` in the box with the grey words "Ask a question" | The arrow "Send message" is active | 3 s |
 | 13 | Click "Send message" | Your words show once, then one answer | 60 s |
@@ -69,7 +69,7 @@ First run: to confirm
 | 27 | Click "Send feedback" | "Thanks, your feedback was sent." and "Done" | 30 s |
 | 28 | Click "Done" | "Help" is shown again | 3 s |
 | 29 | Click "Usage" in the list at the left | The part "Usage" | 5 s |
-| 30 | Choose "Help" | "Problems you reported" with a line "Something is broken · Web chat" and under it "Received · Reported today" | 20 s |
+| 30 | Choose "Help" | "Problems you reported" with the words of the report, "QA reported problem", and under them "Received, reported today" | 20 s |
 | 31 | Look | A problem the team works on reads "Being investigated", "Fix in progress", "Fix waiting for a release", "Fix released", "Fixed" or "Not planned", with "in version" and a number once released. A released or fixed one has "It still happens", which answers "Thank you. The team now knows it still happens." or "That was not sent. Try again.". BLOCKED: needs a released fix. A list that cannot load says "Your reports could not be loaded." with "Try again" | 5 s |
 | 32 | Click "Message support" | Settings closes and the support panel opens on an empty conversation, with no headset button on this page | 10 s |
 | 33 | Click the cross ("Close support") | The panel closes | 3 s |
@@ -148,7 +148,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click the headset button | "Talk to a person" is offered | 10 s |
-| 2 | Click "Talk to a person" | A form "Talk to a person", "A support specialist reads this conversation and replies here. The assistant stops answering while a person has it.", "What is it about?", "Choose a topic (optional)", "Anything the specialist should know (optional)", a ticked box "Attach diagnostics: your build, platform, language, time zone, window size and the last few errors this browser recorded. On unless you turn it off.", "Review what is sent", "Cancel" and "Request a person" | 10 s |
+| 2 | Click "Talk to a person" | A form "Talk to a person", "A support specialist reads this conversation and replies here. The assistant stops answering while a person has it.", "What is it about?", "Choose a topic (optional)", "Anything the specialist should know (optional)", a ticked box "Attach diagnostics: your build, platform, language, time zone, window size and the last few errors this browser recorded. On unless you turn it off." (signed in only; signed out there is "Your email" with "You are not signed in, so the team needs an address to reach you." instead), "Review what is sent", "Cancel" and "Request a person" | 10 s |
 | 3 | Click "Choose a topic (optional)" | "Account access", "Billing", "Refund", "Subscription", "Usage and limits", "Technical problem", "Models", "Integrations", "Privacy", "Accessibility barrier", "Feedback", "Something else" | 3 s |
 | 4 | Choose "Technical problem" | It is shown | 3 s |
 | 5 | Type `QA handover` in "Anything the specialist should know (optional)" | The words are in the box | 3 s |
@@ -161,9 +161,9 @@ First run: to confirm
 | 12 | Click "Yes, it is resolved" | "How was your support?" with five buttons 1 to 5 and "1 is very poor, 5 is excellent.". The buttons are read aloud "1 of 5, Very poor", "2 of 5, Poor", "3 of 5, Okay", "4 of 5, Good" and "5 of 5, Excellent" | 10 s |
 | 13 | Click "4" | "Thanks. Your rating helps the support team." | 10 s |
 | 14 | Click "Back to support home" | "I cannot sign in to my account" is under "Common questions" | 5 s |
-| 15 | Click "I cannot sign in to my account" | An answer, then "Did that solve it?" with "Yes, it is resolved" and "No, talk to a person". If the assistant only asks a question back, this line does not show; write that | 60 s |
+| 15 | Click "I cannot sign in to my account" | An answer, then "Did that solve it?" with "Yes, it is resolved" and "No, talk to a person". If the assistant only asks a question back, or runs on the test model, this line does not show; write that | 60 s |
 | 16 | Type `Please cancel my subscription` | The words stand in the field | 2 s |
-| 17 | Click "Send message" | An answer. It may hold a card with "Review and confirm"; with no card mark the next two steps BLOCKED | 60 s |
+| 17 | Click "Send message" | An answer. It may hold a card with "Review and confirm"; with no card, as always with the test model, mark the next two steps BLOCKED | 60 s |
 | 18 | Click "Review and confirm" | "Checking it against your account", then a button starting "Confirm:" and "Not now". After a real confirm the button would read "Working on it"; a refused offer says why with "Ask again" | 30 s |
 | 19 | Click "Not now" | The card shows "Review and confirm" again and nothing was changed | 5 s |
 | 20 | Open `http://localhost:3000/support` in a new private window | The page with the headset button | 20 s |
@@ -190,7 +190,7 @@ First run: to confirm
 | 36 | Session ends while idle | Click "Request a person" | The form asks for "Your email", or a red line that the conversation is gone or the session ended, or the panel starts over; no case is filed under the account. Write which | 30 s |
 | 37 | Session ends mid-action | Type in the details | The words stand in the field | 2 s |
 | 38 | Session ends mid-action | Set up SESSION-END in another tab | The second tab is signed out | 30 s |
-| 39 | Session ends mid-action | Click "Request a person" | The panel starts over with none of the account's conversations, or the form asks for "Your email". Write which | 30 s |
+| 39 | Session ends mid-action | Look at the panel | It has closed by itself; opened again it has none of the account's conversations | 30 s |
 | 40 | Input limits | Click "Request a person" signed out with "Your email" empty | "Enter the email address the team should reply to." | 5 s |
 | 41 | Input limits | Paste 2100 letters into the details | 2,000 stay | 5 s |
 | 42 | Input limits | Type `not-an-address` in "Your email" | The words stand in the field | 2 s |

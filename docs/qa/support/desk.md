@@ -46,7 +46,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/operator/support` | The address changes to `/admin/support` and the desk shows | 30 s |
-| 2 | Look at the column of views | "All open", "Assigned to me", "Unassigned", "New", "Overdue", "Waiting for support", "Waiting for customer", "Refund review", "Escalated to engineering", "Resolved", "Closed", each with a number, then "With the assistant now", "Review", "Metrics", "Refund decisions" | 10 s |
+| 2 | Look at the column of views | "All open", "Assigned to me", "Unassigned", "New", "Overdue", "Waiting for support", "Waiting for customer", "Refund review", "Escalated to engineering", "Resolved", "Closed", each with a number, then "With the assistant now", "All conversations", "Reports and feedback", "Review", "Metrics", "Refund decisions" | 10 s |
 | 3 | Look at the case row | The customer, the subject, a reference, status, priority, category, "Unassigned", "Customer wrote" or "Opened" with a time, "No support reply yet", and "Reply due in", "Overdue by" or "No deadline"; "Refund ... pending" and "With engineering" when so | 5 s |
 | 4 | Click "Filters" | "Status", "Priority", "Category", "Assignee", "Refund", each "Any" | 3 s |
 | 5 | Choose "Refund pending" in "Refund" (the other lines are "Any refund request", "No pending refund") | "No case matches these filters." for a case without a refund | 10 s |
@@ -55,7 +55,7 @@ First run: to confirm
 | 8 | Clear that box | All cases again | 10 s |
 | 9 | Type `zzzz` in "Search cases" | "No case matches these filters." | 10 s |
 | 10 | Clear the box again | The list is back | 10 s |
-| 11 | Click the case row | "Conversation" and "Details", "Waiting for a person" beside the reference, "Take over", and the lists "Status", "Priority", "Category", "Assignee" | 20 s |
+| 11 | Click the case row | "Waiting for a person" beside the reference, "Take over", and the lists "Status", "Priority", "Category", "Assignee". The details stand beside the conversation; under 1280 pixels the buttons "Conversation" and "Details" switch between them | 20 s |
 | 12 | Click "Take over" | "Specialist answering", your name as assignee, and "Return to assistant" | 20 s |
 | 13 | Click the tab "Internal note" | The box "Only the support team sees notes" | 3 s |
 | 14 | Type `QA note` in that box | "Add note" is ready | 3 s |
@@ -86,15 +86,15 @@ First run: to confirm
 | 34 | Repeated press | Click the case row | The case | 20 s |
 | 35 | Repeated press | Type `QA once` in the reply box | "Send reply" is ready | 3 s |
 | 36 | Repeated press | Rapid-click "Send reply" | One "QA once" in the conversation | 30 s |
-| 37 | Session ends while idle | Set up SESSION-REVOKED | The page has not moved | 90 s |
-| 38 | Session ends while idle | Click the view "Closed" | An error line or a sign-in page, and no case of another view; write which | 30 s |
+| 37 | Session ends while idle | Set up SESSION-REVOKED | The page goes by itself to sign-in with "Your session ended. Sign in again to continue." | 90 s |
+| 38 | Session ends while idle | Look at the page | The sign-in page, and no case | 30 s |
 | 39 | Session ends mid-action | Set up SIGN-IN staff | Signed in, on the desk after opening its address | 60 s |
 | 40 | Session ends mid-action | Click the case row | The case | 20 s |
 | 41 | Session ends mid-action | Type `QA half` in the reply box | The words show | 3 s |
-| 42 | Session ends mid-action | Set up SESSION-END | The first tab has no name in it or shows sign-in | 60 s |
-| 43 | Session ends mid-action | Click "Send reply" | The reply is not sent; a red line ends "Your text is kept; sending again will not post it twice." | 30 s |
+| 42 | Session ends mid-action | Set up SESSION-END | The first tab goes to sign-in at once | 60 s |
+| 43 | Session ends mid-action | Look at the first tab | The sign-in page; there is no reply to send any more | 30 s |
 | 44 | Session ends mid-action | Set up SIGN-IN staff | Signed in | 60 s |
-| 45 | Session ends mid-action | Open the case again | The draft "QA half" is in the box and not in the conversation | 30 s |
+| 45 | Session ends mid-action | Open the case again | The box is empty, because signing out clears unsent text, and "QA half" is not in the conversation. Only a reload keeps it | 30 s |
 | 46 | Input limits | Clear the reply box | "Send reply" is greyed out | 3 s |
 | 47 | Input limits | Type three spaces in it | "Send reply" stays greyed out | 3 s |
 | 48 | Input limits | Type `<b>سلام😀` in it | The characters show as typed | 3 s |
@@ -111,7 +111,7 @@ First run: to confirm
 | 59 | Error | Open `http://localhost:3000/admin/support` as `free` in a private window | A not-found page | 30 s |
 | 60 | Offline | Set up BROWSER-OFFLINE | The desk stays | 10 s |
 | 61 | Offline | Type `QA offline` in the reply box | "Send reply" is ready | 3 s |
-| 62 | Offline | Click "Send reply" | "You appear to be offline. Check your connection." with "Your text is kept", and the draft stays | 20 s |
+| 62 | Offline | Click "Send reply" | "You appear to be offline. Nothing was sent. Your text is kept; sending again will not post it twice.", and the draft stays | 20 s |
 | 63 | Offline | Set up BROWSER-ONLINE | The draft is still there | 10 s |
 | 64 | Offline | Click "Send reply" | One "QA offline" in the conversation | 30 s |
 | 65 | Refresh | Reload | The same case and history, no doubled reply | 30 s |
@@ -187,16 +187,16 @@ First run: to confirm
 | 33 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
 | 34 | Repeated press | Choose "Resolved" in the status of an open case | The question | 5 s |
 | 35 | Repeated press | Rapid-click "Mark resolved" | One change, one history line | 30 s |
-| 36 | Session ends while idle | Set up SESSION-REVOKED | The page has not moved | 90 s |
-| 37 | Session ends while idle | Click "Metrics" | A red line that the metrics could not be loaded, or the expired session words; write which | 30 s |
+| 36 | Session ends while idle | Set up SESSION-REVOKED | The page goes by itself to sign-in with "Your session ended. Sign in again to continue." | 90 s |
+| 37 | Session ends while idle | Look at the page | The sign-in page, and no figures | 30 s |
 | 38 | Session ends mid-action | Set up SIGN-IN staff | Signed in | 60 s |
 | 39 | Session ends mid-action | Choose "In progress" in "Status" | The question | 5 s |
-| 40 | Session ends mid-action | Set up SESSION-END | The question is open or the tab moved to sign-in | 30 s |
-| 41 | Session ends mid-action | Click the confirm button | The status is unchanged after signing in | 30 s |
+| 40 | Session ends mid-action | Set up SESSION-END | The tab moves to sign-in | 30 s |
+| 41 | Session ends mid-action | Sign in and open the case again | The status is unchanged | 30 s |
 | 42 | Input limits | Type 2100 characters in the review note | It stops at 2000 | 30 s |
 | 43 | Empty | Click "Reviewed" when nothing was reviewed | "No reviewed items yet." | 15 s |
 | 44 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
-| 45 | Error | Click "Review" | A red line that the review list could not be loaded | 40 s |
+| 45 | Error | Click "Review" | A red line that the review list could not be loaded, with "Try again" | 40 s |
 | 46 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
 | 47 | Error | Reload | The list | 30 s |
 | 48 | Offline | Set up BROWSER-OFFLINE | The page stays | 10 s |
@@ -342,8 +342,8 @@ First run: to confirm
 | 27 | Session ends mid-action | Set up SIGN-IN staff | Signed in | 60 s |
 | 28 | Session ends mid-action | Open `http://localhost:3000/admin/support?pane=feedback` | The list | 30 s |
 | 29 | Session ends mid-action | Click "Reply with a ticket" on a report without a case | The question | 5 s |
-| 30 | Session ends mid-action | Set up SESSION-END | The question is open or the tab moved to sign-in | 30 s |
-| 31 | Session ends mid-action | Click "Open ticket" | No case is opened, as the list shows after signing in | 30 s |
+| 30 | Session ends mid-action | Set up SESSION-END | The tab moves to sign-in | 30 s |
+| 31 | Session ends mid-action | Sign in and look at the list | No case was opened for the report | 30 s |
 | 32 | Input limits | Look for a field to type in | There is none in this list; "Kind" and "Source" are lists | 5 s |
 | 33 | Empty | Choose a kind with no report | "Nothing here." | 10 s |
 | 34 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
@@ -408,7 +408,7 @@ First run: to confirm
 | 18 | Input limits | Look for a field to type in | There is none in this list or beside it | 5 s |
 | 19 | Empty | Click "Open" with none open | "No conversations here." | 10 s |
 | 20 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
-| 21 | Error | Click "Finished" | A red line that the conversations could not be loaded | 40 s |
+| 21 | Error | Click "Finished" | A red line that the conversations could not be loaded, with "Try again" | 40 s |
 | 22 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
 | 23 | Offline | Set up BROWSER-OFFLINE | The page stays | 10 s |
 | 24 | Offline | Click "Read the conversation" on another line | A red line, and no message of it | 20 s |
