@@ -155,6 +155,19 @@ afterEach(() => {
 });
 
 describe('marks on what a reply wrote', () => {
+  it('draws an edge on new lines in themes that colour no line', () => {
+    vi.mocked(vscode.window.createTextEditorDecorationType).mockClear();
+    new AgentEditMarks().dispose();
+    expect(vscode.window.createTextEditorDecorationType).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isWholeLine: true,
+        borderColor: new vscode.ThemeColor('diffEditor.insertedTextBorder'),
+        borderStyle: 'solid',
+        borderWidth: '0 0 0 2px',
+      }),
+    );
+  });
+
   it('colours only the new lines and puts one row of links above them', async () => {
     onDisk('a\nB\nC\nd\n');
     const { document, setDecorations } = open('a\nB\nC\nd\n');

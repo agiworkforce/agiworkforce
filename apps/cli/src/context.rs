@@ -100,7 +100,7 @@ pub fn gather_system_context_in(dir: &Path) -> SystemContext {
 }
 
 /// Run `git rev-parse --abbrev-ref HEAD` in `dir` to get the branch name.
-fn detect_git_branch(dir: &Path) -> Option<String> {
+pub(crate) fn detect_git_branch(dir: &Path) -> Option<String> {
     let mut command = agiworkforce_worktree::host_git();
     command.current_dir(dir);
     agiworkforce_worktree::name_bare_git_dir(&mut command, dir);

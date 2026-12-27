@@ -1878,7 +1878,7 @@
    ]
   },
   "40-systems/execution-boundaries.md": {
-   "why": "statements corrected against the code on 2026-12-26",
+   "why": "statements corrected against the code on 2026-12-26; joined on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -1896,11 +1896,20 @@
      "to": [
       "| remote_control, deep_research, image_generation | PAID_TIERS: plan:premium and every higher plan (premium, max, ultra, team, team_premium, enterprise) |"
      ]
+    },
+    {
+     "from": [
+      "10. The declared tier policy lists which provider surfaces a tier may use, and Free lists only managed cloud. No code reads that field. So the rule \"own key is a paid feature\" is not enforced from it. [code] (model-catalog.ts:1088, 1245, 1401; grep found no reader)"
+     ],
+     "to": [
+      "10. The declared tier policy lists which provider surfaces a tier may use, and Free lists only managed cloud. No code reads that field. So the rule \"own key is a paid feature\" is not enforced from it. [code] (model-catalog.ts:1088, 1245, 1401; grep found no reader)",
+      "11. The coding agent's automatic check in Edit and run is a second model request on the session's own provider and trust boundary. A Local session makes none and asks the person. [code] (apps/cli/src/safety/auto_review.rs; docs/security/security.md section 1.6c)"
+     ]
     }
    ]
   },
   "40-systems/voice-and-media.md": {
-   "why": "statements corrected against the code on 2026-12-26; joined with main on 2026-12-26; statements corrected against the code on 2026-12-26; joined with the page as main changed it on 2026-12-26",
+   "why": "statements corrected against the code on 2026-12-26; joined on 2026-12-26; statements corrected against the code on 2026-12-26; joined with main on 2026-12-26; statements corrected against the code on 2026-12-26; joined with the page as main changed it on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -2286,7 +2295,7 @@
    ]
   },
   "40-systems/memory-projects-and-context.md": {
-   "why": "statements corrected against the code on 2026-12-26; joined with main on 2026-12-26; statements corrected against the code on 2026-12-26; joined with the page as main changed it on 2026-12-26",
+   "why": "statements corrected against the code on 2026-12-26; joined on 2026-12-26; statements corrected against the code on 2026-12-26; joined with main on 2026-12-26; statements corrected against the code on 2026-12-26; joined with the page as main changed it on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3187,7 +3196,7 @@
    ]
   },
   "20-features/010-modal-and-dialog-inventory/F010-06-sources-uploads-and-screen-share.md": {
-   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3208,7 +3217,7 @@
    ]
   },
   "20-features/017-assistant-message-components/F017-05-copy-read-aloud-share-export-and-save.md": {
-   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3229,7 +3238,7 @@
    ]
   },
   "20-features/037-notebook-and-knowledge-workspace-product/F037-09-notebook-notes.md": {
-   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3258,7 +3267,7 @@
    ]
   },
   "20-features/046-video-generation-studio/F046-03-progress-and-stop.md": {
-   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3279,7 +3288,7 @@
    ]
   },
   "20-features/063-routines-schedules-and-triggers/F063-05-event-triggers-and-webhooks.md": {
-   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3301,7 +3310,7 @@
    ]
   },
   "20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md": {
-   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3315,7 +3324,7 @@
    ]
   },
   "20-features/066-coding-workspace-frontend/F066-03-files-search-editor-diagnostics-and-selected-code.md": {
-   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3340,7 +3349,7 @@
    ]
   },
   "20-features/066-coding-workspace-frontend/F066-12-continue-share-and-move-sessions.md": {
-   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3353,7 +3362,7 @@
    ]
   },
   "20-features/082-usage-dashboard-and-limit-ui/F082-02-usage-meters-and-reset-times.md": {
-   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3366,7 +3375,7 @@
    ]
   },
   "20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-06-projects-saved-sources-and-answers.md": {
-   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3912,7 +3921,7 @@
    ]
   },
   "20-features/005-application-shell-and-navigation-components/F005-07-breadcrumbs-back-and-forward-and-links.md": {
-   "why": "joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3933,7 +3942,7 @@
    ]
   },
   "20-features/005-application-shell-and-navigation-components/F005-09-notification-center.md": {
-   "why": "joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3962,7 +3971,7 @@
    ]
   },
   "20-features/006-visual-foundations-and-spacing-conventions/F006-12-brand-marks-and-app-icons.md": {
-   "why": "joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -4001,7 +4010,7 @@
    ]
   },
   "20-features/009-compound-interface-components/F009-11-activity-feed-notification-inbox-command-palette-a.md": {
-   "why": "joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -4022,7 +4031,7 @@
    ]
   },
   "20-features/035-research-workspace/F035-10-schedule-and-notify.md": {
-   "why": "joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -4043,7 +4052,7 @@
    ]
   },
   "20-features/069-web-application/F069-02-responsive-layout.md": {
-   "why": "joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -4152,26 +4161,6 @@
   "10-requirements/open-product-choices.md": {
    "why": "statements corrected against the code on 2026-12-26",
    "hunks": [
-    {
-     "from": [
-      "- Who is allowed to run a production apply, and how is the production connection string supplied? Not stated in the repo."
-     ],
-     "to": [
-      "- Who is allowed to run a production apply? Not stated in the repo."
-     ]
-    },
-    {
-     "from": [
-      "- Which Neon history retention window does production use? The runbook says the repo does not record it."
-     ],
-     "to": []
-    },
-    {
-     "from": [
-      "- What is the Neon history_retention_seconds of the production project today? (One drill saw 21,600 seconds on 2026-09-19.)"
-     ],
-     "to": []
-    },
     {
      "from": [
       "- Does the mobile image status poll (every 2 s) hit the 10 per minute image rate bucket in production? The identifier used by the limiter and the production rate-limit scale were not checked."
@@ -4313,6 +4302,32 @@
       "| An action fails or is refused | The later actions of that turn are not run and are reported as not run; the page is read again and the model decides. | agentLoop.ts (leavesStepUnfinished) |",
       "| The same step fails five times in a row | The task ends with the reason and what it did so far; it does not use up its steps on it. Going back and forth between pages counts as no progress only while nothing is typed, chosen or sent on them. | agentLoop.ts (NO_PROGRESS_STOP_FAILURES); readingMemory.ts |",
       "| An answer cut at the output limit | The turn is asked again with more room, or a long final answer is continued. Three cut turns in a row at the widest room end the run. | agentLoop.ts (turnOutputTokens) |"
+     ]
+    }
+   ]
+  },
+  "20-features/059-approvals-and-human-in-the-loop-ui/F059-05-permission-modes.md": {
+   "why": "a second model checks steps in Auto, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- CLI: Shift+Tab cycles Default, Plan, Auto, Bypass permissions, Full auto; the last two appear only if the session allows them (apps/cli/src/tui/tui_app.rs:56-130)."
+     ],
+     "to": [
+      "- CLI: Shift+Tab cycles Default, Plan, Auto, Bypass permissions, Full auto; the last two appear only if the session allows them (apps/cli/src/tui/tui_app.rs:56-130). In Auto a second model checks the steps that would ask and are on a closed list of ordinary ones, and lets them run, stops them with a reason, or leaves them to the person; every other step asks; a Local session has no second model and asks (apps/cli/src/safety/auto_review.rs, docs/security/security.md section 1.6c). VS Code and Desktop local sessions share it."
+     ]
+    }
+   ]
+  },
+  "20-features/066-coding-workspace-frontend/F066-07-plan-mode-edit-mode-and-permission-control.md": {
+   "why": "a second model checks steps in Auto, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- On the desktop, run a local session in Auto so edits apply without prompts while commands still ask."
+     ],
+     "to": [
+      "- On the desktop, run a local session in Auto so edits apply without prompts while a second model checks other ordinary commands; the rest ask, and with a Local model all of them do."
      ]
     }
    ]

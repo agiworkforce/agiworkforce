@@ -139,20 +139,36 @@ describe('the account mismatch a turn has to respect', () => {
     expect(await standingAccountMismatch(editorSession(), adapter)).toBeUndefined();
   });
 
-  it('does not stand, and does not ask the agent, when the editor has no session of its own', async () => {
-    const borrowed = secretsHolding({
+  it('does not stand while nobody is signed in to the editor', async () => {
+    const { adapter, state } = cli({ signedIn: true, email: 'b@example.com' });
+
+    expect(await standingAccountMismatch(secretsHolding({}), adapter)).toBeUndefined();
+    expect(state.asked).toBe(0);
+    expect(fetchAccountIdentity).not.toHaveBeenCalled();
+  });
+
+  const borrowedFrom = (email: string) =>
+    secretsHolding({
       'agiWorkforce.sharedAccountSession': JSON.stringify({
-        ownerId: 'user-b',
+        ownerId: `id of ${email}`,
+        email,
         token: 'cli-token',
       }),
     });
-    const signedOut = secretsHolding({});
-    const { adapter, state } = cli({ signedIn: true, email: 'b@example.com' });
 
-    expect(await standingAccountMismatch(borrowed, adapter)).toBeUndefined();
-    expect(await standingAccountMismatch(signedOut, adapter)).toBeUndefined();
-    expect(state.asked).toBe(0);
+  it('does not stand while the agent still runs the account its session was borrowed from', async () => {
+    const { adapter } = cli({ signedIn: true, email: 'B@example.com' });
+
+    expect(await standingAccountMismatch(borrowedFrom('b@example.com'), adapter)).toBeUndefined();
     expect(fetchAccountIdentity).not.toHaveBeenCalled();
+  });
+
+  it('gives a turn nothing of a borrowed account once the agent signed in as another', async () => {
+    const secrets = borrowedFrom('a@example.com');
+    const { adapter } = cli({ signedIn: true, email: 'b@example.com' });
+
+    expect(await standingAccountMismatch(secrets, adapter)).toBe('unconfirmed');
+    expect(await secrets.get('agiWorkforce.sharedAccountSession')).toBeUndefined();
   });
 
   it('does not stand when the agent is signed out, since no other account can run a turn', async () => {

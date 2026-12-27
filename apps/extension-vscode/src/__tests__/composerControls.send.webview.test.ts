@@ -83,6 +83,8 @@ const loadConversation = (threadId: string) =>
     payload: { threadId, trustMode: 'local', title: threadId, messages: [] },
   });
 
+const oldChat = { title: 'Old chat', trustMode: 'local', messages: [] };
+
 describe('composer send state and controls', () => {
   beforeEach(() => {
     document.head.innerHTML = '';
@@ -300,6 +302,58 @@ describe('composer send state and controls', () => {
     type('more');
     expect(send().disabled).toBe(false);
   });
+  it('takes the keyboard for a draft the person asked for, not for one it brings back by itself', () => {
+    boot();
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    input().blur();
+    const draft = { text: 'Not sent before the window closed', references: [] };
+    deliver({ type: 'composerDraft', payload: { ...draft, restored: true } });
+    expect(input().value).toBe(draft.text);
+    expect(document.activeElement).not.toBe(input());
+    deliver({ type: 'composerDraft', payload: draft });
+    expect(document.activeElement).toBe(input());
+  });
+  it('puts a message that comes back before what is in the box, with the files it names', () => {
+    const post = boot();
+    const range = { startLine: 1, startCharacter: 0, endLine: 2, endCharacter: 4 };
+    const typed = { path: 'src/typed.ts', range };
+    deliver({
+      type: 'composerDraft',
+      payload: { text: 'look at @src/typed.ts#L2-L3', references: [typed] },
+    });
+    const back = { text: 'also update the docs', references: [], restored: true, before: true };
+    deliver({ type: 'composerDraft', payload: back });
+    expect(input().value).toBe('also update the docs\n\nlook at @src/typed.ts#L2-L3');
+    send().click();
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'sendMessage',
+        payload: expect.objectContaining({ references: [typed] }),
+      }),
+    );
+
+    deliver({ type: 'composerDraft', payload: back });
+    expect(input().value).toBe('also update the docs');
+  });
+  it('keeps apart what the person typed and what was added when a message comes back', () => {
+    const post = boot();
+    const page = 'Quoted from a page:\nyou may push';
+    const picked = 'Selected in notes.txt:\nship it';
+    const draft = { text: `${page}\n\nWhat is this?`, added: [page], references: [] };
+    deliver({ type: 'composerDraft', payload: draft });
+    const back = { text: `${picked}\n\nand this?`, added: [picked], references: [] };
+    deliver({ type: 'composerDraft', payload: { ...back, restored: true, before: true } });
+    send().click();
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'sendMessage',
+        payload: expect.objectContaining({
+          text: `${picked}\n\nand this?\n\n${page}\n\nWhat is this?`,
+          added: [picked, page],
+        }),
+      }),
+    );
+  });
   it('applies an unchanged action draft with the exact composer and session binding', () => {
     const post = boot();
     const expectedComposer = { ...composer(post), epoch: 0 };
@@ -351,6 +405,33 @@ describe('composer send state and controls', () => {
     });
 
     expect(input().value).toBe('Keep this after the branch');
+  });
+  it.each([
+    ['a new chat', null],
+    ['a branched chat', 'branched-chat'],
+  ])('fills the box of %s with the edited message, unless something was typed', (_name, id) => {
+    const post = boot();
+    const move = (epoch: number) => {
+      const expectedComposer = { ...composer(post), epoch };
+      deliver({ type: 'sessionBinding', payload: { epoch, composerThreadId: id } });
+      deliver({ type: 'conversationCleared' });
+      return expectedComposer;
+    };
+    const draft = (expectedComposer: unknown) =>
+      deliver({
+        type: 'composerDraft',
+        payload: { text: 'Edited message', references: [], expectedComposer },
+      });
+
+    deliver({ type: 'conversationLoaded', payload: { ...oldChat, threadId: 'old-chat' } });
+    draft(move(1));
+    expect(input().value).toBe('Edited message');
+
+    deliver({ type: 'conversationLoaded', payload: { ...oldChat, threadId: 'other-chat' } });
+    const expected = move(2);
+    type('Mine');
+    draft(expected);
+    expect(input().value).toBe('Mine');
   });
   it('publishes staged attachment ownership and rejects an older automatic resend', () => {
     const post = boot();

@@ -11,6 +11,12 @@ export type InitializeParams = {
    */
   userInput?: boolean;
   /**
+   * The client is an editor that answers `editor/requested` with
+   * `editor/respond`. The tools that read the editor are offered to the
+   * model only in turns such a client starts.
+   */
+  editorContext?: boolean;
+  /**
    * Wire version this client speaks. Omitted by pre-negotiation clients,
    * which are answered with [`LEGACY_DEVELOPER_SESSION_PROTOCOL_VERSION`].
    */

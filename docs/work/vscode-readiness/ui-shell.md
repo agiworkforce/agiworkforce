@@ -330,48 +330,48 @@ New user-facing strings in `src/features/sidebar-webview/webviewContent.ts` and
 `src/webview/render.ts`, still hard-coded English. Proposed keys follow the `webview.*` pattern;
 `{x}` marks a placeholder; (plural) marks a count that needs plural forms.
 
-| Key                                           | English                                                           |
-| --------------------------------------------- | ----------------------------------------------------------------- |
-| webview.signedOut.ownKey                      | Use your own key                                                  |
-| webview.signedOut.localModel                  | Use a local model                                                 |
-| webview.gettingStarted.title                  | Getting started                                                   |
-| webview.gettingStarted.dismiss                | Dismiss getting started                                           |
-| webview.gettingStarted.dismissShort           | Dismiss                                                           |
-| webview.gettingStarted.done                   | Done                                                              |
-| webview.gettingStarted.notDone                | Not done                                                          |
-| webview.gettingStarted.workspace.untrusted    | Trust this workspace so AGI can read files and run tools          |
-| webview.gettingStarted.workspace.ready        | Workspace trusted and the AGI CLI is running                      |
-| webview.gettingStarted.workspace.probing      | Checking the developer runtime…                                   |
-| webview.gettingStarted.workspace.noFolder     | Open a folder so AGI can read your project                        |
-| webview.gettingStarted.workspace.cliMissing   | Install the AGI CLI, which runs chats on this machine             |
-| webview.gettingStarted.workspace.runtimeDown  | Start the local AGI runtime for this workspace                    |
-| webview.gettingStarted.workspace.openFolder   | Open folder                                                       |
-| webview.gettingStarted.workspace.manageTrust  | Manage trust                                                      |
-| webview.gettingStarted.workspace.installCli   | Install AGI CLI                                                   |
-| webview.gettingStarted.workspace.runtimeSetup | Open runtime setup                                                |
-| webview.gettingStarted.account                | Sign in, or use your own key or a local model                     |
-| webview.gettingStarted.mode                   | Choose how actions are approved                                   |
-| webview.gettingStarted.modeAction             | Mode                                                              |
-| webview.gettingStarted.diff                   | Proposed edits open in VS Code's diff view before you accept them |
-| webview.gettingStarted.permissionDocs         | Permission docs                                                   |
-| webview.gettingStarted.privacy                | Privacy & data controls                                           |
-| webview.gettingStarted.help                   | Get help                                                          |
-| webview.signInPending.code                    | Waiting for approval · code {code}                                |
-| webview.signInPending.noCode                  | Waiting for approval in your browser                              |
-| webview.signInPending.copyCode                | Copy code                                                         |
-| webview.signInPending.openPage                | Open sign-in page                                                 |
-| webview.signInPending.cancel                  | Cancel                                                            |
-| webview.attachments.overflow                  | {n} more not attached: up to {max} at a time (plural on {n})      |
-| webview.mode.hint.plan                        | Plans first; no edits until you approve                           |
-| webview.mode.hint.ask                         | Asks before edits and commands                                    |
-| webview.mode.hint.auto                        | Edits and runs safe commands; asks for the rest                   |
-| webview.mode.hint.bypass                      | Never asks; for sandboxed workspaces only                         |
-| webview.modelSheet.showMore                   | Show {n} more {provider} model (plural on {n})                    |
-| webview.modelSheet.hideMore                   | Hide {n} more {provider} model (plural on {n})                    |
-| webview.modelSheet.listLabel                  | Models                                                            |
-| webview.modelSheet.filtersLabel               | Filters                                                           |
-| webview.landmark.composer                     | Message                                                           |
-| webview.answerSurface.copied / copyFailed     | reuse existing webview.copied and webview.copyFailed              |
+| Key                                           | English                                                                                                   |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| webview.signedOut.ownKey                      | Use your own key                                                                                          |
+| webview.signedOut.localModel                  | Use a local model                                                                                         |
+| webview.gettingStarted.title                  | Getting started                                                                                           |
+| webview.gettingStarted.dismiss                | Dismiss getting started                                                                                   |
+| webview.gettingStarted.dismissShort           | Dismiss                                                                                                   |
+| webview.gettingStarted.done                   | Done                                                                                                      |
+| webview.gettingStarted.notDone                | Not done                                                                                                  |
+| webview.gettingStarted.workspace.untrusted    | Trust this workspace so AGI can read files and run tools                                                  |
+| webview.gettingStarted.workspace.ready        | Workspace trusted and the AGI CLI is running                                                              |
+| webview.gettingStarted.workspace.probing      | Checking the developer runtime…                                                                           |
+| webview.gettingStarted.workspace.noFolder     | Open a folder so AGI can read your project                                                                |
+| webview.gettingStarted.workspace.cliMissing   | Install the AGI CLI, which runs chats on this machine                                                     |
+| webview.gettingStarted.workspace.runtimeDown  | Start the local AGI runtime for this workspace                                                            |
+| webview.gettingStarted.workspace.openFolder   | Open folder                                                                                               |
+| webview.gettingStarted.workspace.manageTrust  | Manage trust                                                                                              |
+| webview.gettingStarted.workspace.installCli   | Install AGI CLI                                                                                           |
+| webview.gettingStarted.workspace.runtimeSetup | Open runtime setup                                                                                        |
+| webview.gettingStarted.account                | Sign in, or use your own key or a local model                                                             |
+| webview.gettingStarted.mode                   | Choose how actions are approved                                                                           |
+| webview.gettingStarted.modeAction             | Mode                                                                                                      |
+| webview.gettingStarted.diff                   | Proposed edits open in VS Code's diff view before you accept them                                         |
+| webview.gettingStarted.permissionDocs         | Permission docs                                                                                           |
+| webview.gettingStarted.privacy                | Privacy & data controls                                                                                   |
+| webview.gettingStarted.help                   | Get help                                                                                                  |
+| webview.signInPending.code                    | Waiting for approval · code {code}                                                                        |
+| webview.signInPending.noCode                  | Waiting for approval in your browser                                                                      |
+| webview.signInPending.copyCode                | Copy code                                                                                                 |
+| webview.signInPending.openPage                | Open sign-in page                                                                                         |
+| webview.signInPending.cancel                  | Cancel                                                                                                    |
+| webview.attachments.overflow                  | {n} more not attached: up to {max} at a time (plural on {n})                                              |
+| webview.mode.hint.plan                        | Plans first; no edits until you approve                                                                   |
+| webview.mode.hint.ask                         | Asks before edits and commands                                                                            |
+| webview.mode.hint.auto                        | Edits and runs safe commands; a second model checks other ordinary ones, and you are asked about the rest |
+| webview.mode.hint.bypass                      | Never asks; for sandboxed workspaces only                                                                 |
+| webview.modelSheet.showMore                   | Show {n} more {provider} model (plural on {n})                                                            |
+| webview.modelSheet.hideMore                   | Hide {n} more {provider} model (plural on {n})                                                            |
+| webview.modelSheet.listLabel                  | Models                                                                                                    |
+| webview.modelSheet.filtersLabel               | Filters                                                                                                   |
+| webview.landmark.composer                     | Message                                                                                                   |
+| webview.answerSurface.copied / copyFailed     | reuse existing webview.copied and webview.copyFailed                                                      |
 
 The edit-only mode's hint ("Edits on its own; asks before every command") is owned by
 agent-exec's `src/features/permissions/editAutomatically.ts`.

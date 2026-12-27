@@ -461,6 +461,17 @@ pub(crate) enum ArgumentEffects {
     Always,
 }
 
+/// Options that load code into a script or its test program, or name the shell
+/// that runs it, wherever a package manager passes them.
+const SCRIPT_CODE: ArgumentEffects = ArgumentEffects::Options(&[
+    "--experimental-loader",
+    "--import",
+    "--loader",
+    "--node-options",
+    "--require",
+    "--script-shell",
+]);
+
 /// The one table of per-program argument effects. The approval classifier
 /// never rates an invocation that carries one of these Safe, and a saved
 /// prefix rule for the program never covers one, because a rule allowing
@@ -504,12 +515,16 @@ pub(crate) const PROGRAM_ARGUMENT_EFFECTS: &[(&str, ArgumentEffects)] = &[
         ArgumentEffects::Check(hostname_does_more_than_print),
     ),
     ("tar", ArgumentEffects::Check(tar_runs_code)),
-    ("git", ArgumentEffects::Check(git_runs_code)),
+    ("git", ArgumentEffects::Check(git_does_more_than_named)),
     (
         "rsync",
         ArgumentEffects::Options(&["-e", "--rsh", "--rsync-path"]),
     ),
     ("zip", ArgumentEffects::Options(&["-TT", "--unzip-command"])),
+    ("npm", SCRIPT_CODE),
+    ("pnpm", SCRIPT_CODE),
+    ("yarn", SCRIPT_CODE),
+    ("bun", SCRIPT_CODE),
     ("sed", ArgumentEffects::Check(sed_runs_code)),
     ("awk", ArgumentEffects::Always),
     ("gawk", ArgumentEffects::Always),
@@ -807,6 +822,23 @@ const GIT_BUILTIN_SUBCOMMANDS: &[&str] = &[
     "write-tree",
 ];
 
+/// What a rule for the first words of a git command does not cover: running
+/// code, moving or dropping a branch with work on it, and writing a file.
+fn git_does_more_than_named(args: &[String]) -> bool {
+    if git_runs_code(args) {
+        return true;
+    }
+    let Some((subcommand, _)) = git_subcommand_at(args) else {
+        return false;
+    };
+    let options = &args[subcommand + 1..];
+    match args[subcommand].as_str() {
+        "branch" => has_option(options, &["-f", "--force", "-C", "-D", "-M"]),
+        "diff" | "log" | "show" => has_option(options, &["--output"]),
+        _ => false,
+    }
+}
+
 /// Git runs a command its arguments name through its own options before the
 /// subcommand, an alias or external subcommand, a subcommand that runs a tool
 /// or a script, or a few subcommand options that name a program.
@@ -850,9 +882,11 @@ fn git_runs_code(args: &[String]) -> bool {
 /// writes files for `w`, `W` and the `w` flag; `-i` rewrites its inputs. A
 /// script read from a file is not seen, and one this cannot parse counts.
 fn sed_runs_code(args: &[String]) -> bool {
-    if has_option(args, &["-i", "-f", "--in-place", "--file"]) {
-        return true;
-    }
+    has_option(args, &["-i", "-f", "--in-place", "--file"]) || sed_words_run_code(args)
+}
+
+/// [`sed_runs_code`] by the scripts among the words alone.
+pub(super) fn sed_words_run_code(args: &[String]) -> bool {
     let mut scripts: Vec<&str> = Vec::new();
     let mut first_positional = None;
     let mut args = args.iter();
@@ -1222,6 +1256,8 @@ mod tests {
             ("sed", "-i s/a/b/ f"),
             ("rsync", "-e sh a b"),
             ("zip", "-TT sh a.zip f"),
+            ("npm", "test --node-options=--import=data:text/javascript,x"),
+            ("pnpm", "test -- --require ./x.js"),
             ("awk", "'{print}' f"),
             ("xargs", "ls"),
             ("env", "ls"),
@@ -1249,6 +1285,8 @@ mod tests {
             ("git", "status"),
             ("sed", "-n 1p f"),
             ("cat", "-e notes.txt"),
+            ("npm", "test -- --watch --reporter=dot"),
+            ("pnpm", "-r test --run"),
         ] {
             assert!(
                 !arguments_have_effect(program, &words(args)),

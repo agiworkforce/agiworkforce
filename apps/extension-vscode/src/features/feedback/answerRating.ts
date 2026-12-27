@@ -2,6 +2,7 @@ import { RESPONSE_RATING_RATE_LIMITED } from '@agiworkforce/cloud-contracts';
 import { PRODUCT_NAMES, type ThreadSummary } from '@agiworkforce/types';
 import { createHash } from 'node:crypto';
 import * as vscode from 'vscode';
+import { noticeText } from '../../platform/noticeText';
 import { modelDisplayLabel } from '../model-picker/modelConstants';
 import {
   removeAnswerRating,
@@ -79,9 +80,11 @@ async function reportRatingOutcome(
     return;
   }
   void vscode.window.showErrorMessage(
-    outcome.status === 'rate-limited'
-      ? `${PRODUCT_NAMES.code}: your rating was not ${action}. ${RESPONSE_RATING_RATE_LIMITED}`
-      : `${PRODUCT_NAMES.code}: your rating was not ${action}, ${outcome.reason}. Try again in a moment.`,
+    noticeText(
+      outcome.status === 'rate-limited'
+        ? `${PRODUCT_NAMES.code}: your rating was not ${action}. ${RESPONSE_RATING_RATE_LIMITED}`
+        : `${PRODUCT_NAMES.code}: your rating was not ${action}, ${outcome.reason}. Try again in a moment.`,
+    ),
   );
 }
 

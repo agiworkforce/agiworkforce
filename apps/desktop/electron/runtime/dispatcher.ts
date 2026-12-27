@@ -3066,6 +3066,7 @@ async function execute(
         'contextFiles',
         DEVELOPER_TURN_LIMITS.contextFiles,
       );
+      const added = optionalStringList(args, 'added', DEVELOPER_TURN_LIMITS.added);
       const maxTurns = optionalNumber(args, 'maxTurns');
       if (maxTurns !== undefined && !isCloudCodeTurnStepBound(maxTurns)) {
         throw new InvalidArguments(
@@ -3091,6 +3092,7 @@ async function execute(
         ...(reasoningEffort ? { reasoningEffort } : {}),
         ...(contextFiles ? { contextFiles } : {}),
         ...(images ? { images } : {}),
+        ...(added ? { added } : {}),
       });
     }
     case 'developer_memory_add': {
@@ -3102,12 +3104,14 @@ async function execute(
     }
     case 'developer_turn_steer': {
       const images = optionalImages(args);
+      const added = optionalStringList(args, 'added', DEVELOPER_TURN_LIMITS.added);
       return steerDeveloperTurn({
         rootId: requireString(args, 'rootId'),
         threadId: requireString(args, 'threadId'),
         turnId: requireString(args, 'turnId'),
         text: images ? optionalString(args, 'text', '') : requireString(args, 'text'),
         ...(images ? { images } : {}),
+        ...(added ? { added } : {}),
       });
     }
     case 'developer_turn_interrupt':

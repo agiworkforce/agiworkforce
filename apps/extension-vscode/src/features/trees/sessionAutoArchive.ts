@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { noticeText } from '../../platform/noticeText';
 import { whenInUse } from '../../core/startupWork';
 import { Config } from '../../platform/config';
 import { t } from '../../l10n';
@@ -53,9 +54,11 @@ export function registerSessionAutoArchive(
         const open = t('archived.title');
         void vscode.window
           .showInformationMessage(
-            archived === 1
-              ? 'Archived 1 inactive session.'
-              : `Archived ${archived} inactive sessions.`,
+            noticeText(
+              archived === 1
+                ? 'Archived 1 inactive session.'
+                : `Archived ${archived} inactive sessions.`,
+            ),
             open,
           )
           .then((choice) => {

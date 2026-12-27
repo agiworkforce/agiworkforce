@@ -71,6 +71,8 @@ fn export_typescript_bindings() {
         .expect("TerminalReadResponse");
     agiworkforce_protocol::workspace_terminal::BackgroundCommandIdParams::export_all_to(dir)
         .expect("BackgroundCommandIdParams");
+    agiworkforce_protocol::workspace_terminal::BackgroundCommandDetachParams::export_all_to(dir)
+        .expect("BackgroundCommandDetachParams");
     agiworkforce_protocol::workspace_terminal::BackgroundCommandListResponse::export_all_to(dir)
         .expect("BackgroundCommandListResponse");
     agiworkforce_protocol::workspace_terminal::BackgroundCommandReadResponse::export_all_to(dir)
@@ -293,6 +295,10 @@ fn export_typescript_bindings() {
         .expect("export developer-session user input request graph");
     agiworkforce_protocol::developer_session::UserInputResponseParams::export_all_to(dir)
         .expect("export developer-session user input response graph");
+    agiworkforce_protocol::developer_session::EditorRequestedParams::export_all_to(dir)
+        .expect("export developer-session editor request graph");
+    agiworkforce_protocol::developer_session::EditorRespondParams::export_all_to(dir)
+        .expect("export developer-session editor response graph");
     agiworkforce_protocol::developer_session::AcknowledgedResponse::export_all_to(dir)
         .expect("export developer-session acknowledgement graph");
     // Session lifecycle and concurrency: `thread/reconnect`, the writer lease
@@ -358,6 +364,8 @@ fn export_typescript_bindings() {
         .expect("export developer-session mcp approval grant params graph");
     agiworkforce_protocol::developer_session::HookListResponse::export_all_to(dir)
         .expect("export developer-session hook graph");
+    agiworkforce_protocol::developer_session::AgentListResponse::export_all_to(dir)
+        .expect("export developer-session agent graph");
     agiworkforce_protocol::developer_session::SettingsReadResponse::export_all_to(dir)
         .expect("export developer-session settings graph");
     agiworkforce_protocol::developer_session::SettingsWriteParams::export_all_to(dir)

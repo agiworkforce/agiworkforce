@@ -20818,7 +20818,7 @@
 {"id": "GAP-F072-04-05", "type": "gap", "title": "A Local session's switch_model has no trust check, unlike established Managed and own-key sessions.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-04-06", "type": "gap", "title": "No test found for the tier lock on model picker rows or for `--auto` conflicts.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-05-01", "type": "gap", "title": "The brief says the usage numbers come from the shared usage ledger; the CLI reads `/api/usage` and does not show Local or own-key spend beyond a catalog-price estimate.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F072-05-02", "type": "gap", "title": "Discovered local models have window 0 in the picker catalog, so context percent uses a 128,000 assumption.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F072-05-02", "type": "gap", "title": "The first request to an Ollama model that is not loaded yet goes out before its context length is known, so the CLI assumes 128,000 tokens for it.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-05-03", "type": "gap", "title": "`/usage` has no loading indicator while it waits.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-05-04", "type": "gap", "title": "No test found that `/compact` surfaces a model failure or a Local model that cannot summarise.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-05-05", "type": "gap", "title": "The brief's line numbers for these items no longer match the file; the real handlers are at different lines.", "path": "80-gaps/gaps.jsonl"}

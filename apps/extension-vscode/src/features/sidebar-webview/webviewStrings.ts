@@ -136,6 +136,7 @@ export function webviewStrings() {
     moreAdded: pluralForms('webview.change.moreAdded'),
     moreRemoved: pluralForms('webview.change.moreRemoved'),
     didFail: pluralForms('webview.activity.didFail'),
+    didDeny: pluralForms('webview.activity.didDeny'),
     queueHint: t('webview.composer.queueHint'),
     steerHint: t('webview.composer.steerHint'),
     followUpHint: t('webview.composer.followUpHint'),

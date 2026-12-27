@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { LocalQueuedMessages } from './LocalQueuedMessages';
 
-const item = { id: 'queued-1', text: 'first', images: [], contextFiles: [] };
+const item = { id: 'queued-1', text: 'first', images: [], contextFiles: [], added: [] };
 
 function renderQueue(onEditingChange = vi.fn()) {
   const onUpdate = vi.fn();

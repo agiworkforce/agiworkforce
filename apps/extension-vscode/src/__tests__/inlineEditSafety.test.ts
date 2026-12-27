@@ -177,8 +177,11 @@ describe('inline edit ownership across asynchronous work', () => {
       expect(completion).not.toHaveBeenCalled();
       expectNoWrite(target);
       expect(chat).toHaveBeenCalledOnce();
-      expect(String(chat.mock.calls[0]?.[0])).toContain('a.ts, lines 1-1:');
-      expect(String(chat.mock.calls[0]?.[0])).toContain('const x = 0;');
+      const [{ prompt, added }] = chat.mock.calls[0] as [{ prompt: string; added: string[] }];
+      expect(prompt).toContain('a.ts, lines 1-1:');
+      // The code is the file's word. Only the instruction before it is the person's.
+      expect(added).toEqual([expect.stringMatching(/^a\.ts, lines 1-1:[^]*const x = 0;/u)]);
+      expect(prompt.endsWith(`\n\n${added[0]}`)).toBe(true);
     },
   );
 

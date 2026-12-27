@@ -1,6 +1,8 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
+import { noticeText } from '../../platform/noticeText';
 import { describeOutboundRefusal } from '../../core/outboundContentGuard';
+import { redactWithPolicy } from '@agiworkforce/utils/secret-redaction';
 
 const CONTEXT_RADIUS = 15;
 
@@ -14,19 +16,28 @@ interface Refusal {
 interface Prompt {
   ok: true;
   prompt: string;
+  /** The parts of `prompt` that are a file's, an editor's or a terminal's words. */
+  added?: string[];
 }
 
 export type EditorUtilityPrompt = Prompt | Refusal;
 
-let askChat: ((prompt: string) => void | PromiseLike<void>) | undefined;
+type ChatSink = (message: { prompt: string; added: string[] }) => void | PromiseLike<void>;
 
-export function setEditorUtilityChat(sink?: (prompt: string) => void | PromiseLike<void>): void {
+let askChat: ChatSink | undefined;
+
+/** The person's question or a fixed sentence, and what it is about. */
+export function promptAbout(asked: string, about: string): Prompt {
+  return { ok: true, prompt: `${asked}\n\n${about}`, added: [about] };
+}
+
+export function setEditorUtilityChat(sink?: ChatSink): void {
   askChat = sink;
 }
 
 export async function runEditorUtility(built: EditorUtilityPrompt): Promise<void> {
   if (!built.ok) {
-    vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${built.message}`);
+    vscode.window.showWarningMessage(noticeText(`${PRODUCT_NAMES.code}: ${built.message}`));
     return;
   }
   if (askChat === undefined) {
@@ -35,7 +46,7 @@ export async function runEditorUtility(built: EditorUtilityPrompt): Promise<void
     );
     return;
   }
-  await askChat(built.prompt);
+  await askChat({ prompt: built.prompt, added: built.added ?? [] });
 }
 
 function fence(language: string, body: string): string {
@@ -57,12 +68,11 @@ export function buildExplainSelectionPrompt(targetRange?: vscode.Range): EditorU
 
   const language = editor.document.languageId;
   const path = vscode.workspace.asRelativePath(editor.document.uri);
-  return {
-    ok: true,
-    prompt:
-      `Explain this ${language} code from ${path}, lines ${range.start.line + 1}-${range.end.line + 1}. ` +
-      `Be concise.\n\n${fence(language, selected)}`,
-  };
+  return promptAbout(
+    'Explain this code. Be concise.',
+    `${path} (${language}), lines ${range.start.line + 1}-${range.end.line + 1}:\n` +
+      fence(language, selected),
+  );
 }
 
 export function buildExplainErrorPrompt(): EditorUtilityPrompt {
@@ -103,13 +113,11 @@ export function buildExplainErrorPrompt(): EditorUtilityPrompt {
   );
   const language = document.languageId;
 
-  return {
-    ok: true,
-    prompt:
-      `Explain why these problems are reported in ${vscode.workspace.asRelativePath(document.uri)} ` +
-      `and give me the corrected code.\n\n### Problems\n${summary}\n\n` +
+  return promptAbout(
+    'Explain why these problems are reported and give me the corrected code.',
+    `### Problems in ${vscode.workspace.asRelativePath(document.uri)}\n${summary}\n\n` +
       `### Lines ${startLine + 1}-${endLine + 1}\n${fence(language, body)}`,
-  };
+  );
 }
 
 export function buildAskAboutCodePrompt(question: string): EditorUtilityPrompt {
@@ -127,28 +135,25 @@ export function buildAskAboutCodePrompt(question: string): EditorUtilityPrompt {
   const path = vscode.workspace.asRelativePath(document.uri);
   const visible = editor.visibleRanges[0];
   const range = editor.selection.isEmpty ? visible : editor.selection;
-  if (range === undefined) return { ok: true, prompt: `${trimmed}\n\nFile in view: ${path}` };
+  if (range === undefined) return promptAbout(trimmed, `File in view: ${path}`);
 
   const label = editor.selection.isEmpty ? 'Visible code' : 'Selected code';
-  return {
-    ok: true,
-    prompt:
-      `${trimmed}\n\n### Context\n${path} (${language}), ` +
+  return promptAbout(
+    trimmed,
+    `### Context\n${path} (${language}), ` +
       `${label} lines ${range.start.line + 1}-${range.end.line + 1}:\n` +
       fence(language, document.getText(range)),
-  };
+  );
 }
 
 export function buildExplainTerminalPrompt(output: string): EditorUtilityPrompt {
   if (output.trim() === '') return { ok: false, message: 'No terminal output to explain.' };
   const refusal = describeOutboundRefusal();
   if (refusal !== null) return { ok: false, message: refusal };
-  return {
-    ok: true,
-    prompt:
-      'Explain this terminal output. If it failed, say what went wrong and how to fix it.\n\n' +
-      fence('', output),
-  };
+  return promptAbout(
+    'Explain this terminal output. If it failed, say what went wrong and how to fix it.',
+    fence('', redactWithPolicy(output, 'model')),
+  );
 }
 
 function severityLabel(severity: vscode.DiagnosticSeverity): string {

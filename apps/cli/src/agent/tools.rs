@@ -129,6 +129,7 @@ pub(super) async fn execute_mcp_tool(
                 });
             }
 
+            tools::note_untraced_writer();
             match mgr.execute_tool(name, arguments, privacy_mode).await {
                 Ok(output) => Ok(tools::ToolResult {
                     tool_name: name.to_string(),
@@ -164,7 +165,8 @@ async fn request_mcp_tool_approval(
         },
         format!("Allow MCP tool '{tool_name}' from server '{server_name}'?"),
         crate::approval_details::approval_detail(arguments),
-    );
+    )
+    .with_full_step(arguments.to_string());
     // A turn-wide grant never covers a tool a rule asks about.
     let request = if explicit_decision {
         request
@@ -204,6 +206,10 @@ mod tests {
                         ref tool_name,
                     } if server_name == "docs" && tool_name == "search"
                 ));
+                assert_eq!(
+                    request.full_step.as_deref(),
+                    Some(r#"{"query":"private source"}"#)
+                );
                 crate::tui::approval_broker::ApprovalDecision::Deny
             })
         });
@@ -218,6 +224,41 @@ mod tests {
         .await;
 
         assert!(!allowed);
+    }
+
+    #[tokio::test]
+    async fn an_mcp_tool_counts_as_a_writer_once_it_is_allowed_to_run() {
+        use crate::tui::approval_broker::ApprovalDecision;
+
+        for (decision, started) in [
+            (ApprovalDecision::Deny, false),
+            (ApprovalDecision::AllowOnce, true),
+        ] {
+            let writer = tools::UntracedWriter::default();
+            let asked = writer.clone();
+            let callback: crate::tools::ApprovalCallback = std::sync::Arc::new(move |_| {
+                assert!(!asked.has_started(), "the question is still open");
+                Box::pin(async move { decision })
+            });
+            let mut manager = Some(mcp::McpManager::with_discovered_stdio_tool_for_test(
+                "docs", "search",
+            ));
+
+            let _ = writer
+                .clone()
+                .watch(execute_mcp_tool(
+                    &mut manager,
+                    &mcp::mcp_tool_name("docs", "search"),
+                    serde_json::json!({}),
+                    crate::agent::PrivacyMode::Local,
+                    true,
+                    Some(callback),
+                    None,
+                ))
+                .await;
+
+            assert_eq!(writer.has_started(), started, "{decision:?}");
+        }
     }
 
     #[tokio::test]

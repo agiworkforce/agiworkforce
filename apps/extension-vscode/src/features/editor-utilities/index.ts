@@ -7,6 +7,7 @@ export {
   buildExplainTerminalPrompt,
   buildPullRequestReviewPrompt,
   buildSecurityReviewPrompt,
+  promptAbout,
   runEditorUtility,
   setEditorUtilityChat,
   type ChangeReviewScope,

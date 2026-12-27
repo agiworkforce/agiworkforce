@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F072-05 Context, usage and compaction
 
@@ -101,7 +101,8 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - Context is measured with the shared agent-core budget over the message list and the model window minus the reserved output (apps/cli/src/compaction.rs:35-67, agent/history.rs:17-20).
-- If the catalog has no window for the model the CLI assumes 128,000 tokens (apps/cli/src/compaction.rs:9, 28-35).
+- If the catalog has no window for a cloud or own-key model the CLI assumes 128,000 tokens (apps/cli/src/compaction.rs `context_limit`).
+- A Local session uses the context its server loaded the model with: LM Studio's `/api/v1/models` (`/api/v0/models` before 0.4.0) or Ollama's `/api/ps`, read when a turn starts and again after the first request. The last figure is kept when Ollama unloads an idle model (apps/cli/src/local_models.rs `loaded_context`, apps/cli/src/agent/room/mod.rs).
 - `/usage` combines session totals from the local cost ledger with account data from `GET /api/usage` and `/api/usage/history` (apps/cli/src/usage_summary.rs:15-17, 358-366, 520-536).
 - Account usage is read only for Managed sessions; Local and own-key sessions get a boundary line instead (apps/cli/src/usage_summary.rs:497-503, test line 914).
 - A BYOK-tier account in Managed mode gets `this account runs in BYOK mode, so provider spend is billed by the provider` (apps/cli/src/usage_summary.rs:343-356).
@@ -114,7 +115,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - `/usage` totals are an estimate from catalog prices; a test names the session estimate as an estimate (apps/cli/src/usage_summary.rs test line 1113). Local models are listed with zero prices in the picker catalog so their estimated cost is zero [inferred from apps/cli/src/tui/tui_app.rs:3384-3408].
-- For discovered local models the context window is 0 in the picker catalog; `/context` falls back to 128,000 even if the real window differs [inferred from apps/cli/src/compaction.rs:28-35 and tui_app.rs:3395].
+- For an Ollama model that is not loaded yet the CLI cannot know the window, so it assumes 128,000 tokens until the first request has loaded the model, and `/context` says that the figure is assumed (apps/cli/src/agent/room/mod.rs, apps/cli/src/agent/history.rs; register CLI-OLLAMA-CONTEXT-WINDOW-01).
 
 **Present but disconnected or switched off**
 
@@ -152,7 +153,6 @@ From reading the code. Not a test result.
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Show the real window for discovered local models, or say the window is assumed.
 - [proposed] State in `/usage` that Local usage is free of charge instead of showing a zero estimate.
 
 ## 5. Implementation map
@@ -196,7 +196,7 @@ From reading the code. Not a test result.
 | Account allowance | Server; the CLI reads it on demand and may cache the plan tier (apps/cli/src/usage_summary.rs:358-366, tier_cache.rs) | Server is the source of truth | Not stored by `/usage` beyond the tier cache. |
 | Compacted conversation | Session messages, with the summary replacing older turns; shown history keeps what was summarised (apps/cli/src/agent/history.rs:74-80, registry.rs test 689) | Managed sessions push to the account at exit | With the session. |
 
-**Models and providers.** Window size comes from the generated model catalog; unknown models use 128,000. The summary is written by the session's current model and provider (apps/cli/src/agent/chat.rs:1044-1066 for the sibling compact_from uses the same summarizer on self.provider). Provider-reported usage anchors the token count when available (apps/cli/src/compaction.rs:48-67). See SYS-subscriptions-entitlements-and-usage for the allowance model.
+**Models and providers.** Window size comes from the generated model catalog, and for a local model from what its server loaded it with; when neither is known the CLI uses 128,000 (apps/cli/src/agent/room/mod.rs). The summary is written by the session's current model and provider (apps/cli/src/agent/chat.rs:1044-1066 for the sibling compact_from uses the same summarizer on self.provider). Provider-reported usage anchors the token count when available (apps/cli/src/compaction.rs:48-67). See SYS-subscriptions-entitlements-and-usage for the allowance model.
 
 ## 7. Access and usage rules
 
@@ -207,7 +207,7 @@ From reading the code. Not a test result.
 | Subscription | The plan label and credit windows come from the server for the signed-in account (apps/cli/src/usage_summary.rs:564-640). The CLI does not decide entitlements itself in this feature. |
 | Limits and metering | 5-hour, weekly, monthly and flagship-weekly credit windows, purchased credits, and an `exhausted` line are shown from `/api/usage`; the CLI has no limit of its own here (apps/cli/src/usage_summary.rs:564-640). |
 | Feature flags | None found. |
-| Model compatibility | Works with any model; accuracy of the window depends on the catalog entry. Models with no window use 128,000 (apps/cli/src/compaction.rs:28-35). |
+| Model compatibility | Works with any model; accuracy of the window depends on the catalog entry, or on the local server's answer for a local model. A model with neither uses 128,000 (apps/cli/src/compaction.rs `context_limit`, apps/cli/src/agent/room/mod.rs). |
 | Provider restrictions | Account usage is Cloud only; Local and own-key show a boundary or provider-billed note (apps/cli/src/usage_summary.rs:343-356, 497-503). |
 | Local mode | `/context` and `/compact` work fully on the device with a local model. `/usage` shows session totals and `Account usage / Unavailable: Local: nothing is sent to your AGI cloud account in this mode. Switch to Cloud mode with /model to use this.` (apps/cli/src/cloud/client.rs:49-54, apps/cli/src/usage_summary.rs:497-518). |
 
@@ -275,7 +275,7 @@ What has actually been seen by a person is in the Status table above. This secti
 ## 10. Gaps and dependencies
 
 - **The brief says the usage numbers come from the shared usage ledger; the CLI reads `/api/usage` and does not show Local or own-key spend beyond a catalog-price estimate.** Affects: surface:cli users in Local or own-key mode.. Evidence: apps/cli/src/usage_summary.rs:343-356, 497-503. Work needed: State in the brief that account numbers are Cloud only, and decide what Local usage should show.
-- **Discovered local models have window 0 in the picker catalog, so context percent uses a 128,000 assumption.** Affects: surface:cli users with local models.. Evidence: apps/cli/src/tui/tui_app.rs:3395, apps/cli/src/compaction.rs:28-35. Work needed: Read the real window from the local server or label the number as assumed.
+- **The first request to an Ollama model that is not loaded yet goes out before its context length is known, so the CLI assumes 128,000 tokens for it.** Affects: surface:cli users with an Ollama model that is not loaded.. Evidence: apps/cli/src/local_models.rs, apps/cli/src/agent/room/mod.rs, audit/registers/known-flaws.md (CLI-OLLAMA-CONTEXT-WINDOW-01). Work needed: Decide a memory policy for the window the CLI asks Ollama for.
 - **`/usage` has no loading indicator while it waits.** Affects: surface:cli users on slow networks.. Evidence: apps/cli/src/usage_summary.rs:540-555. Work needed: Show a working line or time-bound the call.
 - **No test found that `/compact` surfaces a model failure or a Local model that cannot summarise.** Affects: surface:cli users in Local mode.. Evidence: apps/cli/src/compaction.rs:354-376 tests cover receipts only. Work needed: Add failure-path tests.
 - **The brief's line numbers for these items no longer match the file; the real handlers are at different lines.** Affects: Engineers following the brief.. Evidence: brief S72.17-S72.19 versus apps/cli/src/tui/tui_app.rs:5820, 5995, 6498. Work needed: Refresh the brief's code references.

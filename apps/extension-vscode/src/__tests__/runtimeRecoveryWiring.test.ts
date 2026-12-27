@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 import { activate } from '../extension';
 import { SidebarProvider } from '../features/sidebar-webview/sidebarProvider';
 import { LocalRuntimePool } from '../integrations/localRuntimePool';
 import { __resetSubsystemHealthForTests } from '../core/subsystemHealth';
+import { noticesLikeVsCode } from './noticesLikeVsCode';
 
 type Listener = (...args: unknown[]) => unknown;
 
@@ -74,7 +76,9 @@ describe('the developer-runtime banner has a way out', () => {
       const restart = vi
         .spyOn(LocalRuntimePool.prototype, 'restartAll')
         .mockResolvedValue({ restartedWorkspaces: 1 });
-      vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce(choice);
+      const asked = vi.mocked(vscode.window.showWarningMessage);
+      asked.mockClear();
+      asked.mockResolvedValueOnce('Review' as never).mockResolvedValueOnce(choice);
       const listeners = listenersOf(vscode.workspace.onDidChangeConfiguration);
       for (const listener of listeners) {
         listener({ affectsConfiguration: (key: string) => key === 'agiWorkforce.agent.mode' });
@@ -89,8 +93,42 @@ describe('the developer-runtime banner has a way out', () => {
           'Restart Local Runtime',
         ),
       );
+      expect(asked.mock.calls[0]).toEqual([
+        `${PRODUCT_NAMES.code}: Apply the changed agent permissions?`,
+        'Review',
+      ]);
       if (choice === undefined) expect(restart).not.toHaveBeenCalled();
       else await vi.waitFor(() => expect(restart).toHaveBeenCalledOnce());
     },
   );
+
+  it('offers the restart again after an ignored notice, and not once nothing needs it', async () => {
+    const needed = vi
+      .spyOn(LocalRuntimePool.prototype, 'requiresPermissionRestart')
+      .mockReturnValue(true);
+    const modals: string[] = [];
+    const notices = noticesLikeVsCode((question) => void modals.push(question));
+    const notice = `${PRODUCT_NAMES.code}: Apply the changed agent permissions?`;
+    const changeMode = (): void => {
+      for (const listener of listenersOf(vscode.workspace.onDidChangeConfiguration)) {
+        listener({ affectsConfiguration: (key: string) => key === 'agiWorkforce.agent.mode' });
+      }
+    };
+    const shown = vi.mocked(vscode.window.showWarningMessage);
+
+    changeMode();
+    await vi.waitFor(() => expect(notices.open()).toEqual([notice]));
+    changeMode();
+    await vi.waitFor(() => expect(shown).toHaveBeenCalledTimes(2));
+    notices.press(notice);
+    await vi.waitFor(() => expect(modals).toHaveLength(1));
+
+    changeMode();
+    await vi.waitFor(() => expect(notices.open()).toEqual([notice]));
+    needed.mockReturnValue(false);
+    notices.press(notice);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(modals).toHaveLength(1);
+    shown.mockReset();
+  });
 });

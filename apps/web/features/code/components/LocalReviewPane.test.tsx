@@ -135,7 +135,7 @@ function Harness({
   canChooseRestore?: boolean;
   canSummarize?: boolean;
   onSummarized?: () => void;
-  onSendComments?: (message: string) => void;
+  onSendComments?: (message: { text: string; added: string[] }) => void;
 }) {
   const review = useLocalReview(
     session,
@@ -219,14 +219,15 @@ describe('LocalReviewPane', () => {
     expect(screen.getByText('2 comments')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Send to the agent' }));
 
-    expect(onSendComments).toHaveBeenCalledWith(
-      [
+    expect(onSendComments).toHaveBeenCalledWith({
+      text: [
         'Address these review comments on your changes:',
         '',
         '1. README.md, line 1 (`new`): Keep the old wording here',
         '2. README.md, removed line 1 (`old`): Why was this removed?',
       ].join('\n'),
-    );
+      added: ['1. README.md, line 1 (`new`):', '2. README.md, removed line 1 (`old`):'],
+    });
     expect(screen.queryByText('2 comments')).not.toBeInTheDocument();
   });
 

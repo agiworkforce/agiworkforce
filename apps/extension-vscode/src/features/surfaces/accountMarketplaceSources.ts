@@ -10,6 +10,7 @@ import {
   pluginMarketplaceSourcePath,
   type PluginMarketplaceSource,
 } from '@agiworkforce/cloud-contracts';
+import { noticeText } from '../../platform/noticeText';
 import { boundedRefusalText } from '../../utils/accountRefusal';
 
 export type MarketplaceRequest = (
@@ -95,7 +96,9 @@ async function changeSource(
     );
     if (result.source.status === 'error') {
       void vscode.window.showWarningMessage(
-        boundedRefusalText(result.source.lastError ?? '') ?? 'Marketplace refresh failed.',
+        noticeText(
+          boundedRefusalText(result.source.lastError ?? '') ?? 'Marketplace refresh failed.',
+        ),
       );
     }
   } else {

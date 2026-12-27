@@ -13,6 +13,7 @@ import {
   type DeviceAuthorizationRequest,
   type DeviceSessionRefreshResult as SharedRefreshResult,
 } from '@agiworkforce/client-runtime';
+import { noticeText } from '../../platform/noticeText';
 import {
   clearAccountToken,
   getAccountRefreshToken,
@@ -281,11 +282,13 @@ export async function signInToAgiCloud(
   } catch (error) {
     const offline = connectionFailureMessage(error);
     vscode.window.showErrorMessage(
-      offline !== undefined
-        ? `Could not start AGI Cloud sign-in: ${offline}.`
-        : error instanceof Error
-          ? error.message
-          : 'Could not start AGI Cloud sign-in.',
+      noticeText(
+        offline !== undefined
+          ? `Could not start AGI Cloud sign-in: ${offline}.`
+          : error instanceof Error
+            ? error.message
+            : 'Could not start AGI Cloud sign-in.',
+      ),
     );
     return false;
   }
@@ -327,7 +330,7 @@ export async function signInToAgiCloud(
           if (result.kind === 'service-fault') {
             consecutiveFaults += 1;
             if (consecutiveFaults < MAX_CONSECUTIVE_POLL_FAULTS) continue;
-            vscode.window.showErrorMessage(result.message);
+            vscode.window.showErrorMessage(noticeText(result.message));
             return false;
           }
           consecutiveFaults = 0;
@@ -357,7 +360,7 @@ export async function signInToAgiCloud(
             return false;
           }
           if (result.kind === 'rejected') {
-            vscode.window.showErrorMessage(result.message);
+            vscode.window.showErrorMessage(noticeText(result.message));
             return false;
           }
         }
