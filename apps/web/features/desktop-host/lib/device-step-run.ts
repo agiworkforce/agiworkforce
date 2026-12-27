@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import {
+  clientHandshakeHeaders,
   DEVICE_STEP_RESUME_PATH,
   type ManagedCloudAgentRunClient,
 } from '@agiworkforce/cloud-contracts';
@@ -533,7 +534,7 @@ export async function postDeviceStepResults({
   const headers = await addCsrfHeaders({
     'Content-Type': 'application/json',
     Authorization: `Bearer ${await getToken()}`,
-    'X-AGI-Surface': hostContext.surface,
+    ...clientHandshakeHeaders({ surface: hostContext.surface, version: undefined }),
     'Idempotency-Key': createManagedChatIdempotencyKey({
       surface: hostContext.surface,
       purpose: 'tool-resume',
