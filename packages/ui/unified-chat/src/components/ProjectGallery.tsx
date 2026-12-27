@@ -13,6 +13,7 @@ import {
 import { PROJECT_NAME_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
 import { cn } from '../lib/utils';
 import { toUserMessage } from '../lib/network-error';
+import { useProjectCardFocus } from '../hooks/useProjectCardFocus';
 import { useProjectStore } from '../stores/projectStore';
 import { ProjectCard } from './ProjectCard';
 import type { Project } from '../lib/types';
@@ -161,20 +162,25 @@ export function ProjectGallery({
     [setActiveProject, onSelect],
   );
 
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const cardLeaves = useProjectCardFocus(visibleProjects, listRef, () => searchInputRef.current);
+
   const handleArchive = useCallback(
     (project: Project) => {
+      cardLeaves(project.id);
       updateProject(project.id, { isArchived: true });
       onArchiveProject?.(project);
     },
-    [updateProject, onArchiveProject],
+    [cardLeaves, updateProject, onArchiveProject],
   );
 
   const handleDelete = useCallback(
     (project: Project) => {
+      cardLeaves(project.id);
       removeProject(project.id);
       onDeleteProject?.(project);
     },
-    [removeProject, onDeleteProject],
+    [cardLeaves, removeProject, onDeleteProject],
   );
 
   const handleCreate = useCallback(
@@ -414,7 +420,7 @@ export function ProjectGallery({
       )}
 
       {/* Project list */}
-      <div className="-m-1 flex-1 overflow-y-auto p-1">
+      <div ref={listRef} className="-m-1 flex-1 overflow-y-auto p-1">
         {visibleProjects.length === 0 ? (
           filteredEmpty ? (
             <EmptyState

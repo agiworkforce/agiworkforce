@@ -241,6 +241,11 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - On a phone, the invoices and the credit history in Settings show every line in full, without scrolling sideways.
 - When the server cannot be reached, Capabilities no longer says that your workspace does not allow skipping approvals.
 - Keyboard shortcuts no longer show in a strip above the pinned search box while you scroll.
+- A project you make, copy or change stands first in the sidebar at once, not only after a reload.
+- With the keyboard, archiving, restoring or deleting a project moves you to the next card instead of the top of the page.
+- "New project" in the sidebar opens its window on the Projects page too, each time you press it.
+- When a setting under General could not be saved, one line at the foot of the window says so, in view beside every choice.
+- Archived chats, Recently deleted and Reflect no longer say for a moment that they could not be loaded before they load.
 
 ## [Unreleased, the look of the web and desktop app], 2026-12-26
 
@@ -284,6 +289,11 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Opening Security or Voice from a link no longer pushes the title and the close button of the settings window out of view.
 - An error in shared links, archived chats, recently deleted chats and published pages is shown in red, not in the blue of a link.
 - The workspace menu names single sign-on only once it is available.
+- A question that names a chat, a project or a file keeps its buttons in view when the name is one very long word.
+- Double-clicking a chat that is not open opens it with its name ready to be changed, and what you type goes into the name.
+- "Needs you" leaves the list of chats once the request has run out of time or a newer message has taken its place.
+- Folding a step whose permission request has expired leaves no empty space in the chat.
+- A step whose permission request has expired says "Did not run", and the chat gives the reason once.
 
 ## [Unreleased, faults in VS Code], 2026-12-26
 

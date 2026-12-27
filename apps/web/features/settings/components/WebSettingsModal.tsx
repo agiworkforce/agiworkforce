@@ -71,6 +71,7 @@ import { KEYBOARD_SHORTCUT_DOCS } from '@/features/chat/hooks/use-keyboard-short
 import { SettingsSectionNavigationProvider } from './SettingsSectionLink';
 import { StackedSettingsPane, type StackedSettingsSection } from './StackedSettingsPane';
 import { CapabilityDeniedNotice } from './CapabilityDeniedNotice';
+import { PreferenceSyncNoticeHolder } from './SettingsPreferenceRow';
 import { useCapabilityDecision } from '@agiworkforce/unified-chat';
 import { loadOnboardingSeed } from '@/features/onboarding/lib/onboarding-preferences';
 import {
@@ -398,11 +399,15 @@ export function WebSettingsModal({
         {...(adapter.addCustomConnector ? { onAddCustomConnector: openCustomConnector } : {})}
       />
     ),
-    general: stacked('general', [
-      <GeneralSection key="general" />,
-      <AppearanceSection key="appearance" />,
-      <KeyboardShortcutsPane key="keyboard" shortcuts={KEYBOARD_SHORTCUT_DOCS} />,
-    ]),
+    general: (
+      <PreferenceSyncNoticeHolder>
+        {stacked('general', [
+          <GeneralSection key="general" />,
+          <AppearanceSection key="appearance" />,
+          <KeyboardShortcutsPane key="keyboard" shortcuts={KEYBOARD_SHORTCUT_DOCS} />,
+        ])}
+      </PreferenceSyncNoticeHolder>
+    ),
     account: stacked('account', [
       <AccountSection
         key="account"

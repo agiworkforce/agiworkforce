@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppearanceSection } from './AppearanceSection';
+import { useCloudSettingsSyncStatusStore } from '@/features/settings/lib/cloud-settings-sync-status';
 import { ACCENT_COLORS } from '@shared/stores/web-settings-store';
 type ScanModule0 = typeof import('@shared/stores/web-settings-store');
 
@@ -279,5 +280,18 @@ describe('AppearanceSection accent, contrast and code controls', () => {
     expect(control.className).toContain(
       'data-[state=unchecked]:border-[color:var(--switch-off-edge)]',
     );
+  });
+});
+
+describe('AppearanceSection while a choice could not be saved', () => {
+  it('leaves the notice to the window that holds the section', () => {
+    const { setStatus } = useCloudSettingsSyncStatusStore.getState();
+    setStatus('Your settings did not reach your account.', null);
+    try {
+      render(<AppearanceSection />);
+      expect(screen.queryByText(/did not reach your account/)).toBeNull();
+    } finally {
+      setStatus(null, null);
+    }
   });
 });

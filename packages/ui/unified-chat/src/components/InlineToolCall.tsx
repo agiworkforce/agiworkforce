@@ -45,6 +45,8 @@ export interface InlineToolCallProps {
   labelStatesFailure?: boolean;
   argSummary?: string;
   status: InlineToolCallStatus;
+  /** Says how the step stands when the words that go with `status` do not fit it. */
+  statusLabel?: string;
   kind?: InlineToolKind;
   body?: ReactNode;
   errorMessage?: string;
@@ -283,6 +285,7 @@ export function InlineToolCall({
   labelStatesFailure = false,
   argSummary,
   status,
+  statusLabel,
   kind = 'auto',
   body,
   errorMessage,
@@ -327,7 +330,7 @@ export function InlineToolCall({
   const failureSentence =
     status === 'error' && errorReason ? `${label}. ${errorReason}` : undefined;
   const displayLabel = failureSentence ?? label;
-  const suffix = failureSentence ? '' : labelSuffix(status, errorMessage);
+  const suffix = failureSentence ? '' : (statusLabel ?? labelSuffix(status, errorMessage));
   const colorClass = colorClassForStatus(status);
 
   if (iconStyle === 'plain') {

@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ProjectGallery, ProjectCard } from '@agiworkforce/unified-chat';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ProjectGallery, ProjectCard, useProjectCardFocus } from '@agiworkforce/unified-chat';
 import type { Project, ProjectGalleryCreateInput } from '@agiworkforce/unified-chat';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CreateProjectDialog } from '@features/chat/components/dialogs/CreateProjectDialog';
@@ -78,7 +78,15 @@ export default function ProjectsPage() {
 
   const [editProject, setEditProject] = useState<Project | null>(null);
   const searchParams = useSearchParams();
-  const [createOpen, setCreateOpen] = useState(searchParams.get('new') === '1');
+  const createAsked = searchParams.get('new') === '1';
+  const [createOpen, setCreateOpen] = useState(createAsked);
+  // "New project" in the sidebar asks through the address, also while this page is already open.
+  // Taking the request out again lets the next one count, and a reload does not repeat it.
+  useEffect(() => {
+    if (!createAsked) return;
+    setCreateOpen(true);
+    router.replace('/chat/projects', { scroll: false });
+  }, [createAsked, router]);
   useEffect(() => subscribeNewProject(() => setCreateOpen(true)), []);
   const [sortMode, setSortMode] = useState<SortMode>('updated');
 
@@ -92,6 +100,14 @@ export default function ProjectsPage() {
     [projects],
   );
   const displayProjects = showArchived ? archivedProjects : sortedProjects;
+  const cardsRef = useRef<HTMLElement | null>(null);
+  const archivedToggleRef = useRef<HTMLButtonElement | null>(null);
+  const sortRef = useRef<HTMLButtonElement | null>(null);
+  const cardLeaves = useProjectCardFocus(
+    displayProjects,
+    cardsRef,
+    () => archivedToggleRef.current ?? sortRef.current,
+  );
 
   const handleCreateProject = useCallback(
     async (input: ProjectGalleryCreateInput): Promise<Project> => {
@@ -182,6 +198,7 @@ export default function ProjectsPage() {
               <>
                 {(showArchived || archivedProjects.length > 0) && (
                   <Button
+                    ref={archivedToggleRef}
                     variant="outline"
                     data-testid="projects-show-archived-btn"
                     className="pointer-coarse:min-h-11"
@@ -194,6 +211,7 @@ export default function ProjectsPage() {
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
+                      ref={sortRef}
                       variant="outline"
                       data-testid="projects-sort-btn"
                       className="pointer-coarse:min-h-11"
@@ -245,7 +263,7 @@ export default function ProjectsPage() {
             }
           />
 
-          <section style={{ minHeight: 320 }}>
+          <section ref={cardsRef} style={{ minHeight: 320 }}>
             {projectStatus === 'loading' || projectStatus === 'idle' ? (
               <div
                 role="status"
@@ -351,9 +369,18 @@ export default function ProjectsPage() {
                         }}
                         onShare={project.space === 'health' ? undefined : handleShareProject}
                         onEdit={(p) => setEditProject(p)}
-                        onArchive={(p) => void handleArchiveProjectServer(p, false)}
-                        onUnarchive={(p) => void handleUnarchiveProjectServer(p)}
-                        onDelete={(p) => void handleDeleteProjectServer(p, false)}
+                        onArchive={(p) => {
+                          cardLeaves(p.id);
+                          void handleArchiveProjectServer(p, false);
+                        }}
+                        onUnarchive={(p) => {
+                          cardLeaves(p.id);
+                          void handleUnarchiveProjectServer(p);
+                        }}
+                        onDelete={(p) => {
+                          cardLeaves(p.id);
+                          void handleDeleteProjectServer(p, false);
+                        }}
                         onStarChange={(id, starred) => void persistStar(id, starred)}
                       />
                     ))}
@@ -405,6 +432,7 @@ export default function ProjectsPage() {
             onUpdate={(id, updates) => updateProject(id, updates)}
             onDuplicated={addProject}
             onDelete={(id) => {
+              cardLeaves(id);
               removeProject(id);
               setEditProject(null);
             }}

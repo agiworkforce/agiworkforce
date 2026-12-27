@@ -448,8 +448,16 @@ export function WebAppShell({
   // The projects page owns the create dialog, so carry the intent across the
   // navigation: without ?new=1 this button lands the user on a list and the
   // "New project" they asked for never opens - the same control opens the
-  // dialog directly when WebChatPage renders the sidebar.
-  const handleProjectCreate = useCallback(() => router.push('/chat/projects?new=1'), [router]);
+  // dialog directly when WebChatPage renders the sidebar. On the projects page
+  // itself another history entry would make the next Back do nothing.
+  const handleProjectCreate = useCallback(
+    () =>
+      openAfterMobileNavClose(() => {
+        if (pathname === '/chat/projects') router.replace('/chat/projects?new=1');
+        else router.push('/chat/projects?new=1');
+      }),
+    [openAfterMobileNavClose, pathname, router],
+  );
 
   // The collapse control and Cmd/Ctrl+B mean the same thing: with no persistent
   // rail there is nothing to collapse, so both toggle the drawer instead.

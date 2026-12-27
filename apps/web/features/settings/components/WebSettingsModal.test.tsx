@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { billingPlanCapabilityUpgradeMessage } from '@agiworkforce/types';
 import { CapabilityProvider } from '@agiworkforce/unified-chat';
 import { WebSettingsModal } from './WebSettingsModal';
+import { useCloudSettingsSyncStatusStore } from '@/features/settings/lib/cloud-settings-sync-status';
 import i18n from '@/app/i18n/index';
 import { invalidateSkillsCatalog } from '@features/skills/services/skills-catalog';
 
@@ -1522,5 +1523,23 @@ describe('WebSettingsModal settings search for a stacked section', () => {
 
     expect(within(nav).getByRole('button', { name: entry })).toBeInTheDocument();
     expect(within(nav).queryByText('No matches.')).toBeNull();
+  });
+});
+
+describe('a choice in General that could not be saved', () => {
+  it('is told once, at the foot of the pane and not inside one of its parts', () => {
+    const { setStatus } = useCloudSettingsSyncStatusStore.getState();
+    setStatus('Your settings did not reach your account.', () => undefined);
+    try {
+      render(<WebSettingsModal open onClose={vi.fn()} initialSection="general" />);
+
+      const notice = within(settingsPane()).getByText(/did not reach your account/);
+      expect(notice.closest('[data-stacked-section]')).toBeNull();
+      expect(notice.parentElement?.classList.contains('sticky')).toBe(true);
+      const parts = [...settingsPane().querySelectorAll('[data-stacked-section]')];
+      expect(parts.at(-1)!.compareDocumentPosition(notice)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    } finally {
+      act(() => setStatus(null, null));
+    }
   });
 });
