@@ -123,6 +123,7 @@ function machine(
   stub('chown');
   stub('systemctl');
   stub('install', 'exit 0');
+  stub('awk', 'case "$*" in */proc/meminfo) echo 16000 ;; *) exec /usr/bin/awk "$@" ;; esac');
   if (!['/usr/bin', '/bin'].some((directory) => existsSync(`${directory}/sha256sum`)))
     writeFileSync(path.join(bin, 'sha256sum'), '#!/bin/bash\nexec shasum -a 256 "$@"\n', {
       mode: 0o755,
