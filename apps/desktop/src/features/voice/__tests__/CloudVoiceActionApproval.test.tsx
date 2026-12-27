@@ -44,7 +44,7 @@ describe('CloudVoiceActionDialog approval shape', () => {
     renderDialog(approval());
 
     const status = screen.getByRole('status');
-    expect(status).toHaveTextContent('High risk');
+    expect(status).toHaveTextContent('Check it carefully');
     expect(status).toHaveTextContent('computer_use_click');
     expect(status).toHaveTextContent('This action needs your approval before it runs.');
   });
@@ -73,7 +73,7 @@ describe('CloudVoiceActionDialog approval shape', () => {
     renderDialog(approval({ reason: 'lethal_trifecta', riskLevel: 'medium' }));
 
     const status = screen.getByRole('status');
-    expect(status).toHaveTextContent('Medium risk');
+    expect(status).toHaveTextContent('Check it first');
     expect(status).toHaveTextContent('Content on screen tried to steer this action');
   });
 

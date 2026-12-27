@@ -159,7 +159,7 @@ function ChartHover({
         : payload.map((entry, index) => (
             <p key={entry.dataKey ?? index}>
               {chartHoverText(
-                `${label ?? ''} · ${entry.name ?? entry.dataKey ?? ''}`,
+                `${label ?? ''}, ${entry.name ?? entry.dataKey ?? ''}`,
                 entry.value,
                 formatValue,
               )}

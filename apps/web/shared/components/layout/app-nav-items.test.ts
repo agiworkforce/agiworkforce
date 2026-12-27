@@ -125,7 +125,7 @@ describe('app rail · workspace feature controls', () => {
       disabledFeatures: ['schedules'],
     }).map((item) => item.id);
     expect(ids).not.toContain('schedules');
-    expect(ids).toContain('chat-home');
+    expect(ids).toContain('library');
   });
 
   it('keeps every destination when no feature is turned off', () => {
@@ -226,12 +226,12 @@ describe('app rail · Live artifacts', () => {
     expect(ids.indexOf('live-artifacts')).toBe(ids.indexOf('schedules') + 1);
   });
 
-  it('opens the live artifacts page and is the active entry there, not Chat', () => {
+  it('opens the live artifacts page and is the only active entry there', () => {
     const navigate = vi.fn();
     const items = buildAppNavItems({ pathname: '/chat/live-artifacts', navigate });
     const live = items.find((item) => item.id === 'live-artifacts');
     expect(live).toMatchObject({ label: 'Live artifacts', isActive: true });
-    expect(items.find((item) => item.id === 'chat-home')?.isActive).toBe(false);
+    expect(items.filter((item) => item.isActive)).toHaveLength(1);
     live?.onClick();
     expect(navigate).toHaveBeenCalledWith('/chat/live-artifacts');
   });
@@ -247,7 +247,7 @@ describe('app rail · Live artifacts', () => {
 });
 
 describe('app rail · main list and More', () => {
-  it('lists Chat, Projects, Library and Agents directly and everything else under More', () => {
+  it('lists Projects, Library and Agents directly and everything else under More', () => {
     const items = buildAppNavItems({
       pathname: '/chat',
       navigate: vi.fn(),
@@ -255,7 +255,7 @@ describe('app rail · main list and More', () => {
     });
     const direct = items.filter((item) => item.group !== 'more').map((item) => item.id);
     const more = items.filter((item) => item.group === 'more').map((item) => item.id);
-    expect(direct).toEqual(['chat-home', 'projects', 'library', 'agents']);
+    expect(direct).toEqual(['projects', 'library', 'agents']);
     expect(more).toEqual(['sites', 'health', 'study', 'schedules', 'live-artifacts']);
   });
 
@@ -288,13 +288,13 @@ describe('app rail · pinned agents', () => {
     expect(navigate).toHaveBeenCalledWith('/chat/thread-1');
   });
 
-  it('marks the agent row active on its thread instead of Chat', () => {
+  it('marks the agent row, and it alone, active on its thread', () => {
     const items = buildAppNavItems({
       pathname: '/chat/thread-1',
       navigate: vi.fn(),
       agentPins: [pin],
     });
     expect(items.find((item) => item.id === 'agent:assistant')?.isActive).toBe(true);
-    expect(items.find((item) => item.id === 'chat-home')?.isActive).toBe(false);
+    expect(items.filter((item) => item.isActive)).toHaveLength(1);
   });
 });

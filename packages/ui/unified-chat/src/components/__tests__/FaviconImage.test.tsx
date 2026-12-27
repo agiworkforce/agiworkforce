@@ -57,6 +57,9 @@ describe('FaviconImage', () => {
     const images = Array.from(container.querySelectorAll('img'));
     expect(images).toHaveLength(2);
     for (const image of images) expect(image.className).toContain('bg-[var(--plate-fill)]');
+    expect(container.firstElementChild?.className).toContain(
+      '[&>[data-favicon-fallback]~[data-favicon-fallback]]:hidden',
+    );
     fireEvent.error(images[0]!);
     expect(container.querySelectorAll('svg[data-favicon-fallback]')).toHaveLength(1);
     expect(container.querySelectorAll('img')).toHaveLength(1);

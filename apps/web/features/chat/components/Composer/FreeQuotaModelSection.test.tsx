@@ -527,7 +527,7 @@ describe('Free section in the composer', () => {
 
     const onSelect = renderSection(sources(source('ready', catalogue([model(imageKey)]))));
     const image = screen.getByRole('button', { name: name(imageKey) });
-    expect(image).toHaveAccessibleDescription(/Free quota · images/);
+    expect(image).toHaveAccessibleDescription(/Free quota, images/);
     fireEvent.click(image);
     expect(onSelect).toHaveBeenLastCalledWith(imageKey);
   });

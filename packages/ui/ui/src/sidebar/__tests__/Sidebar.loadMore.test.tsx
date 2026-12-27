@@ -5,7 +5,7 @@ import { Sidebar } from '../Sidebar';
 import type { SidebarSession } from '../types';
 
 const SHOW_MORE = 'Show more';
-const LOADING_MORE = 'Loading conversations';
+const LOADING_MORE = 'Loading chats';
 
 const loadedSessions: SidebarSession[] = [
   { id: 'a', title: 'Release notes', updatedAt: new Date().toISOString() },
@@ -68,7 +68,7 @@ describe('WEB-WEB-CHAT-PAGE-SIDEBAR-RECENTS-LIST-HARD-01', () => {
     });
 
     const control = screen.getByRole('button', { name: new RegExp(LOADING_MORE, 'i') });
-    expect((control as HTMLButtonElement).disabled).toBe(true);
+    expect(control.getAttribute('aria-disabled')).toBe('true');
 
     await userEvent.click(control);
     expect(onLoadMoreSessions).not.toHaveBeenCalled();
@@ -88,7 +88,7 @@ describe('WEB-WEB-CHAT-PAGE-SIDEBAR-RECENTS-LIST-HARD-01', () => {
       onLoadMoreSessions,
     });
 
-    expect(screen.queryByText('No conversations yet')).toBeNull();
+    expect(screen.queryByText('No chats yet')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: SHOW_MORE }));
 
     expect(onLoadMoreSessions).toHaveBeenCalledTimes(1);
@@ -101,7 +101,7 @@ describe('WEB-WEB-CHAT-PAGE-SIDEBAR-RECENTS-LIST-HARD-01', () => {
       onLoadMoreSessions: vi.fn(),
     });
 
-    expect(screen.getByText('No conversations yet')).toBeTruthy();
+    expect(screen.getByText('No chats yet')).toBeTruthy();
     expect(screen.queryByRole('button', { name: SHOW_MORE })).toBeNull();
   });
 });

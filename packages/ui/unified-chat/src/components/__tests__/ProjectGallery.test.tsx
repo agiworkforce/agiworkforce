@@ -18,7 +18,7 @@ describe('ProjectGallery, enhanced create UX', () => {
   it('labels the create button New project with the neutral ink fill', () => {
     render(<ProjectGallery />);
     const button = screen.getByRole('button', { name: 'New project' });
-    expect(button.className).toContain('bg-[var(--chat-text-primary)]');
+    expect(button.className).toContain('bg-primary');
     expect(button.className).not.toContain('chat-accent-primary');
   });
 
@@ -32,7 +32,7 @@ describe('ProjectGallery, enhanced create UX', () => {
 
   it('shows the search placeholder with an ellipsis', () => {
     render(<ProjectGallery />);
-    expect(screen.getByPlaceholderText('Search projects...')).toBeDefined();
+    expect(screen.getByPlaceholderText('Search projects')).toBeDefined();
   });
 
   it('focuses the search box on mount when the pointer is fine', () => {
@@ -249,7 +249,7 @@ describe('ProjectGallery, empty states', () => {
     expect(screen.getByText('Alpha')).toBeDefined();
     expect(screen.getByText('Beta')).toBeDefined();
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search projects' }), 'zzz');
-    expect(screen.getByText('No projects match "zzz".')).toBeDefined();
+    expect(screen.getByText('No projects match "zzz"')).toBeDefined();
     expect(screen.getByTestId('projects-clear-search')).toBeDefined();
     expect(screen.queryByText(/Create one to group/)).toBeNull();
     expect(screen.getByRole('button', { name: /new/i })).toBeDefined();
@@ -259,7 +259,7 @@ describe('ProjectGallery, empty states', () => {
     seed();
     render(<ProjectGallery moreAvailable />);
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search projects' }), 'zzz');
-    expect(screen.getByText('No match in the projects loaded so far.')).toBeDefined();
+    expect(screen.getByText('No match in the projects loaded so far')).toBeDefined();
     expect(screen.queryByText(/No projects match/)).toBeNull();
   });
 
@@ -277,8 +277,8 @@ describe('ProjectGallery, empty states', () => {
 
   it('keeps the creation state for an empty collection', () => {
     render(<ProjectGallery />);
-    expect(screen.getByText('No projects yet.')).toBeDefined();
-    expect(screen.getByText(/Create one to group/)).toBeDefined();
+    expect(screen.getByText('No projects yet')).toBeDefined();
+    expect(screen.getByText(/keeps related chats, files and instructions together/)).toBeDefined();
     expect(screen.queryByTestId('projects-clear-search')).toBeNull();
     expect(screen.getByRole('button', { name: /new/i })).toBeDefined();
   });
@@ -297,7 +297,7 @@ describe('ProjectGallery, empty states', () => {
     });
     render(<ProjectGallery />);
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search projects' }), 'old');
-    expect(screen.getByText('No projects yet.')).toBeDefined();
+    expect(screen.getByText('No projects yet')).toBeDefined();
     expect(screen.queryByText(/No projects match/)).toBeNull();
     expect(screen.queryByTestId('projects-clear-search')).toBeNull();
   });

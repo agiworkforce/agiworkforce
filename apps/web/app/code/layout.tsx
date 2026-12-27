@@ -2,7 +2,6 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { CODE_ROUTES } from '@/features/code/code-surface';
-import { CodeLook } from '@/features/code/CodeLook';
 import { CodeComposerDraftProvider } from '@/features/code/CodeComposerDrafts';
 import { requireAdultEligibility } from '@/lib/server/require-adult-eligibility';
 import { requireCurrentTermsAcceptance } from '@/lib/server/require-current-terms';
@@ -34,9 +33,7 @@ export default async function CodeLayout({ children }: { children: ReactNode }) 
 
   return (
     <ProductRuntimeProviders>
-      <CodeLook>
-        <CodeComposerDraftProvider>{children}</CodeComposerDraftProvider>
-      </CodeLook>
+      <CodeComposerDraftProvider>{children}</CodeComposerDraftProvider>
     </ProductRuntimeProviders>
   );
 }

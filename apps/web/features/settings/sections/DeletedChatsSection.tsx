@@ -4,6 +4,8 @@ import { ArrowLeft } from 'lucide-react';
 import { useManagedChatList } from '../hooks/useManagedChatList';
 import { SettingsSectionLink } from '../components/SettingsSectionLink';
 import { formatDaysAgo } from '@agiworkforce/utils/format';
+import { PaneTitle } from '@shared/components/PaneTitle';
+import { EmptyState } from '@agiworkforce/ui';
 
 function formatUpdatedAt(value: string): string {
   const ago = formatDaysAgo(value);
@@ -43,17 +45,7 @@ export function DeletedChatsSection() {
           <ArrowLeft size={14} aria-hidden="true" style={{ marginInlineEnd: 6 }} />
           Privacy
         </SettingsSectionLink>
-        <h1
-          style={{
-            fontFamily: 'var(--sans)',
-            fontSize: 24,
-            fontWeight: 500,
-            color: 'var(--text-1)',
-            margin: 'var(--space-3) 0 var(--space-1)',
-          }}
-        >
-          Recently deleted
-        </h1>
+        <PaneTitle className="mt-3 mb-1">Recently deleted</PaneTitle>
         <p style={{ margin: 0, color: 'var(--text-3)', fontSize: 12 }}>
           Deleted chats stay here for 30 days. Restoring puts one back where it was, without its
           share links or published pages.
@@ -61,7 +53,7 @@ export function DeletedChatsSection() {
       </div>
 
       {error ? (
-        <div role="alert" style={{ color: 'var(--chat-accent-primary-text)', fontSize: 13 }}>
+        <div role="alert" style={{ color: 'var(--settings-destructive-text)', fontSize: 13 }}>
           {error}{' '}
           <button type="button" onClick={manager.retry} style={actionButtonStyle}>
             Retry
@@ -97,14 +89,10 @@ export function DeletedChatsSection() {
             </p>
           </div>
         ) : conversations.length === 0 ? (
-          <div style={{ padding: 'var(--space-6) var(--space-5)', textAlign: 'center' }}>
-            <div style={{ color: 'var(--text-1)', fontSize: 14, fontWeight: 600 }}>
-              No deleted chats
-            </div>
-            <p style={{ margin: 'var(--space-2) 0 0', color: 'var(--text-3)', fontSize: 12 }}>
-              Chats you delete will appear here so you can put them back.
-            </p>
-          </div>
+          <EmptyState
+            title="No deleted chats"
+            description="Chats you delete will appear here so you can put them back."
+          />
         ) : (
           conversations.map((conversation, index) => {
             const busy = !manager.ready;

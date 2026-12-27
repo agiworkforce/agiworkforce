@@ -2,10 +2,10 @@ export const DIRECTORY_FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 export const DIRECTORY_CARD =
-  'group relative flex w-full cursor-pointer flex-col gap-2 rounded-xl border border-border bg-card p-4 text-left transition-colors motion-reduce:transition-none hover:border-foreground/20 hover:bg-muted';
+  'group relative flex w-full cursor-pointer flex-col gap-2 rounded-xl border border-border bg-card p-4 text-left transition-colors motion-reduce:transition-none hover:border-input hover:bg-muted';
 
 export const DIRECTORY_CHIP =
-  'inline-flex min-h-8 items-center gap-1 rounded-full border border-transparent px-3 text-sm font-medium';
+  'inline-flex min-h-8 items-center gap-1 rounded-md border border-transparent px-3 text-sm font-medium';
 
 export const DIRECTORY_ICON_BUTTON =
   'relative inline-flex size-8 min-h-0 shrink-0 items-center justify-center rounded-md text-muted-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-[""] transition-colors motion-reduce:transition-none hover:bg-muted hover:text-foreground';
@@ -22,7 +22,7 @@ export const LOGO_SURFACE = 'bg-logo-surface text-logo-on-surface';
 
 export const ENTRY_ICON_SHAPE = `rounded-xl border border-border ${LOGO_SURFACE}`;
 
-export const DIRECTORY_ADD_BUTTON = 'rounded-full border border-border';
+export const DIRECTORY_ADD_BUTTON = 'rounded-md border border-border';
 
 export const DETAIL_LOGO_SIZE = 'size-20 shrink-0';
 

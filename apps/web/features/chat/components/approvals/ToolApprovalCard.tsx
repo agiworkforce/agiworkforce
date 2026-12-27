@@ -1,11 +1,16 @@
 'use client';
 
-import { Fragment, useMemo } from 'react';
-import { Button, useConfirmAction } from '@agiworkforce/ui';
+import { useMemo } from 'react';
+import { ChevronRight } from 'lucide-react';
 import {
-  TOOL_APPROVAL_DESTRUCTIVE_NOTICE,
+  APPROVAL_BOX_CLASS,
+  ApprovalAnswers,
+  useConfirmAction,
+  type ApprovalFurtherAnswer,
+} from '@agiworkforce/ui';
+import { cn } from '@shared/lib/utils';
+import {
   TOOL_APPROVAL_EXPIRED,
-  TOOL_APPROVAL_RISK_LABELS,
   TOOL_APPROVAL_SCOPE_DECISIONS,
   TOOL_APPROVAL_SCOPE_LABELS,
   TOOL_APPROVAL_SESSION_SCOPE_NOTE,
@@ -14,25 +19,19 @@ import {
   toolApprovalTaskScopeConfirmation,
   effectiveToolApprovalReview,
   toolApprovalRawParameters,
-  toolApprovalReasonText,
   cloudComputerApprovalNotice,
   toolApprovalScopeConfirmation,
   type ToolApprovalRequestContext,
   type ToolApprovalReview,
-  type ToolApprovalRiskTier,
   type ToolApprovalScope,
 } from '@agiworkforce/cloud-contracts';
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
-import { cn } from '@shared/lib/utils';
-import { ToolApprovalActionDetails } from './ToolApprovalActionDetails';
+import {
+  ToolApprovalActionDetails,
+  ToolApprovalChange,
+  ToolApprovalFacts,
+} from './ToolApprovalActionDetails';
 import type { ToolApprovalDecision } from '@/lib/hooks/useChatStream';
-
-export const RISK_TEXT: Readonly<Record<ToolApprovalRiskTier, string>> = {
-  low: 'text-muted-foreground',
-  medium: 'text-warning-text',
-  high: 'text-danger-text',
-  critical: 'text-danger-text',
-};
 
 const EXPIRY_FORMAT = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -51,6 +50,15 @@ export interface ToolApprovalCardProps {
   request?: ToolApprovalRequestContext;
   decided: boolean;
   onDecide: (toolCallId: string, decision: ToolApprovalDecision) => void;
+  /** "Question 2 of 3", when more than one waits. */
+  position?: string;
+  /** One more sentence to read before answering. */
+  notice?: string;
+  /** What went wrong with the last answer. */
+  problem?: string;
+  /** Answers of the place that asks, after the ones the server reviewed. */
+  extraAnswers?: readonly ApprovalFurtherAnswer[];
+  className?: string;
 }
 
 export function ToolApprovalCard({
@@ -63,6 +71,11 @@ export function ToolApprovalCard({
   request,
   decided,
   onDecide,
+  position,
+  notice,
+  problem,
+  extraAnswers = [],
+  className,
 }: ToolApprovalCardProps) {
   const effective = effectiveToolApprovalReview(review);
   const { confirm, dialog } = useConfirmAction();
@@ -70,7 +83,6 @@ export function ToolApprovalCard({
   const expiresAt = request?.expiresAt ? new Date(request.expiresAt) : null;
   const expired = expiresAt !== null && expiresAt.getTime() <= Date.now();
   const closed = decided || expired;
-  const agentName = request?.agent?.name;
 
   const decide = (decision: ToolApprovalDecision) => onDecide(toolCallId, decision);
 
@@ -104,101 +116,94 @@ export function ToolApprovalCard({
     decide(TOOL_APPROVAL_SCOPE_DECISIONS[scope]);
   };
 
+  const further = effective.scopes
+    .filter((scope): scope is Exclude<ToolApprovalScope, 'once'> => scope !== 'once')
+    .map((scope) => ({
+      id: scope,
+      label: TOOL_APPROVAL_SCOPE_LABELS[scope],
+      hint: scope === 'session' ? TOOL_APPROVAL_SESSION_SCOPE_NOTE : undefined,
+      disabled: closed,
+      onChoose: () => allow(scope),
+    }));
+  const task = request?.taskScope
+    ? [
+        {
+          id: 'task',
+          label: TOOL_APPROVAL_TASK_SCOPE_LABEL,
+          disabled: closed,
+          onChoose: allowForTask,
+        },
+      ]
+    : [];
+
   return (
     <section
       aria-label={`Approve ${label}`}
-      className="rounded-xl border border-border bg-background p-3 text-sm"
+      className={cn(
+        APPROVAL_BOX_CLASS,
+        'flex max-h-[min(32rem,58dvh)] flex-col overflow-y-auto p-0',
+        className,
+      )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 font-medium text-foreground">{label}</p>
-        <span
-          className={cn(
-            'rounded-full border border-border px-2 py-0.5 text-xs font-medium',
-            RISK_TEXT[effective.riskTier],
-          )}
-        >
-          {TOOL_APPROVAL_RISK_LABELS[effective.riskTier]}
-        </span>
+      <div className="shrink-0 px-4 pb-3 pt-3.5">
+        <div className="flex items-baseline gap-3">
+          <p className="min-w-0 flex-1 break-words text-base font-semibold">{`${label}?`}</p>
+          {position ? <span className="shrink-0 text-muted-foreground">{position}</span> : null}
+        </div>
+        <ToolApprovalFacts request={request} destructive={effective.destructive} />
+        {notice ? <p className="mt-1 text-muted-foreground">{notice}</p> : null}
+        {request?.cloudComputer ? (
+          <p className="mt-2 break-words text-foreground">
+            {cloudComputerApprovalNotice(request.cloudComputer)}
+          </p>
+        ) : null}
       </div>
-      {agentName ? (
-        <p className="mt-1 text-sm text-muted-foreground">
-          Agent <span className="font-medium text-foreground">{agentName}</span>
-        </p>
-      ) : null}
-      {request?.reason ? (
-        <p className="mt-1 text-sm text-muted-foreground">
-          {toolApprovalReasonText(request.reason, agentName)}
-        </p>
-      ) : null}
-      {request?.cloudComputer ? (
-        <p className="mt-2 break-words text-foreground">
-          {cloudComputerApprovalNotice(request.cloudComputer)}
-        </p>
-      ) : null}
-      {effective.destructive ? (
-        <p className="mt-1 text-sm text-muted-foreground">{TOOL_APPROVAL_DESTRUCTIVE_NOTICE}</p>
-      ) : null}
 
-      <ToolApprovalActionDetails parameters={parameters} />
+      <ToolApprovalChange label={label} className="min-h-16 flex-auto">
+        <ToolApprovalActionDetails parameters={parameters} />
+        {raw ? (
+          <details className="group/raw mt-3">
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-compact text-muted-foreground marker:hidden hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              All details
+              <ChevronRight
+                className="h-3.5 w-3.5 shrink-0 group-open/raw:rotate-90 rtl:rotate-180 rtl:group-open/raw:rotate-90"
+                aria-hidden="true"
+              />
+            </summary>
+            <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words font-mono leading-relaxed text-[color:var(--chat-code-text)]">
+              {raw}
+            </pre>
+          </details>
+        ) : null}
+        {expiresAt && !expired ? (
+          <p className="mt-3 text-muted-foreground">
+            {`Expires ${EXPIRY_FORMAT.format(expiresAt)}`}
+          </p>
+        ) : null}
+      </ToolApprovalChange>
 
-      {raw ? (
-        <details className="mt-2 text-sm">
-          <summary className="cursor-pointer rounded-compact text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-            Raw JSON
-          </summary>
-          <pre className="mt-1 max-h-60 overflow-auto rounded-compact bg-muted/50 p-2 font-mono leading-relaxed text-foreground">
-            {raw}
-          </pre>
-        </details>
-      ) : null}
-
-      <div
-        role="group"
-        aria-label={`Decision for ${label}`}
-        className="mt-3 flex flex-wrap items-center gap-2"
-      >
-        {effective.scopes.map((scope) => (
-          <Fragment key={scope}>
-            <Button
-              type="button"
-              size="sm"
-              variant={scope === 'once' ? 'default' : 'outline'}
-              disabled={closed}
-              onClick={() => allow(scope)}
-            >
-              {TOOL_APPROVAL_SCOPE_LABELS[scope]}
-            </Button>
-            {scope === 'once' && request?.taskScope ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={closed}
-                onClick={allowForTask}
-              >
-                {TOOL_APPROVAL_TASK_SCOPE_LABEL}
-              </Button>
-            ) : null}
-          </Fragment>
-        ))}
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={closed}
-          onClick={() => decide('rejected')}
-        >
-          {TOOL_APPROVAL_ACTION_LABELS.deny}
-        </Button>
+      <div className="sticky bottom-0 shrink-0 bg-card px-4 py-3">
+        {problem ? (
+          <p role="alert" className="mb-3 text-warning-text">
+            {problem}
+          </p>
+        ) : null}
+        {expired ? <p className="mb-3 text-muted-foreground">{TOOL_APPROVAL_EXPIRED}</p> : null}
+        <ApprovalAnswers
+          aria-label={`Decision for ${label}`}
+          allow={{
+            label: TOOL_APPROVAL_ACTION_LABELS.allow,
+            disabled: closed,
+            onChoose: () => allow('once'),
+          }}
+          deny={{
+            label: TOOL_APPROVAL_ACTION_LABELS.deny,
+            disabled: closed,
+            onChoose: () => decide('rejected'),
+          }}
+          more={[...task, ...further, ...extraAnswers]}
+        />
       </div>
-      {expiresAt ? (
-        <p className="mt-2 text-sm text-muted-foreground">
-          {expired ? TOOL_APPROVAL_EXPIRED : `Expires ${EXPIRY_FORMAT.format(expiresAt)}`}
-        </p>
-      ) : null}
-      {effective.scopes.includes('session') ? (
-        <p className="mt-2 text-sm text-muted-foreground">{TOOL_APPROVAL_SESSION_SCOPE_NOTE}</p>
-      ) : null}
       {dialog}
     </section>
   );

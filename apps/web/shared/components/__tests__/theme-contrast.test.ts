@@ -274,14 +274,13 @@ const FOUNDATION_OWNED = [
   '--logo-on-surface',
 ];
 const webBase = baseThemeBlocks(globalsCss);
-const web = {
-  light: `${foundationLight}\n${webBase.light}`,
-  dark: `${foundationDark}\n${webBase.dark}`,
-};
 const chat = baseThemeBlocks(chatCss);
-// Dark mode IS the neutral ChatGPT palette now - there is no separate opt-in
-// dark variant to check, so the shared package's own `.dark` block is the one
-// every surface renders.
+// globals.css comes first because it is the later stylesheet: a chat role it
+// states again is the value the page shows.
+const web = {
+  light: `${foundationLight}\n${webBase.light}\n${chat.light}`,
+  dark: `${foundationDark}\n${webBase.dark}\n${chat.dark}`,
+};
 const cool = chat.dark;
 
 const LIGHT_BG = colorToken(web.light, '--background');
@@ -848,14 +847,38 @@ describe('the [data-design] palette clears AA in both themes', () => {
     });
   }
 
-  it('light: a page sits on white, with neutral near-white panels', () => {
+  it('light: a page sits on white, with near-white panels', () => {
     expect(colorToken(THEMES.light, '--agi-ground')).toBe('#ffffff');
     expect(colorToken(THEMES.light, '--agi-card')).toBe('#ffffff');
     for (const name of ['--agi-ground-2', '--agi-ground-3'] as const) {
-      const [red, green, blue] = channels(colorToken(THEMES.light, name));
-      expect(red === green && green === blue).toBe(true);
       expect(relativeLuminance(colorToken(THEMES.light, name))).toBeGreaterThanOrEqual(0.85);
     }
+  });
+
+  it('paints every surface, ink and line with the colour the chat uses for it', () => {
+    const PANEL = { light: '--chat-sidebar-bg', dark: '--chat-surface-elevated' } as const;
+    const SHARED = {
+      '--agi-ground': '--chat-bg',
+      '--agi-ground-3': '--chat-surface-hover',
+      '--agi-card': '--chat-surface-elevated',
+      '--agi-ink': '--chat-text-primary',
+      '--agi-ink-2': '--chat-text-secondary',
+      '--agi-ink-3': '--chat-text-muted',
+      '--agi-rule': '--chat-border',
+      '--agi-choice': '--chat-accent-primary-text',
+    } as const;
+    for (const theme of ['light', 'dark'] as const) {
+      for (const [name, chatName] of Object.entries({
+        ...SHARED,
+        '--agi-ground-2': PANEL[theme],
+      })) {
+        expect(colorToken(THEMES[theme], name), `${theme} ${name}`).toBe(
+          colorToken(chat[theme], chatName),
+        );
+      }
+    }
+    expect(token(BASE, '--agi-font')).toBe('var(--chat-font-sans)');
+    expect(token(BASE, '--agi-font-mono')).toBe('var(--chat-font-mono)');
   });
 
   it('paints the primary button with the ink pair, in one place, for both themes', () => {
@@ -1688,12 +1711,10 @@ describe('chat status text roles clear AA on every chat surface and on their own
     '--chat-input-bg',
     '--chat-code-bg',
     '--chat-user-bubble-bg',
+    '--chat-surface-selected',
   ];
   const grounds = {
-    light: [
-      ...SURFACES.map((name) => colorToken(chat.light, name)),
-      colorToken(webBase.light, '--chat-bg-elevated'),
-    ],
+    light: SURFACES.map((name) => colorToken(chat.light, name)),
     dark: SURFACES.map((name) => colorToken(chat.dark, name)),
   };
 
@@ -1742,7 +1763,7 @@ describe('chat status text roles clear AA on every chat surface and on their own
 describe('code syntax colours clear AA on every code ground', () => {
   const grounds = {
     light: [colorToken(chat.light, '--chat-code-bg')],
-    dark: [colorToken(chat.dark, '--chat-code-bg'), colorToken(webBase.dark, '--chat-code-bg')],
+    dark: [colorToken(chat.dark, '--chat-code-bg')],
   };
   const SYNTAX = ['keyword', 'string', 'comment', 'number', 'function', 'type'];
 
@@ -1977,7 +1998,7 @@ describe('the mobile palette clears AA in every theme', () => {
 describe('plain source text clears AA on the code surface it is drawn on', () => {
   for (const [theme, text, grounds] of [
     ['light', chat.light, [chat.light]],
-    ['dark', chat.dark, [chat.dark, webBase.dark]],
+    ['dark', chat.dark, [chat.dark]],
   ] as const) {
     it(`${theme}: --chat-code-text >= 4.5:1 on --chat-code-bg`, () => {
       const colour = colorToken(text, '--chat-code-text');
@@ -1990,15 +2011,7 @@ describe('plain source text clears AA on the code surface it is drawn on', () =>
   }
 });
 
-describe('the AGI Code look clears AA on every ground it paints', () => {
-  const look = {
-    light: braceBody(chatCss, ':root:has([data-code-look]) {'),
-    dark: braceBody(chatCss, 'html.dark:has([data-code-look]) {'),
-  };
-  const withFallback = (theme: 'light' | 'dark', name: string): string =>
-    new RegExp(`^\\s*${name}:`, 'm').test(look[theme])
-      ? colorToken(look[theme], name)
-      : colorToken(chat[theme], name);
+describe('the one look of every signed-in screen clears AA on every ground it paints', () => {
   const GROUNDS = [
     '--chat-bg',
     '--chat-surface-elevated',
@@ -2026,7 +2039,7 @@ describe('the AGI Code look clears AA on every ground it paints', () => {
       it(`${theme}: ${text} >= 4.5:1 on every surface, the selected row included`, () => {
         for (const ground of GROUNDS) {
           expect(
-            contrastRatio(withFallback(theme, text), withFallback(theme, ground)),
+            contrastRatio(colorToken(web[theme], text), colorToken(web[theme], ground)),
             `${text} on ${ground}`,
           ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
         }
@@ -2034,9 +2047,9 @@ describe('the AGI Code look clears AA on every ground it paints', () => {
     }
 
     it(`${theme}: a link reads on every surface except the selected row`, () => {
-      const link = colorToken(look[theme], '--accent-swatch-default-text');
+      const link = colorToken(web[theme], '--accent-swatch-default-text');
       for (const ground of LINK_GROUNDS) {
-        expect(contrastRatio(link, withFallback(theme, ground)), ground).toBeGreaterThanOrEqual(
+        expect(contrastRatio(link, colorToken(web[theme], ground)), ground).toBeGreaterThanOrEqual(
           WCAG_AA_NORMAL,
         );
       }
@@ -2045,8 +2058,8 @@ describe('the AGI Code look clears AA on every ground it paints', () => {
     it(`${theme}: a tick stays visible on the selected row`, () => {
       expect(
         contrastRatio(
-          colorToken(look[theme], '--accent-swatch-default-text'),
-          colorToken(look[theme], '--chat-surface-selected'),
+          colorToken(web[theme], '--accent-swatch-default-text'),
+          colorToken(web[theme], '--chat-surface-selected'),
         ),
       ).toBeGreaterThanOrEqual(WCAG_AA_LARGE);
     });
@@ -2054,8 +2067,8 @@ describe('the AGI Code look clears AA on every ground it paints', () => {
     it(`${theme}: the primary action label reads on its fill`, () => {
       expect(
         contrastRatio(
-          colorToken(look[theme], '--accent-swatch-default-on'),
-          colorToken(look[theme], '--accent-swatch-default'),
+          colorToken(web[theme], '--accent-swatch-default-on'),
+          colorToken(web[theme], '--accent-swatch-default'),
         ),
       ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
     });
@@ -2065,7 +2078,7 @@ describe('the AGI Code look clears AA on every ground it paints', () => {
         expect(
           contrastRatio(
             colorToken(chat[theme], `--chat-code-syntax-${role}`),
-            colorToken(look[theme], '--chat-code-bg'),
+            colorToken(web[theme], '--chat-code-bg'),
           ),
         ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
       });
@@ -2075,7 +2088,7 @@ describe('the AGI Code look clears AA on every ground it paints', () => {
       for (const ground of ['--popover', '--accent', '--card', '--background']) {
         for (const text of ['--popover-foreground', '--accent-foreground', '--muted-foreground']) {
           expect(
-            contrastRatio(colorToken(look[theme], text), colorToken(look[theme], ground)),
+            contrastRatio(colorToken(web[theme], text), colorToken(web[theme], ground)),
             `${text} on ${ground}`,
           ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
         }
@@ -2083,9 +2096,50 @@ describe('the AGI Code look clears AA on every ground it paints', () => {
     });
   }
 
-  it('the dark page is pure black', () => {
-    expect(colorToken(look.dark, '--background')).toBe('#000000');
-    expect(colorToken(look.dark, '--chat-sidebar-bg')).toBe('#000000');
+  it('the dark page is pure black, with one surface step and one hairline', () => {
+    for (const ground of ['--background', '--chat-bg', '--chat-surface-base'])
+      expect(colorToken(web.dark, ground), ground).toBe('#000000');
+    for (const surface of [
+      '--card',
+      '--popover',
+      '--chat-sidebar-bg',
+      '--sidebar-background',
+      '--chat-surface-elevated',
+      '--chat-surface-overlay',
+      '--chat-input-bg',
+    ])
+      expect(colorToken(web.dark, surface), surface).toBe('#0f0f0f');
+    for (const line of ['--border', '--chat-border', '--chat-border-subtle', '--chat-code-border'])
+      expect(colorToken(web.dark, line), line).toBe('#242424');
+  });
+
+  it('is the look of every page, not of the pages that ask for it', () => {
+    for (const css of [chatCss, globalsCss]) {
+      expect(css).not.toContain('data-code-look');
+      expect(css).not.toContain('data-chat-theme');
+    }
+  });
+
+  it('draws every surface and line solid, in both themes', () => {
+    for (const theme of ['light', 'dark'] as const) {
+      const painted = [
+        ...chat[theme].matchAll(
+          /^\s*(--chat-(?:surface|border|sidebar-bg|input|code|user-bubble-bg|thinking-line|warning-(?:bg|border))[a-z-]*):\s*([^;]+);/gm,
+        ),
+      ];
+      expect(painted.length).toBeGreaterThan(15);
+      for (const [, name, value] of painted) {
+        expect(value, `${theme} ${name}`).not.toMatch(/rgba|transparent|\/\s*0?\.\d/);
+      }
+    }
+  });
+
+  it('uses the one blue for the primary action and no second accent', () => {
+    for (const theme of ['light', 'dark'] as const) {
+      expect(colorToken(chat[theme], '--chat-accent-primary')).toBe('#2563eb');
+      expect(colorToken(webBase[theme], '--accent-swatch-default')).toBe('#2563eb');
+      expect(token(chat[theme], '--chat-accent-secondary')).toBe('var(--chat-accent-primary)');
+    }
   });
 
   it('names only faces layout.tsx registers, and turns joined characters off', () => {
@@ -2094,10 +2148,10 @@ describe('the AGI Code look clears AA on every ground it paints', () => {
       ['--chat-font-sans', '--font-mona'],
       ['--chat-font-mono', '--font-mona-mono'],
     ] as const) {
-      expect(token(look.light, name)).toContain(`var(${face},`);
+      expect(token(web.light, name)).toContain(`var(${face},`);
       expect(layout).toContain(`variable: '${face}'`);
     }
-    const features = braceBody(chatCss, ':root:has([data-code-look]) body {');
+    const features = braceBody(globalsCss, '  body {');
     expect(features).toMatch(/'calt' 0/);
     expect(features).toMatch(/'liga' 0/);
   });

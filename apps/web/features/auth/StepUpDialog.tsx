@@ -436,7 +436,7 @@ export function StepUpDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onCancel())}>
-      <DialogContent {...ENGLISH_ONLY} className="border-border bg-popover sm:max-w-md">
+      <DialogContent {...ENGLISH_ONLY} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-base font-semibold text-foreground">
             Confirm it is you
@@ -460,7 +460,7 @@ export function StepUpDialog({
           </Button>
           {primary ? (
             <Button type="button" disabled={primary.disabled} onClick={primary.onClick}>
-              {busy ? <Spinner size="sm" className="me-2" aria-label="Checking" /> : null}
+              {busy ? <Spinner size="sm" aria-label="Checking" /> : null}
               {primary.label}
             </Button>
           ) : null}

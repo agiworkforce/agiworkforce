@@ -5,13 +5,19 @@ import { Switch } from '@agiworkforce/ui';
 import { defaultLanguage as DEFAULT_LANGUAGE_CODE, SUPPORTED_LANGUAGES } from '@/app/i18n/index';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useVoiceInputStore } from '@features/chat/stores/voice-input-store';
-import { useVoiceSessionStore } from '@features/chat/stores/voice-session-store';
-import { LIVE_VOICES } from '@features/chat/lib/live-voices';
 import {
-  VoiceCarousel,
-  VoiceLanguagePicker,
-} from '@features/chat/components/Voice/VoiceSettingsModal';
+  useVoiceSessionStore,
+  VOICE_LANGUAGE_AUTO,
+} from '@features/chat/stores/voice-session-store';
+import { LIVE_VOICES } from '@features/chat/lib/live-voices';
+import { VoiceSampleButton } from '@features/chat/components/Voice/VoiceSampleButton';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
+import { PaneTitle } from '@shared/components/PaneTitle';
+import {
+  SETTINGS_ROWS_CLASS,
+  SETTINGS_SELECT_CLASS,
+  SettingsPreferenceRow,
+} from '../components/SettingsPreferenceRow';
 
 const SYSTEM_DEFAULT_MICROPHONE = '';
 
@@ -49,7 +55,7 @@ export function VoiceSection() {
   const setVoice = useVoiceSessionStore((state) => state.setVoice);
   const voiceLanguage = useVoiceSessionStore((state) => state.language);
   const setVoiceLanguage = useVoiceSessionStore((state) => state.setLanguage);
-  const [languageOpen, setLanguageOpen] = useState(false);
+  const voiceName = LIVE_VOICES.find((option) => option.voiceURI === voice)?.name;
   const dictationLanguageCode = dictationLanguage.split('-')[0]?.toLowerCase() ?? '';
   const selectedLanguageCode = SUPPORTED_LANGUAGES.some(
     (lang) => lang.code === dictationLanguageCode,
@@ -58,87 +64,67 @@ export function VoiceSection() {
     : DEFAULT_LANGUAGE_CODE;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+    <div className="flex flex-col gap-2">
       <div>
-        <h1
-          style={{
-            fontFamily: 'var(--sans)',
-            fontSize: 24,
-            fontWeight: 500,
-            color: 'var(--text-1)',
-            margin: '0 0 var(--space-1)',
-          }}
-        >
-          Voice
-        </h1>
-        <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
+        <PaneTitle className="mb-1">Voice</PaneTitle>
+        <p className="text-xs text-muted-foreground">
           Choose your voice and dictate with the microphone button.
         </p>
-        <div style={{ marginTop: 'var(--space-2)' }}>
+        <div className="mt-2">
           <HelpArticleLink docId="voice" label="How voice works" />
         </div>
       </div>
 
-      <div
-        data-testid="voice-picker"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--space-3)',
-          padding: 'var(--space-4) 0',
-          borderBottom: '1px solid var(--settings-border)',
-        }}
-      >
-        <VoiceCarousel voices={LIVE_VOICES} voiceUri={voice} onVoiceChange={setVoice} />
-        <VoiceLanguagePicker
-          language={voiceLanguage}
-          open={languageOpen}
-          onOpenChange={setLanguageOpen}
-          onLanguageChange={setVoiceLanguage}
-        />
-      </div>
-
-      <div>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'var(--space-4)',
-            padding: 'var(--space-4) 0',
-            borderBottom: '1px solid var(--settings-border)',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 14, color: 'var(--text-1)' }}>Dictation</div>
-            <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 'var(--space-1)' }}>
-              Speak into the composer with the microphone button.
-            </div>
+      <div className={SETTINGS_ROWS_CLASS}>
+        <SettingsPreferenceRow label="Voice">
+          <div className="flex items-center gap-2">
+            {voiceName ? (
+              <VoiceSampleButton compact voiceUri={voice} voiceName={voiceName} />
+            ) : null}
+            <select
+              value={voice}
+              onChange={(event) => setVoice(event.target.value)}
+              aria-label="Voice"
+              className={SETTINGS_SELECT_CLASS}
+            >
+              {LIVE_VOICES.map((option) => (
+                <option key={option.voiceURI} value={option.voiceURI}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
           </div>
+        </SettingsPreferenceRow>
+
+        <SettingsPreferenceRow label="Language" hint="What you speak in a voice conversation.">
+          <select
+            value={voiceLanguage}
+            onChange={(event) => setVoiceLanguage(event.target.value)}
+            aria-label="Language"
+            className={SETTINGS_SELECT_CLASS}
+          >
+            <option value={VOICE_LANGUAGE_AUTO}>Auto-detect</option>
+            {SUPPORTED_LANGUAGES.map((lang) => (
+              <option key={lang.code} value={lang.code}>
+                {lang.nativeName}
+              </option>
+            ))}
+          </select>
+        </SettingsPreferenceRow>
+
+        <SettingsPreferenceRow
+          label="Dictation"
+          hint="Speak into the message box with the microphone button."
+        >
           <Switch
             checked={dictationEnabled}
             aria-label="Dictation"
             onCheckedChange={setDictationEnabled}
           />
-        </div>
+        </SettingsPreferenceRow>
 
         {microphones && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 'var(--space-4)',
-              padding: 'var(--space-4) 0',
-              borderBottom: '1px solid var(--settings-border)',
-            }}
-          >
-            <div>
-              <div style={{ fontSize: 14, color: 'var(--text-1)' }}>Microphone</div>
-              <div style={{ fontSize: 14, color: 'var(--text-3)', marginTop: 'var(--space-1)' }}>
-                Used for dictation
-              </div>
-            </div>
+          <SettingsPreferenceRow label="Microphone" hint="Used for dictation.">
             <select
               value={
                 microphones.some((device) => device.deviceId === microphoneId)
@@ -148,17 +134,7 @@ export function VoiceSection() {
               disabled={!dictationEnabled}
               onChange={(event) => setMicrophoneId(event.target.value)}
               aria-label="Microphone"
-              style={{
-                height: 32,
-                maxWidth: 240,
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--settings-border)',
-                background: 'var(--bg-base)',
-                color: 'var(--text-1)',
-                fontSize: 14,
-                padding: '0 var(--space-2)',
-                opacity: dictationEnabled ? 1 : 0.6,
-              }}
+              className={`${SETTINGS_SELECT_CLASS} disabled:opacity-60`}
             >
               <option value={SYSTEM_DEFAULT_MICROPHONE}>System default</option>
               {microphones
@@ -169,34 +145,16 @@ export function VoiceSection() {
                   </option>
                 ))}
             </select>
-          </div>
+          </SettingsPreferenceRow>
         )}
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'var(--space-4)',
-            padding: 'var(--space-4) 0',
-          }}
-        >
-          <div style={{ fontSize: 14, color: 'var(--text-1)' }}>Dictation language</div>
+        <SettingsPreferenceRow label="Dictation language">
           <select
             value={selectedLanguageCode}
             disabled={!dictationEnabled}
             onChange={(event) => setDictationLanguage(event.target.value)}
             aria-label="Dictation language"
-            style={{
-              height: 32,
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--settings-border)',
-              background: 'var(--bg-base)',
-              color: 'var(--text-1)',
-              fontSize: 13,
-              padding: '0 var(--space-2)',
-              opacity: dictationEnabled ? 1 : 0.6,
-            }}
+            className={`${SETTINGS_SELECT_CLASS} disabled:opacity-60`}
           >
             {SUPPORTED_LANGUAGES.map((lang) => (
               <option key={lang.code} value={lang.code}>
@@ -204,7 +162,7 @@ export function VoiceSection() {
               </option>
             ))}
           </select>
-        </div>
+        </SettingsPreferenceRow>
       </div>
     </div>
   );

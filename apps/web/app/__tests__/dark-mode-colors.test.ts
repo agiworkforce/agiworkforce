@@ -40,10 +40,15 @@ const foundationPath = path.resolve(
 );
 const foundationContent = fs.readFileSync(foundationPath, 'utf-8');
 
+const chatPath = path.resolve(__dirname, '../../../../packages/ui/design-tokens/src/chat.css');
+const chatContent = fs.readFileSync(chatPath, 'utf-8');
+
 // foundation.css owns --background, --foreground, --border and
-// --destructive-text; globals.css owns the rest of the dark shadcn set.
+// --destructive-text, chat.css owns --chat-*, and globals.css owns the rest.
 const darkVar = (varName: string): string | null =>
-  parseDarkModeVar(cssContent, varName) ?? parseDarkModeVar(foundationContent, varName);
+  parseDarkModeVar(cssContent, varName) ??
+  parseDarkModeVar(chatContent, varName) ??
+  parseDarkModeVar(foundationContent, varName);
 
 const PRIMITIVES: Record<string, string> = Object.fromEntries(
   [...foundationContent.matchAll(/^\s*(--neutral-[a-z0-9-]+):\s*([^;]+);/gm)].map((m) => [
@@ -87,31 +92,31 @@ describe('Dark mode color tokens', () => {
     });
   });
 
-  describe('Sidebar background color (#000000)', () => {
-    it('--sidebar-background in dark mode resolves exactly to #000000', () => {
+  describe('Sidebar background color (#0f0f0f)', () => {
+    it('--sidebar-background in dark mode is one step above the page', () => {
       const value = darkVar('--sidebar-background');
       expect(value).not.toBeNull();
 
-      expect(resolveToHex(value as string)).toBe('#000000');
+      expect(resolveToHex(value as string)).toBe('#0f0f0f');
     });
   });
 
   describe('Neutral surface ramp', () => {
     it.each([
       ['--background', '#000000'],
-      ['--card', '#181818'],
-      ['--popover', '#212121'],
-      ['--secondary', '#2f2f2f'],
-      ['--muted', '#2f2f2f'],
-      ['--accent', '#2f2f2f'],
-      ['--border', '#2f2f2f'],
-      ['--input', '#212121'],
-      ['--foreground', '#ffffff'],
-      ['--muted-foreground', '#afafaf'],
-      ['--sidebar-background', '#000000'],
-      ['--sidebar-foreground', '#afafaf'],
-      ['--sidebar-accent', '#2f2f2f'],
-      ['--sidebar-border', '#2f2f2f'],
+      ['--card', '#0f0f0f'],
+      ['--popover', '#0f0f0f'],
+      ['--secondary', '#1a1a1a'],
+      ['--muted', '#1a1a1a'],
+      ['--accent', '#1a1a1a'],
+      ['--border', '#242424'],
+      ['--input', '#3a3a3a'],
+      ['--foreground', '#f8fafc'],
+      ['--muted-foreground', '#9ca3af'],
+      ['--sidebar-background', '#0f0f0f'],
+      ['--sidebar-foreground', '#cfd3d9'],
+      ['--sidebar-accent', '#1a1a1a'],
+      ['--sidebar-border', '#242424'],
     ])('%s resolves to %s', (token, hex) => {
       const value = darkVar(token);
       expect(value, `${token} should be defined in dark mode`).not.toBeNull();
@@ -127,31 +132,43 @@ describe('Dark mode color tokens', () => {
       '--accent',
       '--border',
       '--input',
-      '--foreground',
-      '--muted-foreground',
       '--sidebar-background',
-      '--sidebar-foreground',
+      '--sidebar-accent',
+      '--sidebar-border',
     ])('%s carries no hue or saturation', (token) => {
       expect(resolveToken(darkVar(token) as string)).toMatch(NEUTRAL_HSL);
+    });
+
+    it.each([
+      ['--foreground', '--n-25'],
+      ['--sidebar-foreground', '--n-300'],
+      ['--muted-foreground', '--n-400'],
+    ])('%s is the grey of the foundation text role (%s)', (token, step) => {
+      const grey = foundationContent.match(
+        new RegExp(`^\\s*${step}:\\s*(#[0-9a-f]{6});`, 'm'),
+      )?.[1];
+      expect(grey).toBeDefined();
+      expect(resolveToHex(darkVar(token) as string)).toBe(grey);
     });
   });
 
   describe('Chat surface tokens', () => {
     it.each([
       ['--chat-bg', '#000000'],
-      ['--chat-fg', '#ffffff'],
+      ['--chat-fg', '#f8fafc'],
       ['--chat-surface-base', '#000000'],
-      ['--chat-surface-elevated', '#212121'],
-      ['--chat-surface-overlay', '#212121'],
-      ['--chat-surface-hover', '#2f2f2f'],
-      ['--chat-sidebar-bg', '#000000'],
-      ['--chat-input-bg', '#212121'],
-      ['--chat-code-bg', '#0d0d0d'],
-      ['--chat-text-primary', '#ffffff'],
-      ['--chat-text-secondary', '#afafaf'],
-      ['--chat-text-muted', '#9b9b9b'],
-      ['--chat-text-placeholder', '#9b9b9b'],
-      ['--chat-user-bubble-bg', '#212121'],
+      ['--chat-surface-elevated', '#0f0f0f'],
+      ['--chat-surface-overlay', '#0f0f0f'],
+      ['--chat-surface-hover', '#1a1a1a'],
+      ['--chat-surface-selected', '#212121'],
+      ['--chat-sidebar-bg', '#0f0f0f'],
+      ['--chat-input-bg', '#0f0f0f'],
+      ['--chat-code-bg', '#161616'],
+      ['--chat-text-primary', '#f8fafc'],
+      ['--chat-text-secondary', '#cfd3d9'],
+      ['--chat-text-muted', '#9ca3af'],
+      ['--chat-text-placeholder', '#9ca3af'],
+      ['--chat-user-bubble-bg', '#1a1a1a'],
     ])('%s resolves to %s in dark mode', (token, hex) => {
       const value = darkVar(token);
       expect(value, `${token} should be defined in dark mode`).not.toBeNull();

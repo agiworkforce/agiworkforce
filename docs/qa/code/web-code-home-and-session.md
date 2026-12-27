@@ -203,7 +203,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/code`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: steps that need a session in the list are BLOCKED while none can be made.
-- Anchors: at the left the column with "Home", "Code", "New session", "Search", "Artifacts", "Plugins", "Scheduled", "More", "Your computer" and the list "Cloud".
+- Anchors: at the left the column with "Home", "Code", "New chat", "Search", "Artifacts", "Plugins", "More" and the list "Cloud", as wide as the list on Home, and the person, bell and usage ring at its foot.
 
 ### Steps
 
@@ -211,51 +211,54 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click "Home" at the top of the left column ("Switch between Home and Code") | The chat home | 15 s |
 | 2 | Click "Code" | The Code page again | 15 s |
-| 3 | Click "More" | "Use the terminal", "Open in the editor extension", "Work with local code" or "Edit sidebar". Write what is listed | 3 s |
+| 3 | Click "More" | "Scheduled", "Your computer", "Use the terminal", "Open in the editor extension", "Work with local code" or "Edit sidebar". Write what is listed | 3 s |
 | 4 | Click "Edit sidebar" | A window "Edit sidebar" with "Choose which items appear in your sidebar.", a switch for each item and "Done" | 3 s |
 | 5 | Click the "Plugins" switch off | "Done" is on screen | 2 s |
 | 6 | Click "Done" | "Plugins" left the column | 3 s |
 | 7 | Open "Edit sidebar" again, turn "Plugins" on | "Close" is on screen | 5 s |
 | 8 | Click the close cross ("Close") | "Plugins" is back | 5 s |
-| 9 | Click "Filter sessions" | "Status", "Environment", "Sort by" with "Last activity", "Created", "Title", a choice "All", "Show closed sessions" or "Hide closed sessions", and "Clear filters" | 3 s |
-| 10 | Press Escape | "Search sessions" is on screen | 2 s |
-| 11 | Click "Search sessions" | A field "Search sessions" with "Close search" | 3 s |
-| 12 | Type `zzzz` | "No sessions match that search." | 3 s |
-| 13 | Click "Close search" | The list as before | 3 s |
-| 14 | Click "Collapse the session list" | The column narrows; "Expand the session list" stands there | 3 s |
-| 15 | Click "Expand the session list" | The column is back | 3 s |
-| 16 | Right-click a session row, or click its three dots ("Session options") | "Rename", "Share", "Archive", "Delete"; rows group under "Pinned", "Archived" and "Needs you". Without a session: BLOCKED | 5 s |
-| 17 | Click "Use the terminal" under "More" | A card or page about signing the CLI in | 10 s |
-| 18 | Look in AGI Desktop with "AGI Code" on | The Code tab shows AGI Code itself, or the screen that says why it does not, with "Earlier sessions" above it. That link leads to this page, whose column then starts with "Back to AGI Code". The steps are in `desktop/windows-tabs-and-panes.md`, flow DESK-CODE-01. In a browser neither is there | 3 s |
+| 9 | Click "Filter sessions" | "Search sessions", "Status", "Environment", "Sort by" with "Last activity", "Created", "Title", a choice "All", "Show closed sessions" or "Hide closed sessions", and "Clear filters" | 3 s |
+| 10 | Press Escape | The menu is gone | 2 s |
+| 11 | Click "Filter sessions" | "Search sessions" stands first in the menu | 2 s |
+| 12 | Click "Search sessions" | A field "Search sessions" with "Close search" | 3 s |
+| 13 | Type `zzzz` | "No sessions match that search." | 3 s |
+| 14 | Click "Close search" | The list as before | 3 s |
+| 15 | Click the button beside the mark ("Toggle sidebar") | The column narrows; "Expand the session list" stands there | 3 s |
+| 16 | Click "Expand the session list" | The column is back | 3 s |
+| 17 | Right-click a session row, or click its three dots ("Session options") | "Rename", "Share", "Archive", "Delete"; rows group under "Pinned", "Archived" and "Needs you". Without a session: BLOCKED | 5 s |
+| 18 | Click "Use the terminal" under "More" | A card or page about signing the CLI in | 10 s |
+| 19 | Look in AGI Desktop with "AGI Code" on | The Code tab shows AGI Code itself, or the screen that says why it does not. "Earlier sessions" in Settings, "Desktop app", "General", leads to this page, whose column then starts with "Back to AGI Code". The steps are in `desktop/windows-tabs-and-panes.md`, flow DESK-CODE-01. In a browser neither is there | 3 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 19 | Loading | Set up GATE-SLOW | The shared steps are done and this screen is in front again | 30 s |
-| 20 | Loading | Reload | "Loading sessions" in the column, never "Sessions you start show up here." first | 30 s |
-| 21 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 22 | Repeated press | Rapid-click "New session" | One empty home page, one row at most; nothing is created on the server: the gate counts no change | 10 s |
-| 23 | Session ends while idle | Set up SESSION-REVOKED | The shared steps are done and this screen is in front again | 30 s |
-| 24 | Session ends while idle | Click "Scheduled" | The sign-in page | 30 s |
-| 25 | Session ends mid-action | Set up SIGN-IN premium | The shared steps are done and this screen is in front again | 60 s |
-| 26 | Session ends mid-action | Open "Search sessions" | The page or window is in front and has loaded | 60 s |
-| 27 | Session ends mid-action | Type `abc` | The words stand in the field | 2 s |
-| 28 | Session ends mid-action | Set up SESSION-END | The shared steps are done and this screen is in front again | 60 s |
-| 29 | Session ends mid-action | Reload | The sign-in page; after signing in the search box is closed | 60 s |
-| 30 | Input limits | Click "Open session list" in the window at 390 by 844 (PHONE-WIDTH) | The column opens as a drawer | 10 s |
-| 31 | Input limits | Type `<b>سلام😀` in "Search sessions" | "No sessions match that search." | 3 s |
-| 32 | Empty | Look | "Sessions you start show up here." or "No open sessions." | 10 s |
-| 33 | Error | Set up GATE-FAILING | The shared steps are done and this screen is in front again | 30 s |
-| 34 | Error | Reload | A red message with "Retry" in the column or page | 30 s |
-| 35 | Error | Set up GATE-NORMAL | The shared steps are done and this screen is in front again | 30 s |
-| 36 | Error | Click "Retry" | The list | 30 s |
-| 37 | Offline | Set up BROWSER-OFFLINE | The shared steps are done and this screen is in front again | 10 s |
-| 38 | Offline | Click "Filter sessions" | The menu opens; nothing disappears | 10 s |
-| 39 | Offline | Set up BROWSER-ONLINE | The list is as before | 10 s |
-| 40 | Refresh | Click "Plugins" off | "Done" is on screen | 2 s |
-| 41 | Refresh | Click "Done" | The screen is ready for the next step | 2 s |
-| 42 | Refresh | Reload | "Plugins" is still off; turn it on again | 30 s |
+| 20 | Loading | Set up GATE-SLOW | The shared steps are done and this screen is in front again | 30 s |
+| 21 | Loading | Reload | "Loading sessions" in the column, never "Sessions you start show up here." first | 30 s |
+| 22 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 23 | Repeated press | Rapid-click "New chat" | One empty home page, one row at most; nothing is created on the server: the gate counts no change | 10 s |
+| 24 | Session ends while idle | Set up SESSION-REVOKED | The shared steps are done and this screen is in front again | 30 s |
+| 25 | Session ends while idle | Click "More" | "Scheduled" is listed | 3 s |
+| 26 | Session ends while idle | Click "Scheduled" | The sign-in page | 30 s |
+| 27 | Session ends mid-action | Set up SIGN-IN premium | The shared steps are done and this screen is in front again | 60 s |
+| 28 | Session ends mid-action | Click "Filter sessions" | "Search sessions" stands first in the menu | 5 s |
+| 29 | Session ends mid-action | Click "Search sessions" | The field "Search sessions" has the cursor | 5 s |
+| 30 | Session ends mid-action | Type `abc` | The words stand in the field | 2 s |
+| 31 | Session ends mid-action | Set up SESSION-END | The shared steps are done and this screen is in front again | 60 s |
+| 32 | Session ends mid-action | Reload | The sign-in page; after signing in the search box is closed | 60 s |
+| 33 | Input limits | Click "Open session list" in the window at 390 by 844 (PHONE-WIDTH) | The column opens as a drawer | 10 s |
+| 34 | Input limits | Type `<b>سلام😀` in "Search sessions" | "No sessions match that search." | 3 s |
+| 35 | Empty | Look | "Sessions you start show up here." or "No open sessions." | 10 s |
+| 36 | Error | Set up GATE-FAILING | The shared steps are done and this screen is in front again | 30 s |
+| 37 | Error | Reload | A red message with "Retry" in the column or page | 30 s |
+| 38 | Error | Set up GATE-NORMAL | The shared steps are done and this screen is in front again | 30 s |
+| 39 | Error | Click "Retry" | The list | 30 s |
+| 40 | Offline | Set up BROWSER-OFFLINE | The shared steps are done and this screen is in front again | 10 s |
+| 41 | Offline | Click "Filter sessions" | The menu opens; nothing disappears | 10 s |
+| 42 | Offline | Set up BROWSER-ONLINE | The list is as before | 10 s |
+| 43 | Refresh | Click "Plugins" off | "Done" is on screen | 2 s |
+| 44 | Refresh | Click "Done" | The screen is ready for the next step | 2 s |
+| 45 | Refresh | Reload | "Plugins" is still off; turn it on again | 30 s |
 
 ### Pass
 

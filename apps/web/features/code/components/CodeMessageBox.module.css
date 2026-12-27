@@ -105,7 +105,7 @@
   place-items: center;
   margin-inline-start: 4px;
   border: 0;
-  border-radius: var(--corner-pill);
+  border-radius: var(--corner-control);
   background: var(--chat-accent-primary);
   color: var(--chat-accent-on-primary);
   cursor: pointer;

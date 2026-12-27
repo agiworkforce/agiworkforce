@@ -163,6 +163,13 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
+type User = ReturnType<typeof userEvent.setup>;
+
+async function choose(user: User, task: string, action: string) {
+  await user.click(screen.getByRole('button', { name: `More actions for ${task}` }));
+  await user.click(screen.getByRole('menuitem', { name: action }));
+}
+
 describe('SchedulesPage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -179,7 +186,7 @@ describe('SchedulesPage', () => {
   it('keeps the header to a heading, one sentence, and the create action', async () => {
     const api = createApi();
     render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
-    await screen.findByText('No schedules yet');
+    await screen.findByText('No scheduled tasks yet');
 
     expect(screen.getByRole('heading', { name: 'Scheduled' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'New task' })).toBeInTheDocument();
@@ -205,9 +212,12 @@ describe('SchedulesPage', () => {
     expect(screen.getByRole('button', { name: 'Upgrade plan' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'New task' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'More ways to create a task' })).toBeNull();
-    expect(screen.getByRole('button', { name: `Edit ${schedule.name}` })).toBeDisabled();
     expect(screen.getByRole('switch', { name: `Pause ${schedule.name}` })).toBeDisabled();
-    expect(screen.getByRole('button', { name: `View History for ${schedule.name}` })).toBeEnabled();
+    await userEvent.click(
+      screen.getByRole('button', { name: `More actions for ${schedule.name}` }),
+    );
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'Run history' })).toBeEnabled();
   });
 
   it('opens the run history of the schedule a notification link names', async () => {
@@ -246,9 +256,9 @@ describe('SchedulesPage', () => {
       />,
     );
 
-    const dialog = await screen.findByRole('dialog', { name: 'Create schedule' });
+    const dialog = await screen.findByRole('dialog', { name: 'New task' });
     expect(onDraftPromptSeeded).toHaveBeenCalledTimes(1);
-    expect(within(dialog).getByLabelText('Schedule name')).toHaveValue(
+    expect(within(dialog).getByLabelText('Task name')).toHaveValue(
       'Summarise the overnight support tickets',
     );
     expect(
@@ -268,16 +278,16 @@ describe('SchedulesPage', () => {
         draftAgentId="0190a000-0000-7000-8000-0000000000a1"
       />,
     );
-    const dialog = await screen.findByRole('dialog', { name: 'Create schedule' });
+    const dialog = await screen.findByRole('dialog', { name: 'New task' });
     expect(within(dialog).getByLabelText('Run as agent')).toHaveValue(
       '0190a000-0000-7000-8000-0000000000a1',
     );
-    expect(within(dialog).getByLabelText('Schedule name')).toHaveValue('Release notes writer');
+    expect(within(dialog).getByLabelText('Task name')).toHaveValue('Release notes writer');
     await user.type(within(dialog).getByLabelText('Task instructions'), 'Draft the weekly notes.');
     fireEvent.change(within(dialog).getByLabelText('Run at'), {
       target: { value: '2099-07-16T09:00' },
     });
-    await user.click(within(dialog).getByRole('button', { name: 'Create schedule' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create task' }));
     await waitFor(() => expect(api.createSchedule).toHaveBeenCalled());
     expect(vi.mocked(api.createSchedule).mock.calls[0]?.[0]).toMatchObject({
       agentId: '0190a000-0000-7000-8000-0000000000a1',
@@ -288,9 +298,9 @@ describe('SchedulesPage', () => {
     const api = createApi();
     const user = userEvent.setup();
     render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
-    await screen.findByText('No schedules yet');
-    await user.click(screen.getByRole('button', { name: 'Create your first schedule' }));
-    const dialog = screen.getByRole('dialog', { name: 'Create schedule' });
+    await screen.findByText('No scheduled tasks yet');
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    const dialog = screen.getByRole('dialog', { name: 'New task' });
     expect(within(dialog).queryByLabelText('Run as agent')).toBeNull();
   });
 
@@ -298,12 +308,12 @@ describe('SchedulesPage', () => {
     const api = createApi();
     const user = userEvent.setup();
     render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
-    await screen.findByText('No schedules yet');
+    await screen.findByText('No scheduled tasks yet');
 
-    await user.click(screen.getByRole('button', { name: 'Create your first schedule' }));
-    const dialog = screen.getByRole('dialog', { name: 'Create schedule' });
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    const dialog = screen.getByRole('dialog', { name: 'New task' });
     expect(
-      within(dialog).getByText(`Limited to the models ${CLOUD} runs schedules on.`),
+      within(dialog).getByText('Limited to the models that can run tasks in the cloud.'),
     ).toBeInTheDocument();
   });
 
@@ -312,12 +322,12 @@ describe('SchedulesPage', () => {
     const api = createApi({ listSchedules: vi.fn(() => request.promise) });
 
     render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
-    expect(screen.getByRole('status', { name: 'Loading schedules' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading tasks' })).toBeInTheDocument();
 
     await act(async () => request.resolve(page()));
 
-    expect(await screen.findByText('No schedules yet')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create your first schedule' })).toBeEnabled();
+    expect(await screen.findByText('No scheduled tasks yet')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New task' })).toBeEnabled();
   });
 
   it('explains list failures and retries without reloading the route', async () => {
@@ -333,7 +343,7 @@ describe('SchedulesPage', () => {
       'Could not reach the schedules service.',
     );
 
-    await user.click(screen.getByRole('button', { name: 'Retry Loading Schedules' }));
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByRole('heading', { name: 'Morning brief' })).toBeInTheDocument();
     expect(listSchedules).toHaveBeenCalledTimes(2);
@@ -361,12 +371,12 @@ describe('SchedulesPage', () => {
 
     render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
     await screen.findByRole('heading', { name: 'Morning brief' });
-    await user.click(screen.getByRole('button', { name: 'Load more schedules' }));
+    await user.click(screen.getByRole('button', { name: 'Load more tasks' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The next schedule page failed.');
     expect(screen.getByRole('heading', { name: 'Morning brief' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Retry loading more schedules' }));
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('heading', { name: 'Evening brief' })).toBeInTheDocument();
     expect(screen.queryByText('The next schedule page failed.')).not.toBeInTheDocument();
     expect(listSchedules).toHaveBeenNthCalledWith(3, {
@@ -386,21 +396,21 @@ describe('SchedulesPage', () => {
         onOpenChat={() => undefined}
       />,
     );
-    await screen.findByText('No schedules yet');
+    await screen.findByText('No scheduled tasks yet');
 
-    await user.click(screen.getByRole('button', { name: 'Create your first schedule' }));
-    const dialog = screen.getByRole('dialog', { name: 'Create schedule' });
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    const dialog = screen.getByRole('dialog', { name: 'New task' });
     // On-demand, not a standing recurring automation, is the safer default
     // for a fresh dialog (sched-gap-17).
     expect(within(dialog).getByLabelText<HTMLSelectElement>('Frequency')).toHaveValue('once');
-    await user.click(within(dialog).getByRole('button', { name: 'Create schedule' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create task' }));
 
-    expect(within(dialog).getByText('Enter a schedule name.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Enter a name for the task.')).toBeInTheDocument();
     expect(
       within(dialog).getByText('Enter instructions for the scheduled task.'),
     ).toBeInTheDocument();
     expect(within(dialog).getByText('Choose when this task should run.')).toBeInTheDocument();
-    expect(within(dialog).getByLabelText('Schedule name')).toHaveFocus();
+    expect(within(dialog).getByLabelText('Task name')).toHaveFocus();
     expect(api.createSchedule).not.toHaveBeenCalled();
   });
 
@@ -414,34 +424,32 @@ describe('SchedulesPage', () => {
         onOpenChat={() => undefined}
       />,
     );
-    await screen.findByText('No schedules yet');
+    await screen.findByText('No scheduled tasks yet');
 
-    await user.click(screen.getByRole('button', { name: 'Create your first schedule' }));
-    const dialog = screen.getByRole('dialog', { name: 'Create schedule' });
-    await user.type(within(dialog).getByLabelText('Schedule name'), 'Draft brief');
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    const dialog = screen.getByRole('dialog', { name: 'New task' });
+    await user.type(within(dialog).getByLabelText('Task name'), 'Draft brief');
 
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
-    const confirmation = screen.getByRole('alertdialog', { name: 'Discard Unsaved Changes?' });
+    const confirmation = screen.getByRole('alertdialog', { name: 'Discard unsaved changes?' });
     expect(screen.getAllByRole('dialog', { hidden: true })).toHaveLength(1);
 
     await user.click(within(confirmation).getByRole('button', { name: 'Keep editing' }));
-    expect(screen.queryByRole('alertdialog', { name: 'Discard Unsaved Changes?' })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: 'Discard unsaved changes?' })).toBeNull();
     expect(
-      within(screen.getByRole('dialog', { name: 'Create schedule' })).getByLabelText(
-        'Schedule name',
-      ),
+      within(screen.getByRole('dialog', { name: 'New task' })).getByLabelText('Task name'),
     ).toHaveValue('Draft brief');
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await user.click(
-      within(screen.getByRole('alertdialog', { name: 'Discard Unsaved Changes?' })).getByRole(
+      within(screen.getByRole('alertdialog', { name: 'Discard unsaved changes?' })).getByRole(
         'button',
-        { name: 'Discard Changes' },
+        { name: 'Discard changes' },
       ),
     );
-    expect(screen.queryByRole('dialog', { name: 'Create schedule' })).toBeNull();
-    expect(screen.queryByRole('alertdialog', { name: 'Discard Unsaved Changes?' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'New task' })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: 'Discard unsaved changes?' })).toBeNull();
   });
 
   it('closes the editor without a confirmation when nothing changed', async () => {
@@ -454,14 +462,14 @@ describe('SchedulesPage', () => {
         onOpenChat={() => undefined}
       />,
     );
-    await screen.findByText('No schedules yet');
+    await screen.findByText('No scheduled tasks yet');
 
-    await user.click(screen.getByRole('button', { name: 'Create your first schedule' }));
-    screen.getByRole('dialog', { name: 'Create schedule' });
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    screen.getByRole('dialog', { name: 'New task' });
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    expect(screen.queryByRole('alertdialog', { name: 'Discard Unsaved Changes?' })).toBeNull();
-    expect(screen.queryByRole('dialog', { name: 'Create schedule' })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: 'Discard unsaved changes?' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'New task' })).toBeNull();
   });
 
   it('offers only interval units the deployed sweep can deliver and names its real cadence', async () => {
@@ -474,10 +482,10 @@ describe('SchedulesPage', () => {
         onOpenChat={() => undefined}
       />,
     );
-    await screen.findByText('No schedules yet');
+    await screen.findByText('No scheduled tasks yet');
 
-    await user.click(screen.getByRole('button', { name: 'Create your first schedule' }));
-    const dialog = screen.getByRole('dialog', { name: 'Create schedule' });
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    const dialog = screen.getByRole('dialog', { name: 'New task' });
     await user.selectOptions(within(dialog).getByLabelText('Frequency'), 'interval');
 
     const unitSelect = within(dialog).getByLabelText<HTMLSelectElement>('Interval unit');
@@ -506,10 +514,10 @@ describe('SchedulesPage', () => {
         onOpenChat={() => undefined}
       />,
     );
-    await screen.findByText('No schedules yet');
+    await screen.findByText('No scheduled tasks yet');
 
-    await user.click(screen.getByRole('button', { name: 'Create your first schedule' }));
-    const dialog = screen.getByRole('dialog', { name: 'Create schedule' });
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    const dialog = screen.getByRole('dialog', { name: 'New task' });
     await user.selectOptions(within(dialog).getByLabelText('Frequency'), 'interval');
 
     expect(
@@ -548,16 +556,16 @@ describe('SchedulesPage', () => {
       />,
     );
     await screen.findByRole('heading', { name: 'Legacy hourly brief' });
-    await user.click(screen.getByRole('button', { name: 'Edit Legacy hourly brief' }));
+    await choose(user, 'Legacy hourly brief', 'Edit');
 
-    const dialog = screen.getByRole('dialog', { name: 'Edit schedule' });
+    const dialog = screen.getByRole('dialog', { name: 'Edit task' });
     const unitSelect = within(dialog).getByLabelText<HTMLSelectElement>('Interval unit');
     expect(unitSelect).toHaveValue('hours');
     expect([...unitSelect.options].map((option) => option.value)).toEqual(
       unitsOfferedAt(SWEEP_INTERVAL_MS),
     );
 
-    const name = within(dialog).getByLabelText('Schedule name');
+    const name = within(dialog).getByLabelText('Task name');
     await user.clear(name);
     await user.type(name, 'Renamed legacy brief');
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
@@ -585,11 +593,11 @@ describe('SchedulesPage', () => {
         onOpenChat={() => undefined}
       />,
     );
-    await screen.findByText('No schedules yet');
+    await screen.findByText('No scheduled tasks yet');
 
-    await user.click(screen.getByRole('button', { name: 'Create your first schedule' }));
-    const dialog = screen.getByRole('dialog', { name: 'Create schedule' });
-    await user.type(within(dialog).getByLabelText('Schedule name'), 'Daily plan');
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    const dialog = screen.getByRole('dialog', { name: 'New task' });
+    await user.type(within(dialog).getByLabelText('Task name'), 'Daily plan');
     await user.type(
       within(dialog).getByLabelText('Task instructions'),
       'Prepare a concise plan for the day.',
@@ -599,14 +607,12 @@ describe('SchedulesPage', () => {
     fireEvent.change(within(dialog).getByLabelText('Run at'), {
       target: { value: '2026-07-16T09:00' },
     });
-    await user.click(within(dialog).getByRole('button', { name: 'Create schedule' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create task' }));
 
     await waitFor(() => expect(api.createSchedule).toHaveBeenCalledTimes(1));
     expect(await screen.findByRole('heading', { name: 'Daily plan' })).toBeInTheDocument();
-    expect(screen.getByRole('status', { name: 'Schedule action result' })).toHaveTextContent(
-      'Schedule created.',
-    );
-    expect(screen.queryByRole('dialog', { name: 'Create schedule' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Result' })).toHaveTextContent('Task created.');
+    expect(screen.queryByRole('dialog', { name: 'New task' })).not.toBeInTheDocument();
   });
 
   async function submitRefusedSchedule(error: ScheduleApiError) {
@@ -623,9 +629,9 @@ describe('SchedulesPage', () => {
         onOpenChat={() => undefined}
       />,
     );
-    await screen.findByText('No schedules yet');
-    await user.click(screen.getByRole('button', { name: 'Create your first schedule' }));
-    const dialog = screen.getByRole('dialog', { name: 'Create schedule' });
+    await screen.findByText('No scheduled tasks yet');
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    const dialog = screen.getByRole('dialog', { name: 'New task' });
     await user.type(
       within(dialog).getByLabelText('Task instructions'),
       'Prepare a concise plan for the day.',
@@ -633,7 +639,7 @@ describe('SchedulesPage', () => {
     fireEvent.change(within(dialog).getByLabelText('Run at'), {
       target: { value: '2026-07-16T09:00' },
     });
-    await user.click(within(dialog).getByRole('button', { name: 'Create schedule' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create task' }));
     await waitFor(() => expect(api.createSchedule).toHaveBeenCalledTimes(1));
     return within(dialog).findByRole('alert');
   }
@@ -685,7 +691,7 @@ describe('SchedulesPage', () => {
     await screen.findByRole('heading', { name: 'Morning brief' });
     await user.click(screen.getByRole('button', { name: 'More actions for Morning brief' }));
     await user.click(screen.getByRole('menuitem', { name: 'Notification settings' }));
-    const dialog = screen.getByRole('dialog', { name: 'Edit schedule' });
+    const dialog = screen.getByRole('dialog', { name: 'Edit task' });
     await user.click(within(dialog).getByRole('switch', { name: 'When completed' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     await waitFor(() =>
@@ -735,9 +741,9 @@ describe('SchedulesPage', () => {
     );
     await screen.findByRole('heading', { name: 'Morning brief' });
 
-    await user.click(screen.getByRole('button', { name: 'Edit Morning brief' }));
-    const dialog = screen.getByRole('dialog', { name: 'Edit schedule' });
-    const name = within(dialog).getByLabelText('Schedule name');
+    await choose(user, 'Morning brief', 'Edit');
+    const dialog = screen.getByRole('dialog', { name: 'Edit task' });
+    const name = within(dialog).getByLabelText('Task name');
     await user.clear(name);
     await user.type(name, 'Updated brief');
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
@@ -754,9 +760,7 @@ describe('SchedulesPage', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Run now' }));
 
     await waitFor(() => expect(runNow).toHaveBeenCalledWith(schedule.id, 'request-key'));
-    expect(screen.getByRole('status', { name: 'Schedule action result' })).toHaveTextContent(
-      'Schedule finished successfully.',
-    );
+    expect(screen.getByRole('status', { name: 'Result' })).toHaveTextContent('The task finished.');
   });
 
   it('says no new run started when Run now is answered with an earlier run', async () => {
@@ -772,7 +776,7 @@ describe('SchedulesPage', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Run now' }));
 
     await waitFor(() =>
-      expect(screen.getByRole('status', { name: 'Schedule action result' })).toHaveTextContent(
+      expect(screen.getByRole('status', { name: 'Result' })).toHaveTextContent(
         SCHEDULE_RUN_REPLAYED_NOTICE,
       ),
     );
@@ -798,7 +802,7 @@ describe('SchedulesPage', () => {
 
     render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
     await screen.findByRole('heading', { name: 'Morning brief' });
-    await user.click(screen.getByRole('button', { name: 'View History for Morning brief' }));
+    await choose(user, 'Morning brief', 'Run history');
 
     expect(await screen.findByText('Three priorities are ready.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Load More Runs' }));
@@ -821,7 +825,7 @@ describe('SchedulesPage', () => {
 
     render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
     await screen.findByRole('heading', { name: 'Morning brief' });
-    await user.click(screen.getByRole('button', { name: 'View History for Morning brief' }));
+    await choose(user, 'Morning brief', 'Run history');
     await screen.findByText('Three priorities are ready.');
 
     await user.click(screen.getByRole('button', { name: 'Load More Runs' }));
@@ -842,11 +846,11 @@ describe('SchedulesPage', () => {
     render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
     await screen.findByRole('heading', { name: 'Morning brief' });
 
-    await user.click(screen.getByRole('button', { name: 'View History for Morning brief' }));
-    expect(await screen.findByRole('heading', { name: 'Run History' })).toBeInTheDocument();
+    await choose(user, 'Morning brief', 'Run history');
+    expect(await screen.findByRole('heading', { name: 'Run history' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Close Run History for Morning brief' }));
-    expect(screen.queryByRole('heading', { name: 'Run History' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close run history of Morning brief' }));
+    expect(screen.queryByRole('heading', { name: 'Run history' })).not.toBeInTheDocument();
     // Closing is a view-only dismiss: the schedule itself, and any destructive
     // confirmation, are untouched (sched-gap-11).
     expect(screen.getByRole('heading', { name: 'Morning brief' })).toBeInTheDocument();
@@ -881,7 +885,7 @@ describe('SchedulesPage', () => {
         expect.objectContaining({ limit: 1, offset: 0 }),
       ),
     );
-    expect(await screen.findByText('Running now')).toBeInTheDocument();
+    expect(await screen.findByText('Running')).toBeInTheDocument();
   });
 
   it('requires destructive confirmation and removes a deleted schedule only after success', async () => {
@@ -898,18 +902,16 @@ describe('SchedulesPage', () => {
     await user.click(screen.getByRole('button', { name: 'More actions for Morning brief' }));
     await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
 
-    const confirmation = screen.getByRole('alertdialog', { name: 'Delete schedule?' });
-    await user.click(within(confirmation).getByRole('button', { name: 'Delete schedule' }));
+    const confirmation = screen.getByRole('alertdialog', { name: 'Delete task?' });
+    await user.click(within(confirmation).getByRole('button', { name: 'Delete task' }));
     expect(within(confirmation).getByRole('button', { name: 'Deleting…' })).toBeDisabled();
     expect(
       screen.getByRole('heading', { name: 'Morning brief', hidden: true }),
     ).toBeInTheDocument();
 
     await act(async () => request.resolve());
-    expect(await screen.findByText('No schedules yet')).toBeInTheDocument();
-    expect(screen.getByRole('status', { name: 'Schedule action result' })).toHaveTextContent(
-      'Schedule deleted.',
-    );
+    expect(await screen.findByText('No scheduled tasks yet')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Result' })).toHaveTextContent('Task deleted.');
   });
 
   it('removes a schedule the server no longer has when it answers the delete with 404', async () => {
@@ -925,15 +927,13 @@ describe('SchedulesPage', () => {
     await screen.findByRole('heading', { name: 'Morning brief' });
     await user.click(screen.getByRole('button', { name: 'More actions for Morning brief' }));
     await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
-    const confirmation = screen.getByRole('alertdialog', { name: 'Delete schedule?' });
-    await user.click(within(confirmation).getByRole('button', { name: 'Delete schedule' }));
+    const confirmation = screen.getByRole('alertdialog', { name: 'Delete task?' });
+    await user.click(within(confirmation).getByRole('button', { name: 'Delete task' }));
 
-    expect(await screen.findByText('No schedules yet')).toBeInTheDocument();
+    expect(await screen.findByText('No scheduled tasks yet')).toBeInTheDocument();
     expect(screen.queryByText('Schedule not found')).not.toBeInTheDocument();
     expect(screen.queryByText(/connection/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('status', { name: 'Schedule action result' })).toHaveTextContent(
-      'Schedule deleted.',
-    );
+    expect(screen.getByRole('status', { name: 'Result' })).toHaveTextContent('Task deleted.');
   });
 
   it('keeps a deleted schedule gone when a list read that started before the delete returns it', async () => {
@@ -953,12 +953,12 @@ describe('SchedulesPage', () => {
 
     render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
     await screen.findByRole('heading', { name: 'Morning brief' });
-    await user.click(screen.getByRole('button', { name: 'Load more schedules' }));
+    await user.click(screen.getByRole('button', { name: 'Load more tasks' }));
     await user.click(screen.getByRole('button', { name: 'More actions for Morning brief' }));
     await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
-    const confirmation = screen.getByRole('alertdialog', { name: 'Delete schedule?' });
-    await user.click(within(confirmation).getByRole('button', { name: 'Delete schedule' }));
-    expect(await screen.findByText('No schedules yet')).toBeInTheDocument();
+    const confirmation = screen.getByRole('alertdialog', { name: 'Delete task?' });
+    await user.click(within(confirmation).getByRole('button', { name: 'Delete task' }));
+    expect(await screen.findByText('No scheduled tasks yet')).toBeInTheDocument();
 
     await act(async () =>
       nextPage.resolve({
@@ -990,7 +990,7 @@ describe('SchedulesPage', () => {
     await screen.findByRole('heading', { name: 'Active brief' });
     expect(screen.getByRole('heading', { name: 'Finished brief' })).toBeInTheDocument();
 
-    const filters = screen.getByRole('group', { name: 'Filter schedules by status' });
+    const filters = screen.getByRole('group', { name: 'Filter tasks by status' });
     expect(within(filters).getByRole('button', { name: 'All 2' })).toBeInTheDocument();
     // Zero-count statuses (paused, failed, expired) stay hidden from the tab row.
     expect(within(filters).queryByRole('button', { name: /Paused/ })).not.toBeInTheDocument();
@@ -1023,19 +1023,16 @@ describe('SchedulesPage', () => {
     const legacyCard = screen.getByRole('article', { name: 'Legacy workflow' });
     const finishedCard = screen.getByRole('article', { name: 'Finished brief' });
 
-    expect(screen.getByText('Unsupported action type')).toBeInTheDocument();
-    expect(within(legacyCard).getByRole('button', { name: 'Edit Legacy workflow' })).toBeDisabled();
+    await user.click(within(legacyCard).getByRole('button', { name: 'Legacy workflow' }));
     expect(
-      within(finishedCard).getByRole('button', { name: 'Edit Finished brief' }),
-    ).toBeDisabled();
-    expect(
-      within(finishedCard).getByRole('button', { name: 'View History for Finished brief' }),
-    ).toBeEnabled();
+      within(legacyCard).getByText('This kind of action is not supported.'),
+    ).toBeInTheDocument();
 
     await user.click(
       within(legacyCard).getByRole('button', { name: 'More actions for Legacy workflow' }),
     );
     expect(within(legacyCard).getByRole('menuitem', { name: 'Run now' })).toBeDisabled();
+    expect(within(legacyCard).getByRole('menuitem', { name: 'Edit' })).toBeDisabled();
     expect(
       within(legacyCard).getByRole('menuitem', { name: 'Notification settings' }),
     ).toBeDisabled();
@@ -1044,6 +1041,8 @@ describe('SchedulesPage', () => {
       within(finishedCard).getByRole('button', { name: 'More actions for Finished brief' }),
     );
     expect(within(finishedCard).getByRole('menuitem', { name: 'Run now' })).toBeDisabled();
+    expect(within(finishedCard).getByRole('menuitem', { name: 'Edit' })).toBeDisabled();
+    expect(within(finishedCard).getByRole('menuitem', { name: 'Run history' })).toBeEnabled();
     expect(within(finishedCard).getByRole('menuitem', { name: 'Delete' })).toBeEnabled();
   });
 
@@ -1062,9 +1061,10 @@ describe('SchedulesPage', () => {
     await screen.findByRole('heading', { name: 'Launch brief' });
 
     const card = screen.getByRole('article', { name: 'Launch brief' });
+    await user.click(within(card).getAllByRole('button')[0]!);
     expect(within(card).getByText('Marketing launch')).toBeInTheDocument();
 
-    const filters = screen.getByRole('group', { name: 'Filter schedules by project' });
+    const filters = screen.getByRole('group', { name: 'Filter tasks by project' });
     await user.click(within(filters).getByRole('button', { name: 'Marketing launch' }));
 
     expect(screen.getByRole('heading', { name: 'Launch brief' })).toBeInTheDocument();
@@ -1098,13 +1098,13 @@ describe('SchedulesPage', () => {
     expect(listSchedules).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'project-1' }));
 
     await user.click(screen.getByRole('button', { name: 'New task in this project' }));
-    const dialog = screen.getByRole('dialog', { name: 'Create schedule' });
-    await user.type(within(dialog).getByLabelText('Schedule name'), 'Weekly digest');
+    const dialog = screen.getByRole('dialog', { name: 'New task' });
+    await user.type(within(dialog).getByLabelText('Task name'), 'Weekly digest');
     await user.type(within(dialog).getByLabelText('Task instructions'), 'Summarize this project.');
     fireEvent.change(within(dialog).getByLabelText('Run at'), {
       target: { value: '2026-07-16T09:00' },
     });
-    await user.click(within(dialog).getByRole('button', { name: 'Create schedule' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create task' }));
 
     await waitFor(() => expect(createSchedule).toHaveBeenCalledTimes(1));
     expect(createSchedule.mock.calls[0]?.[0]).toMatchObject({ projectId: 'project-1' });
@@ -1147,7 +1147,7 @@ describe('SchedulesPage shared schedules and refused fields', () => {
   async function openCreateDialog(api: ScheduleApi) {
     const user = userEvent.setup();
     render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
-    await screen.findByText('No schedules yet');
+    await screen.findByText('No scheduled tasks yet');
     await user.click(screen.getByRole('button', { name: 'New task' }));
     return { user, dialog: await screen.findByRole('dialog') };
   }
@@ -1165,7 +1165,7 @@ describe('SchedulesPage shared schedules and refused fields', () => {
     const field = within(dialog).getByLabelText(label);
     fireEvent.change(field, { target: { value } });
 
-    await user.click(within(dialog).getByRole('button', { name: 'Create schedule' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create task' }));
 
     expect(within(dialog).getByText(fold).closest('details')).toHaveAttribute('open');
     expect(field).toHaveFocus();
@@ -1174,8 +1174,8 @@ describe('SchedulesPage shared schedules and refused fields', () => {
 
   it('leaves focus where the user types while another field is still refused', async () => {
     const { user, dialog } = await openCreateDialog(createApi());
-    await user.click(within(dialog).getByRole('button', { name: 'Create schedule' }));
-    expect(within(dialog).getByLabelText('Schedule name')).toHaveFocus();
+    await user.click(within(dialog).getByRole('button', { name: 'Create task' }));
+    expect(within(dialog).getByLabelText('Task name')).toHaveFocus();
 
     const description = within(dialog).getByLabelText('Description');
     await user.type(description, 'Why');
@@ -1195,7 +1195,7 @@ describe('SchedulesPage shared schedules and refused fields', () => {
       />,
     );
 
-    expect(await screen.findByText(/The shared schedule was not added\./)).toBeInTheDocument();
+    expect(await screen.findByText(/The shared task was not added\./)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -1220,7 +1220,7 @@ describe('SchedulesPage shared schedules and refused fields', () => {
     const dialog = await screen.findByRole('dialog');
     expect(onSharedScheduleAdded).not.toHaveBeenCalled();
 
-    await user.click(within(dialog).getByRole('button', { name: 'Create schedule' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create task' }));
 
     await waitFor(() => expect(onSharedScheduleAdded).toHaveBeenCalledTimes(1));
   });
@@ -1276,7 +1276,7 @@ describe('SchedulesPage row menu and result panel (slice E item 6)', () => {
     );
   });
 
-  it('lists Run now, Share, Pause, Notification settings, Delete in that order', async () => {
+  it('lists every action of a task once, in one order', async () => {
     const api = createApi({ listSchedules: vi.fn(async () => page([schedule])) });
     const user = userEvent.setup();
 
@@ -1285,7 +1285,15 @@ describe('SchedulesPage row menu and result panel (slice E item 6)', () => {
     await user.click(screen.getByRole('button', { name: 'More actions for Morning brief' }));
 
     const items = screen.getAllByRole('menuitem').map((el) => el.textContent?.trim());
-    expect(items).toEqual(['Run now', 'Share', 'Pause', 'Notification settings', 'Delete']);
+    expect(items).toEqual([
+      'Run now',
+      'Latest result',
+      'Run history',
+      'Edit',
+      'Share',
+      'Notification settings',
+      'Delete',
+    ]);
   });
 
   it('opens the chat the latest run wrote its answer into', async () => {
@@ -1297,7 +1305,7 @@ describe('SchedulesPage row menu and result panel (slice E item 6)', () => {
 
     render(<SchedulesPage api={api} onOpenChat={onOpenChat} />);
     await screen.findByRole('heading', { name: 'Morning brief' });
-    await user.click(screen.getByRole('button', { name: 'View latest result for Morning brief' }));
+    await choose(user, 'Morning brief', 'Latest result');
 
     expect(await screen.findByText('Three priorities are ready.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Open chat' }));
@@ -1336,7 +1344,7 @@ describe('SchedulesPage row menu and result panel (slice E item 6)', () => {
 
     render(<SchedulesPage api={api} onOpenChat={onOpenChat} />);
     await screen.findByRole('heading', { name: 'Morning brief' });
-    await user.click(screen.getByRole('button', { name: 'View latest result for Morning brief' }));
+    await choose(user, 'Morning brief', 'Latest result');
 
     expect(await screen.findByText('Three priorities are ready.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Open chat' })).not.toBeInTheDocument();
@@ -1439,7 +1447,7 @@ describe('SchedulesPage row menu and result panel (slice E item 6)', () => {
       await user.click(await screen.findByRole('menuitem', { name: 'Start from a template' }));
 
       const gallery = await screen.findByRole('region', { name: 'Start from a template' });
-      const templates = within(gallery).getByRole('list', { name: 'Schedule templates' });
+      const templates = within(gallery).getByRole('list', { name: 'Task templates' });
       await waitFor(() => expect(within(templates).getAllByRole('button')[0]).toHaveFocus());
 
       expect(within(templates).getAllByTestId('schedule-template-icon')).toHaveLength(
@@ -1450,17 +1458,17 @@ describe('SchedulesPage row menu and result panel (slice E item 6)', () => {
 
       await user.click(within(group).getByRole('button', { name: 'More ways to create a task' }));
       await user.click(await screen.findByRole('menuitem', { name: 'Create from scratch' }));
-      expect(await screen.findByRole('dialog', { name: 'Create schedule' })).toBeInTheDocument();
+      expect(await screen.findByRole('dialog', { name: 'New task' })).toBeInTheDocument();
     });
 
     it('opens the create dialog from the primary new task button', async () => {
       const api = createApi();
       const user = userEvent.setup();
       render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
-      await screen.findByText('No schedules yet');
+      await screen.findByText('No scheduled tasks yet');
 
       await user.click(screen.getByRole('button', { name: 'New task' }));
-      expect(await screen.findByRole('dialog', { name: 'Create schedule' })).toBeInTheDocument();
+      expect(await screen.findByRole('dialog', { name: 'New task' })).toBeInTheDocument();
       expect(api.createSchedule).not.toHaveBeenCalled();
     });
 
@@ -1481,9 +1489,9 @@ describe('SchedulesPage row menu and result panel (slice E item 6)', () => {
       await user.clear(search);
       await user.type(search, 'nothing like this');
       expect(renderedOrder()).toEqual([]);
-      expect(screen.getByText(/No schedules matching "nothing like this"/)).toBeInTheDocument();
+      expect(screen.getByText(/No tasks matching "nothing like this"/)).toBeInTheDocument();
 
-      await user.click(screen.getByRole('button', { name: 'Show All Schedules' }));
+      await user.click(screen.getByRole('button', { name: 'Show all tasks' }));
       expect(search).toHaveValue('');
       expect(renderedOrder()).toEqual([soonest.name, newest.name]);
     });
@@ -1510,7 +1518,7 @@ describe('SchedulesPage row menu and result panel (slice E item 6)', () => {
     });
 
     it('keeps the create split button at a 44px touch height on both halves', async () => {
-      const api = createApi();
+      const api = createApi({ listSchedules: vi.fn(async () => page([schedule])) });
       render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
       const create = await screen.findByRole('button', { name: 'New task' });
       const more = screen.getByRole('button', { name: 'More ways to create a task' });
@@ -1520,11 +1528,10 @@ describe('SchedulesPage row menu and result panel (slice E item 6)', () => {
 
     it('lays the templates out in two columns in reading order', async () => {
       const api = createApi();
-      const user = userEvent.setup();
       render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
-      await screen.findByText('No schedules yet');
+      await screen.findByText('No scheduled tasks yet');
 
-      const templates = screen.getByRole('list', { name: 'Schedule templates' });
+      const templates = screen.getByRole('list', { name: 'Task templates' });
       expect(templates).toHaveClass('sm:grid-cols-2');
       expect(templates.className).not.toMatch(/grid-cols-3/);
       expect(
@@ -1539,10 +1546,6 @@ describe('SchedulesPage row menu and result panel (slice E item 6)', () => {
         'Daily briefing',
         'Monitor a page',
       ]);
-
-      await user.click(screen.getByRole('button', { name: 'More ways to create a task' }));
-      await user.click(await screen.findByRole('menuitem', { name: 'Start from a template' }));
-      await waitFor(() => expect(within(templates).getAllByRole('button')[0]).toHaveFocus());
     });
   });
 });

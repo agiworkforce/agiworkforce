@@ -9,6 +9,7 @@ import {
 } from '@/app/settings/_lib/preferences-client';
 import { toUserMessage } from '@/lib/user-error-message';
 import { helpArticlePath } from '@/lib/support/help-paths';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 const NAMESPACE = 'safety';
 const SAFETY_HELP_ARTICLE = 'crisis-resources';
@@ -91,17 +92,7 @@ export function SafetySection() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-      <h1
-        style={{
-          fontFamily: 'var(--sans)',
-          fontSize: 24,
-          fontWeight: 500,
-          color: 'var(--text-1)',
-          margin: 0,
-        }}
-      >
-        Safety
-      </h1>
+      <PaneTitle className="mb-1">Safety</PaneTitle>
 
       <div
         style={{
@@ -131,7 +122,11 @@ export function SafetySection() {
               href={helpArticlePath(SAFETY_HELP_ARTICLE)}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2 }}
+              style={{
+                color: 'var(--chat-accent-primary-text)',
+                textDecoration: 'underline',
+                textUnderlineOffset: 2,
+              }}
             >
               Learn more
             </a>

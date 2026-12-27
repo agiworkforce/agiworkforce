@@ -86,7 +86,7 @@ export const MessengerComposer = forwardRef<
         <textarea
           ref={inputRef}
           id={inputId}
-          className={styles['composerInput']}
+          className={`${styles['composerInput']} chat-quiet-field`}
           rows={1}
           maxLength={SUPPORT_CUSTOMER_MESSAGE_MAX_CHARS}
           placeholder={placeholder}

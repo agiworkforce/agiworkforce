@@ -274,12 +274,13 @@ describe('GlobalSearchDialog', () => {
     );
   });
 
-  it('says the history is empty rather than showing an empty Recent Searches heading', async () => {
+  it('says the history is empty rather than showing an empty Recent searches heading', async () => {
     render(<GlobalSearchDialog open onOpenChange={() => {}} />);
 
-    expect(await screen.findByText('Start typing to search')).toBeInTheDocument();
-    expect(screen.getByText('Your search history will appear here')).toBeInTheDocument();
-    expect(screen.queryByText('Recent Searches')).not.toBeInTheDocument();
+    expect(
+      await screen.findByText('Start typing to search. Your recent searches will be listed here.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Recent searches')).not.toBeInTheDocument();
   });
 
   it('tells the searcher nothing matched instead of leaving the panel blank', async () => {
@@ -319,7 +320,7 @@ describe('GlobalSearchDialog', () => {
     const user = userEvent.setup();
 
     render(<GlobalSearchDialog open onOpenChange={() => {}} />);
-    await screen.findByText('Recent Searches');
+    await screen.findByText('Recent searches');
     await user.click(screen.getByRole('button', { name: /^clear$/i }));
 
     expect(await screen.findByText('Clear search history?')).toBeInTheDocument();

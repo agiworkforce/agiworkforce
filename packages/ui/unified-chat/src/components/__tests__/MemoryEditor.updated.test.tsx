@@ -42,7 +42,7 @@ describe('MemoryEditor updated date', () => {
       />,
     );
 
-    expect(screen.getByText('Added by you · Updated 8 days ago')).toBeTruthy();
+    expect(screen.getByText('Added by you, Updated 8 days ago')).toBeTruthy();
     expect(screen.queryByText(/edited/)).toBeNull();
   });
 
@@ -54,6 +54,6 @@ describe('MemoryEditor updated date', () => {
       />,
     );
 
-    expect(screen.getByText('Added · Updated today')).toBeTruthy();
+    expect(screen.getByText('Added, Updated today')).toBeTruthy();
   });
 });

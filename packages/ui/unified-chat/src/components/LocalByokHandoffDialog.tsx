@@ -87,16 +87,16 @@ export function LocalByokHandoffDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[min(96vw,58rem)] max-w-none p-0">
         <div className="grid max-h-[calc(100vh-2rem)] grid-rows-[auto,1fr,auto] overflow-hidden">
-          <DialogHeader className="border-b border-border/60 px-6 py-5">
+          <DialogHeader className="border-b border-border px-6 py-5">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline" className="gap-1 border-success-fill/40 text-success-text">
+              <Badge variant="outline" className="gap-1 border-border text-success-text">
                 <ShieldCheck className="h-3 w-3" />
                 {localLabel}
               </Badge>
               <span className="text-muted-foreground">to</span>
-              <Badge variant="outline" className="gap-1 border-info-fill/40 text-info-text">
+              <Badge variant="outline" className="gap-1 border-border text-info-text">
                 <FileCheck2 className="h-3 w-3" />
-                {targetProviderLabel ? `${targetLabel} · ${targetProviderLabel}` : targetLabel}
+                {targetProviderLabel ? `${targetLabel}, ${targetProviderLabel}` : targetLabel}
               </Badge>
             </div>
             <DialogTitle>
@@ -120,7 +120,7 @@ export function LocalByokHandoffDialog({
             )}
           >
             {showContextPanel && (
-              <section className="min-h-0 overflow-y-auto border-b border-border/60 p-4 md:border-b-0 md:border-e">
+              <section className="min-h-0 overflow-y-auto border-b border-border p-4 md:border-b-0 md:border-e">
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <h3 className="text-h5">Context</h3>
                   <span className="text-xs text-muted-foreground">
@@ -134,8 +134,8 @@ export function LocalByokHandoffDialog({
                       <label
                         key={candidate.id}
                         className={cn(
-                          'flex cursor-pointer gap-3 rounded-lg border border-border/60 p-3 text-sm transition-colors hover:bg-muted/50',
-                          checked && 'border-primary/40 bg-primary/5',
+                          'flex cursor-pointer gap-3 rounded-lg border border-border p-3 text-sm transition-colors hover:bg-muted',
+                          checked && 'border-border bg-muted',
                           candidate.required && 'cursor-default',
                         )}
                       >
@@ -161,7 +161,7 @@ export function LocalByokHandoffDialog({
 
             <section className="min-h-0 overflow-y-auto p-4">
               <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-lg border border-border/60 p-3">
+                <div className="rounded-lg border border-border p-3">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Fingerprint className="h-3.5 w-3.5" />
                     Preview hash
@@ -170,7 +170,7 @@ export function LocalByokHandoffDialog({
                     {shortHash(preview?.draft.previewHashSha256)}
                   </div>
                 </div>
-                <div className="rounded-lg border border-border/60 p-3">
+                <div className="rounded-lg border border-border p-3">
                   <div className="text-xs text-muted-foreground">Secret findings</div>
                   <div
                     className={cn(
@@ -191,7 +191,7 @@ export function LocalByokHandoffDialog({
                     </div>
                   )}
                 </div>
-                <div className="rounded-lg border border-border/60 p-3">
+                <div className="rounded-lg border border-border p-3">
                   <div className="text-xs text-muted-foreground">Redacted bytes</div>
                   <div className="mt-2 text-lg font-semibold">
                     {formatBytes(preview?.redactionReport.redactedByteCount)}
@@ -200,21 +200,21 @@ export function LocalByokHandoffDialog({
               </div>
 
               {error && (
-                <div className="mt-3 flex gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-danger">
+                <div className="mt-3 flex gap-2 rounded-lg border border-border bg-card p-3 text-sm text-danger">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
 
               {notice && (
-                <div className="mt-3 flex gap-2 rounded-lg border border-warning-fill/40 bg-warning-fill/10 p-3 text-sm text-warning-text">
+                <div className="mt-3 flex gap-2 rounded-lg border border-border bg-card p-3 text-sm text-warning-text">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{notice}</span>
                 </div>
               )}
 
               {blocked && (
-                <div className="mt-3 flex gap-2 rounded-lg border border-warning-fill/40 bg-warning-fill/10 p-3 text-sm text-warning-text">
+                <div className="mt-3 flex gap-2 rounded-lg border border-border bg-card p-3 text-sm text-warning-text">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>
                     Secret findings block this {flowNoun}.{' '}
@@ -230,15 +230,9 @@ export function LocalByokHandoffDialog({
                   <h3 className="mb-2 text-h5">Secret Findings</h3>
                   <div className="space-y-2">
                     {findings.map((finding) => (
-                      <div
-                        key={finding.id}
-                        className="rounded-lg border border-warning-fill/30 bg-warning-fill/5 p-3"
-                      >
+                      <div key={finding.id} className="rounded-lg border border-border bg-card p-3">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge
-                            variant="outline"
-                            className="border-warning-fill/40 text-warning-text"
-                          >
+                          <Badge variant="outline" className="border-border text-warning-text">
                             {finding.severity}
                           </Badge>
                           <span className="font-mono text-xs text-muted-foreground">
@@ -278,7 +272,7 @@ export function LocalByokHandoffDialog({
                     </span>
                   )}
                 </div>
-                <pre className="max-h-[22rem] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border/60 bg-muted p-3 font-mono text-xs leading-relaxed">
+                <pre className="max-h-[22rem] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted p-3 font-mono text-xs leading-relaxed">
                   {isBuilding
                     ? `Building redacted ${targetLabel} preview...`
                     : preview?.redactedPayload}

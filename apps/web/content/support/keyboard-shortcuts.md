@@ -17,7 +17,7 @@ On macOS use Cmd where a table here says Ctrl, except in the Code table.
 | -------------------- | ----------------------- |
 | Shift+Ctrl+F         | Open search             |
 | Ctrl+/               | Show keyboard shortcuts |
-| Shift+Ctrl+O         | New conversation        |
+| Shift+Ctrl+O         | New chat                |
 | Ctrl+B               | Toggle sidebar          |
 | Escape               | Focus message composer  |
 | Shift+Ctrl+C         | Copy last message       |

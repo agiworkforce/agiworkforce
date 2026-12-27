@@ -134,12 +134,12 @@ export function ConnectorHealthDashboard({ className }: { className?: string }) 
       </div>
 
       {loading && entries === null ? (
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-muted/50 px-4 py-5 text-sm text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-5 text-sm text-muted-foreground">
           <Spinner size="sm" aria-label={LOADING_COPY} />
           {LOADING_COPY}
         </div>
       ) : error ? (
-        <div role="status" className="rounded-lg border border-border bg-muted/50 px-4 py-4">
+        <div role="status" className="rounded-lg border border-border bg-card px-4 py-4">
           <p className="text-xs text-danger-text">{error}</p>
           <button
             type="button"
@@ -150,7 +150,7 @@ export function ConnectorHealthDashboard({ className }: { className?: string }) 
           </button>
         </div>
       ) : entries === null ? null : entries.length === 0 ? (
-        <p className="rounded-lg border border-border bg-muted/50 px-4 py-5 text-sm text-muted-foreground">
+        <p className="rounded-lg border border-border bg-card px-4 py-5 text-sm text-muted-foreground">
           {EMPTY_COPY}
         </p>
       ) : (
@@ -160,7 +160,7 @@ export function ConnectorHealthDashboard({ className }: { className?: string }) 
             return (
               <li
                 key={entry.connectorId}
-                className="rounded-lg border border-border bg-muted/50 px-3 py-2"
+                className="rounded-lg border border-border bg-card px-3 py-2"
               >
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span
@@ -178,10 +178,11 @@ export function ConnectorHealthDashboard({ className }: { className?: string }) 
                   {translateUiPlural('settings', 'counts.meteredCalls', entry.meteredCalls, {
                     one: '{{count}} call metered',
                     other: '{{count}} calls metered',
-                  })}{' '}
-                  · {entry.failures} failed · median {formatLatency(entry.p50LatencyMs)} · 95th{' '}
+                  })}
+                  {', '}
+                  {entry.failures} failed, median {formatLatency(entry.p50LatencyMs)}, 95th{' '}
                   {formatLatency(entry.p95LatencyMs)}
-                  {entry.blocked > 0 ? ` · ${entry.blocked} blocked here` : ''}
+                  {entry.blocked > 0 ? `, ${entry.blocked} blocked here` : ''}
                 </p>
                 {circuit ? <p className="mt-1 text-xs text-danger-text">{circuit}</p> : null}
               </li>

@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
-import { Lock, Settings2 } from 'lucide-react';
-import { Button, Skeleton, Spinner } from '@agiworkforce/ui';
+import { Settings2 } from 'lucide-react';
+import { Button, Skeleton, Spinner, PageFrame, PageHeader, EmptyState } from '@agiworkforce/ui';
 import {
   AGENT_CATALOG,
   PERSONAL_ASSISTANT_ENTRY,
@@ -74,7 +74,7 @@ function useAgentNowLine(agent: ManagedCloudAgent, api: AgentsApi): string | nul
         setLine(
           label === 'working' || label === 'needs_input' || label === 'paused'
             ? `Now: ${runName(run)}`
-            : `Last: ${runName(run)} · ${age}`,
+            : `Last: ${runName(run)}, ${age}`,
         );
       })
       .catch(() => {
@@ -150,13 +150,9 @@ function AssistantOffer({ creating, onCreate }: { creating: boolean; onCreate: (
   return (
     <section
       aria-label="Your assistant"
-      className="flex flex-col gap-4 rounded-2xl border border-border p-5 sm:flex-row sm:items-center"
+      className="flex flex-col gap-4 rounded-xl border border-border p-5 sm:flex-row sm:items-center"
     >
-      <AgentAvatar
-        icon={PERSONAL_ASSISTANT_ENTRY.icon}
-        accentColor={PERSONAL_ASSISTANT_ENTRY.accentColor}
-        size="lg"
-      />
+      <AgentAvatar icon={PERSONAL_ASSISTANT_ENTRY.icon} size="lg" />
       <div className="min-w-0 flex-1">
         <h2 className="text-base font-medium text-foreground">Your assistant</h2>
         <p className="text-sm text-muted-foreground">{PERSONAL_ASSISTANT_ENTRY.description}</p>
@@ -167,7 +163,7 @@ function AssistantOffer({ creating, onCreate }: { creating: boolean; onCreate: (
         aria-busy={creating}
         onClick={onCreate}
       >
-        {creating ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
+        {creating ? <Spinner size="sm" aria-hidden="true" /> : null}
         Create assistant
       </Button>
     </section>
@@ -194,7 +190,7 @@ function TemplateGrid({
               onClick={() => onStart(entry)}
               className="flex h-full w-full items-start gap-3 rounded-xl border border-border p-3 text-start hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] disabled:cursor-default disabled:opacity-60"
             >
-              <AgentAvatar icon={entry.icon} accentColor={entry.accentColor} />
+              <AgentAvatar icon={entry.icon} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2 text-sm font-medium text-foreground">
                   {entry.name}
@@ -213,21 +209,15 @@ function TemplateGrid({
 /** A visitor has no roster, and a skeleton would wait for one that never comes. */
 function AgentsSignInRequired() {
   return (
-    <section
-      aria-labelledby="agents-signed-out"
-      className="flex flex-col items-center gap-3 rounded-2xl border border-border px-5 py-12 text-center"
-    >
-      <Lock className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
-      <h2 id="agents-signed-out" className="text-base font-medium text-foreground">
-        Sign in to see your agents
-      </h2>
-      <p className="max-w-sm text-sm text-muted-foreground">
-        Your agents and their threads are safe. Sign in to see them.
-      </p>
-      <Button asChild size="sm" className="pointer-coarse:min-h-11">
-        <a href={webSignInHref(AGENTS_HREF)}>Sign in</a>
-      </Button>
-    </section>
+    <EmptyState
+      title="Sign in to see your agents"
+      description="Your agents and their threads are safe."
+      action={
+        <Button asChild className="pointer-coarse:min-h-11">
+          <a href={webSignInHref(AGENTS_HREF)}>Sign in</a>
+        </Button>
+      }
+    />
   );
 }
 
@@ -334,41 +324,39 @@ export function AgentsPage({ api = agentsApi }: { api?: AgentsApi }) {
 
   return (
     <div className="min-h-full bg-background text-foreground">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10 sm:px-6 max-md:pt-6">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1">
-            <h1 className="text-[28px] font-medium text-foreground max-md:leading-[1.2]">Agents</h1>
-            <p className="text-sm text-muted-foreground">
-              Agents remember your work, take on tasks and report back.
-            </p>
-          </div>
-          {session === 'signed-out' && !roster ? null : (
-            <div className="flex shrink-0 items-center gap-2">
-              <input
-                ref={importInput}
-                type="file"
-                accept={IMPORT_ACCEPT}
-                className="sr-only"
-                tabIndex={-1}
-                aria-hidden="true"
-                onChange={(event) => void importFile(event.target.files?.[0])}
-              />
-              <Button
-                variant="outline"
-                className="pointer-coarse:min-h-11"
-                disabled={importing}
-                aria-busy={importing}
-                onClick={() => importInput.current?.click()}
-              >
-                {importing ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
-                Import
-              </Button>
-              <Button asChild className="pointer-coarse:min-h-11">
-                <Link href={NEW_AGENT_HREF}>New agent</Link>
-              </Button>
-            </div>
-          )}
-        </header>
+      <PageFrame>
+        <PageHeader
+          title="Agents"
+          description="Agents remember your work, take on tasks and report back."
+          actions={
+            session === 'signed-out' && !roster ? null : (
+              <>
+                <input
+                  ref={importInput}
+                  type="file"
+                  accept={IMPORT_ACCEPT}
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={(event) => void importFile(event.target.files?.[0])}
+                />
+                <Button
+                  variant="outline"
+                  className="pointer-coarse:min-h-11"
+                  disabled={importing}
+                  aria-busy={importing}
+                  onClick={() => importInput.current?.click()}
+                >
+                  {importing ? <Spinner size="sm" aria-hidden="true" /> : null}
+                  Import
+                </Button>
+                <Button asChild className="pointer-coarse:min-h-11">
+                  <Link href={NEW_AGENT_HREF}>New agent</Link>
+                </Button>
+              </>
+            )
+          }
+        />
 
         {roster ? (
           <>
@@ -404,7 +392,7 @@ export function AgentsPage({ api = agentsApi }: { api?: AgentsApi }) {
             <Skeleton className="h-16 w-full rounded-xl" />
           </div>
         )}
-      </div>
+      </PageFrame>
     </div>
   );
 }

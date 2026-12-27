@@ -168,11 +168,11 @@ describe('Projects page archive', () => {
 
     listState.projects = [{ ...archived, isArchived: false }];
     view.rerender(<ProjectsPage />);
-    expect(screen.getByText('No archived projects.')).toBeInTheDocument();
+    expect(screen.getByText('No archived projects')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Active projects' }));
 
-    expect(screen.queryByText('No archived projects.')).toBeNull();
+    expect(screen.queryByText('No archived projects')).toBeNull();
     expect(screen.queryByTestId('projects-show-archived-btn')).toBeNull();
   });
 });

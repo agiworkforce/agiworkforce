@@ -190,7 +190,7 @@ function EnhancedExportDialogImpl({
                   className={cn(
                     'flex items-start gap-3 rounded-lg border-2 p-4 text-start transition-colors hover:bg-accent',
                     selectedFormat === format.id
-                      ? 'border-primary bg-primary/5'
+                      ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
                       : 'border-transparent',
                   )}
                 >
@@ -277,12 +277,12 @@ function EnhancedExportDialogImpl({
           <Button onClick={handleExport} disabled={isExporting || !session}>
             {isExporting ? (
               <>
-                <Spinner size="sm" className="me-2" aria-hidden="true" />
+                <Spinner size="sm" aria-hidden="true" />
                 Exporting...
               </>
             ) : (
               <>
-                <Download className="me-2 h-4 w-4" />
+                <Download className="h-4 w-4" />
                 Export {selectedFormatData?.name}
               </>
             )}

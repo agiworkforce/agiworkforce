@@ -38,7 +38,7 @@ const CONTROL_HEIGHT = 32;
 const EXPORT_FAILED_MESSAGE = 'Your memories could not be exported. Try again.';
 const WORKSPACE_MEMBER_MEMORY_OFF_HINT = 'Memory in this workspace is off until you turn it on.';
 const WORKSPACE_MEMORY_OFF_NOTICE =
-  'Your workspace has memory off. An owner or admin can turn it on in Workspace → Policy.';
+  'Your workspace has memory off. An owner or admin can turn it on in Workspace, Policy.';
 
 const MEMORY_SCOPE_EXPLANATION: ReadonlyArray<{ scope: string; meaning: string }> = [
   {
@@ -89,7 +89,7 @@ function pillButtonStyle(disabled: boolean): CSSProperties {
     color: 'var(--text-1)',
     background: 'transparent',
     border: '1px solid var(--settings-border)',
-    borderRadius: 'var(--corner-pill)',
+    borderRadius: 'var(--corner-control)',
     cursor: disabled ? 'default' : 'pointer',
     opacity: disabled ? 0.5 : 1,
     whiteSpace: 'nowrap',
@@ -300,7 +300,7 @@ function OwnedMemorySection({
               justifyContent: 'space-between',
               gap: 'var(--space-4)',
               padding: 'var(--space-3) var(--space-4)',
-              border: '1px solid var(--settings-destructive)',
+              border: '1px solid var(--settings-border)',
               borderRadius: 'var(--radius-md)',
               color: 'var(--settings-destructive-text)',
               fontSize: 14,
@@ -320,7 +320,7 @@ function OwnedMemorySection({
                   fontWeight: 500,
                   color: 'var(--settings-destructive-text)',
                   background: 'transparent',
-                  border: '1px solid var(--settings-destructive)',
+                  border: '1px solid var(--settings-border)',
                   borderRadius: 'var(--radius-md)',
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',

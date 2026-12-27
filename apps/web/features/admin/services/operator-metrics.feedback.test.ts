@@ -24,7 +24,7 @@ function feedbackRow(metadata: Record<string, unknown> | null) {
     id: 'feedback-1',
     user_id: 'user-1',
     email: 'reporter@example.com',
-    subject: 'AGI Work task · Web chat',
+    subject: 'AGI Work task, Web chat',
     message: 'This used the wrong source.',
     created_at: '2026-11-08T10:00:00.000Z',
     metadata,

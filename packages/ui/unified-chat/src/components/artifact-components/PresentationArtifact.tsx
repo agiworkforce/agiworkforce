@@ -116,7 +116,7 @@ export function PresentationArtifact({ artifact, className }: PresentationArtifa
         </div>
 
         {/* Navigation controls (visible on hover/focus) */}
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-popover border border-border rounded-full px-4 py-2 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 focus-within:opacity-100 transition-[opacity,transform] duration-moved shadow-e2 z-[var(--z-content-sticky)]">
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-popover border border-border rounded-md px-4 py-2 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 focus-within:opacity-100 transition-[opacity,transform] duration-moved shadow-e2 z-[var(--z-content-sticky)]">
           <button
             type="button"
             onClick={() => goTo(slideIndex - 1)}
@@ -140,7 +140,7 @@ export function PresentationArtifact({ artifact, className }: PresentationArtifa
                     'h-1.5 rounded-full transition-[width,background-color]',
                     i === slideIndex
                       ? 'w-4 bg-foreground'
-                      : 'w-1.5 bg-foreground/30 hover:bg-foreground/60',
+                      : 'w-1.5 bg-muted hover:bg-foreground/60',
                   )}
                 />
               ))}

@@ -1125,7 +1125,8 @@ function useExpiredPausedTurnsVersion(): number {
   );
 }
 
-function notifyPausedTurnListeners(): void {
+/** Also called when only time has passed, which no store write would announce. */
+export function notifyPausedTurnListeners(): void {
   expiredPausedTurnsVersion += 1;
   for (const listener of expiredPausedTurnListeners) listener();
 }
@@ -1268,9 +1269,24 @@ function restorePendingInputTurn(assistantMessageId: string): PendingInputTurn |
 }
 
 export function isApprovalTurnLive(assistantMessageId: string): boolean {
-  return isPausedTurnLive(
-    assistantMessageId,
-    pendingTurns.get(assistantMessageId) ?? restorePendingTurn(assistantMessageId),
+  return (
+    isPausedTurnLive(
+      assistantMessageId,
+      pendingTurns.get(assistantMessageId) ?? restorePendingTurn(assistantMessageId),
+    ) && !approvalTimeIsOver(assistantMessageId)
+  );
+}
+
+function approvalTimeIsOver(assistantMessageId: string): boolean {
+  const message = useChatStore
+    .getState()
+    .messages.find((candidate) => candidate.id === assistantMessageId);
+  return (message?.metadata?.tools ?? []).some(
+    (tool) =>
+      tool.status === 'awaiting_approval' &&
+      tool.approved === undefined &&
+      tool.approvalRequest?.expiresAt !== undefined &&
+      Date.parse(tool.approvalRequest.expiresAt) <= Date.now(),
   );
 }
 

@@ -14,7 +14,6 @@ import {
   useConfirmAction,
   useUiTranslation,
 } from '@agiworkforce/ui';
-import { Keyboard } from 'lucide-react';
 import { findShortcut, shortcutChordKey, type ShortcutChord } from '@agiworkforce/unified-chat';
 import { safePlatform } from '@shared/utils/browser-utils';
 import {
@@ -36,7 +35,8 @@ import {
 const EMPTY_SHORTCUT_IDS: string[] = [];
 const EMPTY_SHORTCUT_BINDINGS: Readonly<Record<string, ShortcutChord>> = {};
 
-const SHORTCUT_ROW_CLASS = 'flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3';
+const SHORTCUT_ROW_CLASS =
+  'flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2 min-h-14';
 const GROUP_LABEL_CLASS =
   'sticky top-14 z-[var(--z-control)] border-b border-border bg-background py-2 text-sm font-normal text-muted-foreground';
 const SEARCH_BAR_CLASS =
@@ -276,7 +276,7 @@ export function KeyboardShortcutsPane({
           placeholder="Search shortcuts"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="rounded-full"
+          className="rounded-md"
         />
       </div>
 
@@ -361,7 +361,7 @@ export function KeyboardShortcutsPane({
           type="button"
           variant="secondary"
           size="sm"
-          className="ms-auto rounded-full"
+          className="ms-auto rounded-md"
           disabled={atDefaults}
           onClick={restore}
         >
@@ -390,10 +390,7 @@ function KeyboardShortcutsDialogImpl({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl" onEscapeKeyDown={keepOpenForMenuEscape}>
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <Keyboard className="h-5 w-5" />
-            <DialogTitle>Keyboard Shortcuts</DialogTitle>
-          </div>
+          <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>
             Speed up your workflow with these keyboard shortcuts
           </DialogDescription>
@@ -401,7 +398,7 @@ function KeyboardShortcutsDialogImpl({
 
         <KeyboardShortcutsPane shortcuts={shortcuts} showHeading={false} />
 
-        <div className="mt-4 rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
+        <div className="mt-4 rounded-lg bg-muted p-3 text-sm text-muted-foreground">
           <p>
             <strong>Tip:</strong> Press{' '}
             <Badge variant="outline" className="font-mono">

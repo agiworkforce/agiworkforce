@@ -15,14 +15,16 @@ describe('Alert', () => {
     expect(screen.getByRole('alert').getAttribute('aria-live')).toBe('assertive');
   });
 
-  it('applies success variant styling', () => {
-    render(<Alert variant="success">Done</Alert>);
-    expect(screen.getByRole('alert').className).toContain('border-success-fill/50');
-  });
-
-  it('applies warning variant styling', () => {
-    render(<Alert variant="warning">Careful</Alert>);
-    expect(screen.getByRole('alert').className).toContain('border-warning-fill/50');
+  it.each([
+    ['success', 'text-success-text'],
+    ['warning', 'text-warning-text'],
+    ['destructive', 'text-danger'],
+  ] as const)('says %s with the colour of its words, on a plain box', (variant, ink) => {
+    render(<Alert variant={variant}>Done</Alert>);
+    const classes = screen.getByRole('alert').className.split(' ');
+    expect(classes).toContain(ink);
+    expect(classes).toEqual(expect.arrayContaining(['border-border', 'bg-card']));
+    expect(classes.filter((name) => name.startsWith('border-'))).toEqual(['border-border']);
   });
 
   it('lets callers override aria-live', () => {

@@ -56,7 +56,7 @@ export function ArtifactConnectorConsent({
     <section
       aria-label={t('artifactPublish.runtimeConsentLabel', 'AI permission')}
       aria-live="polite"
-      className="flex flex-col gap-3 rounded-lg border border-border/40 bg-muted/40 px-4 py-3 text-sm text-foreground"
+      className="flex flex-col gap-3 rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground"
       data-testid="artifact-runtime-consent"
     >
       <p>

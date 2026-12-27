@@ -91,7 +91,7 @@ function ConnectorConnectCardImpl({ request, onRetryTurn, className }: Connector
   );
   const actionLabel = `${request.reason === 'not_connected' ? 'Connect' : 'Reconnect'} ${request.connectorName}`;
 
-  const toolLabel = `${request.connectorName} · ${request.toolName}`;
+  const toolLabel = `${request.connectorName}, ${request.toolName}`;
   const headline = headlineFor(request);
   const explanation = explanationFor(request, toolLabel);
   const visibleScopes = request.scopes.slice(0, MAX_VISIBLE_SCOPES);
@@ -104,7 +104,7 @@ function ConnectorConnectCardImpl({ request, onRetryTurn, className }: Connector
       data-testid="connector-connect-card"
       data-connector-id={request.connectorId}
       className={cn(
-        'rounded-lg border border-border/60 bg-muted/30 p-3 text-sm',
+        'rounded-lg border border-border bg-card p-3 text-sm',
         href === null ? 'border-dashed' : null,
         className,
       )}

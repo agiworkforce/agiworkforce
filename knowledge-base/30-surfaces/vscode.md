@@ -4,8 +4,8 @@ type: "surface"
 title: "vscode app"
 basis: "code inspection of the 2026-12-13 working tree, project documents, the VS Code readiness runs of 2026-12-13 and the evidence records"
 second_reader: "not challenged; corrected after the consistency check across pages"
-last_reviewed: "2026-12-25"
-revision: "main after PR 746, 2026-12-26"
+last_reviewed: "2026-12-26"
+revision: "main after PR 758, 2026-12-27"
 corrected_on: "2026-12-26"
 ---
 # vscode app
@@ -59,6 +59,8 @@ Evidence levels follow AGENTS.md section 13: implemented, statically checked, te
 **Language and host.** TypeScript, bundled by esbuild into one Node CommonJS file (`out/extension.js`, `vscode` external). Two browser bundles are built for the webviews: `out/webview/render.js` and `out/webview/dictation.js`. [code] (`apps/extension-vscode/esbuild.js`)
 
 **The agent lives in the CLI, not the extension.** The extension spawns `agi app-server` once per workspace root through `LocalRuntimePool` and `LocalRuntimeClient`. That process owns threads, turns, streamed output, approvals, cancellation, checkpoints, MCP and session history. Multi-root windows keep one runtime per root; background callers never prompt for a folder (`getDefaultWorkspaceFolder()`). [code] (`src/integrations/localRuntimeClient.ts`; `src/extension.ts`; `src/platform/workspaceFolders.ts`)
+
+**Restarts of the CLI.** Some settings reach the CLI only through a restart. Turning memory on or off waits until the running replies have ended, with a note. A new CLI path, a new API endpoint and Restart Local Runtime ask first when a reply would stop, with Restart now and When replies end, and say that commands running in the background stop too. When only such commands run, the question has Restart now and Not now, for memory as well. New messages wait for a waiting restart. The count of running replies follows the CLI: it is checked with `thread/reconnect` every ten seconds while a restart waits and when the CLI reports lost notifications, so a lost end message does not hold a restart. [code] (`src/core/runtimeRestart.ts`; `src/integrations/localRuntimePool.ts`; `src/__tests__/runtimeRestartKeepsWork.test.ts`); tested, not yet seen in a running VS Code.
 
 **Three UI paths share one pool.** The `@agi` chat participant, the sidebar webview (`agi-workforce.sidebar`) and the editor chat panel use the same `LocalRuntimePool`. [code] (`src/extension.ts`)
 
@@ -160,6 +162,10 @@ The shared developer approval modes read **Plan**, **Ask first**, **Edit and run
 
 **What each mode asks.** In Ask first each edit is its own question, with two answers, **Allow** and **Deny**; the arrow beside Allow holds the wider ones (Allow all edits in this chat, Always allow). Commands the CLI's default rules allow (`npm test`, `cat`, `ls` and others) run without a question (CLI-EDIT-RISK-IGNORES-CHECKPOINTS-01). Plan reads files and changes nothing. Which mode asks was seen working on 2026-12-13, with the earlier card. Bypass asks for consent with its risks, then a second time to restart the local runtime (VSCODE-BYPASS-SECOND-RESTART-QUESTION-01), shows "bypass" in the status bar, and then runs commands without a question, a read outside the workspace included (seen 2026-12-25).
 
+**Each chat has its own mode.** The mode under the message box is what the next message runs in, wherever it comes from: this window, another window, the phone, Resend, Branch, a queued message or a follow-up. `chatMode` in `src/features/permissions/chatModes.ts` is the one place every sender asks: what an open view of the chat shows, else the mode the chat was left in (kept for all windows of the machine), else the `agiWorkforce.agent.mode` setting. A chat without a message follows the setting. Edit automatically stays in its chat. Bypass is never kept; when it ends, every chat in it shows Edit and run. A chat open twice shows one mode. When the mode is changed while a reply runs, one line says that it counts from the next message, or at once for everything that comes next when it is stricter; the running reply keeps its mode, because the CLI takes a mode only at the start of a turn. A follow-up joins the running reply only when that reply has the mode the chat shows, else it waits for the next turn. [code] (`src/__tests__/chatModePerChat.test.ts`); tested, not yet seen in a running VS Code.
+
+**The Chat view of VS Code.** `@agi` shows no mode and uses the setting, or the stricter mode of the same session when the AGI Code view knows it. In Plan mode only a short list of whole answers ("proceed", "go ahead", "run the plan" and a few more, English only; a bare "yes" is not one) right after a finished plan starts the work; anything else stays a plan. [code] (`src/features/chat-participant/chatParticipant.ts`)
+
 **The question.** It stands above the message box and shows the change itself, with old lines in red and new lines in green, or the command. A line under it says why AGI asks when there is a special reason, and "This cannot be undone." only for a serious request that cannot be taken back; there is no rating of the danger. While it waits, the message box says "Or tell AGI what to do instead", and what is typed there goes to AGI with the refusal. A button opens the proposed file in the editor, where it can be changed first and answered with Allow Change or Deny Change in the title bar. A line in the chat keeps the outcome. A question AGI asks the person stands in the same place, with its choices and Skip. [code] (`src/features/sidebar-webview/webviewContent.ts` `renderApprovalCard`, `renderQuestionCard`; `src/features/permissions/proposedChangeReview.ts`)
 
 ## The message box and the header
@@ -174,13 +180,15 @@ The header has Chats (the list of chats, with the field Search chats), New chat 
 
 **Written.** Lines a reply wrote in an open file are marked green with Keep, Undo and compare above each change; `agiWorkforce.markAgentEdits` turns the marks off. Every reply lists the files it changed with Review and, on the newest one, Undo, which names every file before it puts anything back. [code] (`src/providers/agentEditMarks.ts`; `src/features/sidebar-webview/turnFiles.ts`)
 
+**Bring the branch in.** On an AGI Code cloud session this fetches exactly that branch and only moves it forward. The note says how many commits came in, or that the newest one is already here. A branch with commits of its own is left as it is, and a branch the cloud no longer has is named as not found; in both cases nothing changes. [code] (`src/features/context-handoff/cloudBranch.ts`; `src/__tests__/contextHandoff.test.ts`)
+
 **Right-click menu.** The commands for code are in one submenu, AGI Code. [code] (`package.json` `agi-workforce.editorMenu`)
 
 ## The agent's terminal
 
 Agent commands run under the CLI's command sandbox: they read the whole machine except the credential locations (a shared deny list, `crates/agiworkforce-sandbox-policy/src/full_read.rs`, mirrored in `packages/contracts/local-runtime/src/filesystem.ts`) and the shared temporary folders, and write only the workspace roots and the command's own scratch, so a toolchain under the home folder (nvm, cargo, pyenv) starts. In every mode but Bypass, a command that names a path outside the workspace or a credential file asks first, as a one-time decision with no Always allow and no session approval, and a secret read is rated Medium. A sandbox refusal tells the model it came from AGI's sandbox and not to suggest changing OS privacy settings. Each command gets an owner-only scratch folder under the user cache folder, swept after 24 h when a killed CLI left it. Release gate G1 passed in the real UI on 2026-12-13 (debug CLI 06:22:58 and the 09:52:39 re-canary). Linux is statically checked only. [code] (`apps/cli/src/sandbox.rs`; `apps/cli/src/features/exec/tools/bash/mod.rs`); limits: CLI-COMMAND-SCRATCH-PER-COMMAND-01, CLI-COMMAND-CACHE-WRITES-01.
 
-**Stop.** Stop ends the turn; when the reply started a background command that is still running, a notice names it with Stop it and Keep running. Queued follow-ups are returned to the composer, not sent ("N queued message(s) were not sent"). Seen working 2026-12-13. [code] (`ChatStateManager.ts` `_offerToStopBackgroundCommands`, `_holdQueuedSendsAfterStop`)
+**Stop.** Stop ends the turn; when the reply started a background command that is still running, a notice names it with Stop it and Keep running. Queued follow-ups are returned to the composer, not sent ("N queued message(s) were not sent"). Seen working 2026-12-13. A message stopped before its reply starts, for example while it waits for a restart, comes back the same way with its files and mentions (tested 2026-12-26). [code] (`ChatStateManager.ts` `_offerToStopBackgroundCommands`, `_holdQueuedSendsAfterStop`)
 
 ## Model sheet and effort
 

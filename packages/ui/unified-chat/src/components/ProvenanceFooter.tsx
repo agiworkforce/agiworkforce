@@ -104,7 +104,6 @@ export function ProvenanceFooter({
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           {parts.map((part, idx) => (
             <span key={idx} className="inline-flex items-center gap-2">
-              {idx > 0 && <span aria-hidden="true">·</span>}
               <span>{part}</span>
             </span>
           ))}
@@ -118,11 +117,10 @@ export function ProvenanceFooter({
         >
           <span>
             Auto routed{routing.task ? `: ${routing.task}` : ''}
-            {message.model ? ` → ${getModelPresentationLabel(message.model)}` : ''}
+            {message.model ? `, ${getModelPresentationLabel(message.model)}` : ''}
           </span>
           {routing.reason && (
             <>
-              <span aria-hidden="true">·</span>
               <span>Why? &ldquo;{routing.reason}&rdquo;</span>
             </>
           )}
@@ -130,7 +128,7 @@ export function ProvenanceFooter({
             <button
               type="button"
               onClick={() => onPinModel(routing)}
-              className="ms-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-caption transition-colors hover:bg-[var(--chat-surface-hover)]"
+              className="ms-1 inline-flex items-center gap-1 rounded-compact border px-2 py-0.5 text-caption transition-colors hover:bg-[var(--chat-surface-hover)]"
               style={{
                 borderColor: 'var(--chat-border)',
                 color: 'var(--chat-text-secondary)',

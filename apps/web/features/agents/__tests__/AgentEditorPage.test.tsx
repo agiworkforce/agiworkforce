@@ -272,7 +272,7 @@ describe('AgentEditorPage', () => {
     render(<AgentEditorPage agentId="0190a000-0000-7000-8000-0000000000a1" api={api} />);
     const heading = await screen.findByRole('heading', { name: 'Release notes writer' });
     const header = heading.closest('header')!;
-    expect(within(header).getByText('Only you · Unpublished changes')).toBeInTheDocument();
+    expect(within(header).getByText('Only you, unpublished changes')).toBeInTheDocument();
   });
 
   it('splits the agent into Agent, Sessions and Deployments tabs', async () => {

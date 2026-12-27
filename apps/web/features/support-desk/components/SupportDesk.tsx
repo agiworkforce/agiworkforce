@@ -97,7 +97,7 @@ export default function SupportDesk({ viewer: viewerProps }: { viewer: DeskViewe
   const showReview = useCallback(() => navigate({ pane: 'review', case: null }), [navigate]);
 
   return (
-    <div className="flex h-dvh min-h-[32rem] w-full overflow-hidden">
+    <div className="flex h-[calc(100dvh-3rem)] min-h-[32rem] w-full overflow-hidden">
       <DeskViewNav
         active={livePane || metricsPane || reviewPane ? null : (query.view ?? 'all_open')}
         counts={counts}
@@ -177,7 +177,7 @@ function BackToCases({ onBack }: { onBack: () => void }) {
       <button
         type="button"
         onClick={onBack}
-        className="min-h-9 rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="min-h-9 rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         Back to cases
       </button>

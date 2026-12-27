@@ -98,7 +98,7 @@ export function ProductNoticeCard({
   return (
     <div
       role={tone === 'info' ? 'status' : 'alert'}
-      className="pointer-events-auto flex w-full max-w-3xl shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-popover px-4 py-2 text-sm text-foreground shadow-sm"
+      className="pointer-events-auto flex w-full max-w-3xl shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-popover px-4 py-2 text-sm text-foreground "
     >
       <div className="flex min-w-0 grow basis-80 items-start gap-3 py-1">
         <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${ICON_TONE[tone]}`} aria-hidden="true" />

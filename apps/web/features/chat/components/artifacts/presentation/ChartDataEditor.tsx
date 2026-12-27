@@ -42,7 +42,7 @@ export function ChartDataEditor({
               const kind = event.target.value;
               if (isChartKind(kind)) setChart((current) => ({ ...current, kind }));
             }}
-            className="h-11 rounded-md border border-border/60 bg-background px-2 text-sm text-foreground sm:h-8"
+            className="h-11 rounded-md border border-border bg-background px-2 text-sm text-foreground sm:h-8"
           >
             {CHART_KINDS.map((kind) => (
               <option key={kind} value={kind}>
@@ -56,7 +56,7 @@ export function ChartDataEditor({
           <input
             value={chart.title}
             onChange={(event) => setChart((current) => ({ ...current, title: event.target.value }))}
-            className="h-11 min-w-0 flex-1 rounded-md border border-border/60 bg-background px-2 text-sm text-foreground sm:h-8"
+            className="h-11 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-sm text-foreground sm:h-8"
           />
         </label>
       </div>
@@ -84,7 +84,7 @@ export function ChartDataEditor({
                       value={row[key] ?? ''}
                       onChange={(event) => setCell(rowIndex, key, event.target.value)}
                       aria-label={`${key}, row ${rowIndex + 1}`}
-                      className="h-11 w-full min-w-16 rounded-md border border-border/60 bg-background px-2 text-sm text-foreground sm:h-8"
+                      className="h-11 w-full min-w-16 rounded-md border border-border bg-background px-2 text-sm text-foreground sm:h-8"
                     />
                   </td>
                 ))}

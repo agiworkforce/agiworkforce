@@ -50,7 +50,7 @@ export function DeskViewNav({
             className={`flex min-h-9 items-center justify-between gap-2 rounded-lg px-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               current
                 ? 'bg-muted font-medium text-foreground'
-                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                : 'text-muted-foreground hover:bg-surface-active hover:text-foreground'
             }`}
           >
             <span className="truncate">{DESK_VIEW_LABEL[view]}</span>
@@ -74,7 +74,7 @@ export function DeskViewNav({
         className={`flex min-h-9 items-center rounded-lg px-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           liveActive
             ? 'bg-muted font-medium text-foreground'
-            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+            : 'text-muted-foreground hover:bg-surface-active hover:text-foreground'
         }`}
       >
         With the assistant now
@@ -86,7 +86,7 @@ export function DeskViewNav({
         className={`flex min-h-9 items-center rounded-lg px-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           reviewActive
             ? 'bg-muted font-medium text-foreground'
-            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+            : 'text-muted-foreground hover:bg-surface-active hover:text-foreground'
         }`}
       >
         Review
@@ -98,7 +98,7 @@ export function DeskViewNav({
         className={`flex min-h-9 items-center rounded-lg px-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           metricsActive
             ? 'bg-muted font-medium text-foreground'
-            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+            : 'text-muted-foreground hover:bg-surface-active hover:text-foreground'
         }`}
       >
         Metrics
@@ -106,7 +106,7 @@ export function DeskViewNav({
       {refundReviewHref ? (
         <a
           href={refundReviewHref}
-          className="flex min-h-9 items-center rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-h-9 items-center rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Refund decisions
         </a>

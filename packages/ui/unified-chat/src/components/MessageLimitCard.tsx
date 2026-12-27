@@ -85,11 +85,7 @@ export function MessageLimitCard({ block, onRetry, onUpgrade, className }: Messa
       role="alert"
       data-testid="message-limit-card"
       aria-label="Usage limit reached"
-      className={cn(
-        'mt-2 rounded-xl border px-4 py-3',
-        'border-warning-fill/40 bg-warning-fill/10',
-        className,
-      )}
+      className={cn('mt-2 rounded-xl border px-4 py-3', 'border-border bg-muted', className)}
     >
       <div className="flex items-start gap-3">
         <Icon className="mt-0.5 h-5 w-5 shrink-0 text-warning-text" aria-hidden="true" />
@@ -111,7 +107,7 @@ export function MessageLimitCard({ block, onRetry, onUpgrade, className }: Messa
               <button
                 type="button"
                 onClick={onUpgrade}
-                className="rounded-lg bg-[var(--chat-accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--chat-accent-on-primary)] transition-opacity hover:opacity-90"
+                className="rounded-lg bg-[var(--chat-text-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--chat-bg)] transition-opacity hover:opacity-90"
               >
                 Upgrade to {tierLabel(block.requiredTier)}
               </button>

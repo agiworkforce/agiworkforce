@@ -69,36 +69,33 @@ function resetConfirmDescription(connectorName: string): string {
   return `Every allow and deny you set for ${connectorName} is removed. Its tools that AGI does not recognise go back to asking before every call, and tools it knows only read data follow your Tool approvals default. This cannot be undone.`;
 }
 
+const ACTIVE_CLASS = 'border-border bg-[var(--chat-surface-selected)] text-foreground';
 const INACTIVE_CLASS =
-  'border-border bg-transparent text-muted-foreground hover:border-foreground/30 hover:text-foreground';
+  'border-border bg-transparent text-muted-foreground hover:border-input hover:text-foreground';
 
 const PERMISSION_LEVELS: {
   level: PermissionLevel;
   label: string;
   description: string;
   icon: React.ReactNode;
-  activeClass: string;
 }[] = [
   {
     level: 'allow',
     label: TOOL_APPROVAL_ACTION_LABELS.allow,
     description: 'Always run without asking',
     icon: <Check className="h-3 w-3" aria-hidden="true" />,
-    activeClass: 'border-success-fill bg-success-fill text-success-on-fill',
   },
   {
     level: 'ask',
     label: TOOL_APPROVAL_ACTION_LABELS.ask,
     description: 'Needs approval each time',
     icon: <HelpCircle className="h-3 w-3" aria-hidden="true" />,
-    activeClass: 'border-warning-fill bg-warning-fill text-warning-on-fill',
   },
   {
     level: 'deny',
     label: TOOL_APPROVAL_ACTION_LABELS.deny,
     description: 'Never run this tool',
     icon: <Ban className="h-3 w-3" aria-hidden="true" />,
-    activeClass: 'border-danger-fill bg-danger-fill text-danger-on-fill',
   },
 ];
 
@@ -163,7 +160,7 @@ function ToolRow({ connectorId, toolName, critical, unsaved, category }: ToolRow
   const shown = shownLevel(current, critical);
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/50 px-3 py-2.5">
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2.5">
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm text-foreground">{toolName}</span>
         {critical ? (
@@ -177,7 +174,7 @@ function ToolRow({ connectorId, toolName, critical, unsaved, category }: ToolRow
         aria-busy={saving}
       >
         {saving ? <Spinner size="sm" className="h-3 w-3" aria-label={SAVING_LABEL} /> : null}
-        {PERMISSION_LEVELS.map(({ level, label, icon, activeClass }) => {
+        {PERMISSION_LEVELS.map(({ level, label, icon }) => {
           const refused = critical && level === 'allow';
           return (
             <button
@@ -189,7 +186,7 @@ function ToolRow({ connectorId, toolName, critical, unsaved, category }: ToolRow
               title={refused ? CRITICAL_ALLOW_REASON : label}
               className={cn(
                 'flex h-7 min-w-7 items-center justify-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors duration-quick disabled:cursor-not-allowed disabled:opacity-50',
-                shown === level ? activeClass : INACTIVE_CLASS,
+                shown === level ? ACTIVE_CLASS : INACTIVE_CLASS,
               )}
             >
               {icon}
@@ -239,7 +236,7 @@ function CategoryRow({
         role="group"
         aria-label={`Permission for all ${category.label.toLowerCase()}`}
       >
-        {PERMISSION_LEVELS.map(({ level, label, icon, activeClass }) => (
+        {PERMISSION_LEVELS.map(({ level, label, icon }) => (
           <button
             key={level}
             type="button"
@@ -249,7 +246,7 @@ function CategoryRow({
             title={`${label} all ${category.label.toLowerCase()}`}
             className={cn(
               'flex h-7 min-w-7 items-center justify-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors duration-quick',
-              shared === level ? activeClass : INACTIVE_CLASS,
+              shared === level ? ACTIVE_CLASS : INACTIVE_CLASS,
             )}
           >
             {icon}
@@ -263,13 +260,13 @@ function CategoryRow({
 
 function PermissionLegend() {
   return (
-    <div className="flex flex-wrap gap-3 rounded-lg border border-border bg-muted/50 px-3 py-2">
-      {PERMISSION_LEVELS.map(({ level, label, description, icon, activeClass }) => (
+    <div className="flex flex-wrap gap-3 rounded-lg border border-border bg-card px-3 py-2">
+      {PERMISSION_LEVELS.map(({ level, label, description, icon }) => (
         <div key={level} className="flex items-center gap-1.5">
           <span
             className={cn(
               'flex h-5 w-5 items-center justify-center rounded-compact border text-caption',
-              activeClass,
+              INACTIVE_CLASS,
             )}
           >
             {icon}
@@ -312,7 +309,7 @@ function PanelSurface({
 }) {
   if (inline) return <>{children}</>;
   return (
-    <DialogContent className="border-border bg-popover sm:max-w-lg">
+    <DialogContent className="sm:max-w-lg">
       <DialogHeader>
         <div className="flex items-center gap-3">
           <OfficialConnectorLogo connector={connector} className="h-9 w-9 rounded-lg" />
@@ -396,23 +393,23 @@ export function ToolPermissionsPanel({
             {saveError ? (
               <p
                 role="alert"
-                className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-danger-text"
+                className="rounded-lg border border-border bg-card px-3 py-2 text-xs text-danger-text"
               >
                 {saveError}
               </p>
             ) : null}
 
             {discovering ? (
-              <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-muted/50 px-4 py-6 text-sm text-muted-foreground">
+              <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-6 text-sm text-muted-foreground">
                 <Spinner size="sm" aria-label={DISCOVERING_COPY} />
                 {DISCOVERING_COPY}
               </div>
             ) : discoveryFailed && needsUpdate ? (
-              <div className="rounded-lg border border-border bg-muted/50 px-4 py-5 text-center">
+              <div className="rounded-lg border border-border bg-card px-4 py-5 text-center">
                 <p className="text-sm text-muted-foreground">{CONNECTOR_NEEDS_UPDATE_COPY}</p>
               </div>
             ) : discoveryFailed ? (
-              <div className="rounded-lg border border-border bg-muted/50 px-4 py-5 text-center">
+              <div className="rounded-lg border border-border bg-card px-4 py-5 text-center">
                 <p className="text-sm text-muted-foreground">{DISCOVERY_FAILED_COPY}</p>
                 <button
                   type="button"
@@ -425,11 +422,11 @@ export function ToolPermissionsPanel({
             ) : tools.length > 0 ? (
               <div className={cn('space-y-1.5 pe-0.5', !inline && 'max-h-80 overflow-y-auto')}>
                 {error && needsUpdate ? (
-                  <div className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                  <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
                     {CONNECTOR_NEEDS_UPDATE_COPY}
                   </div>
                 ) : error ? (
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
                     <span>{DISCOVERY_DEGRADED_COPY}</span>
                     <button
                       type="button"
@@ -472,7 +469,7 @@ export function ToolPermissionsPanel({
                     ))}
               </div>
             ) : withheld ? null : (
-              <div className="rounded-lg border border-border bg-muted/50 px-4 py-6">
+              <div className="rounded-lg border border-border bg-card px-4 py-6">
                 <p className="text-xs text-muted-foreground">
                   {describeConnectorActions(connector.id)}
                 </p>

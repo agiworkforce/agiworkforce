@@ -227,7 +227,7 @@ export function ItineraryCard({ body }: ItineraryCardProps) {
                 href={leg.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--chat-border-strong)] px-3 text-xs font-medium text-[color:var(--chat-text-primary)] transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--chat-border-strong)] px-3 text-xs font-medium text-[color:var(--chat-text-primary)] transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11"
               >
                 <Navigation className="size-3.5 shrink-0" aria-hidden="true" />
                 {leg.label}
@@ -250,7 +250,7 @@ export function ItineraryCard({ body }: ItineraryCardProps) {
           </span>
           {attribution.url ? (
             <>
-              {' · '}
+              {', '}
               <a
                 href={attribution.url}
                 target="_blank"

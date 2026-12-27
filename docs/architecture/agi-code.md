@@ -37,8 +37,9 @@ Two things sit between these and cause most of the confusion:
 - **AGI Desktop's Code tab has two faces.** With the AGI Code window off, or in an app that does not
   carry it, the tab shows the hosted screens of `apps/web/features/code`. Those screens list cloud
   sessions, and in Desktop also local sessions that the bundled `agi` runs
-  (`apps/desktop/electron/runtime/developerSessionService.ts`). With the window on, the tab opens the
-  separate app instead, and the hosted screens stay reachable for earlier sessions.
+  (`apps/desktop/electron/runtime/developerSessionService.ts`). With the window on, the separate
+  app fills the Desktop window instead, and the hosted screens stay reachable for earlier sessions from
+  Settings, in the group Code.
   `apps/web/features/code/CodeTab.tsx` makes the choice.
 - **Zed and JetBrains use `agi acp` too.** They speak the Agent Client Protocol, an open protocol
   between an editor and an agent program

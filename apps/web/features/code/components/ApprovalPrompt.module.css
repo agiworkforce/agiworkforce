@@ -19,23 +19,10 @@
 }
 
 .title {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
   margin: 0;
   font-size: 16px;
   font-weight: 600;
   line-height: 24px;
-}
-
-.title::before {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: var(--corner-pill);
-  background: var(--chat-accent-primary);
-  content: '';
-  transform: translateY(-2px);
 }
 
 .summary {
@@ -137,7 +124,7 @@
 
 .allow .key {
   border-color: transparent;
-  background: color-mix(in srgb, var(--chat-accent-on-primary) 18%, transparent);
+  background: color-mix(in srgb, var(--chat-accent-on-primary) 18%, var(--chat-accent-primary));
   color: inherit;
 }
 

@@ -72,7 +72,7 @@ const runtime: DeveloperRuntimeModels = {
 };
 
 const worktreeGroup: Pick<DeveloperSessionGroup, 'name' | 'branch' | 'sessions' | 'worktree'> = {
-  name: 'qa-project · worktree 0a1b2c3d',
+  name: 'qa-project, worktree 0a1b2c3d',
   branch: null,
   sessions: [{ ...session, rootId: 'root-1::worktree::0a1b2c3d' }],
   worktree: {

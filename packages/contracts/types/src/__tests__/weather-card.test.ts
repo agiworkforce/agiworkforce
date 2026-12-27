@@ -167,7 +167,7 @@ describe('weather card layout', () => {
     ]);
     expect(weatherTemperatureLine(view!)).toEqual({
       primary: '52°F / 42°F',
-      secondary: 'High 11°C · Low 6°C',
+      secondary: 'High 11°C, Low 6°C',
     });
   });
 

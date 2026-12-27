@@ -15,18 +15,19 @@ import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { toUserMessage } from '@/lib/user-error-message';
 import { formatDateTime } from '../lib/operator-format';
 import { readJson, sendWithStepUp } from './staff-admin-request';
+import { PageTitle } from '@shared/components/PaneTitle';
 
 const ROLES_PATH = '/api/admin/staff-roles';
 const LIMITS_PATH = '/api/admin/staff-roles/limits';
 const LIMITS_RESOURCE_ID = 'staff_limits';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
-  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 const QUIET_BUTTON_CLASS =
-  'rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50';
+  'rounded-md border border-border px-4 py-1.5 text-sm transition-colors hover:border-input disabled:opacity-50';
 const PRIMARY_BUTTON_CLASS =
-  'rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50';
+  'rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50';
 
 const ROLE_LABEL: Record<StaffRole, string> = {
   support: 'Support',
@@ -282,9 +283,7 @@ export default function StaffAccessPanel() {
   return (
     <section aria-labelledby={`${accountId}-title`} className="flex flex-col gap-6">
       <div>
-        <h2 id={`${accountId}-title`} className="text-h2 text-foreground">
-          Staff access
-        </h2>
+        <PageTitle id={`${accountId}-title`}>Staff access</PageTitle>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Give someone on the company domain one role. A role needs a verified company email and an
           active account, and it ends the moment you revoke it.

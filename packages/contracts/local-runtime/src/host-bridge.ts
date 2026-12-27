@@ -654,6 +654,25 @@ export interface HostZoom {
 }
 
 /**
+ * The IPC channels behind `HostBridge.fullScreen`: `read` is invoked by the
+ * page, `changed` is sent by the shell when its window enters or leaves full
+ * screen.
+ */
+export const HOST_FULL_SCREEN_CHANNELS = {
+  read: 'agi:full-screen-read',
+  changed: 'agi:full-screen-changed',
+} as const;
+
+/**
+ * Whether the window hosting the page fills the screen. The window buttons are
+ * gone then, so the page keeps no room for them and nothing drags the window.
+ */
+export interface HostFullScreen {
+  read(): Promise<boolean>;
+  onChange(callback: (fullScreen: boolean) => void): () => void;
+}
+
+/**
  * What asking the shell to restart into a downloaded update did: `restarting`
  * when the app is quitting to install it, `deferred` when the user chose to
  * keep work that a restart would stop, and `not-ready` when no downloaded
@@ -742,6 +761,8 @@ export interface HostBridge {
    * absent, which is what a shell that predates it needs.
    */
   readonly zoom?: HostZoom;
+  /** Absent from shells that predate it, where the page keeps the window buttons' room. */
+  readonly fullScreen?: HostFullScreen;
 }
 
 declare global {

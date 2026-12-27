@@ -19,7 +19,7 @@ export function CitationPill({ citation, className }: CitationPillProps) {
       <span
         title={fullTitle}
         className={cn(
-          'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full',
+          'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-compact',
           'bg-[var(--chat-surface-hover)] text-[var(--chat-text-secondary)] text-caption',
           className,
         )}
@@ -40,7 +40,7 @@ export function CitationPill({ citation, className }: CitationPillProps) {
       title={fullTitle}
       aria-label={`Open citation: ${fullTitle}`}
       className={cn(
-        'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full',
+        'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-compact',
         'bg-[var(--chat-surface-hover)] text-[var(--chat-text-secondary)] text-caption',
         'hover:bg-[var(--chat-surface-overlay)] cursor-pointer transition-colors',
         className,

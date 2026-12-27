@@ -102,8 +102,8 @@ describe('billing invoices page', () => {
   });
 });
 
-describe('billing invoices page on a phone', () => {
-  it('leads back to Settings, Billing from a 48px top row shown only below md', async () => {
+describe('billing invoices page', () => {
+  it('leads back to Settings, Billing from a 48px top row at every width', async () => {
     mockInvoices({ invoices: [] });
     const { default: BillingInvoicesPage } = await import('../invoices/page');
 
@@ -112,8 +112,8 @@ describe('billing invoices page on a phone', () => {
     const back = screen.getByRole('link', { name: 'Back to billing' });
     expect(back.getAttribute('href')).toBe('/settings/billing');
     expect(back.className).toContain('min-h-11');
-    expect(back.parentElement!.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(['h-12', 'md:hidden']),
-    );
+    const row = back.parentElement!.className.split(/\s+/);
+    expect(row).toContain('h-12');
+    expect(row).not.toContain('md:hidden');
   });
 });

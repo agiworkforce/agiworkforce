@@ -1,43 +1,42 @@
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
 }));
+const account = vi.hoisted(() => ({ user: null, isLoading: false }));
 vi.mock('@shared/stores/authentication-store', () => ({
-  useAuthStore: () => ({ user: null }),
+  useAuthStore: () => account,
 }));
 
 import { GlobalSearchDialog } from '../GlobalSearchDialog';
-import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { findShortcutDoc, formatShortcutKeys } from '../../../hooks/use-keyboard-shortcuts';
 
-beforeEach(() => {
-  useSettingsStore.setState({ disabledShortcutIds: [] });
-});
 afterEach(cleanup);
 
 describe('GlobalSearchDialog keyboard shortcut hint', () => {
-  it('names every key of the binding that actually opens this dialog', () => {
+  it('leaves the keys to the Search row that opens it', () => {
     render(<GlobalSearchDialog open onOpenChange={() => {}} />);
 
-    const doc = findShortcutDoc('open-search');
-    expect(doc).toBeDefined();
-    const keys = formatShortcutKeys(doc!, false);
+    const keys = formatShortcutKeys(findShortcutDoc('open-search')!, false);
     expect(keys).toEqual(['Ctrl', 'Shift', 'F']);
-
-    for (const key of keys) {
-      expect(screen.getAllByText(key).length).toBeGreaterThan(0);
-    }
-    expect(screen.getByText(/to reopen search/i)).toBeInTheDocument();
+    for (const key of keys) expect(screen.queryByText(key)).not.toBeInTheDocument();
   });
 
-  it('advertises nothing once the user switches that shortcut off', () => {
-    useSettingsStore.setState({ disabledShortcutIds: ['open-search'] });
+  it.each([
+    [true, 'Searching workspace…'],
+    [false, 'Sign in to search your workspace'],
+  ])('answers a typed word without an account (account still loading: %s)', (loading, words) => {
+    account.isLoading = loading;
     render(<GlobalSearchDialog open onOpenChange={() => {}} />);
 
-    expect(screen.queryByText(/to reopen search/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/to close/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox', { name: /search your workspace/i }), {
+      target: { value: 'invoice' },
+    });
+
+    expect(loading ? screen.getByLabelText(words) : screen.getByText(words)).toBeInTheDocument();
+    expect(screen.queryByText(/two letters/)).not.toBeInTheDocument();
+    account.isLoading = false;
   });
 
   it('clears the typed query from the field', () => {

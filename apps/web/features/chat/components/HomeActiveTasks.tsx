@@ -174,7 +174,7 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
           type="button"
           variant="ghost"
           size="sm"
-          className="h-8 rounded-full px-3"
+          className="h-8 rounded-md px-3"
           onClick={() => void load()}
         >
           Retry
@@ -206,7 +206,7 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
             type="button"
             variant="ghost"
             size="sm"
-            className="h-8 rounded-full px-3 text-sm text-muted-foreground"
+            className="h-8 rounded-md px-3 text-sm text-muted-foreground"
             disabled={clearing}
             aria-busy={clearing || undefined}
             onClick={() => void clearActive()}
@@ -255,7 +255,7 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
         <div className="mt-2 flex justify-end px-1">
           <Link
             href={TASKS_PAGE_ROUTE}
-            className="rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
             {TASKS_PAGE_LABEL}
           </Link>

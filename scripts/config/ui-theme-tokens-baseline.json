@@ -18,10 +18,6 @@
       "reason": "next/font attaches this to <body> at runtime, which no stylesheet can declare"
     },
     {
-      "key": "--font-geist-mono",
-      "reason": "next/font attaches this to <body> at runtime, which no stylesheet can declare"
-    },
-    {
       "key": "--shiki-light",
       "reason": "Shiki writes this onto each highlighted token as an inline style"
     },

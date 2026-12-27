@@ -40,7 +40,7 @@ function renderRecents(overrides: Partial<SidebarProps> = {}) {
   };
 }
 
-const skeleton = () => screen.queryByRole('status', { name: 'Loading conversations' });
+const skeleton = () => screen.queryByRole('status', { name: 'Loading chats' });
 const titles = () =>
   Array.from(document.querySelectorAll<HTMLElement>('[data-sidebar-session-index]'))
     .map((row) => row.querySelector<HTMLElement>('a, button')?.textContent?.trim() ?? '')
@@ -53,7 +53,7 @@ describe('the first page of history', () => {
     const placeholder = skeleton();
     expect(placeholder).toBeTruthy();
     expect(placeholder!.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0);
-    expect(screen.queryByText('No conversations yet')).toBeNull();
+    expect(screen.queryByText('No chats yet')).toBeNull();
   });
 
   it('replaces the placeholders with the rows once the page arrives', () => {
@@ -83,7 +83,7 @@ describe('a refresh behind an already drawn list', () => {
     update({ isLoading: false, error: 'Too many requests' });
 
     expect(screen.getByText('Quarterly revenue model')).toBeTruthy();
-    expect(screen.queryByText("Couldn't load conversations")).toBeNull();
+    expect(screen.queryByText("Couldn't load chats")).toBeNull();
   });
 });
 
@@ -147,6 +147,6 @@ describe('what the host does to a conversation reaches its row', () => {
     update({ sessions: [] });
 
     expect(titles()).toEqual([]);
-    expect(screen.getByText('No conversations yet')).toBeTruthy();
+    expect(screen.getByText('No chats yet')).toBeTruthy();
   });
 });

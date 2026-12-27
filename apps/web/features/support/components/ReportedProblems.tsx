@@ -34,8 +34,8 @@ function ReportedProblemRow({ reported }: { reported: ReportedProblem }) {
         <p className="mt-0.5 text-xs text-muted-foreground">
           {REPORTED_PROBLEM_STATUS_LABEL[problem.status]}
           {problem.releasedVersion ? ` in version ${problem.releasedVersion}` : ''}
-          {' · '}
-          <time dateTime={problem.reportedAt}>Reported {formatDaysAgo(problem.reportedAt)}</time>
+          {', '}
+          <time dateTime={problem.reportedAt}>reported {formatDaysAgo(problem.reportedAt)}</time>
         </p>
         {problem.status === 'closed' ? (
           <p className="mt-0.5 text-xs text-muted-foreground">
