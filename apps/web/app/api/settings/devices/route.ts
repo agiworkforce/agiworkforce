@@ -14,8 +14,10 @@ import { withErrorHandler } from '@/lib/error-handler';
 import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getIdentityProvider } from '@/lib/server/identity';
+import { IDENTITY_LOOKUP_TIMEOUT_MS } from '@/lib/server/identity-timeouts';
 import { listActiveIdentitySessions } from '@/lib/server/session-revocation';
 import { subjectIsStoredUserId } from '@agiworkforce/identity';
+import { withTimeout } from '@agiworkforce/utils';
 import { resolveSessionsPrincipal } from '../sessions/session-principal';
 
 const MAX_DEVICES = 200;
@@ -110,7 +112,7 @@ type SessionActivity = (sessionId: string) => boolean | null;
  * A device that signs in with a session holds no credential of its own, so only
  * the provider knows whether it is still signed in. One page answers for the
  * whole list. A session missing from an incomplete page, and every session of a
- * provider that cannot be read, stays unknown.
+ * provider that cannot be read or answers too late, stays unknown.
  */
 async function readSessionActivity(
   userId: string,
@@ -122,7 +124,10 @@ async function readSessionActivity(
   const identity = getIdentityProvider();
   if (!asked || !subjectIsStoredUserId(identity.name)) return () => null;
   try {
-    const { sessions, truncated } = await listActiveIdentitySessions(identity, userId);
+    const { sessions, truncated } = await withTimeout(
+      () => listActiveIdentitySessions(identity, userId),
+      IDENTITY_LOOKUP_TIMEOUT_MS,
+    );
     const active = new Set(sessions.map((session) => session.id));
     return (sessionId) => active.has(sessionId) || (truncated ? null : false);
   } catch (error) {

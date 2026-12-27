@@ -140,6 +140,16 @@ function describeSystem(device: LinkedDevice): string {
   return parts.join(', ');
 }
 
+function unlinkConsequence(device: LinkedDevice): string {
+  if (device.isCurrent === true) {
+    return 'This is the device you are using now. You will be signed out here and have to sign in again.';
+  }
+  if (device.isThisInstall === true) {
+    return 'This is the computer you are using now, linked through another sign-in. That sign-in ends and you stay signed in here. The app links this computer again by itself, without any name you gave it.';
+  }
+  return 'That device is signed out and its stored credentials are revoked. It has to be linked again from the device itself to regain access.';
+}
+
 function describeState(device: LinkedDevice): string {
   const parts = device.presence ? [PRESENCE_LABELS[device.presence]] : [];
   if (device.hasLiveCredential !== null) {
@@ -250,7 +260,7 @@ export function LinkedDevicesPanel() {
     setActionError(null);
     setBulkResult(null);
     setUnlinkingAll(true);
-    const targets = devices.filter((device) => device.isCurrent === false);
+    const targets = devices.filter((device) => !isThisDevice(device));
     const total = targets.length;
     const notUnlinkedIds: string[] = [];
     let unlinked = 0;
@@ -338,7 +348,7 @@ export function LinkedDevicesPanel() {
   // The bulk action must know which row carries this session, so it is offered
   // only when the server said so for every row.
   const knowsCurrentDevice = devices.every((device) => typeof device.isCurrent === 'boolean');
-  const otherDevices = devices.filter((device) => device.isCurrent === false);
+  const otherDevices = devices.filter((device) => !isThisDevice(device));
   const keptDeviceName = devices.some(isThisDevice) ? 'This device' : 'This browser';
   const signedIn = devices.filter((device) => device.hasLiveCredential !== false);
   const signedOut = devices.filter((device) => device.hasLiveCredential === false);
@@ -453,10 +463,7 @@ export function LinkedDevicesPanel() {
           onClick={() =>
             confirm({
               title: `Unlink ${describeTarget(device)}?`,
-              description:
-                device.isCurrent === true
-                  ? 'This is the device you are using now. You will be signed out here and have to sign in again.'
-                  : 'That device is signed out and its stored credentials are revoked. It has to be linked again from the device itself to regain access.',
+              description: unlinkConsequence(device),
               confirmLabel: 'Unlink device',
               onConfirm: () => handleUnlink(device),
             })

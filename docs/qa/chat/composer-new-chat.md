@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 The message box on the page of a new chat: write, send, stop, attach files, choose the model, use the tools menu. Queued messages, long pastes, dictation, picture and video modes are in `chat/composer-drafts-queue-and-files.md`.
 
@@ -116,6 +116,8 @@ First run: to confirm
 | 65 | Loading | Reload | "QA long" stands there without lines below it | 10 s |
 | 66 | Loading | Type `QA short` | The words are in the box | 1 s |
 | 67 | Loading | Press Return | "Short answer from the test model.", not that another answer is still running | 10 s |
+| 68 | Refresh | Open `http://localhost:3000/chat?q=QA%20short` | "QA short" is in the box, and `?q=` has gone from the address | 10 s |
+| 69 | Refresh | Press Return | The answer, and the address ends in a long code after `/chat/`, also when you press Return before `?q=` has gone | 10 s |
 
 ### Pass
 

@@ -116,6 +116,52 @@ describe('LinkedDevicesPanel', () => {
         }),
       );
     });
+
+    it('leaves this computer out of unlinking the others while another sign-in holds it', async () => {
+      const mac = { ...DESKTOP, name: 'Mac', isCurrent: false, isThisInstall: true };
+      const others = [
+        { ...DESKTOP, id: '22222222-2222-4333-8444-555555555555', name: 'Old Mac' },
+        { ...DESKTOP, id: '33333333-2222-4333-8444-555555555555', name: 'Older Mac' },
+      ].map((device) => ({ ...device, isCurrent: false, isThisInstall: false }));
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse({ devices: [mac, ...others], totalCount: 3 }))
+        .mockResolvedValue(jsonResponse({ message: 'Device unlinked', revokedCredentials: 1 }));
+
+      render(<LinkedDevicesPanel />);
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Unlink all other devices' }),
+      );
+      expect(await screen.findByText('Unlink 2 other devices?')).toBeVisible();
+      await userEvent.click(screen.getByRole('button', { name: 'Unlink other devices' }));
+
+      expect(await screen.findByRole('status')).toHaveTextContent('Unlinked 2 devices.');
+      expect(
+        fetchMock.mock.calls
+          .filter(([, init]) => (init as RequestInit).method === 'DELETE')
+          .map(([url]) => url),
+      ).toEqual(others.map((device) => `/api/settings/devices/${device.id}`));
+      expect(screen.getByText('This device')).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Unlink all other devices' })).toBeNull();
+    });
+
+    it('says what unlinking this computer does while another sign-in holds it', async () => {
+      fetchMock.mockResolvedValue(
+        jsonResponse({
+          devices: [{ ...DESKTOP, isCurrent: false, isThisInstall: true }],
+          totalCount: 1,
+        }),
+      );
+
+      render(<LinkedDevicesPanel />);
+      await userEvent.click(
+        await screen.findByRole('button', {
+          name: `Unlink the ${PRODUCT_NAMES.desktop} app on Work laptop`,
+        }),
+      );
+
+      expect(await screen.findByText(/^This is the computer you are using now/)).toBeVisible();
+      expect(screen.queryByText(/That device is signed out/)).toBeNull();
+    });
   });
 
   it('names no install in a browser', async () => {

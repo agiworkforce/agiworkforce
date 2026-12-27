@@ -8,7 +8,7 @@ Last updated: 2026-12-27
 
 Written by `node scripts/qa/write-index.mjs` from `scripts/qa/modules.json` and the code. Change those, not this file. How to run a file is in [README.md](README.md), how to write one in [TEMPLATE.md](TEMPLATE.md).
 
-163 files cover 3124 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
+163 files cover 3125 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
 
 ## Smoke path, 20 minutes
 
@@ -133,7 +133,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [public/trust-and-security.md](public/trust-and-security.md) | Trust, security, status of claims, accessibility, subprocessors, SLA | last | `none` | here | 7 | 104 | `apps/web/app/accessibility`, `apps/web/app/agent-permissions` and 5 more | 2 flows, 0 confirmed |
 | [public/legal.md](public/legal.md) | Terms, privacy, policies, archive, open source | last | `none` | here | 14 | 103 | `apps/web/app/legal/open-source`, `apps/web/app/acceptable-use` and 11 more | 2 flows, 0 confirmed |
 
-## Writer 5: 19 files, 320 parts, 1045 labels
+## Writer 5: 19 files, 321 parts, 1049 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -143,13 +143,13 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [account/device-sign-in-and-pairing.md](account/device-sign-in-and-pairing.md) | Sign in from Desktop, Chrome, the CLI and a phone; pair a phone | first | `free` | needs sign-in | 12 | 29 | `apps/web/app/auth/desktop/complete`, `apps/web/app/auth/desktop` and 6 more | 4 flows, 1 confirmed |
 | [support/messenger.md](support/messenger.md) | Support messenger: ask, answer, a person, a refund, rating | first | `none`, `free` | here | 14 | 66 | `apps/web/features/support/components` | 2 flows, 0 confirmed |
 | [admin/console-improvement.md](admin/console-improvement.md) | Console: product improvement, approvals, AI employees | first | `staff` | needs sign-in | 16 | 65 | `apps/web/features/improvement/components`, `apps/web/features/admin/components` and 1 more | 3 flows, 0 confirmed |
-| [workspace/console-people-and-policy.md](workspace/console-people-and-policy.md) | Workspace console: people, roles, policy, sharing, identity, audit | first | `team` | needs sign-in | 20 | 114 | `apps/web/features/workspace-console/components`, `apps/web/features/settings/sections` and 9 more | 5 flows, 0 confirmed |
+| [workspace/console-people-and-policy.md](workspace/console-people-and-policy.md) | Workspace console: people, roles, policy, sharing, identity, audit | first | `team` | needs sign-in | 21 | 116 | `apps/web/features/workspace-console/components`, `apps/web/features/settings/sections` and 9 more | 5 flows, 0 confirmed |
 | [messages/notifications.md](messages/notifications.md) | Notification bell, browser notifications, pushes | first | `premium` | needs sign-in | 42 | 26 | `apps/web/lib/services`, `apps/web/features/notifications/components` and 8 more | 4 flows, 0 confirmed |
 | [code/web-code-changes-and-share.md](code/web-code-changes-and-share.md) | AGI Code on the web: changes, pull request, terminal, share, scan | second | `premium` | needs sign-in | 13 | 62 | `apps/web/features/code/components`, `apps/web/app/code/[sessionId]/security` and 4 more | 3 flows, 0 confirmed |
 | [account/recovery-and-suspension.md](account/recovery-and-suspension.md) | Recover an account, change a password, suspended and refused accounts | second | `none`, `free` | here | 7 | 18 | `apps/web/features/auth`, `apps/web/app/auth/error` and 3 more | 3 flows, 0 confirmed |
 | [support/desk.md](support/desk.md) | Support desk for staff: inbox, case, replies, refunds, review | second | `staff` | needs sign-in | 18 | 62 | `apps/web/features/support-desk/components`, `apps/web/app/admin/support` and 2 more | 5 flows, 0 confirmed |
 | [admin/console-costs-and-operations.md](admin/console-costs-and-operations.md) | Console: costs, economics, data rights, settings, jobs | second | `staff` | needs sign-in | 10 | 78 | `apps/web/features/admin/components` | 2 flows, 0 confirmed |
-| [admin/console-people-and-money.md](admin/console-people-and-money.md) | Console: accounts, staff, refunds, feedback, plans | second | `staff` | needs sign-in | 15 | 80 | `apps/web/features/admin/components`, `apps/web/app/admin/staff` and 4 more | 5 flows, 0 confirmed |
+| [admin/console-people-and-money.md](admin/console-people-and-money.md) | Console: accounts, staff, refunds, feedback, plans | second | `staff` | needs sign-in | 15 | 82 | `apps/web/features/admin/components`, `apps/web/app/admin/staff` and 4 more | 5 flows, 0 confirmed |
 | [admin/console-safety-ads-and-release.md](admin/console-safety-ads-and-release.md) | Console: safety queues, ads, plugins, releases, directory | second | `staff`, `enterprise` | needs sign-in | 16 | 84 | `apps/web/features/admin/components`, `apps/web/features/admin/pages` and 4 more | 4 flows, 0 confirmed |
 | [admin/console-service-and-safety.md](admin/console-service-and-safety.md) | Console: kill switches, routing, flags, operations | second | `staff` | needs sign-in | 9 | 39 | `apps/web/features/admin/components` | 2 flows, 0 confirmed |
 | [workspace/console-usage-keys-and-billing.md](workspace/console-usage-keys-and-billing.md) | Workspace console: usage, spend, billing and keys | second | `team` | needs sign-in | 10 | 51 | `apps/web/features/workspace-console/components`, `apps/web/app/workspace/billing` and 1 more | 2 flows, 0 confirmed |

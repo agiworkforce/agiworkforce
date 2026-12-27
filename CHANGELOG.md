@@ -29,6 +29,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 ### Fixed
 
 - On a phone, a notice moves up with the message box when the keyboard opens, and closing the list no longer opens a hint about a keyboard shortcut.
+- A new chat that was saved while the next page was still opening is there when you go back, instead of an empty new chat. A chat you left with New chat no longer comes back by itself when a page never opens.
+- A chat sent at once from a link that fills the message box keeps its own address, so a reload shows it again.
 - Without a connection the start page says so once and no longer offers a Retry that cannot work.
 
 ## [Unreleased, Council], 2026-12-26
@@ -68,7 +70,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Settings opened just after you clicked another page no longer cancels that click: the page you asked for still arrives under Settings. This also holds for Settings in the account menu on the web.
 - Settings chosen on the screen Can't reach AGI opens over your chat once the connection is back, instead of over a new chat.
 - After signing out and in again, your computer is always taken over by the new sign-in, so chats can run commands on it again without unlinking it first.
-- Under Linked devices, computers whose sign-in has ended are folded under Signed out, and the desktop app marks the computer you are on as This device.
+- Under Linked devices, computers whose sign-in has ended are folded under Signed out, and the desktop app marks the computer you are on as This device. Unlink all other devices leaves that computer linked, also when another sign-in holds it.
+- The list of linked devices still opens when the sign-in service does not answer.
 - The app now names the real way to pair Chrome: Extension settings in the menu of the side panel, then Account, then Pair with Desktop.
 - A sign-in that has just finished is no longer sent back to the screen Sign in to AGI when the first answer about your account is late.
 - Manage beside Chrome in Computer use settings goes to the pairing with Chrome, not to the top of Capabilities.
