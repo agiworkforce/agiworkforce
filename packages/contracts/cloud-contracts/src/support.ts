@@ -436,10 +436,16 @@ export function statusAfterStaffReply(from: TicketStatus, resolve: boolean): Tic
 
 export const CUSTOMER_SETTABLE_STATUSES = ['closed'] as const;
 
-export function canTransition(from: TicketStatus, to: TicketStatus): boolean {
+export const FINISHED_TICKET_STATUSES: readonly TicketStatus[] = ['resolved', 'closed'];
+
+/**
+ * Where the support desk may move a case: anywhere but where it is. `open` says that nobody has
+ * picked the case up, so only a finished case goes back to it. The desk offers what this allows
+ * and the case service refuses the rest.
+ */
+export function canDeskTransition(from: TicketStatus, to: TicketStatus): boolean {
   if (from === to) return false;
-  if (from === 'closed') return false;
-  if (from === 'resolved') return to === 'closed' || to === 'in_progress';
+  if (to === 'open') return FINISHED_TICKET_STATUSES.includes(from);
   return true;
 }
 

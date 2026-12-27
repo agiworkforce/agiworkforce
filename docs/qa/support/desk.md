@@ -148,7 +148,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Choose "Resolved" in "Status" | "Mark this case resolved?" with "The customer sees it as resolved, and gets an email saying so when one can reach them. Their next message reopens it." | 10 s |
+| 1 | Choose "Resolved" in "Status" | "Mark this case resolved?" with "The customer sees it as resolved, and gets an email saying so when one can reach them. Their next message reopens it.". The list has "Open" only on a case that is open, resolved or closed; one in progress or awaiting the customer does not offer it | 10 s |
 | 2 | Click "Mark resolved" | The list reads "Resolved" and "History" has a new line | 20 s |
 | 3 | Choose "Open" in "Status" | "Mark this case open?" | 5 s |
 | 4 | Click "Mark open" | The status list reads "Open" | 20 s |
