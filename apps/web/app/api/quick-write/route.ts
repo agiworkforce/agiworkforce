@@ -121,15 +121,20 @@ async function screenContent(
   }
 
   // The answer replaces the person's own words, so a redaction mark in them
-  // would be written over the original: those are refused, and only the window
-  // text, which is never written back, goes on redacted.
+  // would be written over the original: those are refused. The window text is
+  // never written back and goes on redacted; a saved word that is a key is left out.
   const own = await applySecretHandlingToTexts(userId, [request.text, request.selection, previous]);
-  const seen = await applySecretHandlingToTexts(userId, [request.windowText]);
+  const seen = await applySecretHandlingToTexts(userId, [request.windowText, ...request.words]);
   if (own.action === 'blocked' || own.action === 'redacted' || seen.action === 'blocked') {
     return { response: refusal(403, 'secrets_blocked', SECRETS_MESSAGE) };
   }
   return {
-    request: { ...request, previous, windowText: seen.texts[0] ?? request.windowText },
+    request: {
+      ...request,
+      previous,
+      windowText: seen.texts[0] ?? request.windowText,
+      words: request.words.filter((word, index) => seen.texts[index + 1] === word),
+    },
   };
 }
 
