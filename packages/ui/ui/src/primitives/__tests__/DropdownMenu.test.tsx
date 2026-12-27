@@ -57,11 +57,11 @@ describe('the choice of a menu', () => {
   it('has a check mark at the end, level with its first line, and no dot', () => {
     render(<ModeMenu onValueChange={vi.fn()} />);
     const chosen = screen.getByRole('menuitemradio', { checked: true });
-    expect(chosen.querySelector('.lucide-check')).not.toBeNull();
-    expect(chosen.querySelector('.lucide-circle')).toBeNull();
+    expect(chosen.querySelectorAll('svg')).toHaveLength(1);
+    expect(chosen.querySelector('circle')).toBeNull();
     expect(chosen.firstElementChild?.className).toMatch(/end-2 top-1\.5/);
     for (const other of screen.getAllByRole('menuitemradio', { checked: false }))
-      expect(other.querySelector('.lucide-check')).toBeNull();
+      expect(other.querySelector('svg')).toBeNull();
   });
 });
 

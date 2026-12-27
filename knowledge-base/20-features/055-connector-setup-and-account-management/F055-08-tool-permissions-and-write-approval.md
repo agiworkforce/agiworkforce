@@ -209,7 +209,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | Per-tool verdicts and group defaults | table connector_tool_permissions; web also keeps a persisted client copy in the zustand store | Account level across Web and Mobile | Deleted by reset, and by disconnect |
 | Permission generation counter | table connector_permission_generations | Server only | Kept |
-| Conversation grants (Allow for this chat) | table connector_tool_session_grants | Server only | Revoked on every permission change for the tool |
+| Conversation grants (Allow in this chat) | table connector_tool_session_grants | Server only | Revoked on every permission change for the tool |
 | CLI rules | user policy file in the CLI config folder | No | Removed by agi mcp unset |
 
 **Models and providers.** The model decides to call a tool, but the verdict does not depend on which model or provider. A model without tool support gets no connector permissions loaded (tool-approval-policy.ts:84-99). Provider routing is owned by SYS-model-catalog-and-routing.

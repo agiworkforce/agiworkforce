@@ -21,5 +21,9 @@ export default defineConfig({
     include: ['__tests__/**/*.test.ts'],
     setupFiles: ['./__tests__/setup.ts'],
     restoreMocks: true,
+    // Many files load the whole worker or side panel from source, some in their preparation. These
+    // limits end a test that hangs; they do not measure how busy the machine is.
+    testTimeout: 20_000,
+    hookTimeout: 60_000,
   },
 });

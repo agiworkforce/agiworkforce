@@ -171,6 +171,7 @@ function Harness({ api, onGenerateImage }: { api: HarnessApi; onGenerateImage?: 
     <ChatComposerNew
       onSend={vi.fn()}
       conversationId={CONVERSATION_ID}
+      emptyState
       projectPicker={picker()}
       prefillText={prefill}
       onPrefillConsumed={consumed}
@@ -450,7 +451,7 @@ describe('the row under the composer', () => {
     expect(group?.className).not.toContain('shrink-0');
   });
 
-  it('keeps the approvals word down to a 20rem composer', async () => {
+  it('keeps the approvals word until the box is narrower than 520px, and its name always', async () => {
     renderHarness();
 
     const control = await screen.findByTestId('composer-approval-mode');
@@ -458,7 +459,7 @@ describe('the row under the composer', () => {
     const word = Array.from(control.querySelectorAll('span')).find((node) =>
       node.className.includes('whitespace-nowrap'),
     );
-    expect(word?.className).toContain('@max-xs/composer:hidden');
-    expect(word?.className).not.toContain('@max-md/composer:hidden');
+    expect(word?.className).toContain('@max-[32.5rem]/composer:hidden');
+    expect(control).toHaveAccessibleName(new RegExp(ASK_LABEL));
   });
 });

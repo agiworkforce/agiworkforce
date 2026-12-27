@@ -85,20 +85,26 @@ describe('CodeRail beside the chat list', () => {
         .querySelector('[data-sidebar-region="header-first-row"]')
         ?.outerHTML.replace(/ aria-current="page"| data-state="[^"]*"/gu, '')
         .replace(
-          /bg-accent text-foreground|text-muted-foreground hover:bg-accent hover:text-foreground/gu,
+          /bg-\[var\(--chat-switch-chosen\)\] text-foreground|text-muted-foreground hover:text-foreground/gu,
           '',
         );
     expect(row(code)).toBe(row(chat));
     expect(words(code).slice(0, 2)).toEqual(words(chat).slice(0, 2));
-    expect(words(code).slice(0, 2)).toEqual(['New chat', 'Search']);
-    expect(code.querySelector('kbd')).toBeNull();
+    expect(
+      ['New chat', 'Search', 'Scheduled'].map((name) =>
+        words(code).findIndex((word) => word?.startsWith(name)),
+      ),
+    ).toEqual([0, 1, 2]);
+    const keys = (root: HTMLElement) =>
+      [...root.querySelectorAll('kbd')].map((key) => key.textContent);
+    expect(keys(code)).toEqual(keys(chat));
     expect(within(code).queryByRole('heading', { name: 'Code' })).toBeNull();
     expect(within(code).getAllByRole('button', { name: /search/iu })).toHaveLength(1);
   });
 
   it('puts what stood as icons in the foot into the column, as words', () => {
     render(<Harness />);
-    for (const name of [CODE_COPY.artifacts, CODE_COPY.plugins, CODE_COPY.more])
+    for (const name of [CODE_COPY.routines, CODE_COPY.artifacts, CODE_COPY.more])
       expect(screen.getByRole('button', { name })).toHaveTextContent(name);
     expect(screen.queryByTestId('code-rail-footer')).toBeNull();
   });

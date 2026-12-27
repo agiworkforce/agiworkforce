@@ -125,7 +125,7 @@ describe('LocalSessionPanel review pane', () => {
     expect(await screen.findByTestId('local-review-pane')).toBeInTheDocument();
     await waitFor(() => expect(listLocalCheckpoints).toHaveBeenCalledWith('root-1', 'thread-1'));
     expect(
-      await screen.findByText('No turn in this session has changed a file yet.'),
+      await screen.findByText('No turn in this chat has changed a file yet.'),
     ).toBeInTheDocument();
 
     await user.keyboard('{Control>}{Shift>}G{/Shift}{/Control}');
@@ -344,7 +344,7 @@ describe('LocalSessionPanel review pane', () => {
     expect(screen.getByRole('button', { name: 'Review changes' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Run tests' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Terminal panel' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Session actions' }));
+    await user.click(screen.getByRole('button', { name: 'Chat actions' }));
     expect(await screen.findByRole('menuitem', { name: 'Open in VS Code' })).toBeInTheDocument();
   });
 

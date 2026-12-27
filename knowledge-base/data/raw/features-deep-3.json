@@ -24254,7 +24254,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web, and Desktop (the public Desktop shows the hosted web app, per AGENTS.md section 5): a card inside the assistant message. Plain tool card buttons: 'Allow' and 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:419 via TOOL_APPROVAL_ACTION_LABELS). Reviewed connector tool card buttons: 'Allow once', 'Allow for this chat', 'Always allow', 'Deny' (packages/contracts/cloud-contracts/src/tool-approval-presentation.ts:25, apps/web/features/chat/components/approvals/ToolApprovalCard.tsx:43).",
-                "Web: 'Approvals (N pending)' button in the chat header opens an inbox with 'Approve', 'Deny' and 'Show in conversation' per request (apps/web/features/chat/components/approvals/ApprovalInbox.tsx:156, :249, :264).",
+                "Web and Desktop: a waiting request stands in the place of the message box, one at a time ('Question 1 of 2'), with the change itself on show and the buttons 'Deny' and 'Allow'; 'Allow in this chat' and 'Say what to change' are in its further answers (apps/web/features/chat/components/approvals/ApprovalDock.tsx, DockedApproval.tsx). The chat header has no Approvals button any more. Past answers are in Settings.",
                 "Web, Desktop, Mobile Tasks list: 'Waiting for your approval' card with 'Approve' and 'Deny' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:891).",
                 "Mobile chat: the tool row shows 'Allow once', 'Allow for this chat', 'Always allow' (when offered) and 'Deny' (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:109).",
                 "CLI: 'Tool Approval' overlay with buttons y Yes, n No, s Allow Session, a Always allow, d Deny All, t Allow All; Tab adds a note (apps/cli/src/tui/widgets/approval_overlay.rs:5-21, :51, :100).",
@@ -24268,7 +24268,7 @@
               ],
               "screens_and_controls": [
                 "Card header with tool name, status, Allow/Deny buttons, the Request block (command, diff or JSON) and the stakes list (ToolCallCard.tsx:446, :461).",
-                "Optional guidance text box: web inbox 'Add guidance to steer the run (optional)' (ApprovalInbox.tsx:237); Mobile 'Add guidance' then 'Tell the agent what to do instead' (CloudToolApprovalControls.tsx:305, :421); CLI Tab note (approval_overlay.rs:100); VS Code uses the message box itself, which says 'Or tell AGI what to do instead' while a question waits (webviewContent.ts)."
+                "Optional guidance text box: web 'Say what to change' brings the message box back, and sending the message closes the question (ApprovalDock.tsx); Mobile 'Add guidance' then 'Tell the agent what to do instead' (CloudToolApprovalControls.tsx:305, :421); CLI Tab note (approval_overlay.rs:100); VS Code uses the message box itself, which says 'Or tell AGI what to do instead' while a question waits (webviewContent.ts)."
               ],
               "journey": [
                 "1. The agent calls a tool the gate says must ask; the server stops the loop, saves a checkpoint and sends an approval request (tool-loop.ts:7867).",
@@ -24369,9 +24369,9 @@
               },
               {
                 "kind": "component",
-                "name": "ApprovalInbox",
-                "path": "apps/web/features/chat/components/approvals/ApprovalInbox.tsx",
-                "role": "Header popover listing pending approvals with Approve/Deny."
+                "name": "ApprovalDock",
+                "path": "apps/web/features/chat/components/approvals/ApprovalDock.tsx",
+                "role": "Puts the request that waits in the place of the message box, with Deny, Allow and the further answers."
               },
               {
                 "kind": "hook",
@@ -24590,13 +24590,13 @@
               },
               {
                 "state": "Offline, or the answer never reaches the server",
-                "behaviour": "Web keeps the request open with its buttons and says 'Your answer was not sent. Try again.' in the message and in the Approvals window. When the server did receive the answer and only the reply was lost, the retry waits for the run instead of failing.",
-                "evidence": "apps/web/lib/hooks/useChatStream.ts (isPausedAnswerUnsent, answerUnconfirmed); apps/web/features/chat/components/approvals/ApprovalInbox.tsx; useChatStream tests"
+                "behaviour": "Web keeps the request open with its buttons and says 'Your answer was not sent. Try again.' in the question at the message box. When the server did receive the answer and only the reply was lost, the retry waits for the run instead of failing.",
+                "evidence": "apps/web/lib/hooks/useChatStream.ts (isPausedAnswerUnsent, answerUnconfirmed); apps/web/features/chat/components/approvals/ApprovalDock.tsx; useChatStream tests"
               },
               {
                 "state": "Accessibility",
                 "behaviour": "Web inbox buttons have aria-labels; Mobile buttons have accessibilityLabel with the summary and selected state; VS Code first button is focused.",
-                "evidence": "ApprovalInbox.tsx:249, CloudToolApprovalControls.tsx:109-285, webviewContent.ts:7290 region"
+                "evidence": "ApprovalDock.tsx, CloudToolApprovalControls.tsx:109-285, webviewContent.ts:7290 region"
               }
             ],
             "verification": {
@@ -24614,8 +24614,8 @@
                   "covers": "Tasks card shows the ask, one decision for all calls, explicit rejection, race with another device."
                 },
                 {
-                  "path": "apps/web/features/chat/components/approvals/ApprovalInbox.test.tsx",
-                  "covers": "Inbox entries, legacy fallback, decisions through the resolver, typed guidance."
+                  "path": "apps/web/features/chat/components/approvals/ApprovalDock.test.tsx",
+                  "covers": "One request at a time at the message box, its position, the further answers, decisions through the resolver, an answer that was not sent."
                 },
                 {
                   "path": "apps/mobile/__tests__/DeclinedApprovalResume.test.ts",
@@ -24698,7 +24698,7 @@
               {
                 "gap": "Four label sets for the same decision (Allow, Approve, Allow once, Approve once).",
                 "affects": "All apps, tester and user clarity",
-                "evidence": "ToolCallCard.tsx:419, ApprovalInbox.tsx:264, tool-approval-presentation.ts:25, webviewContent.ts:7034",
+                "evidence": "ToolCallCard.tsx:419, DockedApproval.tsx, tool-approval-presentation.ts:25, webviewContent.ts:7034",
                 "work_needed": "Pick one wording per scope and use the shared label table."
               },
               {
@@ -27376,7 +27376,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Approvals button (ShieldCheck icon, label 'Approvals') in the chat header opens a popover with a guidance box per request (apps/web/features/chat/components/approvals/ApprovalInbox.tsx:116,237). The inline tool card has Allow and Deny only (packages/ui/unified-chat/src/components/ToolCallCard.tsx:419).",
+                "Web and Desktop: the question at the message box has 'Say what to change' among its further answers. It brings the message box back; the message the person sends closes the question and starts the next turn (apps/web/features/chat/components/approvals/ApprovalDock.tsx). The Tasks page has a guidance box per request (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx).",
                 "Web and Desktop Tasks page (web page titled 'Tasks', route /tasks; Desktop renders the same TasksPage): card 'Waiting for your approval' with a box 'Add guidance to steer this run (optional)' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:891,921; apps/web/app/tasks/page.tsx:16; apps/desktop/src/features/tasks/DesktopTasks.tsx:13).",
                 "Mobile chat: approval card with an 'Add guidance' button that opens a box 'Tell the agent what to do instead' (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:305,410).",
                 "CLI TUI: Tool Approval overlay, Tab on Yes or No adds a note (apps/cli/src/tui/widgets/approval_overlay.rs:102,130).",
@@ -27390,7 +27390,7 @@
               ],
               "screens_and_controls": [
                 "Guidance text box, up to 4000 characters (packages/contracts/cloud-contracts/src/tool-approval-resume.ts:32).",
-                "Web Approvals popover: Deny and Approve buttons (labels from TOOL_APPROVAL_ACTION_LABELS, packages/contracts/types/src/tool-approval-policy.ts:23); guidance goes with either one (ApprovalInbox.tsx:263).",
+                "Web question at the message box: Deny, Allow and 'Say what to change', whose hint says 'Sending it closes this question.' (ApprovalDock.tsx). On the Tasks page guidance goes with either decision.",
                 "Mobile card: Allow once / Allow for this chat / Always allow, Deny, and Add guidance; text goes with any decision (CloudToolApprovalControls.tsx:145).",
                 "CLI overlay buttons: Yes, No, Allow Session, Always allow, Deny All, Allow All; Tab opens the note only for Yes and No (approval_overlay.rs:130,377).",
                 "VS Code question: Allow, Deny, the wider choices behind the arrow beside Allow, and the button that opens the proposed file in the editor (webviewContent.ts).",
@@ -27398,7 +27398,7 @@
               ],
               "journey": [
                 "1. The agent asks to run a tool and pauses.",
-                "2. The person opens the approval card (or the Approvals popover, Tasks page, notification, or CLI overlay).",
+                "2. The person opens the approval card (or the question at the message box, the Tasks page, notification, or CLI overlay).",
                 "3. Redirect: the person types a note. Edit (VS Code only): the person opens the proposed file in the editor and changes it there.",
                 "4. The person presses Allow or Deny (CLI: Tab, type, Enter).",
                 "5. The note or edited text is sent with the decision.",
@@ -27419,7 +27419,7 @@
                 "Cloud API accepts optional guidance (trimmed, 1 to 4000 characters) beside the decisions (packages/contracts/cloud-contracts/src/tool-approval-resume.ts:34-39) and passes it to the resumed turn (apps/web/app/api/llm/v1/chat/completions/approve/route.ts:582).",
                 "Server screens guidance for secrets: a block returns 400, a redaction replaces the text (route.ts:84,205-212 region; applySecretHandlingToTexts call before the claim).",
                 "Model sees a denied-with-guidance result 'The user denied permission to run this tool, so it did not run. Follow what the user says next instead.' (tool-loop.ts:3168,6600) and the guidance as a user message after all tool results (tool-loop.ts:6669).",
-                "Web: Approvals popover and Tasks page send guidance (ApprovalInbox.tsx:237,263; useChatStream.ts:5543,5724; TasksPage.tsx:470-480). Desktop shows the hosted web UI and the same TasksPage.",
+                "Web: 'Say what to change' at the message box sends the words as the next message (ApprovalDock.tsx); the Tasks page sends guidance with a decision (TasksPage.tsx). Desktop shows the hosted web UI and the same TasksPage.",
                 "Mobile chat sends per-call guidance joined with a blank line (apps/mobile/stores/chat/chatExecutionStore.ts:731-743,4383); unsent text survives list recycling (apps/mobile/__tests__/CloudToolApprovalReview.test.tsx:265).",
                 "CLI TUI note on Yes or No is delivered to the model (approval_overlay.rs:130; apps/cli/src/tui/approval_broker.rs:365; apps/cli/src/agent/chat.rs:3254).",
                 "VS Code local: deny text is sent as an approval note when the runtime offers approvalNotes, else as a new chat message (ChatStateManager.ts:1857,1876). VS Code cloud Reject reason is sent as guidance (cloudRunApproval.ts:94-110).",
@@ -27428,7 +27428,7 @@
               ],
               "incomplete": [
                 "Edit covers file content only. No app can edit a command, a recipient, a URL or message text before approval (none found in ToolCallCard.tsx, CloudToolApprovalControls.tsx, bubbles.ts, approval_overlay.rs). The cloud resume request has no edit field (tool-approval-resume.ts:34-39).",
-                "Web inline tool card has no guidance box; only the Approvals popover and Tasks page do (ToolCallCard.tsx:405-430; MessageBubble.tsx:965-975).",
+                "Web chat sends no guidance together with a decision: the words go as a message of their own. Only the Tasks page has a guidance box (ApprovalDock.tsx; TasksPage.tsx).",
                 "Mobile Tasks detail sheet approves or denies with no guidance (apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:417-440; apps/mobile/src/features/tasks/service.ts:64-72).",
                 "VS Code local guidance box works on Deny only (webviewContent.ts:7248).",
                 "CLI note limit in the TUI: not established (the 4000-character limit is in the app-server, apps/cli/src/platform/runtime/session.rs:416)."
@@ -27459,7 +27459,7 @@
                 }
               ],
               "acceptance_criteria": [
-                "On Web, open Approvals, type a note, press Deny: the request body has guidance and the transcript shows 'Applied your guidance'.",
+                "On Web, choose 'Say what to change' in the question at the message box, write a note and send it: the question closes and the agent continues with the note.",
                 "On Mobile, tap Add guidance, type, press Allow once: the resume request carries the text; the card shows 'Decision saved: Allowed'.",
                 "In the CLI, Tab on No, type a note, Enter: the tool does not run and its output ends with the note line.",
                 "In VS Code, open the proposed file from the question, change it, press Allow: the file on disk holds the changed text.",
@@ -27497,9 +27497,9 @@
               },
               {
                 "kind": "component",
-                "name": "ApprovalInbox",
-                "path": "apps/web/features/chat/components/approvals/ApprovalInbox.tsx",
-                "role": "Web Approvals popover with guidance box, Deny and Approve"
+                "name": "ApprovalDock",
+                "path": "apps/web/features/chat/components/approvals/ApprovalDock.tsx",
+                "role": "Web question at the message box with Deny, Allow and 'Say what to change'"
               },
               {
                 "kind": "hook",
@@ -27621,7 +27621,7 @@
                 {
                   "what_happens": "Person types a note or edits file text and presses Allow or Deny in the app.",
                   "runs_on": "device",
-                  "evidence": "ApprovalInbox.tsx:263; CloudToolApprovalControls.tsx:145; approval_overlay.rs:355; ChatStateManager.ts:3440"
+                  "evidence": "ApprovalDock.tsx; CloudToolApprovalControls.tsx:145; approval_overlay.rs:355; ChatStateManager.ts:3440"
                 },
                 {
                   "what_happens": "Cloud: the app posts run id, one decision per pending call and optional guidance to the approve endpoint.",
@@ -27720,7 +27720,7 @@
               {
                 "state": "Accessibility",
                 "behaviour": "Mobile box has an accessibility label and hint 'Sent to the agent with Allow or Deny'; Web box has an aria-label; CLI note has a visible 'Note with' line",
-                "evidence": "CloudToolApprovalControls.tsx:309; ApprovalInbox.tsx:238; approval_overlay.rs:415"
+                "evidence": "CloudToolApprovalControls.tsx:309; approval_overlay.rs:415"
               },
               {
                 "state": "Countdown or empty-guidance retry",
@@ -27739,7 +27739,7 @@
                   "covers": "Typed guidance sent with the resume (test at line 238)"
                 },
                 {
-                  "path": "apps/web/features/chat/components/approvals/ApprovalInbox.test.tsx",
+                  "path": "apps/web/features/chat/components/approvals/pending-approvals.test.ts",
                   "covers": "Guidance sent with a decision (line 142)"
                 },
                 {
@@ -27777,12 +27777,12 @@
               ],
               "scenarios": [
                 {
-                  "name": "Web redirect through Approvals popover",
+                  "name": "Web redirect from the question at the message box",
                   "steps": [
                     "Sign in on Web, ask for a task that needs a tool approval.",
-                    "Open Approvals, type 'use the other folder', press Deny."
+                    "Choose 'Say what to change', type 'use the other folder' and send it."
                   ],
-                  "expected": "Resume request contains guidance; transcript shows 'Applied your guidance'; the agent continues with the other folder."
+                  "expected": "The question closes, the step does not run, and the agent continues with the other folder."
                 },
                 {
                   "name": "Mobile redirect",
@@ -27892,7 +27892,7 @@
               {
                 "rel": "available_on",
                 "to": "surface:web",
-                "evidence": "ApprovalInbox.tsx:116"
+                "evidence": "ApprovalDock.tsx"
               },
               {
                 "rel": "available_on",
@@ -27979,7 +27979,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop chat: inline tool card and Approvals popover (ToolCallCard.tsx:371; ApprovalInbox.tsx:224).",
+                "Web and Desktop chat: the question at the message box, and the tool card in the answer (ApprovalDock.tsx; ToolCallCard.tsx:371).",
                 "Web and Desktop Tasks page: 'Waiting for your approval' card with 'asked <time ago>' (TasksPage.tsx:891-905).",
                 "Mobile: chat tool timeline and Tasks detail sheet (ToolCallTimeline.tsx:362,396; CloudRunDetailSheet.tsx:417).",
                 "CLI: Tool Approval overlay and a system line after expiry (tui_app.rs:8396).",
@@ -27993,7 +27993,7 @@
               "screens_and_controls": [
                 "Allow, Deny, Approve, Decline buttons by app; 'Resend' button on an expired inline card where regenerate is wired (ToolCallCard.tsx:372-380).",
                 "Expired card text: 'This approval request expired or is no longer active.' with 'Send a new message to try again.' (ToolCallCard.tsx:371; ToolCallTimeline.tsx:362).",
-                "Web popover expired text: 'This request expired. Open the conversation to rerun the turn.' (ApprovalInbox.tsx:224).",
+                "Web question at the message box: it leaves by itself when its time is over, and the message box comes back; the card in the answer says that it expired (ApprovalDock.tsx, useExpiryNotice).",
                 "Device step expired text: 'This step waited too long for <device>. Ask again on that device.' (ToolCallCard.tsx:362).",
                 "Tasks page conflict text 'Another device already answered this approval.' and 'This approval expired and the task can no longer continue from it.' (TasksPage.tsx:175-184)."
               ],
@@ -28221,7 +28221,7 @@
                 {
                   "what_happens": "The app shows the waiting card from stream events or from the persisted projection.",
                   "runs_on": "device",
-                  "evidence": "useChatStream.ts:1138; ApprovalInbox.tsx:66-75"
+                  "evidence": "useChatStream.ts:1138; ApprovalDock.tsx"
                 },
                 {
                   "what_happens": "Person decides every pending call; the app posts the resume.",
@@ -28352,8 +28352,8 @@
                   "covers": "Resume flow, expired older approval, remote answer"
                 },
                 {
-                  "path": "apps/web/features/chat/components/approvals/ApprovalInbox.test.tsx",
-                  "covers": "Expired approvals stay visible without buttons (line 180)"
+                  "path": "apps/web/features/chat/components/approvals/ApprovalDock.expiry.test.tsx",
+                  "covers": "A question whose time is over leaves and the message box comes back."
                 },
                 {
                   "path": "packages/ui/unified-chat/src/components/tasks/__tests__/TasksPage.approvals.test.tsx",
@@ -28503,7 +28503,7 @@
               {
                 "rel": "available_on",
                 "to": "surface:web",
-                "evidence": "ApprovalInbox.tsx:224"
+                "evidence": "ApprovalDock.tsx"
               },
               {
                 "rel": "available_on",

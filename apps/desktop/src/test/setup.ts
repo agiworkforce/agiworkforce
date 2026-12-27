@@ -16,12 +16,24 @@ import { readShellTokens } from '../../electron/shellTokens.mjs';
  */
 const shellTokens = readShellTokens(
   path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..'),
-) as { pageBackgroundLight: string; pageBackgroundDark: string; titleStripHeight: number };
+) as {
+  pageBackgroundLight: string;
+  pageBackgroundDark: string;
+  titleStripHeight: number;
+  pageInkLight: string;
+  pageInkDark: string;
+  pageSecondaryInkLight: string;
+  pageSecondaryInkDark: string;
+};
 
 Object.assign(globalThis, {
   AGI_PAGE_BACKGROUND_LIGHT: shellTokens.pageBackgroundLight,
   AGI_PAGE_BACKGROUND_DARK: shellTokens.pageBackgroundDark,
   AGI_TITLE_STRIP_HEIGHT: shellTokens.titleStripHeight,
+  AGI_PAGE_INK_LIGHT: shellTokens.pageInkLight,
+  AGI_PAGE_INK_DARK: shellTokens.pageInkDark,
+  AGI_PAGE_SECONDARY_INK_LIGHT: shellTokens.pageSecondaryInkLight,
+  AGI_PAGE_SECONDARY_INK_DARK: shellTokens.pageSecondaryInkDark,
 });
 
 // '@testing-library/jest-dom/vitest' imports its own resolution of vitest, which

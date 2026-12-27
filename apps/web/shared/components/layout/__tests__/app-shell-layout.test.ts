@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   resolveShellLayout,
+  SHELL_LIST_MIN_WIDTH,
   SHELL_REGULAR_MIN_WIDTH,
   SHELL_SHORT_MAX_HEIGHT,
   SHELL_TABLET_MIN_WIDTH,
@@ -29,11 +30,11 @@ describe('resolveShellLayout', () => {
     expect(resolveShellLayout({ width: 1280, height: 480 }).sidebarMode).toBe('persistent');
   });
 
-  it('gives a tablet in portrait its own tier, not the phone one', () => {
+  it('gives a tablet in portrait its own tier, with the list over the page', () => {
     expect(resolveShellLayout({ width: 834, height: 1112 })).toEqual({
       tier: 'tablet',
       orientation: 'portrait',
-      sidebarMode: 'rail',
+      sidebarMode: 'drawer',
     });
   });
 
@@ -42,7 +43,7 @@ describe('resolveShellLayout', () => {
     const landscape = resolveShellLayout({ width: 1180, height: 820 });
 
     expect(portrait.orientation).toBe('portrait');
-    expect(portrait.sidebarMode).toBe('rail');
+    expect(portrait.sidebarMode).toBe('drawer');
     expect(landscape.orientation).toBe('landscape');
     expect(landscape.sidebarMode).toBe('persistent');
   });
@@ -62,8 +63,17 @@ describe('resolveShellLayout', () => {
     });
     expect(resolveShellLayout({ width: 981, height: 1180 })).toMatchObject({
       tier: 'tablet',
-      sidebarMode: 'rail',
+      sidebarMode: 'persistent',
     });
+  });
+
+  it('opens the list over the page under 900 wide and beside it from there on', () => {
+    const at = (width: number) => resolveShellLayout({ width, height: 700 }).sidebarMode;
+    expect([at(SHELL_LIST_MIN_WIDTH - 1), at(SHELL_LIST_MIN_WIDTH)]).toEqual([
+      'drawer',
+      'persistent',
+    ]);
+    expect(SHELL_LIST_MIN_WIDTH).toBe(900);
   });
 
   it('holds the boundaries the breakpoints name', () => {

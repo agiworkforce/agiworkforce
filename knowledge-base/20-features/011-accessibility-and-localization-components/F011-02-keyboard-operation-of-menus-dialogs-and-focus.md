@@ -170,7 +170,7 @@ From reading the code. Not a test result.
 | component | Sidebar Menu | `packages/ui/ui/src/sidebar/Menu.tsx` | Shared sidebar menu that uses the menu hook (cited by the brief at line 113). |
 | component | CommandPaletteProvider | `apps/web/shared/components/CommandPalette/CommandPaletteProvider.tsx` | Web command palette keyboard entry (cited by the brief). |
 | component | AccountMenuItems | `apps/web/shared/components/layout/AccountMenuItems.tsx` | Shows shortcutLabel('/') in the account menu (line 112). |
-| component | SidePanelResizeHandle | `apps/web/features/chat/components/SidePanelResizeHandle.tsx` | Separator with arrow, Home, End resizing. |
+| component | SidePanelResizeHandle | `apps/web/features/chat/components/side-panel/SidePanelResizeHandle.tsx` | Separator with arrow, Home, End resizing. |
 | component | WebAppShell | `apps/web/shared/components/layout/WebAppShell.tsx` | Mobile nav drawer sheet with Escape handling and return focus (lines 685-695). |
 | config | globals.css focus rules | `apps/web/app/globals.css` | Focus ring, text-field treatment, contrast override (lines 1233-1277). |
 | component | Desktop Sidebar | `apps/desktop/src/features/v3/Sidebar.tsx` | Uses shortcutLabel and useMenuKeyboard (lines 45,432). |

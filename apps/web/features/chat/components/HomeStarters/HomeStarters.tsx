@@ -13,6 +13,7 @@ import { useSettingsModal } from '@/features/settings/components/SettingsModalPr
 import { useHomeStarterEligibility } from '@features/chat/hooks/use-home-starter-eligibility';
 import { cn } from '@shared/lib/utils';
 import { ConnectorsGlyph } from '../Composer/ComposerPlusMenu';
+import { START_ROW_CLASS, START_ROW_ICON_CLASS } from './start-row';
 
 const CONNECTORS_SECTION = 'connectors';
 
@@ -24,13 +25,7 @@ const ICONS: Record<HomeStarterIconName, ComponentType<{ className?: string }>> 
   Lightbulb,
 };
 
-const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]';
-const LIST_ROW_CLASS = `flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-start text-base text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] active:bg-[var(--chat-surface-hover)] ${FOCUS_RING}`;
-const PILL_CLASS = `inline-flex h-9 items-center gap-2 rounded-md border border-[var(--chat-border)] px-3 text-sm text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] active:bg-[var(--chat-surface-hover)] pointer-coarse:min-h-11 ${FOCUS_RING}`;
 const FADE_IN_CLASS = 'motion-safe:animate-in motion-safe:fade-in duration-quick ease-reveal';
-
-export type HomeStartersLayout = 'list' | 'pills';
 
 export type HomeStarterRequestKind = 'image' | 'attach';
 
@@ -38,8 +33,6 @@ export type HomeStarterRequestKind = 'image' | 'attach';
 export const COMPOSER_NOTICE_WAIT_MS = 3000;
 
 interface HomeStartersProps {
-  /** `list` is the phone layout above the composer, `pills` the wide one below it. */
-  layout: HomeStartersLayout;
   isFreeTrial: boolean;
   /** Whether the host can run an image turn at all, as the + menu's Create image row asks. */
   hostCanGenerateImage: boolean;
@@ -55,7 +48,6 @@ interface HomeStartersProps {
 }
 
 export function HomeStarters({
-  layout,
   isFreeTrial,
   hostCanGenerateImage,
   onPrefill,
@@ -68,9 +60,6 @@ export function HomeStarters({
   const { settled, isEligible } = useHomeStarterEligibility({ isFreeTrial, hostCanGenerateImage });
   const starters = useMemo(() => selectHomeStarters(isEligible), [isEligible]);
   const reserved = useMemo(() => selectHomeStarters(() => false), []);
-  const list = layout === 'list';
-
-  const listClass = list ? 'flex flex-col' : 'mt-4 flex flex-wrap justify-center gap-2';
 
   const run = (starter: HomeStarterDefinition) => {
     switch (starter.action) {
@@ -97,10 +86,10 @@ export function HomeStarters({
 
   if (!settled || !(composerNoticesSettled || noticeWaitOver)) {
     return (
-      <ul aria-hidden="true" className={cn(listClass, 'invisible')}>
+      <ul aria-hidden="true" className="invisible flex flex-col">
         {reserved.map((starter) => (
           <li key={starter.id}>
-            <span className={list ? LIST_ROW_CLASS : PILL_CLASS}>
+            <span className={START_ROW_CLASS}>
               <span className="h-4 w-4" />
               {' '}
             </span>
@@ -114,19 +103,15 @@ export function HomeStarters({
     <ul
       aria-label={t('homeStarters.label')}
       aria-hidden={held || undefined}
-      className={cn(listClass, held ? 'invisible' : FADE_IN_CLASS)}
+      className={cn('flex flex-col', held ? 'invisible' : FADE_IN_CLASS)}
     >
       {starters.map((starter) => {
         const Icon = ICONS[starter.iconName];
         return (
           <li key={starter.id}>
-            <button
-              type="button"
-              onClick={() => run(starter)}
-              className={list ? LIST_ROW_CLASS : PILL_CLASS}
-            >
+            <button type="button" onClick={() => run(starter)} className={START_ROW_CLASS}>
               <span aria-hidden="true" className="flex shrink-0">
-                <Icon className={cn('h-4 w-4', list && 'text-[var(--chat-text-muted)]')} />
+                <Icon className={START_ROW_ICON_CLASS} />
               </span>
               <span>{t(`homeStarters.${starter.id}.label`)}</span>
             </button>

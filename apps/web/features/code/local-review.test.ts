@@ -187,7 +187,7 @@ describe('deleting a local session', () => {
 
   it('reports kept, removed and released worktrees, and only those it has', () => {
     const none = { keptWorktreeArchives: [], removedWorktreeArchives: [], releasedWorktrees: [] };
-    expect(localSessionDeletedLine(none)).toBe('Session deleted.');
+    expect(localSessionDeletedLine(none)).toBe('Chat deleted.');
     expect(
       localSessionDeletedLine({
         keptWorktreeArchives: ['a'],
@@ -195,10 +195,10 @@ describe('deleting a local session', () => {
         releasedWorktrees: ['w1', 'w2'],
       }),
     ).toBe(
-      'Session deleted. The 2 worktrees it used are free for another session. 1 worktree archive with uncommitted work was kept.',
+      'Chat deleted. The 2 worktrees it used are free for another chat. 1 worktree archive with uncommitted work was kept.',
     );
     expect(localSessionDeletedLine({ ...none, removedWorktreeArchives: ['a', 'b'] })).toBe(
-      'Session deleted. 2 worktree archives were deleted.',
+      'Chat deleted. 2 worktree archives were deleted.',
     );
   });
 
@@ -213,7 +213,7 @@ describe('deleting a local session', () => {
 describe('worktree cleanup failures', () => {
   it('counts the worktrees left in place and says the session still opened', () => {
     expect(localCleanupFailuresLine([{ worktreeId: 'deadbeef', reason: 'locked' }])).toBe(
-      '1 older worktree could not be archived and is still on this computer. This session runs in its new worktree.',
+      '1 older worktree could not be archived and is still on this computer. This chat runs in its new worktree.',
     );
   });
 

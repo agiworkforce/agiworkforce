@@ -37,7 +37,7 @@ test('an overlaying mobile keyboard keeps the transcript tail above the composer
   await signIn(page);
   await page.goto('/chat', { waitUntil: 'domcontentloaded' });
   await page.waitForLoadState('networkidle').catch(() => undefined);
-  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await page.getByRole('button', { name: 'Open list' }).click();
   const conversationHref = await page
     .locator('a[href^="/chat/"]')
     .evaluateAll((links) =>
@@ -66,7 +66,9 @@ test('an overlaying mobile keyboard keeps the transcript tail above the composer
     .poll(() =>
       page.evaluate(() => {
         const log = document.querySelector<HTMLElement>('[role="log"]');
-        const composer = document.querySelector<HTMLElement>('.chat-composer-container');
+        const composer = document
+          .querySelector('.chat-composer-container')
+          ?.closest('.chat-box-column');
         if (!log || !composer) return null;
         const logBox = log.getBoundingClientRect();
         const composerBox = composer.getBoundingClientRect();

@@ -3,11 +3,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Message } from '@shared/stores/web-chat-store';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { useArtifactsStore, type Artifact } from '../../stores/artifacts-store';
+import { useSidePanelStore } from '../side-panel/side-panel-store';
 import { WorkSessionPanel } from './WorkSessionPanel';
 import { buildTaskDockSummary } from './taskDockSummary';
 import { downloadGeneratedFile } from '../../utils/downloadArtifacts';
 import { CapabilityProvider } from '@agiworkforce/unified-chat';
-import { Dialog, DialogContent, DialogTitle } from '@agiworkforce/ui';
 import { useCoworkFolderStore } from '@shared/stores/cowork-folder-store';
 import { onLocalFolderAttachRequest } from '../Composer/ComposerPlusMenu';
 
@@ -195,6 +195,7 @@ describe('WorkSessionPanel', () => {
   beforeEach(() => {
     useArtifactsStore.getState().clearArtifacts();
     useChatStore.setState({ activeConversationId: 'conv-1' });
+    useSidePanelStore.setState({ overviewFolded: [] });
     vi.clearAllMocks();
   });
 
@@ -224,22 +225,18 @@ describe('WorkSessionPanel', () => {
     );
   });
 
-  it('renders the three dock sections and downloads a generated output', async () => {
+  it('shows what the chat made, read and used, and downloads a file', async () => {
     useArtifactsStore.getState().upsertArtifact(reportArtifact());
 
-    render(<WorkSessionPanel messages={workMessages()} open onClose={vi.fn()} agiWork />);
+    render(<WorkSessionPanel messages={workMessages()} agiWork />);
 
-    expect(screen.getByRole('complementary', { name: 'Task details' })).toBeVisible();
-    expect(screen.getByText('Sources')).toBeVisible();
-    expect(screen.getByText('Outputs')).toBeVisible();
-    expect(screen.getByText('Used in this session')).toBeVisible();
-    expect(screen.getByText('Pricing page')).not.toBeVisible();
-    const sources = screen.getByTestId('task-dock-sources');
-    expect(sources).not.toHaveAttribute('open');
-    fireEvent.click(screen.getByText('Sources'));
-    expect(sources).toHaveAttribute('open');
-    expect(screen.getByText('Pricing page')).toBeVisible();
-    expect(screen.getByText('report.pdf')).toBeVisible();
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['Files made', 'Sources', 'Connections', 'Progress', 'About this chat']);
+    expect(screen.getByRole('link', { name: /Pricing page/ })).toHaveAttribute(
+      'href',
+      'https://example.com/pricing',
+    );
     expect(screen.getByText('/workspace/brief.md')).toBeVisible();
 
     fireEvent.click(screen.getByRole('button', { name: 'Download report.pdf' }));
@@ -252,8 +249,19 @@ describe('WorkSessionPanel', () => {
     });
   });
 
+  it('opens a file as a tab of the side panel', () => {
+    useArtifactsStore.getState().upsertArtifact(reportArtifact());
+    const onOpened = vi.fn();
+    render(<WorkSessionPanel messages={workMessages()} agiWork onOpened={onOpened} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open report.pdf' }));
+    expect(useArtifactsStore.getState().panelOpen).toBe(true);
+    expect(useArtifactsStore.getState().selectedArtifactId).toBe('artifact-report');
+    expect(onOpened).toHaveBeenCalledOnce();
+  });
+
   it('names the progress section and lists the plan steps under the activity line', () => {
-    render(<WorkSessionPanel messages={workMessages()} open onClose={vi.fn()} agiWork />);
+    render(<WorkSessionPanel messages={workMessages()} agiWork />);
 
     expect(screen.getByText('Progress')).toBeVisible();
     expect(screen.getByText(/Worked for/)).toBeVisible();
@@ -264,29 +272,24 @@ describe('WorkSessionPanel', () => {
     expect(screen.getByText('Plan the report')).toBeVisible();
   });
 
-  it('keeps Progress and Used in this session open and hides Outputs until a file exists', () => {
-    render(<WorkSessionPanel messages={idleRun()} open onClose={vi.fn()} agiWork />);
+  it('leaves out what is empty', () => {
+    render(<WorkSessionPanel messages={idleRun()} agiWork />);
 
-    expect(screen.queryByText('Outputs')).toBeNull();
-    for (const label of ['Progress', 'Used in this session']) {
-      const header = screen.getByText(label);
-      expect(header.closest('summary')).not.toBeNull();
-      expect(header.closest('details')).toHaveAttribute('open');
-    }
-    expect(screen.queryByText('Sources')).toBeNull();
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['Progress', 'About this chat']);
     expect(screen.getByText(/Working for/)).toBeVisible();
     expect(screen.getByText('Steps appear here once the session plans its work')).toBeVisible();
-    expect(
-      screen.queryByText('Files this session creates show up here to view and open.'),
-    ).toBeNull();
-    expect(screen.getByText('Tools and files this session uses show up here.')).toBeVisible();
   });
 
-  it('still hides empty Outputs and Context in a plain chat dock', () => {
-    render(<WorkSessionPanel messages={idleRun()} open onClose={vi.fn()} />);
+  it('starts with the steps folded to their result, because the answer shows them', () => {
+    useSidePanelStore.getState().reset();
+    render(<WorkSessionPanel messages={workMessages()} />);
 
-    expect(screen.queryByText('Outputs')).toBeNull();
-    expect(screen.queryByText('Used in this session')).toBeNull();
+    const progress = screen.getByRole('button', { name: /^Progress/ });
+    expect(progress).toHaveAttribute('aria-expanded', 'false');
+    expect(progress).toHaveTextContent('4 of 4 steps');
+    expect(screen.queryByRole('list', { name: 'session steps' })).toBeNull();
   });
 
   it('names the running step beside the elapsed time in the Progress row', () => {
@@ -306,73 +309,19 @@ describe('WorkSessionPanel', () => {
       },
     ];
 
-    render(<WorkSessionPanel messages={run} open onClose={vi.fn()} agiWork />);
+    render(<WorkSessionPanel messages={run} agiWork />);
 
-    expect(screen.getByRole('status')).toHaveTextContent(/^Reading the brief, \ds$/);
-  });
-
-  it('offers a way back to the artifacts half of the shared slot', () => {
-    useArtifactsStore.getState().upsertArtifact(reportArtifact());
-
-    render(<WorkSessionPanel messages={workMessages()} open onClose={vi.fn()} agiWork />);
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Artifacts' }));
-    expect(useArtifactsStore.getState().panelOpen).toBe(true);
-    expect(useArtifactsStore.getState().selectedArtifactId).toBe('artifact-report');
+    expect(screen.getByText(/^Reading the brief, \ds$/)).toHaveAttribute('role', 'status');
   });
 
   it('opens the generated-file URI while its artifact record is still hydrating', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
 
-    render(<WorkSessionPanel messages={workMessages()} open onClose={vi.fn()} agiWork />);
+    render(<WorkSessionPanel messages={workMessages()} agiWork />);
     fireEvent.click(screen.getByRole('button', { name: 'Open report.pdf' }));
 
     expect(open).toHaveBeenCalledWith('/api/files/file-report', '_blank', 'noopener,noreferrer');
     open.mockRestore();
-  });
-
-  it('leaves Escape to a window that is open over it', () => {
-    const onClose = vi.fn();
-    const onDialogClose = vi.fn();
-    const page = (dialogOpen: boolean) => (
-      <>
-        <WorkSessionPanel messages={[]} open onClose={onClose} />
-        <Dialog open={dialogOpen} onOpenChange={onDialogClose}>
-          <DialogContent>
-            <DialogTitle>Settings</DialogTitle>
-          </DialogContent>
-        </Dialog>
-      </>
-    );
-    const { rerender } = render(page(true));
-
-    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Settings' }), { key: 'Escape' });
-    expect(onDialogClose).toHaveBeenCalledWith(false);
-    expect(onClose).not.toHaveBeenCalled();
-
-    rerender(page(false));
-    fireEvent.keyDown(document.body, { key: 'Escape' });
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('closes on Escape and restores focus to the opener', () => {
-    const onClose = vi.fn();
-    const opener = document.createElement('button');
-    opener.textContent = 'Open session';
-    document.body.appendChild(opener);
-    opener.focus();
-
-    const { unmount } = render(
-      <WorkSessionPanel messages={workMessages()} open onClose={onClose} agiWork />,
-    );
-    expect(screen.getByRole('button', { name: 'Close Task details' })).toHaveFocus();
-
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(onClose).toHaveBeenCalledOnce();
-
-    unmount();
-    expect(opener).toHaveFocus();
-    opener.remove();
   });
 });
 
@@ -380,35 +329,55 @@ describe('WorkSessionPanel · section disclosure and context actions', () => {
   beforeEach(() => {
     useArtifactsStore.getState().clearArtifacts();
     useChatStore.getState().setActiveConversation('conv-1');
+    useSidePanelStore.setState({ overviewFolded: [] });
     desktopHost.value = null;
     delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker;
   });
 
-  it('collapses and reopens Outputs from its header', () => {
-    render(<WorkSessionPanel messages={workMessages()} open onClose={vi.fn()} agiWork />);
+  it('folds a section to a short answer and remembers it', () => {
+    const { unmount } = render(<WorkSessionPanel messages={workMessages()} agiWork />);
+    fireEvent.click(screen.getByRole('button', { name: 'Files made' }));
+    expect(screen.queryByText('report.pdf')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Files made/ })).toHaveTextContent('1 file');
 
-    const outputsHeader = screen.getByText('Outputs');
-    const outputs = outputsHeader.closest('details');
-    expect(outputs).toHaveAttribute('open');
+    unmount();
+    render(<WorkSessionPanel messages={workMessages()} agiWork />);
+    fireEvent.click(screen.getByRole('button', { name: /^Files made/ }));
     expect(screen.getByText('report.pdf')).toBeVisible();
-
-    fireEvent.click(outputsHeader);
-    expect(outputs).not.toHaveAttribute('open');
-    expect(screen.getByText('report.pdf')).not.toBeVisible();
-
-    fireEvent.click(outputsHeader);
-    expect(outputs).toHaveAttribute('open');
   });
 
-  it('gives Progress and Context the same disclosure header', () => {
-    render(<WorkSessionPanel messages={workMessages()} open onClose={vi.fn()} agiWork />);
+  it('moves a section with Alt and an arrow key and says where it went', () => {
+    render(<WorkSessionPanel messages={workMessages()} agiWork />);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Sources' }), {
+      key: 'ArrowUp',
+      altKey: true,
+    });
 
-    expect(screen.getByText('Progress').closest('summary')).not.toBeNull();
-    expect(screen.getByText('Used in this session').closest('summary')).not.toBeNull();
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)[0],
+    ).toBe('Sources');
+    expect(screen.getByText('Sources, section 1 of 5')).toBeInTheDocument();
+  });
+
+  it('moves a section to where it is dropped', () => {
+    render(<WorkSessionPanel messages={workMessages()} agiWork />);
+    const dataTransfer = { setData: vi.fn(), effectAllowed: '' };
+    const heading = screen.getByRole('button', { name: 'Files made' }).closest('[draggable]')!;
+    fireEvent.dragStart(heading, { dataTransfer });
+    fireEvent.dragOver(screen.getByRole('region', { name: 'Connections' }), { dataTransfer });
+    fireEvent.drop(screen.getByRole('region', { name: 'Connections' }), { dataTransfer });
+
+    expect(screen.getAllByRole('heading', { level: 2 }).map((entry) => entry.textContent)).toEqual([
+      'Sources',
+      'Connections',
+      'Files made',
+      'Progress',
+      'About this chat',
+    ]);
   });
 
   it('offers no context actions where neither folder route exists', () => {
-    render(<WorkSessionPanel messages={workMessages()} open onClose={vi.fn()} agiWork />);
+    render(<WorkSessionPanel messages={workMessages()} agiWork />);
 
     expect(screen.queryByRole('button', { name: 'Add working folder' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Attach from local folder' })).toBeNull();
@@ -422,13 +391,16 @@ describe('WorkSessionPanel · section disclosure and context actions', () => {
 
     render(
       <CapabilityProvider platform="desktop">
-        <WorkSessionPanel messages={workMessages()} open onClose={vi.fn()} agiWork />
+        <WorkSessionPanel messages={workMessages()} agiWork />
       </CapabilityProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Add working folder' }));
 
     expect(pickFolder).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Used in this session').closest('details')).toHaveAttribute('open');
+    expect(screen.getByRole('button', { name: 'Connections' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     useCoworkFolderStore.setState({ pickFolder: original });
   });
 
@@ -437,7 +409,7 @@ describe('WorkSessionPanel · section disclosure and context actions', () => {
     const handler = vi.fn();
     const stop = onLocalFolderAttachRequest(handler);
 
-    render(<WorkSessionPanel messages={workMessages()} open onClose={vi.fn()} agiWork />);
+    render(<WorkSessionPanel messages={workMessages()} agiWork />);
     fireEvent.click(screen.getByRole('button', { name: 'Attach from local folder' }));
 
     expect(handler).toHaveBeenCalledTimes(1);

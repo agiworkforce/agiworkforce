@@ -178,20 +178,20 @@ describe('the public window mount', () => {
       </>,
     );
 
-    expect(document.querySelector('[data-sidebar-region="rail"]')).toBeNull();
+    expect(document.querySelector('[data-folded-list]')).toBeNull();
 
     await act(async () => {
       deliver?.('toggle-sidebar');
     });
 
-    expect(document.querySelector('[data-sidebar-region="rail"]')).toBeTruthy();
+    expect(document.querySelector('[data-folded-list]')).toBeTruthy();
     expect(useUIStore.getState().sidebarCollapsed).toBe(true);
 
     await act(async () => {
       deliver?.('toggle-sidebar');
     });
 
-    expect(document.querySelector('[data-sidebar-region="rail"]')).toBeNull();
+    expect(document.querySelector('[data-folded-list]')).toBeNull();
     expect(useUIStore.getState().sidebarCollapsed).toBe(false);
   });
 

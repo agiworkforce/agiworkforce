@@ -6,7 +6,6 @@ import * as _React from 'react';
 import { act } from 'react';
 
 import { BrandedGreeting } from '../BrandedGreeting';
-import { resolveGreetingHeadline } from '@agiworkforce/utils/greeting';
 import { ChatInterface } from '../ChatInterface';
 import { EmptyState } from '../EmptyState';
 import { SlashCommandMenu, type CommandSuggestion } from '../SlashCommandMenu';
@@ -34,10 +33,9 @@ describe('BrandedGreeting', () => {
     expect(html).toContain('Good morning, Alice');
   });
 
-  it('derives a time-band headline from the clock when the host passes none', () => {
-    const html = renderToStaticMarkup(<BrandedGreeting userName="Alice Wonderland" />);
-    expect(html).toContain(resolveGreetingHeadline(new Date(), 'Alice Wonderland'));
-    expect(html).not.toContain('Wonderland');
+  it('asks what to get done when the host passes no headline', () => {
+    const html = renderToStaticMarkup(<BrandedGreeting />);
+    expect(html).toContain('What do you want to get done?');
   });
 
   it('applies custom className', () => {

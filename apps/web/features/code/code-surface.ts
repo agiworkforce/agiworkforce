@@ -16,7 +16,6 @@ import {
   CLOUD_CODE_PAGE_ROUTE,
   CLOUD_CODE_SESSION_STATUS_FILTERS,
   CLOUD_CODE_SESSION_COPY,
-  cloudCodeRepositoryLabel,
   cloudCodeSessionPagePath,
   cloudTaskRepositoryName,
   type CloudCodeChangeState,
@@ -93,13 +92,13 @@ export function githubAccessAction(reason: string | null | undefined): GitHubAcc
 
 export const CODE_CLI_SIGN_IN_COMMAND = 'agi login';
 
-export const CODE_RAIL_ITEM_IDS = ['artifacts', 'plugins', 'routines', 'computer'] as const;
+export const CODE_RAIL_ITEM_IDS = ['routines', 'artifacts', 'plugins', 'computer'] as const;
 export type CodeRailItemId = (typeof CODE_RAIL_ITEM_IDS)[number];
 
 export const CODE_RAIL_DEFAULT_PINS: Readonly<Record<CodeRailItemId, boolean>> = {
+  routines: true,
   artifacts: true,
-  plugins: true,
-  routines: false,
+  plugins: false,
   computer: false,
 };
 
@@ -133,7 +132,7 @@ export const CODE_LIMITS = {
 
 export const CODE_SIZES = {
   changesWidth: 700,
-  narrowViewport: 900,
+  narrowViewport: 899,
 } as const;
 
 const PERCENT_MAX = 100;
@@ -151,7 +150,6 @@ const FILES_KEPT_HOURS = SANDBOX_MAX_AGE_MS / 3_600_000;
 export const CODE_COPY = {
   surface: 'Code',
   loading: 'Loading Code',
-  newSessionTitle: 'New session',
   newChat: 'New chat',
   artifacts: 'Artifacts',
   search: 'Search',
@@ -169,17 +167,17 @@ export const CODE_COPY = {
   needsYou: 'Needs you',
   cloudSessions: 'Cloud',
   noRepository: 'No repository',
-  sessionOptions: 'Session options',
-  showClosed: 'Show closed sessions',
-  hideClosed: 'Hide closed sessions',
-  noSessions: 'Sessions you start show up here.',
-  noOpenSessions: 'No open sessions.',
-  loadingSessions: 'Loading sessions',
-  openingSession: 'Opening session',
+  sessionOptions: 'Chat options',
+  showClosed: 'Show closed chats',
+  hideClosed: 'Hide closed chats',
+  noSessions: 'Chats you start show up here.',
+  noOpenSessions: 'No open chats.',
+  loadingSessions: 'Loading chats',
+  openingSession: 'Opening chat',
   retry: 'Retry',
   retryTask: 'Run this task again',
   dismiss: 'Dismiss',
-  composerPlaceholder: CLOUD_CODE_SESSION_COPY.composerPlaceholder,
+  composerPlaceholder: 'Ask AGI',
   send: 'Start the task',
   sendOptions: 'Send options',
   sendAndStay: 'Send and stay here',
@@ -191,8 +189,12 @@ export const CODE_COPY = {
   stopTurn: CLOUD_CODE_SESSION_COPY.stopTurn,
   stoppingTurn: CLOUD_CODE_SESSION_COPY.stoppingTurn,
   startDictation: 'Start voice input',
-  dictationRequiresCloud: 'Voice input requires a supported Cloud session.',
-  repositoryChip: 'Select repository',
+  dictationRequiresCloud: 'Voice input requires a supported Cloud chat.',
+  repositoryChip: 'Choose a repository',
+  placeHeading: 'Where this chat works',
+  placeRepository: 'Repository',
+  placeBranch: 'Branch',
+  placeRuns: 'Runs in',
   repositoryUrlLabel: 'Repository URL',
   repositoryUrlPlaceholder: 'https://github.com/owner/repository',
   repositoryBranchLabel: 'Branch',
@@ -200,48 +202,39 @@ export const CODE_COPY = {
   repositoryApply: 'Use this repository',
   repositoryClear: 'No repository',
   openEmptyEnvironment: 'Open an empty environment',
-  environmentHeading: 'Network access',
-  environmentImageHeading: 'Coding harness',
-  emptyRuntimeCatalogue:
-    'Managed Code is not configured for this deployment, so no harness can be started.',
-  defaultRuntimeOption: 'No agent, Python 3, Node.js, git, curl, build-essential, GitHub CLI',
-  harnessGroup: 'Coding agents',
-  imageGroup: 'Environments',
-  extraHostsLabel: 'Extra allowed hosts',
+  environmentHeading: 'Internet',
+  environmentImageHeading: 'Agent that does the work',
+  emptyRuntimeCatalogue: 'No other agent can be chosen here right now.',
+  defaultRuntimeOption: 'AGI, with the usual tools',
+  harnessGroup: 'Other agents',
+  imageGroup: 'AGI, with other tools',
+  extraHostsLabel: 'More websites AGI may open',
   harnessCredentialLabel: 'Your API key for this agent',
   harnessModelLabel: 'Model for this agent',
   harnessModelDefault: 'Automatic',
   harnessCredentialHelp:
-    'Uses your own key, kept in this session’s sandbox and not saved to your account.',
+    'Uses your own key, kept in this chat’s sandbox and not saved to your account.',
   extraHostsPlaceholder: 'api.example.com, docs.example.com',
-  extraHostsHelp: 'Comma separated, each host in full, up to 10 hosts.',
+  extraHostsHelp: 'Write the addresses with commas between them, up to 10.',
   fullNetworkAcknowledgement:
-    'I understand commands in this session can contact any internet host. The environment stays isolated and receives no AGI credentials.',
+    'I understand commands in this chat can contact any internet host. The environment stays isolated and receives no AGI credentials.',
   environmentPromotedToTrusted:
-    'Cloning a repository needs Trusted hosts, so choosing one raises the tier.',
-  approvalMode: 'Approval mode',
-  approvalLabels: {
-    ask_every_time: 'Ask first',
-    auto_approve_read_only: 'Ask for changes',
-    autonomous: 'Edit and run',
-  },
-  sendHint: 'Opens the session and starts the task.',
+    'A repository needs code sites, so choosing one switches this chat from no internet to code sites only.',
+  sendHint: 'Opens the chat and starts the task.',
   sendAndStayHint: 'Starts it in the background and keeps this page.',
-  firstRunHint: 'Runs in the cloud. Your local files and credentials stay untouched.',
-  dismissHint: 'Dismiss hint',
   changes: 'Changes',
   changesHeading: 'Changes',
   closeChanges: 'Close the changes panel',
-  sessionMenu: 'Session actions',
-  closeSession: 'Close session',
-  closeSessionTitle: 'Close this session?',
+  sessionMenu: 'Chat actions',
+  closeSession: 'Close chat',
+  closeSessionTitle: 'Close this chat?',
   closeSessionDescription:
-    'The environment and its files are destroyed. Uncommitted work is lost and the session cannot be reopened. The transcript stays readable.',
-  closeSessionConfirm: 'Close session',
+    'The environment and its files are destroyed. Uncommitted work is lost and the chat cannot be reopened. The transcript stays readable.',
+  closeSessionConfirm: 'Close chat',
   commitLabel: 'Commit message',
   commitAction: 'Commit and push',
   keepByPushing: `Push what you want to keep. Files you have not pushed are deleted after ${FILES_KEPT_HOURS} hours without use.`,
-  keepByDownloading: `Download what you want to keep. This session's files are deleted after ${FILES_KEPT_HOURS} hours without use.`,
+  keepByDownloading: `Download what you want to keep. This chat's files are deleted after ${FILES_KEPT_HOURS} hours without use.`,
   commitPushed: 'Pushed to the repository.',
   commitNoFilesChosen: 'Choose at least one file to commit.',
   commitChosenPrefix: 'Commits',
@@ -254,12 +247,11 @@ export const CODE_COPY = {
     'The workspace goes back to the last committed version of this file, and a new file is deleted. This cannot be undone:',
   changesDiscardConfirm: 'Discard changes',
   terminal: 'Terminal',
-  terminalEmpty: 'No commands have run in this session.',
+  terminalEmpty: 'No commands have run in this chat.',
   commandLabel: 'Command',
   commandPlaceholder: 'Run a command',
   commandRun: 'Run',
-  closedBanner: 'This session is closed. Start a new one to keep working.',
-  closedBannerAction: 'New session',
+  closedBanner: 'This chat is closed. Start a new one to keep working.',
   copyReply: 'Copy',
   copiedReply: 'Copied',
   readAloud: 'Read aloud',
@@ -268,24 +260,22 @@ export const CODE_COPY = {
   approve: CLOUD_CODE_SESSION_COPY.approve,
   reject: CLOUD_CODE_SESSION_COPY.reject,
   agentWorking: CLOUD_CODE_SESSION_COPY.agentWorking,
-  earlierTurnsNotShown: CLOUD_CODE_SESSION_COPY.earlierTurnsNotShown,
-  deploymentDisabled:
-    'Managed environments are not enabled on this deployment. Existing sessions stay readable.',
-  planNotEntitled: 'Your plan does not include managed environments.',
+  earlierTurnsNotShown: 'Earlier messages of this chat are not shown here.',
+  deploymentDisabled: `You cannot start a new chat in ${PRODUCT_NAMES.code} here right now.`,
+  deploymentDisabledDetail: 'Your earlier chats stay here, and you can still open and read them.',
+  planNotEntitled: `Your plan does not include ${PRODUCT_NAMES.code} in the cloud.`,
   upgradeHeading: `${PRODUCT_NAMES.code} is on paid plans`,
   upgradeBody: 'Give tasks to an agent that works in its own cloud environment.',
   upgradeFromPlan: 'It is included from the {plan} plan.',
   upgradeAction: 'Upgrade',
   loadFailed: 'Something went wrong. Try again.',
-  sessionNotFound: 'That session is not available. It may have been deleted.',
+  sessionNotFound: 'That chat is not available. It may have been deleted.',
 
-  expandRail: 'Expand the session list',
-  openSessionList: 'Open session list',
-  filterMenu: 'Filter sessions',
-  searchSessions: 'Search sessions',
-  searchSessionsPlaceholder: 'Search sessions',
+  filterMenu: 'Filter chats',
+  searchSessions: 'Search chats',
+  searchSessionsPlaceholder: 'Search chats',
   closeSearch: 'Close search',
-  noSearchMatches: 'No sessions match that search.',
+  noSearchMatches: 'No chats match that search.',
   filterStatus: 'Status',
   filterEnvironment: 'Environment',
   filterSort: 'Sort by',
@@ -295,11 +285,9 @@ export const CODE_COPY = {
   sortCreated: 'Created',
   sortTitle: 'Title',
 
-  approvalDefaultsHeading: 'Account approval defaults',
-  approvalTaskHeading: 'Task mode',
   planMode: 'Plan',
   planModeHint: 'Reads the code and proposes changes without making any',
-  attachMenu: 'Add to this session',
+  attachMenu: 'Add attachments and tools',
   addConnectors: 'Add connectors',
   mcpServers: 'MCP servers',
   microphoneMenu: 'Microphone',
@@ -319,7 +307,6 @@ export const CODE_COPY = {
   environmentLocalDownload: 'Download the desktop app',
   environmentCloud: 'Cloud',
   environmentFolderUnavailable: 'Cannot run here',
-  folderMenu: 'Change the folder',
 
   repositoryChange: 'Change repository',
   branchEdit: 'Change the branch',
@@ -384,18 +371,15 @@ export const CODE_COPY = {
   firstRunAction: 'Connect GitHub',
   wizardBack: 'Back',
   homeGreeting: 'What should we work on?',
-  homeGreetingIn: 'What should we work on in',
-  homeConnectGithub: 'Connect GitHub',
-  homeConnectGithubHint: 'Use your repositories',
+  homeConnectGithub: 'Connect GitHub to use your repositories',
   wizardIntroTitle: `Set up ${PRODUCT_NAMES.code}`,
   wizardIntroSubtitle: 'Hand coding tasks to an agent from any device.',
   wizardIntroCloud: 'Tasks run in an isolated cloud environment, with no local clone to manage.',
   wizardIntroNetwork: 'Choose how much network access each environment gets.',
-  wizardIntroDevices:
-    'Continue a session in the terminal, the editor extension or the desktop app.',
+  wizardIntroDevices: 'Continue a chat in the terminal, the editor extension or the desktop app.',
   wizardStart: 'Get started',
   wizardTerminalTitle: 'Connect your terminal',
-  wizardTerminalSubtitle: `Sign the ${PRODUCT_NAMES.cli} in to this account to pick up sessions locally.`,
+  wizardTerminalSubtitle: `Sign the ${PRODUCT_NAMES.cli} in to this account to pick up chats locally.`,
   wizardTerminalCommandLabel: 'Sign-in command',
   wizardTerminalInstall: `Install the ${PRODUCT_NAMES.cli} first`,
   wizardCopyFailed: 'Could not copy the command',
@@ -408,7 +392,7 @@ export const CODE_COPY = {
   wizardStepOf: 'Step {step} of {total}',
 
   runningPlaceholder: CLOUD_CODE_SESSION_COPY.runningPlaceholder,
-  initializedSession: 'Initialized session',
+  initializedSession: 'Chat set up',
   stepContainer: 'Set up a cloud container',
   stepContainerFailed: 'Could not set up a cloud container',
   stepClone: 'Cloned the repository',
@@ -431,49 +415,49 @@ export const CODE_COPY = {
   copiedLink: 'Link copied',
   copyLinkFailed: 'Could not copy the link',
   share: 'Share',
-  shareTitle: 'Share session',
-  shareAudience: 'Who can open this session',
+  shareTitle: 'Share chat',
+  shareAudience: 'Who can open this chat',
   sharePrivate: 'Private',
-  sharePrivateHint: 'Only you can open this session.',
+  sharePrivateHint: 'Only you can open this chat.',
   shareTeam: 'Team',
   shareTeamHint: 'Members of your workspace can open it with the link.',
   sharePublic: 'Public',
   sharePublicHint: 'Anyone signed in to AGI can open it with the link.',
   shareWarning: 'It can contain private code and credentials. Check it before sharing.',
   shareSnapshotNote:
-    'People who open the link see your name and the session as it is when they open it.',
+    'People who open the link see your name and the chat as it is when they open it.',
   shareRepositoryNote: 'Teammates also need GitHub access to the repository to open it.',
-  shareLinkLabel: 'Session link',
-  shareFailed: 'Could not change who can open this session.',
-  shareSaving: 'Saving who can open this session',
+  shareLinkLabel: 'Chat link',
+  shareFailed: 'Could not change who can open this chat.',
+  shareSaving: 'Saving who can open this chat',
   shareDone: 'Done',
-  stopSharingTitle: 'Stop sharing this session?',
+  stopSharingTitle: 'Stop sharing this chat?',
   stopSharingDescription:
     'Everyone who has the link loses access right away. Sharing it again makes a new link, and the old one stays closed.',
   stopSharingConfirm: 'Stop sharing',
   sharedTeam: 'Shared with your team',
   sharedPublic: 'Shared by link',
-  sharedLoading: 'Opening the shared session',
-  sharedUnavailable: 'This shared session is not available.',
-  sharedEmpty: 'Nothing has run in this session yet.',
-  sharedSnapshot: 'You are viewing a shared session as it was when you opened it.',
+  sharedLoading: 'Opening the shared chat',
+  sharedUnavailable: 'This shared chat is not available.',
+  sharedEmpty: 'Nothing has run in this chat yet.',
+  sharedSnapshot: 'You are viewing a shared chat as it was when you opened it.',
   sharedByPrefix: 'Shared by',
   sharedUpdated: 'Updated',
   sharedOpenCode: `Open ${PRODUCT_NAMES.code}`,
   editEnvironment: 'Edit environment',
   rename: 'Rename',
-  renameLabel: 'Session title',
-  renameApply: 'Rename the session',
+  renameLabel: 'Chat title',
+  renameApply: 'Rename the chat',
   renameCancel: 'Keep the current title',
   archiveSession: 'Archive',
   unarchiveSession: CLOUD_CODE_SESSION_COPY.unarchiveSession,
-  archivedBanner: CLOUD_CODE_SESSION_COPY.archivedBanner,
+  archivedBanner: 'This chat is archived. Unarchive it to keep working in it.',
   deleteSession: 'Delete',
-  deleteSessionTitle: 'Delete this session?',
+  deleteSessionTitle: 'Delete this chat?',
   deleteSessionDescription:
     'The transcript, every command it ran and its approvals go with it. Nothing here can be recovered.',
-  deleteSessionConfirm: 'Delete session',
-  deleteNeedsClosed: 'Close or archive the session before deleting it.',
+  deleteSessionConfirm: 'Delete chat',
+  deleteNeedsClosed: 'Close or archive the chat before deleting it.',
 
   changesNone: 'No changes to show',
   changesFilter: 'Filter changed files',
@@ -490,7 +474,7 @@ export const CODE_COPY = {
   createPullRequest: 'Create pull request',
   creatingPullRequest: 'Opening the pull request',
   pullRequestNeedsBranch: 'A pull request needs a repository and a working branch.',
-  pullRequestNeedsOpenSession: 'A closed or archived session cannot open a pull request.',
+  pullRequestNeedsOpenSession: 'A closed or archived chat cannot open a pull request.',
   checksPassing: 'Checks passing',
   checksFailing: 'Checks failing',
   checksPending: 'Checks running',
@@ -510,13 +494,13 @@ export const CODE_COPY = {
   changesSettings: 'Changes settings',
   changesExpand: 'Widen the panel',
   changesCollapse: 'Narrow the panel',
-  changesNoRepository: 'This session has no repository, so there is nothing to push.',
+  changesNoRepository: 'This chat has no repository, so there is nothing to push.',
   showExitCodes: 'Show exit codes',
 } as const;
 
 export const CODE_GOAL_COMMAND_DESCRIPTIONS: Record<CloudCodeGoalCommand, string> = {
-  '/review': 'Review the changes in this session for bugs',
-  '/security-review': 'Check the changes in this session for security problems',
+  '/review': 'Review the changes in this chat for bugs',
+  '/security-review': 'Check the changes in this chat for security problems',
 };
 
 export const CODE_NETWORK_OPTIONS: ReadonlyArray<{
@@ -526,18 +510,19 @@ export const CODE_NETWORK_OPTIONS: ReadonlyArray<{
 }> = [
   {
     id: 'none',
-    label: 'Isolated',
-    description: 'Commands can reach only AGI, nothing else on the internet.',
+    label: 'No internet',
+    description: 'What AGI runs here cannot open a website or download anything.',
   },
   {
     id: 'trusted',
-    label: 'Trusted hosts',
-    description: 'Package registries and code hosts only. Required to clone a repository.',
+    label: 'Code sites only',
+    description:
+      'What AGI runs here can download code and packages from sites such as GitHub, and nothing else. A repository needs this.',
   },
   {
     id: 'full',
     label: 'Full internet',
-    description: 'Unrestricted outbound access from this isolated environment.',
+    description: 'What AGI runs here can open any website.',
   },
 ];
 
@@ -560,7 +545,7 @@ export function environmentChipLabel(
   networkAccess: CloudCodeNetworkAccess,
 ): string {
   if (environment === 'local') return CODE_COPY.environmentLocal;
-  return `${CODE_COPY.environmentCloud}${ENVIRONMENT_SEPARATOR}${networkAccessLabel(networkAccess)}`;
+  return `${CODE_COPY.environmentCloud}${ENVIRONMENT_SEPARATOR}${networkAccessLabel(networkAccess).toLowerCase()}`;
 }
 
 const CHANGE_STATE_LABELS: Record<CloudCodeChangeState, string> = {
@@ -762,8 +747,3 @@ export function formatResetIn(resetAt: string | null | undefined, now: number): 
 }
 
 /** The reference header chip reads "<environment> · <repository>". */
-export function sessionContextChip(session: CloudCodeSession): string {
-  const environment = networkAccessLabel(session.networkAccess);
-  if (!session.repositoryUrl) return environment;
-  return `${environment}, ${cloudCodeRepositoryLabel(session.repositoryUrl)}`;
-}

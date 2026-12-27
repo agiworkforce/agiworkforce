@@ -58,18 +58,29 @@ test('the repository declares a reading measure, a distinct mono family and a co
   assert.deepEqual(readingSystemFailures(REPO_ROOT), []);
 });
 
+const COLUMN_LIMIT = /(\.message-inner\s*\{[^}]*?)max-width:[^;]*;/;
+
 test('dropping the reading measure is reported', () => {
   const root = fixture({
-    [GLOBALS_PATH]: (source) =>
-      source.replace(/(\.message-inner\s*\{[^}]*)max-w-3xl/, '$1max-w-none'),
+    [GLOBALS_PATH]: (source) => source.replace(COLUMN_LIMIT, '$1max-width: none;'),
   });
   assert.ok(readingSystemFailures(root).some((line) => line.includes('.message-inner')));
+});
+
+test('a column wider than a reading measure is reported', () => {
+  for (const width of ['90rem', '100%']) {
+    const root = fixture({
+      [GLOBALS_PATH]: (source) =>
+        source.replace(/--chat-column-width:\s*[^;]+;/, `--chat-column-width: ${width};`),
+    });
+    assert.ok(readingSystemFailures(root).some((line) => line.includes('.message-inner')));
+  }
 });
 
 test('a measure on another rule does not stand in for the chat column', () => {
   const root = fixture({
     [GLOBALS_PATH]: (source) =>
-      `${source.replace(/(\.message-inner\s*\{[^}]*)max-w-3xl/, '$1max-w-full')}\n.demo { max-width: 68ch; }\n`,
+      `${source.replace(COLUMN_LIMIT, '$1max-width: 100%;')}\n.demo { max-width: 68ch; }\n`,
   });
   assert.ok(readingSystemFailures(root).some((line) => line.includes('.message-inner')));
 });

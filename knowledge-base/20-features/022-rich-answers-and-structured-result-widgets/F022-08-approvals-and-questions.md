@@ -61,11 +61,11 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop (hosted web app): approval card is a section labelled 'Approve <tool>' with buttons from the scope labels (Allow once, Allow for this chat, Always allow) and 'Deny' (apps/web/features/chat/components/approvals/ToolApprovalCard.tsx:79-140; packages/contracts/types/src/tool-approval-policy.ts:23-36). Question card is a card in the reply with buttons 'Send answers' and 'I'll just type it' (ClarifyCard.tsx:195-216).
+- Web and Desktop (hosted web app): approval card is a section labelled 'Approve <tool>' with buttons from the scope labels (Allow once, Allow in this chat, Always allow) and 'Deny' (apps/web/features/chat/components/approvals/ToolApprovalCard.tsx:79-140; packages/contracts/types/src/tool-approval-policy.ts:23-36). Question card is a card in the reply with buttons 'Send answers' and 'I'll just type it' (ClarifyCard.tsx:195-216).
 - Mobile: approval controls with 'Raw JSON' toggle, guidance field and decision buttons (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:260-410). Question card with 'Send answers' and 'I'll just type it' (apps/mobile/src/features/chat/components/ClarifyCard.tsx).
 - CLI: full-screen approval overlay titled 'Tool Approval' with keys y, n, s, a, d, t and Tab to add a note; MCP request overlay with Accept, Decline, Cancel (apps/cli/src/tui/widgets/approval_overlay.rs:1-30; elicitation_overlay.rs:1-25,375).
 - VS Code: above the message box, a permission question with 'Allow' and 'Deny', or a question from AGI with its choices and 'Skip'; other words are typed in the message box itself; this card is a separate request/response path (respondToApproval), not clarify.v1 (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8895-9038).
-- Chrome side panel: approval with 'Approve', 'Decline', 'Allow for this chat' and a guidance field (apps/extension/_locales/en/messages.json:1154-1170,1942; apps/extension/src/features/side-panel/bubbles.ts:946-1042); question card built by buildClarifyCard (apps/extension/src/features/side-panel/interactiveCards.ts; bubbles.ts:245).
+- Chrome side panel: approval with 'Approve', 'Decline', 'Allow in this chat' and a guidance field (apps/extension/_locales/en/messages.json:1154-1170,1942; apps/extension/src/features/side-panel/bubbles.ts:946-1042); question card built by buildClarifyCard (apps/extension/src/features/side-panel/interactiveCards.ts; bubbles.ts:245).
 
 **Before you start**
 
@@ -172,7 +172,7 @@ From reading the code. Not a test result.
 | component | InteractiveCardBlock (web) | `apps/web/features/chat/components/messages/InteractiveCardBlock.tsx` | Renders cards from a registry, computes send-blocked reasons, submission error, deadline, resume. |
 | component | ClarifyCard (web) | `apps/web/features/chat/components/messages/cards/ClarifyCard.tsx` | Question card with options, other text, send, dismiss. |
 | component | ToolApprovalCard | `apps/web/features/chat/components/approvals/ToolApprovalCard.tsx` | Approval card with risk, parameters, scopes, Deny. |
-| component | ApprovalInbox | `apps/web/features/chat/components/approvals/ApprovalInbox.tsx` | Lists pending approvals for the web chat. |
+| component | ApprovalInbox | `apps/web/features/chat/components/approvals/ApprovalDock.tsx` | Lists pending approvals for the web chat. |
 | endpoint | POST /api/interactive-cards/respond | `apps/web/app/api/interactive-cards/respond/route.ts` | Validates a card answer and updates the message metadata in web_messages. |
 | service | clarify-tool-service | `apps/web/lib/services/clarify-tool-service.ts` | Defines ask_clarifying_questions, its limits and when it is offered. |
 | schema | interactive card contracts | `packages/contracts/cloud-contracts/src/interactive-cards.ts` | Zod schemas for card bodies including clarify and mcp-app. |

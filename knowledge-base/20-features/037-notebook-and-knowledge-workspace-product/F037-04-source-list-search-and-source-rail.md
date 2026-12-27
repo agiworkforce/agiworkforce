@@ -165,7 +165,7 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | component | SourcesPanel | `apps/web/features/projects/components/SourcesPanel.tsx` | Web list, filter, sort, search, preview, delete, refresh, upload entry points. |
-| component | ProjectSourcesPanel | `apps/web/features/projects/components/ProjectSourcesPanel.tsx` | Chat side panel or mobile-width sheet and the toggle button. |
+| component | ProjectSourcesPanel | `apps/web/features/chat/components/side-panel/FilesPanel.tsx` | Chat side panel or mobile-width sheet and the toggle button. |
 | screen | WebChatPage sources panel | `apps/web/features/chat/pages/WebChatPage.tsx` | Mounts the panel with read-only flag (7896-7905). |
 | component | KnowledgeIndexStatus | `apps/web/features/projects/components/KnowledgeIndexStatus.tsx` | Index status labels and poll constants. |
 | component | KnowledgeFilesPanel | `apps/web/features/projects/components/KnowledgeFilesPanel.tsx` | Files panel inside project settings with retry indexing (lines 100-139). |

@@ -99,7 +99,7 @@ describe('the page the shell draws when it cannot show the app', () => {
     expect(html).toContain(`--ground:${tokens.pageBackgroundLight};--ink:${tokens.pageInkLight}`);
     expect(html).toContain('@media (prefers-color-scheme: dark)');
     expect(html).toContain(`--ground:${tokens.pageBackgroundDark};--ink:${tokens.pageInkDark}`);
-    expect(html).not.toMatch(/#da7756|#fff\b|#8a9693|#ececec|#1f1f1f/iu);
+    expect(html).not.toMatch(/#da7756|#fff\b|#8a9693|#1f1f1f/iu);
   });
 
   it('draws the retry button as ink on the ground, the way the sign-in screen does', () => {

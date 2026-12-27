@@ -492,7 +492,8 @@ describe('publish confirmation', () => {
     const artifact = useArtifactsStore.getState().artifacts.find((a) => a.id === ARTIFACT_ID)!;
     render(<ArtifactPreview artifact={artifact} variant="panel" publishArtifact={publish} />);
 
-    fireEvent.click(screen.getAllByLabelText('Enter fullscreen')[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'More artifact actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Full screen' }));
     const viewer = screen
       .getAllByLabelText('Exit fullscreen')[0]!
       .closest<HTMLElement>('[class*="fixed"][class*="inset-0"]')!;

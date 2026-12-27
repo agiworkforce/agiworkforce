@@ -27,7 +27,7 @@ describe('the sidebar toggle renders the registry chord as its aria-keyshortcuts
     );
 
     const advertised = screen
-      .getByRole('button', { name: 'Toggle sidebar' })
+      .getByRole('button', { name: collapsed ? 'Open list' : 'Close list' })
       .getAttribute('aria-keyshortcuts');
     const bound = formatShortcutKeys(binding!, false)
       .map((key) => (key === 'Ctrl' ? 'Control' : key))

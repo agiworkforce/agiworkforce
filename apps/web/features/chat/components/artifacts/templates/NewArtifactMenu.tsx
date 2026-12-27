@@ -16,6 +16,7 @@ export const NEW_ARTIFACT_LABEL = 'New from template';
 export function useCreateFromTemplate(conversationId: string | null) {
   const addArtifact = useArtifactsStore((s) => s.addArtifact);
   const selectArtifact = useArtifactsStore((s) => s.selectArtifact);
+  const setPanelOpen = useArtifactsStore((s) => s.setPanelOpen);
   return (template: ArtifactTemplate): string | null => {
     if (!conversationId) return null;
     const id = addArtifact({
@@ -28,6 +29,7 @@ export function useCreateFromTemplate(conversationId: string | null) {
       conversationId,
     });
     selectArtifact(id);
+    setPanelOpen(true);
     return id;
   };
 }
@@ -51,6 +53,7 @@ export function NewArtifactMenu({
   onOpenChange,
   hideTrigger,
   returnFocusRef,
+  buttonLabel,
 }: {
   conversationId: string | null;
   onRequestEdits?: (prompt: string) => boolean;
@@ -59,6 +62,8 @@ export function NewArtifactMenu({
   onOpenChange?: (open: boolean) => void;
   hideTrigger?: boolean;
   returnFocusRef?: RefObject<HTMLElement | null>;
+  /** Draws the trigger as a button with these words in place of the icon alone. */
+  buttonLabel?: string;
 }) {
   const create = useCreateFromTemplate(conversationId);
   const [briefOpen, setBriefOpen] = useState(false);
@@ -124,12 +129,13 @@ export function NewArtifactMenu({
   return (
     <>
       <DeckMenu
-        label={NEW_ARTIFACT_LABEL}
+        label={buttonLabel ?? NEW_ARTIFACT_LABEL}
         icon={FilePlus2}
         items={items}
         testId="artifact-new-menu"
-        align="end"
-        compact
+        align={buttonLabel ? 'start' : 'end'}
+        compact={!buttonLabel}
+        button={Boolean(buttonLabel)}
         {...(open !== undefined ? { open } : {})}
         {...(hideTrigger ? { hideTrigger } : {})}
         {...(returnFocusRef ? { returnFocusRef } : {})}

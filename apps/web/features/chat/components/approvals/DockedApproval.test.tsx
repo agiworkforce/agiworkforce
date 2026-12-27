@@ -104,6 +104,6 @@ describe('the question at the message box', () => {
     expect(change).toHaveAttribute('tabindex', '0');
     expect(within(change).getAllByText(/the totals stay the same/)[0]).toBeInTheDocument();
     expect(within(change).queryByRole('button')).toBeNull();
-    expect(change.parentElement!.className).toMatch(/max-h-\[min\(32rem,58dvh\)\]/);
+    expect(change.parentElement!.className).toMatch(/max-h-\[60dvh\]/);
   });
 });

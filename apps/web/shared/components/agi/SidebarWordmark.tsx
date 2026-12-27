@@ -1,17 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { PRODUCT_BRAND } from '@agiworkforce/types';
-import { AgiMark } from '@shared/components/agi/AgiMark';
+import { PRODUCT_COPYRIGHT_NAME } from '@agiworkforce/types';
+import { useTranslation } from 'react-i18next';
 
+/** The name in the first row of the list. It opens a new chat. */
 export function SidebarWordmark() {
+  const { t } = useTranslation('chat');
   return (
     <Link
       href="/chat"
-      aria-label={`${PRODUCT_BRAND} home`}
-      className="flex h-8 w-8 shrink-0 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      aria-label={`${PRODUCT_COPYRIGHT_NAME}, ${t('sidebar.newChatAction', { defaultValue: 'New chat' })}`}
+      className="-ms-1 flex h-8 items-center rounded-sm px-1 text-base font-[650] leading-5 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:h-11"
     >
-      <AgiMark className="shrink-0" />
+      {PRODUCT_COPYRIGHT_NAME}
     </Link>
   );
 }

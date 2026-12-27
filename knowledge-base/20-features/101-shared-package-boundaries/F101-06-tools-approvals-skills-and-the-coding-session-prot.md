@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Chrome options page, section 'Approval history' with hint 'Tool requests you allowed or denied in chats on every device, newest first.', buttons 'Newer', 'Older', 'Try again', link 'Open chat' (apps/extension/src/features/options/approval-history-section.ts:86-162)
-- Approval buttons use shared labels such as 'Allow', 'Allow once', 'Allow for this chat', 'Always allow' (packages/contracts/types/src/tool-approval-policy.ts:23-29)
+- Approval buttons use shared labels such as 'Allow', 'Allow once', 'Allow in this chat', 'Always allow' (packages/contracts/types/src/tool-approval-policy.ts:23-29)
 - VS Code: local runtime chat and coding sessions
 - Desktop (Electron): developer session service (apps/desktop/electron/runtime/developerSessionService.ts)
 - Skills install screens on each app: not opened

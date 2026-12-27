@@ -327,15 +327,15 @@ First run: to confirm
 | 2 | Click "Ask before every action" | "Approve every action before it runs." and the counts change; write both numbers | 3 s |
 | 3 | Click "Run read-only actions without asking" | "Reads and searches run on their own. Changes ask first." and the counts change | 3 s |
 | 4 | Click "Run actions without asking" | The first counts are back | 3 s |
-| 5 | Scroll to the card "Write File" | "Waiting for your approval", "This tool requires approval before execution.", and "Allow", "Allow for this chat", "Deny" | 5 s |
+| 5 | Scroll to the card "Write a file?" | The path and the text to write, then "Deny", "Allow" and three dots ("More answers") | 5 s |
 | 6 | Click "Allow" | "Allowed this once" and only "Ask again" | 2 s |
-| 7 | Click "Ask again" | The three answers are back | 2 s |
-| 8 | Click "Allow for this chat" | "Allowed for this chat" | 2 s |
-| 9 | Click "Ask again" | The three answers | 2 s |
+| 7 | Click "Ask again" | "Deny", "Allow" and the three dots are back | 2 s |
+| 8 | Click the three dots, then "Allow in this chat" | "Allowed in this chat" | 2 s |
+| 9 | Click "Ask again" | The answers are back | 2 s |
 | 10 | Click "Deny" | "Denied" | 2 s |
-| 11 | Scroll to the card "Send message" | "Private data from this chat could be sent outside AGI. Check where it goes before you allow it." and only "Allow" and "Deny" | 5 s |
+| 11 | Scroll to the card "Send message?" | "Private data from this chat could be sent outside AGI. Check where it goes before you allow it." with "Deny", "Allow" and three dots that do not offer "Allow in this chat" | 5 s |
 | 12 | Click "Allow" on that card | "Allowed this once" and "Ask again" | 2 s |
-| 13 | Click "Ask again" on that card | The two answers | 2 s |
+| 13 | Click "Ask again" on that card | The answers are back | 2 s |
 | 14 | Click "Deny" on that card | "Denied" | 2 s |
 | 15 | Scroll to "Send one through" | Five calls and the rules "Deny", "Always allow", "Ask", "Account default", "Unknown tools", "Escalation", "Local mode" | 5 s |
 | 16 | Click "A web search" | "Runs" is written at the rule "Account default" | 3 s |
@@ -376,7 +376,7 @@ First run: to confirm
 | 46 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 47 | Loading | Open `http://localhost:3000/features/tools` | Heading first; the choices answer once the page has finished | 60 s |
 | 48 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 49 | Repeated press | Rapid-click "Deny" on the "Write File" card | "Denied" once, and "Ask again" is not pressed by the same burst unless the pointer lands on it. Write what stands | 3 s |
+| 49 | Repeated press | Rapid-click "Deny" on the "Write a file?" card | "Denied" once, and "Ask again" is not pressed by the same burst unless the pointer lands on it. Write what stands | 3 s |
 | 50 | Session ends while idle | Look | No account is used | 2 s |
 | 51 | Session ends mid-action | Look | An answer on a drawn card is kept only in the page | 2 s |
 | 52 | Input limits | Open `http://localhost:3000/features/agents` | The starting file | 20 s |

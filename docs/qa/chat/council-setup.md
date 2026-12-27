@@ -20,7 +20,7 @@ Council lets several models work on one question as a team. This file covers the
 
 ## Set up for this file
 
-- **COUNCIL-ON.** On `http://localhost:3000/chat`, click the plus ("More composer options"), then click "Council". The menu closes and "Council" with a pair of scales stands in the message box.
+- **COUNCIL-ON.** On `http://localhost:3000/chat`, click the plus ("Add attachments and tools"), then click "Council". The menu closes and "Council" with a pair of scales stands in the message box.
 - **COUNCIL-SETUP.** COUNCIL-ON, then click "Council" in the message box. The dialog "Council" opens.
 - Only a step marked **Uses usage** starts a council. A council is very high cost: with real models run such a step only where the run allows it, and mark it BLOCKED otherwise. With the test model of the README it costs no money and still uses the share of the test account.
 - Council is released when no feature flag `council.release` closes it and the database has its tables. Without that the plus menu gives a reason in place of the choice, and every flow here is BLOCKED.
@@ -35,13 +35,13 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium` (Set up SIGN-IN premium), window 1280 by 800, gate on Normal.
 - State: run `pnpm dev:accounts reset premium` first. The message box is empty, "Council" is not in it, and the model is a Cloud one.
-- Anchors: the plus ("More composer options") at the bottom left of the message box; in its menu "Council" under "Deep Research", with the grey words "Very high cost"; in the dialog the title "Council" at the top left and an x ("Close") at the top right.
+- Anchors: the plus ("Add attachments and tools") at the bottom left of the message box; in its menu "Council" under "Deep Research", with the grey words "Very high cost"; in the dialog the title "Council" at the top left and an x ("Close") at the top right.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the plus ("More composer options") | The menu, with "Council" under "Deep Research" and "Very high cost" at the end of its line. It has no tick: nobody turned it on for you | 5 s |
+| 1 | Click the plus ("Add attachments and tools") | The menu, with "Council" under "Deep Research" and "Very high cost" at the end of its line. It has no tick: nobody turned it on for you | 5 s |
 | 2 | Click "Council" | The menu closes. "Council" with a pair of scales and an x ("Turn off Council") stands in the row of the message box, and nothing was sent. A moment later "Very high cost", "Usually" and "at most" with shares of your week stand above the box, and no model is named | 2 s |
 | 3 | Click "Council" in the message box ("Set up Council") | A dialog "Council" with "Several models plan, answer, review and decide as a team. This uses much more than one reply." and two tabs, "Default Council" (selected) and "Customize Council" | 5 s |
 | 4 | Look at the list | One line for each who takes part: "Architect", "Independent responder" three times, "Critic" twice and "Adjudicator", each with the name of a model at the right. Staff can change these numbers; write the ones you see | 10 s |
@@ -247,20 +247,20 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `free` (Set up SIGN-IN free), window 1280 by 800, gate on Normal.
 - State: run `pnpm dev:accounts reset free` and `pnpm dev:accounts reset premium` first. No step here starts a council.
-- Anchors: the plus ("More composer options"); "Council" under "Deep Research" in its menu.
+- Anchors: the plus ("Add attachments and tools"); "Council" under "Deep Research" in its menu.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the plus ("More composer options") | "Council" with "Upgrade" at the end of its line and no "Very high cost" | 10 s |
+| 1 | Click the plus ("Add attachments and tools") | "Council" with "Upgrade" at the end of its line and no "Very high cost" | 10 s |
 | 2 | Click "Council" | The dialog with the plans opens and says which plans have Council. Council is not turned on | 10 s |
 | 3 | Press Escape | The dialog closes; no "Council" in the message box | 3 s |
 | 4 | Set up SIGN-IN premium | The chat page | 30 s |
-| 5 | Click the plus ("More composer options") | The menu | 5 s |
+| 5 | Click the plus ("Add attachments and tools") | The menu | 5 s |
 | 6 | Click "More" | More lines, among them "Use incognito" | 3 s |
 | 7 | Click "Use incognito" | The chat is a temporary one | 5 s |
-| 8 | Click the plus ("More composer options") | "Council" is greyed out, and under it "Council needs a saved chat. Turn off temporary chat." | 5 s |
+| 8 | Click the plus ("Add attachments and tools") | "Council" is greyed out, and under it "Council needs a saved chat. Turn off temporary chat." | 5 s |
 | 9 | Press Escape | The menu closes | 2 s |
 | 10 | Open `http://localhost:3000/chat` | A new chat. When it still is a temporary one, "Exit incognito" under "More" ends that | 10 s |
 | 11 | Set up PHONE-WIDTH | The page at 390 by 844 | 5 s |
@@ -291,7 +291,7 @@ In a chat with a model on this Mac (Set up from chat/models-and-effort.md, "Use 
 | --- | --- | --- | --- | --- |
 | 30 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 31 | Loading | Reload | The chat page | 30 s |
-| 32 | Loading | Click the plus ("More composer options") | While the plan is read, "Council" is greyed out with "Checking your plan…", never "Upgrade" for `premium` | 20 s |
+| 32 | Loading | Click the plus ("Add attachments and tools") | While the plan is read, "Council" is greyed out with "Checking your plan…", never "Upgrade" for `premium` | 20 s |
 | 33 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 34 | Repeated press | Double-click "Council" in the menu | Council is on and the menu is closed. Write it when Council ended off | 5 s |
 | 35 | Session ends while idle | Not applicable: the way to the setup after a session that ended is in CHAT-COUNCIL-SETUP-01. | - | - |
@@ -300,10 +300,10 @@ In a chat with a model on this Mac (Set up from chat/models-and-effort.md, "Use 
 | 38 | Empty | Not applicable: the setup always shows the Default Council, so there is no screen without content here. | - | - |
 | 39 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 40 | Error | Reload | The page, with an error where the server is needed | 30 s |
-| 41 | Error | Click the plus ("More composer options") | "Council" with "Retry", or greyed out with "Checking your plan…". Never on | 20 s |
+| 41 | Error | Click the plus ("Add attachments and tools") | "Council" with "Retry", or greyed out with "Checking your plan…". Never on | 20 s |
 | 42 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 43 | Offline | Set up BROWSER-OFFLINE | The page stays | 3 s |
-| 44 | Offline | Click the plus ("More composer options") | The menu opens; "Council" can be turned on or says why not, and nothing is sent | 5 s |
+| 44 | Offline | Click the plus ("Add attachments and tools") | The menu opens; "Council" can be turned on or says why not, and nothing is sent | 5 s |
 | 45 | Offline | Set up BROWSER-ONLINE | The page works again | 5 s |
 | 46 | Refresh | Reload | Council is off again | 15 s |
 

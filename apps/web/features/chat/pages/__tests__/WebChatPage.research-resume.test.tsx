@@ -305,24 +305,16 @@ vi.mock('../../components/ConversationTitleMenu', async (importOriginal) => ({
   ...(await importOriginal<ScanModule5>()),
   ConversationTitleMenu: () => null,
 }));
-vi.mock('../../components/approvals/ApprovalInbox', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  ApprovalInbox: () => null,
-}));
 vi.mock('../../components/work-session/WorkSessionPanel', () => ({
-  hasWorkSession: () => false,
   WorkSessionPanel: () => null,
-  WorkSessionToggleButton: () => null,
 }));
 vi.mock('../../components/artifacts/ArtifactsPanel', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ArtifactsPanel: () => null,
-  ArtifactsToggleButton: () => null,
 }));
 vi.mock('../../components/research/ResearchPanel', async (importOriginal) => ({
   ...(await importOriginal()),
   ResearchPanel: ({ children }: { children?: ReactNode }) => <>{children}</>,
-  ResearchToggleButton: () => null,
 }));
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () => null }));
 

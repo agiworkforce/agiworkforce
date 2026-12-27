@@ -14,7 +14,7 @@ import {
   type CloudCodeTerminalEntry,
   type CloudCodeTurnMode,
 } from '@agiworkforce/types';
-import type { CodeApprovalPrompt, CodeTranscriptItem } from '@agiworkforce/cloud-contracts';
+import type { CodeTranscriptItem } from '@agiworkforce/cloud-contracts';
 import { formatRelativeTime } from '@shared/utils/format';
 import { useTTS } from '@/lib/hooks/useTTS';
 import { codeFilePathFromHref, linkTouchedFiles } from '../code-file-links';
@@ -28,7 +28,6 @@ import {
 } from '../code-transcript-turns';
 import { codeTurnTouchedPaths } from '../code-turn-changes';
 import { CODE_TURN_COPY, workedLabel } from '../code-turn-copy';
-import { CloudApprovalCard } from './CloudApprovalCard';
 import { CodeChangeChip } from './CodeChangeChip';
 import { CodeLiveLine, LiveAnnouncer, liveActivity } from './CodeLiveLine';
 import { CodeTurnSteps, FoldChevron } from './CodeTurnSteps';
@@ -190,11 +189,9 @@ function ReplyText({
 export interface CodeTranscriptProps {
   session: CloudCodeSession;
   items: CodeTranscriptItem[];
-  approvals: CodeApprovalPrompt[];
   busy: boolean;
   busySince: string | null;
   verbose: boolean;
-  onDecideApproval: (approval: CodeApprovalPrompt, decision: 'approve' | 'reject') => void;
   onRetryTask?: (goal: string, mode: CloudCodeTurnMode) => void;
   /** Opens a file the agent wrote or read; with it, a path in a reply becomes a link. */
   onOpenFile?: ((path: string) => void) | undefined;
@@ -285,11 +282,9 @@ function statusText(
 
 export function CodeTranscriptBody({
   items,
-  approvals,
   busy,
   busySince,
   verbose,
-  onDecideApproval,
   onRetryTask,
   onOpenFile,
   onUndoChanges,
@@ -312,7 +307,6 @@ export function CodeTranscriptBody({
   const view = useMemo(() => codeTranscriptView(items, busy), [items, busy]);
   const lastReply = view.blocks.findLast((block) => block.kind === 'reply' && !block.live);
   const lastReplyId = lastReply?.kind === 'reply' ? lastReply.item.id : null;
-  const firstApproval = approvals[0];
   const working = busy && !waitingForReader;
   // A transcript that was only opened has nothing to announce.
   const hasRun = useRef(false);
@@ -434,16 +428,6 @@ export function CodeTranscriptBody({
           </div>
         );
       })}
-
-      {firstApproval && (
-        <CloudApprovalCard
-          key={`${firstApproval.turnId}:${firstApproval.stepIndex}`}
-          approval={firstApproval}
-          waiting={approvals.length - 1}
-          busy={busy}
-          onDecide={onDecideApproval}
-        />
-      )}
 
       {pending && (
         <div className={turn['live']} role="status">

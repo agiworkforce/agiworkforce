@@ -456,7 +456,7 @@ describe('AgentActivityTimeline', () => {
     render(<AgentActivityTimeline activity={pausedWithOpenApproval} onApprove={onApprove} />);
 
     expect(screen.getByRole('button', { name: /hide agent activity/i }).textContent).toContain(
-      'Needs approval',
+      'Waiting for your answer',
     );
     const completedStep = screen.getByRole('button', { name: 'Ran code' });
     fireEvent.click(completedStep);

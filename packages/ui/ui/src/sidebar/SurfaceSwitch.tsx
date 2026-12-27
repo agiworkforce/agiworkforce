@@ -15,7 +15,7 @@ export interface SurfaceSwitchProps {
   className?: string;
 }
 
-function Segment({
+function Half({
   label,
   current,
   onClick,
@@ -35,22 +35,25 @@ function Segment({
           aria-label={label}
           aria-current={current ? 'page' : undefined}
           className={cn(
-            'flex h-6 w-8 items-center justify-center rounded-md transition-colors pointer-coarse:h-11 pointer-coarse:w-11',
+            'flex h-full w-8 items-center justify-center rounded-sm transition-colors',
+            'pointer-coarse:relative pointer-coarse:min-h-0 pointer-coarse:w-11 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2.5',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
             current
-              ? 'bg-accent text-foreground'
-              : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+              ? 'bg-[var(--chat-switch-chosen)] text-foreground'
+              : 'text-muted-foreground hover:text-foreground',
           )}
         >
           {children}
         </button>
       </TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
+      <TooltipContent side="bottom" sideOffset={8}>
+        {label}
+      </TooltipContent>
     </Tooltip>
   );
 }
 
-/** Home and Code, at the top right of the list on both sides. */
+/** Home and Code, two halves of one control at the right end of the list's first row. */
 export function SurfaceSwitch({ current, onHome, onCode, className }: SurfaceSwitchProps) {
   const { t } = useUiTranslation('chat');
   return (
@@ -58,18 +61,17 @@ export function SurfaceSwitch({ current, onHome, onCode, className }: SurfaceSwi
       <div
         role="group"
         aria-label={t('sidebar.surfaceSwitch', 'Switch between Home and Code')}
-        className={cn('flex shrink-0 items-center gap-0.5', className)}
+        className={cn(
+          'flex h-7 shrink-0 rounded-md bg-[var(--chat-switch-ground)] p-0.5',
+          className,
+        )}
       >
-        <Segment label={t('sidebar.home', 'Home')} current={current === 'home'} onClick={onHome}>
+        <Half label={t('sidebar.home', 'Home')} current={current === 'home'} onClick={onHome}>
           <House className="h-4 w-4" aria-hidden="true" />
-        </Segment>
-        <Segment
-          label={t('sidebar.codeAction', 'Code')}
-          current={current === 'code'}
-          onClick={onCode}
-        >
+        </Half>
+        <Half label={t('sidebar.codeAction', 'Code')} current={current === 'code'} onClick={onCode}>
           <Code2 className="h-4 w-4" aria-hidden="true" />
-        </Segment>
+        </Half>
       </div>
     </TooltipProvider>
   );

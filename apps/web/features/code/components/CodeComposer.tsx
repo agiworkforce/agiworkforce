@@ -1,32 +1,25 @@
 'use client';
 
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { AttachmentPreview } from '@features/chat/components/Composer/AttachmentPreview';
 import { useCodeImages } from '../hooks/use-code-images';
 import {
   ArrowUp,
-  ChevronRight,
   CircleDot,
   Clock,
   Cloud,
   Code2,
-  Eye,
+  Folder,
   GitBranch,
   ImagePlus,
-  Lightbulb,
-  ListChecks,
   Lock,
   Mic,
   Monitor,
-  Pencil,
   Plug,
   Plus,
   Search,
-  ShieldCheck,
   Terminal,
-  X,
-  type Icon,
 } from '@agiworkforce/icons';
 import {
   Dialog,
@@ -51,15 +44,11 @@ import {
   CLOUD_CODE_GOAL_COMMANDS,
   cloudCodeRepositoryLabel,
   describeCloudCodeRuntime,
-  isBillingPlanTier,
-  isFreeBillingPlanTier,
-  selectUsageWarning,
   type CloudCodeNetworkAccess,
   type CloudCodeRepositoryReference,
   type CloudCodeRuntime,
+  type CloudCodeSession,
   type CloudCodeTurnMode,
-  extraUsageCreditsOf,
-  usageWindowsOfSummary,
 } from '@agiworkforce/types';
 import {
   DEVELOPER_AGENT_MODES,
@@ -71,12 +60,13 @@ import {
 } from '@agiworkforce/local-runtime-contract';
 import type { DeveloperSessionTrustMode } from '@agiworkforce/types/protocol';
 import Link from 'next/link';
-import {
-  SlashCommandMenu,
-  UsageWarningBanner,
-  type CommandSuggestion,
-} from '@agiworkforce/unified-chat';
+import { SlashCommandMenu, type CommandSuggestion } from '@agiworkforce/unified-chat';
 import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
+import { MESSAGE_BOX_BUTTON_CLASS } from '@features/chat/components/Composer/message-box';
+import { SendButton } from '@features/chat/components/Composer/SendButton';
+import { ComposerApprovalModeControl } from '@features/chat/components/Composer/ComposerPlusMenu';
+import { MESSAGE_INPUT_LABEL } from '@features/chat/components/Composer/ComposerInput';
+import { composerFocusEvents } from '@agiworkforce/unified-chat/composer-focus';
 import { DictationStrip } from '@features/chat/components/Composer/DictationStrip';
 import { getProviderModeForModel } from '@shared/lib/provider-mode-for-model';
 import {
@@ -87,13 +77,7 @@ import {
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { safePlatform } from '@shared/utils/browser-utils';
-import {
-  readManagedUsageBuckets,
-  useManagedUsageSummary,
-} from '@/lib/hooks/useManagedUsageSummary';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
-import { useSession } from '@/lib/identity/client';
-import { useUsageWarningDismissals } from '@/features/chat/hooks/use-usage-warning-dismissals';
 import { openUpgrade } from '@shared/lib/app-commands';
 import {
   listLocalBranches,
@@ -102,18 +86,6 @@ import {
 } from '@/features/desktop-host';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { toUserMessage } from '@/lib/user-error-message';
-import {
-  fetchPreferenceNamespace,
-  savePreferenceNamespace,
-} from '@/app/settings/_lib/preferences-client';
-import {
-  DEFAULT_TOOL_APPROVAL_PREFERENCES,
-  WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_PREFERENCES,
-  TOOL_APPROVAL_POLICY_OPTIONS,
-  TOOL_APPROVAL_PREFERENCE_NAMESPACE,
-  type ToolApprovalPolicy,
-  type ToolApprovalPreferences,
-} from '@shared/types/toolApprovalPolicy';
 import {
   CODE_COPY,
   CODE_GOAL_COMMAND_DESCRIPTIONS,
@@ -124,16 +96,13 @@ import {
   DEFAULT_NETWORK_ACCESS,
   DEFAULT_RUNTIME_ID,
   REPOSITORY_MINIMUM_NETWORK_ACCESS,
-  contextWindowLabel,
   environmentChipLabel,
-  formatResetIn,
   githubAccessAction,
   type CodeEnvironment,
 } from '../code-surface';
 import {
   LOCAL_CODE_COPY,
   LOCAL_AGENT_MODE_HINTS,
-  LOCAL_PLACEMENT_HINTS,
   type LocalFolderChoice,
   type LocalModelChoice,
   type LocalPlacement,
@@ -141,10 +110,12 @@ import {
 } from '../local-code';
 import { LocalModelChip } from './LocalModelChip';
 import { CloudModelChip } from './CloudModelChip';
-import { RouteLabel } from './CodeModelPanel';
-import { CodePermissionMenu } from './CodePermissionMenu';
+import { CODE_FIELD_CLASS, CodeMessageBox } from './CodeMessageBox';
+import { CodePlaceItem } from './CodePlaceItem';
+import { CodeSessionPlace } from './CodeSessionPlace';
+import { RouteFact } from './CodeModelPanel';
 import { CodeSendMenu } from './CodeSendMenu';
-import { LocalFolderItems, type LocalFolderItemsProps } from './CodeStartHeading';
+import { LocalFolderItems, type LocalFolderItemsProps } from './LocalFolderItems';
 import { LocalTurnControls } from './LocalTurnControls';
 import { PlacementChoice } from './PlacementChoice';
 import { keyCaps } from '../prompt-keys';
@@ -159,28 +130,16 @@ import {
   type CloudCodeRepository,
 } from '@agiworkforce/cloud-contracts';
 import styles from '../CloudCodePage.module.css';
-import box from './CodeMessageBox.module.css';
 
 const CHIP_GLYPH_SIZE = 14;
-const CONTROL_GLYPH_SIZE = 16;
-const SEND_GLYPH_SIZE = 16;
 const POPOVER_WIDTH = 320;
 const POPOVER_OFFSET = 8;
 const ENTER_KEY = 'Enter';
+const ESCAPE_KEY = 'Escape';
 const SEND_AND_STAY_SHORTCUTS = 'Meta+Enter Control+Enter';
 const COMMAND_QUERY = /^\/[a-z-]*$/i;
 const PLAN_TURN_MODE = 'plan' satisfies CloudCodeTurnMode;
 const DRAFT_AGENT_MODES = DEVELOPER_AGENT_MODES.filter((mode) => mode !== 'bypass');
-const APPROVAL_GLYPH: Record<ToolApprovalPolicy, Icon> = {
-  ask_every_time: ShieldCheck,
-  auto_approve_read_only: Eye,
-  autonomous: Pencil,
-};
-const USAGE_RING_SIZE = 16;
-const USAGE_RING_STROKE = 3;
-const RING_RADIUS = 6;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
-const PERCENT_MAX = 100;
 
 export interface CodeDraft {
   environment: CodeEnvironment;
@@ -240,13 +199,13 @@ export interface CodeLocalState {
   onPlacementChange: (placement: LocalPlacement) => void;
 }
 
-export function draftRepositoryLabel(draft: CodeDraft): string {
+function draftRepositoryLabel(draft: CodeDraft): string {
   return draft.repository
     ? draft.repository.fullName
     : cloudCodeRepositoryLabel(draft.repositoryUrl);
 }
 
-export function draftHasRepository(draft: CodeDraft): boolean {
+function draftHasRepository(draft: CodeDraft): boolean {
   return draft.repository !== null || draft.repositoryUrl.trim().length > 0;
 }
 
@@ -440,7 +399,7 @@ function EnvironmentSettings({
   );
 }
 
-export function localFolderMenu(
+function localFolderMenu(
   local: CodeLocalState,
   onDraftChange: (patch: Partial<CodeDraft>) => void,
 ): Omit<LocalFolderItemsProps, 'selectedRootId' | 'onCloseMenu'> {
@@ -473,19 +432,19 @@ function EnvironmentChip({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const isLocal = draft.environment === 'local';
+  const folder = isLocal
+    ? (local.folders.find((choice) => choice.rootId === draft.localRootId) ?? null)
+    : null;
 
   return (
     <>
       <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <button type="button" className={box['placeControl']}>
-            {isLocal ? (
-              <Monitor size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-            ) : (
-              <Cloud size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-            )}
-            <span>{environmentChipLabel(draft.environment, draft.networkAccess)}</span>
-          </button>
+          <CodePlaceItem
+            icon={isLocal ? (folder ? Folder : Monitor) : Cloud}
+            word={folder?.name ?? environmentChipLabel(draft.environment, draft.networkAccess)}
+            {...(folder ? { 'aria-label': `${CODE_COPY.environmentLocal}: ${folder.name}` } : {})}
+          />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" side="top" className="w-72">
           <DropdownMenuLabel>{CODE_COPY.environmentLocal}</DropdownMenuLabel>
@@ -1022,12 +981,11 @@ function BranchChip({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={box['placeControl']} aria-label={CODE_COPY.branchEdit}>
-          <GitBranch size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-          <span className={box['placeBranch']} title={draft.repositoryBranch}>
-            {draft.repositoryBranch}
-          </span>
-        </button>
+        <CodePlaceItem
+          icon={GitBranch}
+          word={draft.repositoryBranch}
+          aria-label={`${CODE_COPY.branchEdit}: ${draft.repositoryBranch}`}
+        />
       </PopoverTrigger>
       <PopoverContent
         align="start"
@@ -1236,17 +1194,12 @@ function LocalBranchChip({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={box['placeControl']}
-          aria-label={CODE_COPY.branchEdit}
+        <CodePlaceItem
+          icon={GitBranch}
+          word={branch}
+          aria-label={`${CODE_COPY.branchEdit}: ${branch}`}
           disabled={disabled}
-        >
-          <GitBranch size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-          <span className={box['placeBranch']} title={branch}>
-            {branch}
-          </span>
-        </button>
+        />
       </PopoverTrigger>
       <PopoverContent
         align="start"
@@ -1329,16 +1282,11 @@ function RepositoryChips({
         onOpenChange={setOpen}
         api={api}
         trigger={
-          <button
-            type="button"
-            className={box['placeControl']}
+          <CodePlaceItem
+            icon={Folder}
+            word={pendingUrl ? cloudCodeRepositoryLabel(pendingUrl) : CODE_COPY.repositoryChip}
             {...(pendingInvalid ? { title: CODE_COPY.repositoryUrlInvalid } : {})}
-          >
-            <Plus size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-            <span>
-              {pendingUrl ? cloudCodeRepositoryLabel(pendingUrl) : CODE_COPY.repositoryChip}
-            </span>
-          </button>
+          />
         }
       />
     );
@@ -1354,10 +1302,11 @@ function RepositoryChips({
         onOpenChange={setOpen}
         api={api}
         trigger={
-          <button type="button" className={box['placeControl']}>
-            <Code2 size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-            <span>{draftRepositoryLabel(draft)}</span>
-          </button>
+          <CodePlaceItem
+            icon={Folder}
+            word={draftRepositoryLabel(draft)}
+            aria-label={`${CODE_COPY.repositoryChange}: ${draftRepositoryLabel(draft)}`}
+          />
         }
       />
       {draft.repositoryBranch && (
@@ -1368,108 +1317,7 @@ function RepositoryChips({
           onAccessIssue={onAccessIssue}
         />
       )}
-      <button
-        type="button"
-        className={box['iconButton']}
-        aria-label={CODE_COPY.repositoryChange}
-        onClick={() => setOpen(true)}
-      >
-        <Plus size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-      </button>
     </>
-  );
-}
-
-function ApprovalModeControl({
-  turnMode,
-  onTurnModeChange,
-}: {
-  turnMode: CloudCodeTurnMode | null;
-  onTurnModeChange: (mode: CloudCodeTurnMode) => void;
-}) {
-  const [policy, setPolicy] = useState<ToolApprovalPolicy | null>(null);
-  const [saving, setSaving] = useState(false);
-  const planning = turnMode === PLAN_TURN_MODE;
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchPreferenceNamespace<ToolApprovalPreferences>(
-      TOOL_APPROVAL_PREFERENCE_NAMESPACE,
-      WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_PREFERENCES,
-    )
-      .then((value) => {
-        if (!cancelled) setPolicy(value.defaultPolicy);
-      })
-      .catch(() => {
-        if (!cancelled) setPolicy(DEFAULT_TOOL_APPROVAL_PREFERENCES.defaultPolicy);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const persist = useCallback(
-    async (next: ToolApprovalPolicy) => {
-      const previous = policy;
-      setPolicy(next);
-      setSaving(true);
-      try {
-        await savePreferenceNamespace<ToolApprovalPreferences>(TOOL_APPROVAL_PREFERENCE_NAMESPACE, {
-          defaultPolicy: next,
-        });
-      } catch {
-        setPolicy(previous);
-      } finally {
-        setSaving(false);
-      }
-    },
-    [policy],
-  );
-
-  const value: ToolApprovalPolicy | typeof PLAN_TURN_MODE | null = planning
-    ? PLAN_TURN_MODE
-    : policy;
-  const current =
-    value === null
-      ? null
-      : value === PLAN_TURN_MODE
-        ? CODE_COPY.planMode
-        : CODE_COPY.approvalLabels[value];
-
-  return (
-    <CodePermissionMenu<ToolApprovalPolicy | typeof PLAN_TURN_MODE>
-      heading={CODE_COPY.approvalDefaultsHeading}
-      rows={[
-        ...TOOL_APPROVAL_POLICY_OPTIONS.map((option) => ({
-          value: option.policy,
-          label: CODE_COPY.approvalLabels[option.policy],
-          hint: option.hint,
-          icon: APPROVAL_GLYPH[option.policy],
-        })),
-        ...(turnMode === null
-          ? []
-          : [
-              {
-                value: PLAN_TURN_MODE as typeof PLAN_TURN_MODE,
-                label: CODE_COPY.planMode,
-                hint: CODE_COPY.planModeHint,
-                icon: ListChecks,
-                heading: CODE_COPY.approvalTaskHeading,
-              },
-            ]),
-      ]}
-      value={value}
-      name={current ? `${CODE_COPY.approvalMode}: ${current}` : CODE_COPY.approvalMode}
-      busy={saving}
-      onChange={(next) => {
-        if (next === PLAN_TURN_MODE) {
-          onTurnModeChange(PLAN_TURN_MODE);
-          return;
-        }
-        onTurnModeChange(CLOUD_CODE_DEFAULT_TURN_MODE);
-        if (next !== policy) void persist(next);
-      }}
-    />
   );
 }
 
@@ -1487,8 +1335,13 @@ function AttachMenu({
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <button type="button" className={box['iconButton']} aria-label={CODE_COPY.attachMenu}>
-          <Plus size={CONTROL_GLYPH_SIZE} aria-hidden="true" />
+        <button
+          type="button"
+          className={MESSAGE_BOX_BUTTON_CLASS}
+          aria-label={CODE_COPY.attachMenu}
+          title={CODE_COPY.attachMenu}
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" className="w-56">
@@ -1515,185 +1368,6 @@ function AttachMenu({
   );
 }
 
-export function UsageRing({
-  contextTokens,
-  contextWindow,
-  showManagedUsage = true,
-}: {
-  contextTokens: number | null;
-  contextWindow: number | null;
-  showManagedUsage?: boolean;
-}) {
-  const router = useGuardedRouter();
-  const { usage, loading } = useManagedUsageSummary(showManagedUsage);
-  const contextPercent =
-    contextTokens !== null && contextWindow !== null && contextWindow > 0
-      ? Math.min(PERCENT_MAX, Math.max(0, (contextTokens / contextWindow) * PERCENT_MAX))
-      : null;
-  if (!showManagedUsage && contextPercent === null) return null;
-
-  const planTier = usage?.plan_tier ?? null;
-  const freePlan = isFreeBillingPlanTier(planTier);
-  const metered = showManagedUsage && usage !== null && isBillingPlanTier(planTier) && !freePlan;
-  const percent = showManagedUsage
-    ? metered
-      ? Math.min(PERCENT_MAX, Math.max(0, usage.usage_percentage ?? 0))
-      : 0
-    : (contextPercent ?? 0);
-  const now = Date.now();
-
-  const bars = metered
-    ? [
-        ...(usageWindowsOfSummary(usage)?.includes('session') === false
-          ? []
-          : [
-              {
-                id: 'session',
-                label: CODE_COPY.usageSession,
-                percent: usage.session_usage_percentage,
-                resetAt: usage.session_reset_at,
-              },
-            ]),
-        {
-          id: 'weekly',
-          label: CODE_COPY.usageWeekly,
-          percent: usage.weekly_usage_percentage,
-          resetAt: usage.weekly_reset_at,
-        },
-        {
-          id: 'flagship',
-          label: CODE_COPY.usageFlagship,
-          percent: usage.flagship_weekly_usage_percentage,
-          resetAt: usage.flagship_weekly_reset_at,
-        },
-      ].filter((bar) => typeof bar.percent === 'number')
-    : [];
-
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={styles['usageTrigger']}
-          aria-label={showManagedUsage ? CODE_COPY.usageMenu : CODE_COPY.contextWindow}
-        >
-          <svg
-            width={USAGE_RING_SIZE}
-            height={USAGE_RING_SIZE}
-            viewBox="0 0 16 16"
-            aria-hidden="true"
-          >
-            <circle
-              cx="8"
-              cy="8"
-              r={RING_RADIUS}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={USAGE_RING_STROKE}
-              opacity="0.25"
-            />
-            <circle
-              cx="8"
-              cy="8"
-              r={RING_RADIUS}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={USAGE_RING_STROKE}
-              strokeDasharray={`${(percent / PERCENT_MAX) * RING_CIRCUMFERENCE} ${RING_CIRCUMFERENCE}`}
-              strokeLinecap="round"
-              transform="rotate(-90 8 8)"
-            />
-          </svg>
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" side="top" sideOffset={POPOVER_OFFSET} className="w-72 p-0">
-        <div className={styles['popover']}>
-          {contextTokens !== null && contextWindow !== null && contextPercent !== null && (
-            <div className={styles['usageBarBlock']}>
-              <div className={styles['usageBarLabel']}>
-                <span>{CODE_COPY.contextWindow}</span>
-                <span>{contextWindowLabel(contextTokens, contextWindow)}</span>
-              </div>
-              <div className={styles['usageBarTrack']}>
-                <div className={styles['usageBarFill']} style={{ width: `${contextPercent}%` }} />
-              </div>
-            </div>
-          )}
-          {showManagedUsage && loading && <Spinner size="sm" aria-label={CODE_COPY.usageMenu} />}
-          {showManagedUsage && !loading && freePlan && (
-            <button
-              type="button"
-              className={styles['primaryButton']}
-              onClick={() => openUpgrade((href) => router.push(href))}
-            >
-              {CODE_COPY.upgradeAction}
-            </button>
-          )}
-          {showManagedUsage && !freePlan && (
-            <span className={styles['popoverHeading']}>{CODE_COPY.planUsage}</span>
-          )}
-          {showManagedUsage && !loading && !freePlan && bars.length === 0 && (
-            <span className={styles['formHelp']}>{CODE_COPY.usageUnavailable}</span>
-          )}
-          {bars.map((bar) => {
-            const resetIn = formatResetIn(bar.resetAt, now);
-            return (
-              <div key={bar.id} className={styles['usageBarBlock']}>
-                <div className={styles['usageBarLabel']}>
-                  <span>{bar.label}</span>
-                  <span>{`${Math.round(bar.percent ?? 0)}%`}</span>
-                </div>
-                <div className={styles['usageBarTrack']}>
-                  <div
-                    className={styles['usageBarFill']}
-                    style={{ width: `${Math.min(PERCENT_MAX, bar.percent ?? 0)}%` }}
-                  />
-                </div>
-                {resetIn && <span className={styles['formHelp']}>{resetIn}</span>}
-              </div>
-            );
-          })}
-          {metered && (
-            <Link className={styles['usageLink']} href={CODE_ROUTES.usage}>
-              <span>{CODE_COPY.usageDetail}</span>
-              <ChevronRight size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-            </Link>
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-export function CodeUsageWarning() {
-  const router = useGuardedRouter();
-  const { usage } = useManagedUsageSummary();
-  const { userId } = useSession();
-  const dismissals = useUsageWarningDismissals(userId);
-  const warning = useMemo(
-    () =>
-      selectUsageWarning(readManagedUsageBuckets(usage), Date.now(), {
-        planTier: usage?.plan_tier ?? null,
-        extraUsageCredits: extraUsageCreditsOf(usage),
-      }),
-    [usage],
-  );
-
-  return (
-    <UsageWarningBanner
-      attached
-      warning={warning && !dismissals.isDismissed(warning) ? warning : null}
-      {...(isFreeBillingPlanTier(usage?.plan_tier)
-        ? { upgradeLabel: CODE_COPY.upgradeAction }
-        : {})}
-      onUpgrade={() => openUpgrade((href) => router.push(href))}
-      onDismiss={() => {
-        if (warning) dismissals.dismiss(warning, readManagedUsageBuckets(usage));
-      }}
-    />
-  );
-}
-
 export interface CodeComposerProps {
   dictationDestination: string | null;
   dictationModel: string | null;
@@ -1711,8 +1385,6 @@ export interface CodeComposerProps {
   disabled: boolean;
   busy: boolean;
   showChips: boolean;
-  showHint: boolean;
-  onDismissHint: () => void;
   draft: CodeDraft;
   onDraftChange: (patch: Partial<CodeDraft>) => void;
   onOpenEmptyEnvironment: () => void;
@@ -1723,8 +1395,12 @@ export interface CodeComposerProps {
   turnRunning: boolean;
   stopping: boolean;
   onStop: () => void;
-  contextTokens: number | null;
-  contextWindow: number | null;
+  /** The chat the box belongs to, once it has started. */
+  session?: CloudCodeSession | null;
+  /** The permission the agent waits on, which takes the place of the box. */
+  question?: ReactNode;
+  /** The person asked for the box back, so the question stands above it. */
+  questionAside?: boolean;
   turnControls: boolean;
   turnMode: CloudCodeTurnMode;
   onTurnModeChange: (mode: CloudCodeTurnMode) => void;
@@ -1744,8 +1420,6 @@ export function CodeComposer({
   disabled,
   busy,
   showChips,
-  showHint,
-  onDismissHint,
   draft,
   onDraftChange,
   onOpenEmptyEnvironment,
@@ -1756,8 +1430,9 @@ export function CodeComposer({
   turnRunning,
   stopping,
   onStop,
-  contextTokens,
-  contextWindow,
+  session = null,
+  question = null,
+  questionAside = false,
   turnControls,
   turnMode,
   onTurnModeChange,
@@ -1765,7 +1440,10 @@ export function CodeComposer({
 }: CodeComposerProps) {
   const capabilities = useDeveloperCapabilities(local.modelId);
   const [focused, setFocused] = useState(false);
-  const [pointerFocused, setPointerFocused] = useState(false);
+  const [sendWaits, setSendWaits] = useState(false);
+  useEffect(() => {
+    if (!busy) setSendWaits(false);
+  }, [busy]);
   const folder = local.folders.find((choice) => choice.rootId === draft.localRootId) ?? null;
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const focusComposerAfterSend = useRef(false);
@@ -1818,7 +1496,6 @@ export function CodeComposer({
     }
   };
   const cloudTurn = !showChips || draft.environment === 'cloud';
-  const showManagedUsage = cloudTurn || local.modelTrustMode === 'managed';
   const hasModelControl = !localDraft || local.models.length > 0 || local.setups.length > 0;
   const dictationDestinationReady = Boolean(
     cloudTurn &&
@@ -1895,9 +1572,6 @@ export function CodeComposer({
     return true;
   };
 
-  const placeHint = localDraft
-    ? folder && LOCAL_PLACEMENT_HINTS[local.placement]
-    : CODE_NETWORK_OPTIONS.find((option) => option.id === draft.networkAccess)?.description;
   const effortLadder = developerEffortLadder(capabilities.has('reasoning_effort_ladder'));
   const draftReasoning = capabilities.has('reasoning_effort')
     ? {
@@ -1919,318 +1593,298 @@ export function CodeComposer({
       onChange(offeredSuggestion);
       return;
     }
+    if (event.key === ESCAPE_KEY && turnRunning && !stopping && question === null) {
+      event.preventDefault();
+      onStop();
+      return;
+    }
     if (event.key !== ENTER_KEY || event.shiftKey) return;
     event.preventDefault();
+    if (hasDraft && busy) setSendWaits(true);
     if (!sendable) return;
     if (onSubmitInBackground && (event.metaKey || event.ctrlKey)) void submitInBackground();
     else submitTask(value.trim());
   };
 
-  return (
-    <div className={box['area']} data-testid="code-composer-area">
-      <div className={styles['center']}>
-        {showHint && (
-          <div className={styles['hint']}>
-            <Lightbulb size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-            <span className={styles['hintText']}>{CODE_COPY.firstRunHint}</span>
-            <button
-              type="button"
-              className={styles['controlIconButton']}
-              aria-label={CODE_COPY.dismissHint}
-              onClick={onDismissHint}
-            >
-              <X size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-            </button>
-          </div>
-        )}
+  const boxHidden = question !== null && !questionAside && !hasDraft;
+  const boxNote = imageNotice ?? (sendWaits && busy ? CODE_COPY.runningPlaceholder : null);
 
-        {imageNotice && (
-          <div className={styles['notice']} role="status">
-            {imageNotice}
-          </div>
-        )}
-        <div
-          id="chat-composer"
-          data-testid="code-composer-field"
-          className={box['box']}
-          {...(localDraft ? images.dropTarget : {})}
-        >
-          {showManagedUsage && <CodeUsageWarning />}
+  return (
+    <CodeMessageBox
+      testId="code-composer-area"
+      start={showChips}
+      stacked={value.length > 0 || images.previews.length > 0}
+      question={question}
+      boxHidden={boxHidden}
+      boxProps={{ ...composerFocusEvents, ...(localDraft ? images.dropTarget : {}) }}
+      attachments={
+        <>
+          {boxNote && (
+            <p className="px-2 pb-2 text-[13px] leading-5 text-muted-foreground" role="status">
+              {boxNote}
+            </p>
+          )}
           {localDraft && images.previews.length > 0 && (
             <AttachmentPreview
               previews={images.previews}
               onRemove={images.removeFile}
               onLastRemovedByKey={() => inputRef.current?.focus()}
               disableRemove={busy}
+              className="px-1 pb-2 pt-0.5"
             />
           )}
-          <SlashCommandMenu
-            show={commandsOpen}
-            suggestions={commandSuggestions}
-            selectedIndex={commandIndex}
-            onSelect={chooseCommand}
-            onHover={setCommandIndex}
+        </>
+      }
+      dictation={
+        dictation.isActive ? (
+          <DictationStrip
+            status={dictation.status}
+            bars={dictation.bars}
+            error={dictation.error}
+            reducedMotion={dictation.reducedMotion}
+            usageLimited={dictation.usageLimited}
+            onCancel={dictation.cancel}
+            onStop={dictation.stop}
+            onSend={dictation.send}
+            onRetry={dictation.retry}
+            onUpgrade={requestUpgrade}
           />
-          {localDraft && folder !== null && (
-            <input
-              ref={imagePicker}
-              type="file"
-              accept="image/*"
-              multiple
-              hidden
-              onChange={(event) => {
-                const files = Array.from(event.currentTarget.files ?? []);
-                event.currentTarget.value = '';
-                if (files.length > 0) images.addImages(files);
-              }}
-            />
+        ) : null
+      }
+      field={
+        <textarea
+          ref={inputRef}
+          className={CODE_FIELD_CLASS}
+          dir="auto"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          onKeyDown={handleKeyDown}
+          onPaste={localDraft ? images.onPaste : undefined}
+          placeholder={
+            busy
+              ? CODE_COPY.runningPlaceholder
+              : (offeredSuggestion ?? CODE_COPY.composerPlaceholder)
+          }
+          maxLength={CODE_LIMITS.task}
+          disabled={disabled}
+          rows={1}
+          aria-label={MESSAGE_INPUT_LABEL}
+          aria-keyshortcuts={sendable && !commandsOpen ? composerShortcuts : undefined}
+          data-composer-textarea
+          aria-describedby={startBlockedBy}
+        />
+      }
+      attach={
+        <AttachMenu
+          {...(localDraft
+            ? {
+                onAddImages: () => imagePicker.current?.click(),
+                imagesDisabled: disabled || busy || folder === null || !images.canAddMore,
+              }
+            : {})}
+        />
+      }
+      microphone={
+        <>
+          <button
+            type="button"
+            className={MESSAGE_BOX_BUTTON_CLASS}
+            aria-label={CODE_COPY.startDictation}
+            aria-describedby={dictationUnavailableReason ? dictationUnavailableReasonId : undefined}
+            title={dictationUnavailableReason ?? CODE_COPY.startDictation}
+            disabled={disabled || busy || dictationUnavailableReason !== undefined}
+            onClick={startDictation}
+          >
+            <Mic className="h-4 w-4" aria-hidden="true" />
+          </button>
+          {dictationUnavailableReason && (
+            <span id={dictationUnavailableReasonId} hidden>
+              {dictationUnavailableReason}
+            </span>
           )}
-          <textarea
-            ref={inputRef}
-            className={showChips ? `${box['input']} ${box['inputTall']}` : box['input']}
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-            onFocus={() => setFocused(true)}
-            onPointerDown={() => setPointerFocused(true)}
-            onBlur={() => {
-              setFocused(false);
-              setPointerFocused(false);
+        </>
+      }
+      options={
+        !turnRunning &&
+        hasDraft &&
+        onSubmitInBackground && (
+          <CodeSendMenu
+            label={CODE_COPY.sendOptions}
+            disabled={!sendable}
+            onCloseAutoFocus={(event) => {
+              if (!focusComposerAfterSend.current) return;
+              focusComposerAfterSend.current = false;
+              event.preventDefault();
+              inputRef.current?.focus();
             }}
-            onKeyDown={handleKeyDown}
-            onPaste={localDraft ? images.onPaste : undefined}
-            placeholder={
-              busy
-                ? CODE_COPY.runningPlaceholder
-                : (offeredSuggestion ?? CODE_COPY.composerPlaceholder)
-            }
-            maxLength={CODE_LIMITS.task}
-            disabled={disabled}
-            rows={1}
-            aria-label={CODE_COPY.composerPlaceholder}
-            aria-keyshortcuts={sendable && !commandsOpen ? composerShortcuts : undefined}
-            data-composer-textarea
-            data-pointer-focused={pointerFocused || undefined}
-            aria-describedby={startBlockedBy}
+            choices={[
+              {
+                id: 'start',
+                label: CODE_COPY.send,
+                hint: CODE_COPY.sendHint,
+                icon: ArrowUp,
+                keys: keyCaps({ key: ENTER_KEY }, safePlatform.isMac()),
+                onSelect: () => submitTask(value.trim()),
+              },
+              {
+                id: 'stay',
+                label: CODE_COPY.sendAndStay,
+                hint: CODE_COPY.sendAndStayHint,
+                icon: Clock,
+                keys: keyCaps({ key: ENTER_KEY, ctrl: true, meta: true }, safePlatform.isMac()),
+                keyShortcuts: SEND_AND_STAY_SHORTCUTS,
+                onSelect: () => {
+                  focusComposerAfterSend.current = true;
+                  void submitInBackground();
+                },
+              },
+            ]}
           />
-          <div className={box['controls']} data-testid="code-composer-controls">
-            {dictation.isActive ? (
-              <DictationStrip
-                status={dictation.status}
-                bars={dictation.bars}
-                error={dictation.error}
-                reducedMotion={dictation.reducedMotion}
-                usageLimited={dictation.usageLimited}
-                onCancel={dictation.cancel}
-                onStop={dictation.stop}
-                onSend={dictation.send}
-                onRetry={dictation.retry}
-                onUpgrade={requestUpgrade}
+        )
+      }
+      send={
+        turnRunning ? (
+          <SendButton
+            mode="stop"
+            label={stopping ? CODE_COPY.stoppingTurn : CODE_COPY.stopTurn}
+            keyShortcuts={ESCAPE_KEY}
+            isSending={stopping}
+            disabled={stopping}
+            onClick={onStop}
+          />
+        ) : (
+          <SendButton
+            mode="send"
+            label={CODE_COPY.send}
+            keyShortcuts={ENTER_KEY}
+            hasContent={hasDraft}
+            isSending={busy}
+            disabled={!maySubmit}
+            onClick={() => submitTask(value.trim())}
+          />
+        )
+      }
+      place={
+        session ? (
+          <CodeSessionPlace session={session} />
+        ) : !showChips ? null : (
+          <>
+            {!localDraft && (
+              <RepositoryChips
+                draft={draft}
+                onDraftChange={onDraftChange}
+                onEntryChange={(entry) => {
+                  repositoryEntry.current = entry;
+                  setPendingRepositoryUrl(entry.url.trim());
+                }}
+                pendingUrl={pendingRepositoryUrl}
+                api={api}
+                onAccessIssue={onRepositoryAccessIssue}
+              />
+            )}
+            <EnvironmentChip
+              draft={draft}
+              runtimes={runtimes}
+              harnessModels={harnessModels ?? []}
+              local={local}
+              disabled={disabled || busy}
+              onDraftChange={onDraftChange}
+              onOpenEmpty={onOpenEmptyEnvironment}
+            />
+            {localDraft && folder && local.worktrees && (
+              <PlacementChoice
+                placement={local.placement}
+                disabled={disabled || busy}
+                onChange={local.onPlacementChange}
+              />
+            )}
+            {localDraft && folder?.branch && (
+              <LocalBranchChip
+                rootId={folder.rootId}
+                branch={folder.branch}
+                disabled={disabled || busy}
+                onSwitched={local.onBranchSwitched}
+              />
+            )}
+            {localDraft && local.modelTrustMode !== null && (
+              <RouteFact route={local.modelTrustMode} />
+            )}
+          </>
+        )
+      }
+      choices={
+        <>
+          {hasModelControl &&
+            (localDraft ? (
+              <LocalModelChip
+                choices={local.models}
+                setups={local.setups}
+                selected={local.modelId}
+                unreachable={local.modelUnreachable}
+                routeOf={local.routeOf}
+                reasoning={draftReasoning}
+                modelLocked={busy}
+                onSelect={local.onModelChange}
               />
             ) : (
-              <>
-                <AttachMenu
-                  {...(localDraft
-                    ? {
-                        onAddImages: () => imagePicker.current?.click(),
-                        imagesDisabled: disabled || busy || folder === null || !images.canAddMore,
-                      }
-                    : {})}
-                />
-                {hasModelControl && (
-                  <div className={box['model']} role="group" aria-label={CODE_COPY.modelControl}>
-                    {localDraft ? (
-                      <LocalModelChip
-                        choices={local.models}
-                        setups={local.setups}
-                        selected={local.modelId}
-                        unreachable={local.modelUnreachable}
-                        routeOf={local.routeOf}
-                        reasoning={draftReasoning}
-                        modelLocked={busy}
-                        onSelect={local.onModelChange}
-                      />
-                    ) : (
-                      <CloudModelChip />
-                    )}
-                  </div>
-                )}
-                {localDraft ? (
-                  capabilities.has('agent_mode') ? (
-                    <LocalTurnControls
-                      agentMode={local.agentMode}
-                      modes={DRAFT_AGENT_MODES}
-                      shortcut={false}
-                      disabled={busy}
-                      onModeChange={local.onAgentModeChange}
-                    />
-                  ) : (
-                    <span
-                      className={styles['localPermissionHint']}
-                      title={LOCAL_AGENT_MODE_HINTS[local.agentMode]}
-                    >
-                      <Lock size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-                      {LOCAL_CODE_COPY.agentModeNow(DEVELOPER_AGENT_MODE_LABELS[local.agentMode])}
-                    </span>
-                  )
-                ) : (
-                  turnControls && (
-                    <ApprovalModeControl
-                      turnMode={cloudTurn ? turnMode : null}
-                      onTurnModeChange={onTurnModeChange}
-                    />
-                  )
-                )}
-                <span className={box['spacer']} />
-                {(cloudTurn || local.modelTrustMode !== null) && (
-                  <span className={box['route']}>
-                    <RouteLabel route={cloudTurn ? 'managed' : local.modelTrustMode!} />
-                  </span>
-                )}
-                <UsageRing
-                  contextTokens={contextTokens}
-                  contextWindow={contextWindow}
-                  showManagedUsage={showManagedUsage}
-                />
-                <button
-                  type="button"
-                  className={box['iconButton']}
-                  aria-label={CODE_COPY.startDictation}
-                  aria-describedby={
-                    dictationUnavailableReason ? dictationUnavailableReasonId : undefined
-                  }
-                  title={dictationUnavailableReason}
-                  disabled={disabled || busy || dictationUnavailableReason !== undefined}
-                  onClick={startDictation}
-                >
-                  <Mic size={CONTROL_GLYPH_SIZE} aria-hidden="true" />
-                </button>
-                {dictationUnavailableReason && (
-                  <span id={dictationUnavailableReasonId} hidden>
-                    {dictationUnavailableReason}
-                  </span>
-                )}
-                {turnRunning ? (
-                  <button
-                    type="button"
-                    className={box['stop']}
-                    disabled={stopping}
-                    aria-label={stopping ? CODE_COPY.stoppingTurn : CODE_COPY.stopTurn}
-                    onClick={onStop}
-                  >
-                    {stopping ? (
-                      <Spinner size="sm" aria-hidden="true" />
-                    ) : (
-                      <span className={box['stopMark']} aria-hidden="true" />
-                    )}
-                  </button>
-                ) : (
-                  <>
-                    {hasDraft && onSubmitInBackground && (
-                      <CodeSendMenu
-                        label={CODE_COPY.sendOptions}
-                        disabled={!sendable}
-                        onCloseAutoFocus={(event) => {
-                          if (!focusComposerAfterSend.current) return;
-                          focusComposerAfterSend.current = false;
-                          event.preventDefault();
-                          inputRef.current?.focus();
-                        }}
-                        choices={[
-                          {
-                            id: 'start',
-                            label: CODE_COPY.send,
-                            hint: CODE_COPY.sendHint,
-                            icon: ArrowUp,
-                            keys: keyCaps({ key: ENTER_KEY }, safePlatform.isMac()),
-                            onSelect: () => submitTask(value.trim()),
-                          },
-                          {
-                            id: 'stay',
-                            label: CODE_COPY.sendAndStay,
-                            hint: CODE_COPY.sendAndStayHint,
-                            icon: Clock,
-                            keys: keyCaps(
-                              { key: ENTER_KEY, ctrl: true, meta: true },
-                              safePlatform.isMac(),
-                            ),
-                            keyShortcuts: SEND_AND_STAY_SHORTCUTS,
-                            onSelect: () => {
-                              focusComposerAfterSend.current = true;
-                              void submitInBackground();
-                            },
-                          },
-                        ]}
-                      />
-                    )}
-                    <button
-                      type="button"
-                      className={box['send']}
-                      disabled={!sendable}
-                      aria-label={CODE_COPY.send}
-                      aria-keyshortcuts="Enter"
-                      title={CODE_COPY.send}
-                      onClick={() => submitTask(value.trim())}
-                    >
-                      {busy ? (
-                        <Spinner size="sm" aria-hidden="true" />
-                      ) : (
-                        <ArrowUp size={SEND_GLYPH_SIZE} aria-hidden="true" />
-                      )}
-                    </button>
-                  </>
-                )}
-              </>
-            )}
-          </div>
-          {showChips && (
-            <div className={box['place']} data-testid="code-composer-place">
-              <div className={box['placeRow']}>
-                {localDraft && folder && local.worktrees && (
-                  <PlacementChoice
-                    placement={local.placement}
-                    disabled={disabled || busy}
-                    onChange={local.onPlacementChange}
-                  />
-                )}
-                {localDraft && <span className={box['spacer']} />}
-                {localDraft ? (
-                  folder?.branch && (
-                    <LocalBranchChip
-                      rootId={folder.rootId}
-                      branch={folder.branch}
-                      disabled={disabled || busy}
-                      onSwitched={local.onBranchSwitched}
-                    />
-                  )
-                ) : (
-                  <RepositoryChips
-                    draft={draft}
-                    onDraftChange={onDraftChange}
-                    onEntryChange={(entry) => {
-                      repositoryEntry.current = entry;
-                      setPendingRepositoryUrl(entry.url.trim());
-                    }}
-                    pendingUrl={pendingRepositoryUrl}
-                    api={api}
-                    onAccessIssue={onRepositoryAccessIssue}
-                  />
-                )}
-                {!localDraft && <span className={box['spacer']} />}
-                <EnvironmentChip
-                  draft={draft}
-                  runtimes={runtimes}
-                  harnessModels={harnessModels ?? []}
-                  local={local}
-                  disabled={disabled || busy}
-                  onDraftChange={onDraftChange}
-                  onOpenEmpty={onOpenEmptyEnvironment}
-                />
-              </div>
-              {placeHint && <p className={box['placeHint']}>{placeHint}</p>}
-            </div>
+              <CloudModelChip />
+            ))}
+          {localDraft ? (
+            capabilities.has('agent_mode') ? (
+              <LocalTurnControls
+                agentMode={local.agentMode}
+                modes={DRAFT_AGENT_MODES}
+                shortcut={false}
+                disabled={busy}
+                onModeChange={local.onAgentModeChange}
+              />
+            ) : (
+              <span
+                className="px-[var(--chat-composer-control-pad-x)] text-[13px] leading-5 text-muted-foreground"
+                title={LOCAL_AGENT_MODE_HINTS[local.agentMode]}
+              >
+                {LOCAL_CODE_COPY.agentModeNow(DEVELOPER_AGENT_MODE_LABELS[local.agentMode])}
+              </span>
+            )
+          ) : (
+            turnControls && (
+              <ComposerApprovalModeControl
+                plan={{
+                  on: turnMode === PLAN_TURN_MODE,
+                  label: CODE_COPY.planMode,
+                  hint: CODE_COPY.planModeHint,
+                  onChange: (on) =>
+                    onTurnModeChange(on ? PLAN_TURN_MODE : CLOUD_CODE_DEFAULT_TURN_MODE),
+                }}
+              />
+            )
           )}
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <SlashCommandMenu
+        show={commandsOpen}
+        suggestions={commandSuggestions}
+        selectedIndex={commandIndex}
+        onSelect={chooseCommand}
+        onHover={setCommandIndex}
+      />
+      {localDraft && folder !== null && (
+        <input
+          ref={imagePicker}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={(event) => {
+            const files = Array.from(event.currentTarget.files ?? []);
+            event.currentTarget.value = '';
+            if (files.length > 0) images.addImages(files);
+          }}
+        />
+      )}
+    </CodeMessageBox>
   );
 }

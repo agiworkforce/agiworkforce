@@ -40,7 +40,7 @@ const FOCUS_RING =
 export function ModelPickerHeader({ title, onClose }: { title: string; onClose: () => void }) {
   return (
     <div className="flex h-12 shrink-0 items-center gap-2 px-3">
-      <span className="w-8 shrink-0" aria-hidden="true" />
+      <span className="w-8 shrink-0 pointer-coarse:w-11" aria-hidden="true" />
       <h2 className="min-w-0 flex-1 truncate text-center text-sm font-semibold text-foreground">
         {title}
       </h2>
@@ -48,7 +48,7 @@ export function ModelPickerHeader({ title, onClose }: { title: string; onClose: 
         type="button"
         onClick={onClose}
         aria-label="Close model picker"
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:w-10 ${FOCUS_RING}`}
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11 ${FOCUS_RING}`}
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </button>

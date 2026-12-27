@@ -81,7 +81,7 @@ describe('CloudToolApprovalControls reads the server review', () => {
 
   it.each([
     ['Allow once', 'onResolve', ['call_1', 'approved', undefined]],
-    ['Allow for this chat', 'onAllowForChat', ['call_1', 'mcp__github__create_issue', undefined]],
+    ['Allow in this chat', 'onAllowForChat', ['call_1', 'mcp__github__create_issue', undefined]],
     ['Always allow', 'onAlwaysAllow', ['call_1', 'mcp__github__create_issue', undefined]],
     ['Deny', 'onResolve', ['call_1', 'rejected', undefined]],
   ] as const)('%s reaches the %s decision for the exact call', (label, handler, args) => {
@@ -95,7 +95,7 @@ describe('CloudToolApprovalControls reads the server review', () => {
       review: { riskTier: 'low', destructive: false, scopes: ['once'] },
     });
     expect(view.getByText('Minor action')).toBeTruthy();
-    expect(view.queryByLabelText('Allow for this chat: Create Issue')).toBeNull();
+    expect(view.queryByLabelText('Allow in this chat: Create Issue')).toBeNull();
     expect(view.queryByLabelText('Always allow: Create Issue')).toBeNull();
     expect(view.getByLabelText('Deny: Create Issue')).toBeTruthy();
   });
@@ -107,14 +107,14 @@ describe('CloudToolApprovalControls reads the server review', () => {
       view.getByText('This tool can change or delete data, and its effect may not be reversible.'),
     ).toBeTruthy();
     expect(view.getByLabelText('Allow once: Create Issue')).toBeTruthy();
-    expect(view.queryByLabelText('Allow for this chat: Create Issue')).toBeNull();
+    expect(view.queryByLabelText('Allow in this chat: Create Issue')).toBeNull();
     expect(view.queryByLabelText('Always allow: Create Issue')).toBeNull();
   });
 
   it('never shows a scope whose handler the screen did not wire', () => {
     const view = renderControls({ onAlwaysAllow: undefined });
     expect(view.queryByLabelText('Always allow: Create Issue')).toBeNull();
-    expect(view.getByLabelText('Allow for this chat: Create Issue')).toBeTruthy();
+    expect(view.getByLabelText('Allow in this chat: Create Issue')).toBeTruthy();
   });
 
   it('asks before allowing a destructive tool for the chat, naming what cannot be undone', () => {
@@ -123,13 +123,13 @@ describe('CloudToolApprovalControls reads the server review', () => {
       review: { riskTier: 'critical', destructive: true, scopes: ['once', 'session'] },
     });
     expect(view.getByText('Check every detail')).toBeTruthy();
-    fireEvent.press(view.getByLabelText('Allow for this chat: Create Issue'));
+    fireEvent.press(view.getByLabelText('Allow in this chat: Create Issue'));
     expect(view.onAllowForChat).not.toHaveBeenCalled();
     const [title, message, buttons] = alert.mock.calls[0]!;
     expect(title).toBe('Allow Create Issue for the rest of this chat?');
     expect(message).toMatch(/cannot be recovered/);
     expect(message).toMatch(/until this chat is deleted/);
-    const confirm = buttons!.find((button) => button.text === 'Allow for this chat');
+    const confirm = buttons!.find((button) => button.text === 'Allow in this chat');
     expect(confirm?.style).toBe('destructive');
     confirm!.onPress!();
     expect(view.onAllowForChat).toHaveBeenCalledWith(
@@ -161,7 +161,7 @@ describe('CloudToolApprovalControls reads the server review', () => {
     expect(allowed.props.accessibilityState).toEqual({ disabled: true, selected: true });
     fireEvent.press(allowed);
     fireEvent.press(view.getByLabelText('Deny: Create Issue'));
-    fireEvent.press(view.getByLabelText('Allow for this chat: Create Issue'));
+    fireEvent.press(view.getByLabelText('Allow in this chat: Create Issue'));
     expect(view.onResolve).not.toHaveBeenCalled();
     expect(view.onAllowForChat).not.toHaveBeenCalled();
     expect(view.queryByLabelText('Add guidance for Create Issue')).toBeNull();
@@ -184,7 +184,7 @@ describe('CloudToolApprovalControls reads the server review', () => {
   });
 
   it.each([
-    ['approved-for-session', 'Allow for this chat'],
+    ['approved-for-session', 'Allow in this chat'],
     ['approved-always', 'Always allow'],
   ] as const)('marks the %s scope the call was resolved with', (approvalScope, label) => {
     const view = renderControls({ decision: 'approved', approvalScope });
@@ -211,7 +211,7 @@ describe('CloudToolApprovalControls reads the server review', () => {
       />,
     );
     expect(
-      view.getByLabelText('Allow for this chat: Create Issue').props.accessibilityState,
+      view.getByLabelText('Allow in this chat: Create Issue').props.accessibilityState,
     ).toEqual({ disabled: true, selected: true });
     expect(view.queryByLabelText('Always allow: Create Issue')).toBeNull();
   });
@@ -258,7 +258,7 @@ describe('CloudToolApprovalControls reads the server review', () => {
       />,
     );
     expect(
-      view.getByLabelText('Allow for this chat: Create Issue').props.accessibilityState,
+      view.getByLabelText('Allow in this chat: Create Issue').props.accessibilityState,
     ).toEqual({ disabled: true, selected: true });
   });
 
@@ -366,7 +366,7 @@ describe('the server review reaches the approval through the stream accumulator'
     );
     expect(view.getByText('Minor action')).toBeTruthy();
     expect(view.getByLabelText('Allow once: Create Issue')).toBeTruthy();
-    expect(view.queryByLabelText('Allow for this chat: Create Issue')).toBeNull();
+    expect(view.queryByLabelText('Allow in this chat: Create Issue')).toBeNull();
     expect(view.queryByLabelText('Always allow: Create Issue')).toBeNull();
   });
 
@@ -400,7 +400,7 @@ describe('the server review reaches the approval through the stream accumulator'
       />,
     );
     expect(view.getByText('Check it carefully')).toBeTruthy();
-    expect(view.queryByLabelText('Allow for this chat: Delete file')).toBeNull();
+    expect(view.queryByLabelText('Allow in this chat: Delete file')).toBeNull();
     expect(view.queryByLabelText('Always allow: Delete file')).toBeNull();
   });
 

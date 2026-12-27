@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useMemo } from 'react';
+import { useEffect, useCallback, useMemo, useRef } from 'react';
 import { HOST_MENU_SHORTCUTS, HOST_SHORTCUT_CHOICES } from '@agiworkforce/local-runtime-contract';
 import { safePlatform } from '@shared/utils/browser-utils';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
@@ -49,6 +49,16 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return (
     target.isContentEditable ||
     target.closest('[contenteditable]:not([contenteditable="false"])') !== null
+  );
+}
+
+/** What Escape closes before it may stop an answer. */
+const OPEN_LAYER_SELECTOR =
+  '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="search"], [data-full-view]';
+
+function isLayerOpen(): boolean {
+  return Array.from(document.querySelectorAll(OPEN_LAYER_SELECTOR)).some(
+    (layer) => layer.closest('[hidden], [inert], [aria-hidden="true"]') === null,
   );
 }
 
@@ -325,6 +335,8 @@ interface UseKeyboardShortcutsOptions {
   onSetCustomInstructions?: () => void;
   onCopyLastCodeBlock?: () => void;
   onDeleteConversation?: () => void;
+  /** Given while an answer runs: Escape stops it from anywhere on the page. */
+  onStopAnswer?: (() => void) | undefined;
   enabled?: boolean;
 }
 
@@ -343,6 +355,7 @@ export function useKeyboardShortcuts(options: UseKeyboardShortcutsOptions = {}) 
     onSetCustomInstructions,
     onCopyLastCodeBlock,
     onDeleteConversation,
+    onStopAnswer,
     enabled = true,
   } = options;
 
@@ -350,9 +363,32 @@ export function useKeyboardShortcuts(options: UseKeyboardShortcutsOptions = {}) 
   const bindings = useSettingsStore((state) => state.shortcutBindings) ?? EMPTY_SHORTCUT_BINDINGS;
   const appShortcuts = useMemo(() => withShortcutBindings(APP_SHORTCUTS, bindings), [bindings]);
 
+  const layerWasOpenRef = useRef(false);
+  useEffect(() => {
+    if (!onStopAnswer) return undefined;
+    // A layer that closes on this Escape is gone before the bubble phase ends.
+    const noteOpenLayer = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') layerWasOpenRef.current = isLayerOpen();
+    };
+    window.addEventListener('keydown', noteOpenLayer, true);
+    return () => window.removeEventListener('keydown', noteOpenLayer, true);
+  }, [onStopAnswer]);
+
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
       if (!enabled) return;
+
+      if (onStopAnswer && event.key === 'Escape') {
+        const usedElsewhere =
+          event.defaultPrevented ||
+          event.isComposing ||
+          layerWasOpenRef.current ||
+          isEditableTarget(event.target);
+        if (usedElsewhere) return;
+        event.preventDefault();
+        onStopAnswer();
+        return;
+      }
 
       const isMac = safePlatform.isMac();
 
@@ -405,6 +441,7 @@ export function useKeyboardShortcuts(options: UseKeyboardShortcutsOptions = {}) 
       onSetCustomInstructions,
       onCopyLastCodeBlock,
       onDeleteConversation,
+      onStopAnswer,
     ],
   );
 

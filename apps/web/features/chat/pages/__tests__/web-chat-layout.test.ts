@@ -2,28 +2,21 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { SIDEBAR_EXPANDED_WIDTH } from '@agiworkforce/ui';
 import { useUIStore } from '@shared/stores/layout-store';
+import { resolveShellLayout } from '@shared/components/layout/app-shell-layout';
 import {
-  resolveShellLayout,
-  SHELL_TABLET_MIN_WIDTH,
-} from '@shared/components/layout/app-shell-layout';
-import {
-  CLOSED_SECONDARY_PANELS,
-  isDockingSidePanel,
   nextPanelSidebarLatch,
   panelCrowdsChat,
   resolveChatSidebarMode,
-  resolveSecondaryPanel,
   usePanelSidebarLatch,
 } from '../web-chat-layout';
 
 describe('web chat responsive layout', () => {
-  it('uses the rail at 820 portrait and whenever a tablet-sized chat opens a panel', () => {
-    expect(resolveChatSidebarMode(resolveShellLayout({ width: 820, height: 1180 }), false)).toBe(
-      'rail',
-    );
-    expect(resolveChatSidebarMode(resolveShellLayout({ width: 820, height: 640 }), true)).toBe(
-      'rail',
-    );
+  it('opens the list over the page at 820, and in a tablet-sized chat once a panel is open', () => {
+    const at = (width: number, panel: boolean) =>
+      resolveChatSidebarMode(resolveShellLayout({ width, height: 700 }), panel);
+    expect(at(820, false)).toBe('drawer');
+    expect(at(960, false)).toBe('persistent');
+    expect(at(960, true)).toBe('drawer');
   });
 
   it('keeps the regular sidebar at 1024 with one secondary panel', () => {
@@ -31,93 +24,24 @@ describe('web chat responsive layout', () => {
       'persistent',
     );
   });
-
-  it('has one owner for the compact-to-tablet boundary at exactly 768px', () => {
-    expect(
-      resolveChatSidebarMode(
-        resolveShellLayout({ width: SHELL_TABLET_MIN_WIDTH - 1, height: 1024 }),
-        false,
-      ),
-    ).toBe('drawer');
-    expect(
-      resolveChatSidebarMode(
-        resolveShellLayout({ width: SHELL_TABLET_MIN_WIDTH, height: 1024 }),
-        false,
-      ),
-    ).toBe('rail');
-  });
-
-  it('moves the right slot to the newly opened research or artifacts panel', () => {
-    expect(
-      resolveSecondaryPanel(
-        'artifacts',
-        { ...CLOSED_SECONDARY_PANELS, artifacts: true },
-        { ...CLOSED_SECONDARY_PANELS, artifacts: true, research: true },
-      ),
-    ).toBe('research');
-    expect(
-      resolveSecondaryPanel(
-        'research',
-        { ...CLOSED_SECONDARY_PANELS, research: true },
-        { ...CLOSED_SECONDARY_PANELS, research: true, artifacts: true },
-      ),
-    ).toBe('artifacts');
-  });
-
-  it('shows the council panel when it opens and keeps it until another one does', () => {
-    const council = { ...CLOSED_SECONDARY_PANELS, council: true };
-    expect(resolveSecondaryPanel('research', CLOSED_SECONDARY_PANELS, council)).toBe('council');
-    expect(resolveSecondaryPanel('council', council, { ...council, work: true })).toBe('council');
-    expect(resolveSecondaryPanel('council', council, { ...council, research: true })).toBe(
-      'research',
-    );
-    expect(resolveSecondaryPanel('council', council, CLOSED_SECONDARY_PANELS)).toBeNull();
-  });
-
-  it('does not let an automatic work-dock open replace the panel being read', () => {
-    expect(
-      resolveSecondaryPanel(
-        'artifacts',
-        { ...CLOSED_SECONDARY_PANELS, artifacts: true },
-        { ...CLOSED_SECONDARY_PANELS, work: true, artifacts: true },
-      ),
-    ).toBe('artifacts');
-  });
 });
 
-// --gutter-compact resolves to --space-4 in foundation.css; the default side panel is 400px.
-const GUTTER = 16;
-const PANEL = 400;
-
 function crowds(viewportWidth: number): boolean {
-  return panelCrowdsChat({
-    viewportWidth,
-    sidebarWidth: SIDEBAR_EXPANDED_WIDTH,
-    panelWidth: PANEL,
-    gutter: GUTTER,
-  });
+  return panelCrowdsChat({ viewportWidth, sidebarWidth: SIDEBAR_EXPANDED_WIDTH });
 }
 
 describe('collapsing the sidebar while a side panel is open', () => {
-  it('collapses at 1024 and leaves 1152 and 1280 expanded', () => {
-    expect(crowds(1024)).toBe(true);
-    expect(crowds(1152)).toBe(false);
+  it('folds the list only where the chat keeps less than 320 px beside a panel of 360', () => {
+    expect(crowds(951)).toBe(true);
+    expect(crowds(952)).toBe(false);
     expect(crowds(1280)).toBe(false);
-  });
-
-  it('applies to the artifacts, research and council panels only', () => {
-    expect(isDockingSidePanel('artifacts')).toBe(true);
-    expect(isDockingSidePanel('research')).toBe(true);
-    expect(isDockingSidePanel('council')).toBe(true);
-    expect(isDockingSidePanel('work')).toBe(false);
-    expect(isDockingSidePanel(null)).toBe(false);
   });
 
   it('decides once on open and holds while the collapse widens the row', () => {
     const open = { panelOpen: true, sidebarExpanded: true };
     const held = nextPanelSidebarLatch('closed', { ...open, crowds: () => true });
     expect(held).toBe('held');
-    // The rail widened the chat; a re-decision would now say "room" and expand again.
+    // The fold widened the chat; a re-decision would now say "room" and expand again.
     expect(nextPanelSidebarLatch(held, { ...open, crowds: () => false })).toBe('held');
     expect(nextPanelSidebarLatch(held, { ...open, panelOpen: false, crowds: () => false })).toBe(
       'closed',
@@ -173,7 +97,6 @@ describe('usePanelSidebarLatch', () => {
           sidebarCollapsed: useUIStore((state) => state.sidebarCollapsed),
           setSidebarCollapsed: useUIStore((state) => state.setSidebarCollapsed),
           sidebarWidth: useUIStore((state) => state.sidebarWidth),
-          panelWidth: PANEL,
         }),
       { initialProps: { panelOpen: initialPanelOpen } },
     );
@@ -190,8 +113,8 @@ describe('usePanelSidebarLatch', () => {
     act(() => useUIStore.getState().setSidebarCollapsed(false));
   });
 
-  it('shows the rail at 1024 without persisting it, and restores the list on close', () => {
-    setViewport(1024);
+  it('folds the list in a narrow window without persisting it, and restores the list on close', () => {
+    setViewport(940);
     const { result, rerender } = renderLatch(false);
     expect(result.current.shownCollapsed).toBe(false);
 
@@ -206,7 +129,7 @@ describe('usePanelSidebarLatch', () => {
   });
 
   it('goes by the width the person dragged the list to', () => {
-    setViewport(1024 + 120);
+    setViewport(1000);
     act(() => useUIStore.getState().setSidebarWidth(272));
     expect(renderLatch(true).result.current.shownCollapsed).toBe(false);
     act(() => useUIStore.getState().setSidebarWidth(400));
@@ -215,7 +138,7 @@ describe('usePanelSidebarLatch', () => {
   });
 
   it('hands the sidebar back on the toggle instead of persisting a collapse', () => {
-    setViewport(1024);
+    setViewport(940);
     const { result } = renderLatch(true);
     expect(result.current.shownCollapsed).toBe(true);
 
@@ -232,7 +155,7 @@ describe('usePanelSidebarLatch', () => {
   });
 
   it('re-decides on the next open after a release', () => {
-    setViewport(1024);
+    setViewport(940);
     const { result, rerender } = renderLatch(true);
     act(() => result.current.toggleSidebar());
     rerender({ panelOpen: false });

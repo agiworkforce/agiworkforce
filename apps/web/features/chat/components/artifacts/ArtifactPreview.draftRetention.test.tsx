@@ -83,12 +83,12 @@ function ReactivePanel({ id = A }: { id?: string }) {
   const artifact = useArtifactsStore((s) => s.artifacts.find((a) => a.id === id));
   const getVersions = useArtifactsStore((s) => s.getArtifactVersions);
   return open && artifact ? (
-    <ArtifactPreview
-      artifact={artifact}
-      variant="panel"
-      versionHistory={getVersions(id)}
-      onClose={() => setOpen(false)}
-    />
+    <>
+      <button type="button" onClick={() => setOpen(false)}>
+        Close tab
+      </button>
+      <ArtifactPreview artifact={artifact} variant="panel" versionHistory={getVersions(id)} />
+    </>
   ) : null;
 }
 
@@ -139,7 +139,7 @@ describe('ArtifactPreview recovery ownership', () => {
       change(editor, 'older draft');
       expect(keptText()).toBe('older draft');
       change(editor, 'newest draft\nincluding trailing whitespace  ');
-      if (exit === 'close') fireEvent.click(screen.getByLabelText('Close artifact viewer'));
+      if (exit === 'close') fireEvent.click(screen.getByText('Close tab'));
       else panel.unmount();
       expect(keptText()).toBe('newest draft\nincluding trailing whitespace  ');
       advanceAfterUnmount();
@@ -312,10 +312,10 @@ describe('ArtifactPreview recovery ownership', () => {
 
   /** One of the two is on screen at any panel width: beside Save, or under the title. */
   const expectDraftNote = (note: string) => {
-    const [narrow, wide] = screen.getAllByText(note);
-    expect(narrow).toHaveClass('@[30rem]:hidden');
-    expect(narrow).not.toHaveClass('hidden');
-    expect(wide).toHaveClass('hidden', '@[30rem]:inline');
+    const status = screen.getByText(note);
+    expect(status).toHaveAttribute('role', 'status');
+    expect(status.classList.contains('sr-only')).toBe(note === 'Draft kept on this device');
+    expect(status).not.toHaveClass('hidden');
   };
 
   it('preserves newer failed-write text and status through history navigation', async () => {
@@ -423,7 +423,7 @@ describe('ArtifactPreview recovery ownership', () => {
       toggle(0);
       toggle(1);
     });
-    fireEvent.click(screen.getByLabelText('Close artifact viewer'));
+    fireEvent.click(screen.getByText('Close tab'));
     advanceAfterUnmount();
     expect(keptText()).toBe('- [x] first\n- [x] second');
     expect(versions()).toHaveLength(1);

@@ -24,7 +24,7 @@ async function openChat(page: Page): Promise<void> {
 }
 
 async function openDrawer(page: Page) {
-  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await page.getByRole('button', { name: 'Open list' }).click();
   await page.waitForTimeout(SETTLE_MS);
   const drawer = page.getByTestId(DRAWER_TEST_ID);
   await expect(drawer).toBeVisible();
@@ -44,6 +44,7 @@ test.describe('responsive interaction regressions', () => {
       row,
       'no conversation in the sidebar, the account fixture this spec needs is gone',
     ).toBeVisible();
+    await row.hover();
     await row.getByRole('button', { name: /^More options for / }).click();
     await page.waitForTimeout(SETTLE_MS);
     await page.getByRole('menuitem', { name: 'Rename' }).click();
@@ -69,6 +70,7 @@ test.describe('responsive interaction regressions', () => {
     const drawer = await openDrawer(page);
 
     const row = drawer.locator('[data-sidebar-session-index]').first();
+    await row.hover();
     await row.getByRole('button', { name: /^More options for / }).click();
     await page.waitForTimeout(SETTLE_MS);
     await page.getByRole('menuitem', { name: 'Rename' }).click();
@@ -85,7 +87,7 @@ test.describe('responsive interaction regressions', () => {
     ).toHaveCount(0);
   });
 
-  test('a send with the connection down names the connection, not a render failure', async ({
+  test('a send with the connection down names the connection and keeps the words', async ({
     page,
     context,
   }) => {
@@ -109,7 +111,7 @@ test.describe('responsive interaction regressions', () => {
       const copy = (await alert.innerText()).replace(/\s+/g, ' ');
       expect(copy, 'the offline failure still blamed rendering').not.toMatch(/didn't display/i);
       expect(copy).toMatch(/offline|reach the server/i);
-      await expect(page.getByRole('link', { name: 'Back to chat' })).toBeVisible();
+      await expect(page.getByRole('textbox').first()).toHaveValue('offline probe');
     } finally {
       await context.setOffline(false);
     }
@@ -123,6 +125,7 @@ test.describe('responsive interaction regressions', () => {
     const drawer = await openDrawer(page);
 
     const row = drawer.locator('[data-sidebar-session-index]').first();
+    await row.hover();
     await row.getByRole('button', { name: /^More options for / }).click();
     await page.waitForTimeout(SETTLE_MS);
     await expect(page.locator('[role="menu"]').first()).toBeVisible();
@@ -135,13 +138,13 @@ test.describe('responsive interaction regressions', () => {
     // by its own copy rather than by position in the dialog list.
     const confirm = page
       .locator('[role="alertdialog"], [role="dialog"]')
-      .filter({ hasText: /cannot be undone/i })
+      .filter({ hasText: /Recently deleted/ })
       .last();
     await expect(confirm).toBeVisible();
     expect(
       await confirm.innerText(),
       'the delete confirmation must name the consequence, not ask "are you sure"',
-    ).toMatch(/cannot be undone/i);
+    ).toMatch(/restore them for \d+ days/i);
     expect(await outsideViewport(page), 'the confirmation rendered outside the viewport').toEqual(
       [],
     );

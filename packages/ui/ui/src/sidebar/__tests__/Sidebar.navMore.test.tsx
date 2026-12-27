@@ -173,25 +173,4 @@ describe('sidebar More row', () => {
     }
     expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
   });
-
-  it('keeps the collapsed rail short, with More opening the rest in place', () => {
-    render(
-      <Sidebar
-        {...baseProps}
-        collapsed
-        onToggleCollapse={vi.fn()}
-        navItems={items({ study: { isActive: true } })}
-      />,
-    );
-    for (const label of [...DIRECT, 'Study']) {
-      expect(screen.getByRole('button', { name: label })).toBeTruthy();
-    }
-    expect(screen.queryByRole('button', { name: 'Sites' })).toBeNull();
-    const more = screen.getByRole('button', { name: 'More' });
-    expect(more.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(more);
-    expect(more.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Sites' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Agents' })).toBeTruthy();
-  });
 });

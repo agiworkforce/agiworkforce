@@ -30,6 +30,7 @@ import {
   Check,
   RefreshCw,
   Maximize2,
+  Minimize2,
   ExternalLink,
   Shield,
   X,
@@ -103,7 +104,7 @@ import {
   spreadsheetSafeExport,
 } from '@agiworkforce/unified-chat';
 import { appendFilenameExtension } from '@agiworkforce/unified-chat/filename';
-import { TypeIcon, artifactTypeDisplayLabel } from './ArtifactLabels';
+import { artifactTypeDisplayLabel } from './ArtifactLabels';
 import {
   ArtifactMoreMenu,
   arrangeArtifactMenu,
@@ -324,7 +325,6 @@ interface ArtifactPreviewProps {
    *  'panel' = split-view panel: full-height flex-fill + single reference toolbar. */
   variant?: 'card' | 'panel';
   /** Called when user clicks the Close button in panel variant toolbar. */
-  onClose?: () => void;
   versionHistory?: SharedArtifact[];
   publishArtifact?: (selection: ArtifactPublishSelection) => Promise<PublishResult>;
   artifactAudience?: ArtifactAudienceControl;
@@ -418,7 +418,7 @@ function MarkdownDocumentPreview({
             </nav>
           </details>
         )}
-        <div ref={bodyRef}>
+        <div ref={bodyRef} className="artifact-document-text">
           <MarkdownContent content={content} {...(onTaskToggle ? { onTaskToggle } : {})} />
         </div>
       </div>
@@ -602,7 +602,6 @@ export function ArtifactPreview({
   onShare,
   className,
   variant = 'card',
-  onClose,
   versionHistory,
   publishArtifact,
   artifactAudience,
@@ -2357,6 +2356,16 @@ export function ArtifactPreview({
     [artifact.id, saveArtifactEdit, cancelEditRequest],
   );
 
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const sourceButtonRef = useRef<HTMLButtonElement>(null);
+  const endedEditHere = useRef(false);
+  const writing = sourceDraft !== null;
+  useLayoutEffect(() => {
+    if (writing || !endedEditHere.current) return;
+    endedEditHere.current = false;
+    (editButtonRef.current ?? sourceButtonRef.current)?.focus();
+  }, [writing]);
+
   const startDocumentEdit = useCallback(() => {
     beginSourceDraft(activeContent, 'editor');
     setEditorFocusRequest((count) => count + 1);
@@ -2500,17 +2509,17 @@ export function ArtifactPreview({
     moreMenuItems.push({
       id: 'fullscreen',
       label: isFullscreen ? 'Exit full screen' : 'Full screen',
-      icon: Maximize2,
-      className: NARROW_MENU_ONLY_CLASS,
+      icon: isFullscreen ? Minimize2 : Maximize2,
       onSelect: handleFullscreen,
       testId: 'artifact-fullscreen-menu',
     });
-    if (versionCount > 0 && versionTimeline.total <= 1) {
+    if (versionCount > 0 && (versionTimeline.total <= 1 || writing)) {
       moreMenuItems.push({
         id: 'version-history',
         label: 'Version history',
         onSelect: () => setHistoryOpen(true),
         testId: 'artifact-version-history-menu',
+        ...(versionTimeline.total > 1 ? { className: '@[36rem]:hidden' } : {}),
       });
     }
     const downloadItems: ArtifactMenuItem[] = [];
@@ -2817,21 +2826,18 @@ export function ArtifactPreview({
         )}
       >
         {/* @container: this header sizes to the ARTIFACT PANEL, not the viewport.
-            The panel is a fixed-width split pane the reader can drag narrow
-            while the window stays wide, so viewport breakpoints told labels to
-            render at a width the panel never has. Only the actions that earn a
-            slot stay here (request edits, copy, publish, expand, close); the
-            rest live in the More menu, so nothing wraps, clips or hides at
-            400px or at phone width. Request edits and Publish also sit in the
-            menu below the container width where their buttons are hidden. */}
-        <div className="@container flex shrink-0 items-center gap-2 border-b border-border bg-card px-3 py-1.5">
+            The reader can drag the panel narrow while the window stays wide, so
+            viewport breakpoints told labels to render at a width the panel never
+            has. Its tab closes the file and Full view gives it the window; what
+            earns no slot in this one row lives in the More menu. */}
+        <div className="@container flex h-10 shrink-0 items-center gap-2 border-b border-[var(--chat-border)] ps-3 pe-2.5 pointer-coarse:h-12">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             {/* Eye/Code segmented toggle, for renderable artifacts (sandbox)
                 and shared-renderer types (spreadsheet/presentation/email).
                 PDF/DOCX are single-view (their "source" is an opaque data URI),
                 so they get no toggle per the claude.ai artifact header. */}
             {hasSourceToggle && (
-              <div className="flex shrink-0 items-center rounded-md border border-border bg-card p-0.5">
+              <div className="flex shrink-0 items-center rounded-md bg-[var(--chat-switch-ground)] p-0.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -2839,9 +2845,9 @@ export function ArtifactPreview({
                     setChangesShownFor(null);
                   }}
                   className={cn(
-                    'flex h-6 min-h-6 w-6 items-center justify-center rounded-compact transition-colors pointer-coarse:h-8 pointer-coarse:w-8',
+                    'flex h-6 min-h-6 w-7 items-center justify-center rounded-control transition-colors pointer-coarse:h-8 pointer-coarse:w-8',
                     activeTab === 'preview' && !showChanges
-                      ? 'bg-background text-foreground '
+                      ? 'bg-[var(--chat-switch-chosen)] text-foreground'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                   aria-label="Preview"
@@ -2851,15 +2857,16 @@ export function ArtifactPreview({
                   <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
                 <button
+                  ref={sourceButtonRef}
                   type="button"
                   onClick={() => {
                     setActiveTab('code');
                     setChangesShownFor(null);
                   }}
                   className={cn(
-                    'flex h-6 min-h-6 w-6 items-center justify-center rounded-compact transition-colors pointer-coarse:h-8 pointer-coarse:w-8',
+                    'flex h-6 min-h-6 w-7 items-center justify-center rounded-control transition-colors pointer-coarse:h-8 pointer-coarse:w-8',
                     activeTab === 'code' && !showChanges
-                      ? 'bg-background text-foreground '
+                      ? 'bg-[var(--chat-switch-chosen)] text-foreground'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                   aria-label="Source"
@@ -2870,10 +2877,8 @@ export function ArtifactPreview({
                 </button>
               </div>
             )}
-            {/* Title over a muted line holding the type and the version
-                stepper, Claude's arrangement. min-w-0 is what makes `truncate`
-                engage on a flex child. */}
-            <div className="flex min-w-0 flex-1 flex-col justify-center">
+            {/* min-w-0 is what makes `truncate` engage on a flex child. */}
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <ArtifactTitleField
                 title={artifact.title || 'Artifact'}
                 editing={renaming}
@@ -2885,27 +2890,16 @@ export function ArtifactPreview({
                 }}
                 onDone={() => setRenaming(false)}
               />
-              {/* A narrow panel has no room for this beside Save, so it takes this line. */}
-              {sourceEditNote ? (
-                <p
-                  className="h-5 truncate text-xs leading-5 text-muted-foreground @[30rem]:hidden"
-                  role="status"
-                  data-testid="artifact-draft-status-narrow"
-                >
-                  {sourceEditNote}
-                </p>
-              ) : null}
               <div
                 className={cn(
-                  'flex h-5 min-w-0 items-center gap-x-1 overflow-hidden whitespace-nowrap text-xs leading-5 text-muted-foreground',
-                  sourceEditNote && '@max-[30rem]:hidden',
+                  'flex h-7 shrink-0 items-center gap-x-1.5 whitespace-nowrap text-[13px] leading-5 text-[var(--chat-text-muted)]',
+                  sourceDraft !== null && 'hidden @[36rem]:flex',
                 )}
               >
-                <TypeIcon type={artifact.type} className="h-3 w-3 shrink-0" />
-                <span className="min-w-0 truncate">{typeLabel}</span>
+                <span className="hidden @[22rem]:inline">{typeLabel}</span>
                 {showVersionChip && versionTimeline.total > 1 && (
                   <div
-                    className="flex shrink-0 items-center gap-0.5 rounded-md border border-border bg-card px-0.5"
+                    className="flex shrink-0 items-center gap-0.5"
                     data-testid="artifact-version-chip"
                   >
                     <button
@@ -2963,7 +2957,7 @@ export function ArtifactPreview({
                       dateStyle: 'medium',
                       timeStyle: 'short',
                     })}
-                    className="min-w-0 truncate"
+                    className="hidden @[40rem]:inline"
                     data-testid="artifact-last-modified"
                   >
                     {modifiedLabel}
@@ -2985,10 +2979,17 @@ export function ArtifactPreview({
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={saveSourceEdit}
+                    onClick={() => {
+                      endedEditHere.current = true;
+                      saveSourceEdit();
+                    }}
                     className="h-7 px-2"
                     aria-label="Save artifact source"
-                    title="Save as a new version"
+                    title={
+                      draftStatus === 'saved'
+                        ? 'Save as a new version. Draft kept on this device'
+                        : 'Save as a new version'
+                    }
                     data-testid="artifact-save-source"
                   >
                     <Check className="h-3.5 w-3.5" />
@@ -2996,7 +2997,9 @@ export function ArtifactPreview({
                   </Button>
                   {sourceEditNote ? (
                     <span
-                      className="hidden text-xs text-muted-foreground @[30rem]:inline"
+                      className={
+                        draftStatus === 'saved' ? 'sr-only' : 'text-xs text-muted-foreground'
+                      }
                       role="status"
                     >
                       {sourceEditNote}
@@ -3005,7 +3008,10 @@ export function ArtifactPreview({
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={endSourceEdit}
+                    onClick={() => {
+                      endedEditHere.current = true;
+                      endSourceEdit();
+                    }}
                     className="h-7 px-2"
                     aria-label="Discard artifact source edit"
                     title="Discard changes"
@@ -3021,6 +3027,7 @@ export function ArtifactPreview({
               <Button
                 variant="ghost"
                 size="sm"
+                ref={editButtonRef}
                 onClick={startDocumentEdit}
                 className="h-7 px-2"
                 aria-label="Edit document"
@@ -3080,19 +3087,18 @@ export function ArtifactPreview({
               </DropdownMenu>
             )}
 
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleFullscreen}
-              className={cn(
-                'h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9',
-                WIDE_HEADER_ONLY_CLASS,
-              )}
-              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-              title={isFullscreen ? 'Exit fullscreen' : 'Expand'}
-            >
-              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-            </Button>
+            {isFullscreen ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleFullscreen}
+                className="h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9"
+                aria-label="Exit fullscreen"
+                title="Exit fullscreen"
+              >
+                <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            ) : null}
 
             {panelMenuAnchor}
 
@@ -3108,18 +3114,6 @@ export function ArtifactPreview({
                 ...panelMenuItems,
               ]}
             />
-
-            {onClose && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onClose}
-                className="h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9"
-                aria-label="Close artifact viewer"
-              >
-                <X className="h-3.5 w-3.5" />
-              </Button>
-            )}
           </div>
         </div>
 
@@ -3466,6 +3460,7 @@ export function ArtifactPreview({
                 value={sourceDraft}
                 onChange={changeSourceDraft}
                 wraps={MARKDOWN_SHORTCUTS}
+                focusRequest={editorFocusRequest}
               />
             ) : (
               renderMarkdownPreview('h-full w-full')

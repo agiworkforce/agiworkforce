@@ -88,7 +88,7 @@ First run: to confirm
 | 1 | Open Settings, "Notifications" | Choice lists "Scheduled task finished" (Off, Email) and "Security alerts" (Off, Email) | 20 s |
 | 2 | Open `http://localhost:3000/chat/schedules` and create a task "QA mail" with `QA short` | The card "QA mail" is listed | 60 s |
 | 3 | Run it with "Run now" in "Actions for QA mail" | The card "QA mail" is listed and the run starts | 60 s |
-| 4 | Wait 90 seconds | The run is finished and the bell shows "Scheduled task finished" | 95 s |
+| 4 | Wait 90 seconds | The run is finished and your notices (your name at the foot of the sidebar, then "Notifications") show "Scheduled task finished" | 95 s |
 | 5 | Look in the test mailbox | A mail "Scheduled task completed: QA mail" that names "Your scheduled task “QA mail”", links the run and says "You are receiving this because you enabled schedule notifications in Settings.". BLOCKED without test mail | 120 s |
 | 6 | Look at the subjects of other outcomes | "Scheduled task needs your approval: QA mail", "Scheduled task paused: QA mail", "Scheduled task skipped: QA mail", "Scheduled task timed out: QA mail" or "Scheduled task failed: QA mail", each for its own outcome. A task refused again and again for the same reason sends one "skipped" mail a day, not one for each run. Make a failure with a task that says `QA error` | 200 s |
 | 7 | Open Settings, "Privacy" | "Export data" is on screen | 30 s |
@@ -162,7 +162,7 @@ First run: to confirm
 | 6 | Wait for a reload to fail with card `4000 0000 0000 0002` | The bell shows "Auto-reload is off: a payment did not go through" and the switch is off. Needs the balance to fall below the line: BLOCKED otherwise | 120 s |
 | 7 | Look in the mailbox | "Auto-reload is off: a payment did not go through", "We tried to add" the credits "to your AGI balance, and the payment did not go through." with a reason, and "turn auto-reload back on in Settings > Billing". BLOCKED without test mail | 120 s |
 | 8 | Look | A billing notice (plan change, payment failed, trial ending) appears in the app's notifications with the same title as its mail; a promotional one ends "To get no more emails like this, reply with the word unsubscribe". With no mail sender Terminal 2 says "Billing notice recorded in the app only; no email address or sender is configured" | 10 s |
-| 9 | Type `1` as the workspace spend limit with notify, signed in as `team`, and use it up | The console shows the limit reached and the bell names the workspace | 300 s |
+| 9 | Type `1` as the workspace spend limit with notify, signed in as `team`, and use it up | The console shows the limit reached and a notice names the workspace | 300 s |
 | 10 | Look in the owner's mailbox | A spend alert with "Review or change the limit in the workspace console under Spend limit.", and either that members are now refused or that "Members can keep working.", and "You are receiving this because you are an owner or admin of this workspace.". BLOCKED without test mail | 120 s |
 
 ### Edge cases

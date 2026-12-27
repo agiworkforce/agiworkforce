@@ -1,6 +1,6 @@
 'use client';
 
-import { ListChecks, Pencil, ShieldAlert, ShieldCheck, type Icon } from '@agiworkforce/icons';
+import { ListChecks, ShieldAlert, ShieldCheck, type Icon } from '@agiworkforce/icons';
 import {
   DEVELOPER_AGENT_MODES,
   DEVELOPER_AGENT_MODE_LABELS,
@@ -14,7 +14,7 @@ import { CodePermissionMenu } from './CodePermissionMenu';
 const MODE_GLYPH: Record<DeveloperAgentMode, Icon> = {
   plan: ListChecks,
   ask: ShieldCheck,
-  auto: Pencil,
+  auto: ShieldCheck,
   bypass: ShieldAlert,
 };
 

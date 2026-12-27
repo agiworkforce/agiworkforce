@@ -230,7 +230,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/desktop/electron/__tests__/tray.test.ts`: Tray shortcut changes, dictation chord, agent activity list.
 - `apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx`: Settings rows on the page side.
 - `apps/web/features/desktop-host/__tests__/HostCommands.test.tsx`: Host commands reaching the page.
-- `apps/web/features/desktop-host/__tests__/SideChatPane.test.tsx`: Side chat: sends into a chat of its own, stops an answer, gives the words back when nothing was sent, temporary beside a temporary chat.
+- `apps/web/features/chat/components/side-panel/SideChat.test.tsx`: Side chat: sends into a chat of its own, stops an answer, gives the words back when nothing was sent, temporary beside a temporary chat.
 - `apps/web/features/desktop-host/__tests__/DesktopChatTabs.test.tsx`: Tab names, the tab shown, closing and reopening.
 
 **Test scenarios**

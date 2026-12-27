@@ -51,12 +51,12 @@ describe('message actions in a temporary chat', () => {
   it('offers rating, pinning and branching in a saved chat', async () => {
     renderList(false);
     expect(await screen.findByRole('button', { name: 'Good response' })).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Branch conversation from here' }),
-    ).toBeInTheDocument();
     const menus = screen.getAllByRole('button', { name: 'More message actions' });
     await userEvent.click(menus[menus.length - 1]!);
     expect(await screen.findByRole('menuitem', { name: 'Pin message' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitem', { name: 'Branch conversation from here' }),
+    ).toBeInTheDocument();
   });
 
   it('leaves out the actions a temporary chat has no server rows for', async () => {
@@ -64,10 +64,10 @@ describe('message actions in a temporary chat', () => {
     await screen.findByText(/two day plan/);
     expect(screen.queryByRole('button', { name: 'Good response' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Bad response' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Branch conversation from here' })).toBeNull();
     const menus = screen.getAllByRole('button', { name: 'More message actions' });
     await userEvent.click(menus[menus.length - 1]!);
     expect(screen.queryByRole('menuitem', { name: 'Pin message' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: /Branch conversation/ })).toBeNull();
   });
 });
 

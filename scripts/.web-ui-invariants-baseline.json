@@ -1589,48 +1589,6 @@
       "literal": "outline-none"
     },
     {
-      "file": "apps/web/features/chat/components/approvals/ApprovalInbox.tsx",
-      "line": 160,
-      "rule": "raw-palette",
-      "literal": "bg-amber-500"
-    },
-    {
-      "file": "apps/web/features/chat/components/approvals/ApprovalInbox.tsx",
-      "line": 160,
-      "rule": "raw-palette",
-      "literal": "text-amber-950"
-    },
-    {
-      "file": "apps/web/features/chat/components/approvals/ApprovalInbox.tsx",
-      "line": 200,
-      "rule": "raw-palette",
-      "literal": "text-amber-600"
-    },
-    {
-      "file": "apps/web/features/chat/components/approvals/ApprovalInbox.tsx",
-      "line": 200,
-      "rule": "raw-palette",
-      "literal": "text-amber-500"
-    },
-    {
-      "file": "apps/web/features/chat/components/approvals/ApprovalInbox.tsx",
-      "line": 218,
-      "rule": "raw-palette",
-      "literal": "bg-amber-500"
-    },
-    {
-      "file": "apps/web/features/chat/components/approvals/ApprovalInbox.tsx",
-      "line": 218,
-      "rule": "raw-palette",
-      "literal": "text-amber-700"
-    },
-    {
-      "file": "apps/web/features/chat/components/approvals/ApprovalInbox.tsx",
-      "line": 218,
-      "rule": "raw-palette",
-      "literal": "text-amber-300"
-    },
-    {
       "file": "apps/web/features/chat/components/artifacts/ArtifactPreview.tsx",
       "line": 1398,
       "rule": "raw-palette",

@@ -242,7 +242,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/features/desktop-host/__tests__/ShellLayout.test.tsx`: Desktop read and write of the shell layout (reads a mocked runtime client)
 - `packages/ui/ui/src/sidebar/__tests__/Sidebar.collapse.test.tsx`: Icon rail paints no label text, controls keep accessible names, tooltip delay
 - `packages/ui/ui/src/sidebar/__tests__/Sidebar.layout.test.tsx`: Sidebar layout (contents not read in detail)
-- `packages/ui/ui/src/sidebar/__tests__/Sidebar.unreadRailDot.test.tsx`: Unread dot on the rail toggle
+- `packages/ui/ui/src/sidebar/__tests__/Sidebar.folded.test.tsx`: The folded list and its waiting dot
 - `apps/mobile/src/features/shell/__tests__/drawerGestures.test.ts`: Drawer gesture options
 - `apps/mobile/src/features/shell/__tests__/useDrawerDismiss.test.tsx`: Drawer dismissal hook
 - `apps/mobile/__tests__/DrawerButtonUnreadBadge.test.tsx`: Unread badge on the drawer button

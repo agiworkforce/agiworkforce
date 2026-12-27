@@ -37,11 +37,11 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the pencil ("Edit", read aloud "Edit document") | A spinner "Opening the editor" may flash, then a bar of buttons (the group "Formatting") with a box "Text style" that reads "Normal text" | 10 s |
+| 1 | Click the pencil ("Edit", read aloud "Edit document") | A spinner "Opening the editor" may flash, then the cursor stands in the text, which has not moved and has no frame, and a bar of buttons (the group "Formatting") is at the bottom of the panel (on a touch screen above the text) with a box "Text style" that reads "Normal text" | 10 s |
 | 2 | Click at the end of the line "Another point" | The cursor blinks there | 3 s |
 | 3 | Press Return | A new point starts | 2 s |
 | 4 | Press Return | The empty point becomes a plain line | 2 s |
-| 5 | Type `alpha beta` | The words stand on the new line; "Draft kept on this device" stands beside "Save" | 3 s |
+| 5 | Type `alpha beta` | The words stand on the new line; resting the pointer on "Save" shows "Draft kept on this device" | 3 s |
 | 6 | Press Shift Command Left arrow | "alpha beta" is selected and a small bar ("Selection actions") shows by it | 3 s |
 | 7 | Click "Bold" | The words are bold | 2 s |
 | 8 | Click "Italic" | The words are also slanted | 2 s |
@@ -93,14 +93,14 @@ First run: to confirm
 | 49 | Session ends while idle | Click "Edit" | The bar "Formatting" is shown | 10 s |
 | 50 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the editor | 30 s |
 | 51 | Session ends while idle | Click at the end of the last point | The cursor blinks there | 3 s |
-| 52 | Session ends while idle | Type ` idle` | The word stands and "Draft kept on this device" shows: typing is kept in this browser and asks the server nothing | 3 s |
+| 52 | Session ends while idle | Type ` idle` | The word stands and resting the pointer on "Save" shows "Draft kept on this device": typing is kept in this browser and asks the server nothing | 3 s |
 | 53 | Session ends while idle | Click "Save" | A new version at once; within 40 s "Couldn’t save, retrying" under the header, or the page moves to sign-in | 40 s |
 | 54 | Session ends while idle | Set up SIGN-IN premium | The app is on screen again | 30 s |
 | 55 | Session ends mid-action | Click the chat of this flow in the sidebar | The chat and its card | 15 s |
 | 56 | Session ends mid-action | Click the card "Test document" | The panel shows the document | 3 s |
 | 57 | Session ends mid-action | Click "Edit" | The bar "Formatting" is shown | 10 s |
 | 58 | Session ends mid-action | Click at the end of the last point | The cursor blinks there | 3 s |
-| 59 | Session ends mid-action | Type ` HALF` | The word stands and "Draft kept on this device" shows | 3 s |
+| 59 | Session ends mid-action | Type ` HALF` | The word stands; resting the pointer on "Save" shows "Draft kept on this device" | 3 s |
 | 60 | Session ends mid-action | Set up SECOND-TAB | The chat page opens in the second tab | 10 s |
 | 61 | Session ends mid-action | Click the account button at the bottom of the sidebar | A list with "Log out" at its end | 3 s |
 | 62 | Session ends mid-action | Click "Log out" | A question "Log out and lose unsaved changes?" that names "Test document" and says the changes cannot be brought back | 5 s |
@@ -131,12 +131,12 @@ First run: to confirm
 | 87 | Empty | Choose "Blank document" | An empty document "Untitled document" with no error | 5 s |
 | 88 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 89 | Error | Click "Edit" | The bar "Formatting" is shown | 10 s |
-| 90 | Error | Type `y` | The letter stands and "Draft kept on this device" shows | 3 s |
+| 90 | Error | Type `y` | The letter stands; resting the pointer on "Save" shows "Draft kept on this device" | 3 s |
 | 91 | Error | Click "Save" | A new version at once, then "Couldn’t save, retrying" under the header | 20 s |
 | 92 | Error | Set up GATE-NORMAL | The line goes by itself at the next try | 150 s |
 | 93 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
 | 94 | Offline | Click "Edit" | The bar "Formatting" is shown | 10 s |
-| 95 | Offline | Type `z` | The letter stands and "Draft kept on this device" shows | 3 s |
+| 95 | Offline | Type `z` | The letter stands; resting the pointer on "Save" shows "Draft kept on this device" | 3 s |
 | 96 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" | 5 s |
 | 97 | Refresh | Reload | The chat returns, the panel opens on the Source view with "z" still there, and a toast "Restored your unsaved edits to this artifact" | 30 s |
 | 98 | Refresh | Click "Cancel" (tip "Discard changes") | The text as last saved | 3 s |

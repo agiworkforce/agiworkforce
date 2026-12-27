@@ -161,8 +161,10 @@ describe('/features/tools, the approval card', () => {
   const allowance = read(WEB_ROOT, 'features/chat/stores/chat-tool-allowance-store.ts');
 
   it('names the answers from the labels the question renders, Deny and Allow in sight', () => {
-    expect(dock).toContain('label: TOOL_APPROVAL_ACTION_LABELS.allowForChat,');
-    expect(dock).toContain("label: t('question.writeInstead', 'Write a message instead'),");
+    expect(dock).toContain(
+      "label: t('approval.forChat', TOOL_APPROVAL_ACTION_LABELS.allowForChat),",
+    );
+    expect(dock).toContain("label: t('question.writeInstead', 'Say what to change'),");
     for (const label of ['allow', 'allowForChat', 'deny'] as const)
       expect(TOOL_APPROVAL_ACTION_LABELS[label]).not.toBe('');
     expect(page).toContain(
@@ -193,21 +195,15 @@ describe('/features/tools, the approval card', () => {
     const more = plain.getByRole('button', { name: APPROVAL_MORE_ANSWERS_LABEL });
     expect(more).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(more);
-    expect(names()).toEqual([
-      'Deny',
-      'Allow',
-      '',
-      'Allow for this chat',
-      'Write a message instead',
-    ]);
-    fireEvent.click(plain.getByRole('button', { name: 'Allow for this chat' }));
-    expect(plain.getByText('Allowed for this chat')).toBeInTheDocument();
+    expect(names()).toEqual(['Deny', 'Allow', '', 'Allow in this chat', 'Say what to change']);
+    fireEvent.click(plain.getByRole('button', { name: 'Allow in this chat' }));
+    expect(plain.getByText('Allowed in this chat')).toBeInTheDocument();
 
     const leaves = within(
       screen.getByRole('figure', { name: 'Example question about private data' }),
     );
     fireEvent.click(leaves.getByRole('button', { name: APPROVAL_MORE_ANSWERS_LABEL }));
-    expect(leaves.queryByRole('button', { name: 'Allow for this chat' })).toBeNull();
+    expect(leaves.queryByRole('button', { name: 'Allow in this chat' })).toBeNull();
   });
 
   it('says the chat-wide answer lasts while the page is open because it is kept in memory', () => {

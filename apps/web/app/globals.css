@@ -282,42 +282,42 @@
     color-scheme: light;
 
     --card: 0 0% 100%;
-    --card-foreground: 220.9 39.3% 11%;
+    --card-foreground: 0 0% 9%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 220.9 39.3% 11%;
+    --popover-foreground: 0 0% 9%;
 
     --primary: var(--foreground);
     --primary-foreground: var(--neutral-fg-1);
 
-    --secondary: 220 12% 95.1%;
-    --secondary-foreground: 220.9 39.3% 11%;
+    --secondary: 0 0% 94.5%;
+    --secondary-foreground: 0 0% 9%;
 
-    --muted: 220 12% 95.1%;
-    --muted-foreground: 218 12% 41%;
+    --muted: 0 0% 94.5%;
+    --muted-foreground: 0 0% 40%;
 
-    --accent: 220 12% 95.1%;
-    --accent-foreground: 220.9 39.3% 11%;
+    --accent: 0 0% 94.5%;
+    --accent-foreground: 0 0% 9%;
 
     /* 48% lightness -> 4.60:1 as text and 4.88:1 under --destructive-foreground
        on a solid fill - 60.2% failed WCAG AA in both roles (3.55 and 3.76) */
     --destructive: 0 84.2% 48%;
     --destructive-foreground: 210 40% 98%;
 
-    --input: 216 12% 84%;
+    --input: 0 0% 81.2%;
     /* Brand colors */
     --agent: 280 60% 50%;
 
     /* Status colors */
     --info: 217 91% 60%;
 
-    --sidebar-background: 240 6.7% 97.1%;
-    --sidebar-foreground: 216.9 19.1% 26.7%;
+    --sidebar-background: 0 0% 96.9%;
+    --sidebar-foreground: 0 0% 24.7%;
     --sidebar-primary: 221.2 83.2% 53.3%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 12% 95.1%;
-    --sidebar-accent-foreground: 220.9 39.3% 11%;
-    --sidebar-border: 220 13% 91%;
+    --sidebar-accent: 0 0% 94.5%;
+    --sidebar-accent-foreground: 0 0% 9%;
+    --sidebar-border: var(--border);
     --sidebar-ring: 221.2 83.2% 53.3%;
 
     /* Chat surfaces and text come from design-tokens/chat.css. */
@@ -400,7 +400,7 @@
     /* Status colors */
     --info: 217 91% 60%;
 
-    --sidebar-background: var(--neutral-1);
+    --sidebar-background: var(--neutral-list);
     --sidebar-foreground: var(--neutral-fg-2);
     --sidebar-primary: 221.2 83.2% 53.3%;
     --sidebar-primary-foreground: 0 0% 98%;
@@ -574,15 +574,38 @@
   }
 
   .message-row-user {
-    @apply pt-6;
+    @apply pb-0 pt-6;
   }
 
-  /* Inner content column constrained to readable width - desktop max-w-3xl centred.
-     The gutter lives here rather than on .message-row so message text shares its
-     exact left/right edge with the composer and the follow-up rail, which are
-     siblings of the row and carry the same `max-w-3xl px-gutter-compact`. */
+  .message-row-assistant {
+    @apply pt-0;
+  }
+
+  .chat-reading {
+    --chat-column-width: 46rem;
+    --chat-column-gutter: 1.5rem;
+    --chat-text-width: 42.5rem;
+    --chat-box-overhang: 1rem;
+    --chat-type-body-size: 0.9375rem;
+    --chat-type-body-height: 1.6;
+  }
+
+  .chat-column {
+    @apply mx-auto w-full;
+    max-width: calc(var(--chat-column-width) + 2 * var(--chat-column-gutter));
+    padding-inline: var(--chat-column-gutter);
+  }
+
+  .chat-box-column {
+    @apply mx-auto w-full;
+    max-width: calc(var(--chat-column-width) + 2 * var(--chat-column-gutter));
+    padding-inline: calc(var(--chat-column-gutter) - var(--chat-box-overhang));
+  }
+
   .message-inner {
-    @apply max-w-3xl mx-auto flex gap-3 px-gutter-compact;
+    @apply mx-auto flex gap-3;
+    max-width: calc(var(--chat-column-width, 46rem) + 2 * var(--chat-column-gutter, 1.5rem));
+    padding-inline: var(--chat-column-gutter, 1.5rem);
   }
 
   /* Avatar - 32 × 32 circle matching desktop .message-avatar */
@@ -883,6 +906,10 @@ select:not([multiple], [size], [data-site] *) {
   @apply mt-3 mb-0 leading-[inherit];
 }
 
+.message-row-assistant .message-text :is(p, ul, ol, h1, h2, h3, h4, blockquote):not(.not-prose *) {
+  max-width: var(--chat-text-width, 42.5rem);
+}
+
 .message-text.user-bubble p:first-child,
 .message-text li > p:first-child,
 .message-text blockquote > p:first-child {
@@ -933,8 +960,8 @@ select:not([multiple], [size], [data-site] *) {
 /* Firefox implements none of the ::-webkit-scrollbar rules below; scrollbar-width
    and scrollbar-color are the standard equivalent, off the same two values. */
 :root {
-  --scrollbar-thumb: var(--n-300);
-  --scrollbar-thumb-hover: var(--n-400);
+  --scrollbar-thumb: var(--chat-border-strong);
+  --scrollbar-thumb-hover: var(--rule-strong);
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) transparent;
 }
@@ -1143,7 +1170,7 @@ body:not(:has([data-site='page'])) [data-cookie-banner] {
   --agi-bg-2: var(--agi-ground-2);
   --agi-bg-3: var(--agi-ground-3);
   --agi-card: var(--n-900);
-  --agi-ink: var(--n-25);
+  --agi-ink: var(--n-30);
   --agi-ink-2: var(--n-300);
   --agi-ink-3: var(--n-400);
   --agi-ink-quiet: var(--n-400);
@@ -1241,20 +1268,32 @@ body:not(:has([data-site='page'])) [data-cookie-banner] {
 }
 
 .chat-composer-container {
-  padding-bottom: 1rem;
+  padding-bottom: 0.75rem;
 
-  /* The card's side padding is the one token. The row under the card insets by
-     it plus the card border, so the Project icon starts where the + icon starts
-     and the approvals chevron ends where the send button ends, at every width
-     and in the empty state. A trailing control keeps its own side padding
-     inside its box, so the row's end offset takes that back out. */
-  --chat-composer-pad-x: 0.375rem;
-  --chat-composer-border-width: 1px;
   --chat-composer-control-pad-x: 0.5rem;
-  --chat-composer-inset-x: calc(var(--chat-composer-pad-x) + var(--chat-composer-border-width));
-  --chat-composer-trailing-offset: calc(
-    var(--chat-composer-inset-x) - var(--chat-composer-control-pad-x)
+  --chat-composer-row-inset: calc(
+    var(--chat-box-overhang, 1rem) - var(--chat-composer-control-pad-x)
   );
+}
+
+.chat-notices > [data-notice-card] ~ *,
+.chat-notices > :has([data-notice-card]) ~ *,
+.chat-composer-container > [data-notice-card='alert'] ~ [data-notice-card],
+.chat-composer-container:has(> [data-notice-card='alert'])
+  > [data-notice-card]:not([data-notice-card='alert']),
+.chat-composer-container
+  > [data-notice-card]:not([data-notice-card='alert'])
+  ~ [data-notice-card]:not([data-notice-card='alert']),
+.chat-reading:has(.chat-composer-container > [data-notice-card='alert']) .chat-notices,
+.chat-reading:has(.chat-composer-container > [data-notice-card='alert']) .chat-limit-notice,
+.chat-notices:has(~ .chat-limit-notice > [data-notice-card]),
+.chat-reading:has(.chat-limit-notice > [data-notice-card])
+  .chat-composer-container
+  > [data-notice-card]:not([data-notice-card='alert']),
+.chat-reading:has(.chat-notices [data-notice-card])
+  .chat-composer-container:not(:has(> [data-notice-card='alert']))
+  > [data-notice-card] {
+  display: none;
 }
 
 /* While the inactivity limit is up nothing of the account may be seen, printed,
@@ -1404,17 +1443,45 @@ html[data-account-covered] > body > :not([data-account-cover]) {
   transform: none;
 }
 
-/* Desktop shell window chrome (macOS).
+/* The first row of the window.
  *
- * The shell hides the native title bar and hands the top
- * --chat-window-title-strip of the window back to the page, floating the window
- * buttons over it. `data-desktop-host` is written by the theme bootstrap before
- * first paint, so the strip is already reserved on the first frame and nothing
- * jumps; a browser never carries the attribute, so none of this reaches the web.
- * The two sides read the same tokens: `build-main.mjs` parses them out of
+ * On the web it is the first row of the list and of the page beside it. The
+ * desktop shells hide the native title bar and hand the top
+ * --chat-window-title-strip of the window back to the page: macOS floats its
+ * window buttons over the left end of that row, Windows over the right end.
+ * `data-desktop-host` is written by the theme bootstrap before first paint, so
+ * the room is already reserved on the first frame; a browser never carries the
+ * attribute. The two sides read the same tokens: `build-main.mjs` parses them out of
  * chat.css and hands them to the main process, which is what keeps the window
  * buttons and the page's first row from landing on top of each other.
+ *
+ * The row reads fold, back, forward, New chat with the list folded: each takes
+ * 32px, and fold stands in one place whether the list is open or folded.
  */
+:root {
+  --agi-window-fold-left: 10px;
+  --agi-window-history-width: 0px;
+  --agi-window-history-left: calc(var(--agi-window-fold-left) + 32px);
+  --agi-window-folded-title: calc(
+    var(--agi-window-history-left) + var(--agi-window-history-width) + 40px
+  );
+  /* What the window buttons of Windows cover at the right end, 0 where there are none. */
+  --agi-window-buttons-end: calc(
+    100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)
+  );
+}
+
+/* Under a finger each takes 44px. The icons of fold stay where they are, 26px from the edge. */
+@media (pointer: coarse) {
+  :root {
+    --agi-window-fold-left: 4px;
+    --agi-window-history-left: calc(var(--agi-window-fold-left) + 44px);
+    --agi-window-folded-title: calc(
+      var(--agi-window-history-left) + var(--agi-window-history-width) + 52px
+    );
+  }
+}
+
 /* The strip is measured in CSS pixels and the window buttons over it are not,
    so zooming out would shrink the reserved band out from under them. The
    desktop-host feature keeps --agi-window-zoom in step with the window's zoom
@@ -1423,94 +1490,69 @@ html[data-account-covered] > body > :not([data-account-cover]) {
 html[data-desktop-host^='electron-darwin'] {
   --agi-window-zoom: 1;
   --agi-window-title-strip: calc(var(--chat-window-title-strip) / var(--agi-window-zoom));
-  --agi-window-history-width: 62px;
   --agi-window-traffic-inset: calc(var(--chat-window-title-strip-inset) / var(--agi-window-zoom));
-  --agi-window-fold-left: calc(var(--agi-window-traffic-inset) + 12px);
-  --agi-window-history-left: var(--agi-window-traffic-inset);
+  --agi-window-fold-left: calc(var(--agi-window-traffic-inset) - 4px);
   --agi-window-title-strip-inset: var(--agi-window-traffic-inset);
+}
+
+html[data-desktop-host^='electron-win32'] {
+  --agi-window-title-strip: env(titlebar-area-height, 0px);
 }
 
 /* The window buttons are gone while the window fills the screen, so what stepped
    aside for them starts at the edge. */
 html[data-desktop-host^='electron-darwin'][data-host-full-screen] {
   --agi-window-traffic-inset: calc(16px / var(--agi-window-zoom));
-  --agi-window-fold-left: 12px;
+  --agi-window-fold-left: 10px;
 }
 
-/* The top row reads fold, back, forward, as in AGI Code, with the list open and
-   with it folded. */
-html[data-desktop-host^='electron-darwin']:has([data-sidebar-fold]) {
-  --agi-window-history-left: calc(var(--agi-window-fold-left) + 32px);
-  --agi-window-title-strip-inset: var(--agi-window-history-left);
-}
-
-/* The history controls the page draws beside the window buttons take the next
-   62px of the strip, so everything that steps aside for the buttons steps aside
-   for them too. The attribute is written by DesktopHistoryControls only while
-   they are drawn. */
-html[data-desktop-host^='electron-darwin'][data-host-navigation] {
+/* The history controls the page draws take the next 64px of the row, so
+   everything behind them steps aside. The attribute is written by
+   DesktopHistoryControls only while they are drawn; on a page without a list
+   they stand where the fold button would. */
+html[data-host-navigation] {
+  --agi-window-history-width: 64px;
   --agi-window-title-strip-inset: calc(
     var(--agi-window-history-left) + var(--agi-window-history-width)
   );
 }
 
-/* The first row of the list is as high and as far up in every desktop window, so
-   the Home and Code switch in it is where AGI Code draws its own. */
-html[data-desktop-host] [data-sidebar-region='header'] {
-  padding-top: 0;
+html[data-host-navigation]:not(:has([data-sidebar-fold])) {
+  --agi-window-history-left: var(--agi-window-fold-left);
 }
 
-html[data-desktop-host] [data-sidebar-region='header-first-row'] {
-  min-height: var(--agi-window-title-strip, var(--chat-window-title-strip));
-  margin-bottom: 0;
-  padding-bottom: 0;
-}
-
-/* The top row of the list and the header beside it are one row with one line
-   under it, so where a zoomed-out window needs a higher strip both take its
-   height. */
+/* The first row of the list and the header beside it are one row, so where a
+   zoomed-out window needs a higher strip both take its height. */
 html[data-desktop-host^='electron-darwin']
-  :is([data-sidebar-region='rail-top'], [data-window-edge='offset']) {
+  :is(
+    [data-sidebar-region='header-first-row'],
+    [data-folded-list],
+    [data-shell-first-row],
+    [data-window-edge]
+  ) {
   min-height: var(--agi-window-title-strip);
 }
 
-/* The brand mark leads home, which the switch in this row does too. */
-html[data-desktop-host^='electron-darwin'] [data-sidebar-brand] {
+/* In an app back and forward stand where the name stands on the web. */
+html[data-desktop-host] [data-sidebar-brand] {
   display: none;
 }
 
-html[data-desktop-host^='electron-darwin'] [data-sidebar-region='header-first-row'] {
-  padding-left: calc(
-    var(--agi-window-title-strip-inset) - var(--agi-window-title-strip-region-padding, 0px)
-  );
+/* With the list folded the header starts at the window's edge, behind the
+   buttons that stay. */
+[data-sidebar-folded] ~ * [data-window-edge],
+[data-folded-list] ~ * [data-window-edge] {
+  padding-inline-start: var(--agi-window-folded-title);
 }
 
-html[data-desktop-host^='electron-darwin']
-  [data-sidebar-region='header-first-row']:has([data-sidebar-fold]) {
-  padding-left: var(--agi-window-fold-left);
+/* A page of the app without a header of its own keeps its first row free for the
+   folded list's buttons, and on Windows for the window's. */
+[data-shell-first-row] {
+  height: env(titlebar-area-height, 0px);
 }
 
-/* Dragged to its narrowest, the list still holds this row: fold, back, forward,
-   Home and Code. */
-html[data-desktop-host^='electron-darwin']
-  nav:has(> [data-sidebar-region='header'] [data-sidebar-fold]) {
-  min-width: calc(
-    var(--agi-window-fold-left) + 32px + var(--agi-window-history-width) + 66px + 11px
-  );
-}
-
-/* With the list folded the top row still runs through from edge to edge, and its
-   button stays where it was, over the header. */
-html[data-desktop-host^='electron-darwin'] [data-sidebar-region='rail-top'] {
-  margin-inline-end: -1px;
-  background: var(--chat-bg);
-}
-
-html[data-desktop-host^='electron-darwin'] [data-sidebar-region='rail-top'] [data-sidebar-fold] {
-  position: fixed;
-  top: calc((max(48px, var(--agi-window-title-strip)) - 28px) / 2);
-  left: var(--agi-window-fold-left);
-  z-index: var(--z-sticky);
+[data-sidebar-folded] ~ * [data-shell-first-row] {
+  height: 2.75rem;
 }
 
 /* A screen with no header row of its own, the signed-out pages and the route
@@ -1519,19 +1561,6 @@ html[data-desktop-host^='electron-darwin'] [data-sidebar-region='rail-top'] [dat
    wordmark does. */
 html[data-desktop-host^='electron-darwin'] [data-window-brand] {
   left: var(--agi-window-title-strip-inset);
-}
-
-html[data-desktop-host^='electron-darwin'] [data-window-edge='left'] {
-  padding-left: var(--agi-window-title-strip-inset);
-}
-
-/* A header that starts beside the sidebar rail rather than at the window's
-   left edge steps aside only by what is left of the inset there. */
-html[data-desktop-host^='electron-darwin'] [data-window-edge='offset'] {
-  padding-left: max(
-    0.75rem,
-    calc(var(--agi-window-title-strip-inset) - var(--window-edge-offset, 0px) + 0.5rem)
-  );
 }
 
 /* The server cannot know it is answering the shell, so it renders the browser
@@ -1543,12 +1572,11 @@ html[data-desktop-host] [data-surface='web'] {
 
 /* Nothing drags a window that fills the screen, and while AGI Code covers the
    page the strip under it would take the presses meant for its top row. */
-html[data-desktop-host^='electron-darwin']:not([data-host-full-screen], [data-agi-code-shown])
-  :is(
-    [data-sidebar-region='header-first-row'],
-    [data-sidebar-region='rail-top'],
-    [data-app-header]
-  ) {
+html[data-desktop-host]:not(
+    [data-host-full-screen],
+    [data-desktop-host^='electron-darwin'][data-agi-code-shown]
+  )
+  :is([data-sidebar-region='header-first-row'], [data-shell-first-row], [data-app-header]) {
   -webkit-app-region: drag;
 }
 
@@ -1557,7 +1585,7 @@ html[data-desktop-host^='electron-darwin']:not([data-host-full-screen], [data-ag
    inside it, the auth brand mark for one, drags the window instead of taking
    the click. No-drag is the initial value, so this changes nothing outside a
    drag region. */
-html[data-desktop-host^='electron-darwin']
+html[data-desktop-host]
   :is(
     a,
     button,

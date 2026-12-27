@@ -1140,7 +1140,7 @@ describe('what MessageBubble gives the tool timelines', () => {
     expect(timeline.codeRunConversationId).toBe('conversation-7');
   });
 
-  it('sends Allow for this chat and Always allow to the server as their own decisions', () => {
+  it('sends Allow in this chat and Always allow to the server as their own decisions', () => {
     const onResolveToolApproval = jest.fn();
     const view = render(
       <MessageBubble

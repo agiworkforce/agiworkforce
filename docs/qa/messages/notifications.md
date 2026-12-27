@@ -1,4 +1,4 @@
-# Notification bell, browser notifications and pushes
+# Notifications of the account, browser notifications and pushes
 
 Status: Current
 
@@ -6,7 +6,7 @@ Owner: Repository maintainers
 
 Last updated: 2026-12-26
 
-The bell and its list, the browser's permission, and every notice the product raises with its title. Mail is in `messages/emails.md`. Notices that need money, a device or a fault are marked BLOCKED where the local stack cannot make them.
+The notices of the account and their list, the browser's permission, and every notice the product raises with its title. Mail is in `messages/emails.md`. Notices that need money, a device or a fault are marked BLOCKED where the local stack cannot make them.
 
 ## Covers
 
@@ -53,7 +53,7 @@ The bell and its list, the browser's permission, and every notice the product ra
 - `notification:web/handlers-notify-invoice-payment-failed`
 - `notification:web/referral-events-handle-referral-invoice-paid`
 
-## Flow MSG-NOTIFY-01: The bell and its list
+## Flow MSG-NOTIFY-01: The notices of the account
 
 Covers: `menu:web/notification-bell`
 
@@ -63,13 +63,13 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium` (Set up SIGN-IN premium), window 1280 by 800, gate on Normal.
 - State: the steps use "Run now" in Scheduled. Run `pnpm dev:accounts reset premium` first. Do Not Disturb is off for the notification flows.
-- Anchors: a bell at the foot of the sidebar, beside your name, with a number when something is unread.
+- Anchors: your name at the foot of the sidebar, with a small dot on its circle when something is unread. The notices open from there: click your name, then "Notifications". The steps below call that "open the notices".
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the bell at the foot of the sidebar, beside your name (read aloud "Notifications", or with a number and "unread") | A small panel "Notifications" with a turning ring, then a list or "When a run finishes, a report is ready or something needs you, it shows up here." | 10 s |
+| 1 | Click your name at the foot of the sidebar, then "Notifications" (with a number when something is unread, read aloud as "Notifications, 2 new") | A small panel "Notifications" with a turning ring, then a list or "When a run finishes, a report is ready or something needs you, it shows up here." | 10 s |
 | 2 | Press Escape | The panel closes | 3 s |
 | 3 | Open `http://localhost:3000/chat/schedules` | "New task" | 20 s |
 | 4 | Click "New task" | A dialog "New task" with "Task name" and "Task instructions" | 5 s |
@@ -78,14 +78,14 @@ First run: to confirm
 | 7 | Click "Create task" | "Saving…", then the card "QA bell" is listed. If a red line asks for another field, fill it and write which | 30 s |
 | 8 | Click "Actions for QA bell" | "Run now" is on screen | 2 s |
 | 9 | Click "Run now" | The run starts | 10 s |
-| 10 | Wait 60 seconds | The bell shows a number in a small coloured circle (more than nine reads "9+") | 90 s |
-| 11 | Click the bell | "Scheduled task finished" with "“QA bell” completed." and how long ago, with a dot at its left | 10 s |
-| 12 | Click that notice | The panel closes, the chat of the run or the schedule opens, and the bell's number drops by one | 20 s |
+| 10 | Wait 60 seconds | A small dot stands on your circle, and "Notifications" in your menu has a number (more than 99 reads "99+") | 90 s |
+| 11 | Open the notices | "Scheduled task finished" with "“QA bell” completed." and how long ago, with a dot at its left | 10 s |
+| 12 | Click that notice | The panel closes, the chat of the run or the schedule opens, and the number beside "Notifications" drops by one | 20 s |
 | 13 | Open `http://localhost:3000/chat/schedules` | The card "QA bell" | 20 s |
 | 14 | Click "Actions for QA bell" | "Run now" is on screen | 2 s |
-| 15 | Click "Run now" | The run starts; within 90 seconds the bell shows a number | 90 s |
-| 16 | Click the bell | "Mark all as read" at the top right of the panel | 10 s |
-| 17 | Click "Mark all as read" | No notice has a dot, the number on the bell is gone and so is "Mark all as read" | 10 s |
+| 15 | Click "Run now" | The run starts; within 90 seconds a dot stands on your circle | 90 s |
+| 16 | Open the notices | "Mark all as read" at the top right of the panel | 10 s |
+| 17 | Click "Mark all as read" | No notice has a dot, the dot on your circle is gone and so is "Mark all as read" | 10 s |
 
 ### Edge cases
 
@@ -93,37 +93,37 @@ First run: to confirm
 | --- | --- | --- | --- | --- |
 | 18 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 40 s |
 | 19 | Loading | Reload | The page loads | 40 s |
-| 20 | Loading | Click the bell at once | A turning ring in the panel, never the empty words first | 40 s |
+| 20 | Loading | Open the notices at once | A turning ring in the panel, never the empty words first | 40 s |
 | 21 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
 | 22 | Repeated press | Rapid-click "Mark all as read" with unread notices | All read at the first press, then the button is gone; the gate counts one request | 20 s |
-| 23 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the page and the bell | 30 s |
-| 24 | Session ends while idle | Click the bell | The list it had before with no error, or the sign-in page; never notices of another account. Write which | 30 s |
+| 23 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the page and your name | 30 s |
+| 24 | Session ends while idle | Open the notices | The list it had before with no error, or the sign-in page; never notices of another account. Write which | 30 s |
 | 25 | Session ends mid-action | Set up SIGN-IN premium | The chat page | 30 s |
-| 26 | Session ends mid-action | Click the bell | The panel "Notifications" is open | 30 s |
+| 26 | Session ends mid-action | Open the notices | The panel "Notifications" is open | 30 s |
 | 27 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 30 s |
-| 28 | Session ends mid-action | Click "Mark all as read" in the first tab | The sign-in page, a bell that is gone, or "Those notifications could not be marked as read. Try again." Write which | 30 s |
+| 28 | Session ends mid-action | Click "Mark all as read" in the first tab | The sign-in page, no "Notifications" in the menu, or "Those notifications could not be marked as read. Try again." Write which | 30 s |
 | 29 | Input limits | Type `QA <b>سلام😀 ` followed by 100 letters in "Task name" of a new task | The words stand in the field | 10 s |
 | 30 | Input limits | Type `QA short` in "Task instructions" | The words stand in the field | 3 s |
 | 31 | Input limits | Click "Create task" | The card with the long name is listed | 30 s |
 | 32 | Input limits | Click "Run now" in that card's "Actions for" menu | The notice says the name as typed, cut after 57 characters with "…", then "completed."; the panel does not widen | 220 s |
-| 33 | Empty | Open the bell on a freshly reset account | The empty words | 10 s |
+| 33 | Empty | Open the notices on a freshly reset account | The empty words | 10 s |
 | 34 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 30 s |
 | 35 | Error | Reload | The page loads | 30 s |
-| 36 | Error | Click the bell | "Notifications could not be loaded." with "Try again" | 30 s |
+| 36 | Error | Open the notices | "Notifications could not be loaded." with "Try again" | 30 s |
 | 37 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 20 s |
 | 38 | Error | Click "Try again" | The list | 20 s |
 | 39 | Error | Set up GATE-FAIL-ONCE with unread notices | The gate's page says "Network gate: One server error" | 3 s |
 | 40 | Error | Click "Mark all as read" | "Those notifications could not be marked as read. Try again." The unread dots come back | 30 s |
 | 41 | Error | Click "Mark all as read" | All notices are read | 30 s |
 | 42 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 20 s |
-| 43 | Offline | Click the bell | The list it had before, or "Notifications could not be loaded." if it had never loaded; no blank panel | 20 s |
+| 43 | Offline | Open the notices | The list it had before, or "Notifications could not be loaded." if it had never loaded; no blank panel | 20 s |
 | 44 | Offline | Set up BROWSER-ONLINE | Chrome's Network panel says "No throttling" | 20 s |
 | 45 | Offline | Open it again | The list | 20 s |
 | 46 | Refresh | Reload | Read notices stay read | 30 s |
 
 ### Pass
 
-Each finished task made one notice, the bell showed unread truthfully, and reading it stayed read.
+Each finished task made one notice, the dot and the number showed unread truthfully, and reading it stayed read.
 
 ### Fail
 
@@ -205,7 +205,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: browser notifications allowed as in flow 2; the web browser gets "Reply ready" popups and pushes about agent runs, research and Code; the other pushes go to phones only and are BLOCKED here. Video, research on the web, connected services and Slack do not go through the test model: those steps are BLOCKED.
-- Anchors: the bell; the computer's notification area.
+- Anchors: the notices; the computer's notification area.
 
 ### Steps
 
@@ -218,14 +218,14 @@ First run: to confirm
 | 5 | Press Return | Your message shows | 5 s |
 | 6 | Switch to another tab at once | Within 15 seconds a popup "Reply ready" with "Short answer from the test model." It goes away after 5 seconds | 20 s |
 | 7 | Click the popup | The browser window comes to the front on the same chat | 10 s |
-| 8 | Run scheduled tasks that finish, need approval and fail | In the bell: "Scheduled task finished", "Scheduled task needs your approval", "Scheduled task failed"; also "Scheduled task paused" and "Scheduled task skipped" when they happen. Their pushes go to phones only | 300 s |
+| 8 | Run scheduled tasks that finish, need approval and fail | In the notices: "Scheduled task finished", "Scheduled task needs your approval", "Scheduled task failed"; also "Scheduled task paused" and "Scheduled task skipped" when they happen. Their pushes go to phones only | 300 s |
 | 9 | Run an agent task that finishes, one that asks, one that needs approval | "Agent run finished", "Your agent has a question", "Approval needed", with the task's own name where it has one | 300 s |
 | 10 | Wait for an agent task to fail | "Agent run failed", "Task failed" or "Research failed" with "Your research stopped before it finished." or "Your agent stopped before it finished." | 300 s |
 | 11 | Look | A Code session in the cloud or on your computer notifies when a turn ends or needs you. BLOCKED without a sandbox or AGI Desktop | 3 s |
 | 12 | Look | A video ends with "Your video is ready" ("Open the chat to watch it."), "Your video did not finish" or "Your video could not be confirmed". BLOCKED | 3 s |
 | 13 | Look | "Your AGI usage limit has reset" when a window you asked to be told about reopens. Use `window-nearly-full` and wait, or BLOCKED | 3 s |
 | 14 | Look | "Reconnect" and a connector's name; "A Slack message is waiting for your approval" (or another kind of item); "Event-triggered tasks reached the hourly limit" or "Event-triggered tasks reached the daily limit"; a plugin review result; a product announcement push. BLOCKED without those services | 3 s |
-| 15 | Look | When a problem you reported is fixed and released in your app, the bell says "A fix for a problem you reported is out" with its subject, "is in" the app, and "If it still happens, say so in Settings, Help."; a request reads "Something you asked for is here". A click opens Settings, "Help". A phone that takes product updates also gets the push. BLOCKED: needs a released fix | 3 s |
+| 15 | Look | When a problem you reported is fixed and released in your app, a notice says "A fix for a problem you reported is out" with its subject, "is in" the app, and "If it still happens, say so in Settings, Help."; a request reads "Something you asked for is here". A click opens Settings, "Help". A phone that takes product updates also gets the push. BLOCKED: needs a released fix | 3 s |
 
 ### Edge cases
 
@@ -233,7 +233,7 @@ First run: to confirm
 | --- | --- | --- | --- | --- |
 | 16 | Loading | Set up GATE-SLOW and repeat steps 4 to 6 | The popup comes after the answer, not before | 120 s |
 | 17 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 18 | Repeated press | Click the bell after step 8 | One notice per run, never two | 10 s |
+| 18 | Repeated press | Open the notices after step 8 | One notice per run, never two | 10 s |
 | 19 | Session ends while idle | Set up SESSION-REVOKED while a task is due | No push shows the task's content to a signed-out browser. Write what arrived | 200 s |
 | 20 | Session ends mid-action | Set up SIGN-IN premium, start `QA long` | The chat page | 90 s |
 | 21 | Session ends mid-action | Set up SESSION-END | No push opens another account's chat | 90 s |
@@ -245,7 +245,7 @@ First run: to confirm
 | 27 | Error | Switch to another tab | No "Reply ready" popup; back on the chat there is an error row | 90 s |
 | 28 | Error | Set up GATE-FAILING, then GATE-NORMAL | No flood of notices afterwards | 60 s |
 | 29 | Offline | Set up BROWSER-OFFLINE while a task runs | Nothing arrives | 200 s |
-| 30 | Offline | Set up BROWSER-ONLINE | The bell lists the finished run once | 30 s |
+| 30 | Offline | Set up BROWSER-ONLINE | The notices list the finished run once | 30 s |
 | 31 | Refresh | Reload | The same notices | 20 s |
 
 ### Pass
@@ -270,14 +270,14 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `lane-credits`, window 1280 by 800, gate on Normal.
 - State: Stripe test mode. Device notices need AGI CLI (flow ACCOUNT-DEVICE-01). Events from Stripe need the Stripe test webhook forwarder.
-- Anchors: the bell.
+- Anchors: the notices, opened from your name at the foot of the sidebar.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click "Approve device" for a new code (flow ACCOUNT-DEVICE-01) | "Device connected." | 2 s |
-| 2 | Open the bell | "A new device signed in to your account", and "AGI CLI started using your account" or the device's name | 60 s |
+| 2 | Open the notices | "A new device signed in to your account", and "AGI CLI started using your account" or the device's name | 60 s |
 | 3 | Click to remove that device in Settings, Account | The name followed by "was disconnected" | 30 s |
 | 4 | Look | The name followed by "was signed out to protect your account", "Account security response" or "Account security response needs attention", security events from sign-in (password or second factor changed), "An API key was created" with the key's name after making one, and, for a member of a workspace its owner scheduled for deletion, the workspace's name with "is scheduled for deletion". BLOCKED unless one happens | 3 s |
 | 5 | Wait for an auto-reload or invoice to fail with card `4000 0000 0000 0002` | A notice that the payment did not go through ("Your payment did not go through" for an invoice) | 120 s |
@@ -290,19 +290,19 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 9 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 40 s |
-| 10 | Loading | Open the bell | A loading state | 40 s |
+| 10 | Loading | Open the notices | A loading state | 40 s |
 | 11 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
 | 12 | Repeated press | Look after step 2 | One notice for one approval | 10 s |
 | 13 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows its page | 30 s |
-| 14 | Session ends while idle | Click the bell | The list it had before, or the sign-in page; never notices of another account. Write which | 30 s |
+| 14 | Session ends while idle | Open the notices | The list it had before, or the sign-in page; never notices of another account. Write which | 30 s |
 | 15 | Session ends mid-action | Set up SIGN-IN lane-credits | The chat page | 60 s |
-| 16 | Session ends mid-action | Open the bell | The panel "Notifications" opens | 60 s |
+| 16 | Session ends mid-action | Open the notices | The panel "Notifications" opens | 60 s |
 | 17 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 60 s |
-| 18 | Session ends mid-action | Click a notice | The sign-in page, or the bell is gone after the sign-out; after signing in the notice opens the right page | 60 s |
+| 18 | Session ends mid-action | Click a notice | The sign-in page, or no notices after the sign-out; after signing in the notice opens the right page | 60 s |
 | 19 | Input limits | Type a test folder or device name with `<b>` if the app allows | The name shows as typed | 30 s |
 | 20 | Empty | Look on a freshly reset account | No money notices | 10 s |
 | 21 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 30 s |
-| 22 | Error | Open the bell | "Notifications could not be loaded." | 30 s |
+| 22 | Error | Open the notices | "Notifications could not be loaded." | 30 s |
 | 23 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 20 s |
 | 24 | Error | Click "Try again" | The list | 20 s |
 | 25 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 20 s |

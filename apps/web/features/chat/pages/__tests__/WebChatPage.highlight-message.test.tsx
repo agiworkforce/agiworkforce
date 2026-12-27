@@ -15,7 +15,6 @@ const mocks = vi.hoisted(() => ({
   virtualised: false,
   jumpToMessageId: undefined as string | null | undefined,
   contentPendingMs: 0,
-  showApprovalMessage: undefined as ((messageId: string) => void) | undefined,
 }));
 
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000911';
@@ -279,27 +278,16 @@ vi.mock('../../components/ConversationTitleMenu', async (importOriginal) => ({
   ...(await importOriginal<ScanModule5>()),
   ConversationTitleMenu: () => null,
 }));
-vi.mock('../../components/approvals/ApprovalInbox', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  ApprovalInbox: ({ onShowMessage }: { onShowMessage?: (messageId: string) => void }) => {
-    mocks.showApprovalMessage = onShowMessage;
-    return null;
-  },
-}));
 vi.mock('../../components/work-session/WorkSessionPanel', () => ({
-  hasWorkSession: () => false,
   WorkSessionPanel: () => null,
-  WorkSessionToggleButton: () => null,
 }));
 vi.mock('../../components/artifacts/ArtifactsPanel', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ArtifactsPanel: () => null,
-  ArtifactsToggleButton: () => null,
 }));
 vi.mock('../../components/research/ResearchPanel', async (importOriginal) => ({
   ...(await importOriginal()),
   ResearchPanel: ({ children }: { children?: ReactNode }) => <>{children}</>,
-  ResearchToggleButton: () => null,
 }));
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () => null }));
 
@@ -365,20 +353,6 @@ describe('WebChatPage highlightMessage query parameter (F15)', () => {
       ).toBe('2px solid var(--chat-accent-primary)'),
     );
     expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
-  });
-
-  it('jumps to the message behind an approval when the approvals list asks for it', async () => {
-    openConversationWithMessages();
-    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
-    await screen.findByTestId('message-list');
-
-    expect(mocks.showApprovalMessage).toBeDefined();
-    mocks.showApprovalMessage!(FIRST_MESSAGE_ID);
-
-    expect(mocks.routerReplace).toHaveBeenCalledWith(
-      expect.stringContaining(`?highlightMessage=${FIRST_MESSAGE_ID}`),
-      { scroll: false },
-    );
   });
 
   it('highlights an older message whose row mounts only after the list scrolls to it', async () => {

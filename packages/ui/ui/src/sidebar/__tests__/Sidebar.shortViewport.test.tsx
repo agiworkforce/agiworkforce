@@ -74,8 +74,7 @@ describe('Sidebar on a short viewport (desktop/VQ-2)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Projects', expanded: false }));
     expect(projectHeadings()).toHaveLength(3);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Organize chats' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Collapse projects' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Projects', expanded: true }));
     expect(projectHeadings()).toHaveLength(0);
   });
 });

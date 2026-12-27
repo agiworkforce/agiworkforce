@@ -33,10 +33,19 @@ describe('the frame the Code view is told', () => {
       fullScreen: true,
       windowButtons: none,
     });
-    for (const platform of ['win32', 'linux'] as const)
-      expect(codeFrame({ ...reading, platform }).windowButtons, platform).toEqual(none);
+    expect(codeFrame({ ...reading, platform: 'linux' }).windowButtons).toEqual(none);
     expect(codeFrame({ ...reading, place: { x: 0, y: STRIP } }).windowButtons).toEqual(none);
     expect(codeFrame({ ...reading, place: { x: ROOM, y: 0 } }).windowButtons).toEqual(none);
+  });
+
+  it('keeps the right end free for the window buttons of Windows, wherever the view starts', () => {
+    const windows = { ...reading, platform: 'win32' as const };
+    const buttons = { width: 138, height: STRIP };
+    expect(codeFrame(windows).windowButtons).toEqual(buttons);
+    expect(codeFrame({ ...windows, place: { x: ROOM, y: 0 } }).windowButtons).toEqual(buttons);
+    const none = { width: 0, height: 0 };
+    expect(codeFrame({ ...windows, fullScreen: true }).windowButtons).toEqual(none);
+    expect(codeFrame({ ...windows, place: { x: 0, y: STRIP } }).windowButtons).toEqual(none);
   });
 
   it('measures the room in the pixels of a zoomed view, because the buttons do not zoom', () => {

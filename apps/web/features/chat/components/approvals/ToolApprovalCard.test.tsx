@@ -42,6 +42,13 @@ describe('ToolApprovalCard', () => {
     expect(answerNames(decisions)).toEqual(['Deny', 'Allow', APPROVAL_MORE_ANSWERS_LABEL]);
   });
 
+  it('asks in plain words when it has them, and keeps the name of the action for the buttons', () => {
+    renderCard({ label: 'Send Email in Gmail', question: 'Send this email from Gmail?' });
+    expect(screen.getByText('Send this email from Gmail?')).toBeInTheDocument();
+    expect(screen.queryByText('Send Email in Gmail?')).toBeNull();
+    expect(screen.getByRole('group', { name: 'Decision for Send Email in Gmail' })).toBeVisible();
+  });
+
   it('never speaks of risk', () => {
     for (const riskTier of ['low', 'medium', 'high', 'critical'] as const) {
       const { container, unmount } = render(
@@ -59,18 +66,17 @@ describe('ToolApprovalCard', () => {
     }
   });
 
-  it('shows each parameter formatted and every detail behind a disclosure', () => {
+  it('shows each parameter in full and nothing twice', () => {
     renderCard();
     expect(screen.getByText('repo')).toBeInTheDocument();
     expect(screen.getByText('agi/web')).toBeInTheDocument();
     expect(screen.getByText('["bug"]')).toBeInTheDocument();
-    const raw = screen.getByText('All details').closest('details');
-    expect(raw).not.toHaveAttribute('open');
-    expect(raw?.querySelector('pre')?.textContent).toContain('"title": "Ship it"');
+    expect(screen.getAllByText('Ship it')).toHaveLength(1);
+    expect(screen.queryByText('All details')).toBeNull();
   });
 
   it.each([
-    ['Allow for this chat', 'approved-for-session'],
+    ['Allow in this chat', 'approved-for-session'],
     ['Always allow', 'approved-always'],
   ])('%s, in the menu, sends the %s decision for the exact call', (label, decision) => {
     const { onDecide, decisions } = renderCard();
@@ -100,12 +106,12 @@ describe('ToolApprovalCard', () => {
     });
     const menu = openMoreAnswers(decisions);
     expect(menu.queryByRole('menuitem', { name: 'Always allow' })).toBeNull();
-    fireEvent.click(menu.getByRole('menuitem', { name: 'Allow for this chat' }));
+    fireEvent.click(menu.getByRole('menuitem', { name: 'Allow in this chat' }));
     expect(onDecide).not.toHaveBeenCalled();
     const dialog = screen.getByRole('alertdialog');
     expect(dialog).toHaveTextContent(/cannot be recovered/);
     expect(dialog).toHaveTextContent(/until this chat is deleted/);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Allow for this chat' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Allow in this chat' }));
     expect(onDecide).toHaveBeenCalledWith('call_1', 'approved-for-session');
   });
 
@@ -131,7 +137,7 @@ describe('ToolApprovalCard', () => {
     });
     const menu = openMoreAnswers(decisions);
     expect(menu.getAllByRole('menuitem').map((item) => item.getAttribute('aria-label'))).toEqual([
-      'Allow for this chat',
+      'Allow in this chat',
     ]);
   });
 
@@ -175,8 +181,8 @@ describe('ToolApprovalCard', () => {
     expect(screen.getByText('Example Store')).toBeInTheDocument();
   });
 
-  it('names the agent, the reason it asks and when the request expires', () => {
-    renderCard({
+  it('names the agent and leaves out the approval level and a far expiry', () => {
+    const { decisions } = renderCard({
       request: {
         agent: { id: 'agent-1', name: 'Inbox helper' },
         reason: 'approval_level',
@@ -184,11 +190,20 @@ describe('ToolApprovalCard', () => {
       },
     });
     expect(screen.getByText('Inbox helper asks.')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'The approval level of Inbox helper or of your account asks before this action.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/approval level/)).toBeNull();
+    expect(screen.queryByText(/^Expires /)).toBeNull();
+    expect(decisions.getByRole('button', { name: 'Allow' })).toBeEnabled();
+  });
+
+  it('says why when the reason is about this action', () => {
+    renderCard({ request: { reason: 'untrusted_content_can_send' } });
+    expect(screen.getByText(/Content from an outside source is in this chat/)).toBeInTheDocument();
+  });
+
+  it('says when it expires once less than an hour is left', () => {
+    renderCard({
+      request: { expiresAt: new Date(Date.now() + 20 * 60 * 1000).toISOString() },
+    });
     expect(screen.getByText(/^Expires /)).toBeInTheDocument();
   });
 

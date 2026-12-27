@@ -96,9 +96,22 @@ export function useOverlayDialog(
       }
     };
 
+    const onKeyDownOutside = (event: KeyboardEvent): void => {
+      if (event.defaultPrevented || panel.contains(event.target as Node | null)) return;
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        onDismiss();
+      } else if (event.key === 'Tab' && document.activeElement === document.body) {
+        event.preventDefault();
+        (focusableWithin(panel)[0] ?? panel).focus();
+      }
+    };
+
     panel.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDownOutside);
     return () => {
       panel.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', onKeyDownOutside);
       const restore = restoreFocusRef.current;
       restoreFocusRef.current = null;
       if (restore && document.contains(restore)) restore.focus();

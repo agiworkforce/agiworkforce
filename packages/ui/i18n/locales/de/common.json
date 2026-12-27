@@ -247,5 +247,10 @@
     "usageRemainingValue": "Verbleibende Nutzung, {{value}}",
     "usageRemainingChecking": "Verbleibende Nutzung, Wird geprüft…",
     "usageRemainingUnavailable": "Verbleibende Nutzung, Nicht verfügbar"
-  }
+  },
+  "navNotifications": "Benachrichtigungen",
+  "navNotificationsNew": "Benachrichtigungen, {{number}} neu",
+  "navAccountMenuFor": "Kontomenü für {{name}}",
+  "navUpdateReady": "Update bereit",
+  "navUpdateRestart": "Neu starten"
 }

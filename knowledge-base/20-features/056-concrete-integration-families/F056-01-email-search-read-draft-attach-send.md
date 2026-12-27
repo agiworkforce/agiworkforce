@@ -81,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Connector list with a Connect button per connector, a status per row and a search box ('Search connectors' on mobile). [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:1253)
 - Google consent screen opened from Connect. [doc: docs/development/connectors-setup.md]
-- In chat: a step row for each tool call, and an approval prompt with Allow once, Allow for this chat, Always allow, and Deny. [code] (packages/contracts/types/src/tool-approval-policy.ts:26-37)
+- In chat: a step row for each tool call, and an approval prompt with Allow once, Allow in this chat, Always allow, and Deny. [code] (packages/contracts/types/src/tool-approval-policy.ts:26-37)
 - A Connect or Reconnect card appears in the chat when a mail tool reports that authorization is missing, expired or too narrow. [code] (apps/mobile/src/features/chat/utils/connectorConnectSentences.ts:3-25; apps/web/features/chat/components/messages/ToolTimeline.tsx)
 - Settings, per-connector tool permissions (Allow, Ask, Deny per tool or per read/write group). [code] (apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts:40-100, 252-272)
 

@@ -384,11 +384,21 @@ function formsStackingContext(
 
 // The walk stops at the nearest element that holds the notice host anywhere
 // below it: from there up, the notices and the panel share every stacking
-// context. Returns the elements between that ancestor and the host, or null.
-function pathToProductNotices(node: ts.JsxElement): ts.JsxElement[] | null {
+// context. Markup kept in a constant counts where the page inserts it by name.
+// Returns the elements between that ancestor and the host, or null.
+function pathToProductNotices(
+  node: ts.JsxElement,
+  constants: Map<string, ts.Expression>,
+): ts.JsxElement[] | null {
+  const followed = new Set<string>();
   const visit = (child: ts.Node, path: ts.JsxElement[]): ts.JsxElement[] | null => {
     if (ts.isJsxSelfClosingElement(child) && child.tagName.getText() === NOTICE_HOST_TAG) {
       return path;
+    }
+    if (ts.isIdentifier(child) && !followed.has(child.text)) {
+      const kept = constants.get(child.text);
+      followed.add(child.text);
+      return kept ? visit(kept, path) : null;
     }
     const next = ts.isJsxElement(child) ? [...path, child] : path;
     let found: ts.JsxElement[] | null = null;
@@ -423,7 +433,7 @@ function layersAbove(start: ts.Node, entry: ParsedSource, hops: number) {
   const found: LayerSite[] = [];
   let node: ts.Node = ts.isJsxOpeningElement(start) ? start.parent.parent : start.parent;
   while (node && !ts.isSourceFile(node)) {
-    const noticePath = ts.isJsxElement(node) ? pathToProductNotices(node) : null;
+    const noticePath = ts.isJsxElement(node) ? pathToProductNotices(node, entry.constants) : null;
     if (noticePath) return [...found, ...noticeWrappers(noticePath, entry)];
     if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
       const opening = ts.isJsxElement(node) ? node.openingElement : node;

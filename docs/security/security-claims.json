@@ -3158,7 +3158,7 @@
       "id": "approval-card-shows-the-exact-action",
       "section": "1.1d Agent approval level and exact-action consent",
       "kind": "prose",
-      "sentence": "**The card.** `ToolApprovalCard` and the approvals inbox both render `ToolApprovalActionDetails`: every recipient or destination field (`to`, `cc`, `bcc`, attendees, channel, URL and the like) one per row in full, the full subject and body of a send, any amount with its currency, and every other parameter untruncated, with the agent and why the call asks (from the gate reason and risk tier).",
+      "sentence": "**The card.** `ToolApprovalCard`, which takes the place of the message box, renders `ToolApprovalActionDetails`: every recipient or destination field (`to`, `cc`, `bcc`, attendees, channel, URL and the like) one per row in full, the full subject and body of a send, any amount with its currency, and every other parameter untruncated, with the agent, and with why the call asks when the reason is about this action.",
       "implementation": [
         "apps/web/features/chat/components/approvals/ToolApprovalActionDetails.tsx#toolApprovalActionView",
         "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts#toolApprovalActionView"
@@ -3177,7 +3177,7 @@
         {
           "kind": "test",
           "file": "apps/web/features/chat/components/approvals/ToolApprovalCard.test.tsx",
-          "name": "names the agent, the reason it asks and when the request expires"
+          "name": "names the agent and leaves out the approval level and a far expiry"
         },
         {
           "kind": "test",
@@ -3186,8 +3186,13 @@
         },
         {
           "kind": "test",
-          "file": "apps/web/features/chat/components/approvals/ApprovalInbox.test.tsx",
-          "name": "shows every recipient and the whole message, the way the card does"
+          "file": "apps/web/features/chat/components/approvals/ToolApprovalCard.test.tsx",
+          "name": "says why when the reason is about this action"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/approvals/ToolApprovalCard.test.tsx",
+          "name": "says when it expires once less than an hour is left"
         }
       ]
     },

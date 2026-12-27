@@ -3,7 +3,7 @@
 import { settingsSectionPath } from '@/features/settings/lib/web-settings-sections';
 import Link from 'next/link';
 import { ShieldAlert } from 'lucide-react';
-import { Button } from '@agiworkforce/ui';
+import { NOTICE_BUTTON_CLASS, NOTICE_MAIN_CLASS } from '@agiworkforce/ui';
 import { ProductNoticeCard } from '@shared/components/ProductNotice';
 
 import { useMfaRequirement } from '../hooks/use-mfa-readers';
@@ -22,9 +22,9 @@ export function WorkspaceMfaNotice() {
       tone="warning"
       message="Your workspace requires two-factor authentication."
       action={
-        <Button asChild size="sm" variant="outline" className="shrink-0 pointer-coarse:min-h-11">
-          <Link href={ENROLLMENT_PATH}>Turn on two-factor</Link>
-        </Button>
+        <Link className={`${NOTICE_BUTTON_CLASS} ${NOTICE_MAIN_CLASS}`} href={ENROLLMENT_PATH}>
+          Turn on two-factor
+        </Link>
       }
     />
   );

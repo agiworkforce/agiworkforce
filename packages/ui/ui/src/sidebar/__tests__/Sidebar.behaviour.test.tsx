@@ -29,7 +29,6 @@ function renderSidebar(overrides: Partial<React.ComponentProps<typeof Sidebar>> 
       navItems={navItems}
       headerSlot={<span data-testid="brand">AGI</span>}
       footerSlot={<button type="button">Account menu</button>}
-      collapsedFooterSlot={<button type="button">Account</button>}
       onNewChat={vi.fn()}
       onOpenSearch={vi.fn()}
       onOpenCode={vi.fn()}
@@ -50,12 +49,12 @@ const scrollRegionOf = (container: HTMLElement) =>
   container.querySelector('nav > div.overflow-y-auto') as HTMLElement;
 
 describe('sidebar sections carry the destinations the rail promises', () => {
-  it('leads with the brand mark, the collapse control, New chat and Search', () => {
+  it('leads with the fold button, the name, New chat and Search', () => {
     const { container } = renderSidebar();
     const header = container.querySelector('[data-sidebar-region="header"]') as HTMLElement;
 
     expect(within(header).getByTestId('brand')).toBeTruthy();
-    expect(within(header).getByLabelText('Toggle sidebar')).toBeTruthy();
+    expect(within(header).getByLabelText('Close list')).toBeTruthy();
     expect(within(header).getByLabelText('New chat')).toBeTruthy();
     expect(within(header).getByRole('button', { name: /Search/ })).toBeTruthy();
   });
@@ -75,9 +74,16 @@ describe('sidebar sections carry the destinations the rail promises', () => {
     expect(screen.getByRole('button', { name: 'Account menu' })).toBeTruthy();
   });
 
-  it('keeps the same footer reachable once collapsed to the icon rail', () => {
+  it('leaves nothing of a folded list but the way to open it and New chat', () => {
     renderSidebar({ collapsed: true });
-    expect(screen.getByRole('button', { name: 'Account' })).toBeTruthy();
+    expect(
+      screen.getAllByRole('button').map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Open list', 'New chat']);
+  });
+
+  it('keeps the foot mounted while the list is folded, so its news stay current', () => {
+    renderSidebar({ collapsed: true });
+    expect(screen.getByText('Account menu').closest('[hidden]')).not.toBeNull();
   });
 });
 
@@ -120,17 +126,6 @@ describe('sidebar behaviour', () => {
     expect(region.scrollTop).toBe(240);
   });
 
-  it('names every control in the collapsed rail, so an icon is never the only label', () => {
-    const { container } = renderSidebar({ collapsed: true });
-    const rail = container.querySelector('[data-sidebar-region="rail"]') as HTMLElement;
-    const buttons = [...rail.querySelectorAll('button')];
-
-    expect(buttons.length).toBeGreaterThanOrEqual(4 + navItems.length);
-    for (const button of buttons) {
-      expect(button.getAttribute('aria-label')?.trim()).toBeTruthy();
-    }
-  });
-
   it('orders the header controls the way they read, row by row', () => {
     const { container } = renderSidebar();
     const header = container.querySelector('[data-sidebar-region="header"]') as HTMLElement;
@@ -138,7 +133,7 @@ describe('sidebar behaviour', () => {
       (button) => button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '',
     );
 
-    expect(labels).toEqual(['Toggle sidebar', 'Home', 'Code', 'New chat', 'Search']);
+    expect(labels).toEqual(['Close list', 'Home', 'Code', 'New chat', 'Search']);
   });
 
   it('leaves every header and rail control in the natural tab order', () => {
@@ -162,18 +157,6 @@ describe('sidebar behaviour', () => {
     ]) {
       expect(control.className).not.toContain('opacity-0');
     }
-  });
-
-  it('gives the rail a narrower fixed width than the expanded panel', () => {
-    const expanded = renderSidebar();
-    const expandedWidth = rootOf(expanded.container).style.width;
-    expanded.unmount();
-
-    const collapsed = renderSidebar({ collapsed: true });
-    const collapsedWidth = rootOf(collapsed.container).style.width;
-
-    expect(expandedWidth).toBe('272px');
-    expect(Number.parseInt(collapsedWidth, 10)).toBeLessThan(Number.parseInt(expandedWidth, 10));
   });
 
   it('honours the width its host asks for rather than a second hardcoded value', () => {

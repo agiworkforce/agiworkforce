@@ -17,7 +17,6 @@ import {
 } from 'react';
 import {
   Brain,
-  ChevronDown,
   ChevronRight,
   Check,
   Code,
@@ -154,9 +153,9 @@ const MODEL_CATALOG_ENDPOINT = '/api/models';
 /** Locked slot (upgrade prompt): a bordered pill signals it is not a live picker. */
 const MODEL_LOCKED_TRIGGER_CLASS =
   'flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-0.5 text-xs sm:px-2.5 sm:py-1 sm:text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:min-h-11';
-/** Live model trigger: plain text plus a chevron, no border or fill. */
-const EFFORT_TRIGGER_CLASS =
-  'flex min-h-7 shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-8 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-sm pointer-coarse:min-h-11';
+const ROW_TRIGGER_CLASS =
+  'flex h-7 min-h-0 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-[13px] leading-5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11';
+const EFFORT_TRIGGER_CLASS = `${ROW_TRIGGER_CLASS} shrink-0 text-muted-foreground hover:text-foreground`;
 const EFFORT_THUMB_INSET = '0.875rem';
 const EFFORT_TRACK_CLASS = 'h-7 rounded-full bg-muted';
 const EFFORT_RANGE_CLASS = 'bg-info';
@@ -169,13 +168,8 @@ const EFFORT_OFF_LABEL = 'Off';
 const THINKING_ON_LABEL = 'Thinking';
 const TOP_PLAN_BADGE_TIER = 'max';
 const FAST_MODE_LABEL = 'Fast mode';
-const FAST_PILL_CLASS =
-  'flex min-h-7 shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:text-sm pointer-coarse:min-h-11 @max-[32rem]:gap-0 @max-[32rem]:px-2 @max-[32rem]:pointer-coarse:min-w-11 @max-[32rem]:pointer-coarse:justify-center';
-const FAST_PILL_OFF_CLASS =
-  'border-[var(--chat-border)] text-muted-foreground hover:bg-muted hover:text-foreground';
-const FAST_PILL_ON_CLASS = 'border-transparent bg-muted text-foreground hover:bg-surface-active';
-const MODEL_TRIGGER_CLASS =
-  'flex min-h-7 min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-8 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-sm pointer-coarse:min-h-11 max-md:pointer-coarse:min-w-11 max-md:pointer-coarse:justify-center';
+const FAST_TRIGGER_CLASS = `${ROW_TRIGGER_CLASS} shrink-0`;
+const MODEL_TRIGGER_CLASS = `${ROW_TRIGGER_CLASS} max-w-full overflow-hidden text-foreground`;
 
 const CACHE_RESET_HINT_TEXT = 'Switching models here starts a new prompt cache';
 
@@ -194,7 +188,6 @@ const PICKER_ICON_SIZE = 16;
 const NEW_MODEL_LABEL = 'New';
 const PLAN_LOADING_LABEL = "Loading your plan's models…";
 const PLAN_RETRY_LABEL = "Could not load your plan's models. Try again";
-const PICKER_TRIGGER_ICON_SIZE = 12;
 const PICKER_CATALOGUE_WIDTH_CLASS =
   'w-[min(max(var(--picker-catalogue-width),36rem),48rem,calc(100vw-1rem))]';
 const PICKER_SHEET_CLASS = 'max-h-[85dvh] border-[var(--chat-border)] bg-background';
@@ -1258,6 +1251,8 @@ export function ComposerFooter({
   const localModels = useLocalModels(open);
   const { openSettings } = useSettingsModal();
   const { t: tModels } = useUiTranslation('models');
+  const { t: tUi } = useUiTranslation('chat');
+  const effortName = tUi('composer.effort', 'Reasoning effort');
   const localSelection = useLocalModelSelection((state) => state.selected);
   const selectLocalModel = useLocalModelSelection((state) => state.select);
   const { leaveLocalModel, dialog: localForkDialog } = useLeaveLocalModel(closeModelPopover);
@@ -1414,7 +1409,7 @@ export function ComposerFooter({
             : false;
         },
         lockOverrides,
-        autoGuidance: AUTO_GUIDANCE,
+        autoGuidance: tUi('composer.autoGuidance', AUTO_GUIDANCE),
         autoContinuityGuidance,
       }),
     [
@@ -1426,6 +1421,7 @@ export function ComposerFooter({
       knownTier,
       promotedModelId,
       selectedModelId,
+      tUi,
     ],
   );
 
@@ -1526,7 +1522,6 @@ export function ComposerFooter({
     );
   };
 
-  const selectedProviderKey = (lockModelSelector ? lockedDisplayModel : selectedModel).providerKey;
   const reasoning = reasoningFor(selectedModel);
   const supportsAdaptive = modelSupportsThinking(selectedModel);
   const thinkingStartsOn = reasoning.chatThinkingDefault === 'on';
@@ -1687,17 +1682,13 @@ export function ComposerFooter({
         .join(' ')}
     >
       {localForkDialog}
-      <div
-        className={
-          inline ? 'flex min-w-0 items-center gap-2' : 'flex items-center justify-end gap-2 px-1'
-        }
-      >
+      <div className={inline ? 'flex min-w-0 items-center' : 'flex items-center justify-end px-1'}>
         {/* min-w-0 so the model selector button below can shrink (its name span
             truncates) instead of forcing the control row to wrap. No persistent
             keyboard hint (founder directive, matches claude.ai). Send behavior in
             ChatComposerNew: plain Enter sends, Shift+Enter newline (ChatGPT/Claude
             convention), Cmd/Ctrl+Enter also sends. */}
-        <div className="relative flex min-w-0 items-center gap-2">
+        <div className="relative flex min-w-0 items-center">
           {/* Model selector */}
           {showModelSelector && lockModelSelector && (
             <button
@@ -1707,7 +1698,6 @@ export function ComposerFooter({
               aria-label={lockedSlotLabel}
               title={lockedSlotLabel}
             >
-              <ProviderLogo providerKey={selectedProviderKey} size={PICKER_TRIGGER_ICON_SIZE} />
               <span className="max-w-[150px] truncate">{lockedSlotText}</span>
             </button>
           )}
@@ -1730,7 +1720,9 @@ export function ComposerFooter({
                 : freeQuotaSelection(selectedModelId)
                   ? FREE_QUOTA_BADGE_LABEL
                   : null;
-              const triggerName = `${triggerLabel}${triggerBadge ? ` ${triggerBadge}` : ''}, change model`;
+              const triggerName = tUi('composer.changeModel', '{{name}}, change model', {
+                name: `${triggerLabel}${triggerBadge ? ` ${triggerBadge}` : ''}`,
+              });
               const trigger = (extra: ButtonHTMLAttributes<HTMLButtonElement> = {}) => (
                 <button
                   {...extra}
@@ -1749,32 +1741,12 @@ export function ComposerFooter({
                   aria-label={modelChangePending ? 'Saving model selection' : triggerName}
                   aria-describedby={triggerReceipt ? triggerReceiptId : undefined}
                 >
-                  {localSelection ? (
-                    <Monitor
-                      className="h-4 w-4 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <ProviderLogo
-                      providerKey={selectedProviderKey}
-                      size={PICKER_TRIGGER_ICON_SIZE}
-                    />
-                  )}
-                  <span className="min-w-[3.5rem] max-w-[8.5rem] shrink truncate font-medium sm:max-w-[11rem] @max-[26rem]:max-w-[6.5rem]">
+                  <span className="min-w-0 max-w-[14rem] shrink truncate font-medium @max-[32.5rem]:max-w-[7rem]">
                     {modelChangePending ? 'Saving…' : triggerLabel}
                   </span>
                   {triggerBadge && (
-                    <span
-                      className={
-                        localSelection
-                          ? `${PICKER_BADGE_CLASS} bg-muted text-muted-foreground`
-                          : PICKER_BADGE_CLASS
-                      }
-                    >
-                      {triggerBadge}
-                    </span>
+                    <span className="shrink-0 text-muted-foreground">{triggerBadge}</span>
                   )}
-                  <ChevronDown className="h-4 w-4 shrink-0 @max-[26rem]:hidden" />
                 </button>
               );
               const withNameTip = (triggerNode: ReactNode) => (
@@ -2196,16 +2168,17 @@ export function ComposerFooter({
                 <button
                   type="button"
                   className={EFFORT_TRIGGER_CLASS}
-                  aria-label={`Reasoning effort: ${effortTriggerLabel}`}
+                  aria-label={`${effortName}: ${effortTriggerLabel}`}
                   aria-expanded={effortOpen}
-                  title="Reasoning effort"
+                  title={effortName}
                 >
                   <Brain
-                    className="hidden h-4 w-4 shrink-0 @min-[44rem]:block @max-[32rem]:block"
+                    className="hidden h-4 w-4 shrink-0 @max-[32.5rem]:block"
                     aria-hidden="true"
                   />
-                  <span className="whitespace-nowrap font-medium">{effortTriggerLabel}</span>
-                  <ChevronDown className="h-4 w-4 shrink-0 @max-[32rem]:hidden" />
+                  <span className="whitespace-nowrap @max-[32.5rem]:hidden">
+                    {effortTriggerLabel}
+                  </span>
                 </button>
               </PopoverTrigger>
               <PopoverContent
@@ -2213,7 +2186,7 @@ export function ComposerFooter({
                 align="end"
                 sideOffset={PICKER_ANCHOR_OFFSET_PX}
                 className="w-72 rounded-lg border-[var(--chat-border)] p-3"
-                aria-label="Reasoning effort"
+                aria-label={effortName}
                 onOpenAutoFocus={(event) => {
                   const slider =
                     effortPanelRef.current?.querySelector<HTMLElement>('[role="slider"]');
@@ -2378,7 +2351,10 @@ export function ComposerFooter({
           {showModelSelector && !lockModelSelector && fastTier && (
             <button
               type="button"
-              className={`${FAST_PILL_CLASS} ${fastOn ? FAST_PILL_ON_CLASS : FAST_PILL_OFF_CLASS}`}
+              className={cn(
+                FAST_TRIGGER_CLASS,
+                fastOn ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
+              )}
               aria-pressed={fastOn}
               aria-label={FAST_MODE_LABEL}
               disabled={!fastAvailability.allowed}
@@ -2390,12 +2366,12 @@ export function ComposerFooter({
             >
               <Zap
                 className={cn(
-                  'hidden h-4 w-4 shrink-0 @max-[32rem]:block',
+                  'hidden h-4 w-4 shrink-0 @max-[32.5rem]:block',
                   fastOn && 'fill-current',
                 )}
                 aria-hidden="true"
               />
-              <span className="@max-[32rem]:hidden">{FAST_MODE_LABEL}</span>
+              <span className="@max-[32.5rem]:hidden">{FAST_MODE_LABEL}</span>
             </button>
           )}
         </div>

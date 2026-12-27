@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { OutputsList } from './OutputsList';
-import { TASK_DOCK_OPEN_ACTION } from '../../lib/agi-work';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -18,9 +17,7 @@ describe('OutputsList · output uris that are not a path of this app or http(s)'
     render(<OutputsList outputs={[{ id: 'out-1', name: 'report.pdf', uri }]} />);
 
     expect(screen.getByText('report.pdf')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: `${TASK_DOCK_OPEN_ACTION} report.pdf` }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open report.pdf' })).toBeNull();
     expect(open).not.toHaveBeenCalled();
   });
 
@@ -31,7 +28,7 @@ describe('OutputsList · output uris that are not a path of this app or http(s)'
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     render(<OutputsList outputs={[{ id: 'out-2', name: 'report.pdf', uri }]} />);
 
-    fireEvent.click(screen.getByRole('button', { name: `${TASK_DOCK_OPEN_ACTION} report.pdf` }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open report.pdf' }));
     expect(open).toHaveBeenCalledWith(uri, '_blank', 'noopener,noreferrer');
   });
 });

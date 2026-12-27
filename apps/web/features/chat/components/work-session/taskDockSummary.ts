@@ -95,8 +95,6 @@ export interface TaskDockInputs {
 /** Mirrors AGIWORK_GOAL_PROGRESS_ID; the constant itself lives behind `server-only`. */
 const AGIWORK_GOAL_PROGRESS_ID = 'agiwork:goal';
 
-const AGI_WORK_MODE: CloudWorkMode = 'agiwork';
-
 const PATH_KEYS = new Set(['path', 'file', 'filePath', 'filepath', 'directory', 'folder', 'cwd']);
 
 const CONNECTOR_SUMMARY_PATTERN = /^(?:using|review)\s+(.+?)\s+(?:connector|tool|action)$/i;
@@ -111,31 +109,6 @@ const SKILL_NAME_KEYS = ['name', 'skill', 'skill_name'] as const;
 
 const FALLBACK_SOURCE_GROUP_LABEL = 'Web search';
 const FALLBACK_CONTEXT_MARK = '?';
-
-export function hasWorkSession(messages: Message[]): boolean {
-  return messages.some(
-    (message) =>
-      message.metadata?.sendReplay?.workMode === AGI_WORK_MODE ||
-      message.metadata?.agentActivity !== undefined,
-  );
-}
-
-/**
- * Identifies the run the dock's open/closed verdict belongs to. The newest turn
- * that reported agent activity is the current run; a conversation with none has
- * no run to open the dock for.
- */
-export function taskDockRunKey(
-  conversationId: string | null | undefined,
-  messages: readonly Message[],
-): string | null {
-  if (!conversationId) return null;
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    const activity = messages[index]?.metadata?.agentActivity;
-    if (activity) return `${conversationId}:${activity.turnId}`;
-  }
-  return null;
-}
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;

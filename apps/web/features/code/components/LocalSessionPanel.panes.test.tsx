@@ -176,21 +176,21 @@ it('shows the current folder and branch in session details and restores keyboard
   const user = userEvent.setup();
   renderPanel();
 
-  const trigger = screen.getByRole('button', { name: 'Session details' });
+  const trigger = screen.getByRole('button', { name: 'Chat details' });
   expect(trigger).toHaveAccessibleDescription('qa-project, main, Local');
-  expect(screen.queryByRole('dialog', { name: 'Session details' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('dialog', { name: 'Chat details' })).not.toBeInTheDocument();
 
   trigger.focus();
   await user.keyboard('{Enter}');
 
-  const details = within(screen.getByRole('dialog', { name: 'Session details' }));
+  const details = within(screen.getByRole('dialog', { name: 'Chat details' }));
   expect(details.getByText('/work/qa-project')).toBeInTheDocument();
   expect(details.getByText('main')).toBeInTheDocument();
   expect(details.queryByText('Context window')).not.toBeInTheDocument();
 
   await user.keyboard('{Escape}');
   expect(trigger).toHaveFocus();
-  expect(screen.queryByRole('dialog', { name: 'Session details' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('dialog', { name: 'Chat details' })).not.toBeInTheDocument();
 });
 
 describe('the iOS Simulator pane of a local session', () => {

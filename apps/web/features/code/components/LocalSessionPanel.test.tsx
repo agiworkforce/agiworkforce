@@ -29,6 +29,7 @@ import {
   withPlanModelVerdicts,
 } from '../local-code';
 import { CODE_MODELS_COPY, CODE_ROUTE_LABELS } from '../code-models';
+import { MESSAGE_INPUT_LABEL } from '@features/chat/components/Composer/ComposerInput';
 import { CODE_COPY } from '../code-surface';
 
 const readDeveloperSession = vi.fn();
@@ -72,8 +73,6 @@ vi.mock('@/features/desktop-host', async (importOriginal) => ({
   archiveDeveloperThread,
   takeOverDeveloperThread,
   browserPaneSupported,
-  openBrowserPane,
-  hideBrowserPane,
   cancelLocalCommand: vi.fn(),
   readWorkspaceText: vi.fn(),
   startLocalCommand: vi.fn(),
@@ -88,6 +87,12 @@ vi.mock('@/features/desktop-host', async (importOriginal) => ({
       listeners.delete(listener);
     };
   },
+}));
+type RuntimeClientModule = typeof import('@/features/desktop-host/lib/runtime-client');
+vi.mock('@/features/desktop-host/lib/runtime-client', async (importOriginal) => ({
+  ...(await importOriginal<RuntimeClientModule>()),
+  openBrowserPane,
+  hideBrowserPane,
 }));
 
 const { LocalSessionPanel } = await import('./LocalSessionPanel');
@@ -308,7 +313,7 @@ describe('the empty local session', () => {
     expect(composer().getByRole('button', { name: LOCAL_CODE_COPY.send })).toBeDisabled();
     await user.click(suggestion);
 
-    const input = composer().getByRole('textbox', { name: CODE_COPY.composerPlaceholder });
+    const input = composer().getByRole('textbox', { name: MESSAGE_INPUT_LABEL });
     expect(input).toHaveFocus();
     expect(input).toHaveValue(LOCAL_CODE_COPY.exploreProjectPrompt);
     expect(startDeveloperTurn).not.toHaveBeenCalled();
@@ -333,7 +338,7 @@ describe('the empty local session', () => {
     expect(composer().getByRole('button', { name: LOCAL_CODE_COPY.send })).toBeDisabled();
     expect(startDeveloperTurn).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('button', { name: 'Retry loading session' }));
+    await user.click(screen.getByRole('button', { name: 'Retry loading chat' }));
 
     await waitFor(() =>
       expect(composer().getByRole('button', { name: LOCAL_CODE_COPY.send })).toBeEnabled(),
@@ -353,7 +358,7 @@ it('keeps the proposed title in the header until the rename succeeds', async () 
 
   const title = screen.getByRole('button', { name: 'Rename: Fix the build' });
   await user.click(title);
-  const input = screen.getByRole('textbox', { name: 'Session name' });
+  const input = screen.getByRole('textbox', { name: 'Chat name' });
   await user.clear(input);
   await user.type(input, 'Release build{Enter}');
 
@@ -925,7 +930,42 @@ describe('local session approvals', () => {
     expect(card.getAllByRole('button')).toEqual([
       card.getByRole('button', { name: 'Deny' }),
       card.getByRole('button', { name: 'Allow once' }),
+      card.getByRole('button', { name: 'More answers' }),
     ]);
+    await user.click(card.getByRole('button', { name: 'More answers' }));
+    expect(await screen.findAllByRole('menuitem')).toHaveLength(1);
+  });
+
+  it('asks in the place of the message box and gives the box back to say what to change', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await startRunningTurn(user);
+    const textbox = screen.getByRole('textbox');
+    send(approval);
+
+    const card = await screen.findByTestId('local-approval');
+    expect(screen.getByTestId('local-code-composer')).toContainElement(card);
+    expect(textbox).not.toBeVisible();
+
+    await user.click(within(card).getByRole('button', { name: 'More answers' }));
+    await user.click(await screen.findByRole('menuitem', { name: LOCAL_CODE_COPY.approvalWrite }));
+    expect(textbox).toBeVisible();
+    await waitFor(() => expect(textbox).toHaveFocus());
+    expect(screen.getByTestId('local-approval')).toBeVisible();
+    expect(screen.getByRole('button', { name: LOCAL_CODE_COPY.stop })).toBeVisible();
+  });
+
+  it('never hides a message the person already typed when a question arrives', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await startRunningTurn(user);
+    const textbox = screen.getByRole('textbox');
+    await user.type(textbox, 'Use tabs');
+    send(approval);
+
+    expect(await screen.findByTestId('local-approval')).toBeVisible();
+    expect(textbox).toBeVisible();
+    expect(textbox).toHaveValue('Use tabs');
   });
 
   it('shows the command and the folder, and answers while the turn waits', async () => {
@@ -961,7 +1001,7 @@ describe('local session approvals', () => {
     const card = await screen.findByTestId('local-approval');
     expect(within(card).getByRole('button', { name: 'Allow once' })).toBeInTheDocument();
     await user.click(within(card).getByRole('button', { name: 'More answers' }));
-    await screen.findByRole('menuitem', { name: /Allow for this session/ });
+    await screen.findByRole('menuitem', { name: /Allow for this chat/ });
     expect(screen.queryByRole('menuitem', { name: /Always allow/ })).toBeNull();
   });
 
@@ -1001,7 +1041,7 @@ describe('local session approvals', () => {
 
     const card = await screen.findByTestId('local-approval');
     await user.click(within(card).getByRole('button', { name: 'More answers' }));
-    await user.click(await screen.findByRole('menuitem', { name: /Allow for this session/ }));
+    await user.click(await screen.findByRole('menuitem', { name: /Allow for this chat/ }));
     await waitFor(() =>
       expect(answerDeveloperApproval).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1239,7 +1279,8 @@ describe('local session attachments', () => {
 
     await user.click(composer().getByRole('button', { name: 'Add a file from this folder' }));
     await user.click(await screen.findByRole('menuitem', { name: 'README.md' }));
-    const textbox = composer().getByRole('textbox', { name: 'Queue a follow-up' });
+    const textbox = composer().getByRole('textbox', { name: MESSAGE_INPUT_LABEL });
+    expect(textbox).toHaveAttribute('placeholder', LOCAL_CODE_COPY.queuePlaceholder);
     expect(textbox).not.toHaveAccessibleDescription();
     await user.type(textbox, 'read this too{Enter}');
 
@@ -1360,14 +1401,14 @@ describe('deleting a local session', () => {
     deleteDeveloperThread.mockResolvedValue(outcome);
     const onDeleted = renderDeletable();
 
-    await chooseSessionAction(user, 'Delete session');
+    await chooseSessionAction(user, 'Delete chat');
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Fix the build is deleted from this computer');
     expect(dialog).toHaveTextContent('cannot be recovered');
     expect(dialog).toHaveTextContent('archives of worktrees it used');
     expect(deleteDeveloperThread).not.toHaveBeenCalled();
 
-    await user.click(within(dialog).getByRole('button', { name: 'Delete session' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Delete chat' }));
     await waitFor(() => expect(onDeleted).toHaveBeenCalledWith(outcome));
     expect(deleteDeveloperThread).toHaveBeenCalledWith({ rootId: 'root-1', threadId: 'thread-1' });
   });
@@ -1377,10 +1418,10 @@ describe('deleting a local session', () => {
     deleteDeveloperThread.mockRejectedValue(new Error('A turn is running in this thread.'));
     const onDeleted = renderDeletable();
 
-    await chooseSessionAction(user, 'Delete session');
+    await chooseSessionAction(user, 'Delete chat');
     await user.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', {
-        name: 'Delete session',
+        name: 'Delete chat',
       }),
     );
 
@@ -1396,7 +1437,7 @@ describe('deleting a local session', () => {
 
     expect(
       (await openSessionActions(userEvent.setup())).queryByRole('menuitem', {
-        name: 'Delete session',
+        name: 'Delete chat',
       }),
     ).not.toBeInTheDocument();
   });
@@ -1421,7 +1462,7 @@ describe('archiving a local session', () => {
     const user = userEvent.setup();
     renderArchivable();
 
-    await chooseSessionAction(user, 'Archive session');
+    await chooseSessionAction(user, 'Archive chat');
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Fix the build is archived.');
     expect(dialog).toHaveTextContent('choose Show archived in the sidebar, then Restore');
@@ -1436,13 +1477,13 @@ describe('archiving a local session', () => {
     archiveDeveloperThread.mockResolvedValue(true);
     const onArchived = renderArchivable();
 
-    await chooseSessionAction(user, 'Archive session');
+    await chooseSessionAction(user, 'Archive chat');
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Fix the build leaves this list');
     expect(dialog).toHaveTextContent('agi session unarchive thread-1');
     expect(archiveDeveloperThread).not.toHaveBeenCalled();
 
-    await user.click(within(dialog).getByRole('button', { name: 'Archive session' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Archive chat' }));
     await waitFor(() => expect(onArchived).toHaveBeenCalledTimes(1));
     expect(archiveDeveloperThread).toHaveBeenCalledWith('root-1', 'thread-1');
   });
@@ -1452,10 +1493,10 @@ describe('archiving a local session', () => {
     archiveDeveloperThread.mockRejectedValue(new Error('Interrupt the running turn first.'));
     const onArchived = renderArchivable();
 
-    await chooseSessionAction(user, 'Archive session');
+    await chooseSessionAction(user, 'Archive chat');
     await user.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', {
-        name: 'Archive session',
+        name: 'Archive chat',
       }),
     );
 
@@ -1471,7 +1512,7 @@ describe('archiving a local session', () => {
 
     expect(
       (await openSessionActions(userEvent.setup())).queryByRole('menuitem', {
-        name: 'Archive session',
+        name: 'Archive chat',
       }),
     ).not.toBeInTheDocument();
   });
@@ -1494,11 +1535,11 @@ describe('a session another program is writing', () => {
 
     const notice = await screen.findByTestId('local-session-held');
     expect(notice).toHaveTextContent('agi (pid 4242) is writing this session.');
-    expect(notice).toHaveTextContent('take the session over to continue here');
+    expect(notice).toHaveTextContent('take the chat over to continue here');
 
     await user.click(within(notice).getByRole('button', { name: 'Take over' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('that program loses the session');
+    expect(dialog).toHaveTextContent('that program loses the chat');
     expect(dialog).toHaveTextContent('A turn it is already running still finishes');
     expect(takeOverDeveloperThread).not.toHaveBeenCalled();
 
@@ -1570,7 +1611,7 @@ describe('worktree cleanup a new session reports', () => {
     expect(notice).toHaveTextContent(
       '2 older worktrees could not be archived and are still on this computer.',
     );
-    expect(notice).toHaveTextContent('This session runs in its new worktree.');
+    expect(notice).toHaveTextContent('This chat runs in its new worktree.');
     await user.click(within(notice).getByText('Worktrees left in place'));
     expect(within(notice).getByText(/deadbeef: the checkout is locked/u)).toBeVisible();
     expect(composer().getByRole('textbox')).toBeEnabled();
@@ -1600,7 +1641,7 @@ describe('worktree cleanup a new session reports', () => {
 describe('the local session composer during input-method composition', () => {
   async function composing(): Promise<HTMLElement> {
     renderPanel();
-    const field = composer().getByRole('textbox', { name: LOCAL_CODE_COPY.composerPlaceholder });
+    const field = composer().getByRole('textbox', { name: MESSAGE_INPUT_LABEL });
     await waitFor(() => expect(readDeveloperSession).toHaveBeenCalled());
     await userEvent.setup().type(field, 'テストを実行して');
     return field;
