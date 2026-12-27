@@ -2307,6 +2307,14 @@ const ChatComposerNewComponent = ({
     textareaRef.current?.focus();
   }, []);
 
+  /** For a button that goes away when it is pressed: pressed by a key, it had the focus. */
+  const focusComposerAfterKey = useCallback(
+    (event: React.MouseEvent) => {
+      if (event.detail === 0) focusComposer();
+    },
+    [focusComposer],
+  );
+
   const focusComposerEnd = useCallback(() => {
     const editor = composerEditorRef.current;
     if (editor) {
@@ -5913,7 +5921,10 @@ const ChatComposerNewComponent = ({
           <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-xs text-success-text">
             /{selectedSkillName}
             <button
-              onClick={() => setSelectedSkillName(null)}
+              onClick={(event) => {
+                focusComposerAfterKey(event);
+                setSelectedSkillName(null);
+              }}
               className="rounded-compact p-0.5 hover:bg-muted"
               aria-label={`Remove ${selectedSkillName} skill`}
             >
@@ -5940,7 +5951,10 @@ const ChatComposerNewComponent = ({
           ))}
           <button
             type="button"
-            onClick={() => setSelectedMcpContext(null)}
+            onClick={(event) => {
+              focusComposerAfterKey(event);
+              setSelectedMcpContext(null);
+            }}
             className="rounded-compact p-1 text-muted-foreground hover:bg-muted"
             aria-label="Remove selected connector context"
           >
@@ -6005,7 +6019,8 @@ const ChatComposerNewComponent = ({
             )}
             <button
               type="button"
-              onClick={() => {
+              onClick={(event) => {
+                focusComposerAfterKey(event);
                 for (let index = attachments.length - 1; index >= 0; index -= 1) {
                   if (unusedMediaAttachments.includes(attachments[index]!)) removeDraftFile(index);
                 }
@@ -6055,7 +6070,10 @@ const ChatComposerNewComponent = ({
             ) : null}
             <button
               type="button"
-              onClick={clearAttachments}
+              onClick={(event) => {
+                focusComposerAfterKey(event);
+                clearAttachments();
+              }}
               className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium"
             >
               {plural('counts.removeAttachments', attachments.length, {
@@ -6111,7 +6129,10 @@ const ChatComposerNewComponent = ({
             <button
               type="button"
               data-testid="local-attachment-remove"
-              onClick={clearAttachments}
+              onClick={(event) => {
+                focusComposerAfterKey(event);
+                clearAttachments();
+              }}
               className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium"
             >
               {plural('counts.removeAttachments', attachments.length, {
@@ -6189,7 +6210,8 @@ const ChatComposerNewComponent = ({
             </button>
             <button
               type="button"
-              onClick={() => {
+              onClick={(event) => {
+                focusComposerAfterKey(event);
                 clearAttachments();
                 setShowCompatibleModels(false);
               }}
@@ -6575,6 +6597,7 @@ const ChatComposerNewComponent = ({
               statuses={attachmentUploadAttempt.statuses}
               onRetry={handleRetryAttachmentUpload}
               onRemove={handleRemoveAttachmentUpload}
+              onLastRemovedByKey={focusComposer}
               disableRemove={
                 !onRemoveAttachmentUpload ||
                 attachmentUploadAttempt.statuses.every((status) => status.phase === 'complete')
@@ -6587,6 +6610,7 @@ const ChatComposerNewComponent = ({
             statuses={stagedAttachments.statuses}
             onRetry={stagedAttachments.retry}
             onRemove={removeDraftFile}
+            onLastRemovedByKey={focusComposer}
             numberImages={
               (imageMode &&
                 imageModelSupportsEdit &&
@@ -7347,7 +7371,10 @@ const ChatComposerNewComponent = ({
                   {pickerHasSelection && (
                     <button
                       type="button"
-                      onClick={handleClearPickerSelection}
+                      onClick={(event) => {
+                        if (event.detail === 0) projectPickerTriggerRef.current?.focus();
+                        handleClearPickerSelection();
+                      }}
                       className="shrink-0 rounded-compact p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       aria-label="Clear project or folder selection"
                     >

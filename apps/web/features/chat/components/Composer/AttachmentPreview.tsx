@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useState } from 'react';
+import { memo, useCallback, useRef, useState, type MouseEvent } from 'react';
 import {
   X,
   ChevronDown,
@@ -24,6 +24,8 @@ export interface AttachmentUploadVisualStatus {
 interface AttachmentPreviewProps {
   previews: AttachmentPreviewData[];
   onRemove: (index: number) => void;
+  /** Takes the focus when the card a key removed was the last one. */
+  onLastRemovedByKey?: () => void;
   statuses?: ReadonlyArray<AttachmentUploadVisualStatus | undefined>;
   onRetry?: (index: number) => void;
   disableRemove?: boolean;
@@ -95,21 +97,37 @@ const itemVariants = {
   exit: { opacity: 0, scale: 0.8, y: 8 },
 };
 
+/** A click a key made; the button it was made on had the focus. */
+function clickedByKey(event: MouseEvent<HTMLElement>): boolean {
+  return event.detail === 0;
+}
+
+type ButtonRef = (url: string, button: HTMLButtonElement | null) => void;
+
 function RemoveButton({
+  url,
+  buttonRef,
   onClick,
   label,
   disabled = false,
 }: {
-  onClick: () => void;
+  url: string;
+  buttonRef: ButtonRef;
+  onClick: (byKey: boolean) => void;
   label: string;
   disabled?: boolean;
 }) {
+  const ref = useCallback(
+    (button: HTMLButtonElement | null) => buttonRef(url, button),
+    [buttonRef, url],
+  );
   return (
     <button
+      ref={ref}
       type="button"
       onClick={(e) => {
         e.stopPropagation();
-        onClick();
+        onClick(clickedByKey(e));
       }}
       className={cn(
         // The pseudo-element gives a finger a 40px target around the 24px button.
@@ -145,7 +163,7 @@ function UploadStatus({
 }: {
   fileName: string;
   status?: AttachmentUploadVisualStatus;
-  onRetry?: () => void;
+  onRetry?: (byKey: boolean) => void;
 }) {
   if (!uploadPending(status)) return null;
   if (status.phase === 'failed') {
@@ -159,7 +177,7 @@ function UploadStatus({
             type="button"
             onClick={(event) => {
               event.stopPropagation();
-              onRetry();
+              onRetry(clickedByKey(event));
             }}
             className="relative min-h-0 shrink-0 rounded-sm text-caption font-semibold text-[var(--chat-accent-primary-text)] underline underline-offset-2 before:absolute before:-inset-x-1 before:-inset-y-3 before:content-['']"
             aria-label={`Retry upload for ${fileName}`}
@@ -192,6 +210,7 @@ function ImageThumbnail({
   preview,
   index,
   order,
+  buttonRef,
   onRemove,
   status,
   onRetry,
@@ -200,9 +219,10 @@ function ImageThumbnail({
   preview: AttachmentPreviewData;
   index: number;
   order?: number;
-  onRemove: (index: number) => void;
+  buttonRef: ButtonRef;
+  onRemove: (index: number, byKey: boolean) => void;
   status?: AttachmentUploadVisualStatus;
-  onRetry?: (index: number) => void;
+  onRetry?: (index: number, byKey: boolean) => void;
   disableRemove?: boolean;
 }) {
   return (
@@ -248,7 +268,7 @@ function ImageThumbnail({
           <UploadStatus
             fileName={preview.file.name}
             status={status}
-            onRetry={onRetry ? () => onRetry(index) : undefined}
+            onRetry={onRetry ? (byKey) => onRetry(index, byKey) : undefined}
           />
         ) : (
           <div className="truncate text-caption text-muted-foreground">
@@ -257,7 +277,9 @@ function ImageThumbnail({
         )}
       </div>
       <RemoveButton
-        onClick={() => onRemove(index)}
+        url={preview.url}
+        buttonRef={buttonRef}
+        onClick={(byKey) => onRemove(index, byKey)}
         label={removeLabel(preview.file.name, status)}
         disabled={disableRemove}
       />
@@ -268,6 +290,7 @@ function ImageThumbnail({
 function DocumentChip({
   preview,
   index,
+  buttonRef,
   onRemove,
   status,
   onRetry,
@@ -275,9 +298,10 @@ function DocumentChip({
 }: {
   preview: AttachmentPreviewData;
   index: number;
-  onRemove: (index: number) => void;
+  buttonRef: ButtonRef;
+  onRemove: (index: number, byKey: boolean) => void;
   status?: AttachmentUploadVisualStatus;
-  onRetry?: (index: number) => void;
+  onRetry?: (index: number, byKey: boolean) => void;
   disableRemove?: boolean;
 }) {
   const { Icon, label: kindLabel } = documentKind(preview.file.type);
@@ -303,7 +327,7 @@ function DocumentChip({
           <UploadStatus
             fileName={name}
             status={status}
-            onRetry={onRetry ? () => onRetry(index) : undefined}
+            onRetry={onRetry ? (byKey) => onRetry(index, byKey) : undefined}
           />
         ) : (
           <div className="truncate text-caption text-muted-foreground">
@@ -312,7 +336,9 @@ function DocumentChip({
         )}
       </div>
       <RemoveButton
-        onClick={() => onRemove(index)}
+        url={preview.url}
+        buttonRef={buttonRef}
+        onClick={(byKey) => onRemove(index, byKey)}
         label={removeLabel(name, status)}
         disabled={disableRemove}
       />
@@ -323,6 +349,7 @@ function DocumentChip({
 function AttachmentPreviewComponent({
   previews,
   onRemove,
+  onLastRemovedByKey,
   statuses,
   onRetry,
   disableRemove,
@@ -330,7 +357,30 @@ function AttachmentPreviewComponent({
   className,
 }: AttachmentPreviewProps) {
   const [expanded, setExpanded] = useState(false);
+  const removeButtonsRef = useRef(new Map<string, HTMLButtonElement>());
+  const buttonRef = useCallback<ButtonRef>((url, button) => {
+    if (button) removeButtonsRef.current.set(url, button);
+    else removeButtonsRef.current.delete(url);
+  }, []);
   if (previews.length === 0) return null;
+
+  // The pressed button goes with its card, so the focus moves on before it does.
+  const removeCard = (index: number, byKey: boolean) => {
+    if (byKey) {
+      const next = [...previews.slice(index + 1), ...previews.slice(0, index).reverse()]
+        .map((preview) => removeButtonsRef.current.get(preview.url))
+        .find((button) => button !== undefined);
+      if (next) next.focus();
+      else onLastRemovedByKey?.();
+    }
+    onRemove(index);
+  };
+  const retryCard = onRetry
+    ? (index: number, byKey: boolean) => {
+        if (byKey) removeButtonsRef.current.get(previews[index]?.url ?? '')?.focus();
+        onRetry(index);
+      }
+    : undefined;
   const imageOrder = new Map<number, number>();
   if (numberImages) {
     previews.forEach((preview, index) => {
@@ -358,9 +408,10 @@ function AttachmentPreviewComponent({
               preview={preview}
               index={index}
               order={imageOrder.get(index)}
-              onRemove={onRemove}
+              buttonRef={buttonRef}
+              onRemove={removeCard}
               status={statuses?.[index]}
-              onRetry={onRetry}
+              onRetry={retryCard}
               disableRemove={disableRemove}
             />
           ) : (
@@ -368,9 +419,10 @@ function AttachmentPreviewComponent({
               key={preview.url}
               preview={preview}
               index={index}
-              onRemove={onRemove}
+              buttonRef={buttonRef}
+              onRemove={removeCard}
               status={statuses?.[index]}
-              onRetry={onRetry}
+              onRetry={retryCard}
               disableRemove={disableRemove}
             />
           ),
