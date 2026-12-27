@@ -198,7 +198,7 @@ import {
 } from '@agiworkforce/client-runtime';
 
 import { MESSAGE_CONTENT_PENDING_ATTRIBUTE } from './message-content-pending';
-import { loadMarkdownContent, loadStreamingMarkdownContent } from './transcript-markdown';
+import { loadMarkdownContent, loadStreamingMarkdownContent } from './TranscriptMarkdown';
 
 const MarkdownContent = dynamic(loadMarkdownContent, {
   loading: () => (

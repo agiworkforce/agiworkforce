@@ -7,7 +7,7 @@ vi.mock('../../lib/preload-transcript-markdown', () => ({
   preloadTranscriptMarkdownWhenIdle: vi.fn(() => () => undefined),
 }));
 
-const { loadMarkdownContent } = await import('./transcript-markdown');
+const { loadMarkdownContent } = await import('./TranscriptMarkdown');
 const Drawn = ({ content }: { content: string }) => <strong>{content}</strong>;
 
 beforeEach(() => {

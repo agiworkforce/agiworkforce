@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@shared/lib/utils';
 import { deriveReasoningPhrase, formatThinkingDuration } from '@agiworkforce/utils/reasoning';
-import { loadMarkdownContent, loadStreamingMarkdownContent } from './messages/transcript-markdown';
+import { loadMarkdownContent, loadStreamingMarkdownContent } from './messages/TranscriptMarkdown';
 
 const MarkdownContent = dynamic(loadMarkdownContent, {
   loading: () => <div className="h-4 w-32 animate-pulse rounded-compact bg-muted" />,

@@ -54,7 +54,7 @@ import {
 } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
 import { toastCopied } from '../../../../lib/copied-toast';
-import { loadMarkdownContent } from '../../transcript-markdown';
+import { loadMarkdownContent } from '../../TranscriptMarkdown';
 import { MapCardFallback } from '../MapCardFallback';
 import { AnswerUiChart } from './AnswerUiChart';
 import type { AnswerUiMapProps } from './AnswerUiMap';
