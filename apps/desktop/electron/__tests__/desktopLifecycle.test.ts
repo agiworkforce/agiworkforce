@@ -121,7 +121,15 @@ vi.mock('electron', () => {
       setLoginItemSettings: vi.fn(),
       setBadgeCount: vi.fn(),
       relaunch: vi.fn(),
-      on: vi.fn((event: string, listener: Listener) => appHandlers.set(event, listener)),
+      // Quick Write listens for a focused window too, so one event has several listeners.
+      on: vi.fn((event: string, listener: Listener) => {
+        const earlier = appHandlers.get(event);
+        appHandlers.set(event, (...args) => {
+          earlier?.(...args);
+          listener(...args);
+        });
+      }),
+      removeListener: vi.fn(),
       whenReady: () => Promise.resolve(),
       isReady: () => true,
       getVersion: () => '1.2.0',

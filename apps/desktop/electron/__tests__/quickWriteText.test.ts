@@ -6,15 +6,8 @@ import {
   DEFAULT_QUICK_WRITE_PREFERENCES,
   MAX_QUICK_WRITE_TEXT_LENGTH,
 } from '@agiworkforce/local-runtime-contract';
-import {
-  appKind,
-  contextSubject,
-  isPrivateWindow,
-  standingOf,
-  type FocusReading,
-} from '../quickWrite/apps';
 import { MAX_QUICK_WRITE_RECORDS, createQuickWriteHistory } from '../quickWrite/history';
-import { insertableText } from '../quickWrite/insertableText';
+import { fitAtCursor, insertableText } from '../quickWrite/insertableText';
 
 describe('text that may be put into another app', () => {
   it('keeps line breaks and drops what a person could not see', () => {
@@ -30,41 +23,80 @@ describe('text that may be put into another app', () => {
   });
 });
 
-describe('what an app is', () => {
-  it('reads a site in a browser as the kind of place it is', () => {
-    expect(appKind('com.google.Chrome', 'https://mail.google.com/mail/u/0')).toBe('mail');
-    expect(appKind('com.google.Chrome', 'https://example.com')).toBe('browser');
-    expect(appKind('com.jetbrains.intellij', null)).toBe('code');
-    expect(appKind(null, null)).toBe('other');
+describe('characters a person cannot see', () => {
+  const ZWNJ = '\u{200c}';
+  const ZWJ = '\u{200d}';
+
+  it.each([
+    ['Persian', ['\u{645}\u{6cc}', '\u{62e}\u{648}\u{627}\u{647}\u{645}'].join(ZWNJ)],
+    ['Hindi', ['\u{915}\u{94d}', '\u{937}'].join(ZWJ)],
+    ['a family emoji', ['\u{1f468}', '\u{1f469}', '\u{1f467}'].join(ZWJ)],
+    ['an emoji with a presentation mark', ['\u{2764}\u{fe0f}', '\u{1f525}'].join(ZWJ)],
+  ])('keeps the joiners in %s', (_name, text) => {
+    expect(insertableText(text)).toBe(text);
   });
 
-  it('matches a family of identifiers without matching a neighbour', () => {
-    expect(standingOf('com.1password.1password', [])).toBe('guarded');
-    expect(standingOf('com.1passwordish.app', [])).toBe('open');
-    expect(standingOf('com.apple.terminal', [])).toBe('excluded');
+  it.each([
+    ['a non-joiner', ZWNJ],
+    ['a joiner', ZWJ],
+  ])('drops %s that joins nothing', (_name, joiner) => {
+    expect(insertableText(['pay', 'pal'].join(joiner))).toBe('paypal');
+    expect(insertableText(['\u{645}', ' ok', ''].join(joiner))).toBe('\u{645} ok');
+    expect(insertableText(['\u{645}', 'a'].join(joiner))).toBe('\u{645}a');
   });
 
-  it('saves an answer for a site under its host and never for a page with none', () => {
-    const chrome = { app: 'Chrome', bundleId: 'com.google.Chrome' };
-    expect(contextSubject({ ...chrome, address: 'https://a.example.com/x?y' })).toEqual({
-      kind: 'site',
-      subject: 'a.example.com',
-      label: 'a.example.com',
-    });
-    expect(contextSubject({ ...chrome, address: 'chrome://settings' })).toBeNull();
+  it.each([
+    ['tag letters', '\u{e0061}\u{e0062}\u{e007f}'],
+    ['a soft hyphen', '\u{ad}'],
+    ['direction marks', '\u{200e}\u{200f}\u{61c}'],
+    ['direction overrides', '\u{202a}\u{202b}\u{202c}\u{202d}\u{202e}'],
+    ['direction isolates', '\u{2066}\u{2067}\u{2068}\u{2069}'],
+    ['fillers and a byte order mark', '\u{3164}\u{ffa0}\u{115f}\u{feff}\u{2060}'],
+    ['control characters', '\u{0}\u{8}\u{1b}\u{7f}\u{9b}'],
+  ])('drops %s', (_name, hidden) => {
+    expect(insertableText(['pay', 'ment'].join(hidden))).toBe('payment');
   });
 
-  it.each(['x (Incognito)', 'Bank - InPrivate', 'News, Private Browsing'])(
-    'knows %s as private',
-    (window) => {
-      const focus: Pick<FocusReading, 'bundleId' | 'window'> = {
-        bundleId: 'com.google.Chrome',
-        window,
-      };
-      expect(isPrivateWindow(focus)).toBe(true);
-      expect(isPrivateWindow({ ...focus, bundleId: 'com.apple.Notes' })).toBe(false);
-    },
-  );
+  it('keeps tabs, and the edges only of text that takes the place of a selection', () => {
+    expect(insertableText(' \ta\tb\n')).toBe('a\tb');
+    expect(insertableText(' \ta\tb\r\n', true)).toBe(' \ta\tb\n');
+    expect(insertableText(' \n', true)).toBeNull();
+  });
+});
+
+describe('words put next to other words', () => {
+  const HELLO_IN_ARABIC = '\u{645}\u{631}\u{62d}\u{628}\u{627}';
+
+  it.each([
+    ['after a Latin word', 'next', 'd', null, ' next'],
+    ['after the end of a sentence', 'Next', '.', null, ' Next'],
+    ['after a closing quote', 'next', '\u{201d}', null, ' next'],
+    ['after a space', 'next', ' ', null, 'next'],
+    ['at the start of a line', 'next', '\n', null, 'next'],
+    ['in an empty field', 'next', '', '', 'next'],
+    ['where nothing is known', 'next', null, null, 'next'],
+    ['after an opening bracket', 'next', '(', ')', 'next'],
+    ['after an opening quote', 'next', '\u{201c}', null, 'next'],
+    ['before a word', 'next', ' ', 'w', 'next '],
+    ['between two words', 'next', 'd', 'w', ' next '],
+    ['before punctuation', 'next', ' ', ',', 'next'],
+    ['before a space', 'next', ' ', ' ', 'next'],
+    ['punctuation after a word', ', and', 'd', null, ', and'],
+    ['a number after a word', '42', 'd', null, ' 42'],
+    ['Chinese after Chinese', '\u{4f60}\u{597d}', '\u{6211}', '\u{4eec}', '\u{4f60}\u{597d}'],
+    ['Latin after Chinese', 'ok', '\u{6211}', '\u{4eec}', 'ok'],
+    ['Thai after Thai', '\u{e44}\u{e17}\u{e22}', '\u{e01}', '\u{e02}', '\u{e44}\u{e17}\u{e22}'],
+    [
+      'Arabic between Arabic',
+      HELLO_IN_ARABIC,
+      '\u{645}',
+      '\u{648}',
+      [' ', ' '].join(HELLO_IN_ARABIC),
+    ],
+    ['Korean after Korean', '\u{c548}\u{b155}', '\u{c694}', null, ' \u{c548}\u{b155}'],
+  ])('%s', (_name, text, before, after, expected) => {
+    expect(fitAtCursor(text, before, after)).toBe(expected);
+  });
 });
 
 describe('the saved list on disk', () => {

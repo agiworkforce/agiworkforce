@@ -69,6 +69,7 @@ function handlers() {
     onWindowShot: vi.fn(),
     onVoice: vi.fn(),
     onVoiceNewChat: vi.fn(),
+    onPasteLast: vi.fn(),
     onStop: vi.fn(),
   };
 }
@@ -107,8 +108,23 @@ describe('global shortcut registration', () => {
       'registered',
       'registered',
       'off',
+      'off',
       'registered',
     ]);
+  });
+
+  it('pastes the last text on its own chord once one is chosen', () => {
+    const spies = handlers();
+    const chord = SHORTCUT_CHOICES.pasteLastShortcut[0] as string;
+    registerGarnishShortcuts(spies);
+    expect(registered.has(chord)).toBe(false);
+
+    unregisterGarnishShortcuts();
+    stored = { ...DEFAULT_SHORTCUTS, pasteLastShortcut: chord };
+    registerGarnishShortcuts(spies);
+    registered.get(chord)?.();
+    expect(spies.onPasteLast).toHaveBeenCalledTimes(1);
+    expect(spies.onVoice).not.toHaveBeenCalled();
   });
 
   it('dictates a new chat on its own chord once one is chosen', () => {

@@ -71,7 +71,8 @@ export interface QuickWriteSessionDeps {
   };
   preferences(): QuickWritePreferences;
   saveContextRule(rule: QuickWriteContextRule): void;
-  history: Pick<QuickWriteHistory, 'add'>;
+  /** The list of the account that is signed in now. */
+  history(): Pick<QuickWriteHistory, 'add'> | null;
   copyText(text: string): void;
   notify(title: string, body: string): void;
   /** Starts or stops the message box's own dictation, for a hold over this app. */
@@ -93,6 +94,8 @@ interface Press {
   selection: Promise<Selection>;
   timers: ReturnType<typeof setTimeout>[];
   recording: boolean;
+  /** Taken at the press: another account can sign in before the text lands. */
+  list: Pick<QuickWriteHistory, 'add'> | null;
   /** The recogniser on this computer is listening for this press. */
   listening: boolean;
   /** What that recogniser has heard so far. */
@@ -216,14 +219,19 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
     if (attempt !== starts) return;
     if (!target) {
       deps.notify('Quick Write could not start', 'The app in front could not be read.');
+      deps.ended();
       return;
     }
     const saved = deps.preferences();
     if (target.secure || standingOf(target.bundleId, saved.excludedApps) === 'guarded') {
       deps.notify('Quick Write is off here', `${target.app} may be asking for a password.`);
+      deps.ended();
       return;
     }
-    if (!deps.panel.open(mode)) return;
+    if (!deps.panel.open(mode)) {
+      deps.ended();
+      return;
+    }
 
     const id = nextId;
     nextId += 1;
@@ -242,6 +250,7 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
       selection: readSelection(target, focus, mode),
       timers: [],
       recording: mode !== 'type',
+      list: deps.history(),
       listening: false,
       heard: '',
       phase: 'working',
@@ -297,7 +306,7 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
     lastWritten = text;
     if (!deps.preferences().keepHistory) return;
     try {
-      deps.history.add(
+      current.list?.add(
         {
           kind: result.kind,
           appKind: appKind(current.target.bundleId, focus),
@@ -404,7 +413,7 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
     /** Answers false when this hold starts nothing. */
     begin(mode: QuickWriteMode, overOwnApp: boolean, handsFree = false): boolean {
       if (press?.settled || press?.phase === 'resting') end();
-      if (press?.phase === 'draft' && mode === 'speak') end();
+      if (press?.phase === 'draft' && mode === 'speak' && !overOwnApp) end();
       if (press) {
         if (press.recording) return false;
         if (press.phase !== 'tidying' || mode === 'type' || overOwnApp) {
@@ -592,7 +601,10 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
       }
       const now = await deps.helper.focus().catch(() => null);
       if (standingOf(now?.bundleId ?? null, []) === 'guarded') return;
-      const several = text.includes('\n') && now?.editable === 'unknown';
+      const several =
+        text.includes('\n') &&
+        now !== null &&
+        (now.editable === 'unknown' || appKind(now.bundleId, now) === 'code');
       if (now && !several && refusalFor(now.bundleId, now) === null) {
         const done = await deps.helper
           .insert(now.pid, fitAtCursor(text, now.before, now.after))

@@ -19,6 +19,10 @@ const LAYOUTS: Record<QuickWriteLayout, { width: number; height: number }> = {
 };
 const BOTTOM_GAP = 96;
 const ABORTED_LOAD_ERROR = -3;
+const PAGE_LOST = [
+  'Quick Write stopped',
+  'Its page could not be loaded. Check your connection, then try again.',
+] as const;
 const SIGN_IN_FIRST = [
   'Sign in to use Quick Write',
   'Open the app and sign in, then try again.',
@@ -63,8 +67,8 @@ export function isQuickWriteUrl(url: string): boolean {
 export interface QuickWritePanelDeps {
   bridge: PanelBridge;
   notify(title: string, body: string): void;
-  /** The page went away while it may have been working on a press. */
-  onLost(): void;
+  /** The page went away. Answers whether a press was open, which is over now. */
+  onLost(): boolean;
 }
 
 /**
@@ -94,7 +98,14 @@ export function createQuickWritePanel(deps: QuickWritePanelDeps) {
     ready = false;
     loadingSince = 0;
     waiting = [];
-    deps.onLost();
+    if (!deps.onLost()) return;
+    const [title, body] = signedOut ? SIGN_IN_FIRST : PAGE_LOST;
+    deps.notify(title, body);
+  };
+
+  const needsSignIn = () => {
+    signedOut = true;
+    lost();
   };
 
   const create = (): BrowserWindow => {
@@ -131,7 +142,7 @@ export function createQuickWritePanel(deps: QuickWritePanelDeps) {
     made.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     applyRemoteWindowPolicy(made, {
       onSignInRequired: () => {
-        signedOut = true;
+        needsSignIn();
         return true;
       },
     });
@@ -141,11 +152,7 @@ export function createQuickWritePanel(deps: QuickWritePanelDeps) {
     // The server sends a signed-out person to the sign-in page, which has no
     // place in a panel this size.
     made.webContents.on('did-navigate', (_event, url) => {
-      if (isQuickWriteUrl(url)) return;
-      const wasAsked = waiting.length > 0;
-      signedOut = true;
-      lost();
-      if (wasAsked) deps.notify(...SIGN_IN_FIRST);
+      if (!isQuickWriteUrl(url)) needsSignIn();
     });
     made.webContents.on('did-fail-load', (_event, code, _description, _url, isMainFrame) => {
       if (isMainFrame && code !== ABORTED_LOAD_ERROR) lost();

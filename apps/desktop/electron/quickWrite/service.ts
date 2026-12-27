@@ -60,7 +60,11 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
   const panel = createQuickWritePanel({
     bridge: deps.bridge,
     notify: deps.notify,
-    onLost: () => session.closeAll(),
+    onLost: () => {
+      const wasOpen = session.isOpen();
+      session.closeAll();
+      return wasOpen;
+    },
   });
 
   const helper = createQuickWriteHelper({
@@ -101,7 +105,7 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
       );
       deps.savePreferences({ ...saved, contextRules: [...others, rule] });
     },
-    history: { add: (entry, at) => history?.add(entry, at) },
+    history: () => history,
     copyText: (text) => clipboard.writeText(text),
     notify: deps.notify,
     dictateInOwnApp: deps.dictateInOwnApp,
@@ -145,6 +149,8 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
       toldAboutLoss = false;
       panel.warmUp();
     } catch (error) {
+      // Turned off while it was starting: there is nothing to report.
+      if (!deps.enabled()) return;
       state =
         (error as QuickWriteHelperError).code === 'permission' ? 'no-accessibility' : 'failed';
       if (toldAboutLoss) return;

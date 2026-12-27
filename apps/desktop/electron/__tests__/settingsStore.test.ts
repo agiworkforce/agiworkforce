@@ -45,6 +45,13 @@ describe('the settings file', () => {
     expect(readdirSync(userData)).toEqual(['settings.json']);
   });
 
+  it('keeps the Paste Last chord across a start, and has none until one is chosen', async () => {
+    const store = await freshStore();
+    expect(store.getShortcuts().pasteLastShortcut).toBe('');
+    store.saveSettingsDurably({ pasteLastShortcut: 'Alt+Shift+P' });
+    expect((await freshStore()).getShortcuts().pasteLastShortcut).toBe('Alt+Shift+P');
+  });
+
   it('refuses a change the file could not keep, and keeps reporting the saved value', async () => {
     const store = await freshStore();
     store.saveSettingsDurably({ quickAskShortcut: DEFAULT_SHORTCUTS.quickAskShortcut });

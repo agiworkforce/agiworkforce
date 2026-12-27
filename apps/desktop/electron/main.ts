@@ -2307,7 +2307,7 @@ async function confirmLooserQuickWrite(
   window: BrowserWindow | null,
   opens: string,
 ): Promise<boolean> {
-  return confirmPreference(window, 'quick-write', {
+  return confirmPreference(window, `quick-write: ${opens}`, {
     type: 'question',
     buttons: ['Cancel', 'Allow'],
     defaultId: 0,

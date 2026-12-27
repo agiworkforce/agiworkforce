@@ -27,8 +27,13 @@ function codeOf(char: string | undefined): number {
   return char?.codePointAt(0) ?? 0;
 }
 
-function isVisibleAndNotLatin(code: number): boolean {
-  return code > 0x7f && !INVISIBLE.some(([first, last]) => code >= first && code <= last);
+function canBeJoined(char: string | undefined): boolean {
+  const code = codeOf(char);
+  return (
+    code > 0x7f &&
+    !/\p{Script=Latin}/u.test(char ?? '') &&
+    !INVISIBLE.some(([first, last]) => code >= first && code <= last)
+  );
 }
 
 function kept(char: string, index: number, all: readonly string[]): string {
@@ -37,10 +42,7 @@ function kept(char: string, index: number, all: readonly string[]): string {
   if (code === TAB) return char;
   if (code < 0x20 || (code >= 0x7f && code <= 0x9f)) return '';
   if (JOINERS.has(code)) {
-    const joins = [all[index - 1], all[index + 1]].every((next) =>
-      isVisibleAndNotLatin(codeOf(next)),
-    );
-    return joins ? char : '';
+    return canBeJoined(all[index - 1]) && canBeJoined(all[index + 1]) ? char : '';
   }
   return INVISIBLE.some(([first, last]) => code >= first && code <= last) ? '' : char;
 }
@@ -62,7 +64,9 @@ export function insertableText(raw: unknown, takesAPlace = false): string | null
 const UNSPACED =
   /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 const STARTS_A_WORD = /^[\p{L}\p{N}]/u;
-const ENDS_A_WORD = /[\p{L}\p{N}.,;:!?%)\]}\u{2026}\u{201d}\u{2019}]$/u;
+/** With the marks that follow a letter, and the full stops and question marks of other scripts. */
+const ENDS_A_WORD =
+  /[\p{L}\p{M}\p{N}.,;:!?%)\]}\u{2026}\u{201d}\u{2019}\u{964}\u{61f}\u{6d4}\u{60c}\u{61b}]$/u;
 
 /**
  * Keeps a second dictation from running into the first, and a word put into the
