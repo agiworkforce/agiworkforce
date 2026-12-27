@@ -95,7 +95,7 @@ function toolCallNames(messages: readonly TurnMessage[]): Map<string, string> {
  * puts screen captures, caller observations and guidance there as user turns.
  * Only one that follows assistant text (or nothing) opens a turn.
  */
-function continuesToolRound(messages: readonly { role: string }[], index: number): boolean {
+export function continuesToolRound(messages: readonly { role: string }[], index: number): boolean {
   for (let before = index - 1; before >= 0; before -= 1) {
     const role = messages[before]?.role;
     if (role === 'tool') return true;

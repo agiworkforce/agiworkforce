@@ -915,7 +915,7 @@ describe('caller continuation · server-owned mixed batches', () => {
     const messages: ProcessedRequest['llmRequest']['messages'] = [
       {
         role: 'user',
-        content: `Original browser goal\n\n${DOM_SUMMARY_HEADING}:\n${PAGE_CONTENT_FENCE_BEGIN}\nUSER_ATTACHED_PAGE_DATA`,
+        content: `${DEVICE_SCREENSHOT_MESSAGE_PREFIX}. Original browser goal\n\n${DOM_SUMMARY_HEADING}:\n${PAGE_CONTENT_FENCE_BEGIN}\nUSER_ATTACHED_PAGE_DATA`,
         multimodal_content: [
           { type: 'text', text: 'Original browser goal' },
           {

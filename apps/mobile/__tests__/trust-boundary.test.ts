@@ -586,6 +586,7 @@ describe('withdrawing the permission reaches standing Cloud work from Local Mode
   const pauseRun = at(`${MANAGED_CLOUD_AGENT_RUNS_BASE_PATH}/${RUN_ID}/pause`);
   const revokeAsk = at(`${MOBILE_INTENT_TOKEN_PATH}?installId=install-1`);
   const inactive = JSON.stringify({ isActive: false });
+  const workspaces = at('/api/settings/organization');
 
   beforeEach(() => {
     mockStored.clear();
@@ -617,10 +618,21 @@ describe('withdrawing the permission reaches standing Cloud work from Local Mode
       { method: 'DELETE', headers: signedIn },
       { withdrawalControl: true },
     );
-    expect(mockSecureFetch).toHaveBeenCalledTimes(5);
+    await guardedFetch(workspaces, { headers: signedIn }, { withdrawalControl: true });
+    expect(mockSecureFetch).toHaveBeenCalledTimes(6);
   });
 
   it.each([
+    ['the list of workspaces without the flag', workspaces, 'GET', undefined, signedIn, false],
+    ['a change to a workspace', workspaces, 'PATCH', '{"name":"n"}', signedIn, true],
+    [
+      'the list of workspaces with a query',
+      `${workspaces}?q=brief`,
+      'GET',
+      undefined,
+      signedIn,
+      true,
+    ],
     ['the schedule list without the flag', schedules, 'GET', undefined, signedIn, false],
     ['the schedule list without a session', schedules, 'GET', undefined, {}, true],
     [

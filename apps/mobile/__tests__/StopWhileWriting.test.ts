@@ -360,8 +360,18 @@ describe('turning off sharing with AI providers while answers are being written'
   it('returns the runs of the answers it stopped, once, so the caller can pause them', async () => {
     await startWriting();
     await startWritingElsewhere();
+    useChatCloudMessageStore.setState((state) => ({
+      conversations: state.conversations.map((conversation) =>
+        conversation.id === OTHER_CONV_ID
+          ? { ...conversation, organizationId: 'org-1' }
+          : conversation,
+      ),
+    }));
 
-    expect(stopEveryCloudStream()).toEqual([RUN_ID, OTHER_RUN_ID]);
+    expect(stopEveryCloudStream()).toEqual([
+      { runId: RUN_ID },
+      { runId: OTHER_RUN_ID, organizationId: 'org-1' },
+    ]);
     expect(stopEveryCloudStream()).toEqual([]);
   });
 

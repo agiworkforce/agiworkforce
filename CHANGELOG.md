@@ -339,7 +339,10 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Stop works from the moment you press Send. Pressed before the first words, it also ends the answer on our side, so your next message is not refused because the stopped one is still being written.
 - A finished answer no longer ends with an error when only a page in it could not be repaired. It says what is wrong with the page instead, and our try to repair the page never counts toward your usage.
 - Reloading, closing the page or losing the connection right after Send no longer loses the answer. It is written on our side, and the chat shows it when you come back.
-- On the phone, Stop ends the answer in the workspace the chat belongs to, also when another workspace is selected.
+- A page that could not be repaired says so below its code, also when the repair was cut off in the middle, and never inside the code.
+- When you stop a task that was to replace an earlier answer before anything new has appeared, the earlier message and answer stay.
+- On the phone, Stop and "Message the agent" reach the answer in the workspace the chat belongs to, also when another workspace is selected.
+- On the phone, turning off "Share with AI providers" pauses the schedules and tasks of all your workspaces, not only of the selected one.
 - On Free, a message the phone sends again after a lost connection is no longer refused as "You have reached the free usage limit".
 - In Chrome, a message sent while another answer of your account is still being written says so, instead of that there are too many requests.
 - An answer that stopped early says that it was cut off, instead of that no response was received.

@@ -36,6 +36,10 @@ import {
   type ResearchToolRecord,
   type ResearchTurnRecord,
 } from '@/app/api/llm/v1/chat/completions/lib/research-loop';
+import {
+  giveUpEarlierTurn,
+  isEarlierTurnGivenUpFrame,
+} from '@/app/api/llm/v1/chat/completions/lib/replaced-turn';
 import { buildResearchRunOptions } from '@/app/api/llm/v1/chat/completions/lib/research-run-options';
 import { bookSupersededWorkflowSpend } from '@/lib/workflows/superseded-workflow-spend';
 import {
@@ -930,7 +934,23 @@ async function runRestoredInvocation(
       },
       onInvocationCheckpoint: async (checkpoint) => {
         nextInput = workflowContinuation(input, serving, checkpoint);
+        // `serving` can be a failover's copy taken while the earlier turn still stood.
+        if (!processed.replacingQuestion) delete nextInput.processed.replacingQuestion;
       },
+      ...(processed.replacingQuestion
+        ? {
+            giveUpEarlierTurn: async () => {
+              const ended = await giveUpEarlierTurn({
+                db: managedUsageDb,
+                userId: input.userId,
+                runId: input.runId,
+                processed,
+              });
+              if (ended) cancellation.abort();
+              return ended;
+            },
+          }
+        : {}),
       isPauseRequested: () =>
         isCloudAgentRunPauseRequested(db, { userId: input.userId, runId: input.runId }),
       takeSteerMessages: () =>
@@ -1117,6 +1137,10 @@ async function runRestoredInvocation(
       // A replaced step's events belong to no one: the request-scoped turn
       // writes the run's journal and stream from here on.
       if (superseded) continue;
+      if (input.processed.replacingQuestion && isEarlierTurnGivenUpFrame(paced.value)) {
+        await stream.write(paced.value);
+        continue;
+      }
       for (const projected of projectCloudAgentWorkflowChunk(paced.value)) {
         if (projected.envelope) {
           await journal.append(projected.envelope);

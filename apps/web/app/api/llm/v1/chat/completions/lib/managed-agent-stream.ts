@@ -238,7 +238,9 @@ export function buildManagedAgentStream(
   };
 
   const persistTurn = async (outcome: 'completed' | 'failed' | 'cancelled'): Promise<void> => {
-    if (!persistable || turnPersisted || !input.userId) return;
+    if (!persistable || turnPersisted || !input.userId || input.processed.replacingQuestion) {
+      return;
+    }
     turnPersisted = true;
     const serving = input.getServingRequest?.() ?? input.processed;
     const sources = sourceCollector.snapshot();
@@ -323,7 +325,7 @@ export function buildManagedAgentStream(
   // Runs whether or not this leg wrote the row: a client that saves its own
   // turn may already have written it, and the run is cancelled only by now.
   const recordPersonStop = async (): Promise<void> => {
-    if (!input.runJournal) return;
+    if (!input.runJournal || input.processed.replacingQuestion) return;
     await recordStoppedRunAssistantTurn({
       userId: input.runJournal.userId,
       organizationId: input.processed.organizationId ?? null,

@@ -148,14 +148,11 @@ import { isReservedCallerToolName } from './caller-tool-reservation';
 import { runToolCallOnce } from './tool-idempotency';
 import {
   ARTIFACT_REPAIR_MISSING_NOTICE,
-  MAX_ARTIFACT_REPAIRS_PER_TURN,
   artifactCheckNotice,
   artifactCheckProgressId,
   artifactRepairDirective,
-  artifactRepairsInTurn,
   openFenceClosing,
   checkArtifactPages,
-  stepWasArtifactRepair,
 } from './artifact-script-check';
 import {
   recordRouteOutcome,
@@ -461,7 +458,13 @@ import {
   type WebSearchSpend,
 } from '@/lib/web-search/web-search-tool';
 import { normalizeSourceUrlKey } from '@/lib/web-search/source-url-key';
-import { currentTurnMessages, earlierTurnMessages, readTurnToolHistory } from './turn-tool-history';
+import { earlierTurnGivenUpFrame, type EndedTurn } from './replaced-turn';
+import {
+  continuesToolRound,
+  currentTurnMessages,
+  earlierTurnMessages,
+  readTurnToolHistory,
+} from './turn-tool-history';
 import {
   isRequiredSearchToolChoice,
   REQUIRED_SEARCH_RETRY_DIRECTIVE,
@@ -1147,6 +1150,12 @@ export interface ToolLoopOptions {
    * charged as well. `unbookedMicrousd` is what settlement still has to book.
    */
   onProviderAttemptAbsorbed?: (operationKey: string, unbookedMicrousd?: number) => Promise<void>;
+  /**
+   * Present on a turn that replaces an earlier one: saves its question and gives the earlier turn
+   * up for good. Called once, when the new answer begins and no Stop is recorded; an error it
+   * returns ends the turn.
+   */
+  giveUpEarlierTurn?: () => Promise<EndedTurn | null>;
   /** Read at each step boundary; honoured only when `onPauseCheckpoint` can store the pause. */
   isPauseRequested?: () => Promise<boolean>;
   onPauseCheckpoint?: (checkpoint: ToolLoopPauseCheckpoint) => Promise<void>;
@@ -4282,13 +4291,15 @@ function parseAssistantToolCalls(toolCalls: unknown[]): PendingToolCall[] {
  * Only the newest picture describes the screen the model is about to act on, so
  * the earlier ones are left as their sentence and their image dropped. Without
  * this a ten-step session would carry ten full-screen captures into every
- * later request and into every checkpoint row.
+ * later request and into every checkpoint row. A capture follows the result of
+ * its step; the caption alone is a sentence a person can put above a picture.
  */
 function dropStaleDeviceScreenshots(messages: ProcessedRequest['llmRequest']['messages']): void {
-  for (const message of messages) {
+  for (const [index, message] of messages.entries()) {
     if (
       message.role === 'user' &&
       message.multimodal_content !== undefined &&
+      continuesToolRound(messages, index) &&
       message.content.startsWith(DEVICE_SCREENSHOT_MESSAGE_PREFIX)
     ) {
       delete message.multimodal_content;
@@ -4297,7 +4308,7 @@ function dropStaleDeviceScreenshots(messages: ProcessedRequest['llmRequest']['me
 }
 
 function pruneCallerObservationHistory(messages: ProcessedRequest['llmRequest']['messages']): void {
-  const observations = messages.map((message) => {
+  const observations = messages.map((message, index) => {
     const hasAttachments = message.multimodal_content?.some(
       (part) =>
         typeof part !== 'object' || part === null || !('type' in part) || part.type !== 'text',
@@ -4305,6 +4316,7 @@ function pruneCallerObservationHistory(messages: ProcessedRequest['llmRequest'][
     const browserObservation =
       message.role === 'tool' ||
       (message.role === 'user' &&
+        continuesToolRound(messages, index) &&
         (message.content.startsWith(DEVICE_SCREENSHOT_MESSAGE_PREFIX) ||
           (!hasAttachments &&
             message.content.includes(DOM_SUMMARY_HEADING) &&
@@ -5511,12 +5523,10 @@ export async function* runToolLoop(
     availableTools.has(RENDER_PAGES_TOOL) &&
     availableTools.has(SKILL_TOOL_NAME) &&
     !modelNeedsPreloadedFormatSkill(getModelMetadataById(llmRequest.model)?.capabilities) &&
-    !thisTurnMessages().some(
-      (message) =>
-        message.role === 'tool' &&
-        typeof message.content === 'string' &&
-        preflightOfferedOfficeFileTool(message.content),
-    );
+    !toolNamesWithResult(
+      thisTurnMessages(),
+      (content) => typeof content === 'string' && preflightOfferedOfficeFileTool(content),
+    ).has(SKILL_TOOL_NAME);
   const toolsDeclinedThisTurn = new Set([
     ...declinedTools,
     ...toolNamesWithResult(
@@ -5810,8 +5820,6 @@ export async function* runToolLoop(
     return { request, spentMicrousd: spent.tokenMicrousd + spent.toolMicrousd };
   };
   let emptyResponseRotationUsed = false;
-  let pageRepairStarted =
-    stepWasArtifactRepair(messages) && !stepWasArtifactRepair(messages.slice(-1));
   let freePostToolEmptyRetryUsed = false;
   let freePostToolAvailabilityRetryUsed = false;
   const sameRouteEmptyRetryConfigured =
@@ -6669,9 +6677,16 @@ export async function* runToolLoop(
   };
 
   // Set from the moment a page repair is due until it has answered, also by an earlier process.
-  let unrepairedPageNotice: string | null = stepWasArtifactRepair(messages)
-    ? ARTIFACT_REPAIR_MISSING_NOTICE
-    : null;
+  let unrepairedPageNotice: string | null =
+    turnTrust.pageRepair === 'due' || turnTrust.pageRepair === 'running'
+      ? ARTIFACT_REPAIR_MISSING_NOTICE
+      : null;
+  /** What a person or a tool adds makes the step more than our repair: it is theirs, and charged. */
+  const joinPageRepair = (): void => {
+    if (turnTrust.pageRepair !== 'due') return;
+    turnTrust.notePageRepair('running');
+    unrepairedPageNotice = null;
+  };
   let repairText = '';
   /** While a page repair is due the answer is whole, so whatever ends the repair finishes the turn. */
   const endUnfinishedStep = (stop: AsyncGenerator<Uint8Array>): AsyncGenerator<Uint8Array> =>
@@ -6734,6 +6749,16 @@ export async function* runToolLoop(
   let requiredSearchNoResults: 'none_found' | 'left_out' | null = null;
   function searchRetryEligible(): boolean {
     return searchRequired && searchOnlyAskedFor && !searchRetryUsed && !searchObserved;
+  }
+  function providerLineAnswers(entry: CollectedProviderLine): boolean {
+    return (
+      Boolean(entry.publicTextDelta?.trim()) ||
+      Boolean(entry.reasoningDelta) ||
+      entry.toolCallDelta === true ||
+      entry.providerToolRan === true ||
+      (entry.serverFetchSources?.length ?? 0) > 0 ||
+      providerLineShowsSearch(entry)
+    );
   }
   function providerLineShowsSearch(entry: CollectedProviderLine): boolean {
     return (
@@ -6887,11 +6912,10 @@ export async function* runToolLoop(
   // it, since an earlier turn's result is replayed as a stored preview.
   const skillBodyInContext = (name: string): boolean => {
     const opening = skillBodyOpening(name);
-    const carries = (message: { content: unknown }) =>
-      typeof message.content === 'string' && message.content.includes(opening);
+    const carries = (content: unknown) => typeof content === 'string' && content.includes(opening);
     return (
-      messages.some((message) => message.role === 'system' && carries(message)) ||
-      thisTurnMessages().some((message) => message.role === 'tool' && carries(message))
+      messages.some((message) => message.role === 'system' && carries(message.content)) ||
+      toolNamesWithResult(thisTurnMessages(), carries).has(SKILL_TOOL_NAME)
     );
   };
   // A create_office_file put on the turn for discovery stays out of the
@@ -7338,6 +7362,18 @@ export async function* runToolLoop(
     yield* flushTerminal('error', 'timed_out');
   }
 
+  async function* stopAtStepLimit(): AsyncGenerator<Uint8Array> {
+    yield encoder.encode(
+      eventStream.emit({
+        type: 'error',
+        message: `Agent stopped after reaching the ${maxSteps}-step execution limit.`,
+        code: 'max_agent_steps_reached',
+        retryable: false,
+      }),
+    );
+    yield* flushTerminal('error', 'partial');
+  }
+
   async function* stopAtUsageLimit(err: ManagedUsageRequestError): AsyncGenerator<Uint8Array> {
     for (const frame of usageLimitStopFrames(err, responseModel)) yield encoder.encode(frame);
     yield* flushTerminal(
@@ -7737,6 +7773,24 @@ export async function* runToolLoop(
     yield* failStep({ code, message, retryable });
   }
 
+  let earlierTurnStands = options.giveUpEarlierTurn !== undefined;
+  /** Run before anything of the new answer goes out. False when the turn has ended here. */
+  async function* takesEarlierTurnsPlace(): AsyncGenerator<Uint8Array, boolean> {
+    if (!earlierTurnStands || !options.giveUpEarlierTurn) return true;
+    if (await shouldStopForCancellation()) {
+      yield* flushTerminal('cancelled');
+      return false;
+    }
+    const ended = await options.giveUpEarlierTurn();
+    if (ended) {
+      yield* failStep(ended);
+      return false;
+    }
+    earlierTurnStands = false;
+    yield earlierTurnGivenUpFrame();
+    return true;
+  }
+
   async function* failStep(
     streamError: { code: string; message: string; retryable: boolean },
     reason: AgentEventStopReason = 'error',
@@ -7759,14 +7813,17 @@ export async function* runToolLoop(
     );
   }
 
-  async function* finishWithNotice(answer: string): AsyncGenerator<Uint8Array> {
+  async function* writeAnswerText(text: string): AsyncGenerator<Uint8Array> {
     publicTextEmitted = true;
-    const text = paragraphBreakBetween(deliveredTextTail, answer) + answer;
     deliveredTextTail = (deliveredTextTail + text).slice(-DELIVERED_TEXT_TAIL_CHARS);
     yield encoder.encode(
       sseData({ choices: [{ index: 0, delta: { content: text } }], model: responseModel }),
     );
     yield encoder.encode(eventStream.emit({ type: 'text-delta', delta: text }));
+  }
+
+  async function* finishWithNotice(answer: string): AsyncGenerator<Uint8Array> {
+    yield* writeAnswerText(paragraphBreakBetween(deliveredTextTail, answer) + answer);
     yield encoder.encode(
       sseData({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], model: responseModel }),
     );
@@ -7793,6 +7850,7 @@ export async function* runToolLoop(
    * refusal finish the clients draw a short "stopped" line for.
    */
   async function* finishSafetyStop(): AsyncGenerator<Uint8Array> {
+    if (!(yield* takesEarlierTurnsPlace())) return;
     const continuesShownAnswer =
       continuesSavedAnswer(processed) ||
       options.resume !== undefined ||
@@ -8856,6 +8914,7 @@ export async function* runToolLoop(
     yield encoder.encode(eventStream.emit({ type: 'lifecycle', phase: 'resumed' }));
     const pauseGuidance = options.resumedFromPause.guidance?.trim();
     if (pauseGuidance) {
+      joinPageRepair();
       const last = messages.at(-1);
       if (last?.role === 'user') {
         messages[messages.length - 1] = {
@@ -8930,6 +8989,7 @@ export async function* runToolLoop(
         }
       }
 
+      if (agiWorkPlan.length > 0 && !(yield* takesEarlierTurnsPlace())) return;
       if (
         agiWorkGoal &&
         agiWorkPlan.length === 0 &&
@@ -9422,6 +9482,8 @@ export async function* runToolLoop(
         return;
       }
       if (options.onPauseCheckpoint && pauseRequested && (await pauseRequested) === true) {
+        // A paused run goes on from its checkpoint, which does not know the earlier turn.
+        if (!(yield* takesEarlierTurnsPlace())) return;
         const pauseChunks: Uint8Array[] = [];
         const pauseEvents: AgentEventEnvelope[] = [];
         for (const line of await harvestGeneratedFilesEvents()) {
@@ -9456,6 +9518,7 @@ export async function* runToolLoop(
         yield encoder.encode(sseDone());
         return;
       }
+      const threadLength = messages.length;
       if (options.takeSteerMessages) {
         yield* applySteerMessages(await options.takeSteerMessages());
       }
@@ -9467,6 +9530,7 @@ export async function* runToolLoop(
         const finishedTasks = await takeFinishedBackgroundTasks();
         if (finishedTasks.length > 0) yield* deliverBackgroundTaskResults(finishedTasks);
       }
+      if (messages.length > threadLength) joinPageRepair();
       if (now() - startedAt >= maxDurationMs) {
         logger.warn(
           { maxDurationMs, maxSteps, completedSteps: step, provider: processed.provider },
@@ -9720,11 +9784,8 @@ export async function* runToolLoop(
       let heldProviderChars = 0;
       let heldProviderOverflow = false;
       let releasedProviderLines = !holdUntilSearchSeen && !holdForRequiredFreeExecution;
-      const repairsPage =
-        !pageRepairStarted &&
-        stepWasArtifactRepair(messages) &&
-        artifactRepairsInTurn(messages) <= MAX_ARTIFACT_REPAIRS_PER_TURN;
-      pageRepairStarted ||= repairsPage;
+      const repairsPage = turnTrust.pageRepair === 'due';
+      if (repairsPage) turnTrust.notePageRepair('running');
       // A Free turn without a meter has nothing on the account to keep the repair out of.
       processed.pageRepairAbsorbed =
         repairsPage &&
@@ -9749,6 +9810,8 @@ export async function* runToolLoop(
           .find((name) => name.length > 0);
         let capAnnounced = false;
         for await (const entry of liveLines.drain()) {
+          const begins = earlierTurnStands && providerLineAnswers(entry);
+          if (begins) await shouldStopForCancellation();
           if (options.signal?.aborted) {
             const completed = await stepPromise.catch(() => undefined);
             if (completed && !processed.pageRepairAbsorbed) {
@@ -9756,6 +9819,10 @@ export async function* runToolLoop(
             }
             yield* emitNarrationDecision(narrationHold.release());
             yield* flushTerminal('cancelled');
+            return;
+          }
+          if (begins && !(yield* takesEarlierTurnsPlace())) {
+            stepPromise.catch(() => undefined);
             return;
           }
           if (unrepairedPageNotice !== null) repairText += entry.publicTextDelta ?? '';
@@ -9821,6 +9888,8 @@ export async function* runToolLoop(
           yield* emitNarrationDecision(narrationHold.accept(entry));
         }
         providerStep = await stepPromise;
+        // A step read back from the journal has no lines.
+        if (!isEmptyProviderStep(providerStep) && !(yield* takesEarlierTurnsPlace())) return;
         warnWhenInputPassesPriceThreshold({
           planTier: processed.subscriptionTier,
           model: stepRequest.model,
@@ -9904,7 +9973,11 @@ export async function* runToolLoop(
           return;
         }
         const msg = err instanceof Error ? err.message : String(err);
-        if (err instanceof SharedProviderStreamDeadlineError && publicTextEmitted) {
+        if (
+          err instanceof SharedProviderStreamDeadlineError &&
+          publicTextEmitted &&
+          unrepairedPageNotice === null
+        ) {
           logger.warn(
             {
               provider: servingProcessed.provider,
@@ -9925,7 +9998,8 @@ export async function* runToolLoop(
         if (
           err instanceof SharedProviderStreamDeadlineError &&
           options.onInvocationCheckpoint &&
-          step > firstStepOfInvocation
+          step > firstStepOfInvocation &&
+          repairText === ''
         ) {
           logger.warn(
             {
@@ -9949,6 +10023,7 @@ export async function* runToolLoop(
             yield encoder.encode(line);
           }
           await recordGroundingSpend(true);
+          if (repairsPage) turnTrust.notePageRepair('due');
           // The cut step counts as spent: its provider operation is journaled
           // as failed under `provider:<step>`, and reusing that key would
           // replay the failure instead of running the step again.
@@ -9983,7 +10058,7 @@ export async function* runToolLoop(
             },
             '[tool-loop] provider safety layer stopped the turn; ending it as declined',
           );
-          yield* finishSafetyStop();
+          yield* endUnfinishedStep(finishSafetyStop());
           return;
         }
         const mappedUpstream =
@@ -10256,6 +10331,7 @@ export async function* runToolLoop(
         deliveredTextTail = (deliveredTextTail + publicTextTail).slice(-DELIVERED_TEXT_TAIL_CHARS);
         yield encoder.encode(eventStream.emit({ type: 'text-delta', delta: publicTextTail }));
       }
+      if (unrepairedPageNotice !== null) repairText += publicTextTail;
 
       if (await shouldStopForCancellation()) {
         yield* flushTerminal('cancelled');
@@ -10280,13 +10356,17 @@ export async function* runToolLoop(
             },
             '[tool-loop] provider step ended with no assistant text, tool call, or artifact',
           );
-          if (classified.code === 'empty_response' && declinedWithNothingRunSince) {
+          if (
+            classified.code === 'empty_response' &&
+            declinedWithNothingRunSince &&
+            unrepairedPageNotice === null
+          ) {
             toolCapabilityObservationWithheld = true;
             yield* finishWithNotice(DECLINED_ACTION_ANSWER);
             return;
           }
           if (isStructuredSafetyStop(classified) && endsSafetyStopsAsDeclined) {
-            yield* finishSafetyStop();
+            yield* endUnfinishedStep(finishSafetyStop());
             return;
           }
           const mappedUpstream = mapClassifiedUpstreamError(classified, servingProcessed.provider, {
@@ -10345,6 +10425,10 @@ export async function* runToolLoop(
           yield* endUnfinishedStep(failStep(streamError));
           return;
         }
+        if (isBlockedFinishReason(finishReason) && unrepairedPageNotice !== null) {
+          yield* endUnfinishedStep(finishSafetyStop());
+          return;
+        }
         unrepairedPageNotice = null;
         // A page the answer made is checked before the turn ends. A script that
         // does not parse gets one repair step, which enters the loop again and so
@@ -10355,7 +10439,11 @@ export async function* runToolLoop(
           isBlockedFinishReason(finishReason) || isCancelledFinishReason(finishReason)
             ? null
             : checkArtifactPages(publicTextOf(providerStep));
-        const pageRepairStep = stepWasArtifactRepair(messages);
+        const pageRepairStep = turnTrust.pageRepair === 'running';
+        if (pageRepairStep) turnTrust.notePageRepair('answered');
+        const cutBlockClosing = openFenceClosing(
+          (pageRepairStep && repairText) || publicTextOf(providerStep),
+        );
         if (pageCheck && (pageCheck.checked > 0 || pageRepairStep)) {
           const pageCheckRow = artifactCheckProgressId(turnId);
           if (pageCheck.failures.length === 0 && pageCheck.checked > 0) {
@@ -10384,20 +10472,23 @@ export async function* runToolLoop(
             if (
               pageCheck.failures.length > 0 &&
               step < maxSteps &&
-              artifactRepairsInTurn(messages) < MAX_ARTIFACT_REPAIRS_PER_TURN
+              turnTrust.pageRepair === undefined
             ) {
+              if (cutBlockClosing) yield* writeAnswerText(cutBlockClosing);
               messages.push({
                 role: 'assistant',
                 ...replayedAssistantStep(providerStep, textContent),
               });
               messages.push({ role: 'user', content: artifactRepairDirective(pageCheck.failures) });
               unrepairedPageNotice = artifactCheckNotice(pageCheck.failures);
+              turnTrust.notePageRepair('due');
               continue;
             }
             yield* finishWithNotice(
-              pageCheck.failures.length > 0
-                ? artifactCheckNotice(pageCheck.failures)
-                : ARTIFACT_REPAIR_MISSING_NOTICE,
+              cutBlockClosing +
+                (pageCheck.failures.length > 0
+                  ? artifactCheckNotice(pageCheck.failures)
+                  : ARTIFACT_REPAIR_MISSING_NOTICE),
             );
             return;
           }
@@ -11024,15 +11115,7 @@ export async function* runToolLoop(
       { maxSteps, resumedWithoutStepBudget, provider: processed.provider },
       '[tool-loop] max steps reached without terminal stop',
     );
-    yield encoder.encode(
-      eventStream.emit({
-        type: 'error',
-        message: `Agent stopped after reaching the ${maxSteps}-step execution limit.`,
-        code: 'max_agent_steps_reached',
-        retryable: false,
-      }),
-    );
-    yield* flushTerminal('error', 'partial');
+    yield* endUnfinishedStep(stopAtStepLimit());
   } catch (error) {
     backgroundTurnFailed = true;
     throw error;

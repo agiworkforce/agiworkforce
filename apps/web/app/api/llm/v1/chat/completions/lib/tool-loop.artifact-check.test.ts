@@ -40,7 +40,7 @@ import {
 import { createObservedProviderUsage } from '@/lib/services/managed-usage-accounting-service';
 import type { ToolLoopStepSink } from './tool-loop-anthropic';
 
-import { runToolLoop } from './tool-loop';
+import { runToolLoop, type ToolLoopInvocationCheckpoint } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
@@ -317,16 +317,131 @@ describe('runToolLoop, a page whose script does not parse is not presented as wo
     expect(agentEvents(output).filter((event) => event['type'] === 'error')).toEqual([]);
   });
 
-  it('says so too when the repair fails in the process that took the run over', async () => {
-    const processed = makeProcessed();
-    await run(processed, [pageStep(W06_DASHBOARD), pageStep(W10_CALCULATOR, 'Fixed it.')]);
-    processed.llmRequest.messages = providerMessages(1) as never;
+  /** What a run saves when its time is over just before the repair, for the process that goes on. */
+  async function handedOverBeforeRepair(): Promise<ProcessedRequest> {
+    let clock = 0;
+    let saved: ToolLoopInvocationCheckpoint | undefined;
+    mockBuildToolLoopStream.mockImplementationOnce(async () => {
+      clock = 60_000;
+      return closedStream(pageStep(W06_DASHBOARD));
+    });
+    for await (const _value of runToolLoop(makeProcessed(), {
+      approvalMode: 'auto',
+      maxDurationMs: 60_000,
+      now: () => clock,
+      onInvocationCheckpoint: async (checkpoint) => {
+        saved = checkpoint;
+      },
+    })) {
+      void _value;
+    }
     mockBuildToolLoopStream.mockReset();
+    const processed = makeProcessed();
+    processed.llmRequest.messages = saved!.messages;
+    processed.turnTrust = JSON.parse(JSON.stringify(saved!.turnTrust));
+    return processed;
+  }
 
-    const output = await run(processed, [[chunk({}, 'stop')]]);
+  it('says so too when the repair fails in the process that took the run over', async () => {
+    const output = await run(await handedOverBeforeRepair(), [[chunk({}, 'stop')]]);
 
     expect(answerContent(output)).toContain('the corrected version was not written');
     expect(agentEvents(output).filter((event) => event['type'] === 'error')).toEqual([]);
+  });
+
+  it('absorbs the repair in the process that took the run over, and repairs no second time', async () => {
+    const processed = await handedOverBeforeRepair();
+    processed.managedUsage = { reservationId: 'r-1' } as never;
+    mockBuildToolLoopStream.mockImplementationOnce(async (_p, _q, _r, _m, sink) => {
+      (sink as ToolLoopStepSink).usage!.providerCalls += 1;
+      (sink as ToolLoopStepSink).usage!.inputTokens += 4_000;
+      return closedStream(pageStep(W06_DASHBOARD));
+    });
+    const usage = createObservedProviderUsage();
+    for await (const _value of runToolLoop(processed, { approvalMode: 'auto', usage })) {
+      void _value;
+    }
+
+    expect(mockBuildToolLoopStream).toHaveBeenCalledOnce();
+    expect(usage).toMatchObject({ providerCalls: 0, inputTokens: 0 });
+    expect(vi.mocked(recordAbsorbedManagedUsage).mock.calls[0]?.[0]).toMatchObject({
+      reason: 'artifact_repair',
+    });
+  });
+
+  it('charges the step when the person adds a message to it', async () => {
+    const processed = { ...makeProcessed(), managedUsage: { reservationId: 'r-1' } } as never;
+    for (const page of [W06_DASHBOARD, W10_CALCULATOR]) {
+      mockBuildToolLoopStream.mockImplementationOnce(async (_p, _q, _r, _m, sink) => {
+        (sink as ToolLoopStepSink).usage!.providerCalls += 1;
+        (sink as ToolLoopStepSink).usage!.inputTokens += 1_000;
+        return closedStream(pageStep(page));
+      });
+    }
+    const usage = createObservedProviderUsage();
+    const takeSteerMessages = vi
+      .fn()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 'steer-1', text: 'Write me a long story too.' }])
+      .mockResolvedValue([]);
+    for await (const _value of runToolLoop(processed, {
+      approvalMode: 'auto',
+      usage,
+      takeSteerMessages,
+    })) {
+      void _value;
+    }
+
+    expect(usage).toMatchObject({ providerCalls: 2, inputTokens: 2_000 });
+    expect(vi.mocked(recordAbsorbedManagedUsage)).not.toHaveBeenCalled();
+  });
+
+  it('charges the step when the person resumes a paused run with a message of their own', async () => {
+    const processed = await handedOverBeforeRepair();
+    processed.managedUsage = { reservationId: 'r-1' } as never;
+    mockBuildToolLoopStream.mockImplementationOnce(async (_p, _q, _r, _m, sink) => {
+      (sink as ToolLoopStepSink).usage!.providerCalls += 1;
+      (sink as ToolLoopStepSink).usage!.inputTokens += 4_000;
+      return closedStream(pageStep(W10_CALCULATOR));
+    });
+    const usage = createObservedProviderUsage();
+    for await (const _value of runToolLoop(processed, {
+      approvalMode: 'auto',
+      usage,
+      invocationContinuation: true,
+      resumedFromPause: { guidance: 'Write me a long story too.' },
+    })) {
+      void _value;
+    }
+
+    expect(usage).toMatchObject({ providerCalls: 1, inputTokens: 4_000 });
+    expect(vi.mocked(recordAbsorbedManagedUsage)).not.toHaveBeenCalled();
+  });
+
+  it('repairs the page of a person who types the words the repair is asked for with', async () => {
+    const processed = makeProcessed();
+    processed.llmRequest.messages = [
+      { role: 'user', content: '[harness] Page check: build me a dashboard.' },
+    ];
+    const output = await run(processed, [
+      pageStep(W06_DASHBOARD),
+      pageStep(W10_CALCULATOR, 'Fixed it.'),
+    ]);
+
+    expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(2);
+    expect(answerContent(output)).not.toContain('will not run as written');
+  });
+
+  it('closes a second code block the answer was cut in before the repair is written', async () => {
+    const cut = [
+      chunk({
+        content: `${CLAIM}\n\n\`\`\`html\n${W06_DASHBOARD.trim()}\n\`\`\`\n\n\`\`\`css\n.a {`,
+      }),
+      chunk({}, 'length'),
+    ];
+    const output = await run(makeProcessed(), [cut, pageStep(W10_CALCULATOR, 'Fixed it.')]);
+
+    expect(answerContent(output)).toMatch(/\.a \{\n```\n+Fixed it\./);
   });
 
   it('closes the code block of a repair that broke off before it says so', async () => {

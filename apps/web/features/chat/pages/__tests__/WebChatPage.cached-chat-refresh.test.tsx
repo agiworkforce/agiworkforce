@@ -247,7 +247,7 @@ import WebChatPage from '../WebChatPage';
 
 const workspaceFixture = createWebChatWorkspaceFixture();
 import { useChatStore } from '@shared/stores/web-chat-store';
-import { TRANSCRIPT_REREAD_EVENT } from '@/lib/hooks/inFlightTurnRecovery';
+import { TRANSCRIPT_REREAD_EVENT, TURN_MAY_RUN_EVENT } from '@/lib/hooks/inFlightTurnRecovery';
 import {
   __resetComposerDraftStorageForTests,
   writePersistedDraft,
@@ -377,12 +377,19 @@ describe('WebChatPage opening a chat it already holds', () => {
       noteMessageHeld(arrived);
       return true;
     });
+    const mayRun = vi.fn();
+    window.addEventListener(TURN_MAY_RUN_EVENT, mayRun);
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
     await waitFor(() =>
       expect(useChatStore.getState().getDraftContent(CONVERSATION_ID)).toBe('lost send?'),
     );
+    expect(mayRun).toHaveBeenCalledOnce();
+    expect((mayRun.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({
+      conversationId: CONVERSATION_ID,
+    });
+    window.removeEventListener(TURN_MAY_RUN_EVENT, mayRun);
   });
 
   it('shows them as waiting when the message box has other words, and keeps them stored', async () => {
