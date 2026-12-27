@@ -329,7 +329,6 @@ export {
   type UseComboboxResult,
 } from './primitives/useCombobox';
 export { useDialogKeyboard } from './primitives/useDialogKeyboard';
-export { wasLastInputKey } from './lib/last-input';
 export {
   IME_PROCESSING_KEY_CODE,
   isImeComposingKey,

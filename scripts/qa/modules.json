@@ -195,8 +195,24 @@
       ]
     },
     {
+      "file": "chat/header-and-notices.md",
+      "title": "Header of a chat, plan nudge, offline notice, leaving the page",
+      "slot": 1,
+      "risk": 1,
+      "accounts": ["free", "premium"],
+      "run": "signed-in",
+      "parts": [
+        "file:apps/web/shared/components/OfflineIndicator*",
+        "file:apps/web/shared/components/*otice*",
+        "file:apps/web/shared/components/layout/EmbeddedPage*",
+        "sheet:web/web-chat-page",
+        "menu:web/temporary-chat-state",
+        "outside:browser/leave-page-question"
+      ]
+    },
+    {
       "file": "chat/sidebar-and-shell.md",
-      "title": "Sidebar, app frame, account menu, plan nudge, offline notice",
+      "title": "Sidebar, app frame, account menu",
       "slot": 1,
       "risk": 1,
       "accounts": ["free", "premium"],
@@ -206,14 +222,9 @@
         "file:apps/web/shared/components/layout/*",
         "file:apps/web/shared/components/agi/*",
         "file:apps/web/shared/components/accessibility/*",
-        "file:apps/web/shared/components/OfflineIndicator*",
-        "file:apps/web/shared/components/*otice*",
-        "sheet:web/web-chat-page",
-        "menu:web/temporary-chat-state",
         "shortcut:web/toggle-sidebar",
         "shortcut:web/new-conversation",
-        "file:apps/web/features/workspaces/*",
-        "outside:browser/leave-page-question"
+        "file:apps/web/features/workspaces/*"
       ]
     },
     {
