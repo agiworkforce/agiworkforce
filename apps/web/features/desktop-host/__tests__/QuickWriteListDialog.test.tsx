@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   HostQuickWriteSettings,
   QuickWriteRecord,
+  QuickWriteStatus,
 } from '@agiworkforce/local-runtime-contract';
 import { QuickWriteListDialog } from '../components/QuickWriteListDialog';
 

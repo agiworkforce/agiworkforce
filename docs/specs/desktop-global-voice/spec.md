@@ -31,7 +31,9 @@ Nothing that was said is lost on the way:
 
 - The panel says "Starting" until sound arrives, and names the microphone when it gives none for six
   seconds. A microphone that is taken away finishes the dictation with what was heard.
-- A dictation that is being cleaned up goes on behind the next one, and lands before it.
+- A dictation that is being cleaned up goes on behind the next one, and lands before it. At most three do,
+  for thirty seconds each. One that cannot go in is copied, and a notification says so.
+- A recording that offers Try again, a draft and an answer stay until the person closes them.
 - Clean-up that takes longer than eight seconds puts the words in as they were spoken.
 - When the Mac's recogniser fails, what it had heard is used; with nothing heard, Try again gives it the
   same sound. That sound is never sent to the cloud.
@@ -47,7 +49,7 @@ The shell decides, once per press (`apps/desktop/electron/quickWrite/session.ts`
 | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A text field                                                                               | Typed, with a space where the text beside the cursor needs one; pasted when longer than 1,000 characters, of several lines, or under an input method, with the clipboard put back once the app has taken the text |
 | An app that says nothing about its focus                                                   | One line is typed. Several lines stay in the panel with Copy, because it can be a shell on another computer                                                                                                       |
-| Another app came to the front, or nothing there takes text                                 | Copied, and the panel says so                                                                                                                                                                                     |
+| Another app or another site came to the front, or nothing there takes text                 | Copied, and the panel says so                                                                                                                                                                                     |
 | A terminal, a terminal pane, the screen of another computer, or an app the person excluded | Copied, never typed                                                                                                                                                                                               |
 | An app that did not answer in time                                                         | Copied                                                                                                                                                                                                            |
 | A password field that appeared meanwhile                                                   | Copied, never typed                                                                                                                                                                                               |
@@ -98,8 +100,8 @@ lost, as in every app that takes typed text.
 - An app that draws its own text without Accessibility (some games) is typed into without knowing whether
   a field has the focus.
 - A private window is recognised by the browser's own window title, in the words of Chrome, Edge and
-  Firefox for each language; Safari's only in English. A browser that hides its title is treated as
-  private.
+  Firefox for each language; Safari's only in English. A browser that hides its title, or that is not in
+  the list, is treated as private.
 - The permission change of macOS 27.3 has not been tried on a clean installation of it.
 - Not built: snippets, words learned from corrections, a tone for each kind of app, several languages in
   one dictation, a choice of microphones in order, and typing into terminals (D-2026-12-26-13).
