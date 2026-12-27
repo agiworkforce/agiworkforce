@@ -164,8 +164,7 @@ export function runDeviceStep(
     try {
       const answer = await work();
       if (run.accountLeft !== null) {
-        const unstarted = !answer.ok && answer.error.message === ACCOUNT_LEFT_UNSTARTED;
-        const left = unstarted ? answer : runtimeFailure('cancelled', run.accountLeft);
+        const left = saysUnstarted(answer) ? answer : runtimeFailure('cancelled', run.accountLeft);
         if (answered.has(stepId)) answered.set(stepId, { command, answer: left, atMs: Date.now() });
         return left;
       }
@@ -193,17 +192,26 @@ export function endDeviceStep(stepId: string): boolean {
   return answered.delete(stepId) || run !== undefined || forgotten;
 }
 
+function saysUnstarted(answer: DesktopRuntimeResponse): boolean {
+  return !answer.ok && answer.error.message === ACCOUNT_LEFT_UNSTARTED;
+}
+
 /**
  * Ends every step, because the account they are for is no longer the app's. What
- * they gave is dropped, and none is begun again if that account comes back.
+ * they gave is dropped, and none is begun again if that account comes back. One
+ * sign-out calls this more than once, and only the first call still sees which
+ * questions were open, so what that one said of a step stays.
  */
 export function endAllDeviceSteps(): void {
   const leave = (stepId: string, command: string, message: string): void => {
     const answer = runtimeFailure('cancelled', message);
     answered.set(stepId, { command, answer, atMs: Date.now() });
   };
-  for (const [stepId, { command }] of [...answered]) leave(stepId, command, ACCOUNT_LEFT);
+  for (const [stepId, { command, answer }] of [...answered]) {
+    if (!saysUnstarted(answer)) leave(stepId, command, ACCOUNT_LEFT);
+  }
   for (const [stepId, run] of running) {
+    if (run.accountLeft !== null) continue;
     run.accountLeft = run.questions > 0 ? ACCOUNT_LEFT_UNSTARTED : ACCOUNT_LEFT;
     leave(stepId, run.command, run.accountLeft);
     run.stopping.abort();
