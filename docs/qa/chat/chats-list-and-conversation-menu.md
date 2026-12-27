@@ -160,11 +160,11 @@ First run: to confirm
 | 26 | Click "Markdown" | "Include metadata (title, date, message count)" and "Include message timestamps" are back | 2 s |
 | 27 | Click "Export Markdown" | The dialog closes, a toast "Exported as Markdown" and "named-chat.md" in Downloads | 20 s |
 | 28 | Click the title | The menu | 3 s |
-| 29 | Click "Duplicate" | A toast "Conversation branch created" and a new chat with the same two messages | 20 s |
-| 30 | Click the title | The menu of the branch | 3 s |
+| 29 | Click "Duplicate" | A toast "Chat duplicated" and a new chat "Named chat (copy)" with the same two messages. A copy of it is "Named chat (copy 2)" | 20 s |
+| 30 | Click the title | The menu of the copy | 3 s |
 | 31 | Click "Archive" | An empty chat opens, and a toast "Chat archived" with "Undo" and "View archived" | 10 s |
-| 32 | Click "Undo" | The branch is back in the sidebar | 10 s |
-| 33 | Click the branch in the sidebar | Its transcript | 10 s |
+| 32 | Click "Undo" | The copy is back in the sidebar | 10 s |
+| 33 | Click the copy in the sidebar | Its transcript | 10 s |
 | 34 | Click the title | The menu | 3 s |
 | 35 | Click "Delete" | "Delete chat?" with "Cancel" and "Delete chat" | 3 s |
 | 36 | Press Escape | The chat is still there | 3 s |
@@ -213,7 +213,7 @@ First run: to confirm
 | 72 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the chat | 10 s |
 | 73 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
 | 74 | Session ends while idle | Click the title | The menu, unless the page already asked you to sign in. Write which | 5 s |
-| 75 | Session ends while idle | Click "Duplicate" | "Could not create conversation branch" or a sign-in page; no branch. Write which | 20 s |
+| 75 | Session ends while idle | Click "Duplicate" | "Could not duplicate chat" or a sign-in page; no copy. Write which | 20 s |
 | 76 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
 | 77 | Session ends mid-action | Open the chat from the sidebar | The chat | 15 s |
 | 78 | Session ends mid-action | Click the title | The menu | 3 s |
@@ -233,7 +233,7 @@ Take a screenshot with the menu open, and write the step number, the line and wh
 
 ### Reset
 
-1. Set up GATE-NORMAL and BROWSER-ONLINE. Delete the chats, the branch, the exported files and "Gamma", reset `premium`.
+1. Set up GATE-NORMAL and BROWSER-ONLINE. Delete the chats, the copy, the exported files and "Gamma", reset `premium`.
 
 The "File name (optional)" field shows the chat's title, or "chat-export" for a chat without one; a slow export shows "Exporting...".
 
