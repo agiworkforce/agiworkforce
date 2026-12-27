@@ -899,7 +899,7 @@
     },
     {
       "file": "workspace/team-section.md",
-      "title": "Team settings: members, invitations, roles, single sign-on",
+      "title": "Workspace settings: members, invitations, roles, single sign-on",
       "slot": 3,
       "risk": 1,
       "accounts": ["team", "team-member"],

@@ -39,6 +39,7 @@ import { openUpgrade } from '@shared/lib/app-commands';
 import { SlackChannelPolicies } from '@/features/slack/components/SlackChannelPolicies';
 import { formatDaysAgo } from '@agiworkforce/utils/format';
 import { PaneTitle } from '@shared/components/PaneTitle';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const OVERVIEW_UNREADABLE = 'Your Slack settings could not be loaded.';
 const INSTALL_IN_BROWSER =
@@ -560,7 +561,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
 
           <Card
             id="settings-slack-approvals-heading"
-            title="Waiting for your approval"
+            title={settingsRowName('slackApprovals')}
             description="Slack answers that need a tool wait here. Nothing runs until you decide."
           >
             {data.approvals.length === 0 ? (
@@ -581,7 +582,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
 
           <Card
             id="settings-slack-links-heading"
-            title="Your Slack accounts"
+            title={settingsRowName('slackAccounts')}
             description="Accounts AGI answers as you. To link one, message the app in Slack."
           >
             {data.links.length === 0 ? (
@@ -629,7 +630,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
 
           <Card
             id="settings-slack-workspaces-heading"
-            title="Slack workspaces you added"
+            title={settingsRowName('slackWorkspaces')}
             description="Add the app, then /invite it to channels. Anyone there can link their account."
             action={
               data.available && host ? (

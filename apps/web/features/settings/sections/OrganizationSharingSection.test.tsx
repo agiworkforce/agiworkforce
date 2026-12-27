@@ -172,7 +172,9 @@ describe('OrganizationSharingSection', () => {
   it('tells a personal account how to get an organization instead of showing an error', () => {
     mockOverview.mockReturnValue({ isLoading: false, isError: false, error: null, data: null });
     renderSection();
-    expect(screen.getByText(/Create an organization in Team/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Create an organization in Settings, Workspace to share/i),
+    ).toBeInTheDocument();
   });
 
   it('lists what is shared and states that sharing is read-only', () => {

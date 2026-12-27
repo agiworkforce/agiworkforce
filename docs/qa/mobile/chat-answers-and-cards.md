@@ -271,7 +271,7 @@ First run: to confirm
 | 32 | Type `compare two phones` | The typed words are shown in the field | 5 s |
 | 33 | Tap the arrow ("Send message") | A table with "Spec", "Price not found", "Not listed", "Prices checked" and sources ("Source 1," the title). BLOCKED | 20 s |
 | 34 | Type `a recipe for tea` | The typed words are shown in the field | 5 s |
-| 35 | Tap the arrow ("Send message") | "Prep", "Cook", "Total", "Servings", "Mark" an item "as gathered", "Mark step 1 complete" and "Mark step 1 incomplete", "Toggle calculation steps", "intermediate" steps and "Share result". BLOCKED | 20 s |
+| 35 | Tap the arrow ("Send message") | "Prep", "Cook", "Total", "Servings", "Mark" an item "as gathered", "Mark step 1 complete" and "Mark step 1 incomplete", the line with the number of steps, such as "3 intermediate steps", and "Share result". BLOCKED | 20 s |
 | 36 | Look at an answer with a details block, a footnote or an inline picture link | A folding line that opens on tap; "Footnote 1" opens its words; a picture link reads "Image". BLOCKED if the test model cannot make them | 8 s |
 | 37 | Tap a small numbered source chip in a searched answer (use `QA search`; BLOCKED without a search model) | The chip is read "Citation 1:" and the source's title. A question with the title and site, "Cancel" and "Open page" | 15 s |
 | 38 | Look at a run that used the code sandbox | "Code Execution" with output, "Run again" ("Run this code again"), "Stop" ("Stop the run") while it runs, and pictures with "Retry" when one fails ("Retry" and the file name). BLOCKED: the sandbox is not part of the test model | 10 s |

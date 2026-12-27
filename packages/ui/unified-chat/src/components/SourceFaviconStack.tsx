@@ -1,3 +1,4 @@
+import { isSourceFaviconDomain } from '@agiworkforce/types';
 import { cn } from '../lib/utils';
 import { sourceFaviconPathFor } from '../lib/message-sources';
 import { FaviconImage } from './FaviconImage';
@@ -10,6 +11,14 @@ function siteHost(url: string): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * A site's icon through our own address, never the address a source names for itself: that is a
+ * third party, which would learn what the person read.
+ */
+export function siteFaviconSrc(host: string | null | undefined): string | undefined {
+  return host && isSourceFaviconDomain(host) ? sourceFaviconPathFor(host) : undefined;
 }
 
 /** One favicon per site, in the order the sites first appear, up to `max`. */
@@ -26,7 +35,7 @@ export function sourceSiteHosts(sources: readonly { url: string }[], max = DEFAU
 function SiteFavicon({ host }: { host: string }) {
   return (
     <FaviconImage
-      src={sourceFaviconPathFor(host)}
+      src={siteFaviconSrc(host)}
       className="h-4 w-4 rounded-full ring-2 ring-background"
       fallbackClassName="h-4 w-4 rounded-full bg-background text-muted-foreground ring-2 ring-background"
     />

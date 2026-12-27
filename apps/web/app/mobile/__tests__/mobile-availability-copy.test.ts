@@ -23,6 +23,13 @@ describe('mobile availability copy tracks the release-state registry', () => {
     ).toContain('SURFACE_STATUS.mobile');
   });
 
+  it('says the release state once in the hero', () => {
+    const source = readMobileFile(MOBILE_PAGE);
+    const hero = source.slice(source.indexOf('<MobileWords'), source.indexOf('phoneLabel='));
+
+    expect(hero.match(/SURFACE_STATUS\.mobile/g)).toHaveLength(1);
+  });
+
   it('does not claim the app is installable while the registry says it is not', () => {
     if (SURFACE_STATUS.mobile !== COMING_SOON_LABEL) {
       return;

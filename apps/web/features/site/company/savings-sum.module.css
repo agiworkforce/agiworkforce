@@ -67,8 +67,6 @@
 
 .fields input:focus-visible {
   border-color: var(--s-line-strong);
-  outline: 2px solid var(--s-mark);
-  outline-offset: 0;
 }
 
 .result {

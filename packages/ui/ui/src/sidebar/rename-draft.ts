@@ -14,6 +14,8 @@ const DRAWER_SELECTOR = '[role="dialog"]';
 interface Rename {
   sessionId: string;
   field: HTMLInputElement;
+  /** Until the person writes, the field shows the title as it is, and leaving it saves nothing. */
+  typed: boolean;
   save: (name: string) => void;
   end?: () => void;
 }
@@ -34,6 +36,7 @@ export interface WaitingRename {
 
 export interface CarriedRename {
   value: string;
+  typed: boolean;
   start: number;
   end: number;
 }
@@ -70,22 +73,33 @@ function release(): void {
   end?.();
 }
 
-function written(field: HTMLInputElement): CarriedRename {
+function written({ field, typed }: Rename): CarriedRename {
   const { value, selectionStart, selectionEnd } = field;
-  return { value, start: selectionStart ?? value.length, end: selectionEnd ?? value.length };
+  return { value, typed, start: selectionStart ?? value.length, end: selectionEnd ?? value.length };
 }
 
 export function carriedRename(sessionId: string): CarriedRename | null {
-  return current?.sessionId === sessionId ? written(current.field) : null;
+  return current?.sessionId === sessionId ? written(current) : null;
 }
 
 export function holdRename(
   sessionId: string,
   field: HTMLInputElement,
+  typed: boolean,
   save: (name: string) => void,
 ): void {
   release();
-  current = { sessionId, field, save };
+  current = { sessionId, field, typed, save };
+}
+
+export function noteTyped(field: HTMLInputElement): void {
+  if (current?.field === field) current.typed = true;
+}
+
+/** Folding the list takes the field with it; the keyboard goes on at the button that stays. */
+export function focusFoldedList(): void {
+  if (document.activeElement !== document.body) return;
+  document.querySelector<HTMLElement>('[data-folded-list] button')?.focus();
 }
 
 export function holdsRename(field: HTMLInputElement): boolean {
@@ -98,7 +112,7 @@ export function dropRename(sessionId: string): void {
 
 function waitForRow(
   { sessionId, label, maxLength, save }: Omit<RenameStart, 'title'>,
-  { value, start, end }: CarriedRename,
+  { value, typed, start, end }: CarriedRename,
 ): void {
   release();
   const field = document.createElement('input');
@@ -117,10 +131,15 @@ function waitForRow(
     pointerEvents: 'none',
   });
 
-  const finish = () => {
+  const rename: Rename = { sessionId, field, typed, save };
+  const leave = () => {
     const name = field.value;
     release();
-    save(name);
+    if (rename.typed) save(name);
+  };
+  const finish = () => {
+    leave();
+    focusFoldedList();
   };
   let timer = setTimeout(finish, WAIT_MS);
   const listeners = new AbortController();
@@ -128,6 +147,7 @@ function waitForRow(
   field.addEventListener(
     'input',
     () => {
+      rename.typed = true;
       clearTimeout(timer);
       timer = setTimeout(finish, WAIT_MS);
     },
@@ -152,26 +172,26 @@ function waitForRow(
     'blur',
     () => {
       // Another window in front takes the keyboard too, and gives it back.
-      if (document.activeElement !== field) finish();
+      if (document.activeElement !== field) leave();
     },
     { signal },
   );
 
-  current = {
-    sessionId,
-    field,
-    save,
-    end: () => {
-      clearTimeout(timer);
-      listeners.abort();
-      field.remove();
-      setWaiting(null);
-    },
+  rename.end = () => {
+    clearTimeout(timer);
+    listeners.abort();
+    field.remove();
+    setWaiting(null);
   };
+  current = rename;
   document.body.append(field);
   field.focus({ preventScroll: true });
   field.setSelectionRange(start, end);
   setWaiting({ sessionId, finish });
+  // A page whose list is folded has no row that could take the name.
+  queueMicrotask(() => {
+    if (current === rename && document.querySelector('[data-folded-list]')) finish();
+  });
 }
 
 /** The row is taken off the page with the name still being written. */
@@ -191,7 +211,7 @@ export function leaveRename(field: HTMLInputElement): void {
       maxLength: field.maxLength < 0 ? undefined : field.maxLength,
       save,
     },
-    written(field),
+    written(current),
   );
 }
 
@@ -224,7 +244,10 @@ export function expectSecondPress(row: Element, rename: RenameStart): void {
     forget();
     const start = rows.get(rename.sessionId);
     if (start) start();
-    else waitForRow(rename, { value: rename.title, start: 0, end: rename.title.length });
+    else {
+      const { title } = rename;
+      waitForRow(rename, { value: title, typed: false, start: 0, end: title.length });
+    }
   };
   const options = { capture: true, signal: listeners.signal };
   window.addEventListener('click', onPress, options);

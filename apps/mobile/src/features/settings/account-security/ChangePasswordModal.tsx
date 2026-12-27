@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { KeyboardAvoidingView, Modal, StyleSheet, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputInstance,
+} from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
@@ -57,16 +64,16 @@ export function ChangePasswordModal({
 
   // Return moves to the next field and submits from the last one, as the
   // system's own password forms do.
-  const newPasswordRef = useRef<TextInput>(null);
-  const confirmPasswordRef = useRef<TextInput>(null);
+  const newPasswordRef = useRef<TextInputInstance>(null);
+  const confirmPasswordRef = useRef<TextInputInstance>(null);
 
   const field = (
     label: string,
     value: string,
     onChange: (next: string) => void,
     textContentType: 'password' | 'newPassword',
-    inputRef: RefObject<TextInput | null> | null,
-    next: RefObject<TextInput | null> | null,
+    inputRef: RefObject<TextInputInstance | null> | null,
+    next: RefObject<TextInputInstance | null> | null,
   ) => (
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>

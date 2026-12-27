@@ -80,8 +80,8 @@ class AGIFoundationModels: RCTEventEmitter {
     return "APPLE_INTELLIGENCE_FAILED"
   }
 
-  // The iOS 27 SDK (Swift 6.4) replaces GenerationError with these types. The
-  // Xcode 26 toolchain that builds store releases does not declare them.
+  // The iOS 27 SDK (Swift 6.4) replaces GenerationError with these types; an
+  // older toolchain does not declare them.
 #if canImport(FoundationModels) && compiler(>=6.4)
   @available(iOS 27.0, *)
   static func languageModelFailureCode(_ error: Error) -> String? {

@@ -26,6 +26,7 @@ import {
 } from '@agiworkforce/ui';
 import { useVoiceInputStore } from '@features/chat/stores/voice-input-store';
 import { SettingsSectionLink } from '@/features/settings/components/SettingsSectionLink';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useDesktopHost } from '../lib/host';
 import { openSystemPermissionSettings } from '../lib/runtime-client';
@@ -46,7 +47,6 @@ const CLOUD = PROVIDER_DISPLAY['agi-cloud'].label;
 
 const HEADING = 'Quick Write';
 const HEADING_HINT = 'Dictate and write in the app you are using, with a held key.';
-const ENABLE_LABEL = 'Write anywhere';
 const ENABLE_HINT = 'Hold a key in any app to dictate there, or to have text written for you.';
 
 const ACCESSIBILITY_LABEL = 'macOS does not allow it yet';
@@ -530,12 +530,12 @@ export function QuickWriteSettings({
         )}
 
         <div className="flex flex-col">
-          <Row label={ENABLE_LABEL} hint={ENABLE_HINT}>
+          <Row label={settingsRowName('writeAnywhere')} hint={ENABLE_HINT}>
             <Switch
               checked={enabled}
               disabled={!preferences}
               onCheckedChange={(checked) => void setEnabled(checked)}
-              aria-label={ENABLE_LABEL}
+              aria-label={settingsRowName('writeAnywhere')}
             />
           </Row>
           {enabled && (

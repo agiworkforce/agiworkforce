@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import { TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 import { Text } from './Text';
 import { useThemeColors } from '@/src/ui/theme';
 
@@ -8,7 +8,7 @@ interface InputProps extends TextInputProps {
   error?: string;
 }
 
-export const Input = forwardRef<TextInput, InputProps>(function Input(
+export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
   { label, error, className = '', style, ...props }: InputProps,
   ref,
 ) {

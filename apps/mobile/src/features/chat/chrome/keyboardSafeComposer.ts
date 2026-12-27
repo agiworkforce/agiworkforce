@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { Keyboard, Platform, type View } from 'react-native';
+import { Keyboard, Platform, type View, type ViewInstance } from 'react-native';
 
 export type ComposerSurfaceKind = 'screen' | 'modal';
 
@@ -8,7 +8,7 @@ export interface KeyboardSafeComposer {
   keyboardVerticalOffset: number;
   keyboardVisible: boolean;
   /** Pass as ref and onLayout of the view that contains the KeyboardAvoidingView. */
-  screenRef: RefObject<View | null>;
+  screenRef: RefObject<ViewInstance | null>;
   onScreenLayout: () => void;
 }
 
@@ -50,7 +50,7 @@ export function useKeyboardSafeComposer(
   kind: ComposerSurfaceKind = 'screen',
 ): KeyboardSafeComposer {
   const keyboardVisible = useKeyboardVisible();
-  const screenRef = useRef<View>(null);
+  const screenRef = useRef<ViewInstance>(null);
   const [keyboardVerticalOffset, setKeyboardVerticalOffset] = useState(0);
   const onScreenLayout = useCallback(() => {
     screenRef.current?.measureInWindow((_x, windowTop) => {

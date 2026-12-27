@@ -22,7 +22,10 @@ export default function DownloadError({
   }, [error]);
 
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center bg-background px-4 text-center text-foreground">
+    <main
+      id="main-content"
+      className="flex min-h-[60vh] flex-col items-center justify-center bg-background px-4 text-center text-foreground"
+    >
       <AlertTriangle aria-hidden="true" className="mb-6 h-8 w-8 text-danger" />
 
       <h1 className="mb-3 text-h1">Unable to load downloads</h1>
@@ -56,6 +59,6 @@ export default function DownloadError({
           See CLI availability
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

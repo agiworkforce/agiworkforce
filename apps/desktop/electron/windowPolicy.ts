@@ -339,6 +339,8 @@ function lockDetachedPage(child: BrowserWindow): void {
 export interface RemoteWindowHandlers {
   /** The window was about to show a page that asks someone to sign in. */
   onSignInRequired(url: string): void;
+  /** A press asked for a second page of the product, such as one with the middle button on a chat. */
+  onProductPage(route: string): void;
 }
 
 /**
@@ -367,6 +369,11 @@ export function applyRemoteWindowPolicy(win: BrowserWindow, handlers?: RemoteWin
     }
     if (isAppFileUrl(url, appOrigin)) {
       return { action: 'allow', overrideBrowserWindowOptions: DETACHED_FILE_WINDOW };
+    }
+    const page = parseUrl(url);
+    if (page && handlers && isSignedInProductPage(url, appOrigin)) {
+      handlers.onProductPage(`${page.pathname}${page.search}${page.hash}`);
+      return { action: 'deny' };
     }
     openExternally(url);
     return { action: 'deny' };

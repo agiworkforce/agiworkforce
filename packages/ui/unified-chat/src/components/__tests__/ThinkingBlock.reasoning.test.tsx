@@ -34,4 +34,27 @@ describe('ThinkingBlock provider reasoning', () => {
     expect(screen.getByText('Analyze the request').tagName).toBe('STRONG');
     expect(screen.getByText('Choose a concise answer.')).toBeDefined();
   });
+
+  it('names the folded line of many steps with the words it shows', () => {
+    render(
+      <ThinkingBlock
+        compact
+        block={{
+          id: 'steps',
+          summary: 'Done',
+          collapsed: true,
+          steps: [
+            { id: 'read', type: 'reading', content: 'invoice.ts' },
+            { id: 'done', type: 'done', content: 'Done' },
+          ],
+        }}
+      />,
+    );
+
+    const line = screen.getByRole('button', { expanded: false });
+    expect(line.getAttribute('aria-label')).toBeNull();
+    expect(line.textContent?.trim()).not.toBe('');
+    fireEvent.click(line);
+    expect(screen.getByRole('button', { expanded: true })).toBeDefined();
+  });
 });

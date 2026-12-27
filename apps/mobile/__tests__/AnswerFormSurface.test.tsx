@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { AccessibilityInfo, Platform, View } from 'react-native';
+import { AccessibilityInfo, Platform, View, type ViewInstance } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { InteractiveCard, ClarifyCardBody } from '@agiworkforce/types';
 import { renderMarkdownContent } from '@/src/features/chat/components/MessageContentRenderer';
@@ -153,7 +153,7 @@ const MockedView = jest.requireMock<{
 }>('react-native/Libraries/Components/View/View').default;
 
 function ScrolledReply({ list, onReveal }: { list: ScrollableChatList; onReveal: () => void }) {
-  const viewport = useRef<View>(null);
+  const viewport = useRef<ViewInstance>(null);
   const listRef = useRef<ScrollableChatList>(list);
   return (
     <View ref={viewport} testID="chat-viewport">

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { SIDEBAR_WINDOW_MIN_WIDTH } from '@agiworkforce/ui';
+import { SHELL_LIST_MIN_WIDTH } from '@shared/components/layout/app-shell-layout';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(join(process.cwd(), 'features/code/CloudCodePage.module.css'), 'utf8');
@@ -27,6 +28,11 @@ describe('Code rail layout', () => {
     expect(ruleBody(/data-desktop-host\]\) \.railDocked \{/)).toContain(
       `min-width: ${SIDEBAR_WINDOW_MIN_WIDTH}px`,
     );
+  });
+
+  it('hides the docked list exactly where the shell opens it over the page', () => {
+    const hidden = /@media ([^{]+)\{\s*\.railDocked \{\s*display: none;/.exec(css)?.[1]?.trim();
+    expect(hidden).toBe(`(width < ${SHELL_LIST_MIN_WIDTH}px)`);
   });
 
   it('never squeezes the sign of a notice', () => {

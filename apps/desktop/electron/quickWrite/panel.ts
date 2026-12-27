@@ -147,6 +147,8 @@ export function createQuickWritePanel(deps: QuickWritePanelDeps) {
         needsSignIn();
         return true;
       },
+      // Nothing in the panel leads to another page.
+      onProductPage: () => undefined,
     });
     made.webContents.on('will-navigate', (event, url) => {
       if (!isQuickWriteUrl(url)) event.preventDefault();

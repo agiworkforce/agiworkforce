@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, View, type ScrollView, type LayoutChangeEvent } from 'react-native';
+import {
+  Alert,
+  Platform,
+  View,
+  type ScrollView,
+  type LayoutChangeEvent,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { useUser } from '@clerk/expo';
 import { useTranslation } from 'react-i18next';
@@ -169,7 +176,7 @@ export default function AccountSecurityScreen() {
   const [passwordAccount, setPasswordAccount] = useState<CloudAccountEpoch | null>(null);
   const [accountRevision, setAccountRevision] = useState(0);
   const [passkeysOpen, setPasskeysOpen] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const devicesOffset = useRef(0);
   const passwordRequest = useRef(0);
   const revokeRequest = useRef(0);

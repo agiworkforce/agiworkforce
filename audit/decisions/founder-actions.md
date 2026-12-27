@@ -346,8 +346,9 @@ enforces the setting; required before the verification submission
 - The gates the 2026-11-16 work added. The full list is runbook section 2, which also holds the
   minimum age, the first iOS credentials, the review account, export compliance and the sales check:
   1. Run the first store build and check that `apps/mobile/native/ios/AGIFoundationModels.swift`
-     compiles on the store image `macos-tahoe-26.5-xcode-26.6` (`apps/mobile/eas.json`). Every build
-     so far was a simulator build made with Xcode 27.1.
+     compiles on the store image `macos-tahoe-26.6-xcode-27.1` (`apps/mobile/eas.json`). No build has
+     run on that image yet: store builds 6 and 7 (2026-12-04) were made with Xcode 26.6, before the
+     move to Expo SDK 58.
   2. On a real iPhone, check the built-in Apple model in Local, Help and Support opened inside the
      app against production, and that one ordinary tap toggles Reduce sensitive content (runbook
      sections 11.1 and 11.2).

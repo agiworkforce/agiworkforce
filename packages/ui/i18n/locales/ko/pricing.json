@@ -106,7 +106,7 @@
   "seatTotalMixed": "좌석: Standard {{standard}}, Premium {{premium}}, {{total}}/월",
   "seatTotalMixedAnnual": "좌석: Standard {{standard}}, Premium {{premium}}, {{total}}/년",
   "premiumSeatsUnavailable": "Premium 좌석은 아직 사용 중인 통화로 판매하지 않습니다.",
-  "premiumSeatsInSettings": "Premium 좌석은 설정의 팀에서 구성원별로 지정합니다.",
+  "premiumSeatsInSettings": "Premium 좌석은 설정의 워크스페이스에서 구성원별로 지정합니다.",
   "premiumFeature5": "Deep Research, 여러 단계 작업, 이미지 생성, 관리형 API 액세스",
   "maxFeature4": "정해진 한도 없는 프로젝트와 맞춤 MCP 서버, 저장소 {{storage}}",
   "maxFeature5": "동시 채팅 8개, 커넥터 도구 최대 300개",

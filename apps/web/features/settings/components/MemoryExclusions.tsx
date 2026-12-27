@@ -12,6 +12,7 @@ import {
 import { usePreferenceOwner, usePreferenceView } from '../hooks/use-preference-owner';
 import { toUserMessage } from '@/lib/user-error-message';
 import { SignInAgain } from './SignInAgain';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const PREF_NAMESPACE = 'memory';
 
@@ -173,7 +174,7 @@ function OwnedMemoryExclusions({ owner }: { owner: PreferenceOwner | null }) {
             margin: '0 0 var(--space-1)',
           }}
         >
-          Never remember
+          {settingsRowName('neverRemember')}
         </h2>
         <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
           New memories with these terms are discarded. Existing memories stay until you delete them.
@@ -315,7 +316,7 @@ function OwnedMemoryExclusions({ owner }: { owner: PreferenceOwner | null }) {
             margin: 'var(--space-3) 0 var(--space-1)',
           }}
         >
-          Where memories come from
+          {settingsRowName('memorySources')}
         </h2>
         <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
           Suppressed sources stay saved but are kept out of answers.
@@ -335,6 +336,7 @@ function OwnedMemoryExclusions({ owner }: { owner: PreferenceOwner | null }) {
         {MEMORY_SOURCES.map((source) => (
           <li key={source.id}>
             <label
+              className="pointer-coarse:min-h-11!"
               style={{
                 display: 'flex',
                 alignItems: 'center',

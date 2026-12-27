@@ -9,6 +9,7 @@ import {
 import { WebAppShell } from './WebAppShell';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import { ProductNoticeStack } from '@shared/components/ProductNotice';
+import { BOUNDED_WAIT_MS } from '@shared/hooks/use-bounded-wait';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 type KeyboardShortcutsDialogModule =
@@ -39,6 +40,7 @@ const routerState = vi.hoisted(() => ({
 
 const shellLogout = vi.hoisted(() => vi.fn());
 const shellState = vi.hoisted(() => ({
+  projectsStatus: 'ready' as 'loading' | 'ready',
   auth: {
     user: { id: 'user-1', name: 'Sid', email: 'sid@example.com' } as {
       id: string;
@@ -228,10 +230,10 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
       collapsed?: boolean;
       sheet?: { open: boolean; id: string };
       isLoading?: boolean;
+      isLoadingProjects?: boolean;
       error?: string | null;
       onRetryLoad?: () => void;
       onNewChat?: () => void;
-      onProjectCreate?: () => void;
       onOpenCode?: () => void;
       onOpenAllChats?: () => void;
       allChatsHref?: string;
@@ -242,6 +244,9 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
       onTogglePin?: (id: string) => void;
       onArchive?: (id: string) => void;
       onMoveToProject?: (id: string, projectId: string) => void;
+      onProjectRename?: (id: string) => void;
+      onProjectSettings?: (id: string) => void;
+      onProjectCreate?: () => void;
       showUsageWidget?: boolean;
       budgetPercent?: number;
       budgetWindowLabel?: string;
@@ -265,6 +270,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
         <div
           data-testid="app-sidebar"
           data-loading={String(props.isLoading ?? false)}
+          data-loading-projects={String(props.isLoadingProjects ?? false)}
           data-list-error={props.error ?? ''}
           data-sessions={String(props.sessions?.length ?? 0)}
           data-projects={String(props.projects?.length ?? 0)}
@@ -273,9 +279,6 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
         >
           <button type="button" onClick={props.onNewChat}>
             New chat
-          </button>
-          <button type="button" onClick={props.onProjectCreate}>
-            New project
           </button>
           {props.onRetryLoad && (
             <button type="button" onClick={props.onRetryLoad}>
@@ -318,6 +321,15 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
           </button>
           <button type="button" onClick={() => props.onDelete?.('c1')}>
             Row delete
+          </button>
+          <button type="button" onClick={() => props.onProjectRename?.('p1')}>
+            Rename project
+          </button>
+          <button type="button" onClick={() => props.onProjectSettings?.('p1')}>
+            Project settings
+          </button>
+          <button type="button" onClick={() => props.onProjectCreate?.()}>
+            Create a project
           </button>
           <span
             data-testid="app-sidebar-usage"
@@ -528,7 +540,10 @@ vi.mock('@/features/settings/components/SettingsModalProvider', async (importOri
 
 vi.mock('@/features/projects', async (importOriginal) => ({
   ...(await importOriginal<ProjectsModule>()),
-  useManagedCloudProjects: () => ({ projects: shellState.projects }),
+  useManagedCloudProjects: () => ({
+    projects: shellState.projects,
+    status: shellState.projectsStatus,
+  }),
   useProjectStore: Object.assign(
     (selector: (state: Record<string, () => void>) => unknown) =>
       selector({ toggleStar: vi.fn(), removeProject: vi.fn() }),
@@ -538,6 +553,39 @@ vi.mock('@/features/projects', async (importOriginal) => ({
 
 vi.mock('@/features/projects/services/managed-cloud-projects', () => ({
   webManagedCloudProjects: { deleteProject: vi.fn() },
+}));
+
+vi.mock('@/features/projects/components/ProjectSettingsDialog', () => ({
+  ProjectSettingsDialog: ({
+    project,
+    onOpenChange,
+  }: {
+    project: { name: string };
+    onOpenChange: (open: boolean) => void;
+  }) => (
+    <div role="dialog" aria-label={`Settings of ${project.name}`}>
+      <button type="button" onClick={() => onOpenChange(false)}>
+        Close settings
+      </button>
+    </div>
+  ),
+}));
+
+vi.mock('@/features/chat/components/dialogs/CreateProjectDialog', () => ({
+  CreateProjectDialog: ({
+    open,
+    onOpenChange,
+  }: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+  }) =>
+    open ? (
+      <div role="dialog" aria-label="New project">
+        <button type="button" onClick={() => onOpenChange(false)}>
+          Close new project
+        </button>
+      </div>
+    ) : null,
 }));
 
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({
@@ -580,6 +628,7 @@ beforeEach(() => {
   shellState.billing.isLoading = false;
   shellState.billing.initialized = true;
   shellState.billing.error = null;
+  shellState.projectsStatus = 'ready';
   shellState.billing.unauthenticated = false;
   providerState.user = null;
   shellState.conversations = [];
@@ -648,24 +697,6 @@ describe('WebAppShell responsive navigation', () => {
       'data-project-names',
       'Made now,Atlas,Beta',
     );
-  });
-
-  it.each([
-    ['/chat/library', 'push'],
-    ['/chat/projects', 'replace'],
-  ] as const)('asks for a new project from %s without a dead step back', (pathname, method) => {
-    routerState.pathname = pathname;
-    routerState.push.mockReset();
-    routerState.replace.mockReset();
-    render(
-      <WebAppShell>
-        <p>content</p>
-      </WebAppShell>,
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'New project' }));
-    const other = method === 'push' ? 'replace' : 'push';
-    expect(routerState[method]).toHaveBeenCalledWith('/chat/projects?new=1');
-    expect(routerState[other]).not.toHaveBeenCalled();
   });
 
   it('settles the account footer from canonical profile and provider email', () => {
@@ -1213,7 +1244,7 @@ describe('WebAppShell responsive navigation', () => {
    * shell (/tasks, /chat/library, /chat/projects, /chat/schedules) rendered
    * neither, so leaving /chat removed the only in-product upgrade route.
    */
-  it('free tier: names the plan, offers one Upgrade beside it and routes it to billing', () => {
+  it('free tier: names the plan and offers one Upgrade beside it, which opens the plans as on a chat', () => {
     render(
       <WebAppShell>
         <main>content</main>
@@ -1223,8 +1254,43 @@ describe('WebAppShell responsive navigation', () => {
     expect(screen.getByRole('button', { name: /^Account menu for/ })).toHaveTextContent('Free');
     expect(screen.getAllByText('Upgrade')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
-    expect(settingsModalState.openSettings).toHaveBeenCalledWith('billing');
+    expect(upgradeFlowState.openUpgradeDialog).toHaveBeenCalledTimes(1);
+    expect(settingsModalState.openSettings).not.toHaveBeenCalled();
   });
+
+  it('opens the window for a new project over the page the person is on', () => {
+    render(
+      <WebAppShell>
+        <div>Library</div>
+      </WebAppShell>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Create a project' }));
+    expect(screen.getByRole('dialog', { name: 'New project' })).toBeInTheDocument();
+    expect(routerState.push).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close new project' }));
+    expect(screen.queryByRole('dialog', { name: 'New project' })).toBeNull();
+    expect(screen.getByText('Library')).toBeInTheDocument();
+  });
+
+  it.each(['Rename project', 'Project settings'])(
+    '%s opens the settings window of the project and stays on the page, as on a chat',
+    async (row) => {
+      shellState.projects = [{ id: 'p1', name: 'Invoices' }];
+      render(
+        <WebAppShell>
+          <main>content</main>
+        </WebAppShell>,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: row }));
+      expect(await screen.findByRole('dialog', { name: 'Settings of Invoices' })).toBeVisible();
+      expect(routerState.push).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close settings' }));
+      expect(screen.queryByRole('dialog', { name: 'Settings of Invoices' })).toBeNull();
+    },
+  );
 
   it('prepares the Settings window as the account menu shows', () => {
     render(
@@ -1411,6 +1477,20 @@ describe('WebAppShell bootstrap independence', () => {
     expect(screen.getByTestId('app-sidebar')).toHaveAttribute('data-projects', '1');
   });
 
+  it('lets the chats wait for the projects among them, for three seconds at most', () => {
+    vi.useFakeTimers();
+    try {
+      shellState.projectsStatus = 'loading';
+      renderShell();
+      const list = screen.getByTestId('app-sidebar');
+      expect(list).toHaveAttribute('data-loading-projects', 'true');
+      act(() => vi.advanceTimersByTime(BOUNDED_WAIT_MS));
+      expect(list).toHaveAttribute('data-loading-projects', 'false');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('holds the usage meter back until its summary arrives, and shows the shell anyway', () => {
     renderShell();
 
@@ -1504,6 +1584,16 @@ describe('WebAppShell honours the shortcuts it advertises', () => {
     press('o', { shiftKey: true });
 
     expect(routerState.push).toHaveBeenCalledWith('/chat');
+  });
+
+  it('starts a chat of the page that has a list of its own, which shows the same keys', () => {
+    const onNewChat = vi.fn();
+    renderShell({ rail: false, onNewChat });
+
+    press('o', { shiftKey: true });
+
+    expect(onNewChat).toHaveBeenCalledTimes(1);
+    expect(routerState.push).not.toHaveBeenCalled();
   });
 
   // CloudCodePage mounts this shell with its own left column. Claiming

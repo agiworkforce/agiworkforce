@@ -76,7 +76,7 @@ export function ProjectEditorModal({ editor }: { editor: ProjectEditor }) {
     save,
   } = editor;
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const sheetKeyboard = usePageSheetKeyboard<TextInput>();
+  const sheetKeyboard = usePageSheetKeyboard();
   const showSettings = isCloud && !editingProject;
 
   const title = (

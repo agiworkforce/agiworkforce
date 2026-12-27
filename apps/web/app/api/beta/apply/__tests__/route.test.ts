@@ -117,7 +117,7 @@ describe('beta application intake', () => {
 
     const params = mockQuery.mock.calls[0]?.[1] as unknown[];
     expect(params[0]).toBe('ada@account.example');
-    expect(params[7]).toBe('user-1');
+    expect(params[6]).toBe('user-1');
   });
 
   it('treats a signed-in caller without a confirmed address as anonymous', async () => {
@@ -128,7 +128,7 @@ describe('beta application intake', () => {
 
     const params = mockQuery.mock.calls[0]?.[1] as unknown[];
     expect(params[0]).toBe('victim@example.com');
-    expect(params[7]).toBeNull();
+    expect(params[6]).toBeNull();
     expect(String(mockQuery.mock.calls[0]?.[0])).toContain('do nothing');
   });
 
@@ -187,7 +187,7 @@ describe('beta application intake', () => {
     await POST(post(VALID));
 
     const params = mockQuery.mock.calls[0]?.[1] as unknown[];
-    expect(params[7]).toBe('user-1');
+    expect(params[6]).toBe('user-1');
   });
 
   it('does not report a real database outage as intake being closed', async () => {

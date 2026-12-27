@@ -17,7 +17,7 @@ export function NewsStoriesCard({ stories, now }: { stories: NewsStory[]; now?: 
       <p className="mb-2 text-xs font-medium text-[color:var(--chat-text-muted)]">Top stories</p>
       <ul className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1">
         {linked.map(({ story, href }) => {
-          const favicon = sourceFaviconUrl(story.url, story.favicon);
+          const favicon = sourceFaviconUrl(story.url);
           return (
             <li key={story.url} className="w-60 shrink-0 snap-start">
               <a

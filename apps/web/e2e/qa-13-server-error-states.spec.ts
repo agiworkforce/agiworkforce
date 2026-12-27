@@ -194,7 +194,7 @@ test('failed writes stay recoverable on projects, library, tasks and schedules',
       : json(route, 200, { projects: [] }),
   );
   await page.goto('/chat/projects?new=1', { waitUntil: 'domcontentloaded' });
-  const projectDialog = page.getByRole('dialog', { name: 'Create project' });
+  const projectDialog = page.getByRole('dialog', { name: 'New project' });
   await expect(projectDialog).toBeVisible({ timeout: 20_000 });
   await projectDialog.getByLabel('Project name').fill('Write failure project');
   await projectDialog.getByRole('button', { name: 'Create project', exact: true }).click();

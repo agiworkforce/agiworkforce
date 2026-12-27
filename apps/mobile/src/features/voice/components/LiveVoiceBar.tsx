@@ -7,6 +7,7 @@ import {
   useWindowDimensions,
   View,
   type LayoutChangeEvent,
+  type ScrollViewInstance,
 } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -230,7 +231,7 @@ export function LiveVoiceBar({
   const hapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
   const callElapsedMs = useCallClock(visible, status === 'live' && !paused);
   const insets = useSafeAreaInsets();
-  const transcriptRef = useRef<ScrollView>(null);
+  const transcriptRef = useRef<ScrollViewInstance>(null);
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [stageHeight, setStageHeight] = useState(0);
   const [captionsShown, setCaptionsShown] = useState(true);

@@ -292,11 +292,35 @@ describe('applyRemoteWindowPolicy', () => {
   }
 
   const onSignInRequired = vi.fn();
-  const handlers = { onSignInRequired };
+  const onProductPage = vi.fn();
+  const handlers = { onSignInRequired, onProductPage };
 
   beforeEach(() => {
     openExternal.mockReset();
     onSignInRequired.mockReset();
+    onProductPage.mockReset();
+  });
+
+  it('opens a second page of the product in a window of the app, and anything else in the browser', () => {
+    const { win, webContents } = fakeWindow();
+    applyRemoteWindowPolicy(win, handlers);
+    const press = webContents.setWindowOpenHandler.mock.calls[0]![0] as (request: {
+      url: string;
+      frameName: string;
+    }) => { action: string };
+    const open = (url: string) => press({ url, frameName: '' }).action;
+
+    expect(open('https://agiworkforce.com/chat/library?kind=image')).toBe('deny');
+    expect(onProductPage).toHaveBeenCalledExactlyOnceWith('/chat/library?kind=image');
+    expect(openExternal).not.toHaveBeenCalled();
+
+    expect(open('https://agiworkforce.com/pricing')).toBe('deny');
+    expect(open('https://example.com/chat')).toBe('deny');
+    expect(onProductPage).toHaveBeenCalledTimes(1);
+    expect(openExternal.mock.calls).toEqual([
+      ['https://agiworkforce.com/pricing'],
+      ['https://example.com/chat'],
+    ]);
   });
 
   it('leaves the app name and Electron out of the user agent the site sees', () => {

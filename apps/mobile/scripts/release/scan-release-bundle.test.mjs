@@ -233,6 +233,7 @@ test('the Word export and media provenance identifiers are accepted, and lookali
     'http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink',
     'http://schemas.microsoft.com/office/word/2010/wordml',
     'http://purl.org/dc/elements/1.1/',
+    'http://purl.oclc.org/ooxml/officeDocument/relationships/officeDocument',
     'http://ns.adobe.com/xap/1.0/\0',
     'http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia',
   ]) {
@@ -243,6 +244,7 @@ test('the Word export and media provenance identifiers are accepted, and lookali
     ['http://schemas.microsoft.com/api/upload', 'schemas.microsoft.com'],
     ['http://schemas.openxmlformats.org.evil.example/x', 'schemas.openxmlformats.org.evil.example'],
     ['http://purl.org/not-dc/x', 'purl.org'],
+    ['http://purl.oclc.org/other/x', 'purl.oclc.org'],
     ['http://purl.org/dcx/x', 'purl.org'],
     ['http://ns.adobe.com/xap/2.0/', 'ns.adobe.com'],
     ['http://cv.iptc.org/newscodes/other/', 'cv.iptc.org'],

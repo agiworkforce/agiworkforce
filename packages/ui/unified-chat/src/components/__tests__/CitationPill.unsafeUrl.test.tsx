@@ -14,14 +14,7 @@ describe('CitationPill · citation urls that are not http(s)', () => {
   ])('renders a %s citation as plain text that opens nothing and draws no favicon', (_, url) => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     const { container } = render(
-      <CitationPill
-        citation={{
-          id: 'c1',
-          url,
-          title: 'Refused source',
-          faviconUrl: 'https://cdn.example.net/icon.png',
-        }}
-      />,
+      <CitationPill citation={{ id: 'c1', url, title: 'Refused source' }} />,
     );
 
     expect(screen.getByText('Refused source').textContent).toBe('Refused source');
@@ -34,10 +27,13 @@ describe('CitationPill · citation urls that are not http(s)', () => {
 
   it('opens an https citation at its address as written', () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    render(
+    const { container } = render(
       <CitationPill
         citation={{ id: 'c2', url: 'https://example.org/report?id=7', title: 'Safe source' }}
       />,
+    );
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(
+      '/api/favicon?domain=example.org',
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Open citation: Safe source' }));

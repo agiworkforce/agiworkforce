@@ -116,6 +116,10 @@ const allowedLiveNonMarkdownFiles = new Set([
   'audit/baselines/raw-error-to-user.json',
   'audit/baselines/seo-ai-visibility-2026-11-07.json',
   'audit/baselines/seo-content-2026-11-07.json',
+  // The page notes that check:web-frontend-docs reads, one file for each area.
+  'docs/architecture/web-frontend/routes/account.json',
+  'docs/architecture/web-frontend/routes/chat.json',
+  'docs/architecture/web-frontend/routes/public.json',
   'docs/compliance/policy-versions.json',
   'docs/compliance/soc2-controls.json',
   'docs/compliance/trust-claims.json',

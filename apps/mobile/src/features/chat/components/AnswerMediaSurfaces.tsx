@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, useWindowDimensions, type LayoutChangeEvent, type ScrollView } from 'react-native';
+import {
+  View,
+  useWindowDimensions,
+  type LayoutChangeEvent,
+  type ScrollView,
+  type ScrollViewInstance,
+} from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Link } from 'lucide-react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
@@ -155,7 +161,7 @@ export function GallerySurface({
 export function CarouselSurface({ spec, colors }: { spec: CarouselSpec; colors: ColorScheme }) {
   const [frameWidth, setFrameWidth] = useState(0);
   const [current, setCurrent] = useState(0);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const slideWidth = Math.max(0, frameWidth - CAROUSEL_PEEK);
   const interval = slideWidth + spacing.md;
   const last = spec.items.length - 1;

@@ -5,6 +5,7 @@ import {
   cascadeBounds,
   conversationIdFromRoute,
   frontShellEntry,
+  newChatRouteFrom,
   planSignOut,
   resolveNavigationConflict,
   routeAfterConflict,
@@ -44,6 +45,17 @@ describe('the route that names a conversation', () => {
       '/',
     ]) {
       expect(conversationIdFromRoute(route), route).toBeNull();
+    }
+  });
+});
+
+describe('New Chat of the window menu', () => {
+  it('starts a Code chat on the pages of Code and an ordinary one everywhere else', () => {
+    for (const route of ['/code', '/code?connect=github', `/code/${ADA_CHAT}`]) {
+      expect(newChatRouteFrom(route), route).toBe('/code');
+    }
+    for (const route of [null, '/chat', `/chat/${ADA_CHAT}`, '/chat/code', '/codec']) {
+      expect(newChatRouteFrom(route), String(route)).toBe('/chat');
     }
   });
 });

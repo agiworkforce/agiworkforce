@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`ChatInput expand to full-screen editor matches the composer snapshot in both layouts: resting 1`] = `
 <View

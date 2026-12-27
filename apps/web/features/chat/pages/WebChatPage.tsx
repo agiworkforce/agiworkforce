@@ -77,7 +77,7 @@ import {
 import { regenerateModelOptions as selectableRegenerateModelOptions } from '../lib/regenerate-model-options';
 import { pickFreePoolModel } from '../lib/eligible-model';
 import { useModelCatalogue } from '../lib/use-model-catalogue';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { useCurrentUser, useSession } from '@/lib/identity/client';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import {
@@ -231,6 +231,7 @@ import { useMediaStore } from '@shared/stores/media-store';
 import { TimeoutPresets } from '@shared/lib/error-utils';
 import { useUIStore } from '@shared/stores/layout-store';
 import { useShellLayout } from '@shared/components/layout/app-shell-layout';
+import { useBoundedWait } from '@shared/hooks/use-bounded-wait';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import {
   LOCAL_MODEL_PROJECT_REFUSAL,
@@ -525,11 +526,8 @@ import { useFreeTrialStore } from '../stores/freeTrialStore';
 import { useFreeLimitHydration } from '../hooks/use-free-limit-hydration';
 import { useSavedUsageRefusal } from '../hooks/use-saved-usage-refusal';
 import { cn } from '@shared/lib/utils';
-import {
-  useManagedCloudProjects,
-  useProjectStore,
-  ProjectSettingsDialog,
-} from '@features/projects';
+import { useManagedCloudProjects, useProjectStore } from '@features/projects';
+import { useProjectSettingsWindow } from '@features/projects/hooks/useProjectSettingsWindow';
 import {
   acknowledgeProjectChatHandoff,
   claimProjectChatHandoff,
@@ -1742,9 +1740,6 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   const [keyboardShortcutsOpen, setKeyboardShortcutsOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
-  // Project settings dialog state (opened from sidebar row context menu)
-  const [projectSettingsId, setProjectSettingsId] = useState<string | null>(null);
-
   // Web-specific hooks for the sidebar footer slot.
   const { user: identityUser } = useCurrentUser();
   const isWorkspaceAdmin = useIsWorkspaceAdmin();
@@ -1776,8 +1771,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   const {
     projects: storeProjects,
     isReady: projectsReady,
-    retry: refreshProjects,
+    status: projectsStatus,
   } = useManagedCloudProjects();
+  const { waits: projectsOnTheirWay } = useBoundedWait(projectsStatus === 'loading');
   const updateProjectInStore = useProjectStore((s) => s.updateProject);
   const removeProjectFromStore = useProjectStore((s) => s.removeProject);
   const setStoreProjects = useProjectStore((s) => s.setProjects);
@@ -5774,25 +5770,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     [router],
   );
 
-  /**
-   * Rename: opens the project settings dialog with that project selected,
-   * which contains the rename input field.
-   */
-  const handleProjectRename = useCallback((projectId: string) => {
-    setProjectSettingsId(projectId);
-  }, []);
+  const { openProjectSettings, projectSettingsWindow } = useProjectSettingsWindow();
 
   const handleProjectShare = useCallback(
     (projectId: string) => router.push(projectShareHref(projectId)),
     [router],
   );
-
-  /**
-   * Project settings: open the settings dialog.
-   */
-  const handleProjectSettings = useCallback((projectId: string) => {
-    setProjectSettingsId(projectId);
-  }, []);
 
   /**
    * Pin/unpin: toggle the starred field on the project (starred is the pinned proxy).
@@ -5840,12 +5823,6 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       });
     },
     [confirmDestructive, storeProjects, removeProjectFromStore, setStoreProjects],
-  );
-
-  // Project settings dialog derived data
-  const projectForSettings = useMemo(
-    () => (projectSettingsId ? storeProjects.find((p) => p.id === projectSettingsId) : null),
-    [projectSettingsId, storeProjects],
   );
 
   // Composer "Project or folder" picker (new-chat composer only). Web offers
@@ -8513,6 +8490,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     projects: sidebarProjects,
     activeSessionId: displayedConversationId ?? undefined,
     isLoading: isConversationSidebarPending,
+    isLoadingProjects: projectsOnTheirWay,
     error: conversationListError,
     onRetryLoad: () => void fetchConversations(),
     hasMoreSessions: hasMoreConversations,
@@ -8553,9 +8531,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     onMoveToProject: handleMoveToProjectSession,
     onProjectOpen: handleProjectOpen,
     onProjectNewChat: handleProjectNewChat,
-    onProjectRename: handleProjectRename,
+    onProjectRename: openProjectSettings,
     onProjectShare: (id: string) => void handleProjectShare(id),
-    onProjectSettings: handleProjectSettings,
+    onProjectSettings: openProjectSettings,
     onProjectPin: handleProjectPin,
     onProjectDelete: handleProjectDelete,
     onProjectCreate: handleProjectCreate,
@@ -8614,7 +8592,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       {!isEmptyChat && contextWindowFullNotice}
       {unavailableModelNotice}
       {usageBanner}
-      <ProductNoticeHost atTheBox />
+      <ProductNoticeHost
+        atTheBox
+        // The notices stand on the message box, which comes with the messages.
+        waiting={isConversationTranscriptPending && !failedConversationLoad}
+      />
       <AgiWorkAutonomyNotice
         active={Boolean(composerToggles?.taskRerun) || isAgiWorkConversation}
         onReviewApprovals={handleReviewApprovals}
@@ -9242,21 +9224,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         session={exportSession}
         messages={exportMessages}
       />
-      {projectForSettings && (
-        <ProjectSettingsDialog
-          open={Boolean(projectSettingsId)}
-          onOpenChange={(open) => {
-            if (!open) setProjectSettingsId(null);
-          }}
-          project={projectForSettings}
-          onUpdate={(id, updates) => updateProjectInStore(id, updates)}
-          onDuplicated={refreshProjects}
-          onDelete={(id) => {
-            removeProjectFromStore(id);
-            setProjectSettingsId(null);
-          }}
-        />
-      )}
+      {projectSettingsWindow}
       <NamedProviderNoticeDialog
         notice={
           pendingProviderNotice?.send && !pendingProviderNotice.send.session.isCurrent()

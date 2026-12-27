@@ -296,18 +296,6 @@
       "literal": "#666"
     },
     {
-      "file": "features/connectors/config/connector-logos.ts",
-      "line": 12,
-      "rule": "hex",
-      "literal": "#EA4335"
-    },
-    {
-      "file": "features/connectors/config/connector-logos.ts",
-      "line": 41,
-      "rule": "hex",
-      "literal": "#0F9D58"
-    },
-    {
       "file": "features/projects/components/AddSourcesModal.tsx",
       "line": 161,
       "rule": "rgb",

@@ -1,0 +1,299 @@
+{
+  "/chat": {
+    "name": "New chat (start page)",
+    "purpose": "The page after sign-in: a person writes the first message of a chat here and finds unfinished work again. A visitor without an account gets the guest chat at the same address while it is switched on.",
+    "actions": [
+      "Write and send the first message",
+      "Add files, a skill, a style, Deep Research, Council, an image or a video from the plus menu",
+      "Choose the model, the effort and how AGI asks before it acts",
+      "Put the new chat into a project",
+      "Make the chat a temporary one",
+      "Dictate or start voice mode",
+      "Open unfinished work, or a starter in a new account",
+      "Open the side panel"
+    ],
+    "needs": "An account with current terms and a confirmed adult age, its plan and usage, its model choice and its chat list. The guest chat needs the feature switch guest.chat and a rate limit store.",
+    "responsive": "The list opens as a drawer below 900 px. Below 768 px the message box stands at the bottom edge under the greeting and the permission word becomes a shield icon.",
+    "known": "Seen"
+  },
+  "/chat/[sessionId]": {
+    "name": "A chat",
+    "purpose": "One conversation: its questions and answers, the message box below them and the side panel beside them.",
+    "actions": [
+      "Read, copy, rate, retry, edit, branch and delete messages",
+      "Send the next message or stop the running answer",
+      "Answer a question AGI waits on",
+      "Rename, pin, move, share, export, print, archive or delete the chat from its title",
+      "Open the overview, files, a side chat, research or a council beside the chat"
+    ],
+    "needs": "A signed-in account that may read this conversation. A model answer needs a provider, usage left in the plan and a connection.",
+    "responsive": "The list becomes a drawer below 900 px, the overview becomes a card where the chat would keep less than 640 px, and the side panel covers the chat where both do not fit.",
+    "known": "Seen"
+  },
+  "/chat/agents": {
+    "name": "Agents",
+    "purpose": "The agents a person built, imported or was given, each with its own instructions, tools and memory.",
+    "actions": ["Open an agent's chat", "Import an agent", "Create an agent"],
+    "needs": "A signed-in account. The list is empty until an agent exists.",
+    "responsive": "The content keeps one centred column of at most 1024 px, with 16 px at the sides on a phone.",
+    "known": "Seen"
+  },
+  "/chat/agents/[id]": {
+    "name": "Open an agent",
+    "purpose": "Opens the person's chat with this agent, creates it on the first visit and then replaces itself with that chat, so Back does not return here.",
+    "actions": ["Try again when the agent did not open", "Go back to Agents"],
+    "needs": "An agent the account may use.",
+    "responsive": "Only a short wait or a message is shown, in one column at every width.",
+    "known": "Read"
+  },
+  "/chat/agents/[id]/edit": {
+    "name": "Agent settings",
+    "purpose": "Changes an existing agent with the same form that creates one.",
+    "actions": [
+      "Change identity, instructions, model, tools and files",
+      "Save the agent",
+      "Go back to Agents"
+    ],
+    "needs": "An agent the account may edit.",
+    "responsive": "The form keeps one column; the page title moves under the back link on a phone.",
+    "known": "Read"
+  },
+  "/chat/agents/new": {
+    "name": "New agent",
+    "purpose": "A form that describes a new agent: name, icon, instructions, output examples, conversation starters, model, tools and knowledge.",
+    "actions": ["Fill in the form", "Create the agent", "Go back to Agents"],
+    "needs": "A signed-in account. The model list comes from the model catalog and the plan.",
+    "responsive": "The form keeps one column; on a phone the page title stands under the back link and the create button.",
+    "known": "Seen"
+  },
+  "/chat/artifacts": {
+    "redirectsTo": "/chat/library?surface=artifact",
+    "purpose": "Old address of the artifact page. Artifacts are a filter of the Library, and saved links still work."
+  },
+  "/chat/chats": {
+    "name": "Chats and tasks",
+    "purpose": "The whole history of the account on one page, because the list at the left shows only the newest chats.",
+    "actions": [
+      "Search by title",
+      "Filter by all, chats or tasks",
+      "Select several and move, archive or delete them",
+      "Load more",
+      "Start a new chat"
+    ],
+    "needs": "A signed-in account with at least one chat, otherwise the page says so and offers a new chat.",
+    "responsive": "One list at every width, in a centred column of at most 1024 px, with 16 px at the sides on a phone.",
+    "known": "Seen"
+  },
+  "/chat/code": {
+    "redirectsTo": "/code",
+    "purpose": "Old address of the Code surface, kept so that saved links work. The redirect is permanent."
+  },
+  "/chat/computer/[agentId]": {
+    "name": "Agent computer",
+    "purpose": "Shows the cloud computer of one agent at full width, so a person can watch it or take it over.",
+    "actions": ["Watch the computer", "Take over and return control", "Go back to agents"],
+    "needs": "An agent that has a cloud computer, and the service that runs these computers.",
+    "responsive": "One column; the screen keeps its proportions and scales with the width.",
+    "known": "Read"
+  },
+  "/chat/customize": {
+    "redirectsTo": "/settings/skills, /settings/connectors or /settings/plugins by the section in the address, otherwise /settings/general",
+    "purpose": "Old address of the customize page. Its parts are sections of Settings, which open over the chat."
+  },
+  "/chat/finance": {
+    "name": "Finances",
+    "purpose": "A read-only view of balances, spending and transactions of connected bank accounts.",
+    "actions": ["Choose the period", "Connect or reconnect a bank account"],
+    "needs": "Bank connections that the operator of the deployment has set up. Without them the page says that setup is needed and shows nothing else.",
+    "responsive": "The parts stand in one column with 16 px at each side on a phone.",
+    "known": "Seen"
+  },
+  "/chat/from-share/[token]": {
+    "name": "Continue a shared chat",
+    "purpose": "Copies the messages of a shared chat into a new chat of the person who opened the link, after they agreed.",
+    "actions": ["Continue in a new chat", "Cancel", "Try again after a failure"],
+    "needs": "A signed-in account and a share link that still works.",
+    "responsive": "One centered column at every width.",
+    "known": "Read"
+  },
+  "/chat/health": {
+    "name": "Health",
+    "purpose": "The way into a separate space for health questions that stays out of the other chats.",
+    "actions": ["Open the health space where it is available"],
+    "needs": "The health space must be configured, the person must be in a region where it is offered and use a personal account. Otherwise the page gives the reason.",
+    "responsive": "One column with 16 px at each side on a phone.",
+    "known": "Seen"
+  },
+  "/chat/images": {
+    "redirectsTo": "/chat/library?tab=images",
+    "purpose": "Old address of the picture page. Pictures are a tab of the Library, and new pictures are made in a chat."
+  },
+  "/chat/library": {
+    "name": "Library",
+    "purpose": "Every file, picture and artifact of the account, uploaded or made by AGI, with the projects as folders.",
+    "actions": [
+      "Search by name",
+      "Filter by kind and by origin",
+      "Sort, and switch between grid and list",
+      "Upload a file or create a project",
+      "Open, download, share, remix, add to a chat or a project, delete or restore a file"
+    ],
+    "needs": "A signed-in account and file storage. Sharing and uploading depend on the plan and on the storage that is left.",
+    "responsive": "The grid has four columns on a wide window and two on a phone; there sorting and deleted files are icons.",
+    "known": "Seen"
+  },
+  "/chat/live-artifacts": {
+    "name": "Live artifacts",
+    "purpose": "Artifacts that read connected apps and refresh with their data.",
+    "actions": [
+      "Open a live artifact",
+      "Choose whether it refreshes when opened",
+      "Stop live updates",
+      "Start a new one in a chat"
+    ],
+    "needs": "A signed-in account. An artifact becomes live only when the person let it read a connected app.",
+    "responsive": "Three columns on a wide window, one on a phone.",
+    "known": "Seen"
+  },
+  "/chat/projects": {
+    "name": "Projects",
+    "purpose": "All projects of the account, each a folder of chats, files and instructions.",
+    "actions": [
+      "Search and sort",
+      "Create a project",
+      "Open, star or archive one",
+      "Open its settings or share it"
+    ],
+    "needs": "A signed-in account. How many projects it may have depends on the plan.",
+    "responsive": "Two columns of cards on a wide window, one on a phone.",
+    "known": "Seen"
+  },
+  "/chat/projects/[id]": {
+    "name": "A project",
+    "purpose": "One project: a message box that starts a chat inside it, and its chats, artifacts, tasks, sources and schedules as tabs.",
+    "actions": [
+      "Start a chat in the project",
+      "Open one of its chats, artifacts, tasks, sources or schedules",
+      "Add sources and instructions",
+      "Pin, share or change the project"
+    ],
+    "needs": "A project the account owns or was given. What a member may change depends on the role in the project.",
+    "responsive": "The message box and the tabs take the whole width with 16 px at each side on a phone.",
+    "known": "Seen"
+  },
+  "/chat/schedules": {
+    "name": "Scheduled",
+    "purpose": "Tasks that run in the cloud once at a chosen time or again and again.",
+    "actions": ["Create a task", "Start from an example", "Change, pause, run or delete a task"],
+    "needs": "A signed-in account whose workspace has not switched schedules off. How many tasks may run depends on the plan.",
+    "responsive": "The list and the examples stand in one column on a phone.",
+    "known": "Seen"
+  },
+  "/chat/sites": {
+    "name": "Sites",
+    "purpose": "The apps a person published from an artifact, with their links.",
+    "actions": [
+      "Open a site's page",
+      "Search and sort",
+      "Refresh the list",
+      "Start a chat that builds one"
+    ],
+    "needs": "A signed-in account. The list is empty until something was published.",
+    "responsive": "Three columns of cards on a wide window, one on a phone.",
+    "known": "Seen"
+  },
+  "/chat/sites/[token]": {
+    "name": "A published site",
+    "purpose": "One published app: its picture and link, a settings tab for its name and audience, and a data tab.",
+    "actions": [
+      "Visit the site",
+      "Edit it in its chat",
+      "Copy the link",
+      "Rename it or change who can open it",
+      "Unpublish it",
+      "Go back to Sites"
+    ],
+    "needs": "A site this account published. Another person's site or a withdrawn one shows that it is not available.",
+    "responsive": "The picture stands beside the name from 640 px and above it on a phone.",
+    "known": "Read"
+  },
+  "/chat/study": {
+    "name": "Study",
+    "purpose": "Starts a chat that teaches a subject step by step, and lists the earlier study sessions.",
+    "actions": [
+      "Name the subject and choose how to work on it",
+      "Say how much is known already",
+      "Use a project as course material",
+      "Start, continue or delete a session"
+    ],
+    "needs": "A signed-in account and a model that can answer.",
+    "responsive": "One column form with 16 px at each side on a phone.",
+    "known": "Seen"
+  },
+  "/quick-ask": {
+    "name": "Quick ask",
+    "purpose": "The start page without list, greeting and header, made for the small window that AGI Desktop opens with a keyboard shortcut.",
+    "actions": ["Write and send a message", "Use the same menus as in the full chat"],
+    "needs": "The same account checks as the chat. The window itself belongs to the desktop app; in a browser the page fills the tab.",
+    "responsive": "The message box stands in the middle of the window at every width.",
+    "known": "Seen"
+  },
+  "/quick-ask/[sessionId]": {
+    "name": "Quick ask, a chat",
+    "purpose": "One conversation in the small window, with a way into the full chat.",
+    "actions": [
+      "Read and answer as in the full chat",
+      "Open the full chat",
+      "Start a new quick chat"
+    ],
+    "needs": "A signed-in account that may read this conversation.",
+    "responsive": "One column; there is no list, title menu, overview or side panel at any width.",
+    "known": "Seen"
+  },
+  "/quick-ask/write": {
+    "name": "Quick Write panel",
+    "purpose": "The small window AGI Desktop on a Mac shows over another app while a person holds a key to dictate there, or asks for text to be written or changed.",
+    "actions": [
+      "See what is heard and how to finish",
+      "Type a request",
+      "Insert, copy or discard a longer text",
+      "Try again after a failure"
+    ],
+    "needs": "AGI Desktop on a Mac with Quick Write turned on, and a signed-in account. In a browser the page only says that it belongs to Desktop.",
+    "responsive": "The desktop app gives the window one of three sizes: a line, a line with a field, or a card.",
+    "known": "Read"
+  },
+  "/share/[token]": {
+    "name": "Shared chat",
+    "purpose": "A read-only copy of a chat as it was when its owner shared it.",
+    "actions": [
+      "Read the messages",
+      "Open it in AGI and continue in an own chat",
+      "Report the content"
+    ],
+    "needs": "A share link that has not expired or been withdrawn. A link for one workspace needs an account in that workspace.",
+    "responsive": "One centered column; the button Open in AGI stays beside the title and the title takes two lines.",
+    "known": "Read"
+  },
+  "/share/schedules/[token]": {
+    "name": "Shared schedule",
+    "purpose": "Shows a scheduled task somebody shared: its name, when it runs and its instructions.",
+    "actions": ["Read the task", "Add it to the own tasks as a copy"],
+    "needs": "A share link that has not been withdrawn. Adding the task needs an account.",
+    "responsive": "One centered column of at most 768 px.",
+    "known": "Read"
+  },
+  "/shared-artifact/[token]": {
+    "name": "Published artifact",
+    "purpose": "A page, document or app somebody published from a chat, for anyone with the link, for a workspace or for invited people.",
+    "actions": [
+      "Use or read the artifact",
+      "Save a copy to the own chats",
+      "Connect apps and refresh their data where the artifact reads them",
+      "Report the content"
+    ],
+    "needs": "A link that still works. An invited or workspace-only artifact needs the right account. The artifact's own AI and saved data need sign-in.",
+    "responsive": "The artifact fills the width under a header row that wraps.",
+    "known": "Read"
+  }
+}

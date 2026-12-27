@@ -295,9 +295,11 @@ describe('ImageScene preview', () => {
     expect(sceneTexts(chips as HTMLElement, '.agi-image-pill')).toEqual(
       ['Image', aspect, 'Style', ...(edits ? ['Transparent'] : [])].filter(Boolean),
     );
-    expect(COMPOSER_SOURCE).toContain('>Image</span>');
-    expect(COMPOSER_SOURCE).toContain('>Style</span>');
-    expect(COMPOSER_SOURCE).toContain('>Transparent</span>');
+    for (const word of ['Image', 'Style', 'Transparent']) {
+      expect(COMPOSER_SOURCE).toMatch(
+        new RegExp(`<span[^>]*>\\s*\\{tUi\\('composer\\.[\\w.]+', '${word}'\\)\\}\\s*</span>`),
+      );
+    }
     expect(COMPOSER_SOURCE).toContain('{imageModelSupportsEdit && (');
     expect(composer.querySelector('.agi-app-seg')).toBeNull();
     expect(COMPOSER_SOURCE).toContain(`max-w-[${MODEL_LABEL_CAP}px] truncate`);

@@ -1,5 +1,7 @@
 import type { MeBillingOwner, MeSubscriptionSource } from '@agiworkforce/cloud-contracts';
-import { COMPANY_SITE_NAME } from '@agiworkforce/types';
+import { COMPANY_SITE_NAME, isFreeOfChargePlanTier } from '@agiworkforce/types';
+import { settingsSectionPath } from '@/features/settings/lib/web-settings-sections';
+import { billedTierOf } from './held-plan';
 
 export interface VisibleBillingOwnership {
   subscription_source?: MeSubscriptionSource;
@@ -14,6 +16,36 @@ export function isPersonalGrantPlan(
   ownership: VisibleBillingOwnership | null | undefined,
 ): boolean {
   return ownership?.subscription_source === 'manual' && ownership.billing_owner === 'personal';
+}
+
+const TERMINAL_SUBSCRIPTION_STATUSES = new Set([
+  'none',
+  'canceled',
+  'cancelled',
+  'expired',
+  'incomplete_expired',
+]);
+
+export function isTerminalSubscriptionStatus(status: string): boolean {
+  return TERMINAL_SUBSCRIPTION_STATUSES.has(status.trim().toLowerCase());
+}
+
+/**
+ * A paid plan that a workspace, an app store or we ourselves look after: nothing to order until it
+ * has ended, also while its payment is late.
+ */
+export function isPlanManagedElsewhere(
+  plan:
+    | ({ tier: string; billing_tier?: string; status: string } & VisibleBillingOwnership)
+    | null
+    | undefined,
+): boolean {
+  return (
+    plan != null &&
+    !isFreeOfChargePlanTier(billedTierOf(plan)) &&
+    !isTerminalSubscriptionStatus(plan.status) &&
+    plan.subscription_source !== 'stripe'
+  );
 }
 
 export type PlanPeriodEndKind = 'renews' | 'trial' | 'ends' | 'period' | 'lapsed';
@@ -75,7 +107,7 @@ export function billingOwnerPlanChangeMessage(
       return 'Resolve the current billing status in Manage billing before changing plans.';
     case 'none':
     default:
-      return 'Billing ownership is not verified. Open Billing and refresh your account before changing plans.';
+      return 'Billing ownership is not verified. Refresh your account before changing plans.';
   }
 }
 
@@ -97,5 +129,7 @@ export function billingOwnerPlanActionLabel(
 export function billingOwnerPlanActionHref(
   ownership: VisibleBillingOwnership | null | undefined,
 ): string {
-  return isPersonalGrantPlan(ownership) ? PERSONAL_GRANT_SUPPORT_PATH : '/settings/billing';
+  if (isPersonalGrantPlan(ownership)) return PERSONAL_GRANT_SUPPORT_PATH;
+  // The workspace settings list its members with their roles, so this is where the administrators are.
+  return settingsSectionPath(ownership?.subscription_source === 'manual' ? 'team' : 'billing');
 }

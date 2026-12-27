@@ -86,10 +86,8 @@ describe('the Ads controls page', () => {
     expect(mocks.readAdControls).not.toHaveBeenCalled();
   });
 
-  it('keeps the site title when the page is not found', async () => {
-    await expect(generateMetadata()).resolves.toEqual({
-      robots: { index: false, follow: false },
-    });
+  it('takes the title of the not-found page when it is not found', async () => {
+    await expect(generateMetadata()).rejects.toMatchObject(notFound);
   });
 
   it('names the page in the title while ads are on', async () => {

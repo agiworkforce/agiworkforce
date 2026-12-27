@@ -10,10 +10,10 @@ export const dynamic = 'force-dynamic';
 
 const adsControlsAccess = cache(resolveAdsControlsAccess);
 
-/** The title names the page only for a person who can open it; a not-found answer keeps the site title. */
+/** The title names the page only for a person who can open it. */
 export async function generateMetadata(): Promise<Metadata> {
-  const robots = { index: false, follow: false };
-  return (await adsControlsAccess()) ? { ...appPageMetadata('Ads controls'), robots } : { robots };
+  if (!(await adsControlsAccess())) notFound();
+  return { ...appPageMetadata('Ads controls'), robots: { index: false, follow: false } };
 }
 
 /**

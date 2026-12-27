@@ -49,7 +49,7 @@ function findRecord(records: readonly DirectoryRecord[], segments: readonly stri
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const record = findRecord(await getSnapshotRecords(), id);
-  if (!record) return { robots: { index: false, follow: false } };
+  if (!record) notFound();
 
   return buildMetadata({
     title: `${record.name} MCP connector`,

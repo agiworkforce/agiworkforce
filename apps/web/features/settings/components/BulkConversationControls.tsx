@@ -18,6 +18,7 @@ import {
   applyBulkConversationAction,
   fetchConversationHistoryStats,
 } from '../services/conversation-data-service';
+import { SettingName } from '@/features/settings/components/SettingName';
 
 type Action = 'archive_all' | 'delete_all';
 type Intent = {
@@ -92,9 +93,7 @@ function BulkRows({
           >
             <div>
               <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-1)' }}>
-                {deleting
-                  ? 'Delete all chats in this workspace'
-                  : 'Archive all chats in this workspace'}
+                <SettingName id={deleting ? 'deleteAllChats' : 'archiveAllChats'} />
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 'var(--space-1)' }}>
                 {deleting

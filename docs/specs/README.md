@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Product manager role, with the owner of each feature
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 A spec here is what other companies call a PRD (product requirements document). One directory per
 substantial feature or change, named for the feature. This page owns three things:
@@ -59,6 +59,7 @@ in production. The spec holds the detail.
 | `guardian-phase-3/`      | Findings of the code guardian that survive a run                    | Planned: nothing of phase 3 is on main                                                                                                                      |
 | `jev-auto-routing/`      | Help from a small model in choosing how Auto answers                | Partially implemented: the response-budget part is on main, switched off; model selection is not implemented                                                |
 | `large-file-uploads/`    | Chat files far above the normal size                                | Implemented on main, switched off (`CHAT_LARGE_FILES_ENABLED`); waits for a scanner that takes large files                                                  |
+| `native-mobile-apps/`    | The phone apps in Swift and Kotlin                                  | Proposed: a drawn design, values and a study of the leaders; nothing is built and no plan is written                                                        |
 | `semantic-decisions/`    | Small yes or no judgements made by a model                          | Partially implemented: the host and evaluation harness are on main; every decision kind is switched off                                                     |
 | `web-ui-parity/`         | How answers are drawn in the web chat                               | In progress; open items in `tasks.md`                                                                                                                       |
 

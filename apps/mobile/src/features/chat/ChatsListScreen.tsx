@@ -7,7 +7,7 @@ import {
   SectionList,
   TextInput,
   View,
-  type SectionListData,
+  type TextInputInstance,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useFocusEffect, useNavigation } from 'expo-router';
@@ -106,7 +106,7 @@ interface ChatsListItem extends MobileGlobalSearchResult {
   unread?: boolean;
 }
 
-type ChatsListSection = SectionListData<ChatsListItem, { title: string }>;
+type ChatsListSection = { title: string; data: ReadonlyArray<ChatsListItem> };
 
 const RECENT_SEARCHES_TITLE = 'Recent searches';
 const RECENT_CHATS_TITLE = 'Recent chats';
@@ -202,7 +202,7 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
   const autoFocusSearch =
     searchOnly ||
     (Array.isArray(params.focusSearch) ? params.focusSearch[0] : params.focusSearch) === '1';
-  const searchInputRef = useRef<TextInput>(null);
+  const searchInputRef = useRef<TextInputInstance>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ChatListFilter>('all');
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
@@ -843,7 +843,7 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
                 </Text>
               </Pressable>
             </View>
-          ) : null
+          ) : undefined
         }
         ListFooterComponent={
           appMode === 'cloud' && hasMoreCloudConversations && !isSearching && !searchOnly ? (
@@ -872,10 +872,10 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
                 </Text>
               )}
             </Pressable>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
-          (appMode === 'cloud' && conversationLoadError) || cloudSearchFailed ? null : (
+          (appMode === 'cloud' && conversationLoadError) || cloudSearchFailed ? undefined : (
             <View
               style={{
                 flex: 1,

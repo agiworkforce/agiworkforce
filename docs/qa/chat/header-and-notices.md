@@ -45,8 +45,8 @@ First run: to confirm
 | 9 | Press Escape | The answer stops | 3 s |
 | 10 | Open `http://localhost:3000/chat` | An empty chat | 10 s |
 | 11 | Click the plus ("Add attachments and tools") | The menu of the message box | 3 s |
-| 12 | Click "More" | "Use incognito" among the lines | 2 s |
-| 13 | Click "Use incognito" | At the top the title and after it the word "Temporary" | 5 s |
+| 12 | Click "More" | "Temporary chat" among the lines | 2 s |
+| 13 | Click "Temporary chat" | At the top the title and after it the word "Temporary" | 5 s |
 | 14 | Click "Temporary" | A card: "Not saved to your history, search or memory.", "Personalized uses your profile, instructions and response style." and the switch "Personalized", on | 3 s |
 | 15 | Click the switch "Personalized" | It is off | 3 s |
 | 16 | Click the switch "Personalized" | It is on again | 3 s |
@@ -109,7 +109,7 @@ Take a screenshot with the notice, and write the step number and what you saw wo
 
 ### Reset
 
-1. Set up GATE-NORMAL and BROWSER-ONLINE, turn off incognito, resize to 1280 by 800, delete chats, reset `premium`.
+1. Set up GATE-NORMAL and BROWSER-ONLINE, turn off the temporary chat, resize to 1280 by 800, delete chats, reset `premium`.
 
 ## Flow CHAT-HEADER-02: Needs more than this Mac
 

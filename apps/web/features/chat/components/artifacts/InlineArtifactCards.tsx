@@ -75,7 +75,7 @@ function ArtifactCardList({ artifacts, onOpen, className }: InlineArtifactCardsP
         className={cn(
           'flex flex-col',
           grouped
-            ? 'w-full divide-y divide-[var(--chat-border)] overflow-hidden rounded-2xl border border-[var(--chat-border-strong)] bg-[var(--chat-surface-elevated)] sm:max-w-md'
+            ? 'w-full divide-y divide-[var(--chat-border)] overflow-hidden rounded-lg border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] sm:max-w-md'
             : 'gap-2',
         )}
         role="list"
@@ -114,7 +114,7 @@ function ArtifactCardList({ artifacts, onOpen, className }: InlineArtifactCardsP
               error: (error) => toUserMessage(error, 'Could not download artifacts'),
             });
           }}
-          className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-[var(--chat-border-strong)] px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex w-fit items-center gap-1.5 rounded-md border border-[var(--chat-border)] px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <FolderDown className="h-3.5 w-3.5" aria-hidden="true" />
           {DOWNLOAD_ALL_ACTION}

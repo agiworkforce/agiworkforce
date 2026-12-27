@@ -16,6 +16,7 @@ import type { CloudMemoryController } from '@/features/memory/cloud-memory-contr
 import { toUserMessage } from '@/lib/user-error-message';
 import { formatUpdatedLabel } from '@agiworkforce/utils/format';
 import { SignInAgain } from './SignInAgain';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const LOAD_FAILED = 'Your memory summary could not be loaded.';
 const WRITE_FAILED = 'The summary could not be written right now. Try again in a few minutes.';
@@ -162,7 +163,7 @@ function OwnedMemorySummaryCard({
           id="memory-summary-heading"
           style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-1)', margin: 0 }}
         >
-          What AGI knows about you
+          {settingsRowName('memorySummary')}
         </h2>
         <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 'var(--space-1) 0 0' }}>
           A summary only. Edit or delete memories below to change it.

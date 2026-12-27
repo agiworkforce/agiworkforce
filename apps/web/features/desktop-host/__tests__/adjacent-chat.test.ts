@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { STATIC_SEGMENTS_BESIDE_PARAMS } from '@shared/components/layout/analytics-route';
 import { adjacentChatId, chatIdFromPath, visibleChatIds } from '../lib/adjacent-chat';
 
 const chats = [
@@ -20,6 +21,13 @@ describe('the chat list History steps through', () => {
     expect(chatIdFromPath('/chat')).toBeNull();
     expect(chatIdFromPath('/chat/projects/p1')).toBeNull();
   });
+
+  it.each(STATIC_SEGMENTS_BESIDE_PARAMS['/chat']!)(
+    'never takes the page /chat/%s for a chat',
+    (page) => {
+      expect(chatIdFromPath(`/chat/${page}`)).toBeNull();
+    },
+  );
 
   it('steps to the older chat and the newer chat', () => {
     const ids = visibleChatIds(chats);

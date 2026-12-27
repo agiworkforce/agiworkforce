@@ -69,7 +69,7 @@ import {
 } from './model-compatibility';
 import { describeFallbackReason } from '@/lib/chat-fallback-reason';
 import { Switch } from '@agiworkforce/ui';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@agiworkforce/ui';
 import { PENDING_CONVERSATION_KEY, useChatStore } from '@shared/stores/web-chat-store';
 import {
@@ -158,7 +158,7 @@ const ROW_TRIGGER_CLASS =
 const EFFORT_TRIGGER_CLASS = `${ROW_TRIGGER_CLASS} shrink-0 text-muted-foreground hover:text-foreground`;
 const EFFORT_THUMB_INSET = '0.875rem';
 const EFFORT_TRACK_CLASS = 'h-7 rounded-full bg-muted';
-const EFFORT_RANGE_CLASS = 'bg-info';
+const EFFORT_RANGE_CLASS = 'bg-[var(--chat-accent-primary)]';
 const EFFORT_THUMB_CLASS = 'h-7 w-7 border-0 bg-[var(--chat-accent-on-secondary)] shadow-e2';
 const LADDER_FULL_PERCENT = 100;
 function ladderOffset(index: number, length: number): string {
@@ -2204,7 +2204,10 @@ export function ComposerFooter({
                       <Switch
                         checked={thinkingPolicy.thinkingEnabled === true}
                         onCheckedChange={handleThinkingEnabledChange}
-                        aria-label="Toggle extended thinking"
+                        aria-label={tUi(
+                          'composer.box.extendedThinking',
+                          'Toggle extended thinking',
+                        )}
                         className="h-5 w-9"
                       />
                     )}
@@ -2251,7 +2254,7 @@ export function ComposerFooter({
                         }}
                         marks={effortMarks}
                         markInset={EFFORT_THUMB_INSET}
-                        thumbAriaLabel="Reasoning effort"
+                        thumbAriaLabel={tUi('composer.effort', 'Reasoning effort')}
                         thumbAriaDescribedBy={effortDescriptionId}
                         valueLabel={selectedEffortStop}
                         trackClassName={EFFORT_TRACK_CLASS}

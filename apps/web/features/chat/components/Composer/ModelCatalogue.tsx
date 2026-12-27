@@ -20,6 +20,7 @@ import { ProviderLogo } from './ProviderLogo';
 import { FREE_MODEL_PROMOTION_PICKER_LABEL } from '@features/chat/lib/free-model-promotion-copy';
 import { unavailableReasonLabel } from '@features/models/lib/model-presentation';
 import { translateDaysAgoLabel } from '@agiworkforce/ui';
+import { translateUi } from '@agiworkforce/ui/translate';
 
 const FAVOURITES_RAIL_KEY = 'favourites';
 const FAVOURITES_RAIL_LABEL = 'Favourites';
@@ -742,7 +743,11 @@ export function ModelCatalogue({
             </button>
           </div>
 
-          <div role="listbox" aria-label="Models" className="min-h-0 flex-1 overflow-y-auto p-1">
+          <div
+            role="listbox"
+            aria-label={translateUi('chat', 'composer.box.models', 'Models')}
+            className="min-h-0 flex-1 overflow-y-auto p-1"
+          >
             {status === 'error' && entries.length === 0 ? (
               <div
                 role="alert"

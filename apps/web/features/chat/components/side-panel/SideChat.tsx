@@ -20,7 +20,7 @@ import {
 import { toUserMessage } from '@/lib/user-error-message';
 import { PanelToolbar } from './PanelRow';
 import { sideChatRuntime } from './SideChatRuntimeHost';
-import { useSidePanelStore } from './side-panel-store';
+import { selectSidePanelView, useSidePanelStore } from './side-panel-store';
 
 /**
  * A second conversation beside the one this window is showing. What was asked
@@ -65,6 +65,7 @@ function SideConversation({ parentId, onClose }: { parentId: string; onClose: ()
   const rememberSideChat = useSidePanelStore((state) => state.rememberSideChat);
   const draft = useSidePanelStore((state) => state.sideDrafts[parentId] ?? '');
   const setSideDraft = useSidePanelStore((state) => state.setSideDraft);
+  const cameForward = useSidePanelStore((state) => selectSidePanelView(state).cameForward === true);
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const round = useRef(0);
@@ -259,7 +260,7 @@ function SideConversation({ parentId, onClose }: { parentId: string; onClose: ()
           id={fieldId}
           value={draft}
           rows={1}
-          autoFocus
+          autoFocus={!cameForward}
           placeholder={t('sideChat.placeholder', 'Ask on the side')}
           className="field-sizing-content max-h-40 min-h-7 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-1 text-[14px] leading-5 outline-none! placeholder:text-[var(--chat-text-muted)]"
           onChange={(event) => setDraft(event.target.value)}

@@ -87,9 +87,7 @@
 }
 
 [data-site] .mail textarea:focus-visible {
-  outline: 0;
-  border-color: var(--s-mark);
-  box-shadow: 0 1px 0 var(--s-mark);
+  border-color: var(--s-line-strong);
 }
 
 .mail textarea::placeholder {

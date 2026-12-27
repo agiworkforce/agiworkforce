@@ -79,6 +79,12 @@ describe('focus ring ownership', () => {
     expect(
       siteBaseCss.match(/\[data-site\] > main:focus-visible\s*\{\s*outline:\s*0;/g),
     ).toHaveLength(1);
-    expect(siteBaseCss.match(/:focus-visible\s*\{[^}]*outline:\s*(?:0|none)/g)).toHaveLength(1);
+    // The page's main part and a field with the caret. Everything pressed keeps the ring.
+    expect(
+      Array.from(
+        siteBaseCss.matchAll(/([^{}]*):focus-visible\s*\{[^}]*outline:\s*(?:0|none)/g),
+        ([, selector = '']) => /> main$|textarea,\s*input:not\([^)]*\)\s*\)$/.test(selector),
+      ),
+    ).toEqual([true, true]);
   });
 });

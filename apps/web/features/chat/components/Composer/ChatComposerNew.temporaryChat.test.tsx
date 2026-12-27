@@ -10,6 +10,7 @@ import {
   LOCAL_MODEL_PROJECT_REFUSAL,
   TEMPORARY_CHAT_END_CONFIRMATION,
   TEMPORARY_CHAT_END_LABEL,
+  TEMPORARY_CHAT_LABEL,
   TEMPORARY_CHAT_PRIVACY_EXPLANATION,
   TEMPORARY_CHAT_PROJECT_NOTICE,
 } from '@/lib/temporary-chat-policy';
@@ -78,7 +79,7 @@ const TEMPORARY_CONVERSATION = {
 };
 
 function temporaryRow(): HTMLElement {
-  return screen.getByRole('button', { name: 'Use incognito' });
+  return screen.getByRole('button', { name: TEMPORARY_CHAT_LABEL });
 }
 
 describe('temporary chat armed before a conversation exists', () => {
@@ -86,11 +87,11 @@ describe('temporary chat armed before a conversation exists', () => {
     useSettingsStore.getState().setNewChatsTemporary(true);
     render(<ChatComposerNew onSend={vi.fn()} />);
     openPlusMenu();
-    expect(screen.getByRole('button', { name: 'Exit incognito' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: TEMPORARY_CHAT_LABEL })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Exit incognito' }));
+    fireEvent.click(screen.getByRole('button', { name: TEMPORARY_CHAT_LABEL }));
     openPlusMenu();
     expect(temporaryRow()).toHaveAttribute('aria-pressed', 'false');
     expect(useChatStore.getState().pendingTemporaryChat).toBe(false);
@@ -100,18 +101,18 @@ describe('temporary chat armed before a conversation exists', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
     openPlusMenu();
 
-    expect(screen.getByRole('button', { name: 'Use incognito' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: TEMPORARY_CHAT_LABEL })).toBeEnabled();
   });
 
-  it('reads Use incognito while temporary chat is off and turns it on', () => {
+  it('has one name, unchecked while it is off, and turns it on', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
     openPlusMenu();
 
-    expect(screen.getByRole('button', { name: 'Use incognito' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: TEMPORARY_CHAT_LABEL })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Use incognito' }));
+    fireEvent.click(screen.getByRole('button', { name: TEMPORARY_CHAT_LABEL }));
 
     expect(useChatStore.getState().pendingTemporaryChat).toBe(true);
   });
@@ -120,15 +121,15 @@ describe('temporary chat armed before a conversation exists', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
     openPlusMenu();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Use incognito' }));
+    fireEvent.click(screen.getByRole('button', { name: TEMPORARY_CHAT_LABEL }));
 
     expect(useChatStore.getState().pendingTemporaryChat).toBe(true);
     // The composer face stays plus, mode pill, Style, model trigger, mic,
     // send; temporary chat surfaces only in this menu and the page header.
-    expect(screen.queryByText('Use incognito')).not.toBeInTheDocument();
+    expect(screen.queryByText(TEMPORARY_CHAT_LABEL)).not.toBeInTheDocument();
 
     openPlusMenu();
-    expect(screen.getByRole('button', { name: 'Exit incognito' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: TEMPORARY_CHAT_LABEL })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -138,11 +139,11 @@ describe('temporary chat armed before a conversation exists', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
     openPlusMenu();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Use incognito' }));
+    fireEvent.click(screen.getByRole('button', { name: TEMPORARY_CHAT_LABEL }));
     expect(useChatStore.getState().pendingTemporaryChat).toBe(true);
 
     openPlusMenu();
-    fireEvent.click(screen.getByRole('button', { name: 'Exit incognito' }));
+    fireEvent.click(screen.getByRole('button', { name: TEMPORARY_CHAT_LABEL }));
     expect(useChatStore.getState().pendingTemporaryChat).toBe(false);
   });
 });
@@ -326,14 +327,14 @@ describe('temporary chat inside a project', () => {
     render(<ChatComposerNew onSend={vi.fn()} projectPicker={projectPicker} />);
     openPlusMenu();
 
-    expect(screen.queryByRole('button', { name: 'Use incognito' })).toBeNull();
+    expect(screen.queryByRole('button', { name: TEMPORARY_CHAT_LABEL })).toBeNull();
   });
 
   it('is not offered on a project page composer', () => {
     render(<ChatComposerNew onSend={vi.fn()} projectId={PROJECT_ID} />);
     openPlusMenu();
 
-    expect(screen.queryByRole('button', { name: 'Use incognito' })).toBeNull();
+    expect(screen.queryByRole('button', { name: TEMPORARY_CHAT_LABEL })).toBeNull();
   });
 
   it('is not offered in an existing project conversation', () => {
@@ -357,7 +358,7 @@ describe('temporary chat inside a project', () => {
     );
     openPlusMenu();
 
-    expect(screen.queryByRole('button', { name: 'Use incognito' })).toBeNull();
+    expect(screen.queryByRole('button', { name: TEMPORARY_CHAT_LABEL })).toBeNull();
   });
 
   it('stays offered on a chat already temporary inside a project, so it can be turned off', () => {
@@ -374,13 +375,13 @@ describe('temporary chat inside a project', () => {
     );
     openPlusMenu();
 
-    expect(screen.getByRole('button', { name: 'Exit incognito' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: TEMPORARY_CHAT_LABEL })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
   });
 
-  it('reads Exit incognito while a temporary chat is on and turns it off', () => {
+  it('has the same name, checked, while a temporary chat is on and turns it off', () => {
     openTemporaryConversation();
     const onSetTemporaryChat = vi.fn(async () => true);
     render(
@@ -392,7 +393,7 @@ describe('temporary chat inside a project', () => {
     );
     openPlusMenu();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Exit incognito' }));
+    fireEvent.click(screen.getByRole('button', { name: TEMPORARY_CHAT_LABEL }));
 
     expect(onSetTemporaryChat).toHaveBeenCalledWith(false);
   });

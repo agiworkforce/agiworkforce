@@ -804,7 +804,7 @@ function appendAnswerExtras(
   if (msg.streaming && !msg.agentActivity && !msg.browserActivity) {
     try {
       const mark = el('img', {
-        class: 'sp-thinking-mark',
+        class: 'sp-thinking-mark agi-loading-mark',
         src: chrome.runtime.getURL('icons/agi-symbol.png'),
         alt: '',
         width: '16',

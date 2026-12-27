@@ -8,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function ContinueSharedSessionPage() {
-  return <ContinueSharedSession />;
+  return (
+    <main id="main-content">
+      <ContinueSharedSession />
+    </main>
+  );
 }

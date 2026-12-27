@@ -213,7 +213,7 @@ First run: to confirm
 | 12 | Click "All" | Every claim | 3 s |
 | 13 | Type `zzqxv` in "Find a claim" | "No claim on this page mentions that." with "Show every claim" and "0 of" a number | 3 s |
 | 14 | Click "Show every claim" | The field empties, "All" is picked and every claim is back | 3 s |
-| 15 | Scroll to "Run this check now" | "Your browser asks this page for its headers, twice." with five header names and "The nonce, both times" | 5 s |
+| 15 | Scroll to "Run this check now" | "Your browser asks this page for its headers, twice." with five header names and "The nonce, both times", each with a grey bar that does not move, also with reduced motion | 5 s |
 | 16 | Click "Run this check now" | "Asking", then "Two answers from localhost:3000/trust", each header with a value or "Not sent by this address", and two different nonces with "Different, as /security says." or "No nonce was sent by this address". Write which | 15 s |
 | 17 | Click "Run it again" | The same kind of answer | 15 s |
 | 18 | Click the moon button ("Switch to dark mode") | The page stays readable | 3 s |

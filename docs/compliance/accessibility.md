@@ -2,7 +2,10 @@
 
 Status: Current
 Owner: Legal/compliance
-Last updated: 2026-12-26
+Last updated: 2026-12-27
+
+On 2026-12-27 only the paragraph on the gaps of the public statement was read again. The rest dates from
+2026-12-12, and its line numbers have moved since: search for the name beside them.
 
 The plan and current status for accessibility across the six surfaces. The only stated target is
 WCAG 2.1 AA for the web app and the marketing site (`apps/web/app/accessibility/page.tsx:82`). No
@@ -34,7 +37,9 @@ and compliance row CM-09; it is not legal advice and claims nothing beyond the e
 - The Desktop audit renders `apps/desktop/src` through Vite (`apps/desktop/playwright.config.ts:104-109`).
   The public Desktop window shows the hosted web app (AGENTS.md section 5), so that audit does not
   cover what Desktop users see. Desktop users get whatever web coverage exists.
-- The three gaps listed on the statement (`page.tsx:56`) have no known-flaws rows and are not
+- Each of the three gaps listed on the statement (`GAPS` in `apps/web/app/accessibility/page.tsx`) has a
+  row: `DESKTOP-VOICE-LIVE-TRANSCRIPTS-01`, `WEB-STATUS-BADGE-COLOUR-ONLY-01` and
+  `WEB-FORM-ERROR-SUMMARY-PLACEMENT-01`. The last two do not name the badges and forms they mean. None is
   verified here.
 - The umbrella rows `WEB-PUBLIC-RELEASE-AUDIT-2026-09-14` (`known-flaws.md:135`) and
   `WEB-PUBLIC-SITE-AUDIT-2026-10-03` (`known-flaws.md:146`) point to prior audits whose open items
@@ -96,7 +101,7 @@ Open feature gaps in this area are listed in
 
 ## Plan to a conformance report
 
-1. Add a known-flaws row for each gap the statement lists, so the statement and the register agree.
+1. Find the badges and forms that the statement and the register mean, and name them in the rows.
 2. Run the signed-in web specs above with seeded accounts on every release candidate and record
    each with `pnpm evidence:record`.
 3. Audit the core journeys of web by hand against W23, and of each other surface against the same

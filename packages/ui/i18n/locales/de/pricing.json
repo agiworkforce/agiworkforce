@@ -106,7 +106,7 @@
   "seatTotalMixed": "Plätze: {{standard}} Standard, {{premium}} Premium, {{total}}/Mon.",
   "seatTotalMixedAnnual": "Plätze: {{standard}} Standard, {{premium}} Premium, {{total}}/Jahr",
   "premiumSeatsUnavailable": "Premium-Plätze werden in Ihrer Währung noch nicht verkauft.",
-  "premiumSeatsInSettings": "Premium-Plätze werden pro Mitglied unter Einstellungen, Team festgelegt.",
+  "premiumSeatsInSettings": "Premium-Plätze werden pro Mitglied unter Einstellungen, Arbeitsbereich festgelegt.",
   "premiumFeature5": "Deep Research, mehrstufige Aufgaben, Bildgenerierung und verwalteter API-Zugriff",
   "maxFeature4": "Projekte und eigene MCP-Server ohne festes Limit, mit {{storage}} Speicher",
   "maxFeature5": "8 gleichzeitige Chats und bis zu 300 Connector-Tools",

@@ -236,7 +236,9 @@ describe('GeneralSection read-aloud disclosure', () => {
   it('states how far display-language translation actually reaches', () => {
     render(<GeneralSection />);
 
-    expect(screen.getByText(/Settings labels and conversations are unaffected/i)).toBeVisible();
+    expect(
+      screen.getByText(/Explanations stay in English. Conversations are unaffected/i),
+    ).toBeVisible();
   });
 
   it('explains the absence rather than hiding the row when no voices exist', () => {

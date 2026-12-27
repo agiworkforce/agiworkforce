@@ -18,11 +18,11 @@ describe('Clerk native authentication theme', () => {
       darkColors?: Record<string, string>;
       design?: { borderRadius?: number };
     };
-    const clerkPluginModule = require('@clerk/expo/app.plugin.js') as {
+    const nativePluginModule = require('@clerk/expo-native-components/app.plugin.js') as {
       _testing: { validateThemeJson: (value: unknown) => void };
     };
 
-    expect(() => clerkPluginModule._testing.validateThemeJson(theme)).not.toThrow();
+    expect(() => nativePluginModule._testing.validateThemeJson(theme)).not.toThrow();
     expect(theme.colors?.primary).toBeDefined();
     expect(theme.darkColors?.primary).toBeDefined();
     expect(theme.design?.borderRadius).toBeGreaterThanOrEqual(12);

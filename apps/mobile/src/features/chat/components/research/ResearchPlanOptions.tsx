@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { TextInput, View, type ViewInstance } from 'react-native';
 import { X } from 'lucide-react-native';
 import {
   FILES_RESEARCH_SOURCE,
@@ -104,7 +104,7 @@ function DomainList({
   const colors = useThemeColors();
   const [draft, setDraft] = useState('');
   const [invalid, setInvalid] = useState(false);
-  const fieldArea = useRef<View>(null);
+  const fieldArea = useRef<ViewInstance>(null);
   const revealOnFocus = useRevealFocusedField(fieldArea);
 
   const commit = () => {

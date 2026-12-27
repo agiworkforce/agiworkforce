@@ -14,7 +14,12 @@ import {
   AUTH_DETAIL_ROW_CLASS,
   AUTH_ERROR_CLASS,
 } from './authStyles';
-import { AUTH_PASSWORD_MIN_LENGTH, type AuthPasswordPurpose, type AuthPhase } from './authContract';
+import {
+  AUTH_PASSWORD_MIN_LENGTH,
+  AUTH_PASSWORD_RULE_COPY,
+  type AuthPasswordPurpose,
+  type AuthPhase,
+} from './authContract';
 
 type StepCopy = Readonly<Record<'heading' | 'detail' | 'label', { key: string; label: string }>>;
 
@@ -36,12 +41,6 @@ const STEP_COPY: Readonly<Record<AuthPasswordPurpose, StepCopy>> = {
     label: { key: 'flow.createPassword.label', label: 'Password' },
   },
 };
-
-const RULE_COPY = {
-  key: 'flow.newPassword.rule',
-  label:
-    'Use at least {{minimum}} characters. Passwords that are easy to guess or found in a data breach are not accepted.',
-} as const;
 
 export function AuthNewPasswordStep({
   email,
@@ -100,7 +99,7 @@ export function AuthNewPasswordStep({
           name="new-password"
           value={password}
           error={fieldError}
-          description={copy.text(RULE_COPY.key, RULE_COPY.label, {
+          description={copy.text(AUTH_PASSWORD_RULE_COPY.key, AUTH_PASSWORD_RULE_COPY.label, {
             minimum: AUTH_PASSWORD_MIN_LENGTH,
           })}
           disabled={busy}

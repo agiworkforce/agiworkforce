@@ -6,6 +6,45 @@ Last updated: 2026-12-27
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, Repairs of the web app and the website], 2026-12-27
+
+### Changed
+
+- Scheduled, Projects, Library and the pages under More are links, so you can open them in a new tab.
+- New project opens the same window everywhere, over the page you are on: from the list, on the Projects page and in the message box. It has five starters that fill in instructions.
+- The Projects page has one list for every order and for the archive, always with search. It starts with "Starred first", and "Updated (newest)" now sorts only by date.
+- Rename project, Project settings and Upgrade in the list open the same window on every page, and you stay where you are.
+- The + menu calls a temporary chat "Temporary chat", like the button at the top.
+- On a phone, switches, buttons and fields in Settings answer in an area of at least 44 px.
+- The site no longer asks for a Discord name when you apply for the beta.
+
+### Fixed
+
+- Lists of connectors, plugins and apps no longer load logos from Google, Slack, Wikimedia or other companies, so nobody else learns that you opened them. An app without a picture of its own shows its first letters. Pictures of the sources of an answer come from our own server too.
+- Command B (Control B) folds the list while you write, and a double press on any chat in the list renames it, also when the page it opens moves the rows. Leaving the name without a change keeps the newest name, for example the one you gave it on your phone. The list also stays while the first chat loads.
+- Search in Settings finds every setting that stands on its pages, such as delete account, lockdown, passkeys, export data and shared links, by its name in your language and in English.
+- The command menu, most labels of the message box, the form of a scheduled task, the link that skips to the content and the names of the settings follow the language you chose. The rows of the + menu are still in English. The command menu shows the name of the model you use.
+- With another language than English a page is no longer built twice while it loads.
+- Settings accepts the same passwords as sign-up: at least 8 characters, and not one that is easy to guess or found in a data breach. A capital letter, a number and a sign are no longer demanded.
+- The page of a plan no longer offers an order to a person whose plan is paid by their organization or by an app store, or was set up by us. It says who manages the plan and where to change it, also while a payment is late or the plan is paused, and shows no price before it knows.
+- Opening code from an answer to edit it saves nothing until you change something, and "Saved to your account" shows only once that is true.
+- Duplicating a project from its settings keeps what you typed there and did not save yet.
+- When you change the workspace you stay on the page you are on, also on Agents, Sites, Live artifacts, Health, Finances and the list of all chats.
+- In Code, the keys for New chat start a Code chat, and the list no longer disappears in a window exactly 900 wide.
+- In AGI Desktop, an answer you continue can use the tools of your computer again, and New Chat in the menu starts a Code chat while you are in Code.
+- In AGI Desktop, a press with Command, Control or the middle button on a chat or a page of the list opens it in a second window of the app, not in the browser.
+- Create image is offered on the start page only where a picture model can run, and the suggestions wait at most three seconds for that answer.
+- The plus beside Projects works while the Projects page is open.
+- On a phone, a tablet held upright or with the list folded, a page no longer shows the wide list for a moment while it loads. Projects and chats appear together, so no row moves under your pointer.
+- A notice of the service appears only in its place, and the notice that you are offline no longer pushes the message box down.
+- Tabs of the side panel keep their width under a finger, their x is easier to press, and closing one no longer opens the keyboard of a phone.
+- "Skip to main content" works in the workspace console, in the staff console and on error pages.
+- Voice control can open the thinking line and the line of steps by the words you see.
+- With reduced motion, a sign of waiting fades slowly instead of standing still.
+- The pricing table shows the answers that differ between plans in bold on every device.
+- Pages that were not found, sign-in pages and shared pages have the right title in the browser tab.
+- On the website, a linked box no longer ends in an empty disc, a field has one edge, and the page about AGI Mobile and the error page say things once.
+
 ## [Unreleased, Chat frame], 2026-12-27
 
 ### Added
@@ -30,6 +69,17 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 - On a phone, a notice moves up with the message box when the keyboard opens, and closing the list no longer opens a hint about a keyboard shortcut.
 - Without a connection the start page says so once and no longer offers a Retry that cannot work.
+
+## [Unreleased, phone app], 2026-12-27
+
+### Changed
+
+- The iPhone and Android app moves to the current version of its toolkit, Expo SDK 58, and is set up for Apple's iOS 27 kit, which Apple asks of every iPhone app from April 2027. It looks and works as before, on the same phones as before.
+- Before it can go to the stores it must be built once on a Mac and looked at on a real iPhone and a real Android phone. The store guide, `docs/runbooks/mobile-store-first-release.md`, sections 4.3 and 11.1, lists what to check.
+
+### Fixed
+
+- After a log out on the phone, the last sign-in token of the account that left is gone from the phone as well, also when the sign-in service could not be reached. With several accounts on one phone, only the token of the account on screen is kept.
 
 ## [Unreleased, Quick Write in AGI Desktop], 2026-12-26
 

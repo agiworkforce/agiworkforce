@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ProjectGallery, ProjectCard, useProjectCardFocus } from '@agiworkforce/unified-chat';
-import type { Project, ProjectGalleryCreateInput } from '@agiworkforce/unified-chat';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ProjectGallery } from '@agiworkforce/unified-chat';
+import type { Project } from '@agiworkforce/unified-chat';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CreateProjectDialog } from '@features/chat/components/dialogs/CreateProjectDialog';
 import { ProjectSettingsDialog } from '@features/projects/components/ProjectSettingsDialog';
@@ -21,22 +21,23 @@ import {
   DropdownMenuTrigger,
   Spinner,
   Button,
-  EmptyState,
   PageFrame,
   PageHeader,
 } from '@agiworkforce/ui';
 
-type SortMode = 'updated' | 'created' | 'name' | 'starred';
+type SortMode = 'starred' | 'updated' | 'created' | 'name';
 
 const SORT_LABELS: Record<SortMode, string> = {
+  starred: 'Starred first',
   updated: 'Updated (newest)',
   created: 'Created (newest)',
   name: 'Name (A-Z)',
-  starred: 'Starred first',
 };
 
+const PROJECTS_PATH = '/chat/projects';
+
 function projectPath(project: Pick<Project, 'id'>): string {
-  return `/chat/projects/${encodeURIComponent(project.id)}`;
+  return `${PROJECTS_PATH}/${encodeURIComponent(project.id)}`;
 }
 
 function sortProjects(projects: Project[], mode: SortMode): Project[] {
@@ -78,17 +79,22 @@ export default function ProjectsPage() {
 
   const [editProject, setEditProject] = useState<Project | null>(null);
   const searchParams = useSearchParams();
-  const createAsked = searchParams.get('new') === '1';
-  const [createOpen, setCreateOpen] = useState(createAsked);
-  // "New project" in the sidebar asks through the address, also while this page is already open.
-  // Taking the request out again lets the next one count, and a reload does not repeat it.
+  const askedForNew = searchParams.get('new') === '1';
+  const [createOpen, setCreateOpen] = useState(askedForNew);
   useEffect(() => {
-    if (!createAsked) return;
-    setCreateOpen(true);
-    router.replace('/chat/projects', { scroll: false });
-  }, [createAsked, router]);
+    if (askedForNew) setCreateOpen(true);
+  }, [askedForNew]);
   useEffect(() => subscribeNewProject(() => setCreateOpen(true)), []);
-  const [sortMode, setSortMode] = useState<SortMode>('updated');
+  const openCreate = useCallback(() => setCreateOpen(true), []);
+  const handleCreateOpenChange = useCallback(
+    (open: boolean) => {
+      setCreateOpen(open);
+      // The address asks once: the next "New project" in the list has to change it again.
+      if (!open && askedForNew) router.replace(PROJECTS_PATH, { scroll: false });
+    },
+    [askedForNew, router],
+  );
+  const [sortMode, setSortMode] = useState<SortMode>('starred');
 
   const sortedProjects = useMemo(() => sortProjects(projects, sortMode), [projects, sortMode]);
   const [showArchived, setShowArchived] = useState(false);
@@ -100,27 +106,10 @@ export default function ProjectsPage() {
     [projects],
   );
   const displayProjects = showArchived ? archivedProjects : sortedProjects;
-  const cardsRef = useRef<HTMLElement | null>(null);
-  const archivedToggleRef = useRef<HTMLButtonElement | null>(null);
-  const sortRef = useRef<HTMLButtonElement | null>(null);
-  const cardLeaves = useProjectCardFocus(
-    displayProjects,
-    cardsRef,
-    () => archivedToggleRef.current ?? sortRef.current,
-  );
-
-  const handleCreateProject = useCallback(
-    async (input: ProjectGalleryCreateInput): Promise<Project> => {
-      return webManagedCloudProjects.createProject(input);
-    },
-    [],
-  );
 
   const handleArchiveProjectServer = useCallback(
-    async (project: Project, alreadyRemovedFromView: boolean) => {
-      if (!alreadyRemovedFromView) {
-        updateProject(project.id, { isArchived: true });
-      }
+    async (project: Project) => {
+      updateProject(project.id, { isArchived: true });
       try {
         await webManagedCloudProjects.updateProject(project.id, { isArchived: true });
         if (useProjectStore.getState().activeProjectId === project.id) setActiveProject(null);
@@ -161,15 +150,12 @@ export default function ProjectsPage() {
   const handleShareProject = useCallback((project: Project) => setShareTarget(project), []);
 
   const handleDeleteProjectServer = useCallback(
-    async (project: Project, alreadyRemovedFromView: boolean) => {
+    async (project: Project) => {
+      removeProject(project.id);
       try {
         await webManagedCloudProjects.deleteProject(project.id);
-        if (!alreadyRemovedFromView) removeProject(project.id);
       } catch (error) {
-        if (
-          alreadyRemovedFromView &&
-          !useProjectStore.getState().projects.some((candidate) => candidate.id === project.id)
-        ) {
+        if (!useProjectStore.getState().projects.some((candidate) => candidate.id === project.id)) {
           addProject(project);
         }
         toast.error(toUserMessage(error, 'Failed to delete project'));
@@ -177,8 +163,6 @@ export default function ProjectsPage() {
     },
     [addProject, removeProject],
   );
-
-  const useGallery = sortMode === 'updated' && !showArchived;
 
   return (
     <WebAppShell>
@@ -198,7 +182,6 @@ export default function ProjectsPage() {
               <>
                 {(showArchived || archivedProjects.length > 0) && (
                   <Button
-                    ref={archivedToggleRef}
                     variant="outline"
                     data-testid="projects-show-archived-btn"
                     className="pointer-coarse:min-h-11"
@@ -211,7 +194,6 @@ export default function ProjectsPage() {
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
-                      ref={sortRef}
                       variant="outline"
                       data-testid="projects-sort-btn"
                       className="pointer-coarse:min-h-11"
@@ -249,12 +231,11 @@ export default function ProjectsPage() {
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
-                {/* The gallery ships its own New button. */}
-                {!useGallery && projectStatus === 'ready' && (
+                {projectStatus === 'ready' && (showArchived || displayProjects.length > 0) && (
                   <Button
                     data-testid="projects-new-btn"
                     className="pointer-coarse:min-h-11"
-                    onClick={() => setCreateOpen(true)}
+                    onClick={openCreate}
                   >
                     New project
                   </Button>
@@ -263,7 +244,7 @@ export default function ProjectsPage() {
             }
           />
 
-          <section ref={cardsRef} style={{ minHeight: 320 }}>
+          <section style={{ minHeight: 320 }}>
             {projectStatus === 'loading' || projectStatus === 'idle' ? (
               <div
                 role="status"
@@ -307,86 +288,21 @@ export default function ProjectsPage() {
               >
                 Sign in to view your cloud projects.
               </div>
-            ) : useGallery ? (
+            ) : (
               <ProjectGallery
-                title={null}
-                description=""
-                layout="grid"
+                projects={displayProjects}
+                archived={showArchived}
                 moreAvailable={hasMoreProjects}
-                onCreate={handleCreateProject}
+                onNewProject={openCreate}
                 projectHref={projectPath}
-                onSelect={(project) => {
-                  router.push(projectPath(project));
-                }}
+                onSelect={(project) => router.push(projectPath(project))}
                 onShareProject={handleShareProject}
-                onEditProject={(project) => setEditProject(project)}
-                onArchiveProject={(project) => {
-                  void handleArchiveProjectServer(project, true);
-                }}
-                onDeleteProject={(project) => {
-                  void handleDeleteProjectServer(project, true);
-                }}
+                onEditProject={setEditProject}
+                onArchiveProject={(project) => void handleArchiveProjectServer(project)}
+                onUnarchiveProject={(project) => void handleUnarchiveProjectServer(project)}
+                onDeleteProject={(project) => void handleDeleteProjectServer(project)}
                 onStarProject={(id, starred) => void persistStar(id, starred)}
               />
-            ) : (
-              <div>
-                {displayProjects.length === 0 ? (
-                  <EmptyState
-                    title={showArchived ? 'No archived projects' : 'No projects yet'}
-                    description={
-                      showArchived
-                        ? 'Projects you archive show up here.'
-                        : 'A project keeps related chats, files and instructions together.'
-                    }
-                    action={
-                      showArchived ? null : (
-                        <Button
-                          data-testid="projects-empty-new-btn"
-                          className="pointer-coarse:min-h-11"
-                          onClick={() => setCreateOpen(true)}
-                        >
-                          New project
-                        </Button>
-                      )
-                    }
-                  />
-                ) : (
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fill, minmax(min(260px, 100%), 1fr))',
-                      gap: 'var(--space-3)',
-                    }}
-                  >
-                    {displayProjects.map((project) => (
-                      <ProjectCard
-                        key={project.id}
-                        project={project}
-                        href={projectPath(project)}
-                        onSelect={(p) => {
-                          setActiveProject(p.id);
-                          router.push(projectPath(p));
-                        }}
-                        onShare={project.space === 'health' ? undefined : handleShareProject}
-                        onEdit={(p) => setEditProject(p)}
-                        onArchive={(p) => {
-                          cardLeaves(p.id);
-                          void handleArchiveProjectServer(p, false);
-                        }}
-                        onUnarchive={(p) => {
-                          cardLeaves(p.id);
-                          void handleUnarchiveProjectServer(p);
-                        }}
-                        onDelete={(p) => {
-                          cardLeaves(p.id);
-                          void handleDeleteProjectServer(p, false);
-                        }}
-                        onStarChange={(id, starred) => void persistStar(id, starred)}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
             )}
 
             {hasMoreProjects && projects.length > 0 && (
@@ -420,7 +336,7 @@ export default function ProjectsPage() {
           </section>
         </PageFrame>
 
-        <CreateProjectDialog open={createOpen} onOpenChange={setCreateOpen} />
+        <CreateProjectDialog open={createOpen} onOpenChange={handleCreateOpenChange} />
 
         {editProject && (
           <ProjectSettingsDialog
@@ -432,7 +348,6 @@ export default function ProjectsPage() {
             onUpdate={(id, updates) => updateProject(id, updates)}
             onDuplicated={addProject}
             onDelete={(id) => {
-              cardLeaves(id);
               removeProject(id);
               setEditProject(null);
             }}

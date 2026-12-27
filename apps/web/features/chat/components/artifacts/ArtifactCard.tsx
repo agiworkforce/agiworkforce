@@ -120,7 +120,7 @@ export function ArtifactCard({
         'group relative flex w-full min-w-0 items-center gap-3 py-2.5 pe-2 ps-3 transition-colors hover:bg-[var(--chat-surface-hover)] motion-reduce:transition-none',
         grouped
           ? 'rounded-none'
-          : 'rounded-2xl border border-[var(--chat-border-strong)] bg-[var(--chat-surface-elevated)] sm:max-w-md',
+          : 'rounded-lg border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] sm:max-w-md',
       )}
       data-testid="artifact-card"
       data-in-panel={shownInPanel ? 'true' : undefined}
@@ -130,7 +130,7 @@ export function ArtifactCard({
         onClick={(event) => onOpen(event.currentTarget)}
         className={cn(
           'absolute inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-          grouped ? 'rounded-none' : 'rounded-2xl',
+          grouped ? 'rounded-none' : 'rounded-lg',
         )}
         aria-label={`${OPEN_ARTIFACT_LABEL}: ${title}`}
         aria-describedby={subtitleId}

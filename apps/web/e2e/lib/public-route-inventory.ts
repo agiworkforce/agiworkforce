@@ -897,6 +897,17 @@ function assertScheduleEntries(source: ts.SourceFile, reader: ts.FunctionDeclara
     );
 }
 
+/** `notFound()` throws, so nothing after it runs. The caller has checked where it is imported from. */
+function isNotFoundCall(expression: ts.Expression | undefined): boolean {
+  return (
+    expression !== undefined &&
+    ts.isCallExpression(expression) &&
+    ts.isIdentifier(expression.expression) &&
+    expression.expression.text === 'notFound' &&
+    expression.arguments.length === 0
+  );
+}
+
 function assertMalformedTokenGuard(page: PublicPageSource, name: string, module: string): void {
   const source = sourceFile(page.file);
   assertNamedValueImport(source, name, module);
@@ -926,11 +937,7 @@ function assertMalformedTokenGuard(page: PublicPageSource, name: string, module:
   const terminal = schedules
     ? ts.isReturnStatement(terminalStatement) && expression?.kind === ts.SyntaxKind.NullKeyword
     : page.relativeFile === 'share/[token]/page.tsx'
-      ? expression !== undefined &&
-        ts.isCallExpression(expression) &&
-        ts.isIdentifier(expression.expression) &&
-        expression.expression.text === 'notFound' &&
-        expression.arguments.length === 0
+      ? isNotFoundCall(expression)
       : ts.isReturnStatement(terminalStatement) &&
         expression !== undefined &&
         ts.isJsxSelfClosingElement(expression) &&
@@ -947,6 +954,7 @@ function assertMalformedTokenGuard(page: PublicPageSource, name: string, module:
     visit(metadata, (node) => {
       if (
         ts.isCallExpression(node) &&
+        !isNotFoundCall(node) &&
         (!ts.isIdentifier(node.expression) || node.expression.text !== 'readShare')
       ) {
         throw new Error(
@@ -961,11 +969,19 @@ function assertMalformedTokenGuard(page: PublicPageSource, name: string, module:
       ? metadataGuard.thenStatement.statements
       : [metadataGuard.thenStatement];
     const metadataBranch = branches[0];
-    if (branches.length !== 1 || !metadataBranch || !ts.isReturnStatement(metadataBranch)) {
-      throw new Error(
-        `Malformed-token metadata does not return before data access in ${page.file}`,
-      );
+    const leavesForNotFound =
+      page.relativeFile === 'share/[token]/page.tsx' &&
+      metadataBranch !== undefined &&
+      ts.isExpressionStatement(metadataBranch) &&
+      isNotFoundCall(metadataBranch.expression);
+    if (
+      branches.length !== 1 ||
+      !metadataBranch ||
+      !(ts.isReturnStatement(metadataBranch) || leavesForNotFound)
+    ) {
+      throw new Error(`Malformed-token metadata does not end before data access in ${page.file}`);
     }
+    if (leavesForNotFound) return;
     visit(metadataBranch, (node) => {
       if (ts.isCallExpression(node))
         throw new Error(`Malformed-token metadata branch calls a data reader in ${page.file}`);

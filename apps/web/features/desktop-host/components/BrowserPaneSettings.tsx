@@ -19,14 +19,13 @@ import {
   DesktopSettingsHeading,
   DesktopSettingsRow,
 } from './DesktopSettingsRow';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const HEADING = 'Browser';
 const HEADING_HINT =
   'The browser pane in coding sessions. It keeps its own cookies and has no access to your account, files, camera or microphone.';
-const ALLOWED_HEADING = 'Allowed sites';
 const ALLOWED_HINT =
   'Sites you allowed when the browser asked. Pages on this computer always open.';
-const BLOCKED_HEADING = 'Blocked sites';
 const BLOCKED_HINT = 'Never opened in the browser pane, even if allowed.';
 const NO_ALLOWED = 'None yet. The browser asks before opening a site for the first time.';
 const NO_BLOCKED = 'None.';
@@ -36,7 +35,6 @@ const BLOCK_FIELD = 'Site to block';
 const BLOCK_PLACEHOLDER = 'example.com';
 const BLOCK_INVALID = 'Enter a site name such as example.com.';
 const DATA_HEADING = 'Browsing data';
-const CLEAR_LABEL = 'Clear browsing data';
 const CLEAR_HINT = 'Cookies, saved sign-ins and site storage in the browser pane.';
 const CLEAR_TITLE = 'Clear browsing data?';
 const CLEAR_DESCRIPTION =
@@ -118,7 +116,7 @@ export function BrowserPaneSettings() {
     <div className="flex flex-col gap-6">
       <DesktopSettingsHeading title={HEADING} hint={HEADING_HINT} />
 
-      <DesktopSettingsGroup title={ALLOWED_HEADING} hint={ALLOWED_HINT}>
+      <DesktopSettingsGroup title={settingsRowName('allowedSites')} hint={ALLOWED_HINT}>
         {sites && sites.allowed.length === 0 && (
           <DesktopSettingsEmpty>{NO_ALLOWED}</DesktopSettingsEmpty>
         )}
@@ -135,7 +133,7 @@ export function BrowserPaneSettings() {
         ))}
       </DesktopSettingsGroup>
 
-      <DesktopSettingsGroup title={BLOCKED_HEADING} hint={BLOCKED_HINT}>
+      <DesktopSettingsGroup title={settingsRowName('blockedSites')} hint={BLOCKED_HINT}>
         <form className="flex flex-wrap items-end gap-2 py-3" onSubmit={block}>
           <label htmlFor={fieldId} className="sr-only">
             {BLOCK_FIELD}
@@ -175,9 +173,9 @@ export function BrowserPaneSettings() {
       </DesktopSettingsGroup>
 
       <DesktopSettingsGroup title={DATA_HEADING}>
-        <DesktopSettingsRow label={CLEAR_LABEL} hint={CLEAR_HINT}>
+        <DesktopSettingsRow label={settingsRowName('clearBrowsingData')} hint={CLEAR_HINT}>
           <button type="button" className={DESKTOP_SETTINGS_BUTTON_CLASS} onClick={askToClear}>
-            {CLEAR_LABEL}
+            {settingsRowName('clearBrowsingData')}
           </button>
         </DesktopSettingsRow>
       </DesktopSettingsGroup>

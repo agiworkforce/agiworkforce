@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { ListChecks } from '@agiworkforce/icons';
 import { Button, Spinner } from '@agiworkforce/ui';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';

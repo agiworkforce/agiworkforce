@@ -426,7 +426,7 @@ describe('project page with its settings dialog', () => {
     expectSource('apps/web/features/projects/components/ProjectSettingsDialog.tsx', [
       '<DialogTitle className="text-base font-semibold">Project settings</DialogTitle>',
       'Project name',
-      '<Smile className="h-4 w-4" aria-hidden="true" />',
+      '<ProjectIcon iconId={project.iconEmoji} />',
       'Description',
       'placeholder="What is this project for?"',
       'Instructions',
@@ -519,22 +519,29 @@ describe('memory settings', () => {
       'Facts saved in your selected Cloud workspace. Device-local and offline memories',
       'are separate and are not shown or uploaded here.',
       '<HelpArticleLink docId="memory" label="How memory works" />',
-      "'Persistent memory',",
+      "settingsRowName('persistentMemory'),",
       "'Allow the assistant to remember details across conversations',",
       "other: '{{count}} saved memories',",
-      'Import memory from other AI providers',
+      "settingsRowName('importMemory'),",
       'Bring what another assistant knows about you into your saved memories.',
       'Start import',
       'Export memories',
       'Manage memories',
       'Clear all memories',
-      "'Save memories from chats',",
+      "settingsRowName('saveMemories'),",
       "'Let the assistant save lasting details you mention in a chat without being asked. When this is off, it saves only what you ask it to remember.',",
-      "'Search past chats',",
+      "settingsRowName('searchPastChats'),",
       "'Let the assistant look up excerpts from your other conversations when answering. Never used in temporary chats.',",
-      "'Allow memory generation from tool-assisted chats',",
+      "settingsRowName('toolAssistedMemory'),",
       "'Create memories from chats that use tools, connectors, code, or web search',",
       "scrollWithinColumn(editor, 'start', 'smooth');",
+    ]);
+    expectSource('apps/web/features/settings/lib/settings-rows.ts', [
+      "label: 'Persistent memory'",
+      "label: 'Import memory from other AI providers'",
+      "label: 'Save memories from chats'",
+      "label: 'Search past chats'",
+      "label: 'Allow memory generation from tool-assisted chats'",
     ]);
     expectSource('packages/ui/unified-chat/src/components/MemoryEditor.tsx', [
       'Add a new fact',
@@ -784,7 +791,8 @@ describe('workspace console', () => {
       'description="Administrative, policy, and access events for this workspace. This record cannot be edited or deleted from the app."',
     ]);
     expectSource('apps/web/features/settings/sections/TeamSection.tsx', [
-      '<SectionCard title="Invite teammate" description="Invitations expire after 7 days.">',
+      "title={settingsRowName('inviteTeammate')}",
+      'description="Invitations expire after 7 days."',
       'Email address',
       'aria-label="Invitation role"',
       '<option value="member">Member role</option>',
@@ -797,6 +805,7 @@ describe('workspace console', () => {
       '{titleCase(member.role)} role',
       '<Trash2 size={15} />',
     ]);
+    expectSource('apps/web/features/settings/lib/settings-rows.ts', ["label: 'Invite teammate'"]);
     expectSource('apps/web/features/settings/sections/WorkspacePolicySection.tsx', [
       'Workspace policy',
       "? 'These rules bind every member of this workspace. Personal accounts are unaffected.'",

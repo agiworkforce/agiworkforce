@@ -32,7 +32,7 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   useFocusEffect: jest.requireActual('@/test-utils/screenFocus').useControlledFocusEffect,
 }));
-jest.mock('expo-router/react-navigation', () => ({ usePreventRemove: jest.fn() }));
+jest.mock('expo-router/react-navigation', () => ({ usePreventRemove: jest.fn(() => jest.fn()) }));
 jest.mock('@clerk/expo', () => ({ getClerkInstance: () => null }));
 jest.mock('@agiworkforce/types', () => {
   const actual = jest.requireActual<typeof import('@agiworkforce/types')>('@agiworkforce/types');

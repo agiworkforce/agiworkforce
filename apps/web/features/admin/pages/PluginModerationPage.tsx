@@ -982,7 +982,7 @@ export default function PluginModerationPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12">
+      <main id="main-content" className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12">
         <header>
           <PageTitle>Plugin moderation</PageTitle>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">

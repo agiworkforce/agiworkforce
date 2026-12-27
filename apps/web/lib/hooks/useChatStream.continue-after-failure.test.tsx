@@ -1,8 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEVICE_HOST_HEADER, type HostBridge } from '@agiworkforce/local-runtime-contract';
 import { getDefaultModelFor } from '@agiworkforce/types';
 import { useChatStore, type MessageMetadata } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
+import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { useFreeTrialStore } from '@/features/chat/stores/freeTrialStore';
 import { chatCompletionEndpoint } from '@/features/chat/lib/free-quota-selection';
 import { useChatStream } from './useChatStream';
@@ -205,4 +207,48 @@ describe('continuing an answer whose earlier leg failed', () => {
       ).not.toBe('failed');
     }
   });
+
+  it.each(['web', 'desktop'] as const)(
+    'names %s as the place it runs on, with the tools of the computer there',
+    async (surface) => {
+      if (surface === 'desktop') {
+        window.agiHost = hostBridgeStub({
+          shell: 'electron',
+          invokeRuntime: (async (command: string) =>
+            command === 'device_host_declaration'
+              ? {
+                  ok: true,
+                  value: {
+                    deviceId: 'this-mac',
+                    deviceName: 'This Mac',
+                    platform: 'darwin',
+                    appVersion: '1.0.0',
+                    capabilities: ['filesystem.read'],
+                    roots: [{ id: 'root', name: 'folder', path: '/tmp/folder' }],
+                  },
+                }
+              : {
+                  ok: false,
+                  error: { code: 'unknown-command', message: 'Unknown command.' },
+                }) as HostBridge['invokeRuntime'],
+        });
+      }
+      try {
+        seedFailedPartialAnswer({ streamError: EARLIER_FAILURE });
+        serve(`${frame({ content: ' lit the lamp.' })}${finished}`);
+
+        await continueReply();
+
+        const turn = vi
+          .mocked(fetch)
+          .mock.calls.find(([input]) => String(input).endsWith(chatCompletionEndpoint(MODEL)));
+        const headers = new Headers(turn?.[1]?.headers);
+        expect(headers.get('X-AGI-Surface')).toBe(surface);
+        expect(headers.get('Idempotency-Key')).toContain(`.${surface}.continue.`);
+        expect(headers.has(DEVICE_HOST_HEADER)).toBe(surface === 'desktop');
+      } finally {
+        delete window.agiHost;
+      }
+    },
+  );
 });

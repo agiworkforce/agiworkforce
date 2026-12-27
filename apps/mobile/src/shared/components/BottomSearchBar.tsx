@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
 import { useEffect, useState } from 'react';
-import { Keyboard, Platform, TextInput, View } from 'react-native';
+import { Keyboard, Platform, TextInput, View, type TextInputInstance } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Search, X } from 'lucide-react-native';
@@ -60,7 +60,7 @@ export function BottomSearchBar({
   placeholder: string;
   accessibilityLabel: string;
   clearAccessibilityLabel?: string;
-  inputRef?: Ref<TextInput>;
+  inputRef?: Ref<TextInputInstance>;
   autoFocus?: boolean;
   onSubmitEditing?: () => void;
   testID?: string;

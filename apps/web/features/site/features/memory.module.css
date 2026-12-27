@@ -168,6 +168,11 @@
   font: 440 var(--s-t-body) / 1.4 var(--s-body);
 }
 
+.find input:focus {
+  border-radius: 0;
+  box-shadow: 0 1px 0 var(--s-line-strong);
+}
+
 .find input::placeholder {
   color: var(--s-soft);
   opacity: 1;

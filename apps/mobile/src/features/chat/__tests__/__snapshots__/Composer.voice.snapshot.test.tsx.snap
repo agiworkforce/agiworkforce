@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`Composer, voice scaffolding snapshots VoiceInputButton locks disabled mic button tree (during streaming) 1`] = `
 <View

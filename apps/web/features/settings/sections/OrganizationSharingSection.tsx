@@ -705,7 +705,8 @@ export function OrganizationSharingSection() {
               marginTop: 'var(--space-1)',
             }}
           >
-            Create an organization in Team to share projects, chats, artifacts and connectors.
+            Create an organization in Settings, Workspace to share projects, chats, artifacts and
+            connectors.
           </div>
         </div>
       </section>

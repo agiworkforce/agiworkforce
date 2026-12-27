@@ -156,7 +156,7 @@ function useLatest<T>(value: T): { current: T } {
 // Outside any navigator, as in a sheet's own tree, there is nothing to cover it.
 function useScreenFocused(): boolean {
   const navigation = useContext(NavigationContext);
-  const [focused, setFocused] = useState(() => navigation?.isFocused() ?? true);
+  const [focused, setFocused] = useState(!navigation);
   useEffect(() => {
     if (!navigation) return undefined;
     setFocused(navigation.isFocused());

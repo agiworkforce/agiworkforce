@@ -7,6 +7,9 @@ import {
   KeyboardAvoidingView,
   Platform,
   useWindowDimensions,
+  type ScrollViewInstance,
+  type ViewInstance,
+  type TextInputInstance,
 } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -49,7 +52,6 @@ import {
   personalizationFieldHeight,
   useFocusedFieldReveal,
   type FieldReveal,
-  type MeasurableScrollView,
 } from './personalizationFieldReveal';
 import { useAuthStore } from '@/src/features/auth/store';
 import { api } from '@/services/api';
@@ -148,8 +150,8 @@ function LabeledInput({
   const { fontScale } = useWindowDimensions();
   const largeText = fontScale >= STACKED_ROW_TEXT_SCALE;
   const example = largeText && showExampleAtLargeSize && !value ? placeholder : undefined;
-  const blockRef = useRef<View>(null);
-  const inputRef = useRef<TextInput>(null);
+  const blockRef = useRef<ViewInstance>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   return (
     <View ref={blockRef} collapsable={false} className="gap-1.5">
       <Text className="text-sm" style={{ color: c.textMuted }}>
@@ -259,7 +261,7 @@ export default function PersonalizationScreen() {
   const cloudSetPersonalization = useCloudSettingsStore((s) => s.setPersonalization);
   const clerkUserId = useAuthStore((s) => s.clerkUserId);
 
-  const scrollRef = useRef<MeasurableScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const { reveal, scrollProps } = useFocusedFieldReveal(scrollRef);
 
   const personalization = isCloud ? cloudPersonalization : localPersonalization;

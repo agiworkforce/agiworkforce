@@ -19,6 +19,7 @@ import {
   workspaceOwnerIsCurrent,
 } from '@/features/workspaces/lib/workspace-admission';
 import { readAgainDelayMs } from '@/features/workspaces/lib/read-again';
+import { CAPABILITY_SWITCHES, type CapabilitySwitch } from '../lib/capability-switches';
 import { usePreferenceOwner, usePreferenceView } from './use-preference-owner';
 import { resetMemoryCapabilityCache } from '@/lib/runtime/memory-capability';
 import { useBillingStore } from '@shared/stores/web-auth-store';
@@ -45,14 +46,6 @@ export interface CapabilitiesSettings {
 type BooleanCapability = {
   [K in keyof CapabilitiesSettings]: CapabilitiesSettings[K] extends boolean ? K : never;
 }[keyof CapabilitiesSettings];
-
-export type CapabilitySwitch = 'artifacts' | 'inlineVisualizations' | 'toolAccess';
-
-const CAPABILITY_SWITCHES: readonly CapabilitySwitch[] = [
-  'artifacts',
-  'inlineVisualizations',
-  'toolAccess',
-];
 
 const NO_SWITCHES: readonly CapabilitySwitch[] = [];
 

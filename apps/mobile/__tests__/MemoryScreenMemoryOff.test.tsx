@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual('@/__mocks__/expo-router.mock').expoRouterMock(),
@@ -85,7 +86,7 @@ describe('Memory screen while Memory is off', () => {
 
   it('does not offer Add or Import while Cloud memory is off and offers a way to turn it on', async () => {
     useCloudSettingsStore.setState({ memoryEnabled: false });
-    render(<MemoryScreen />);
+    render(<MemoryScreen />, { wrapper: GestureHandlerRootView });
 
     expect(screen.queryByLabelText('Add memory')).toBeNull();
     expect(screen.queryByLabelText('Import memories')).toBeNull();
@@ -106,7 +107,7 @@ describe('Memory screen while Memory is off', () => {
   it('accepts a new memory right after Memory is turned on for an account that had it off', async () => {
     useMemorySyncStateStore.getState().setAccountMemoryEnabled(false);
     useCloudSettingsStore.setState({ memoryEnabled: false });
-    render(<MemoryScreen />);
+    render(<MemoryScreen />, { wrapper: GestureHandlerRootView });
 
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Turn on Memory'));
@@ -127,7 +128,7 @@ describe('Memory screen while Memory is off', () => {
     useMemorySyncStateStore.getState().setAccountMemoryEnabled(false);
     useCloudSettingsStore.setState({ memoryEnabled: false });
     mockPatchPreferences.mockRejectedValueOnce(new Error('offline'));
-    render(<MemoryScreen />);
+    render(<MemoryScreen />, { wrapper: GestureHandlerRootView });
 
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Turn on Memory'));
@@ -139,7 +140,7 @@ describe('Memory screen while Memory is off', () => {
 
   it('lists a memory added with the screen open once', async () => {
     useCloudSettingsStore.setState({ memoryEnabled: true });
-    render(<MemoryScreen />);
+    render(<MemoryScreen />, { wrapper: GestureHandlerRootView });
     expect(await screen.findByText('0 memories')).toBeTruthy();
 
     await act(async () => {
@@ -154,7 +155,7 @@ describe('Memory screen while Memory is off', () => {
   it('does not offer Add while device memory is off either', () => {
     useChatAppModeStore.setState({ appMode: 'local' });
     useLocalSettingsStore.setState({ memoryEnabled: false });
-    render(<MemoryScreen />);
+    render(<MemoryScreen />, { wrapper: GestureHandlerRootView });
 
     expect(screen.queryByLabelText('Add memory')).toBeNull();
     expect(screen.getByLabelText('Turn on Memory')).toBeTruthy();
@@ -163,7 +164,7 @@ describe('Memory screen while Memory is off', () => {
   it('removes an entry from the list when the Cloud store drops it after a server refusal', async () => {
     useCloudSettingsStore.setState({ memoryEnabled: true });
     seedCloudMemory('memory-zebra', 'Likes zebra stripes');
-    render(<MemoryScreen />);
+    render(<MemoryScreen />, { wrapper: GestureHandlerRootView });
     expect(await screen.findByText('Likes zebra stripes')).toBeTruthy();
 
     act(() => {

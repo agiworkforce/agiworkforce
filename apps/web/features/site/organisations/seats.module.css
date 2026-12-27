@@ -191,6 +191,10 @@
   cursor: text;
 }
 
+[data-site] .invite input:focus {
+  border-color: var(--rule-strong);
+}
+
 [data-site] .invite select {
   cursor: pointer;
 }

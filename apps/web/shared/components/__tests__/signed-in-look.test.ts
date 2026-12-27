@@ -112,8 +112,15 @@ describe('the look of every signed-in screen', () => {
   });
 
   it('names a page with the one page title', () => {
-    const web = FILES.filter(({ name }) => /^apps\/web\/features\/(?!chat\/)/.test(name));
-    expect(passages(/<h1[^>]*?(?:text-\[28px\]|text-display|fontSize: 2[48])/g, web)).toEqual([]);
+    const web = FILES.filter(({ name }) =>
+      /^apps\/web\/(?:features\/(?!chat\/|site\/|settings\/)|app\/upgrade\/)/.test(name),
+    );
+    expect(
+      passages(
+        /<h1[^>]*?(?:text-\[28px\]|text-display|text-h[12]\b|text-\d?xl|fontSize: 2[48])/g,
+        web,
+      ),
+    ).toEqual([]);
   });
 
   it('puts one arrow, in one place, on every list of choices', () => {
@@ -314,6 +321,22 @@ describe('the look of every signed-in screen', () => {
       ['apps/web/features/chat/components/ChatsAndTasksList.tsx', '<PageFrame', '<SearchInput'],
       ['apps/web/features/remote-dispatch/components/RemoteComputerPage.tsx', 'PAGE_FRAME_CLASS'],
       ['apps/web/features/security-scan/components/SecurityScanPage.tsx', 'PAGE_FRAME_CLASS'],
+      [
+        'apps/web/features/models/components/ModelCatalogueBrowser.tsx',
+        '<PageFrame',
+        '<PageHeader',
+        '<SearchInput',
+      ],
+      ['apps/web/features/models/components/CompareAnswersPage.tsx', '<PageFrame', '<PageHeader'],
+      [
+        'apps/web/features/developers/components/DeveloperConsolePage.tsx',
+        '<PageFrame',
+        '<PageHeader',
+      ],
+      [
+        'apps/web/features/remote-dispatch/components/RemoteControlComingSoon.tsx',
+        'PAGE_TITLE_CLASS',
+      ],
       [
         'packages/ui/unified-chat/src/components/library/LibraryView.tsx',
         'PAGE_FRAME_CLASS',

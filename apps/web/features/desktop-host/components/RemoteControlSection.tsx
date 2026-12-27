@@ -35,8 +35,8 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { useDesktopHost } from '../lib/host';
 import { PAIR_FAILED, beginRemotePairing, refreshRemotePairing } from '../lib/remote-pairing';
 import { readRemoteControl, stopRemoteControl } from '../lib/runtime-client';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
-const HEADING = 'Remote Control';
 const INTRO =
   'Pair your phone to follow Code sessions running on this computer: approve steps, read diffs, test results and new files, and steer the next turn.';
 const HOW_TO_PAIR = `Open ${PRODUCT_NAMES.mobile} on your phone, go to ${MOBILE_CODE_SCREEN_LABEL}, choose ${MOBILE_ADD_DEVICE_LABEL}, and scan this code. The code works once and expires in a few minutes.`;
@@ -69,7 +69,8 @@ function runtimeMessage(error: unknown, fallback: string): string {
 export function RemoteControlSection() {
   const host = useDesktopHost();
   if (!host) return null;
-  if (!remoteControlReleased()) return <RemoteControlComingSoon heading={HEADING} />;
+  if (!remoteControlReleased())
+    return <RemoteControlComingSoon heading={settingsRowName('remoteControl')} />;
   return <ReleasedRemoteControlSection />;
 }
 
@@ -177,8 +178,8 @@ function ReleasedRemoteControlSection() {
   const status = state?.status ?? 'idle';
 
   return (
-    <section className="flex flex-col gap-2" aria-label={HEADING}>
-      <h3 className="text-sm font-medium text-foreground">{HEADING}</h3>
+    <section className="flex flex-col gap-2" aria-label={settingsRowName('remoteControl')}>
+      <h3 className="text-sm font-medium text-foreground">{settingsRowName('remoteControl')}</h3>
       <p className="text-xs text-muted-foreground">{INTRO}</p>
 
       {state === null && !error ? <Spinner aria-label="Loading Remote Control" /> : null}
@@ -221,11 +222,7 @@ function ReleasedRemoteControlSection() {
                     onClick={() => void onRefreshCode()}
                   >
                     {busy ? (
-                      <AgiMark
-                        spinning
-                        className="h-4 w-4 motion-reduce:animate-none"
-                        aria-hidden="true"
-                      />
+                      <AgiMark spinning className="h-4 w-4" aria-hidden="true" />
                     ) : (
                       <RefreshCw className="h-4 w-4" aria-hidden="true" />
                     )}

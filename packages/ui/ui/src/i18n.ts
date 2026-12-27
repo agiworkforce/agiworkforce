@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
-import i18next from 'i18next';
-import { useTranslation } from 'react-i18next';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import i18next, { type Namespace } from 'i18next';
+import { useTranslation as useCurrentTranslation } from 'react-i18next';
 
 import {
   englishPlural,
@@ -32,6 +32,33 @@ export interface UiTranslation {
   t: UiTranslate;
   plural: UiTranslatePlural;
 }
+
+/** The language of every page the server sends; it does not know the one the person chose. */
+const SERVED_LANGUAGE = 'en';
+const neverChanges = () => () => {};
+
+/**
+ * `useTranslation` for anything the server draws. While React takes over the served page, the words
+ * stay those of the server and change right after; another language in that first drawing makes
+ * React throw the served page away and build it again.
+ */
+export const useTranslation = ((...[namespaces, options]) => {
+  const translation = useCurrentTranslation(namespaces, options);
+  const { i18n } = translation;
+  const chosen = i18n?.language;
+  const shown = useSyncExternalStore(
+    neverChanges,
+    () => chosen,
+    () => SERVED_LANGUAGE,
+  );
+  if (shown === chosen || !i18n?.getFixedT) return translation;
+  const t = i18n.getFixedT(
+    SERVED_LANGUAGE,
+    (namespaces ?? null) as Namespace | null,
+    options?.keyPrefix,
+  );
+  return Object.assign([t, i18n, translation.ready], { t, i18n, ready: translation.ready });
+}) as typeof useCurrentTranslation;
 
 export function useUiTranslation(namespace: UiNamespace): UiTranslation {
   const { t } = useTranslation(namespace, { i18n: i18next, useSuspense: false });

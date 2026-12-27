@@ -169,7 +169,6 @@ export default function AboutPage() {
                   </h3>
                   <p>{where}</p>
                 </div>
-                <span className="s-box-go" aria-hidden="true"></span>
               </div>
             </li>
           ))}

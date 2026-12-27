@@ -6,6 +6,7 @@ import {
   ScrollView,
   View,
   type LayoutChangeEvent,
+  type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -321,7 +322,7 @@ export function PluginsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const pagingRequest = useRef<AbortController | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const allPluginsOffset = useRef(0);
   const focusedBefore = useRef(false);
   const [scrollPending, setScrollPending] = useState(false);

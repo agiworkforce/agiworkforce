@@ -16,8 +16,8 @@ import {
 import type { WebSettingsPlace } from '@/features/settings/lib/web-settings-sections';
 import { useDesktopHost } from '../lib/host';
 import { installBrowserHost, readBrowserPairing, unpairBrowser } from '../lib/runtime-client';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
-const HEADING = 'Chrome';
 const PLACE: WebSettingsPlace = 'chrome-pairing';
 const INTRO =
   'Pair the Extension with this Mac and AGI can read the page you are on, click, type, open addresses, screenshot, and read the console, network and downloads, from chat. Chrome only acts on sites you allowed in the extension, one by one or all ordinary websites at once. Desktop asks before AGI first uses Chrome. After that, reading, clicking and typing can go on without another question, but a download or reading the console or network always asks.';
@@ -120,14 +120,14 @@ export function BrowserPairingSection() {
     <section
       id={stackedSectionId(PLACE)}
       className="flex scroll-mt-4 flex-col gap-2"
-      aria-label={HEADING}
+      aria-label={settingsRowName('chromePairing')}
     >
       <h3
         id={stackedHeadingId(PLACE)}
         tabIndex={-1}
         className="text-sm font-medium text-foreground outline-none"
       >
-        {HEADING}
+        {settingsRowName('chromePairing')}
       </h3>
       <p className="text-xs text-muted-foreground">{INTRO}</p>
 

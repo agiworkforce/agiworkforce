@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const queryMocks = vi.hoisted(() => ({ invalidateQueries: vi.fn(async () => {}) }));
-const storeMocks = vi.hoisted(() => ({ refreshUser: vi.fn(async () => {}) }));
+const storeMocks = vi.hoisted(() => ({
+  refreshUser: vi.fn(async () => {}),
+  subscription: null as Record<string, unknown> | null,
+  initialized: true,
+  isLoading: false,
+  error: null,
+}));
 const panelMocks = vi.hoisted(() => ({ onUpgraded: null as null | (() => void) }));
 
 vi.mock('@tanstack/react-query', async () => {
@@ -26,7 +32,26 @@ describe('UpgradeOrderScreen', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     panelMocks.onUpgraded = null;
+    storeMocks.subscription = null;
+    storeMocks.initialized = true;
+    storeMocks.isLoading = false;
   });
+
+  it.each(['premium', 'max'] as const)(
+    'shows nothing to buy before it knows who pays for the plan: %s',
+    (plan) => {
+      storeMocks.initialized = false;
+      storeMocks.isLoading = true;
+      const { container } = render(<UpgradeOrderScreen plan={plan} />);
+
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+        getBillingPlanDisplay(plan).pricing.label,
+      );
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(container.textContent).not.toMatch(/\$|usage/);
+      expect(screen.getByTestId('panel')).toBeInTheDocument();
+    },
+  );
 
   it('re-reads the plan everywhere once the upgrade lands', async () => {
     // Without this the screen would congratulate the user while the sidebar and
@@ -60,6 +85,88 @@ describe('UpgradeOrderScreen', () => {
     render(<UpgradeOrderScreen plan="premium" />);
 
     expect(screen.queryByRole('group', { name: 'Capacity' })).toBeNull();
+  });
+
+  it.each([
+    [
+      'a workspace seat',
+      { tier: 'team', subscription_source: 'manual', billing_owner: 'organization' },
+      /managed by your organization/,
+      'Contact administrator',
+      '/settings/team',
+    ],
+    [
+      'the App Store',
+      { tier: 'premium', subscription_source: 'apple', billing_owner: 'personal' },
+      /subscription with Apple/,
+      'Manage with Apple',
+      '/settings/billing',
+    ],
+    [
+      'Google Play',
+      { tier: 'premium', subscription_source: 'google', billing_owner: 'personal' },
+      /subscription with Google Play/,
+      'Manage with Google Play',
+      '/settings/billing',
+    ],
+    [
+      'Google Play that waits for a payment',
+      {
+        tier: 'free',
+        billing_tier: 'premium',
+        status: 'past_due',
+        subscription_source: 'google',
+        billing_owner: 'personal',
+      },
+      /subscription with Google Play/,
+      'Manage with Google Play',
+      '/settings/billing',
+    ],
+    [
+      'Google Play that is paused',
+      {
+        tier: 'free',
+        billing_tier: 'premium',
+        status: 'paused',
+        subscription_source: 'google',
+        billing_owner: 'personal',
+      },
+      /subscription with Google Play/,
+      'Manage with Google Play',
+      '/settings/billing',
+    ],
+    [
+      'a plan we set up ourselves',
+      { tier: 'premium', subscription_source: 'manual', billing_owner: 'personal' },
+      /was set up for your account/,
+      'Contact support',
+      '/support',
+    ],
+  ])('names who changes the plan of %s and offers no order', (_, plan, who, label, href) => {
+    storeMocks.subscription = { status: 'active', ...plan };
+    render(<UpgradeOrderScreen plan="max" />);
+
+    const paid = 'billing_tier' in plan ? plan.billing_tier : plan.tier;
+    const held = getBillingPlanDisplay(paid as 'team' | 'premium').pricing.label;
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`You’re on ${held}.`);
+    expect(screen.getByText(who)).toBeVisible();
+    expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href);
+    expect(screen.queryByTestId('panel')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it.each([
+    ['pays by card', { tier: 'premium', status: 'active', subscription_source: 'stripe' }],
+    [
+      'had a store plan that ended',
+      { tier: 'premium', status: 'canceled', subscription_source: 'apple' },
+    ],
+    ['is on Free', { tier: 'free', status: 'active', subscription_source: 'none' }],
+  ])('keeps the order for a person who %s', (_, plan) => {
+    storeMocks.subscription = plan;
+    render(<UpgradeOrderScreen plan="max" />);
+
+    expect(screen.getByTestId('panel')).toHaveAttribute('data-plan', 'max');
   });
 });
 

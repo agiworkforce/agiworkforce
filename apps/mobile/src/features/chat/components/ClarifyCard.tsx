@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { View, type ViewInstance } from 'react-native';
 import { Check } from 'lucide-react-native';
 import {
   CLARIFY_OTHER_MAX_LENGTH,
@@ -56,7 +56,7 @@ function OtherAnswerInput({
   header: string;
   onChangeText: (text: string) => void;
 }) {
-  const container = useRef<View>(null);
+  const container = useRef<ViewInstance>(null);
   const revealOnFocus = useRevealFocusedField(container);
   return (
     <View ref={container} collapsable={false}>

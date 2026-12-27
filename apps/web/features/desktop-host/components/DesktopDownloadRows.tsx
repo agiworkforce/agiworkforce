@@ -1,14 +1,13 @@
 import type { HostPreferences } from '@agiworkforce/local-runtime-contract';
 import { Switch } from '@agiworkforce/ui';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 import { DESKTOP_SETTINGS_BUTTON_CLASS, DesktopSettingsRow as Row } from './DesktopSettingsRow';
 
-const ASK_LABEL = 'Ask where to save downloads';
 const ASK_HINT = 'Choose a place for each file you download in this app.';
 const FOLDER_LABEL = 'Download folder';
 const DEFAULT_FOLDER = 'Downloads';
 const CHOOSE_FOLDER = 'Choose folder';
 const USE_DEFAULT_FOLDER = 'Use Downloads';
-const PAUSE_LABEL = 'Pause updates on low-data networks';
 const PAUSE_HINT =
   'New versions download later while this Mac uses Low Data Mode or a personal hotspot.';
 /** Any value but an empty one opens the app's folder window; the page never names a folder. */
@@ -26,11 +25,11 @@ export function DesktopDownloadRows({
   return (
     <>
       {askWhereToSave !== undefined && (
-        <Row label={ASK_LABEL} hint={ASK_HINT}>
+        <Row label={settingsRowName('askWhereToSave')} hint={ASK_HINT}>
           <Switch
             checked={askWhereToSave}
             onCheckedChange={(checked) => write({ askWhereToSave: checked })}
-            aria-label={ASK_LABEL}
+            aria-label={settingsRowName('askWhereToSave')}
           />
         </Row>
       )}
@@ -60,11 +59,11 @@ export function DesktopDownloadRows({
         </Row>
       )}
       {pauseUpdatesOnLowData !== undefined && (
-        <Row label={PAUSE_LABEL} hint={PAUSE_HINT}>
+        <Row label={settingsRowName('pauseUpdatesOnLowData')} hint={PAUSE_HINT}>
           <Switch
             checked={pauseUpdatesOnLowData}
             onCheckedChange={(checked) => write({ pauseUpdatesOnLowData: checked })}
-            aria-label={PAUSE_LABEL}
+            aria-label={settingsRowName('pauseUpdatesOnLowData')}
           />
         </Row>
       )}

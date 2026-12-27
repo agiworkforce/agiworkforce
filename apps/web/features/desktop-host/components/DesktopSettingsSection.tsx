@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import {
   DEFAULT_SESSION_COMPLETION_ALERTS,
   HOST_AGENT_NOTIFICATION_KINDS,
@@ -50,6 +50,7 @@ import {
 } from './DesktopSettingsRow';
 import { DesktopUpdateRow } from './DesktopUpdateRow';
 import { QuickWriteSettings, type EditHostPreferences } from './QuickWriteSettings';
+import { settingsRowName, type SettingsRowId } from '@/features/settings/lib/settings-rows';
 
 const HEADING = 'General desktop settings';
 const HEADING_HINT = 'How the app behaves on this computer.';
@@ -57,9 +58,7 @@ const LOAD_FAILED = 'These settings could not be read from the app.';
 const SAVE_FAILED = 'That setting was not saved.';
 const NO_SHORTCUT_LABEL = 'No shortcut';
 
-const STARTUP_LABEL = 'Run on startup';
 const STARTUP_HINT = `Start ${PRODUCT_NAMES.desktop} when you log in to this computer.`;
-const MENU_BAR_LABEL = 'Menu bar';
 const MENU_BAR_HINT = `Show ${PRODUCT_NAMES.desktop} in the menu bar.`;
 const STORAGE_LABEL = 'Storage';
 const STORAGE_HINT =
@@ -67,13 +66,10 @@ const STORAGE_HINT =
 const STORAGE_MANAGE = 'Manage storage';
 const VOICE_WITH_QUICK_WRITE_HINT =
   'Press it to start speaking and again to stop. With Quick Write on, it also works over other apps.';
-const KEEP_AWAKE_LABEL = 'Keep computer awake';
 const KEEP_AWAKE_HINT =
   'Stops idle sleep while an agent runs; the display can still turn off and closing the lid still sleeps.';
-const COMPLETION_ALERTS_LABEL = 'Task finished alerts';
 const COMPLETION_ALERTS_HINT =
   'Show a notification when a coding session on this computer finishes or stops.';
-const APPROVAL_ALERTS_LABEL = 'Approval alerts';
 const APPROVAL_ALERTS_HINT =
   'Show a notification when a coding session on this computer needs your approval.';
 const CLI_PATH_LABEL = `${PRODUCT_NAMES.cli} path`;
@@ -98,42 +94,41 @@ function cliStateLine(status: DeveloperRuntimeStatus): string {
   return `${description}. ${CLI_ACCOUNT_FAILED} ${status.accountSyncError}`;
 }
 
-const SHORTCUT_ROWS: Record<HostShortcutKey, { label: string; hint: string }> = {
+const SHORTCUT_ROWS: Record<HostShortcutKey, { row: SettingsRowId; hint: string }> = {
   quickAsk: {
-    label: 'Quick Ask shortcut',
+    row: 'quickAskShortcut',
     hint: 'Message AGI from anywhere on your desktop.',
   },
   newChat: {
-    label: 'New chat shortcut',
+    row: 'newChatShortcut',
     hint: 'Open the main window on a new chat from anywhere on your desktop.',
   },
   screenshot: {
-    label: 'Screenshot to chat shortcut',
+    row: 'screenshotShortcut',
     hint: 'Capture the whole display your pointer is on and attach it to the conversation.',
   },
   windowShot: {
-    label: 'Window to chat shortcut',
+    row: 'windowShortcut',
     hint: 'Capture the window you are working in, not the whole screen, straight into a conversation.',
   },
   voice: {
-    label: 'Voice shortcut',
+    row: 'voiceShortcut',
     hint: 'Press it to start speaking to AGI from anywhere on your desktop, and again to stop.',
   },
   voiceNewChat: {
-    label: 'Dictate new chat shortcut',
+    row: 'voiceNewChatShortcut',
     hint: 'Open a new chat and speak your message, from anywhere on your desktop.',
   },
   pasteLast: {
-    label: 'Paste last Quick Write shortcut',
+    row: 'pasteLastShortcut',
     hint: 'Put the last text you dictated or asked for in again, wherever the cursor is.',
   },
   stop: {
-    label: 'Stop agents shortcut',
+    row: 'stopAgentsShortcut',
     hint: 'Stop every running agent turn and take back screen control.',
   },
 };
 
-const NOTIFY_LABEL = 'Agent notifications';
 const NOTIFY_HINT = 'When coding agents on this computer notify you.';
 const NOTIFY_MODE_LABELS: Record<HostAgentNotificationMode, string> = {
   always: 'Always',
@@ -158,9 +153,7 @@ const NOTIFY_KIND_ROWS: Record<HostAgentNotificationKind, { label: string; hint:
     hint: 'An agent stopped because of an error.',
   },
 };
-const NOTIFY_SOUND_LABEL = 'Notification sound';
 const NOTIFY_SOUND_HINT = 'Play the system sound with agent notifications.';
-const DRAW_ATTENTION_LABEL = 'Draw attention';
 
 function drawAttentionHint(platform: string): string {
   return platform.includes('darwin')
@@ -318,12 +311,12 @@ export function DesktopSettingsSection() {
         )}
 
         <div className="flex flex-col">
-          <Row label={STARTUP_LABEL} hint={STARTUP_HINT}>
+          <Row label={settingsRowName('runOnStartup')} hint={STARTUP_HINT}>
             <Switch
               checked={preferences?.launchAtLogin ?? false}
               disabled={!preferences}
               onCheckedChange={(checked) => write({ launchAtLogin: checked })}
-              aria-label={STARTUP_LABEL}
+              aria-label={settingsRowName('runOnStartup')}
             />
           </Row>
 
@@ -338,7 +331,7 @@ export function DesktopSettingsSection() {
             return (
               <Row
                 key={key}
-                label={SHORTCUT_ROWS[key].label}
+                label={settingsRowName(SHORTCUT_ROWS[key].row)}
                 hint={
                   key === 'voice' && host.quickWrite
                     ? VOICE_WITH_QUICK_WRITE_HINT
@@ -349,7 +342,7 @@ export function DesktopSettingsSection() {
                 <select
                   value={current}
                   disabled={!preferences}
-                  aria-label={SHORTCUT_ROWS[key].label}
+                  aria-label={settingsRowName(SHORTCUT_ROWS[key].row)}
                   onChange={(event) => write({ [preferenceKey]: event.target.value })}
                   className="h-8 max-w-[220px] rounded-md border border-border bg-background px-2 text-sm text-foreground"
                 >
@@ -385,12 +378,12 @@ export function DesktopSettingsSection() {
             />
           </Row>
 
-          <Row label={MENU_BAR_LABEL} hint={MENU_BAR_HINT}>
+          <Row label={settingsRowName('menuBar')} hint={MENU_BAR_HINT}>
             <Switch
               checked={preferences?.showInMenuBar ?? false}
               disabled={!preferences}
               onCheckedChange={(checked) => write({ showInMenuBar: checked })}
-              aria-label={MENU_BAR_LABEL}
+              aria-label={settingsRowName('menuBar')}
             />
           </Row>
 
@@ -407,22 +400,22 @@ export function DesktopSettingsSection() {
           )}
 
           {preferences?.preventSleepWhileRunning !== undefined && (
-            <Row label={KEEP_AWAKE_LABEL} hint={KEEP_AWAKE_HINT}>
+            <Row label={settingsRowName('keepAwake')} hint={KEEP_AWAKE_HINT}>
               <Switch
                 checked={preferences.preventSleepWhileRunning}
                 onCheckedChange={(checked) => write({ preventSleepWhileRunning: checked })}
-                aria-label={KEEP_AWAKE_LABEL}
+                aria-label={settingsRowName('keepAwake')}
               />
             </Row>
           )}
 
           {preferences?.agentNotifications === undefined ? (
             <>
-              <Row label={COMPLETION_ALERTS_LABEL} hint={COMPLETION_ALERTS_HINT}>
+              <Row label={settingsRowName('taskFinishedAlerts')} hint={COMPLETION_ALERTS_HINT}>
                 <select
                   value={preferences?.sessionCompletionAlerts ?? DEFAULT_SESSION_COMPLETION_ALERTS}
                   disabled={!preferences}
-                  aria-label={COMPLETION_ALERTS_LABEL}
+                  aria-label={settingsRowName('taskFinishedAlerts')}
                   onChange={(event) =>
                     write({
                       sessionCompletionAlerts: event.target.value as SessionCompletionAlerts,
@@ -438,12 +431,12 @@ export function DesktopSettingsSection() {
                 </select>
               </Row>
 
-              <Row label={APPROVAL_ALERTS_LABEL} hint={APPROVAL_ALERTS_HINT}>
+              <Row label={settingsRowName('approvalAlerts')} hint={APPROVAL_ALERTS_HINT}>
                 <Switch
                   checked={preferences?.sessionApprovalAlerts ?? false}
                   disabled={!preferences}
                   onCheckedChange={(checked) => write({ sessionApprovalAlerts: checked })}
-                  aria-label={APPROVAL_ALERTS_LABEL}
+                  aria-label={settingsRowName('approvalAlerts')}
                 />
               </Row>
             </>
@@ -534,10 +527,10 @@ function AgentNotificationRows({
   const off = value.when === 'never';
   return (
     <>
-      <Row label={NOTIFY_LABEL} hint={NOTIFY_HINT}>
+      <Row label={settingsRowName('agentNotifications')} hint={NOTIFY_HINT}>
         <select
           value={value.when}
-          aria-label={NOTIFY_LABEL}
+          aria-label={settingsRowName('agentNotifications')}
           onChange={(event) => {
             const when = event.target.value as HostAgentNotificationMode;
             onChange((current) => ({ ...current, when }));
@@ -570,23 +563,23 @@ function AgentNotificationRows({
           />
         </Row>
       ))}
-      <Row label={NOTIFY_SOUND_LABEL} hint={NOTIFY_SOUND_HINT}>
+      <Row label={settingsRowName('notificationSound')} hint={NOTIFY_SOUND_HINT}>
         <Switch
           checked={!off && value.sound}
           disabled={off}
           onCheckedChange={(sound) => onChange((current) => ({ ...current, sound }))}
-          aria-label={NOTIFY_SOUND_LABEL}
+          aria-label={settingsRowName('notificationSound')}
         />
       </Row>
       {offersDrawAttention && (
-        <Row label={DRAW_ATTENTION_LABEL} hint={drawAttentionHint(platform)}>
+        <Row label={settingsRowName('drawAttention')} hint={drawAttentionHint(platform)}>
           <Switch
             checked={!off && value.drawAttention === true}
             disabled={off}
             onCheckedChange={(drawAttention) =>
               onChange((current) => ({ ...current, drawAttention }))
             }
-            aria-label={DRAW_ATTENTION_LABEL}
+            aria-label={settingsRowName('drawAttention')}
           />
         </Row>
       )}

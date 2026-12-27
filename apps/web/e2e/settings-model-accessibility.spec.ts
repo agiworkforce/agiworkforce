@@ -31,7 +31,7 @@ test('describes settings controls and shows the model usage warning on touch', a
   await settleConsent(page);
   await page.getByRole('button', { name: /^(Add|Change) password$/i }).click();
   await expect(page.getByLabel('New Password', { exact: true })).toHaveAccessibleDescription(
-    /Min 8 characters/,
+    /Use at least 8 characters/,
   );
   const confirmation = page.getByLabel('Confirm Password', { exact: true });
   await expect(confirmation).toBeVisible();

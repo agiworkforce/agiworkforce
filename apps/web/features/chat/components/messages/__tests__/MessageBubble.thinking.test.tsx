@@ -62,8 +62,9 @@ describe('two adjacent thinking deltas', () => {
       />,
     );
 
-    expect(screen.getAllByRole('button', { name: 'Expand reasoning' })).toHaveLength(1);
-    expect(screen.getByText('Thought for 2s')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Thought for 2s', expanded: false })).toHaveLength(
+      1,
+    );
   });
 
   it('stay separate when a tool call renders between them', () => {
@@ -95,6 +96,8 @@ describe('two adjacent thinking deltas', () => {
       />,
     );
 
-    expect(screen.getAllByRole('button', { name: 'Expand reasoning' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Thought for 1s', expanded: false })).toHaveLength(
+      2,
+    );
   });
 });

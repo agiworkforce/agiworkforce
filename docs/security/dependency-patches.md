@@ -195,10 +195,11 @@ server reply. No audit ignore exists for the package.
 
 [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724) (GHSA-pw6x-mf6v-82h4, CVSS 5.5)
 covers every `zbus` before 6.9.0. One D-Bus message with a header field that the crate does not know ends
-the reading of the connection. Where the bus passes such fields on, as dbus-broker does, another program on
-the same computer can so cut the desktop app off from notifications, file dialogs, accessibility and the
-keyring. Versions before 6.0 stop at an unknown header flag too. The D-Bus specification asks for both to be
-ignored. Only the Linux builds use D-Bus.
+the reading of the connection. Where the bus passes such fields on, as dbus-broker and dbus-daemon before
+1.13 do, another program on the same computer can so cut the desktop app off from notifications, file
+dialogs, accessibility and the keyring. Versions before 6.0 stop at an unknown header flag too, and current
+versions of dbus-daemon still pass those on, so an unrepaired zbus 5 is open to this on either bus. The D-Bus
+specification asks for both to be ignored. Only the Linux builds use D-Bus.
 
 **zbus 6 takes the release that has the fix.** `ashpd` 0.14 and `notify-rust` resolve `zbus` and
 `zbus_macros` 6.9.0. Both were published on 2026-12-26 and locked on 2026-12-27. As security updates they
@@ -209,13 +210,14 @@ skip the seven days of waiting, which end on 2027-01-02.
 `ashpd` 0.14 and `oo7` 0.7 have moved to zbus 6, but the newest `gpui-pre-linux` asks for `ashpd` 0.13 and
 `oo7` 0.6. The root `[patch.crates-io]` therefore selects `patches/zbus`, the published 5.19.0 with the fix
 of 6.9.0 carried over; `patches/zbus/README.md` has the checksum and every difference. An unknown field is
-skipped by its bytes, as 6.9.0 does it. Decoding it and dropping the value was tried and is not enough: a
-field that names a file descriptor still ended the connection.
+skipped by its bytes, as 6.9.0 does it, and its value is never decoded. Decoding it and dropping the value was
+tried and is not enough: a field that names a file descriptor still ended the connection, and an array of 16 MB
+took 1.6 GB of memory.
 
 It is safe because nothing else about reading changes. Code 0, a broken known field and a field that runs
-past its end still end the connection. Of three million generated headers, the copy read each one that
-published 5.19.0 reads and gave the same values, read each one that 6.9.0 reads, and read headers with
-unknown fields as 5.19.0 reads them without. `apps/desktop/gpui/tests/dbus_unknown_fields.rs` sends such
+past its end still end the connection. Generated and damaged headers were read by all three: the copy read
+each one that published 5.19.0 reads and gave the same values, read each one that 6.9.0 reads, and read headers
+with unknown fields as 5.19.0 reads them without. `apps/desktop/gpui/tests/dbus_unknown_fields.rs` sends such
 messages over a real socket. It fails against the published 5.19.0 and runs in the native desktop job of
 `ci.yml`.
 
@@ -228,28 +230,14 @@ What this does not cover:
   `cargo audit` reads the whole file and reports it. Do not drop keyring's `crypto-rust` feature to get rid
   of it: with that feature keyring encrypts what it sends to the keyring service, without it, it does not.
 - A message of an unknown type still ends the connection, as it does in 6.9.0.
+- zbus 5 does not check the interface, member and error names of a message as it reads it, and panics on an
+  invalid one later. A bus refuses such messages, so only a peer that is connected directly could send one, and
+  the desktop app has none.
 
 Remove the copy when `cargo tree -i zbus@5 --target all` names only the test's own dependency, or when a
 fixed 5.x is released: delete `patches/zbus`, its lines in the root `Cargo.toml` and its entries in
 `scripts/config/derived-sources.json` and `THIRD_PARTY_LICENSES.md`, and keep the test on the version that
 remains.
-
-## Query parser interoperability
-
-The root override installs `decode-uri-component` 0.5.1 or newer for
-[GHSA-qr28-fpjm-wq7f](https://github.com/advisories/GHSA-qr28-fpjm-wq7f).
-That release is ESM-only. Expo Router's `query-string@7.1.3` still requires a
-CommonJS callable, so `patches/query-string@7.1.3.patch` selects the decoder's
-default export. The patch keeps the upstream patched decoder and does not add
-an audit exception. The project's Node 24 toolchain supports the synchronous
-require of this ESM module; Metro bundles the same default export.
-
-`scripts/query-string-compatibility.test.cjs` exercises the actual Expo dependency
-path, Unicode and single-pass query parsing, and a bounded malformed-input
-case. Reversing the patch against the installed parser reproduces its
-`decodeComponent is not a function` failure. Remove this interoperability patch
-when the Expo dependency graph consumes a parser that supports the ESM decoder
-directly, retaining the installed-package compatibility checks.
 
 ## Glob and minimatch interoperability
 

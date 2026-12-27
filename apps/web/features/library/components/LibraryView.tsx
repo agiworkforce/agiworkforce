@@ -4,7 +4,7 @@ import { useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from '@/lib/identity/client';
 import { toast } from 'sonner';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { Button } from '@agiworkforce/ui';
 import { Lock } from 'lucide-react';
 import { publishArtifact } from '@agiworkforce/artifacts';

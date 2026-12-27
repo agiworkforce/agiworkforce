@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 
 export const SHELL_TABLET_MIN_WIDTH = 768;
 export const SHELL_REGULAR_MIN_WIDTH = 1024;
@@ -45,21 +45,41 @@ export function resolveShellLayout({ width, height }: ShellViewport): ShellLayou
   };
 }
 
-// Matches the pre-mount assumption the shell has always made: a desktop window
-// until the browser says otherwise, so a wide first paint never flashes a
-// mobile header.
-const SERVER_LAYOUT = resolveShellLayout({
-  width: SHELL_REGULAR_MIN_WIDTH,
-  height: SHELL_TABLET_MIN_WIDTH,
+export interface PageLayout extends ShellLayout {
+  /**
+   * The page as the server sent it: nobody has measured the window yet. Such a page holds the list in
+   * both its forms (`ServedListRow`), and the style sheet shows the one that fits.
+   */
+  served: boolean;
+}
+
+const SERVED_LAYOUT: PageLayout = {
+  ...resolveShellLayout({ width: SHELL_REGULAR_MIN_WIDTH, height: SHELL_TABLET_MIN_WIDTH }),
+  served: true,
+};
+
+const measuredLayout = (): PageLayout => ({
+  ...resolveShellLayout({ width: window.innerWidth, height: window.innerHeight }),
+  served: false,
 });
 
-export function useShellLayout(): ShellLayout {
-  const [layout, setLayout] = useState<ShellLayout>(SERVER_LAYOUT);
+const never = () => () => undefined;
+
+export function useShellLayout(): PageLayout {
+  const arrivesFromServer = useSyncExternalStore(
+    never,
+    () => false,
+    () => true,
+  );
+  const [layout, setLayout] = useState<PageLayout>(() =>
+    arrivesFromServer ? SERVED_LAYOUT : measuredLayout(),
+  );
 
   useLayoutEffect(() => {
     const update = () => {
-      const next = resolveShellLayout({ width: window.innerWidth, height: window.innerHeight });
+      const next = measuredLayout();
       setLayout((current) =>
+        !current.served &&
         current.tier === next.tier &&
         current.orientation === next.orientation &&
         current.sidebarMode === next.sidebarMode

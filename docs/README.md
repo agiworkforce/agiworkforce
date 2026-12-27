@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Documentation manager (repository maintainers)
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 The root documentation index. `AGENTS.md` §11 maps every kind of knowledge to exactly one home;
 this file lists the tiers under `docs/` and says where to start. It indexes owners; it never
@@ -17,6 +17,7 @@ restates them.
 | Who decides, who approves and whom to ask                         | [`company/decisions-and-approvals.md`](company/decisions-and-approvals.md)                                                                                      |
 | What the product is and must do                                   | [`product/definition.md`](product/definition.md), then [`product/requirements.md`](product/requirements.md)                                                     |
 | How the system fits together                                      | [`architecture/services-and-dependencies.md`](architecture/services-and-dependencies.md)                                                                        |
+| Every page, component and colour of the web app                   | [`architecture/web-frontend/README.md`](architecture/web-frontend/README.md)                                                                                    |
 | What exists on each app                                           | [`product/surface-feature-matrix.md`](product/surface-feature-matrix.md)                                                                                        |
 | What is on `main`, deployed, and switched on                      | [`architecture/release-architecture.md`](architecture/release-architecture.md)                                                                                  |
 | One feature from its requirement to its test, runbook and measure | [`generated/feature-traceability-matrix.md`](generated/feature-traceability-matrix.md)                                                                          |
@@ -62,14 +63,15 @@ document does not fit a tier, settle ownership before writing it.
 - `knowledge-base/`: the feature catalogue, one page per feature, app and subsystem.
 - `audit/`: what is not finished: defects, gaps, blockers, evidence records and work order.
 - `apps/<app>/README.md` and `apps/<app>/docs/`: what only one app needs. The web app has no README:
-  open `knowledge-base/30-surfaces/web.md`.
+  open `knowledge-base/30-surfaces/web.md` for what it does and `architecture/web-frontend/README.md` for
+  how its screens look and are built.
 - `apps/web/content/`: the published help articles and developer documentation.
 - `.claude/agents/`: one file per specialist role.
 - `CHANGELOG.md`: what changed for users.
 
-Page design and the design system are kept by separate work. Their owners today are
-`standards/public-site-design.md`, `standards/ui-colour-and-interaction.md`,
-`product/experience-contract.md` and the skill `.agents/skills/agiworkforce-design`.
+The rules of the look are in `standards/public-site-design.md`, `standards/ui-colour-and-interaction.md`,
+`product/experience-contract.md` and the skill `.agents/skills/agiworkforce-design`. The look as the web app draws it
+today is in `architecture/web-frontend/design-system.md`.
 
 Business figures, investors and partners live only in a private archive outside this public
 repository (D-2026-12-02-18 in `decisions/2026-12-02-founder-decisions.md`).

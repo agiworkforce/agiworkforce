@@ -207,7 +207,6 @@ function readPersistedSearches(value: unknown): WebSearchResult[] | undefined {
         url: url.toString(),
         title: result['title'],
         ...(typeof result['snippet'] === 'string' ? { snippet: result['snippet'] } : {}),
-        ...(typeof result['faviconUrl'] === 'string' ? { faviconUrl: result['faviconUrl'] } : {}),
         ...(typeof result['domain'] === 'string' ? { domain: result['domain'] } : {}),
       });
     }

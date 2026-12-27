@@ -5,7 +5,6 @@ export * from './lib/hostBridge';
 export * from './lib/Capabilities';
 export * from './lib/utils';
 export { useOnlineStatus } from './hooks/use-online-status';
-export { useProjectCardFocus } from './hooks/useProjectCardFocus';
 export {
   buildSandboxedHtml,
   ARTIFACT_SANDBOX_ATTR,
@@ -530,7 +529,7 @@ export type {
 export { ProjectCard } from './components/ProjectCard';
 export type { ProjectCardProps } from './components/ProjectCard';
 export { ProjectGallery } from './components/ProjectGallery';
-export type { ProjectGalleryCreateInput, ProjectGalleryProps } from './components/ProjectGallery';
+export type { ProjectGalleryProps } from './components/ProjectGallery';
 export { ProjectHeader } from './components/ProjectHeader';
 export type { ProjectHeaderProps } from './components/ProjectHeader';
 export { useMemoryStore, selectMemoryFacts, selectMemoryCount } from './stores/memoryStore';

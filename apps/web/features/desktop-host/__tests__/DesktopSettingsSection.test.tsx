@@ -638,6 +638,9 @@ describe('the desktop settings section search index', () => {
         quickWriteEnabled: false,
         quickWrite: DEFAULT_QUICK_WRITE_PREFERENCES,
         askWhereToSave: true,
+        pauseUpdatesOnLowData: true,
+        voiceNewChatShortcut: '',
+        pasteLastShortcut: '',
       },
     });
     giveQuickWrite();
@@ -646,9 +649,18 @@ describe('the desktop settings section search index', () => {
 
     const fields = HOSTED_SETTINGS_NAV_FIELDS.desktop ?? [];
     expect(fields.length).toBeGreaterThan(0);
-    for (const field of fields) {
-      expect(await screen.findByRole('switch', { name: field.label })).toBeInTheDocument();
-    }
+    await screen.findByRole('switch', { name: 'Run on startup' });
+    const undrawn = fields
+      .map((field) => field.label)
+      .filter((label) => screen.queryAllByLabelText(label).length === 0);
+    // Rows that wait for what this host does not report.
+    expect(undrawn).toEqual([
+      'New chat shortcut',
+      'Stop agents shortcut',
+      'Agent notifications',
+      'Notification sound',
+      'Draw attention',
+    ]);
   });
 
   it(`offers ${PRODUCT_NAMES.code} only in an app that carries it, off until it is turned on`, async () => {

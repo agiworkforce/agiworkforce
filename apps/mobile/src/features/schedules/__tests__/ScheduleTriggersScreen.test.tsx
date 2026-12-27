@@ -213,7 +213,9 @@ describe('schedule triggers on mobile', () => {
     });
 
     it('offers Share beside each copy, so a refused clipboard does not lose a secret shown once', async () => {
-      const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+      const share = jest
+        .spyOn(Share, 'share')
+        .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
       const { getByLabelText } = await renderCreatedSecrets();
 
       fireEvent.press(getByLabelText('Share signing secret'));

@@ -2047,13 +2047,13 @@ describe('PricingPage', () => {
   }, 15_000);
 
   it.each([
-    ['apple', 'Manage with Apple'],
-    ['google', 'Manage with Google Play'],
-    ['manual', 'Contact administrator'],
-    [undefined, 'Review billing'],
+    ['apple', 'Manage with Apple', '/settings/billing'],
+    ['google', 'Manage with Google Play', '/settings/billing'],
+    ['manual', 'Contact administrator', '/settings/team'],
+    [undefined, 'Review billing', '/settings/billing'],
   ] as const)(
     'routes an active %s-owned plan to its billing owner instead of a Stripe preview',
-    async (source, actionLabel) => {
+    async (source, actionLabel, href) => {
       testState.auth.user = { id: 'user-1', email: 'user@example.com' };
       testState.billing = { plan: 'premium', status: 'active' };
       testState.account.subscription = {
@@ -2067,7 +2067,7 @@ describe('PricingPage', () => {
       const ownerActions = screen.getAllByRole('link', { name: actionLabel });
       expect(ownerActions.length).toBeGreaterThan(0);
       for (const ownerAction of ownerActions) {
-        expect(ownerAction).toHaveAttribute('href', '/settings/billing');
+        expect(ownerAction).toHaveAttribute('href', href);
       }
       expect(screen.queryByRole('button', { name: 'maxCta' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'switchToPlanCta' })).toBeNull();

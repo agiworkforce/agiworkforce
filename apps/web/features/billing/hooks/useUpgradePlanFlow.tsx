@@ -21,7 +21,10 @@ import {
   upgradeToMaxPlan,
   upgradeToUltraPlan,
 } from '@features/billing/services/stripe-payments';
-import { billingOwnerPlanChangeMessage } from '@features/billing/lib/subscription-owner-presentation';
+import {
+  billingOwnerPlanChangeMessage,
+  isPlanManagedElsewhere,
+} from '@features/billing/lib/subscription-owner-presentation';
 import { toUserMessage } from '@/lib/user-error-message';
 import { UpgradeWaitlistDialog } from '@features/billing/components/UpgradeWaitlistDialog';
 import type { UpgradeWaitlistRequest } from '@features/billing/services/upgrade-waitlist';
@@ -59,11 +62,16 @@ export function useUpgradePlanFlow({
 
   const openUpgradeDialog = useCallback(
     (targetTier: UpgradeTarget | null = null, context?: UpgradeContext) => {
+      // Nothing on the plan cards can be ordered; Billing names who changes this plan and where.
+      if (billingPolicyReady && isPlanManagedElsewhere(subscription)) {
+        openSettings('billing');
+        return;
+      }
       setUpgradePlanTarget(targetTier);
       setUpgradeReason(context?.reason ?? null);
       setUpgradePlanOpen(true);
     },
-    [],
+    [billingPolicyReady, openSettings, subscription],
   );
 
   const startCheckout = useCallback(

@@ -105511,7 +105511,7 @@
                 "Window uses contextIsolation true, sandbox true, nodeIntegration false and a preload bridge (main.ts:1100-1112).",
                 "Allowed API base URL logic treats localhost names as a special case and refuses non-local http (config.ts:22,36-47).",
                 "Screen share handled by system picker with a custom dialog fallback (main.ts:870-893).",
-                "Mobile: Expo ~57.0.33 (package.json:87), Expo Router (line 115), React Native (line 139), native modules and config plugins (app.config.js:445-460), SQLCipher (line 454).",
+                "Mobile: Expo ~58.1.4 (package.json:89), Expo Router (line 118), React Native (line 141), native modules and config plugins (app.config.js:445-460), SQLCipher (line 454).",
                 "CLI: ratatui 0.30 and crossterm 0.29 (Cargo.toml:83-84), TUI modules under cli/src/tui, app-server module (app_server.rs:1-30) and workspace crates for agent core, protocol and MCP (Cargo.toml:40-50).",
                 "CLI also serves MCP over stdio (app_server.rs:6-12) and has app-server tests (apps/cli/tests/app_server_stdio.rs, app_server_websocket.rs)."
               ],

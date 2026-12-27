@@ -128,7 +128,7 @@ test.describe('Sites', () => {
     await mockPublication(page, site);
 
     await page.goto('/chat/library', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Sites', exact: true }).first().click();
+    await page.getByRole('link', { name: 'Sites', exact: true }).first().click();
     await expect(page).toHaveURL(/\/chat\/sites$/, { timeout: LOAD_TIMEOUT_MS });
 
     const card = page.getByTestId('site-card');

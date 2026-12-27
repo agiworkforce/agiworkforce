@@ -3,10 +3,11 @@
 import { useDefaultRoutingProfile } from '@features/chat/hooks/use-new-chat-default-model';
 import { SshConnectionControl } from './components/SshConnectionControl';
 
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from '@/lib/identity/client';
 import { useShellLayout } from '@shared/components/layout/app-shell-layout';
+import { SERVED_OPEN_LIST_CLASS, ServedListRow } from '@shared/components/layout/ServedListRow';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
@@ -111,7 +112,6 @@ import {
   CODE_LIMITS,
   CODE_MISSING_SESSION_PARAM,
   CODE_ROUTES,
-  CODE_SIZES,
   codeHomeAfterMissingSession,
   codeSessionPath,
   DEFAULT_CODE_FILTERS,
@@ -431,21 +431,22 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     restoreRailToggleFocus.current = false;
     (railCollapsed ? expandRailRef : collapseRailRef).current?.focus();
   }, [railCollapsed]);
-  const [narrow, setNarrow] = useState(false);
-  const onPhone = useShellLayout().tier === 'compact';
+  const shellLayout = useShellLayout();
+  const listOverPage = shellLayout.sidebarMode === 'drawer';
+  const onPhone = shellLayout.tier === 'compact';
   const [draftSideTool, setDraftSideTool] = useState<DraftSideTool | null>(null);
   const lastDraftSideTool = useRef<DraftSideTool>('launcher');
   const [draftSideExpanded, setDraftSideExpanded] = useState(false);
   const [draftFilesFocusKey, setDraftFilesFocusKey] = useState(0);
   const terminals = useWorkspaceTerminalDocks();
   const toggleSessionRail = useCallback(() => {
-    if (narrow) {
+    if (listOverPage) {
       setRailDrawerOpen((open) => !open);
     } else {
       restoreRailToggleFocus.current = true;
       setRailCollapsed(!railCollapsed);
     }
-  }, [narrow, railCollapsed, setRailCollapsed]);
+  }, [listOverPage, railCollapsed, setRailCollapsed]);
   const [localEditorDirty, setLocalEditorDirty] = useState(false);
   const [localSession, publishLocalSession] = useState<LocalDeveloperSession | null>(null);
   const [localPrompt, setLocalPrompt] = useState<
@@ -623,15 +624,6 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     },
     [confirm, localEditorDirty],
   );
-
-  useLayoutEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const query = window.matchMedia(`(max-width: ${CODE_SIZES.narrowViewport}px)`);
-    const update = () => setNarrow(query.matches);
-    update();
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
 
   useEffect(() => {
     routerRef.current = router;
@@ -2205,7 +2197,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   );
 
   const panes = useCodePanes({
-    enabled: !pane && !narrow,
+    enabled: !pane && !listOverPage,
     primaryId: selectedId,
     openPrimary: openSession,
   });
@@ -2850,7 +2842,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     />
   ) : null;
 
-  const listHidden = !pane && (narrow || railCollapsed);
+  const listHidden = !pane && (listOverPage || railCollapsed);
   const draftPanelButton = showDraftTools ? (
     <button
       type="button"
@@ -2878,7 +2870,11 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   ) : null;
 
   return (
-    <CodePageFrame pane={pane} onToggleSidebar={toggleSessionRail}>
+    <CodePageFrame
+      pane={pane}
+      onNewChat={railProps.onNewSession ?? undefined}
+      onToggleSidebar={toggleSessionRail}
+    >
       {confirmDialog}
       <div
         className={styles['surface']}
@@ -2891,13 +2887,18 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
             onOpen={toggleSessionRail}
             waiting={waitingInList}
             onNewChat={railProps.onNewSession ?? undefined}
-            expanded={narrow && railDrawerOpen}
-            {...(narrow ? { controls: CODE_RAIL_DRAWER_ID } : {})}
+            expanded={listOverPage && railDrawerOpen}
+            {...(listOverPage ? { controls: CODE_RAIL_DRAWER_ID } : {})}
           />
         )}
-        {!narrow && !railCollapsed && !pane && (
+        {shellLayout.served && !pane && <ServedListRow />}
+        {!listOverPage && !railCollapsed && !pane && (
           <div
-            className={`${styles['rail']} ${styles['railDocked']}`}
+            className={cn(
+              styles['rail'],
+              styles['railDocked'],
+              shellLayout.served && SERVED_OPEN_LIST_CLASS,
+            )}
             style={{ width: sidebarWidth }}
             data-sidebar-region="header"
           >
@@ -2909,7 +2910,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
           </div>
         )}
 
-        {narrow && !pane && (
+        {listOverPage && !pane && (
           <Sheet open={railDrawerOpen} onOpenChange={setRailDrawerOpen}>
             <SheetContent
               // The switch at the top of the list has tooltips, and one opened by the first

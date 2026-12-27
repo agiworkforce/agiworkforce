@@ -6467,17 +6467,19 @@ export function useChatStream(
 
         try {
           const continuationOperationId = crypto.randomUUID();
+          const hostContext = await readChatHostContext(conversationId);
           const requestId = createManagedChatIdempotencyKey({
-            surface: 'web',
+            surface: hostContext.surface,
             purpose: 'continue',
             operationId: continuationOperationId,
           });
           const headers = await addCsrfHeaders({
             'Content-Type': 'application/json',
             Authorization: `Bearer ${authToken}`,
-            'X-AGI-Surface': 'web',
+            'X-AGI-Surface': hostContext.surface,
             [CLIENT_CAPABILITIES_REQUEST_HEADER]: PLAN_UPGRADE_CAPABILITY,
             'Idempotency-Key': requestId,
+            ...hostContext.headers,
           });
           if (!isTemporaryConversation) {
             activeRunsRef.current.expect(conversationId, request, requestId);

@@ -1,6 +1,6 @@
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useEffect, useRef } from 'react';
-import { View, ScrollView } from 'react-native';
+import { View, ScrollView, type ScrollViewInstance } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { useRecyclingState } from '@shopify/flash-list';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
@@ -174,7 +174,7 @@ function CompletionBanner({ status }: { status: 'completed' | 'failed' }) {
 export function ExecutionStream({ taskId, onComplete }: ExecutionStreamProps) {
   const colors = useThemeColors();
   const agent = useAgentStore((state) => state.agents.find((a) => a.id === taskId));
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const prevStatusRef = useRef<string | undefined>(undefined);
   const [visibleCount, setVisibleCount] = useRecyclingState(EXECUTION_STREAM_PAGE_SIZE, [taskId]);
 

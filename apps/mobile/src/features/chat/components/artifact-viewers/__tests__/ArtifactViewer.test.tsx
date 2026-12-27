@@ -48,7 +48,6 @@ jest.mock('lucide-react-native', () => {
   );
 });
 
-import 'react-native-gesture-handler/jestSetup';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { strToU8, zipSync } from 'fflate';

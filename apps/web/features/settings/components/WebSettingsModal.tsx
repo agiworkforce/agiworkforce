@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { usePathname } from 'next/navigation';
 import { useSession } from '@/lib/identity/client';
 import {
@@ -82,6 +82,7 @@ import {
   settingsSectionFromPath,
   webSettingsSectionLabel,
 } from './web-settings-navigation';
+import { isSettingsRowId, settingsRowName } from '../lib/settings-rows';
 import { SkillEditorDialog } from '@features/skills/components/SkillEditorDialog';
 
 export { SETTINGS_CONNECTORS } from '@/features/connectors/hooks/useConnectorsSettingsAdapter';
@@ -148,12 +149,19 @@ function translateNavGroups(
       label: t(`nav.${item.key}`, { defaultValue: item.label }),
       ...(item.fields
         ? {
-            // A stacked section is found by its heading, which is shown in the
-            // reader's language, so the name it is searched and revealed by is too.
+            // A setting or a stacked section is found by the name it is shown under,
+            // in the reader's language, and still by its English name.
             fields: item.fields.map((field) => {
+              if (isSettingsRowId(field.id)) {
+                return { ...field, label: settingsRowName(field.id), englishLabel: field.label };
+              }
               const address = STACKED_SECTION_HEADINGS[field.label];
               return address
-                ? { ...field, label: t(`nav.${address}`, { defaultValue: field.label }) }
+                ? {
+                    ...field,
+                    label: t(`nav.${address}`, { defaultValue: field.label }),
+                    englishLabel: field.label,
+                  }
                 : field;
             }),
           }

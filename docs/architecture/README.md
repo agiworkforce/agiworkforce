@@ -64,15 +64,16 @@ depth behind it. How a feature works for a person is in `knowledge-base/`, the r
 
 ## Apps
 
-| Document                                               | What it answers                                                                                                        |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| [`desktop.md`](desktop.md)                             | The public Electron app, its settings, and the retained internal builds                                                |
-| [`desktop-local-runtime.md`](desktop-local-runtime.md) | How the desktop app reaches the computer: services, permissions, path rules                                            |
-| [`agi-code.md`](agi-code.md)                           | The four programs behind the name AGI Code, their sessions and their plan rules                                        |
-| [`remote-control.md`](remote-control.md)               | How a phone steers a coding session on a computer. Coming soon, switched off                                           |
-| [`render-layer.md`](render-layer.md)                   | Draft specification from August 2026 for showing and editing answers. Its competitor facts are dated; check before use |
+| Document                                               | What it answers                                                                                                                                       |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`web-frontend/`](web-frontend/README.md)              | Everything a person sees on the website and in the signed-in web app: structure, navigation, look, components, every page, how it is built and tested |
+| [`desktop.md`](desktop.md)                             | The public Electron app, its settings, and the retained internal builds                                                                               |
+| [`desktop-local-runtime.md`](desktop-local-runtime.md) | How the desktop app reaches the computer: services, permissions, path rules                                                                           |
+| [`agi-code.md`](agi-code.md)                           | The four programs behind the name AGI Code, their sessions and their plan rules                                                                       |
+| [`remote-control.md`](remote-control.md)               | How a phone steers a coding session on a computer. Coming soon, switched off                                                                          |
+| [`render-layer.md`](render-layer.md)                   | Draft specification from August 2026 for showing and editing answers. Its competitor facts are dated; check before use                                |
 
-The other apps have no page here. Each app's own page, with what it does and does not do, is in
+AGI Mobile, AGI CLI, AGI Extension and AGI Code for VS Code have no page here. Each app's own page, with what it does and does not do, is in
 `knowledge-base/30-surfaces/`.
 
 ## Dated snapshot
@@ -88,7 +89,8 @@ The other apps have no page here. Each app's own page, with what it does and doe
   managed cloud.
 - A page describes the code on `main` today. State what is switched off, not deployed or not verified.
 - Point to the file and symbol that holds a number, a price or a model name. Do not copy it.
-- A table that a program can produce belongs in `docs/generated/`.
+- A table that a program can produce belongs in `docs/generated/`. The pages, tokens, icons and components of the
+  web app are listed in [`docs/generated/web-frontend/`](../generated/web-frontend/routes.md).
 - A new page needs the standard header, a row here and a row in
   `docs/company/documentation-map.md`.
   `docs/standards/documentation.md` has the full rules.

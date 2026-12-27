@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isImeComposingKey } from '@agiworkforce/ui/ime-composition';
 import { useRouter } from 'next/navigation';
-import { Lightbulb, Smile } from 'lucide-react';
+import { Lightbulb } from 'lucide-react';
 import {
   Label,
   Dialog,
@@ -124,10 +124,10 @@ function CreateProjectDialogImpl({ open, onOpenChange, onCreated }: CreateProjec
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         className="w-[min(94vw,26rem)] overflow-hidden border-border bg-background p-0 sm:rounded-2xl"
-        closeLabel="Close create project dialog"
+        closeLabel="Close"
       >
         <DialogHeader className="sr-only">
-          <DialogTitle>Create project</DialogTitle>
+          <DialogTitle>New project</DialogTitle>
           <DialogDescription>
             Give your project a name to group chats, files, and custom instructions.
           </DialogDescription>
@@ -135,7 +135,7 @@ function CreateProjectDialogImpl({ open, onOpenChange, onCreated }: CreateProjec
 
         <div className="p-6 pb-5">
           <div className="mb-5 flex items-center justify-between">
-            <h2 className="text-h3 text-foreground">Create project</h2>
+            <h2 className="text-h3 text-foreground">New project</h2>
           </div>
 
           <div className="space-y-1.5">
@@ -143,37 +143,26 @@ function CreateProjectDialogImpl({ open, onOpenChange, onCreated }: CreateProjec
               Project name
             </Label>
 
-            <div className="relative">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'pointer-events-none absolute start-3 top-1/2 -translate-y-1/2',
-                  'flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground',
-                )}
-              >
-                <Smile className="h-4 w-4" />
-              </span>
-              <Input
-                ref={inputRef}
-                id="create-project-name"
-                type="text"
-                value={name}
-                placeholder="Project name"
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                maxLength={PROJECT_NAME_MAX_LENGTH}
-                disabled={submitState === 'submitting'}
-                hasError={Boolean(errorMsg)}
-                errorMessageId={errorId}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  if (errorMsg) setErrorMsg(null);
-                }}
-                onKeyDown={handleKeyDown}
-                className="h-11 rounded-xl bg-muted ps-10"
-              />
-            </div>
+            <Input
+              ref={inputRef}
+              id="create-project-name"
+              type="text"
+              value={name}
+              placeholder="Project name"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={PROJECT_NAME_MAX_LENGTH}
+              disabled={submitState === 'submitting'}
+              hasError={Boolean(errorMsg)}
+              errorMessageId={errorId}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (errorMsg) setErrorMsg(null);
+              }}
+              onKeyDown={handleKeyDown}
+              className="h-11 rounded-xl bg-muted"
+            />
 
             {errorMsg ? (
               <p id={errorId} role="alert" className="text-xs text-danger">
