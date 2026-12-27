@@ -10,6 +10,7 @@ import {
   type RedactionPolicy,
   type SecretPatternRule,
 } from '../secretRedaction';
+import { cutKeyRuleByParts } from './historicalRules';
 
 /**
  * Four times the text costs about 4 times as much when a rule is linear and 16 times when it is
@@ -21,6 +22,13 @@ const MAX_GROWTH = 8;
 /** Under this a cost is too small to divide by, and too small to matter. */
 const NEGLIGIBLE_MS = 8;
 const CEILING_MS = 1_000;
+/**
+ * A rule that matches a few lines in many ways costs as much for every one of them: linear, and slow
+ * all the same. The rules take under 0.3 microseconds for a character on a laptop; one that
+ * multiplies its ways took 170.
+ */
+const BLOCKS_LENGTH = 4_000;
+const MAX_MICROSECONDS_PER_CHARACTER = 5;
 const RUNS = 5;
 
 type Work = (text: string) => unknown;
@@ -46,6 +54,16 @@ function leastCpuMs(work: () => unknown, enoughMs: number, spendMs: number): num
     least = Math.min(least, elapsedMs);
   }
   return least;
+}
+
+function expectCheapCharacters(work: Work, hostile: Hostile): void {
+  const text = hostile(BLOCKS_LENGTH);
+  work(hostile(1_000));
+  const allowedMs = (text.length * MAX_MICROSECONDS_PER_CHARACTER) / 1_000;
+  const elapsedMs = leastCpuMs(() => work(text), allowedMs, CEILING_MS);
+  expect(elapsedMs, `CPU for each character: ${elapsedMs}ms for ${text.length}`).toBeLessThan(
+    allowedMs,
+  );
 }
 
 function expectLinearCpu(work: Work, hostile: Hostile): void {
@@ -105,6 +123,18 @@ const ADVERSARIAL = {
     '!',
   ),
   'a cut key without line breaks': after(BEGIN, repeated('\\n ')),
+  'cut keys behind lines that name headers': repeated(
+    `${BEGIN}${`\n${'Version:'.repeat(7)}`.repeat(6)}\n!`,
+  ),
+  'cut keys behind lines of separators': repeated(
+    `${BEGIN}${`\n${'| :> '.repeat(12)}`.repeat(6)}\n!`,
+  ),
+  'cut keys behind headers on one line': repeated(
+    `${BEGIN}${'Proc-Type: DEK-Info:\\n'.repeat(12)}!`,
+  ),
+  'cut keys whose lines end in several ways': repeated(
+    `${BEGIN}\n${`- +"${'k+'.repeat(24)}==\\n" + \n`.repeat(3)}!`,
+  ),
   'key prefixes without a key': repeated('sk-'),
   'token heads without a dot': repeated('eyJ'),
   'token heads between dashes': repeated('eyJ-'),
@@ -133,6 +163,7 @@ describe('every redaction policy stays linear on hostile input', () => {
   );
 
   it.each(cases)('%s on %s', (_name, _input, redact, hostile) => {
+    expectCheapCharacters(redact, hostile);
     expectLinearCpu(redact, hostile);
   });
 
@@ -145,7 +176,7 @@ describe('every redaction policy stays linear on hostile input', () => {
   });
 });
 
-describe('the CPU growth instrument', () => {
+describe('the CPU instruments', () => {
   it('excludes time spent off the CPU', () => {
     const waited = 100;
     const started = performance.now();
@@ -157,6 +188,14 @@ describe('the CPU growth instrument', () => {
     expect(performance.now() - started).toBeGreaterThanOrEqual(waited - 1);
     expect(elapsedMs).toBeLessThan(waited / 2);
   });
+
+  it('rejects the historical cut key rule for its cost and not for its growth', () => {
+    const pattern = cutKeyRuleByParts();
+    const hostile = ADVERSARIAL['cut keys behind lines that name headers'];
+    expect(() => expectCheapCharacters((text) => text.replace(pattern, ''), hostile)).toThrow(
+      'CPU for each character',
+    );
+  }, 60_000);
 
   const unbounded = (rule: 'database-url-credentials' | 'jwt', from: RegExp, to: string) => {
     const { source, flags } = SECRET_PATTERN_RULES[rule].pattern;
