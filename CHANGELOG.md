@@ -168,6 +168,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - "Change password" works on the first click, and the code field of "Confirm it is you" is ready for typing.
 - After the inactivity limit your account stays hidden until the next page is there, also when our server is slow, and the browser tab never shows the title of your chat meanwhile.
 - Logging out while our server cannot be reached removes everything the browser had saved for your account, as any other log out does. Unsent words of an inactivity log out are still kept for you.
+- When a log out takes long, your unsent words leave the page at once and "Logging you out…" stays until the next page is there.
+- "We could not log you out" goes away when you have logged out in another tab.
 
 ## [Unreleased, chat history, research and artifacts], 2026-12-26
 
