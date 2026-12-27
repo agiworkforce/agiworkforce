@@ -3,7 +3,12 @@ import { saveMessageToDb, notifyPersistenceFailure } from '@/lib/hooks/useChatSt
 import { EMPTY_KEPT_ASSISTANT_CONTENT } from '@/lib/chat-kept-messages';
 import { CHAT_MESSAGE_PERSISTENCE_TIMEOUT_MS } from '@shared/config/network';
 import { ManagedCloudChatHttpError } from '@agiworkforce/cloud-contracts';
-import type { Attachment, Message, MessageMetadata } from '@shared/stores/web-chat-store';
+import type {
+  Attachment,
+  Message,
+  MessageMetadata,
+  PendingImage,
+} from '@shared/stores/web-chat-store';
 import { durableAttachmentDescriptors } from './persisted-attachments';
 
 type AuthTokenProvider = (() => Promise<string>) & { authority?: RequestAuthority };
@@ -60,6 +65,55 @@ export function imageGenerationFailureMetadata(
     ...(options.paywall ? { paywall: options.paywall } : {}),
     imageRetryAt: options.retryAt,
     imageJobId: options.jobId,
+    imagePending: undefined,
+  });
+}
+
+/** The card as it is saved before the image is asked for, so a reload finds the image again. */
+export function imagePendingMetadata(
+  previous: MessageMetadata | undefined,
+  imagePending: PendingImage,
+): MessageMetadata {
+  return mergeImageGenerationMetadata(previous, {
+    toolType: 'image-generation',
+    imagePending,
+    imageRetryAt: undefined,
+    imageJobId: undefined,
+    errorCode: undefined,
+    paywall: undefined,
+  });
+}
+
+/** A card after its new image arrived; the image it showed before becomes an earlier version. */
+export function imageRevisionMetadata(
+  previous: MessageMetadata | undefined,
+  request: { prompt: string; aspect: string; model?: string },
+  imageUrl: string,
+): MessageMetadata {
+  return mergeImageGenerationMetadata(previous, {
+    toolType: 'image-generation',
+    imageUrl,
+    imageGenPrompt: request.prompt,
+    imageGenAspect: request.aspect,
+    imageRetryAt: undefined,
+    imageJobId: undefined,
+    imagePending: undefined,
+    errorCode: undefined,
+    paywall: undefined,
+    ...(request.model ? { imageGenModel: request.model } : {}),
+    ...(previous?.imageUrl
+      ? {
+          imageVersions: [
+            ...(previous.imageVersions ?? []),
+            {
+              imageUrl: previous.imageUrl,
+              ...(previous.imageGenPrompt ? { prompt: previous.imageGenPrompt } : {}),
+              ...(previous.imageGenAspect ? { aspect: previous.imageGenAspect } : {}),
+              ...(previous.imageGenModel ? { model: previous.imageGenModel } : {}),
+            },
+          ],
+        }
+      : {}),
   });
 }
 
@@ -165,6 +219,41 @@ export async function persistImageGenerationAssistantMessage(params: {
   } catch (err) {
     if (getAuthToken.authority?.isCurrent() ?? true) notifyPersistenceFailure('assistant', err);
     return { ok: false, error: err };
+  }
+}
+
+/**
+ * Saves the card before its image is asked for. A refused save stops nothing and says nothing: the
+ * finished card is saved again, and reports its own failure.
+ */
+export async function persistPendingImageCard(params: {
+  conversationId: string;
+  messageId: string;
+  parentId?: string;
+  model: string | undefined;
+  metadata: MessageMetadata;
+  getAuthToken: AuthTokenProvider;
+}): Promise<void> {
+  try {
+    await withImageMessagePersistenceDeadline((signal) =>
+      saveUnderParent(params.parentId, (parent) =>
+        saveMessageToDb(
+          params.conversationId,
+          {
+            id: params.messageId,
+            role: 'assistant',
+            content: EMPTY_KEPT_ASSISTANT_CONTENT,
+            model: params.model,
+            metadata: params.metadata,
+            ...parent,
+          },
+          params.getAuthToken,
+          { signal },
+        ),
+      ),
+    );
+  } catch (error) {
+    console.warn('[image] The card could not be saved before its image was asked for.', error);
   }
 }
 

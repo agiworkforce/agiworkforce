@@ -4,6 +4,7 @@ import {
   startTransition,
   useState,
   useEffect,
+  useLayoutEffect,
   useCallback,
   useMemo,
   useOptimistic,
@@ -141,8 +142,10 @@ import {
   persistImageGenerationAssistantMessage,
   requireImageMessagePersistence,
   imageGenerationFailureMetadata,
+  imagePendingMetadata,
   imageRegenerationPendingMetadata,
-  mergeImageGenerationMetadata,
+  imageRevisionMetadata,
+  persistPendingImageCard,
   saveUnderParent,
 } from '../lib/imageGenerationPersistence';
 import { addMediaAnswer, mediaRowParent } from '../lib/media-request-rows';
@@ -163,6 +166,7 @@ import {
   AGI_WORK_MODE,
   parkUnsentDraft,
   readMessageArrayPatch,
+  type PendingImage,
 } from '@shared/stores/web-chat-store';
 import { noteConversationContinues } from '@shared/stores/conversation-continuity';
 import { useStyleStore } from '@features/chat/stores/style-store';
@@ -533,7 +537,10 @@ import {
   cancelImageGenerations,
   IMAGE_CONTENT_POLICY_CODE,
   IMAGE_GENERATION_CANCELLED_CODE,
+  IMAGE_GENERATION_TIMEOUT_CODE,
   IMAGE_JOB_IN_PROGRESS_CODE,
+  IMAGE_NOT_STARTED_CODE,
+  isImageRequestActive,
   MediaGenerationApiError,
   type GeneratedImageResult,
   type GenerateVideoOptions,
@@ -3477,7 +3484,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     userId,
   ]);
 
-  const { generateImage, startVideoGeneration, watchVideoGeneration } = useMediaGeneration();
+  const { generateImage, followImage, startVideoGeneration, watchVideoGeneration } =
+    useMediaGeneration();
 
   // ---------------------------------------------------------------------------
   // Shared helper: preserve exact catalog-supported ratios. Missing/retired
@@ -3577,6 +3585,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       files: File[] | undefined,
       message: { id: string; conversationId: string; temporary: boolean },
       authority: RequestAuthority,
+      /** Runs after the second save, for a chat in which that moved the reader to the message. */
+      onReaderMoved?: () => Promise<void>,
     ): (() => Promise<void>) => {
       if (!files?.length) return async () => undefined;
       const { id, conversationId, temporary } = message;
@@ -3613,6 +3623,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               updateMessage: (rowId, updates) => updateMessage(rowId, updates, conversationId),
             }),
           );
+          if (selectActiveLeafId(conversationId)(useChatStore.getState())) await onReaderMoved?.();
         } catch (error) {
           if (!authority.isCurrent() || !requestMessage()) return;
           toast.error(REQUEST_PICTURES_NOT_SHOWN_TOAST, {
@@ -3648,6 +3659,25 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         updateMessage(id, updates, turn.conversationId);
       };
       const getAuthToken = mediaPersistenceToken(authority);
+      let pending: PendingImage | null = null;
+      const savePendingCard = async () => {
+        if (!pending || turn.temporary) return;
+        await persistPendingImageCard({
+          conversationId: turn.conversationId,
+          messageId: turn.assistantMessageId,
+          ...mediaRowParent(turn.conversationId, turn.assistantMessageId),
+          model: turn.requestedModel,
+          metadata: imagePendingMetadata(
+            {
+              imageGenPrompt: turn.prompt,
+              imageGenAspect: turn.requestedAspect,
+              ...(turn.requestedModel ? { imageGenModel: turn.requestedModel } : {}),
+            },
+            pending,
+          ),
+          getAuthToken,
+        });
+      };
       const resultMetadata = (imageUrl: string): MessageMetadata => ({
         toolType: 'image-generation',
         imageUrl,
@@ -3706,6 +3736,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               temporary: turn.temporary,
             },
             authority,
+            savePendingCard,
           );
         },
         generate: async () => {
@@ -3714,6 +3745,16 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             authority,
             cancelScope: turn.conversationId,
             conversationId: turn.conversationId,
+            beforeRequest: async (requestKey) => {
+              pending = {
+                requestKey,
+                requestedAt: new Date().toISOString(),
+                prompt: turn.prompt,
+                aspect: turn.requestedAspect,
+                ...(turn.requestedModel ? { model: turn.requestedModel } : {}),
+              };
+              await savePendingCard();
+            },
             onStage: (imageStage) =>
               updateOwnMessage(turn.assistantMessageId, {
                 metadata: {
@@ -3728,6 +3769,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           return generatedImage.imageUrl;
         },
         onGenerated: (imageUrl) => {
+          pending = null;
           updateOwnMessage(turn.assistantMessageId, {
             content: '',
             isStreaming: false,
@@ -3771,6 +3813,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       }
 
       if (outcome.status === 'generation-failed') {
+        pending = null;
         const failure = applyImageError(
           turn.assistantMessageId,
           outcome.error,
@@ -4051,18 +4094,172 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     ],
   );
 
-  // ---------------------------------------------------------------------------
-  // handleRegenerateImageInPlace – called by ImageGenerationCard (edit panel /
-  // aspect-ratio change).  Updates the EXISTING assistant message in-place;
-  // does NOT inject new user/assistant messages.
-  // Returns a Promise<string> so the card can update its local display state.
-  // ---------------------------------------------------------------------------
+  /**
+   * Puts a new image into an existing card, never into a new message. The image comes from
+   * `generate`: a new request, or one made before the page was reloaded.
+   */
+  const reviseImage = useCallback(
+    async (input: {
+      authority: RequestAuthority;
+      conversationId: string;
+      messageId: string;
+      temporary: boolean;
+      previousMetadata: MessageMetadata | undefined;
+      request: { prompt: string; aspect: ImageAspectRatio; model?: string };
+      generate: () => Promise<GeneratedImageResult>;
+      /** Whether a failure leaves the saved card waiting, because the image may still arrive. */
+      staysPending?: (error: unknown) => boolean;
+    }): Promise<{ imageUrl: string; saved: boolean }> => {
+      const { authority, conversationId, messageId, temporary, previousMetadata, request } = input;
+      let generatedImage: GeneratedImageResult | null = null;
+      if (!tryAcquireImageTranscriptMutation([messageId])) {
+        throw new Error(
+          'Wait for this image card to finish saving before generating a new version.',
+        );
+      }
+
+      try {
+        updateMessage(
+          messageId,
+          {
+            content: '',
+            isStreaming: true,
+            metadata: imageRegenerationPendingMetadata(previousMetadata, {
+              prompt: request.prompt,
+              aspectRatio: request.aspect,
+              ...(request.model ? { modelId: request.model } : {}),
+            }),
+          },
+          conversationId,
+        );
+        const getAuthToken = mediaPersistenceToken(authority);
+        const finalMetadata = (imageUrl: string): MessageMetadata => {
+          const model = generatedImage?.model ?? request.model;
+          return imageRevisionMetadata(
+            previousMetadata,
+            { prompt: request.prompt, aspect: request.aspect, ...(model ? { model } : {}) },
+            imageUrl,
+          );
+        };
+
+        const outcome = await runDurableImageGenerationTurn({
+          mode: 'regenerate',
+          temporary,
+          beforeGenerate: () => undefined,
+          generate: async () => {
+            generatedImage = await input.generate();
+            return generatedImage.imageUrl;
+          },
+          onGenerated: (imageUrl) => {
+            authority.assertCurrent();
+            updateMessage(
+              messageId,
+              {
+                content: '',
+                metadata: finalMetadata(imageUrl),
+              },
+              conversationId,
+            );
+            setAccountUsageBlock(null);
+            void refreshManagedUsageSummary();
+          },
+          persistResult: async (imageUrl) => {
+            requireImageMessagePersistence(
+              await persistImageGenerationAssistantMessage({
+                conversationId,
+                messageId,
+                model: generatedImage?.model ?? request.model,
+                metadata: finalMetadata(imageUrl),
+                getAuthToken,
+                updateMessage: (id, updates) => updateMessage(id, updates, conversationId),
+              }),
+            );
+          },
+        });
+
+        authority.assertCurrent();
+        if (outcome.status === 'completed') {
+          removeImageTranscriptRecovery(messageId);
+          return { imageUrl: outcome.imageUrl, saved: true };
+        }
+
+        if (outcome.status === 'result-persistence-failed') {
+          const metadata = finalMetadata(outcome.imageUrl);
+          setImageTranscriptRecovery({
+            authority,
+            phase: 'result',
+            status: 'failed',
+            conversationId,
+            assistantMessageId: messageId,
+            ...(metadata.imageGenModel ? { model: metadata.imageGenModel } : {}),
+            metadata,
+          });
+          // The provider work succeeded. Resolve with that asset so the open
+          // revision panel displays it; the page-level notice above is the
+          // explicit persistence failure and retries only this same row.
+          return { imageUrl: outcome.imageUrl, saved: false };
+        }
+
+        const generationError = outcome.error;
+        // Put the card back in a usable state, then durably save that exact
+        // terminal state before rejecting back into the open revision panel.
+        // This preserves a structured Retry-After across a reload without
+        // issuing another provider request. A failed row save enters the same
+        // explicit transcript-recovery flow as an already-created asset.
+        const failure = applyImageError(messageId, generationError, conversationId);
+        if (!temporary && !input.staysPending?.(generationError)) {
+          const persistence = await persistImageGenerationAssistantMessage({
+            conversationId,
+            messageId,
+            model: failure.metadata.imageGenModel,
+            metadata: failure.metadata,
+            content: failure.content,
+            getAuthToken,
+            updateMessage: (id, updates) => updateMessage(id, updates, conversationId),
+          });
+          authority.assertCurrent();
+          if (!persistence.ok) {
+            setImageTranscriptRecovery({
+              authority,
+              phase: 'result',
+              kind: 'generation-failure',
+              status: 'failed',
+              conversationId,
+              assistantMessageId: messageId,
+              ...(failure.metadata.imageGenModel ? { model: failure.metadata.imageGenModel } : {}),
+              metadata: failure.metadata,
+              ...(failure.content ? { content: failure.content } : {}),
+            });
+          } else {
+            removeImageTranscriptRecovery(messageId);
+          }
+        }
+        throw generationError;
+      } finally {
+        // A retired session cannot settle a replacement transcript.
+        if (authority.isCurrent()) updateMessage(messageId, { isStreaming: false }, conversationId);
+        releaseImageTranscriptMutation([messageId]);
+      }
+    },
+    [
+      updateMessage,
+      applyImageError,
+      refreshManagedUsageSummary,
+      releaseImageTranscriptMutation,
+      removeImageTranscriptRecovery,
+      setAccountUsageBlock,
+      setImageTranscriptRecovery,
+      tryAcquireImageTranscriptMutation,
+    ],
+  );
+
+  // Called by ImageGenerationCard (edit panel, aspect ratio, Try again), which shows the image the
+  // promise resolves with.
   const handleRegenerateImageInPlace = useCallback(
     async (messageId: string, opts: ImageRevisionRequest): Promise<string> => {
       const session = captureSessionSnapshot();
       if (!session) throw new Error('Not authenticated');
       const authority = createRequestAuthority(session);
-      let generatedImage: GeneratedImageResult | null = null;
       const imageRequest = resolveImageGenerationRequestOptions(
         opts.aspectRatio,
         opts.modelId,
@@ -4079,7 +4276,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           'The owning conversation is unavailable, so the image was not regenerated.',
         );
       }
-      const ownerConversationIsTemporary = isTemporaryConversationById(
+      const temporary = isTemporaryConversationById(
         useChatStore.getState().conversations,
         ownerConversationId,
       );
@@ -4093,187 +4290,113 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         (requestedModel === undefined || previousMetadata.imageGenModel === requestedModel)
           ? previousMetadata.imageJobId
           : undefined;
-      if (!tryAcquireImageTranscriptMutation([messageId])) {
-        throw new Error(
-          'Wait for this image card to finish saving before generating a new version.',
-        );
-      }
-
-      try {
-        updateMessage(
-          messageId,
-          {
-            content: '',
-            isStreaming: true,
-            metadata: imageRegenerationPendingMetadata(previousMetadata, {
-              prompt: opts.prompt,
-              aspectRatio: requestedAspect,
-              ...(requestedModel ? { modelId: requestedModel } : {}),
-            }),
-          },
-          ownerConversationId,
-        );
-        const getAuthToken = mediaPersistenceToken(authority);
-        const finalMetadata = (imageUrl: string): MessageMetadata =>
-          mergeImageGenerationMetadata(previousMetadata, {
-            toolType: 'image-generation',
-            imageUrl,
-            imageGenPrompt: opts.prompt,
-            imageGenAspect: requestedAspect,
-            imageRetryAt: undefined,
-            imageJobId: undefined,
-            errorCode: undefined,
-            paywall: undefined,
-            ...((generatedImage?.model ?? requestedModel)
-              ? { imageGenModel: generatedImage?.model ?? requestedModel }
-              : {}),
-            ...(previousMetadata?.imageUrl
-              ? {
-                  imageVersions: [
-                    ...(previousMetadata.imageVersions ?? []),
-                    {
-                      imageUrl: previousMetadata.imageUrl,
-                      ...(previousMetadata.imageGenPrompt
-                        ? { prompt: previousMetadata.imageGenPrompt }
-                        : {}),
-                      ...(previousMetadata.imageGenAspect
-                        ? { aspect: previousMetadata.imageGenAspect }
-                        : {}),
-                      ...(previousMetadata.imageGenModel
-                        ? { model: previousMetadata.imageGenModel }
-                        : {}),
-                    },
-                  ],
-                }
-              : {}),
-          });
-
-        const outcome = await runDurableImageGenerationTurn({
-          mode: 'regenerate',
-          temporary: ownerConversationIsTemporary,
-          beforeGenerate: () => undefined,
-          generate: async () => {
-            generatedImage = await generateImage(opts.prompt, {
-              ...imageRequest,
-              authority,
-              cancelScope: ownerConversationId,
-              conversationId: ownerConversationId,
-              ...(resumeJobId ? { resumeJobId } : {}),
-            });
-            return generatedImage.imageUrl;
-          },
-          onGenerated: (imageUrl) => {
-            authority.assertCurrent();
-            updateMessage(
-              messageId,
-              {
-                content: '',
-                metadata: finalMetadata(imageUrl),
-              },
-              ownerConversationId,
-            );
-            setAccountUsageBlock(null);
-            void refreshManagedUsageSummary();
-          },
-          persistResult: async (imageUrl) => {
-            requireImageMessagePersistence(
-              await persistImageGenerationAssistantMessage({
-                conversationId: ownerConversationId,
-                messageId,
-                model: generatedImage?.model ?? requestedModel,
-                metadata: finalMetadata(imageUrl),
-                getAuthToken,
-                updateMessage: (id, updates) => updateMessage(id, updates, ownerConversationId),
-              }),
-            );
-          },
-        });
-
-        authority.assertCurrent();
-        if (outcome.status === 'completed') {
-          removeImageTranscriptRecovery(messageId);
-          void notifyJobComplete({
-            title: IMAGE_DONE_TITLE,
-            body: opts.prompt,
-            conversationId: ownerConversationId,
-          });
-          return outcome.imageUrl;
-        }
-
-        if (outcome.status === 'result-persistence-failed') {
-          const metadata = finalMetadata(outcome.imageUrl);
-          setImageTranscriptRecovery({
+      const request = {
+        prompt: opts.prompt,
+        aspect: requestedAspect,
+        ...(requestedModel ? { model: requestedModel } : {}),
+      };
+      const revised = await reviseImage({
+        authority,
+        conversationId: ownerConversationId,
+        messageId,
+        temporary,
+        previousMetadata,
+        request,
+        generate: () =>
+          generateImage(opts.prompt, {
+            ...imageRequest,
             authority,
-            phase: 'result',
-            status: 'failed',
+            cancelScope: ownerConversationId,
             conversationId: ownerConversationId,
-            assistantMessageId: messageId,
-            ...(metadata.imageGenModel ? { model: metadata.imageGenModel } : {}),
-            metadata,
-          });
-          // The provider work succeeded. Resolve with that asset so the open
-          // revision panel displays it; the page-level notice above is the
-          // explicit persistence failure and retries only this same row.
-          return outcome.imageUrl;
-        }
-
-        const generationError = outcome.error;
-        // Put the card back in a usable state, then durably save that exact
-        // terminal state before rejecting back into the open revision panel.
-        // This preserves a structured Retry-After across a reload without
-        // issuing another provider request. A failed row save enters the same
-        // explicit transcript-recovery flow as an already-created asset.
-        const failure = applyImageError(messageId, generationError, ownerConversationId);
-        if (!ownerConversationIsTemporary) {
-          const persistence = await persistImageGenerationAssistantMessage({
-            conversationId: ownerConversationId,
-            messageId,
-            model: failure.metadata.imageGenModel,
-            metadata: failure.metadata,
-            content: failure.content,
-            getAuthToken,
-            updateMessage: (id, updates) => updateMessage(id, updates, ownerConversationId),
-          });
-          authority.assertCurrent();
-          if (!persistence.ok) {
-            setImageTranscriptRecovery({
-              authority,
-              phase: 'result',
-              kind: 'generation-failure',
-              status: 'failed',
-              conversationId: ownerConversationId,
-              assistantMessageId: messageId,
-              ...(failure.metadata.imageGenModel ? { model: failure.metadata.imageGenModel } : {}),
-              metadata: failure.metadata,
-              ...(failure.content ? { content: failure.content } : {}),
-            });
-          } else {
-            removeImageTranscriptRecovery(messageId);
-          }
-        }
-        throw generationError;
-      } finally {
-        // A retired session cannot settle a replacement transcript.
-        if (authority.isCurrent())
-          updateMessage(messageId, { isStreaming: false }, ownerConversationId);
-        releaseImageTranscriptMutation([messageId]);
+            ...(resumeJobId ? { resumeJobId } : {}),
+            ...(temporary
+              ? {}
+              : {
+                  beforeRequest: (requestKey) =>
+                    persistPendingImageCard({
+                      conversationId: ownerConversationId,
+                      messageId,
+                      model: previousMetadata?.imageGenModel ?? requestedModel,
+                      metadata: imagePendingMetadata(previousMetadata, {
+                        requestKey,
+                        requestedAt: new Date().toISOString(),
+                        ...request,
+                      }),
+                      getAuthToken: mediaPersistenceToken(authority),
+                    }),
+                }),
+          }),
+      });
+      if (revised.saved) {
+        void notifyJobComplete({
+          title: IMAGE_DONE_TITLE,
+          body: opts.prompt,
+          conversationId: ownerConversationId,
+        });
       }
+      return revised.imageUrl;
     },
     [
-      updateMessage,
-      applyImageError,
       generateImage,
       displayedConversationId,
       captureSessionSnapshot,
       readMessageMetadata,
-      refreshManagedUsageSummary,
-      releaseImageTranscriptMutation,
-      removeImageTranscriptRecovery,
-      setAccountUsageBlock,
-      setImageTranscriptRecovery,
-      tryAcquireImageTranscriptMutation,
+      reviseImage,
     ],
   );
+
+  // A card saved before its image arrived belongs to a page that was reloaded or closed, or to
+  // another tab. The server goes on making the image, so the card waits for that one.
+  const followedImagesRef = useRef<Set<string>>(new Set());
+  useLayoutEffect(() => {
+    if (!displayedConversationId) return;
+    const session = captureSessionSnapshot();
+    if (!session) return;
+    for (const message of displayedMessages) {
+      const pending = message.metadata?.imagePending;
+      if (
+        message.role !== 'assistant' ||
+        typeof pending?.requestKey !== 'string' ||
+        message.isStreaming ||
+        isImageRequestActive(pending.requestKey) ||
+        followedImagesRef.current.has(pending.requestKey)
+      ) {
+        continue;
+      }
+      followedImagesRef.current.add(pending.requestKey);
+      const authority = createRequestAuthority(session);
+      void reviseImage({
+        authority,
+        conversationId: displayedConversationId,
+        messageId: message.id,
+        temporary: false,
+        previousMetadata: message.metadata,
+        request: {
+          prompt: pending.prompt,
+          aspect: pending.aspect as ImageAspectRatio,
+          ...(pending.model ? { model: pending.model } : {}),
+        },
+        generate: () =>
+          followImage(pending.requestKey, {
+            authority,
+            cancelScope: displayedConversationId,
+            requestedAt: Date.parse(pending.requestedAt) || 0,
+          }),
+        // Neither answer is about the image: the tab that asked for it saves how it ended.
+        staysPending: (error) =>
+          error instanceof MediaGenerationApiError &&
+          (error.code === IMAGE_GENERATION_TIMEOUT_CODE || error.code === IMAGE_NOT_STARTED_CODE),
+      }).catch(() => undefined);
+    }
+  }, [
+    authLoaded,
+    captureSessionSnapshot,
+    displayedConversationId,
+    displayedMessages,
+    followImage,
+    reviseImage,
+    userId,
+  ]);
 
   const handleRetryImageTranscriptRecovery = useCallback(
     async (recovery: ImageTranscriptRecovery): Promise<void> => {

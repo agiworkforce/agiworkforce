@@ -52,6 +52,8 @@ import {
   cancelImageGenerations,
   IMAGE_GENERATION_CANCELLED_CODE,
   IMAGE_JOB_IN_PROGRESS_CODE,
+  IMAGE_NOT_STARTED_CODE,
+  isImageRequestActive,
   useMediaGeneration,
   MediaGenerationApiError,
 } from './useMediaGeneration';
@@ -1265,6 +1267,85 @@ describe('useMediaGeneration', () => {
 
       expect(await settled).toMatchObject({ code: IMAGE_GENERATION_CANCELLED_CODE });
       expect(requests.map((request) => request.path)).toContain('/api/media/image/cancel');
+    });
+
+    it('tells the page the key of an image before asking for it, and not when it was stopped', async () => {
+      const order: string[] = [];
+      const requests = serveJob([], async () => {
+        order.push('asked');
+        return jobAnswer({ images: [{ url: IMAGE_URL }], catalog_model: GOOGLE_IMAGE_MODEL.id });
+      });
+      const { result } = renderHook(() => useMediaGeneration());
+      let key = '';
+      await result.current.generateImage('a boat', {
+        beforeRequest: async (requestKey) => {
+          key = requestKey;
+          await Promise.resolve();
+          order.push('kept');
+        },
+      });
+      expect(order).toEqual(['kept', 'asked']);
+      expect(requests[0]).toEqual({ path: '/api/media/image/generate', key });
+
+      const stopped = result.current
+        .generateImage('a boat', {
+          cancelScope: 'fixture-before',
+          beforeRequest: async () => void cancelImageGenerations('fixture-before'),
+        })
+        .catch((error: unknown) => error);
+      expect(await stopped).toMatchObject({ code: IMAGE_GENERATION_CANCELLED_CODE });
+      expect(requests).toHaveLength(1);
+    });
+
+    it('waits for an image asked for before a reload by its key, without asking again', async () => {
+      const requests = serveJob([
+        () => jobAnswer({ status: 'processing' }),
+        () => jobAnswer({ status: 'completed', images: [{ url: IMAGE_URL }] }),
+      ]);
+      const { result } = renderHook(() => useMediaGeneration());
+      const settled = result.current.followImage('kept-key', {
+        cancelScope: 'fixture-reloaded',
+        requestedAt: Date.now(),
+      });
+      expect(isImageRequestActive('kept-key')).toBe(true);
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      expect(await settled).toMatchObject({ imageUrl: IMAGE_URL });
+      expect(isImageRequestActive('kept-key')).toBe(false);
+      expect(requests).toEqual([
+        { path: '/api/media/image/status', key: 'kept-key' },
+        { path: '/api/media/image/status', key: 'kept-key' },
+      ]);
+    });
+
+    it('says that an image the server never recorded was not started', async () => {
+      serveJob([() => answer(404, {})]);
+      const { result } = renderHook(() => useMediaGeneration());
+      const settled = result.current
+        .followImage('kept-key', {
+          cancelScope: 'fixture-reloaded',
+          requestedAt: Date.now() - 60_000,
+        })
+        .catch((error: unknown) => error);
+      expect(await settled).toMatchObject({ code: IMAGE_NOT_STARTED_CODE });
+    });
+
+    it('stops an image it only waits for', async () => {
+      const requests = serveJob([() => jobAnswer({ status: 'processing' })], neverAnswers, () =>
+        jobAnswer({ status: 'canceled' }),
+      );
+      const { result } = renderHook(() => useMediaGeneration());
+      const settled = result.current
+        .followImage('kept-key', { cancelScope: 'fixture-reloaded', requestedAt: Date.now() })
+        .catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(cancelImageGenerations('fixture-reloaded')).toBe(true);
+      expect(await settled).toMatchObject({
+        code: IMAGE_GENERATION_CANCELLED_CODE,
+        message: 'You stopped this image. Nothing was charged.',
+      });
+      expect(requests.at(-1)?.path).toBe('/api/media/image/cancel');
     });
 
     it('keeps the job when Try again is refused before it reaches the job', async () => {

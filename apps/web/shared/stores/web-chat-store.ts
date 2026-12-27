@@ -258,6 +258,14 @@ export interface GeneratedFileMetadataEntry {
   previewable?: boolean;
 }
 
+export interface PendingImage {
+  requestKey: string;
+  requestedAt: string;
+  prompt: string;
+  aspect: string;
+  model?: string;
+}
+
 export interface MessageMetadata {
   /** On a question whose last answer was deleted, so it does not read as one never answered. */
   answerDeleted?: boolean;
@@ -541,6 +549,8 @@ export interface MessageMetadata {
   imageRetryAt?: string;
   /** Durable server job that Try again resumes on its existing reservation instead of starting a new generation. */
   imageJobId?: string;
+  /** An image asked for and not received yet, which a reloaded page finds again by its key. */
+  imagePending?: PendingImage;
   imageVersions?: ImageVersion[];
   /**
    * Generated video URL. Displayed inline when toolType === 'video-generation';

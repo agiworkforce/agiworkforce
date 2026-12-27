@@ -178,6 +178,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Renaming an artifact always selects the whole name, and a made page whose buttons cannot run here says so.
 - Long chats with several versions open faster.
 - What you type or attach right after asking for a picture or a video in a new chat stays in the message box, and the request shows at once.
+- A picture that is still being made when you reload or close the page keeps its card, with a working Stop, and shows in the chat when it is ready. A new version of a picture does the same.
 
 ## [Unreleased, account, limits, projects and settings], 2026-12-26
 
