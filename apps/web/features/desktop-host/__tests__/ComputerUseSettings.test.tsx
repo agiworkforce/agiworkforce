@@ -174,7 +174,12 @@ describe('the computer use page', () => {
   it.each([
     [{ ...PAIRING, connected: false }, 'Paired, but Chrome is not connected right now'],
     [{ ...PAIRING, paired: false, connected: false }, `${PRODUCT_NAMES.extension} not paired`],
+    [
+      { ...PAIRING, paired: false, connected: false, hostInstalled: false },
+      `${PRODUCT_NAMES.extension} not paired`,
+    ],
     [{ ...PAIRING, hostInstalled: false }, 'Chrome cannot reach this app'],
+    [{ ...PAIRING, paired: false, bridgeListening: false }, 'Chrome cannot reach this app'],
     [null, 'The browser connection could not be read.'],
   ])('says how Chrome is connected', async (pairing, text) => {
     installHost({ pairing });
@@ -361,6 +366,34 @@ describe('the permissions section', () => {
         });
       };
     }
+
+    it('says that an answer given where it was asked for was not saved', async () => {
+      const { invokeRuntime } = installHost({ decisions: [FOLDER_READ] });
+      const answers = invokeRuntime.getMockImplementation()!;
+      let saved = false;
+      invokeRuntime.mockImplementation(async (command, args) =>
+        command === 'permission_review'
+          ? ({ ok: true, value: { ...review([FOLDER_READ]), saved } } as never)
+          : answers(command, args),
+      );
+      render(<DesktopPermissionsSection />);
+
+      expect(await screen.findByText('Always allowed')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Your latest changes to these answers could not be saved on this computer.',
+      );
+
+      saved = true;
+      await act(async () => {
+        window.dispatchEvent(new Event('focus'));
+      });
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('says once that a removal was not saved', async () => {
+      await removeWithoutSaving();
+      expect(screen.getByRole('alert').textContent).toBe(NOT_SAVED);
+    });
 
     it('takes the message away once a later read says that the list is saved', async () => {
       const readAgain = await removeWithoutSaving();

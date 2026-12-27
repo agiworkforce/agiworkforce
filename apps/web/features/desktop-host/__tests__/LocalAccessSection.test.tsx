@@ -223,6 +223,41 @@ describe('LocalAccessSection', () => {
     ).toBeInTheDocument();
   });
 
+  it('names the app a permission to control one is for, apart from opening files in other apps', async () => {
+    readDesktopPermissions.mockResolvedValue(
+      reviewOf([
+        {
+          capability: 'application.control',
+          scope: { kind: 'application', target: 'com.apple.Chess' },
+          state: 'denied',
+          duration: 'always',
+          decidedAtMs: 3,
+          description: 'control Chess',
+        },
+        { ...runsAgentInRoot, capability: 'application.control' },
+      ]),
+    );
+    render(<LocalAccessSection />);
+
+    expect(await screen.findByText('Control Chess')).toBeInTheDocument();
+    expect(screen.getByText('com.apple.Chess, Always refused')).toBeInTheDocument();
+    expect(screen.getAllByText('Open files in other apps')).toHaveLength(1);
+  });
+
+  it('says beside the answers that they were not saved, and stops saying it once they are', async () => {
+    readDesktopPermissions.mockResolvedValue({ ...reviewOf([runsAgentInRoot]), saved: false });
+    render(<LocalAccessSection />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your latest changes to these answers could not be saved on this computer.',
+    );
+    expect(screen.getByText('/Users/me/project, Always allowed')).toBeInTheDocument();
+
+    readDesktopPermissions.mockResolvedValue({ ...reviewOf([runsAgentInRoot]), saved: true });
+    workspaceChanged?.();
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
   it('withdraws one permission and rereads the list', async () => {
     const user = userEvent.setup();
     readDesktopPermissions
@@ -321,6 +356,23 @@ describe('LocalAccessSection', () => {
     await waitFor(() => expect(writeLocalCommandPolicy).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByLabelText(/Program name/)).toHaveValue('pnpm'));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it.each(['Allow', 'Block'])('says under %s that the program was not saved', async (action) => {
+    const user = userEvent.setup();
+    writeLocalCommandPolicy.mockRejectedValue(
+      new DesktopRuntimeError({ code: 'io-error', message: 'Could not save. Try again.' }),
+    );
+    render(<LocalAccessSection />);
+    await screen.findByText('git');
+
+    await user.type(screen.getByLabelText(/Program name/), 'pnpm');
+    const button = screen.getByRole('button', { name: action });
+    await user.click(button);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('The command list was not saved. Could not save. Try again.');
+    expect(button.parentElement?.nextElementSibling).toBe(alert);
   });
 
   it('leaves the permissions list out on a shell that cannot list them', async () => {

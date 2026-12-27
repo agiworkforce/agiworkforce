@@ -11,6 +11,7 @@ import {
   type LocalModelServerId,
   type LocalModelSettings,
   type PermissionDecision,
+  type ReviewedPermission,
   type ShellPolicy,
   type WorkspaceRoot,
 } from '@agiworkforce/local-runtime-contract';
@@ -32,6 +33,7 @@ import {
 } from '../lib/runtime-client';
 import { useDeveloperCapabilities } from '../hooks/use-developer-capabilities';
 import { useLocalModels } from '../hooks/use-local-models';
+import { ANSWERS_NOT_SAVED, answerLabel, isApplicationAnswer } from './DesktopPermissionsSection';
 import { LocalWorktreeSettings } from '@/features/code/components/LocalWorktreeSettings';
 import { LocalWorktreePreferences } from '@/features/code/components/LocalWorktreePreferences';
 
@@ -86,6 +88,13 @@ function permissionStanding(decision: PermissionDecision): string {
     return always ? 'Always allowed' : `Allowed until you quit ${PRODUCT_NAMES.desktop}`;
   }
   return always ? 'Always refused' : `Refused until you quit ${PRODUCT_NAMES.desktop}`;
+}
+
+/** One capability covers opening files in other apps and controlling an app, which is named. */
+function permissionTitle(decision: ReviewedPermission): string {
+  return isApplicationAnswer(decision)
+    ? answerLabel(decision)
+    : CAPABILITY_TITLES[decision.capability];
 }
 
 function permissionSubject(decision: PermissionDecision): string {
@@ -254,16 +263,18 @@ export function LocalAccessSection() {
   const [error, setError] = useState<string | null>(null);
   const [policy, setPolicy] = useState<ShellPolicy>(EMPTY_SHELL_POLICY);
   const [draft, setDraft] = useState('');
-  const [permissions, setPermissions] = useState<PermissionDecision[] | null | undefined>(
+  const [permissions, setPermissions] = useState<ReviewedPermission[] | null | undefined>(
     undefined,
   );
   const [permissionError, setPermissionError] = useState<string | null>(null);
+  const [commandError, setCommandError] = useState<string | null>(null);
   const { confirm, dialog: confirmDialog } = useConfirmAction();
 
   const refreshPermissions = useCallback(async () => {
     try {
-      setPermissions((await readDesktopPermissions()).decisions);
-      setPermissionError(null);
+      const review = await readDesktopPermissions();
+      setPermissions(review.decisions);
+      setPermissionError(review.saved === false ? ANSWERS_NOT_SAVED : null);
     } catch (cause) {
       if (cause instanceof DesktopRuntimeError && cause.code === 'unknown-command') {
         setPermissions(null);
@@ -294,7 +305,7 @@ export function LocalAccessSection() {
     void refresh();
     readLocalCommandPolicy()
       .then(setPolicy)
-      .catch((cause: unknown) => setError(messageFor(cause, POLICY_LOAD_FAILED)));
+      .catch((cause: unknown) => setCommandError(messageFor(cause, POLICY_LOAD_FAILED)));
     return onWorkspaceChanged(() => void refresh());
   }, [host, refresh]);
 
@@ -313,10 +324,10 @@ export function LocalAccessSection() {
   const savePolicy = useCallback(async (next: ShellPolicy): Promise<boolean> => {
     try {
       setPolicy(await writeLocalCommandPolicy(next));
-      setError(null);
+      setCommandError(null);
       return true;
     } catch (cause) {
-      setError(messageFor(cause, POLICY_SAVE_FAILED));
+      setCommandError(messageFor(cause, POLICY_SAVE_FAILED));
       return false;
     }
   }, []);
@@ -552,6 +563,12 @@ export function LocalAccessSection() {
           </button>
         </div>
 
+        {commandError ? (
+          <p role="alert" className="text-xs text-danger">
+            {commandError}
+          </p>
+        ) : null}
+
         <p className="text-xs text-muted-foreground">{COMMANDS_FOOTNOTE}</p>
       </div>
 
@@ -577,7 +594,7 @@ export function LocalAccessSection() {
           ) : (
             <ul className="flex list-none flex-col gap-2 p-0">
               {permissions.map((decision) => {
-                const title = CAPABILITY_TITLES[decision.capability];
+                const title = permissionTitle(decision);
                 const subject = permissionSubject(decision);
                 return (
                   <li
