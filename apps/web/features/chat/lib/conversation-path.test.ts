@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { noteRouterMove } from '@shared/lib/router-move';
 import { adoptConversationUrl, conversationIdFromPath } from './conversation-path';
 
 describe('conversationIdFromPath', () => {
@@ -24,5 +25,22 @@ describe('adoptConversationUrl', () => {
     adoptConversationUrl('/chat/abc-123');
     expect(window.location.pathname).toBe('/chat/abc-123');
     expect(window.history.length).toBe(length);
+  });
+
+  it('lets a page arrive that was asked for before the chat had its address', () => {
+    vi.useFakeTimers();
+    try {
+      window.history.replaceState(null, '', '/chat');
+      const replaced = vi.spyOn(window.history, 'replaceState');
+      noteRouterMove('/chat/projects');
+      adoptConversationUrl('/chat/abc-123');
+      expect(replaced).not.toHaveBeenCalled();
+
+      window.history.pushState(null, '', '/chat/projects');
+      vi.advanceTimersByTime(500);
+      expect(window.location.pathname).toBe('/chat/projects');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

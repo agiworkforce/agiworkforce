@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BrowserWindow } from 'electron';
-import { HOST_SETTINGS_HASH, HOST_SETTINGS_PANE_ID } from '@agiworkforce/local-runtime-contract';
+import {
+  HOST_OPEN_SETTINGS_EVENT,
+  HOST_SETTINGS_HASH,
+  HOST_SETTINGS_PANE_ID,
+} from '@agiworkforce/local-runtime-contract';
 
 vi.mock('electron', () => ({}));
 
-const { openSettingsOverPage } = await import('../pageSettings');
+const { openSettingsOverPage, settingsAddress } = await import('../pageSettings');
 
 /** A window whose page is the document of this test, where the script really runs. */
 const page = {
@@ -63,6 +67,19 @@ describe('opening Settings over the page in a window', () => {
     expect(history.length).toBe(entries);
   });
 
+  it('leaves the address to a page that opens Settings itself', async () => {
+    const opens = vi.fn((event: Event) => event.preventDefault());
+    addEventListener(HOST_OPEN_SETTINGS_EVENT, opens);
+    stop = () => removeEventListener(HOST_OPEN_SETTINGS_EVENT, opens);
+    const replaced = vi.spyOn(history, 'replaceState');
+
+    expect(await openSettingsOverPage(page)).toBe(true);
+
+    expect(opens).toHaveBeenCalledTimes(1);
+    expect(replaced).not.toHaveBeenCalled();
+    replaced.mockRestore();
+  });
+
   it('leaves Settings that is open on the section it shows', async () => {
     document.body.innerHTML = `<div role="dialog"><section id="${HOST_SETTINGS_PANE_ID}"></section></div>`;
     history.replaceState(null, '', `${CHAT}#settings/billing`);
@@ -96,5 +113,19 @@ describe('opening Settings over the page in a window', () => {
     } as unknown as BrowserWindow;
     expect(await openSettingsOverPage(broken)).toBe(false);
     warn.mockRestore();
+  });
+});
+
+describe('where Settings opens in a window without a page of the product', () => {
+  const origin = 'https://agiworkforce.com';
+
+  it.each([
+    [null, `${origin}/settings`],
+    ['https://accounts.google.com/signin', `${origin}/settings`],
+    [`${origin}/chat/one?view=files`, `${origin}/chat/one?view=files#settings/general`],
+    [`${origin}/chat/one#message-3`, `${origin}/chat/one#settings/general`],
+    [`${origin}/chat/one#settings/billing`, `${origin}/chat/one#settings/billing`],
+  ])('for %s it is %s', (retryUrl, address) => {
+    expect(settingsAddress(retryUrl, origin)).toBe(address);
   });
 });

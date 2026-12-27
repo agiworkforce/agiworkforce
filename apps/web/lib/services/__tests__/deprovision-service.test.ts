@@ -39,6 +39,7 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   },
 }));
 
+import { IdentityRequestRejectedError } from '@agiworkforce/identity';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { deprovisionMember } from '../deprovision-service';
 import {
@@ -745,6 +746,20 @@ describe('deprovisionMember', () => {
       'Session listing reached its limit; additional sessions may still be live.',
       '1 session(s) could not be revoked and may still be live.',
     ]);
+  });
+
+  it('does not report a session that is already gone as one that may still be live', async () => {
+    const identity = identityStub({ sessions: ['sess_1', 'sess_2'] });
+    identity.identity.revokeSession.mockRejectedValueOnce(
+      new IdentityRequestRejectedError('Session not found', 'resource_not_found', true),
+    );
+
+    const result = await deprovisionMember(dbStub().db, identity.identity, {
+      userId: USER,
+      organizationId: ORG,
+    });
+
+    expect(result).toMatchObject({ sessionsRevoked: 1, sessionsFailed: 0, errors: [] });
   });
 
   it('does not list a large session set when another workspace is selected', async () => {

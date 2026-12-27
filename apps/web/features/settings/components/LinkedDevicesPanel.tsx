@@ -7,9 +7,11 @@ import type {
   DevicePresence,
   DeviceSurface,
 } from '@agiworkforce/cloud-contracts';
-import { DEVICE_NAME_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
+import { DEVICE_INSTALL_ID_HEADER, DEVICE_NAME_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
+import { getHostBridge } from '@agiworkforce/local-runtime-contract';
 import { PRODUCT_NAMES, remoteControlReleased } from '@agiworkforce/types';
 import { useConfirmAction } from '@agiworkforce/ui';
+import { readDesktopProfile } from '@/features/desktop-host/lib/device-heartbeat';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
 import { ENGLISH_ONLY } from '@shared/lib/english-only';
@@ -31,6 +33,19 @@ export interface LinkedDevice {
   presence?: DevicePresence | null;
   capabilities?: DeviceCapabilities | null;
   isCurrent?: boolean;
+  isThisInstall?: boolean;
+}
+
+/** The device this page runs on: by its sign-in, or in the desktop app by the app itself. */
+function isThisDevice(device: LinkedDevice): boolean {
+  return device.isCurrent === true || device.isThisInstall === true;
+}
+
+/** Inside the desktop app the list can name the app's own row even while another sign-in holds it. */
+async function installHeaders(): Promise<Record<string, string>> {
+  if (!getHostBridge()) return {};
+  const profile = await readDesktopProfile();
+  return profile ? { [DEVICE_INSTALL_ID_HEADER]: profile.installId } : {};
 }
 
 const RATE_LIMITED_STATUS = 429;
@@ -180,7 +195,10 @@ export function LinkedDevicesPanel() {
     setLoading(true);
     setLoadError(null);
     try {
-      const response = await fetch('/api/settings/devices', { credentials: 'same-origin' });
+      const response = await fetch('/api/settings/devices', {
+        credentials: 'same-origin',
+        headers: await installHeaders(),
+      });
       const data: unknown = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(readApiError(data, 'Unable to load linked devices.'));
       const payload = data as { devices?: LinkedDevice[] };
@@ -321,9 +339,7 @@ export function LinkedDevicesPanel() {
   // only when the server said so for every row.
   const knowsCurrentDevice = devices.every((device) => typeof device.isCurrent === 'boolean');
   const otherDevices = devices.filter((device) => device.isCurrent === false);
-  const keptDeviceName = devices.some((device) => device.isCurrent === true)
-    ? 'This device'
-    : 'This browser';
+  const keptDeviceName = devices.some(isThisDevice) ? 'This device' : 'This browser';
   const signedIn = devices.filter((device) => device.hasLiveCredential !== false);
   const signedOut = devices.filter((device) => device.hasLiveCredential === false);
 
@@ -390,7 +406,7 @@ export function LinkedDevicesPanel() {
         ) : (
           <div style={{ fontSize: 14, color: 'var(--text-1)' }}>
             {describe(device)}
-            {device.isCurrent === true ? (
+            {isThisDevice(device) ? (
               <span style={{ marginInlineStart: 'var(--space-2)', color: 'var(--text-3)' }}>
                 This device
               </span>

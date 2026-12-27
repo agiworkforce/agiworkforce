@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { DEVICE_HEARTBEAT_INTERVAL_MS } from '@agiworkforce/cloud-contracts';
+import { IdentityRequestRejectedError } from '@agiworkforce/identity';
 
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
@@ -215,8 +216,25 @@ describe('POST /api/devices/heartbeat', () => {
       await expect(response.json()).resolves.toMatchObject({ deviceId: DEVICE_ID });
     });
 
-    it('does not move while the recorded sign-in cannot be read', async () => {
-      mocks.getSession.mockRejectedValue(new Error('provider unreachable'));
+    it('moves to the new sign-in once the provider no longer holds the recorded one', async () => {
+      mocks.getSession.mockRejectedValue(
+        new IdentityRequestRejectedError('Session not found', 'resource_not_found', true),
+      );
+
+      const response = await POST(heartbeat(DESKTOP_BODY));
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({ deviceId: DEVICE_ID });
+    });
+
+    it.each([
+      ['is out of reach', new Error('provider unreachable')],
+      [
+        'refuses the question',
+        new IdentityRequestRejectedError('Not allowed', 'authorization_invalid'),
+      ],
+    ])('does not move while the provider %s', async (_why, rejection) => {
+      mocks.getSession.mockRejectedValue(rejection);
 
       const response = await POST(heartbeat(DESKTOP_BODY));
 

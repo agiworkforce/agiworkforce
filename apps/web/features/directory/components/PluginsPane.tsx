@@ -12,7 +12,7 @@ import {
   DIRECTORY_TRUST_COPY,
 } from '@agiworkforce/ui';
 import type { DirectoryAdapter, DirectorySectionKey } from '@agiworkforce/ui';
-import { replaceSettingsHash } from '../routing';
+import { replaceSettingsHash, settingsHashNow } from '../routing';
 import { scrollToTop } from '../lib/scroll-parent';
 import { type PluginsFilter } from '@/features/settings/lib/web-settings-sections';
 import { PANE_TITLE_CLASS } from '@shared/components/PaneTitle';
@@ -156,7 +156,7 @@ export function PluginsPane({
   const [route, setRoute] = useState<PluginsRoute>(() =>
     typeof window === 'undefined'
       ? yoursRoute(initialFilter)
-      : routeFromHash(window.location.hash, initialFilter),
+      : routeFromHash(settingsHashNow(), initialFilter),
   );
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [uploadPluginOpen, setUploadPluginOpen] = useState(false);
