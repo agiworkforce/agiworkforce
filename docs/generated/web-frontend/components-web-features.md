@@ -90,9 +90,24 @@ Used in: `app/admin/staff/StaffRoleShell.tsx`, `features/admin/pages/OperatorDas
 
 Shown on: `/admin`, `/admin/staff/[role]`.
 
-Built from: `CopyAccountId`, `Section`, `Spinner`; the hooks `useConfirmAction`, `useSession`, `useStepUp`.
+Built from: `ActionAnswer`, `CopyAccountId`, `Section`, `Spinner`; the hooks `useActionAnswer`, `useConfirmAction`, `useNow`, `useSession`, `useStepUp`.
 
 No props.
+
+### ActionAnswer
+
+Stays mounted while empty: a screen reader reads a notice only in a region it already knows.
+
+File: [`ActionAnswer.tsx`](../../../apps/web/features/admin/components/ActionAnswer.tsx). Imported by 2 files of the web app. No test imports it.
+
+Used in: `features/admin/components/AccountLookupPanel.tsx`, `features/admin/pages/OperatorDashboardPage.tsx`.
+
+Shown on: `/admin`, `/admin/staff/[role]`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `answer` | `PlacedAnswer \| null` | required |
+| `place` | `string` | required |
 
 ### AdsCatalogue
 
@@ -683,7 +698,7 @@ Used in: `app/admin/page.tsx`.
 
 Shown on: `/admin`.
 
-Built from: `AccountLookupPanel`, `AdsPanel`, `BackgroundJobsPanel`, `Button`, `ContentReportQueuePanel`, `ContentTakedownPanel`, `CopyrightNoticeQueuePanel`, `CostOperationsPanel` and 33 more; the hooks `useConfirmAction`, `useStepUp`.
+Built from: `AccountLookupPanel`, `ActionAnswer`, `AdsPanel`, `BackgroundJobsPanel`, `Button`, `ContentReportQueuePanel`, `ContentTakedownPanel`, `CopyrightNoticeQueuePanel` and 34 more; the hooks `useActionAnswer`, `useConfirmAction`, `useStepUp`.
 
 Described in: [pages-account-consoles.md](../../../docs/architecture/web-frontend/pages-account-consoles.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
 
@@ -4484,7 +4499,7 @@ Built from: `CouncilRaiseLimit`, `CouncilSection`, `Fact`, `Progress`, `ShareRow
 
 ### BackgroundActivitySection
 
-File: [`BackgroundActivitySection.tsx`](../../../apps/web/features/desktop-host/components/BackgroundActivitySection.tsx). Imported by 1 file of the web app. No test imports it.
+File: [`BackgroundActivitySection.tsx`](../../../apps/web/features/desktop-host/components/BackgroundActivitySection.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/desktop-host/__tests__/BackgroundActivitySection.test.tsx`.
 
 Used in: `features/desktop-host/components/DesktopSettingsSection.tsx`.
 
@@ -4512,7 +4527,7 @@ No props.
 
 Pairing lives here rather than in the composer because it is a standing relationship between this Mac and one browser: the code is shown by the app, typed into Chrome, and can be withdrawn from the same row.
 
-File: [`BrowserPairingSection.tsx`](../../../apps/web/features/desktop-host/components/BrowserPairingSection.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/desktop-host/__tests__/BrowserPairingSection.test.tsx`.
+File: [`BrowserPairingSection.tsx`](../../../apps/web/features/desktop-host/components/BrowserPairingSection.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/desktop-host/__tests__/BrowserPairingSection.test.tsx`, `apps/web/features/settings/components/WebSettingsModal.test.tsx`.
 
 Used in: `features/settings/sections/CapabilitiesSection.tsx`.
 
@@ -5984,6 +5999,8 @@ Shown on: 98 pages (66 account, 27 chat, 5 public).
 
 ### AccountNotificationsProvider
 
+`children` hold the button of the person's menu, which can be open before the sign-in client has said who is here.
+
 File: [`NotificationBell.tsx`](../../../apps/web/features/notifications/components/NotificationBell.tsx). Imported by 1 file of the web app. Tested in `__tests__/NotificationBell.test.tsx`.
 
 Used in: `shared/components/layout/AccountFooter.tsx`.
@@ -7115,7 +7132,7 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 
 ### SettingsModalProvider
 
-File: [`SettingsModalProvider.tsx`](../../../apps/web/features/settings/components/SettingsModalProvider.tsx). Imported by 1 file of the web app. Tested in `SettingsModalProvider.loading.test.tsx`, `SettingsModalProvider.prepare.test.tsx`, `SettingsModalProvider.test.tsx`, `__tests__/SettingsModalProvider.test.tsx`.
+File: [`SettingsModalProvider.tsx`](../../../apps/web/features/settings/components/SettingsModalProvider.tsx). Imported by 1 file of the web app. Tested in `SettingsModalProvider.failed.test.tsx`, `SettingsModalProvider.loading.test.tsx`, `SettingsModalProvider.prepare.test.tsx`, `SettingsModalProvider.test.tsx`, `__tests__/SettingsModalProvider.test.tsx`.
 
 Used in: `app/ProductRuntimeProviders.tsx`.
 
@@ -7148,15 +7165,31 @@ Described in: [pages-public-product.md](../../../docs/architecture/web-frontend/
 
 ### PreferenceSyncNotice
 
-File: [`SettingsPreferenceRow.tsx`](../../../apps/web/features/settings/components/SettingsPreferenceRow.tsx). Imported by 3 files of the web app. Tested in `__tests__/CloudSettingsSync.unsent.test.tsx`.
+File: [`SettingsPreferenceRow.tsx`](../../../apps/web/features/settings/components/SettingsPreferenceRow.tsx). Imported by 1 file of the web app. Tested in `__tests__/CloudSettingsSync.unsent.test.tsx`.
 
-Used in: `features/chat/components/dialogs/KeyboardShortcutsDialog.tsx`, `features/settings/sections/AppearanceSection.tsx`, `features/settings/sections/GeneralSection.tsx`.
+Used in: `features/chat/components/dialogs/KeyboardShortcutsDialog.tsx`.
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
 Built from: `SignInAgain`; the hook `useCloudSettingsSyncStatus`.
 
 No props.
+
+### PreferenceSyncNoticeHolder
+
+Holds the notice in view at the foot of a pane that stacks several parts.
+
+File: [`SettingsPreferenceRow.tsx`](../../../apps/web/features/settings/components/SettingsPreferenceRow.tsx). Imported by 1 file of the web app. No test imports it.
+
+Used in: `features/settings/components/WebSettingsModal.tsx`.
+
+Shown on: 98 pages (66 account, 27 chat, 5 public).
+
+Built from: `NoticeHeldContext`, `PreferenceSyncNotice`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `children` | `React.ReactNode` | required |
 
 ### SettingsPreferenceRow
 
@@ -7199,6 +7232,7 @@ Built from: `PageLink`.
 | Prop | Type | Default |
 | --- | --- | --- |
 | `section` | `WebSettingsContentSection \| WebSettingsHostedSection` | required |
+| `place` | `WebSettingsPlace` |  |
 | `children` | `ReactNode` | required |
 | `className` | `string` |  |
 | `style` | `CSSProperties` |  |
@@ -7283,7 +7317,7 @@ Used in: `features/settings/components/SettingsModalProvider.tsx`.
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
-Built from: `AccountSection`, `AppearanceSection`, `ArchivedChatsSection`, `BillingSection`, `BrowserPaneSettings`, `CapabilitiesSection`, `CapabilityDeniedNotice`, `ComputerUseSettings` and 28 more; the hooks `useCapabilityDecision`, `useConnectorsSettingsAdapter`, `useDesktopHost`, `useSession`, `useSkillsSettingsAdapter`, `useTranslation`; the package `next/navigation`.
+Built from: `AccountSection`, `AppearanceSection`, `ArchivedChatsSection`, `BillingSection`, `BrowserPaneSettings`, `CapabilitiesSection`, `CapabilityDeniedNotice`, `ComputerUseSettings` and 29 more; the hooks `useCapabilityDecision`, `useConnectorsSettingsAdapter`, `useDesktopHost`, `useSession`, `useSkillsSettingsAdapter`, `useTranslation`; the package `next/navigation`.
 
 Described in: [pages-account-settings.md](../../../docs/architecture/web-frontend/pages-account-settings.md).
 
@@ -7481,7 +7515,7 @@ Used in: `features/settings/components/WebSettingsModal.tsx`.
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
-Built from: `AccentColorRow`, `ChatFontRow`, `ChatTextSizeRow`, `CodeBlockWrapRow`, `CodeThemeRow`, `ContrastRow`, `MotionRow`, `PreferenceSyncNotice` and 1 more; the hook `useAppTheme`.
+Built from: `AccentColorRow`, `ChatFontRow`, `ChatTextSizeRow`, `CodeBlockWrapRow`, `CodeThemeRow`, `ContrastRow`, `MotionRow`, `SettingsPreferenceRow`; the hook `useAppTheme`.
 
 No props.
 
@@ -7545,7 +7579,7 @@ Used in: `features/settings/components/WebSettingsModal.tsx`.
 
 Shown on: 98 pages (66 account, 27 chat, 5 public).
 
-Built from: `CodeFollowUpModeRow`, `CustomCommandsSettings`, `DefaultModelRow`, `DisplayLanguageRow`, `FieldRow`, `FollowUpBehaviorRow`, `FollowUpSuggestionsRow`, `KeyboardShortcutsRow` and 12 more; the hooks `useBillingStore`, `useCurrentUser`, `useTranslation`.
+Built from: `CodeFollowUpModeRow`, `CustomCommandsSettings`, `DefaultModelRow`, `DisplayLanguageRow`, `FieldRow`, `FollowUpBehaviorRow`, `FollowUpSuggestionsRow`, `KeyboardShortcutsRow` and 11 more; the hooks `useBillingStore`, `useCurrentUser`, `useTranslation`.
 
 No props.
 
@@ -7679,7 +7713,7 @@ No props.
 
 ### SecuritySection
 
-File: [`SecuritySection.tsx`](../../../apps/web/features/settings/sections/SecuritySection.tsx). Imported by 2 files of the web app. Tested in `SecuritySection.2fa.test.tsx`, `SecuritySection.admin-entry.test.tsx`, `SecuritySection.sessions.test.tsx`, `SecuritySection.step-up.test.tsx`.
+File: [`SecuritySection.tsx`](../../../apps/web/features/settings/sections/SecuritySection.tsx). Imported by 2 files of the web app. Tested in `SecuritySection.2fa.test.tsx`, `SecuritySection.admin-entry.test.tsx`, `SecuritySection.failed-save.test.tsx`, `SecuritySection.sessions.test.tsx`, `SecuritySection.step-up.test.tsx`.
 
 Used in: `features/settings/components/EmbeddedAccountPage.tsx`, `features/settings/components/WebSettingsModal.tsx`.
 
@@ -7789,7 +7823,7 @@ Used in: `app/workspace/audit/page.tsx`.
 
 Shown on: `/workspace/audit`.
 
-Built from: `Outcome`, `TooltipProvider`, `TruncatedText`; the hooks `useTeamMembers`, `useWorkspaceAudit`.
+Built from: `Outcome`, `TooltipProvider`, `TruncatedText`; the hooks `useTeamMembers`, `useWorkspaceAudit`; the package `react-i18next`.
 
 No props.
 
@@ -8124,13 +8158,13 @@ Built from: `EmptyState`, `PageFrame`, `PageHeader`, `Spinner`; the hooks `useCh
 
 A conversation read beside its list, without a case and without taking it over.
 
-File: [`ConversationPreview.tsx`](../../../apps/web/features/support-desk/components/ConversationPreview.tsx). Imported by 2 files of the web app. No test imports it.
+File: [`ConversationPreview.tsx`](../../../apps/web/features/support-desk/components/ConversationPreview.tsx). Imported by 2 files of the web app. Tested in `apps/web/features/support-desk/__tests__/DeskLoadError.test.tsx`.
 
 Used in: `features/support-desk/components/DeskConversations.tsx`, `features/support-desk/components/DeskReview.tsx`.
 
 Shown on: `/admin/support`.
 
-Built from: `DeskThread`, `Spinner`; the package `@tanstack/react-query`.
+Built from: `DeskLoadError`, `DeskThread`, `Spinner`; the package `@tanstack/react-query`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -8228,13 +8262,13 @@ Built from: `NoteBox`, `ReplyBox`; the hook `useTablistKeyboard`.
 
 Every support conversation, open or finished, whoever answered it.
 
-File: [`DeskConversations.tsx`](../../../apps/web/features/support-desk/components/DeskConversations.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/support-desk/__tests__/DeskConversations.test.tsx`.
+File: [`DeskConversations.tsx`](../../../apps/web/features/support-desk/components/DeskConversations.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/support-desk/__tests__/DeskConversations.test.tsx`, `apps/web/features/support-desk/__tests__/DeskLoadError.test.tsx`.
 
 Used in: `features/support-desk/components/SupportDesk.tsx`.
 
 Shown on: `/admin/support`.
 
-Built from: `ConversationEntry`, `ConversationPreview`, `Spinner`; the hook `useNow`; the package `@tanstack/react-query`.
+Built from: `ConversationEntry`, `ConversationPreview`, `DeskLoadError`, `Spinner`; the hook `useNow`; the package `@tanstack/react-query`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -8248,7 +8282,7 @@ Used in: `features/support-desk/components/SupportDesk.tsx`.
 
 Shown on: `/admin/support`.
 
-Built from: `DeskCaseRow`, `FilterSelect`, `Spinner`; the hook `useNow`.
+Built from: `DeskCaseRow`, `DeskLoadError`, `FilterSelect`, `Spinner`; the hook `useNow`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -8265,29 +8299,44 @@ Built from: `DeskCaseRow`, `FilterSelect`, `Spinner`; the hook `useNow`.
 
 Conversations the assistant is answering now.
 
-File: [`DeskLiveConversations.tsx`](../../../apps/web/features/support-desk/components/DeskLiveConversations.tsx). Imported by 1 file of the web app. No test imports it.
+File: [`DeskLiveConversations.tsx`](../../../apps/web/features/support-desk/components/DeskLiveConversations.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/support-desk/__tests__/DeskLoadError.test.tsx`.
 
 Used in: `features/support-desk/components/SupportDesk.tsx`.
 
 Shown on: `/admin/support`.
 
-Built from: `Spinner`; the hook `useNow`; the package `@tanstack/react-query`.
+Built from: `DeskLoadError`, `Spinner`; the hook `useNow`; the package `@tanstack/react-query`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
 | `onOpenCase` | `(ticketId: string) => void` | required |
 
+### DeskLoadError
+
+A part of the desk that could not be read, with the way to read it again.
+
+File: [`DeskLoadError.tsx`](../../../apps/web/features/support-desk/components/DeskLoadError.tsx). Imported by 6 files of the web app. No test imports it.
+
+Used in: `features/support-desk/components/ConversationPreview.tsx`, `features/support-desk/components/DeskConversations.tsx`, `features/support-desk/components/DeskInbox.tsx`, `features/support-desk/components/DeskLiveConversations.tsx` and 2 more.
+
+Shown on: `/admin/support`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `message` | `string` | required |
+| `onRetry` | `() => void` | required |
+
 ### DeskMetrics
 
 Operational metrics, each counted from stored rows by the metrics route for the chosen window; nothing here is estimated or typed in.
 
-File: [`DeskMetrics.tsx`](../../../apps/web/features/support-desk/components/DeskMetrics.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/support-desk/__tests__/DeskMetrics.test.tsx`.
+File: [`DeskMetrics.tsx`](../../../apps/web/features/support-desk/components/DeskMetrics.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/support-desk/__tests__/DeskLoadError.test.tsx`, `apps/web/features/support-desk/__tests__/DeskMetrics.test.tsx`.
 
 Used in: `features/support-desk/components/SupportDesk.tsx`.
 
 Shown on: `/admin/support`.
 
-Built from: `Row`, `Spinner`; the package `@tanstack/react-query`.
+Built from: `DeskLoadError`, `Row`, `Spinner`; the package `@tanstack/react-query`.
 
 No props.
 
@@ -8295,13 +8344,13 @@ No props.
 
 Conversations the assistant did not handle well: abstentions, unhelpful answers, hand-overs because it was unable, knowledge conflicts and failed account checks.
 
-File: [`DeskReview.tsx`](../../../apps/web/features/support-desk/components/DeskReview.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/support-desk/__tests__/DeskReview.test.tsx`.
+File: [`DeskReview.tsx`](../../../apps/web/features/support-desk/components/DeskReview.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/support-desk/__tests__/DeskLoadError.test.tsx`, `apps/web/features/support-desk/__tests__/DeskReview.test.tsx`.
 
 Used in: `features/support-desk/components/SupportDesk.tsx`.
 
 Shown on: `/admin/support`.
 
-Built from: `ConversationPreview`, `ReviewEntry`, `Spinner`; the package `@tanstack/react-query`.
+Built from: `ConversationPreview`, `DeskLoadError`, `ReviewEntry`, `Spinner`; the package `@tanstack/react-query`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -8323,6 +8372,7 @@ Built from: `ThreadItem`.
 | --- | --- | --- |
 | `messages` | `readonly SupportStaffMessageView[]` | required |
 | `viewerId` | `string \| null` | required |
+| `visitor` | `boolean` | required |
 
 ### DeskViewNav
 
@@ -8473,7 +8523,7 @@ Used in: `features/support/components/MessengerHome.tsx`.
 
 Shown on: every page.
 
-Built from: the hook `useConfirmAction`.
+Built from: the hook `useClaimableConversations`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -8502,12 +8552,13 @@ Used in: `features/support/components/SupportMessenger.tsx`.
 
 Shown on: every page.
 
-Built from: `MessengerComposer`, `MessengerHumanRequest`, `MessengerMessage`, `MessengerResolution`, `Spinner`.
+Built from: `MessengerComposer`, `MessengerHumanRequest`, `MessengerMessage`, `MessengerMissing`, `MessengerResolution`, `Spinner`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
 | `linkMode` | `boolean` | `false` |
 | `thread` | `SupportThread` | required |
+| `conversationId` | `string \| null` | `null` |
 | `signedIn` | `boolean \| null` | required |
 | `withStepUp` | `SupportStepUpRunner \| null` | required |
 | `startWithRequest` | `boolean` | `false` |
@@ -8595,6 +8646,42 @@ Built from: `AssistantTurn`, `EventLine`.
 | `message` | `SupportMessageView` | required |
 | `handlers` | `MessageHandlers` | required |
 
+### MessengerMissing
+
+In place of a conversation the server does not give to whoever asks, with a way on.
+
+File: [`MessengerMissing.tsx`](../../../apps/web/features/support/components/MessengerMissing.tsx). Imported by 1 file of the web app. No test imports it.
+
+Used in: `features/support/components/MessengerConversation.tsx`.
+
+Shown on: every page.
+
+Built from: `HomeButton`, `MissingConversation`, `SignInLink`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `conversationId` | `string \| null` | required |
+| `signedIn` | `boolean \| null` | required |
+| `linkMode` | `boolean` | required |
+| `onAdded` | `() => void` | required |
+
+### MessengerSessionEnded
+
+In place of the list or a conversation of an account whose session has just ended on this page.
+
+File: [`MessengerMissing.tsx`](../../../apps/web/features/support/components/MessengerMissing.tsx). Imported by 1 file of the web app. No test imports it.
+
+Used in: `features/support/components/SupportMessenger.tsx`.
+
+Shown on: every page.
+
+Built from: `HomeButton`, `SignInLink`; the package `react-i18next`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `how` | `MessengerSessionEnd` | required |
+| `view` | `MessengerView` | required |
+
 ### MessengerResolution
 
 "Did this resolve it?" and, once it did, a five-point rating.
@@ -8614,6 +8701,24 @@ Shown on: every page.
 | `onFeedback` | `(request: SupportFeedbackRequest) => Promise<SupportResult<unknown>>` | required |
 | `onClose` | `(outcome: 'resolved') => Promise<SupportResult<unknown>>` | required |
 | `onNeedPerson` | `(() => void) \| null` | required |
+| `onStillWrong` | `() => void` | required |
+
+### MessengerSession
+
+Keeps the customer signed in while the messenger is open.
+
+File: [`MessengerSession.tsx`](../../../apps/web/features/support/components/MessengerSession.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/support/__tests__/MessengerSession.test.tsx`.
+
+Used in: `features/support/components/SupportMessenger.tsx`.
+
+Shown on: every page.
+
+Built from: `BrowserIdentityProvider`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `nonce` | `string` | required |
+| `children` | `ReactNode` | required |
 
 ### ReportedProblems
 
@@ -8665,27 +8770,30 @@ Used in: `features/support/components/SupportWidgetMount.tsx`.
 
 Shown on: every page.
 
-Built from: `AgiMark`, `MessengerConversation`, `MessengerConversationList`, `MessengerHome`; the hooks `useDialogKeyboard`, `useStepUp`, `useSupportConversations`, `useSupportThread`.
+Built from: `AgiMark`, `MessengerConversation`, `MessengerConversationList`, `MessengerHome`, `MessengerSession`, `MessengerSessionEnded`; the hooks `useDialogKeyboard`, `useStepUp`, `useSupportConversations`, `useSupportThread`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
 | `panelId` | `string` | required |
 | `view` | `MessengerView` | required |
 | `requestCategory` | `SupportCaseCategory \| null` | required |
+| `sessionEnd` | `MessengerSessionEnd \| null` | required |
 | `narrow` | `boolean` | required |
 | `coarsePointer` | `boolean` | required |
 | `signedIn` | `boolean \| null` | required |
+| `onSignInDoubted` | `() => void` | required |
 | `surface` | `'app' \| 'marketing'` | required |
 | `accessToken` | `string \| null` | required |
 | `linkMode` | `boolean` | required |
 | `openArticlesInNewTab` | `boolean` | required |
+| `nonce` | `string` | required |
 | `onClose` | `() => void` | required |
 
 ### SupportWidgetEntry
 
-Mounts the launcher on the support routes, and the messenger anywhere once something opens it (the account menu's Get help).
+Mounts the launcher on the support routes, and the messenger anywhere once something opens it (the account menu's Get help, or the way back from signing in).
 
-File: [`SupportWidgetEntry.tsx`](../../../apps/web/features/support/components/SupportWidgetEntry.tsx). Imported by 1 file of the web app. No test imports it.
+File: [`SupportWidgetEntry.tsx`](../../../apps/web/features/support/components/SupportWidgetEntry.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/support/__tests__/MessengerSession.test.tsx`.
 
 Used in: `app/layout.tsx`.
 
@@ -8693,13 +8801,15 @@ Shown on: every page.
 
 Built from: `SupportWidgetMount`; the hooks `useEmbeddedPage`, `useMessengerState`; the package `next/navigation`.
 
-No props.
+| Prop | Type | Default |
+| --- | --- | --- |
+| `nonce` | `string` | `''` |
 
 ### SupportWidgetMount
 
 The widget starts again when the signed-in account changes: whether the visitor is signed in and an email link's token are held in it, and both belong to the account that left.
 
-File: [`SupportWidgetMount.tsx`](../../../apps/web/features/support/components/SupportWidgetMount.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/support/__tests__/SupportWidgetMount.test.tsx`.
+File: [`SupportWidgetMount.tsx`](../../../apps/web/features/support/components/SupportWidgetMount.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/support/__tests__/MessengerSession.test.tsx`, `apps/web/features/support/__tests__/MessengerSessionEnd.test.tsx`, `apps/web/features/support/__tests__/SupportWidgetMount.test.tsx`.
 
 Used in: `features/support/components/SupportWidgetEntry.tsx`.
 
@@ -8710,6 +8820,7 @@ Built from: `SupportWidget`; the hook `useMessengerAccountEpoch`.
 | Prop | Type | Default |
 | --- | --- | --- |
 | `launcher` | `boolean` | required |
+| `nonce` | `string` | `''` |
 
 ## `apps/web/features/tasks/components`
 
@@ -9055,6 +9166,20 @@ Used in: `features/workspace-console/components/WorkspaceUsageAnalytics.tsx`.
 Shown on: `/workspace/usage`.
 
 Built from: the hooks `useConfirmAction`, `useServerDraftSync`; the package `@tanstack/react-query`.
+
+No props.
+
+### WorkspaceSupportAccess
+
+Staff access as the workspace's owners and admins read it, whatever staff wrote elsewhere.
+
+File: [`WorkspaceSupportAccess.tsx`](../../../apps/web/features/workspace-console/components/WorkspaceSupportAccess.tsx). Imported by 1 file of the web app. Tested in `__tests__/WorkspaceSupportAccess.test.tsx`.
+
+Used in: `app/workspace/audit/page.tsx`.
+
+Shown on: `/workspace/audit`.
+
+Built from: `Entry`, `Spinner`; the hooks `useNow`, `useSupportAccess`; the package `react-i18next`.
 
 No props.
 

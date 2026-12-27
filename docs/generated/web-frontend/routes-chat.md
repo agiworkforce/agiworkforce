@@ -24,7 +24,7 @@ The page after sign-in: a person writes the first message of a chat here and fin
   - Open the side panel
 - **Needs:** An account with current terms and a confirmed adult age, its plan and usage, its model choice and its chat list. The guest chat needs the feature switch guest.chat and a rate limit store.
 - **On a narrow window:** The list opens as a drawer below 900 px. Below 768 px the message box stands at the bottom edge under the greeting and the permission word becomes a shield icon.
-- **Sign-in:** Not always: the proxy lets this one address through, and `app/chat/layout.tsx` shows the guest chat while it is open; otherwise it sends the visitor to sign in.
+- **Sign-in:** Yes: the proxy and `app/chat/layout.tsx` check it.
 - **Also checked:** the account is not refused; the current terms are accepted; the person is confirmed as an adult.
 - **Title:** the name of the product
 - **Layouts:** `app/layout.tsx` > `app/chat/layout.tsx`

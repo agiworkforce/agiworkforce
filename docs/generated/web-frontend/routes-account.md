@@ -1797,7 +1797,7 @@ The record of administrative events, its export and its delivery to another syst
 - **Title:** "Audit trail"
 - **Layouts:** `app/layout.tsx` > `app/workspace/layout.tsx`
 - **Boundaries:** loading `app/workspace/loading.tsx`; error `app/error.tsx`; not found `app/not-found.tsx`
-- **Built from:** [`ConsolePage`](../../../apps/web/features/workspace-console/components/ConsolePage.tsx), [`WorkspaceAuditSection`](../../../apps/web/features/settings/sections/WorkspaceAuditSection.tsx), [`WorkspaceAuditStreaming`](../../../apps/web/features/workspace-console/components/WorkspaceAuditStreaming.tsx), [`WorkspaceApiKeys`](../../../apps/web/features/workspace-console/components/WorkspaceApiKeys.tsx)
+- **Built from:** [`ConsolePage`](../../../apps/web/features/workspace-console/components/ConsolePage.tsx), [`WorkspaceAuditSection`](../../../apps/web/features/settings/sections/WorkspaceAuditSection.tsx), [`WorkspaceSupportAccess`](../../../apps/web/features/workspace-console/components/WorkspaceSupportAccess.tsx), [`WorkspaceAuditStreaming`](../../../apps/web/features/workspace-console/components/WorkspaceAuditStreaming.tsx), [`WorkspaceApiKeys`](../../../apps/web/features/workspace-console/components/WorkspaceApiKeys.tsx)
 - **Rendered:** On the server
 - **Tests:** in a browser, started by hand `qa-04-ui-sweep.spec.ts`, `workspace-console.spec.ts`
 - **Page file:** [`apps/web/app/workspace/audit/page.tsx`](../../../apps/web/app/workspace/audit/page.tsx)

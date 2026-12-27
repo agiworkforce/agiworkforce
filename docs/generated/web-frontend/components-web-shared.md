@@ -108,6 +108,20 @@ Shown on: 205 pages (95 account, 4 chat, 106 public).
 | `className` | `string` |  |
 | `children` | `ReactNode` | required |
 
+### EndedSessionSignIn
+
+For the pages for visitors at whose address a signed-in browser gets the product.
+
+File: [`EndedSessionSignIn.tsx`](../../../apps/web/shared/components/EndedSessionSignIn.tsx). Imported by 3 files of the web app. Tested in `__tests__/EndedSessionSignIn.test.tsx`.
+
+Used in: `app/agi-code/page.tsx`, `app/agi-work/page.tsx`, `app/page.tsx`.
+
+Shown on: `/`, `/agi-code`, `/agi-work`.
+
+Built from: the package `next/navigation`.
+
+No props.
+
 ### GoogleAnalytics
 
 File: [`GoogleAnalytics.tsx`](../../../apps/web/shared/components/GoogleAnalytics.tsx). Imported by 1 file of the web app. Tested in `__tests__/CookieConsent.test.tsx`.
@@ -123,9 +137,28 @@ Built from: the packages `next/navigation`, `next/script`.
 | `trackingId` | `string` | required |
 | `nonce` | `string` |  |
 
+### AccountCover
+
+What stands in place of the account while nobody may read it.
+
+File: [`IdleAccountCover.tsx`](../../../apps/web/shared/components/IdleAccountCover.tsx). Imported by 1 file of the web app. No test imports it.
+
+Used in: `shared/components/SessionTimeoutGuard.tsx`.
+
+Shown on: 115 pages (74 account, 28 chat, 13 public).
+
+Built from: `Spinner`.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `title` | `string` | required |
+| `reason` | `string` |  |
+| `action` | `ReactNode` |  |
+| `testId` | `string` | `'account-cover'` |
+
 ### IdleAccountCover
 
-What stands in place of the account from the moment its inactivity limit is up until its log out has gone through: nobody is known to be watching, and whoever comes first need not be its owner.
+The cover from the moment the inactivity limit is up until the page that showed the account is gone: nobody is known to be watching, and whoever comes first need not be its owner.
 
 File: [`IdleAccountCover.tsx`](../../../apps/web/shared/components/IdleAccountCover.tsx). Imported by 1 file of the web app. Tested in `__tests__/IdleAccountCover.test.tsx`.
 
@@ -133,7 +166,7 @@ Used in: `shared/components/SessionTimeoutGuard.tsx`.
 
 Shown on: 115 pages (74 account, 28 chat, 13 public).
 
-Built from: `Button`, `Spinner`; the hook `useNeutralTitle`.
+Built from: `AccountCover`, `Button`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -159,7 +192,7 @@ Described in: [implementation.md](../../../docs/architecture/web-frontend/implem
 
 ### OtherDevicesNotice
 
-On the sign-in page: what "Log out everywhere" could not confirm, until the person closes it.
+On the sign-in page: what "Log out everywhere" could not confirm, until the person closes it or somebody signs in.
 
 File: [`OtherDevicesNotice.tsx`](../../../apps/web/shared/components/OtherDevicesNotice.tsx). Imported by 1 file of the web app. Tested in `apps/web/features/settings/sections/SecuritySection.sessions.test.tsx`.
 
@@ -337,13 +370,29 @@ Built from: `ProductNoticeCard`; the package `@tanstack/react-query`.
 
 ### SessionTimeoutGuard
 
+Keeps the account from being read on a page whose session is over, or is only waiting to be: after the inactivity limit, after a log out, and when the session was ended elsewhere.
+
 File: [`SessionTimeoutGuard.tsx`](../../../apps/web/shared/components/SessionTimeoutGuard.tsx). Imported by 3 files of the web app. Tested in `__tests__/SessionTimeoutGuard.test.tsx`.
 
 Used in: `app/AccountPageProviders.tsx`, `app/AppRuntimeMounts.tsx`, `app/settings/SettingsRuntimeProviders.tsx`.
 
 Shown on: 115 pages (74 account, 28 chat, 13 public).
 
-Built from: `IdleAccountCover`; the hooks `useAuthStore`, `useSessionTimeout`.
+Built from: `AccountCover`, `IdleAccountCover`; the hooks `useAuthStore`, `useNextPage`, `usePageWithoutAccount`, `useSessionTimeout`, `useSignedOutNotice`.
+
+No props.
+
+### SignedOutNotice
+
+For the pages a sign-out leads to, where `SessionTimeoutGuard` is not mounted.
+
+File: [`SignedOutNotice.tsx`](../../../apps/web/shared/components/SignedOutNotice.tsx). Imported by 2 files of the web app. Tested in `__tests__/SessionTimeoutGuard.test.tsx`.
+
+Used in: `app/login/AuthEntryScreen.tsx`, `app/page.tsx`.
+
+Shown on: `/`, `/login`, `/signup`.
+
+Built from: the hook `useSignedOutNotice`.
 
 No props.
 
@@ -627,7 +676,7 @@ Described in: [information-architecture.md](../../../docs/architecture/web-front
 
 Mounted once for the app: the account menu that asks has closed by the time the answer comes.
 
-File: [`LogoutConfirmation.tsx`](../../../apps/web/shared/components/layout/LogoutConfirmation.tsx). Imported by 2 files of the web app. Tested in `__tests__/LogoutConfirmation.test.tsx`.
+File: [`LogoutConfirmation.tsx`](../../../apps/web/shared/components/layout/LogoutConfirmation.tsx). Imported by 2 files of the web app. Tested in `__tests__/LogoutConfirmation.slow-check.test.tsx`, `__tests__/LogoutConfirmation.test.tsx`.
 
 Used in: `app/ProductRuntimeProviders.tsx`, `app/login/complete/TermsReviewSignOut.tsx`.
 

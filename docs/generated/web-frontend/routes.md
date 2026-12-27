@@ -21,15 +21,12 @@ Every `page.tsx` under `apps/web/app`, by area. Open a page's entry for its acti
 
 The prefixes, each with everything below it: `/chat`, `/code`, `/library`, `/models`, `/developers`, `/open`, `/quick-ask`, `/schedules`, `/tasks`, `/settings`, `/billing`, `/upgrade`, `/admin`, `/workspace`, `/operator`, `/welcome`.
 
-Let through although it is on the list: `/chat`.
+Let through although it is on the list: `null`.
 
 A signed-in person gets the product at these public addresses, without a change of the address:
 
 | Address | Shows |
 | --- | --- |
-| `/` | `/chat` |
-| `/agi-work` | `/chat` |
-| `/agi-code` | `/code` |
 
 ## Public pages
 
@@ -150,7 +147,7 @@ Entries: [routes-chat.md](routes-chat.md).
 
 | Path | Page | Sign-in | Known |
 | --- | --- | --- | --- |
-| [`/chat`](routes-chat.md#page-chat) | New chat (start page) | Not always | Seen |
+| [`/chat`](routes-chat.md#page-chat) | New chat (start page) | Yes | Seen |
 | [`/chat/[sessionId]`](routes-chat.md#page-chat-sessionId) | A chat | Yes | Seen |
 | [`/chat/agents`](routes-chat.md#page-chat-agents) | Agents | Yes | Seen |
 | [`/chat/agents/[id]`](routes-chat.md#page-chat-agents-id) | Open an agent | Yes | Read |
