@@ -225,11 +225,13 @@ function forgetStarted(stepIds: readonly string[]): void {
   );
 }
 
-async function endStep(stepId: string, commandRunId?: string): Promise<void> {
+/** Whether the shell knew of the step, which it does also of one from before a crash. */
+async function endStep(stepId: string, commandRunId?: string): Promise<boolean> {
   const host = getHostBridge();
-  if (!host) return;
+  if (!host) return false;
   const ended = await host.invokeRuntime(DEVICE_STEP_END_COMMAND, { stepId });
   if (!ended.ok && commandRunId) await host.invokeRuntime('shell_cancel', { runId: commandRunId });
+  return ended.ok && ended.value === true;
 }
 
 /** The runs a wait of this page looks after, with every step of them. */
@@ -357,12 +359,19 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
     over.abort();
   };
   let underWay: DeviceStepIdentity | null = null;
-  /** Ends every step of the wait, because a page before this one may have begun it. */
-  const endSteps = (): void => {
-    for (const stepId of stepIds) {
-      const commandRunId = underWay?.stepId === stepId ? underWay.commandRunId : undefined;
-      void endStep(stepId, commandRunId).catch(() => undefined);
-    }
+  let ending: Promise<boolean[]> | null = null;
+  /**
+   * Ends every step of the wait, because a page before this one may have begun it,
+   * and says which of them the shell knew.
+   */
+  const endSteps = (): Promise<boolean[]> => {
+    ending ??= Promise.all(
+      stepIds.map((stepId) => {
+        const commandRunId = underWay?.stepId === stepId ? underWay.commandRunId : undefined;
+        return endStep(stepId, commandRunId).catch(() => false);
+      }),
+    );
+    return ending;
   };
 
   signal?.addEventListener('abort', onAbort, { once: true });
@@ -460,11 +469,15 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
       const ended = await readEndBeforeStart();
       if (over.signal.aborted) throw abortError();
       if (ended) {
+        if (ended.kind !== 'expired') return ended;
+        // The mark of this page may not have reached the disk before a crash; the shell's has.
         const started = readStarted();
+        const inShell = await endSteps();
         const mayHaveRun = steps.some(
-          ({ name }, index) => !isRepeatableDeviceStep(name) && stepIds[index]! in started,
+          ({ name }, index) =>
+            !isRepeatableDeviceStep(name) && (inShell[index] || stepIds[index]! in started),
         );
-        return ended.kind === 'expired' && mayHaveRun ? expired(MAY_HAVE_RUN_ADVICE) : ended;
+        return mayHaveRun ? expired(MAY_HAVE_RUN_ADVICE) : ended;
       }
       const results: DeviceStepResult[] = [];
       for (const step of steps) {
@@ -483,13 +496,13 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
       // The answer moves the run on, which is not the news the watch looks for.
       watching.abort();
       const end = await send(results);
-      if (end.kind === 'answered') endSteps();
+      if (end.kind === 'answered') void endSteps();
       return end;
     });
 
   if (here) {
     waitedForHere.add(runId);
-    stepsEnded.signal.addEventListener('abort', endSteps, { once: true });
+    stepsEnded.signal.addEventListener('abort', () => void endSteps(), { once: true });
   }
   try {
     if (!here) for (const step of steps) wait.onStepElsewhere?.(step);

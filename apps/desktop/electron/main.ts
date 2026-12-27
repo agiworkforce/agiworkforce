@@ -96,6 +96,7 @@ import { endAllDeviceSteps } from './runtime/deviceStepRuns';
 import {
   activeShellRunCount,
   cancelAllShellRuns,
+  configureShellRuns,
   endShellRunsOfAccount,
 } from './runtime/shellService';
 import {
@@ -202,6 +203,7 @@ import {
 import { createSignInScreens } from './signInScreen';
 import { approvedRootFor, readLocalThreadLink, type LocalThreadLink } from './localThreadLink';
 import { configureDevicePrompts } from './runtime/devicePrompts';
+import { closeWorkRecord, openWorkRecord } from './runtime/workRecord';
 import { desktopDiagnostics, recordDesktopEvent } from './runtime/desktopTelemetryService';
 import {
   planRendererRecovery,
@@ -3141,6 +3143,8 @@ if (!hasSingleInstanceLock) {
     configureDevicePrompts((open, stepIds) =>
       sendRuntimeEvent({ kind: 'device-prompt-changed', open, stepIds }),
     );
+    openWorkRecord(path.join(app.getPath('userData'), 'device-work.json'));
+    configureShellRuns(() => sendRuntimeEvent({ kind: 'background-commands-changed' }));
     const codeSessionActivity = createCodeSessionActivity({
       sessionTitle: async (rootId, threadId) =>
         (await readDeveloperSession(rootId, threadId)).session.title.slice(
@@ -3277,6 +3281,8 @@ if (!hasSingleInstanceLock) {
     killAllDeveloperRuntimes();
     killAgiCodeNow();
     shutDownComputerUse();
+    // After the programs were ended, so that only a crash leaves one marked as running.
+    closeWorkRecord();
     void stopBrowserBridge();
   });
 

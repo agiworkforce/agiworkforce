@@ -34,6 +34,15 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Fixed
 
+- After a crash, a command a chat was running is not asked for or started again. The chat names it and says that it may still be running.
+- A chat whose wait ran out while the app was closed after a crash says that its command may have run, instead of only asking you to send the message again.
+- After a crash, asking for the output of a command that was kept running, such as a development server, says that it may still be running instead of that there is none.
+- When you sign out while a chat asks to run something, the chat says later that it did not start, not that it may have run.
+- Under Running on this Mac, a command goes from the list as soon as it has ended, also when you press Stop.
+- Settings says when your latest permission answers could not be saved, instead of only showing them as always allowed.
+- When a program cannot be added to or removed from the command lists in Local access, the reason shows right below them.
+- Computer use settings no longer says in red that Chrome cannot reach the app when Chrome was never paired.
+- Local access names the app you let AGI control or refused, instead of calling it opening files in other apps.
 - When a safety choice cannot be saved on your computer, the app says so and no longer shows it as done. This covers sites you block or allow in the browser pane, pairing and unpairing Chrome, apps you never allow, removing a folder and turning off computer use.
 - Settings now says correctly what Chrome and the app ask before a chat works in your paired Chrome.
 - When you pair another browser, or the same one again, the browser that was paired before gets no more work from the app, not even the next request.

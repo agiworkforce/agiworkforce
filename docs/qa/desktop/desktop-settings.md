@@ -159,7 +159,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | "Any app" off, "Chrome" with a line about the connection such as "AGI Extension not paired" and "Manage", "Allowed apps" with "None yet", "Refused apps" with "None yet. AGI does not control an app you add here." and "Add app" | 10 s |
+| 1 | Look | "Any app" off, "Chrome" with a line about the connection, "AGI Extension not paired" and not in red before Chrome was ever paired, and "Manage", "Allowed apps" with "None yet", "Refused apps" with "None yet. AGI does not control an app you add here." and "Add app" | 10 s |
 | 2 | Look at the words under "Any app" | "AGI asks before it controls each app, and Escape stops it at any time." with "Learn more" (read aloud "Learn more about computer use"). The key may be written as the word or as a sign | 3 s |
 | 3 | Click "Learn more" | The browser opens the help page about computer use | 15 s |
 | 4 | Switch to AGI Desktop | The same page of Settings | 3 s |

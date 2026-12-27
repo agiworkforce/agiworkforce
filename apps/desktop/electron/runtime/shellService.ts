@@ -27,6 +27,7 @@ import {
 } from '@agiworkforce/local-runtime-contract';
 import { PathRefused, resolveWithinRoot } from './pathGuard';
 import { AccountLeft } from './deviceStepRuns';
+import { forgetWork, noteWork, recordedWork } from './workRecord';
 import {
   childTreeNow,
   createScratchFolder,
@@ -138,6 +139,8 @@ interface StartedCommand extends ProgramOwner {
   lookAgain: () => void;
   /** The account it ran for is gone, so nothing it says is passed on or kept. */
   disowned: boolean;
+  /** The id it is recorded by, for a command that goes on after its answer. */
+  recordedAs: string | null;
   /** Resolves once the last of its programs has ended. */
   ended: Promise<void>;
   markEnded: () => void;
@@ -195,6 +198,13 @@ const TERMINAL_FEED =
 export interface ShellInputApprovalRequest {
   program: string;
   input: string;
+}
+
+let announceRuns: () => void = () => undefined;
+
+/** `onChange` hears of every change to what `listShellRuns` lists. */
+export function configureShellRuns(onChange: () => void): void {
+  announceRuns = onChange;
 }
 
 export function listShellRuns(): BackgroundCommandRun[] {
@@ -561,6 +571,7 @@ export function endShellRunsOfAccount(): void {
     void stopPrograms(run);
   }
   for (const [runId, run] of background) if (run.exited) background.delete(runId);
+  announceRuns();
 }
 
 export function activeShellRunCount(): number {
@@ -611,7 +622,7 @@ function claimRun(input: RunShellCommandInput): RunClaim {
 
 function cancelledBeforeStart(claim: RunClaim): Error {
   return claim.disowned
-    ? new AccountLeft()
+    ? new AccountLeft({ started: false })
     : new ShellCommandRefused('not-listed', CANCELLED_BEFORE_START);
 }
 
@@ -650,6 +661,7 @@ function trackCommand(
     stopping: false,
     lookAgain: () => undefined,
     disowned: false,
+    recordedAs: null,
     ended,
     markEnded,
   };
@@ -666,7 +678,9 @@ function forgetCommand(run: StartedCommand): void {
   run.exited = true;
   started.delete(run);
   removeScratch(run.scratchDirectory, run.scratch);
+  if (run.recordedAs !== null) forgetWork(run.recordedAs);
   run.markEnded();
+  announceRuns();
 }
 
 /**
@@ -675,10 +689,12 @@ function forgetCommand(run: StartedCommand): void {
  */
 async function keepWhatIsLeft(runId: string, run: StartedCommand): Promise<void> {
   let listedAs: string | null = null;
+  announceRuns();
   await nothingLeftOf(run, () => {
     if (listedAs !== null) return;
     listedAs = background.has(runId) || claims.has(runId) ? randomUUID() : runId;
     background.set(listedAs, run);
+    announceRuns();
   });
   if (listedAs !== null) background.delete(listedAs);
   forgetCommand(run);
@@ -898,6 +914,7 @@ async function runClaimedCommand(
 
     const run = trackCommand(input, prepared, child, false);
     running.set(runId, run);
+    announceRuns();
 
     let stdout = '';
     let stderr = '';
@@ -936,7 +953,7 @@ async function runClaimedCommand(
       running.delete(runId);
       void keepWhatIsLeft(runId, run);
       if (run.disowned) {
-        reject(new AccountLeft());
+        reject(new AccountLeft({ started: true }));
         return;
       }
       resolve({
@@ -1125,8 +1142,18 @@ async function nothingLeftOf(run: StartedCommand, onLeft?: () => void): Promise<
   }
 }
 
+const LEFT_BY_A_CRASH =
+  'The app closed unexpectedly while that command was running, so it may still be running, and the app can no longer read or stop it. Check whether it still runs before you start it again.';
+
+function backgroundRecord(runId: string): string {
+  return `command:${runId}`;
+}
+
 function requireBackgroundRun(runId: string, rootId: string): StartedCommand {
   const run = background.get(runId);
+  if (!run && recordedWork(backgroundRecord(runId)) === 'working') {
+    throw new ShellCommandRefused('not-listed', LEFT_BY_A_CRASH);
+  }
   if (!run || run.rootId !== rootId || run.disowned) {
     throw new ShellCommandRefused(
       'not-listed',
@@ -1162,6 +1189,8 @@ async function startClaimedBackgroundCommand(
     LINES: String(BACKGROUND_SHELL_ROWS),
   };
 
+  const recordedAs = backgroundRecord(input.runId);
+  noteWork(recordedAs, 'working');
   let child: ChildProcessWithoutNullStreams;
   try {
     child = terminal
@@ -1178,13 +1207,16 @@ async function startClaimedBackgroundCommand(
           detached: process.platform !== 'win32',
         });
   } catch (error) {
+    forgetWork(recordedAs);
     removeScratch(prepared.scratchDirectory, prepared.scratch);
     throw error;
   }
   child.stdin.on('error', () => undefined);
 
   const run = trackCommand(input, prepared, child, terminal);
+  run.recordedAs = recordedAs;
   background.set(input.runId, run);
+  announceRuns();
 
   const finish = (code: number | null) => {
     run.exitCode = code;
@@ -1202,7 +1234,7 @@ async function startClaimedBackgroundCommand(
   run.child.on('close', (code) => void nothingLeftOf(run).then(() => finish(code)));
 
   await settle(run, BACKGROUND_SHELL_FIRST_OUTPUT_MS);
-  if (run.disowned) throw new AccountLeft();
+  if (run.disowned) throw new AccountLeft({ started: true });
   return takeOutput(input.runId, run);
 }
 

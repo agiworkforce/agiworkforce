@@ -13,18 +13,21 @@ import { PathRefused } from '../runtime/pathGuard';
 import {
   cancelAllShellRuns,
   cancelShellRun,
+  configureShellRuns,
   endShellRunsOfAccount,
   readBackgroundCommand,
   shellRunsIn,
   childEnvironment,
   INHERITED_ENV_ALLOWLIST,
   isWithheldVariable,
+  listShellRuns,
   runShellCommand,
   startBackgroundCommand,
   stopBackgroundCommand,
   type ShellStreamChunk,
 } from '../runtime/shellService';
 import { AccountLeft } from '../runtime/deviceStepRuns';
+import { openWorkRecord, resetWorkRecord } from '../runtime/workRecord';
 import { detectShellSandbox, type ShellSandbox } from '../runtime/shellSandbox';
 
 let sandbox: string;
@@ -562,6 +565,50 @@ describe('process tree', () => {
     const worker = Number.parseInt(chunks.map((chunk) => chunk.chunk).join(''), 10);
     return { runId, worker, outcome };
   }
+
+  const goesOn = 'node -e "console.log(1);setTimeout(()=>{},30000)"';
+
+  it('tells whoever shows the commands when one has started and when it has ended', async () => {
+    const listed: string[][] = [];
+    configureShellRuns(() => listed.push(listShellRuns().map(({ runId }) => runId)));
+    try {
+      const { runId } = await startBackground(goesOn);
+      expect(listed.at(-1)).toEqual([runId]);
+      expect(cancelShellRun(runId)).toBe(true);
+      await vi.waitFor(() => expect(listed.at(-1)).toEqual([]), { timeout: 8_000 });
+
+      listed.length = 0;
+      const answering = randomUUID();
+      await run('node -e "1"', { runId: answering });
+      expect(listed[0]).toEqual([answering]);
+      expect(listed.at(-1)).toEqual([]);
+    } finally {
+      configureShellRuns(() => undefined);
+    }
+  });
+
+  it('says that a background command may still run when the app before this one crashed', async () => {
+    const file = path.join(sandbox, 'device-work.json');
+    openWorkRecord(file);
+    try {
+      const { runId } = await startBackground(goesOn);
+      const atTheCrash = await fs.readFile(file, 'utf8');
+      expect(JSON.parse(atTheCrash)).toEqual([[`command:${runId}`, 'working']]);
+      await stopBackgroundCommand(runId, root.id);
+      expect(JSON.parse(await fs.readFile(file, 'utf8'))).toEqual([]);
+      const read = () => readBackgroundCommand(runId, root.id, undefined, vi.fn());
+      await expect(read()).rejects.toThrow('No command started with that runId is running');
+
+      await fs.writeFile(file, atTheCrash);
+      openWorkRecord(file);
+      await expect(read()).rejects.toThrow('it may still be running');
+      await expect(stopBackgroundCommand(runId, root.id)).rejects.toThrow(
+        'it may still be running',
+      );
+    } finally {
+      resetWorkRecord();
+    }
+  });
 
   /** Whether it is still there. It never outlives the test. */
   function endedBy(pid: number): boolean {
