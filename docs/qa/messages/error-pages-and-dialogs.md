@@ -202,6 +202,15 @@ Each case starts signed in, with the chat open and the limit at 15 minutes.
 | 23 | Refresh | Reload the page | You are signed out; your chats do not show at any moment | 45 s |
 | 24 | Session ends while idle | Set up SESSION-REVOKED while the cover shows | The cover stays, or the page leaves; the account never shows again | 100 s |
 | 25 | Session ends mid-action | Click "Retry" | The page leaves; the account never shows again | 45 s |
+| 26 | Session ends while idle | Set up SIGN-IN free | The chat page, with the limit still at 15 minutes | 60 s |
+| 27 | Session ends while idle | Set up SECOND-TAB | The chat in a second tab | 20 s |
+| 28 | Session ends while idle | Wait 960 seconds without touching anything | The home page, with "Signed out due to inactivity." | 1020 s |
+| 29 | Session ends while idle | Switch to the first tab | The same page and the same message | 10 s |
+| 30 | Session ends while idle | Set up SIGN-IN premium in this tab | The chat page, without the message | 60 s |
+| 31 | Session ends while idle | Switch to the second tab | The message is gone there too | 10 s |
+| 32 | Session ends while idle | Reload the second tab | The chat page of `premium` | 20 s |
+| 33 | Session ends while idle | Click "Log out" in the account menu of the first tab at once | The first tab shows the home page | 30 s |
+| 34 | Session ends while idle | Switch to the second tab | Signed out too, and "Signed out due to inactivity." does not show | 30 s |
 
 ### Pass
 
@@ -258,14 +267,14 @@ First run: to confirm
 | 20 | Input limits | Set up SIGN-IN premium | A signed-in page | 20 s |
 | 21 | Input limits | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
 | 22 | Repeated press | Click the account button | The menu with "Log out" is open | 3 s |
-| 23 | Repeated press | Rapid-click "Log out" | One "Logging you out…", then one cover | 15 s |
+| 23 | Repeated press | Rapid-click "Log out" | One "Logging you out…" about a second after the press, then one cover | 15 s |
 | 24 | Input limits | Press Command K | The cover stays and no search opens | 3 s |
 | 25 | Input limits | Press Escape | The cover stays until the home page is there | 60 s |
 | 26 | Session ends while idle | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
 | 27 | Session ends while idle | Set up SIGN-IN premium | A signed-in page | 20 s |
 | 28 | Session ends while idle | Open your chat in five tabs, and `http://localhost:3000/` and `http://localhost:3000/agi-work` in two more | The chat shows in the five, a new chat in the two | 30 s |
 | 29 | Session ends mid-action | Type `half a thought` in the message box of the last tab | The words are in the box | 2 s |
-| 30 | Session ends while idle | Set up SESSION-REVOKED | Every tab is on a sign-in page with "Your session ended. Sign in again to continue.", or, for the two short addresses, on the page for visitors; none stays on grey shapes, and the words do not show again | 100 s |
+| 30 | Session ends while idle | Set up SESSION-REVOKED | Every tab is on a sign-in page with "Your session ended. Sign in again to continue.", the two short addresses too; none stays on grey shapes, and the words do not show again | 100 s |
 
 ### Pass
 

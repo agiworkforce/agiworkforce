@@ -5,6 +5,7 @@ import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { SitePage } from '@/features/site/components/SitePage';
 import { AgiWork } from '@/features/site/features/AgiWork';
 import { SURFACE_STATUS } from '@/lib/marketing-constants';
+import { EndedSessionSignIn } from '@shared/components/EndedSessionSignIn';
 
 export const metadata = buildMetadata({
   title: 'AI agent for multi-step tasks',
@@ -45,6 +46,7 @@ const STEPS = [
 export default function AgiWorkPage() {
   return (
     <SitePage>
+      <EndedSessionSignIn />
       <AgiWork
         ids={IDS}
         title="Give a chat a goal and let it do the steps"

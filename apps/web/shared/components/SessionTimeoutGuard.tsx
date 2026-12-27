@@ -43,9 +43,9 @@ export function SessionTimeoutGuard() {
     onSessionExtended: () => {
       warnedRef.current = false;
     },
-    onTimeout: () => {
+    onTimeout: (sessionId) => {
       warnedRef.current = false;
-      signedOutNow();
+      signedOutNow(sessionId);
     },
   });
 

@@ -82,6 +82,7 @@ const SAY_SO_AFTER_MS = 1_000;
 const LOOK_FOR_NEXT_PAGE_MS = 200;
 const NEXT_PAGE_LIMIT_MS = 60_000;
 let presses = 0;
+let endedSession = false;
 let sayingSo: ReturnType<typeof setTimeout> | undefined;
 let progressNotice: string | number | null = null;
 let stopWaitingForNextPage: (() => void) | null = null;
@@ -109,28 +110,41 @@ function closeProgressNoticeOnNextPage(from: string): void {
   };
 }
 
-/** The menu that was pressed has closed by now, so without this a slow log out looks like none. */
-async function showingProgress(logOut: () => Promise<void>): Promise<void> {
+/**
+ * The menu that was pressed has closed by now, so without this a slow log out looks like none. It
+ * counts from the press, whatever has to be known before the session may end. Returns what to call
+ * when the press has been dealt with.
+ */
+export function showLogOutProgress(): () => void {
   const from = window.location.pathname;
   presses += 1;
   stopWaitingForNextPage?.();
-  if (presses === 1 && progressNotice === null) {
-    clearTimeout(sayingSo);
-    sayingSo = setTimeout(() => {
-      progressNotice = toast.loading(translateUi('common', 'loggingOut', 'Logging you out…'));
-    }, SAY_SO_AFTER_MS);
+  if (presses === 1) {
+    endedSession = false;
+    if (progressNotice === null) {
+      clearTimeout(sayingSo);
+      sayingSo = setTimeout(() => {
+        progressNotice = toast.loading(translateUi('common', 'loggingOut', 'Logging you out…'));
+      }, SAY_SO_AFTER_MS);
+    }
   }
-  let isOver = false;
+  return () => {
+    presses -= 1;
+    if (presses > 0) return;
+    if (endedSession && window.location.pathname === from) closeProgressNoticeOnNextPage(from);
+    else closeProgressNotice();
+  };
+}
+
+async function showingProgress(logOut: () => Promise<void>): Promise<void> {
+  const done = showLogOutProgress();
+  endedSession = false;
   try {
     await logOut();
     // A session in the cookie is one that took its place, and this page is that one's.
-    isOver = clerkSessionId() === null;
+    endedSession = clerkSessionId() === null;
   } finally {
-    presses -= 1;
-    if (presses === 0) {
-      if (isOver && window.location.pathname === from) closeProgressNoticeOnNextPage(from);
-      else closeProgressNotice();
-    }
+    done();
   }
 }
 

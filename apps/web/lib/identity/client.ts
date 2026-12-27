@@ -12,7 +12,8 @@ import { endSession, sessionHasEnded } from './end-session';
 import { nativeSessionFor } from './native-session-authority';
 import { browserSupportsPasskeys } from '@/lib/identity/passkey-support';
 import { noteLoggedOutByPerson, recordedAccountId } from '@shared/stores/kept-unsent-work';
-import { notePageLoggedOut } from '@shared/stores/page-account';
+import { notePageLoggedOut, pageAuthorId } from '@shared/stores/page-account';
+import { noteSessionEndedWhileShown } from '@shared/stores/session-note';
 
 /**
  * The browser half of the identity port. Components take the session, the
@@ -149,7 +150,11 @@ export function useSignOut(): IdentitySignOut {
         ...(redirectUrl === undefined ? {} : { redirectUrl }),
         releasesNotifications: options.sessionId === undefined,
         onEnded: () => {
-          if (!byPerson) return;
+          if (!byPerson) {
+            // This page can be passed on the way out, before the account store has seen the end.
+            if (pageAuthorId() !== null) noteSessionEndedWhileShown();
+            return;
+          }
           noteLoggedOutByPerson(recordedAccountId());
           notePageLoggedOut(redirectUrl);
         },

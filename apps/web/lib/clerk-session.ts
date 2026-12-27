@@ -167,7 +167,8 @@ function notifyClerkSessionListeners(): void {
   }
 }
 
-function pollClerkSessionCookie(): void {
+/** Tells the subscribers of a change the watch would only find at its next look. */
+export function pollClerkSessionCookie(): void {
   const current = clerkSessionCookieValue();
   if (current === lastObservedSessionCookie) return;
   lastObservedSessionCookie = current;

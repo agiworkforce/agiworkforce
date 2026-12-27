@@ -2,15 +2,22 @@ import { act, cleanup, render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
+const router = vi.hoisted(() => ({ replace: vi.fn() }));
+
 type SonnerModule = typeof import('sonner');
 type IdentityModule = typeof import('@/lib/server/identity');
 type AuthFlowModule = typeof import('@/features/auth/AuthFlow');
+type NavigationModule = typeof import('next/navigation');
 type LandingModule = typeof import('@/features/marketing/components/MarketingLanding');
 
 vi.mock('sonner', async (importOriginal) => {
   const original = await importOriginal<SonnerModule>();
   return { ...original, toast: Object.assign(vi.fn(), original.toast, { info: vi.fn() }) };
 });
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<NavigationModule>()),
+  useRouter: () => router,
+}));
 vi.mock('@/lib/server/identity', async (importOriginal) => ({
   ...(await importOriginal<IdentityModule>()),
   getRequestIdentity: async () => ({ subject: null }),
@@ -25,8 +32,15 @@ vi.mock('@/features/marketing/components/MarketingLanding', async (importOrigina
 }));
 
 import { toast } from 'sonner';
+import { endedSessionNotice } from '@shared/lib/ended-session-notice';
 import { AuthEntryScreen } from '../login/AuthEntryScreen';
+import AgiCodePage from '../agi-code/page';
+import AgiWorkPage from '../agi-work/page';
 import Home from '../page';
+import {
+  noteSessionEndedWhileShown,
+  takeSessionEndedWhileShown,
+} from '@shared/stores/session-note';
 
 const KEPT_WORK = JSON.stringify({
   ownerId: 'user-1',
@@ -48,18 +62,22 @@ async function open(page: () => ReactNode | Promise<ReactNode>) {
   });
 }
 
-beforeEach(() => vi.mocked(toast.info).mockClear());
+beforeEach(() => {
+  vi.mocked(toast.info).mockClear();
+  router.replace.mockClear();
+});
 
 afterEach(() => {
   cleanup();
   sessionStorage.clear();
   localStorage.clear();
+  vi.unstubAllGlobals();
 });
 
 it.each(PAGES)(
   'the %s says why the person was signed out and what was kept',
   async (_name, page) => {
-    sessionStorage.setItem('agi.notice.signed-out-inactivity', String(Date.now()));
+    endedSessionNotice('agi.notice.signed-out-inactivity').keep(String(Date.now()), 'session-1');
     localStorage.setItem('agi.unsent-work-kept:v1', KEPT_WORK);
     await open(page);
     expect(toast.info).toHaveBeenCalledExactlyOnceWith(
@@ -74,4 +92,30 @@ it.each(PAGES)(
 it.each(PAGES)('the %s says nothing of it to anybody else', async (_name, page) => {
   await open(page);
   expect(toast.info).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['/', () => Home()],
+  ['/agi-work', () => AgiWorkPage()],
+  ['/agi-code', () => AgiCodePage()],
+])('%s sends a chat whose session was ended elsewhere on to sign-in', async (address, page) => {
+  window.history.replaceState(null, '', address);
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  noteSessionEndedWhileShown();
+  await open(page);
+  expect(router.replace).toHaveBeenCalledExactlyOnceWith(
+    `/login?redirectTo=${encodeURIComponent(address)}`,
+  );
+  takeSessionEndedWhileShown();
 });

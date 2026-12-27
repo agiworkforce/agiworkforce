@@ -133,7 +133,7 @@ function SessionsPanel() {
       if (unanswered) others = request.is === 'sent' ? 'unconfirmed' : 'still-in';
       if (others !== null && (await sessionHasEnded(session.sessionId))) {
         // This session can be over for a reason of its own, which says nothing about the others.
-        keepOtherDevicesNotice(others);
+        keepOtherDevicesNotice(others, session.sessionId);
         try {
           await leave();
         } catch (error) {
