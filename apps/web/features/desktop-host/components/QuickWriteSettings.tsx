@@ -90,6 +90,8 @@ const GLOBE_NOTE =
 const HANDS_FREE_LABEL = 'Tap twice to keep listening';
 const HANDS_FREE_HINT =
   'Tap the Dictate key twice and talk without holding it. Tap once more to finish.';
+const HANDS_FREE_CLASH =
+  'macOS starts its own dictation with two taps of this key. Choose another Dictate key, or change Dictation in System Settings, Keyboard.';
 const CLEAN_UP_LABEL = 'Clean up dictation';
 const CLEAN_UP_HINT = 'Tidies what you said before it goes in. Counts toward your usage limits.';
 const SHOW_WORDS_LABEL = 'Show words as you speak';
@@ -497,6 +499,10 @@ export function QuickWriteSettings({
 
   const deviceSpeech = reading === null || reading === 'unread' ? null : reading.deviceSpeech;
   const wordsAvailable = deviceSpeech !== 'unavailable';
+  const tapsClash =
+    reading !== null &&
+    reading !== 'unread' &&
+    reading.systemDictationKeys.some((key) => key === saved?.chords.dictate);
   const untried =
     reading !== null &&
     reading !== 'unread' &&
@@ -548,7 +554,11 @@ export function QuickWriteSettings({
         <>
           <DesktopSettingsGroup title={DICTATE_HEADING}>
             {keyRow('dictate', saved)}
-            <Row label={HANDS_FREE_LABEL} hint={HANDS_FREE_HINT}>
+            <Row
+              label={HANDS_FREE_LABEL}
+              hint={HANDS_FREE_HINT}
+              note={tapsClash && saved.handsFree ? HANDS_FREE_CLASH : undefined}
+            >
               <Switch
                 checked={saved.handsFree}
                 disabled={saved.chords.dictate === QUICK_WRITE_OFF}

@@ -231,7 +231,8 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
       const deviceSpeech = await briefly(() => helper.deviceSpeech(language)).catch(
         () => 'unavailable' as const,
       );
-      return { state, deviceSpeech, keySeen };
+      const systemDictationKeys = await briefly(() => helper.systemDictationKeys()).catch(() => []);
+      return { state, deviceSpeech, keySeen, systemDictationKeys };
     },
 
     /** Apps a person can add: the ones the built-in list already covers are left out. */

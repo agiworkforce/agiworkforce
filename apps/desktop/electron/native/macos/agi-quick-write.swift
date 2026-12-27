@@ -102,7 +102,7 @@ final class KeyWatch {
   /// with the first release, so the same key types accents again after that.
   func stripHeld(_ stripped: Bool) { strippedKeys = stripped ? held : [] }
 
-  private static let plainFlags: [String: UInt64] = [
+  static let plainFlags: [String: UInt64] = [
     "right-command": CGEventFlags.maskCommand.rawValue | 0x18,
     "right-option": CGEventFlags.maskAlternate.rawValue | 0x60,
     "right-control": CGEventFlags.maskControl.rawValue | 0x2001,
@@ -233,6 +233,24 @@ final class KeyWatch {
 }
 
 let keyWatch = KeyWatch()
+
+/// The watched keys that macOS itself starts its dictation with when one is
+/// pressed twice, as System Settings has it under Keyboard.
+func systemDictationKeys() -> [String] {
+  let saved = CFPreferencesCopyAppValue(
+    "AppleSymbolicHotKeys" as CFString, "com.apple.symbolichotkeys" as CFString)
+  guard let entry = (saved as? [String: Any])?["164"] as? [String: Any],
+    (entry["enabled"] as? NSNumber)?.boolValue == true,
+    let value = entry["value"] as? [String: Any], value["type"] as? String == "modifier",
+    let flags = ((value["parameters"] as? [Any])?.first as? NSNumber)?.uint64Value
+  else { return [] }
+  let kind = flags & 0xFFFF_0000
+  let side = flags & 0xFFFF
+  return watchableKeys.filter { key in
+    let own = (KeyWatch.plainFlags[key.name] ?? 0) & 0xFFFF_0000
+    return kind & own != 0 && (side == 0 || side & key.deviceFlag != 0)
+  }.map(\.name)
+}
 
 // MARK: - The focused field
 
@@ -1276,6 +1294,8 @@ func perform(_ request: [String: Any]) throws -> [String: Any] {
       throw Failure(code: "failed", message: "There is no text to put in.")
     }
     return try insert(value, into: requiredPid(request))
+  case "systemDictation":
+    return ["keys": systemDictationKeys()]
   case "applications":
     return ["applications": applications()]
   default:

@@ -366,6 +366,8 @@ export interface QuickWriteStatus {
   deviceSpeech: QuickWriteDeviceSpeech;
   /** A held key has arrived since Quick Write was turned on. */
   keySeen: boolean;
+  /** Keys that start the system's own dictation when they are pressed twice. */
+  systemDictationKeys: QuickWriteKey[];
 }
 
 /** The panel's own bridge. Present only in the window the shell opens for it. */

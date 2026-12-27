@@ -20,7 +20,12 @@ import { SettingsSectionNavigationProvider } from '@/features/settings/component
 import { useVoiceInputStore } from '@features/chat/stores/voice-input-store';
 import { DesktopSettingsSection } from '../components/DesktopSettingsSection';
 
-const LISTENING: QuickWriteStatus = { state: 'listening', deviceSpeech: 'ready', keySeen: true };
+const LISTENING: QuickWriteStatus = {
+  state: 'listening',
+  deviceSpeech: 'ready',
+  keySeen: true,
+  systemDictationKeys: [],
+};
 const UNTRIED: QuickWriteStatus = { ...LISTENING, keySeen: false };
 const REFUSAL = 'The setting could not be saved on this computer, so it was not changed.';
 const [DICTATE_KEY] = QUICK_WRITE_CHORD_CHOICES.dictate as [string];
@@ -433,6 +438,22 @@ describe('a key that was not held yet', () => {
     const reads = readStatus.mock.calls.length;
     await vi.advanceTimersByTimeAsync(10_000);
     expect(readStatus).toHaveBeenCalledTimes(reads);
+  });
+
+  it('says when two taps of the key also start the dictation of macOS', async () => {
+    installShell({ status: { ...LISTENING, systemDictationKeys: ['right-command'] } });
+    render(<DesktopSettingsSection />);
+    expect(await screen.findByText(/macOS starts its own dictation with two taps/u)).toBeVisible();
+  });
+
+  it.each([
+    ['another key does', { systemDictationKeys: ['right-control' as const] }, true],
+    ['taps are off', { systemDictationKeys: ['right-command' as const] }, false],
+  ])('says nothing about the dictation of macOS when %s', async (_when, status, handsFree) => {
+    installShell({ status: { ...LISTENING, ...status }, quickWrite: { handsFree } });
+    render(<DesktopSettingsSection />);
+    await screen.findByLabelText('Dictate key');
+    expect(screen.queryByText(/macOS starts its own dictation/u)).not.toBeInTheDocument();
   });
 
   it('does not ask to try a key that is off', async () => {

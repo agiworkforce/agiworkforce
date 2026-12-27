@@ -378,6 +378,11 @@ export function createQuickWriteHelper(
       );
     },
 
+    /** Keys that start macOS's own dictation when pressed twice. */
+    async systemDictationKeys(): Promise<QuickWriteKey[]> {
+      return readHeldKeys((await request('systemDictation'))['keys']);
+    },
+
     async applications(): Promise<QuickWriteApp[]> {
       const list = (await request('applications'))['applications'];
       if (!Array.isArray(list)) return [];

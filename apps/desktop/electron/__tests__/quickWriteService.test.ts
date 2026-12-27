@@ -39,6 +39,7 @@ const helper = vi.hoisted(() => ({
   watch: vi.fn(async (_keys: QuickWriteKey[]) => undefined),
   listening: vi.fn(async () => true),
   deviceSpeech: vi.fn(async () => 'ready' as const),
+  systemDictationKeys: vi.fn(async (): Promise<QuickWriteKey[]> => ['right-control']),
   applications: vi.fn(async () => [
     { bundleId: 'com.1password.1password', name: '1Password' },
     { bundleId: 'com.apple.Notes', name: 'Notes' },
@@ -255,6 +256,7 @@ describe('whether a held key has ever arrived', () => {
       state: 'listening',
       deviceSpeech: 'ready',
       keySeen: false,
+      systemDictationKeys: ['right-control'],
     });
     helper.events?.keys(['right-command']);
     helper.events?.keys([]);
