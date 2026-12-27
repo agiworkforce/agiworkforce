@@ -14,6 +14,13 @@ const mocks = vi.hoisted(() => ({
   warning: vi.fn(),
   info: vi.fn(),
   dismiss: vi.fn(),
+  router: { replace: vi.fn() },
+}));
+
+type NavigationModule = typeof import('next/navigation');
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<NavigationModule>()),
+  useRouter: () => mocks.router,
 }));
 
 vi.mock('sonner', () => ({
@@ -46,7 +53,9 @@ import {
   notePageLoggedOut,
 } from '@shared/stores/page-account';
 import { noteSignedInAccount, takeSessionEndedWhileShown } from '@shared/stores/session-note';
+import { endedSessionNotice } from '@shared/lib/ended-session-notice';
 import { SessionTimeoutGuard } from '../SessionTimeoutGuard';
+import { SignedOutNotice } from '../SignedOutNotice';
 
 const MINUTE_MS = 60_000;
 const WAITS_TO_BE_READ = {
@@ -89,6 +98,7 @@ beforeEach(() => {
   mocks.settings.data = { session_timeout: 15 };
   mocks.warning.mockClear();
   mocks.info.mockClear();
+  mocks.router.replace.mockClear();
 });
 
 afterEach(() => {
@@ -380,7 +390,7 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
 
   it('keeps its reason through the store cleanup that signing out runs', async () => {
     const { cleanupAllStores } = await import('@shared/stores/authentication-store');
-    sessionStorage.setItem('agi.notice.signed-out-inactivity', String(Date.now()));
+    endedSessionNotice('agi.notice.signed-out-inactivity').keep(String(Date.now()), 'session-1');
     sessionStorage.setItem('agi.sidebar.unreadConversationIds', '[]');
 
     await cleanupAllStores();
@@ -390,9 +400,9 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
   });
 
   it('does not announce a sign-out that happened long before this page loaded', async () => {
-    sessionStorage.setItem(
-      'agi.notice.signed-out-inactivity',
+    endedSessionNotice('agi.notice.signed-out-inactivity').keep(
       String(Date.now() - 13 * 60 * MINUTE_MS),
+      'session-1',
     );
 
     render(<SessionTimeoutGuard />);
@@ -400,6 +410,97 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
 
     expect(mocks.info).not.toHaveBeenCalled();
     expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
+  });
+
+  describe('in a second tab', () => {
+    const HOME = <SignedOutNotice />;
+    const holdSession = (accountId: string, sid: string) => {
+      document.cookie = '__client_uat=1760000000; path=/';
+      document.cookie = `__session=h.${btoa(JSON.stringify({ sub: accountId, sid }))}.s; path=/`;
+    };
+    const dropSession = () => {
+      document.cookie = '__client_uat=; path=/; max-age=0';
+      document.cookie = '__session=; path=/; max-age=0';
+    };
+    const isShown = () =>
+      mocks.info.mock.calls.length > 0 &&
+      !mocks.dismiss.mock.calls.some(([id]) => id === 'signed-out-inactivity');
+
+    /** The limit is up for u1, and this tab stands on the home page with the reason. */
+    async function openHomeAfterTheLimit() {
+      holdSession('u1', 'session-1');
+      noteSignedInAccount('u1');
+      const chat = render(<SessionTimeoutGuard />);
+      await advance(16 * MINUTE_MS);
+      chat.unmount();
+      dropSession();
+      mocks.info.mockClear();
+      mocks.dismiss.mockClear();
+      const home = render(HOME);
+      await advance(10);
+      expect(isShown()).toBe(true);
+      return home;
+    }
+
+    afterEach(dropSession);
+
+    it('takes the notice away once somebody has signed in elsewhere', async () => {
+      await openHomeAfterTheLimit();
+      holdSession('u2', 'session-2');
+      window.dispatchEvent(new Event('online'));
+      expect(isShown()).toBe(false);
+      expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
+    });
+
+    it('keeps it while a tab that is still cleaning up writes the ended session back', async () => {
+      await openHomeAfterTheLimit();
+      holdSession('u1', 'session-1');
+      noteSignedInAccount('u1');
+      window.dispatchEvent(new Event('online'));
+      dropSession();
+      window.dispatchEvent(new Event('online'));
+      expect(isShown()).toBe(true);
+    });
+
+    it('takes it away also when that session has come and gone while the tab slept', async () => {
+      await openHomeAfterTheLimit();
+      showPage('hidden');
+      holdSession('u2', 'session-2');
+      noteSignedInAccount('u2');
+      dropSession();
+      window.dispatchEvent(new StorageEvent('storage', { key: 'agi.notice.ended-session' }));
+      showPage('visible');
+      expect(isShown()).toBe(false);
+      expect(localStorage.getItem('agi.notice.ended-session')).toBeNull();
+    });
+
+    it('says nothing on a page that opens after such a session', async () => {
+      const home = await openHomeAfterTheLimit();
+      home.unmount();
+      holdSession('u2', 'session-2');
+      noteSignedInAccount('u2');
+      dropSession();
+      mocks.info.mockClear();
+      render(HOME);
+      await advance(10);
+      expect(mocks.info).not.toHaveBeenCalled();
+    });
+
+    it('never tells it to the next account, which logs out before its chat has named it', async () => {
+      const home = await openHomeAfterTheLimit();
+      home.unmount();
+      holdSession('u2', 'session-2');
+      mocks.auth.user = null as never;
+      mocks.info.mockClear();
+      const chat = render(<SessionTimeoutGuard />);
+      await advance(10);
+      chat.unmount();
+      dropSession();
+      render(HOME);
+      await advance(10);
+      expect(mocks.info).not.toHaveBeenCalled();
+      mocks.auth.user = { id: 'u1' };
+    });
   });
 
   it('stays silent when the person is using the page the whole time', async () => {
@@ -635,6 +736,31 @@ describe('SessionTimeoutGuard once a session is over that did not end by itself'
         expect(takeSessionEndedWhileShown()).toBe(true);
       },
     );
+
+    it.each(['/', '/agi-work', '/agi-code'])(
+      'goes there at once from %s, before a refresh can bring the page for visitors',
+      async (address) => {
+        notePageAccount('u1');
+        openAt(address);
+        cookiesChange('0', '');
+        await advance(0);
+        expect(mocks.router.replace).toHaveBeenCalledExactlyOnceWith(
+          `/login?redirectTo=${encodeURIComponent(`${address}?m=1`)}`,
+        );
+        expect(replace).not.toHaveBeenCalled();
+        expect(takeSessionEndedWhileShown()).toBe(true);
+      },
+    );
+
+    it('leaves that address to the page for visitors when the person logged out in another tab', async () => {
+      notePageAccount('u1');
+      openAt('/');
+      noteLoggedOutByPerson('u1');
+      cookiesChange('0', '');
+      await advance(5_000);
+      expect(mocks.router.replace).not.toHaveBeenCalled();
+      expect(takeSessionEndedWhileShown()).toBe(false);
+    });
 
     it('gives the tab its title back when the session was only gone for a moment', async () => {
       notePageAccount('u1');

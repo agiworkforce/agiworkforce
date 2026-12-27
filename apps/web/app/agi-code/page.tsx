@@ -12,6 +12,7 @@ import { StartCommand, type StartQuestion } from '@/features/site/developers/cod
 import { AccessLine, Branch, Chips, Cmd, Finding, Lines } from '@/features/site/developers/Pieces';
 import { More } from '@/features/site/developers/Parts';
 import { SURFACE_STATUS, surfaceCta } from '../../lib/marketing-constants';
+import { EndedSessionSignIn } from '@shared/components/EndedSessionSignIn';
 
 const DEVELOPER_SURFACE_PLANS = billingPlanCapabilityPlanLabels('developer_surfaces');
 const MARKETPLACE = surfaceCta('vscode');
@@ -129,6 +130,7 @@ const START: readonly StartQuestion[] = [
 export default function AgiCodePage() {
   return (
     <SitePage>
+      <EndedSessionSignIn />
       <section aria-labelledby="agi-code-hero-title">
         <div className={`s-wrap ${styles['opening']}`}>
           <h1 className="s-hero s-arrive" id="agi-code-hero-title">

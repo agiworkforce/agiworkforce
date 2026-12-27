@@ -1,4 +1,5 @@
 import { clerkSessionEnded, clerkSessionId } from '@/lib/clerk-session';
+import { withdrawNoticesOfEndedSession } from '@shared/lib/ended-session-notice';
 import { logger } from '@shared/lib/logger';
 
 /**
@@ -77,6 +78,7 @@ function writeNote(note: SessionNote): void {
 }
 
 export function noteSignedInAccount(accountId: string): void {
+  withdrawNoticesOfEndedSession();
   setEndedWhileShown(false);
   endIsExplained = false;
   const note = readNote();
@@ -186,13 +188,23 @@ export function noteSessionEndExplained(): void {
   tellEndedWhileShown(false);
 }
 
-export function takeSessionEndedWhileShown(): boolean {
-  let ended = endedWhileShown;
+export function sessionEndIsExplained(): boolean {
+  return endIsExplained;
+}
+
+/** Whether the end waits to be told on the sign-in page. */
+export function hasSessionEndedWhileShown(): boolean {
+  if (endedWhileShown) return true;
   try {
-    ended ||= window.sessionStorage.getItem(ENDED_WHILE_SHOWN_KEY) !== null;
+    return window.sessionStorage.getItem(ENDED_WHILE_SHOWN_KEY) !== null;
   } catch {
     logger.debug('Could not read whether the session ended on the page before');
+    return false;
   }
+}
+
+export function takeSessionEndedWhileShown(): boolean {
+  const ended = hasSessionEndedWhileShown();
   setEndedWhileShown(false);
   return ended;
 }

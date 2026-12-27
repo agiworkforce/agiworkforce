@@ -7,6 +7,11 @@ const auth = vi.hoisted(() => ({
   logout: vi.fn(),
 }));
 
+type NavigationModule = typeof import('next/navigation');
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<NavigationModule>()),
+  useRouter: () => ({ replace: vi.fn() }),
+}));
 vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useAuthStore: (select: (state: unknown) => unknown = (state) => state) => select(auth),
