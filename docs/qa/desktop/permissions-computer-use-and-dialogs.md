@@ -305,7 +305,7 @@ First run: to confirm
 | 33 | Session ends mid-action | Quit AGI Desktop | The window is gone, and after the next start nothing was sent | 10 s |
 | 34 | Input limits | Set up DESK-START | The program is open | 40 s |
 | 35 | Empty | Look | With no word heard nothing is added. The test model always hears its sentence, so this is BLOCKED here | 2 s |
-| 36 | Input limits | Look | There is no field of its own here. Dictating with words already in the message box is in `chat/composer-drafts-queue-and-files.md`, and a password field of another app is in `desktop/quick-write-answers-apps-keys-and-list.md` | 2 s |
+| 36 | Input limits | Look | There is no field of its own here. Dictating with words already in the message box is in `chat/composer-drafts-queue-and-files.md`, and a password field of another app is in `desktop/quick-write-answers-windows-apps-and-keys.md` | 2 s |
 | 37 | Error | Click the switch for dictation off in Settings, "Capabilities", "Voice" | It is off | 5 s |
 | 38 | Error | Press Option Shift V on a new chat | "Dictation is off. Turn it on in Settings, Capabilities, Voice." and no strip that listens | 15 s |
 | 39 | Error | Click the switch for dictation on in Settings, "Capabilities", "Voice" | It is on | 5 s |

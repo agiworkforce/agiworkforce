@@ -369,7 +369,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the AGI symbol at the top right of the screen | "Open AGI Desktop", "New Chat", "Stop All Agents…" greyed out, "Quick Ask" ⌥⇧Space, "Screenshot to Chat" ⌘⇧2, "Window to Chat" ⌘⇧1, "Dictation" ⌥⇧V, "Dictate New Chat" without keys, "Shortcuts", "Check for Updates…" and "Quit AGI Desktop" | 3 s |
+| 1 | Click the AGI symbol at the top right of the screen | "Open AGI Desktop", "New Chat", "Stop All Agents…" greyed out, "Quick Ask" ⌥⇧Space, "Screenshot to Chat" ⌘⇧2, "Window to Chat" ⌘⇧1, "Dictation" ⌥⇧V, "Dictate New Chat" without keys, "Paste Last Quick Write" only while Quick Write is on (its steps are in `desktop/quick-write-list-and-paste-last.md`), "Shortcuts", "Check for Updates…" and "Quit AGI Desktop" | 3 s |
 | 2 | Press Escape | The list closes | 2 s |
 | 3 | Close the window | No window | 3 s |
 | 4 | Choose "Open AGI Desktop" in the AGI symbol | The window with its chat | 5 s |
@@ -395,7 +395,7 @@ First run: to confirm
 | 24 | Press Option Shift V | Dictation ends in the panel | 10 s |
 | 25 | Press Escape | The panel is gone | 3 s |
 | 26 | Press Command Option . | A notification "Nothing to stop" with "No agent turn was running." | 5 s |
-| 27 | Hover "Shortcuts" in the AGI symbol | Seven headings, "Quick Ask", "New Chat Window", "Screenshot to Chat", "Window to Chat", "Dictation", "Dictate New Chat", "Stop Agents", with three choices each, "No Shortcut" under all but the last, and a mark at the chosen one | 3 s |
+| 27 | Hover "Shortcuts" in the AGI symbol | Eight headings, "Quick Ask", "New Chat Window", "Screenshot to Chat", "Window to Chat", "Dictation", "Dictate New Chat", "Paste Last Quick Write", "Stop Agents", with three choices each, "No Shortcut" under all but the last, and a mark at the chosen one | 3 s |
 | 28 | Choose ⌥⌘A under "Quick Ask" in "Shortcuts" | The list closes and "Quick Ask" shows ⌥⌘A | 3 s |
 | 29 | Press Command Option A | The small panel | 5 s |
 | 30 | Press Option Shift Space | Nothing: the old keys are free again. The panel stays or closes only by losing the keyboard | 3 s |

@@ -1526,16 +1526,28 @@
       ]
     },
     {
-      "file": "desktop/quick-write-answers-apps-keys-and-list.md",
-      "title": "Quick Write: answers, windows, refused apps, keys and the saved list",
+      "file": "desktop/quick-write-answers-windows-apps-and-keys.md",
+      "title": "Quick Write: answers, reading windows, refused apps and keys",
       "slot": 6,
       "risk": 1,
       "accounts": ["lane-desktop"],
       "run": "mac",
       "parts": [
         "dialog:web/quick-write-answers",
+        "native-dialog:desktop/main-confirm-looser-quick-write"
+      ]
+    },
+    {
+      "file": "desktop/quick-write-list-and-paste-last.md",
+      "title": "Quick Write: the saved list, and pasting the last text again",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-desktop"],
+      "run": "mac",
+      "parts": [
         "dialog:web/quick-write-list",
-        "native-dialog:desktop/service-export-history"
+        "native-dialog:desktop/service-export-history",
+        "shortcut:desktop/global-paste-last"
       ]
     },
     {
