@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Documentation manager (repository maintainers)
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 Every subject the company needs written down, by department, with the document that owns it. Find your
 department, find the subject, open the first document in the row: that one is the owner, and the others
@@ -23,12 +23,12 @@ A complete document can describe an unfinished feature. What exists on each app 
 feature is in `docs/generated/feature-traceability-matrix.md`.
 
 When you add, move or retire a document, change its row here in the same commit. The states were set on
-2026-12-26 from the audit and the checks of that day; the header of each document says what was read
+2026-12-26 from the audit and the checks of that day, the rows about the web frontend on 2026-12-27; the header of each document says what was read
 again and when.
 
 ## Summary
 
-300 subjects: 247 complete, 49 partial, 1 missing, 3 private.
+302 subjects: 248 complete, 50 partial, 1 missing, 3 private.
 
 | Department                                                                                  | Subjects | Complete | Partial | Missing | Private |
 | ------------------------------------------------------------------------------------------- | -------- | -------- | ------- | ------- | ------- |
@@ -38,7 +38,7 @@ again and when.
 | [Backend and API](#backend-and-api)                                                         | 17       | 15       | 2       | 0       | 0       |
 | [AI models, providers and inference](#ai-models-providers-and-inference)                    | 22       | 20       | 2       | 0       | 0       |
 | [Agents, tools and automation](#agents-tools-and-automation)                                | 21       | 20       | 1       | 0       | 0       |
-| [Product surfaces](#product-surfaces)                                                       | 9        | 4        | 5       | 0       | 0       |
+| [Product surfaces](#product-surfaces)                                                       | 11       | 5        | 6       | 0       | 0       |
 | [Subscriptions, billing and monetization](#subscriptions-billing-and-monetization)          | 20       | 16       | 3       | 0       | 1       |
 | [Administration and company operations](#administration-and-company-operations)             | 21       | 21       | 0       | 0       | 0       |
 | [Quality assurance and testing](#quality-assurance-and-testing)                             | 23       | 21       | 2       | 0       | 0       |
@@ -49,7 +49,7 @@ again and when.
 | [Marketing, product marketing and sales](#marketing-product-marketing-and-sales)            | 15       | 13       | 2       | 0       | 0       |
 | [Finance, legal and vendor management](#finance-legal-and-vendor-management)                | 14       | 10       | 2       | 0       | 2       |
 | [Cross-cutting](#cross-cutting)                                                             | 10       | 8        | 2       | 0       | 0       |
-| **All**                                                                                     | 300      | 247      | 49      | 1       | 3       |
+| **All**                                                                                     | 302      | 248      | 50      | 1       | 3       |
 
 ## Company strategy and organization
 
@@ -203,19 +203,21 @@ A model, its developer, the provider that answers, the host and the plan that al
 
 ## Product surfaces
 
-Page design and the design system belong to `docs/standards/public-site-design.md`, `docs/standards/ui-colour-and-interaction.md`, `docs/product/experience-contract.md` and the design skill. They are kept by separate work and only linked here.
+The rules of the look belong to `docs/standards/public-site-design.md`, `docs/standards/ui-colour-and-interaction.md`, `docs/product/experience-contract.md` and the design skill. What the web app draws today is documented under `docs/architecture/web-frontend/`, written from the code and the running app on 2026-12-27.
 
-| Subject                            | Where it is written                                                                                | State    | What is missing                                                                               |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------- |
-| Website                            | `knowledge-base/30-surfaces/web.md`                                                                | Partial  | Corrected on 2026-12-26; a full reading against the code is due                               |
-| Desktop                            | `knowledge-base/30-surfaces/desktop.md`, `docs/architecture/desktop.md`, `apps/desktop/README.md`  | Partial  | Corrected on 2026-12-26; a full reading against the code is due                               |
-| Mobile                             | `knowledge-base/30-surfaces/mobile.md`, `apps/mobile/README.md`                                    | Complete |                                                                                               |
-| CLI                                | `knowledge-base/30-surfaces/cli.md`, `apps/cli/README.md`, `docs/standards/cli-command-surface.md` | Partial  | Corrected on 2026-12-26; a full reading against the code is due                               |
-| Chrome extension                   | `knowledge-base/30-surfaces/chrome.md`, `apps/extension/README.md`                                 | Partial  | Corrected on 2026-12-26; a full reading against the code is due                               |
-| VS Code extension                  | `knowledge-base/30-surfaces/vscode.md`, `apps/extension-vscode/docs`                               | Complete |                                                                                               |
-| AGI Code and other developer tools | `docs/architecture/agi-code.md`                                                                    | Partial  | The separate AGI Code project is outside this repository and is described only from this side |
-| Any other existing applications    | `docs/architecture/services-and-dependencies.md`, `ARCHITECTURE.md`                                | Complete |                                                                                               |
-| Cross-surface capability matrix    | `docs/product/surface-feature-matrix.md`, `audit/ledger/feature-surface-map.json`                  | Complete |                                                                                               |
+| Subject                               | Where it is written                                                                                                                            | State    | What is missing                                                                                       |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| Website                               | `docs/architecture/web-frontend/README.md`, `knowledge-base/30-surfaces/web.md`                                                                | Partial  | The screens were read in full on 2026-12-27; the knowledge-base page was only corrected on 2026-12-26 |
+| Web pages, navigation and screens     | `docs/architecture/web-frontend/README.md`, `docs/generated/web-frontend/routes.md`                                                            | Complete |                                                                                                       |
+| Design system and components as built | `docs/architecture/web-frontend/design-system.md`, `docs/architecture/web-frontend/components.md`, `docs/generated/web-frontend/components.md` | Partial  | Most exported components have no sentence that says what they are for                                 |
+| Desktop                               | `knowledge-base/30-surfaces/desktop.md`, `docs/architecture/desktop.md`, `apps/desktop/README.md`                                              | Partial  | Corrected on 2026-12-26; a full reading against the code is due                                       |
+| Mobile                                | `knowledge-base/30-surfaces/mobile.md`, `apps/mobile/README.md`                                                                                | Complete |                                                                                                       |
+| CLI                                   | `knowledge-base/30-surfaces/cli.md`, `apps/cli/README.md`, `docs/standards/cli-command-surface.md`                                             | Partial  | Corrected on 2026-12-26; a full reading against the code is due                                       |
+| Chrome extension                      | `knowledge-base/30-surfaces/chrome.md`, `apps/extension/README.md`                                                                             | Partial  | Corrected on 2026-12-26; a full reading against the code is due                                       |
+| VS Code extension                     | `knowledge-base/30-surfaces/vscode.md`, `apps/extension-vscode/docs`                                                                           | Complete |                                                                                                       |
+| AGI Code and other developer tools    | `docs/architecture/agi-code.md`                                                                                                                | Partial  | The separate AGI Code project is outside this repository and is described only from this side         |
+| Any other existing applications       | `docs/architecture/services-and-dependencies.md`, `ARCHITECTURE.md`                                                                            | Complete |                                                                                                       |
+| Cross-surface capability matrix       | `docs/product/surface-feature-matrix.md`, `audit/ledger/feature-surface-map.json`                                                              | Complete |                                                                                                       |
 
 ## Subscriptions, billing and monetization
 

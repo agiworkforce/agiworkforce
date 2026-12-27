@@ -81,7 +81,7 @@ First run: to confirm
 | 24 | Click the picture (read aloud "View picture.png full size") | It opens large | 5 s |
 | 25 | Press Escape | The picture closes | 3 s |
 | 26 | Look under the last answer | Sometimes small suggestion buttons with "Hide" ("Hide suggestions"). Write whether any came | 15 s |
-| 27 | Click a suggestion, where there is one | It is sent as your next message | 10 s |
+| 27 | Click a suggestion, where there is one | Its words stand in the message box and nothing is sent | 5 s |
 | 28 | Click "Hide", where there is one | The suggestions are gone | 2 s |
 
 A chat that cannot be drawn shows "Chat could not be displayed" (offline: "You are offline") with "Try again" and "Back to chat". A tab that was open while the site was updated can show "Reload to continue" with "Reload page" instead; press it once. No step here can make it happen; report it word for word if you see it.

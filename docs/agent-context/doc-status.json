@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-26",
+  "lastUpdated": "2026-12-27",
   "currentSourcesOfTruth": [
     "AGENTS.md",
     "CLAUDE.md",
@@ -48,6 +48,12 @@
     "docs/architecture/model-registry.md",
     "docs/architecture/data-and-analytics.md",
     "docs/architecture/cost-accounting.md",
+    "docs/architecture/web-frontend/README.md",
+    "docs/architecture/web-frontend/overview.md",
+    "docs/architecture/web-frontend/information-architecture.md",
+    "docs/architecture/web-frontend/implementation.md",
+    "docs/architecture/web-frontend/design-system.md",
+    "docs/architecture/web-frontend/quality.md",
     "docs/security/threat-model.md",
     "docs/security/secrets-and-encryption.md",
     "docs/security/vulnerability-management.md",

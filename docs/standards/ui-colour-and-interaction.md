@@ -5,7 +5,9 @@ Owner: Design system maintainers
 Last updated: 2026-12-26
 
 Applies to `apps/web/**`, `packages/ui/**` and any surface that loads
-`packages/ui/design-tokens/src/chat.css`.
+`packages/ui/design-tokens/src/chat.css`. This page holds the rules. Every value as the web app draws it, and where a
+screen leaves these rules, is in
+[`docs/architecture/web-frontend/design-system.md`](../architecture/web-frontend/design-system.md).
 
 ## One look for every signed-in screen
 

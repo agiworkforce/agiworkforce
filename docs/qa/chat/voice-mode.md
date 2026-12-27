@@ -42,12 +42,12 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click the sound bars ("Start voice mode") | The message box is replaced by the voice screen (an orb, a field "Type" and "End"), and Chrome asks to use the microphone | 10 s |
-| 2 | Click "Block" in the browser's question | The screen says "Microphone access was denied. Allow the microphone for this site in your browser settings, then try again." with "Try again" and "Continue in text" | 15 s |
-| 3 | Click "Continue in text" | The message box is back and can be typed in | 5 s |
+| 2 | Click "Block" in the browser's question | The screen says "Microphone access was denied. Allow the microphone for this site in your browser settings, then try again." with "Try again" | 15 s |
+| 3 | Click "End" (read aloud "End voice session") | The message box is back and can be typed in | 5 s |
 | 4 | Click the padlock in the address bar and set the microphone to "Ask" | The setting is saved; Chrome may ask to reload | 10 s |
 | 5 | Reload | The chat page with the sound bars | 15 s |
 | 6 | Press Command Shift Y | The voice screen opens ("Toggle voice") and Chrome asks for the microphone | 10 s |
-| 7 | Click "Allow" | The screen tries to connect, then shows an error line with "Try again" and "Continue in text" (at the plan's minute limit it offers "Upgrade" instead), because the test stack has no voice service. Write the line's words | 30 s |
+| 7 | Click "Allow" | The screen tries to connect, then shows an error line, because the test stack has no voice service: with "Try again", or with "Continue in text" where the service is missing altogether (at the plan's minute limit "Upgrade" and "Continue in text"). Write the line's words | 30 s |
 | 8 | Look at the top | The word "Voice" with a button "Voice settings" | 5 s |
 | 9 | Look at the bottom | A row with "Add photos and files" (a plus), a field whose grey words are "Type" (read aloud "Type a message to send as a normal turn"), a microphone button ("Turn off microphone" or "Turn on microphone") and "End" (read aloud "End voice session") | 5 s |
 | 10 | Click the orb in the middle | The transcript hides and the orb stays; its name changes from "Hide the transcript and focus the orb" to "Show the transcript again" | 3 s |
@@ -78,7 +78,7 @@ First run: to confirm
 | 30 | Empty | Look at the voice screen before anything is said | No words and no call time: the time shows only while a call runs | 5 s |
 | 31 | Empty | Click "End" | The chat is back | 10 s |
 | 32 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 5 s |
-| 33 | Error | Click the sound bars ("Start voice mode") | An error line with "Try again" and "Continue in text" | 30 s |
+| 33 | Error | Click the sound bars ("Start voice mode") | An error line with "Try again" or "Continue in text" | 30 s |
 | 34 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 35 | Error | Click "Try again" | It connects again and ends on the error line again; the screen stays usable | 30 s |
 | 36 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |

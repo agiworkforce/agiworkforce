@@ -165,7 +165,8 @@ compares the committed copy with a new render.
 
 | File                                                   | Source                                           | Command                                                | Drift check                                                       |
 | ------------------------------------------------------ | ------------------------------------------------ | ------------------------------------------------------ | ----------------------------------------------------------------- |
-| `docs/generated/`                                      | Harness data, feature catalog and ledgers        | `pnpm generate:doc-matrices`                           | `pnpm check:doc-matrices`                                         |
+| `docs/generated/*.md`                                  | Harness data, feature catalog and ledgers        | `pnpm generate:doc-matrices`                           | `pnpm check:doc-matrices`                                         |
+| `docs/generated/web-frontend/`                         | The web app's code and the page notes            | `pnpm generate:web-frontend-docs`                      | `pnpm check:web-frontend-docs`                                    |
 | `docs/product/surface-feature-matrix.md` and its JSON  | `audit/ledger/`                                  | `pnpm generate:surface-feature-matrix`                 | `pnpm check:surface-feature-matrix`                               |
 | `docs/architecture/RETENTION_MATRIX.md`                | `apps/web/lib/services/deletion-manifest.ts`     | `renderRetentionMatrixMarkdown` in that file           | `apps/web/lib/services/__tests__/deletion-manifest.test.ts`       |
 | `docs/qa/INDEX.md`                                     | `scripts/qa/modules.json` and the test steps     | `node scripts/qa/write-index.mjs`                      | None: run it and read the diff                                    |
