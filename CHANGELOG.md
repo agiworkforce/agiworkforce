@@ -206,6 +206,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - On a normal connection Settings opens once, without an empty window flashing before it.
 - A question about a project's own sources, files or notes that asks to cite the source is answered from them instead of ordering a web search.
 - On a phone, the invoices and the credit history in Settings show every line in full, without scrolling sideways.
+- When the server cannot be reached, Capabilities no longer says that your workspace does not allow skipping approvals.
 - Keyboard shortcuts no longer show in a strip above the pinned search box while you scroll.
 
 ## [Unreleased, the look of the web and desktop app], 2026-12-26
