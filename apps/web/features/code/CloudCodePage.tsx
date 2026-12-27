@@ -2048,9 +2048,17 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     if (!session || !next || next === session.title) return;
     const owner = captureView();
     if (!owner.isCurrent()) return;
+    const showTitle = (from: string, to: string) =>
+      setSessions((current) =>
+        current.map((entry) =>
+          entry.id === session.id && entry.title === from ? { ...entry, title: to } : entry,
+        ),
+      );
+    showTitle(session.title, next);
     try {
       replaceSession(await api.rename(session.id, next), owner);
     } catch (renameError) {
+      if (owner.accountCurrent()) showTitle(next, session.title);
       if (!owner.isCurrent()) return;
       setError(friendlyError(renameError));
     }

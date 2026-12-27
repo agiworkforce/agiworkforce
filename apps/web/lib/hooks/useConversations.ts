@@ -330,6 +330,44 @@ function useConversationAuthHeaders() {
   return { getAuthHeaders, isLoaded, isSignedIn, userId };
 }
 
+interface PendingTitle {
+  title: string;
+  saved: string | undefined;
+}
+
+// Names on their way to the server. An answer read before one arrived still carries the old name.
+const pendingTitles = new Map<string, PendingTitle>();
+
+function showNewTitle(id: string, title: string): PendingTitle {
+  const store = useChatStore.getState();
+  const shown = store.conversations.find((conversation) => conversation.id === id)?.title;
+  const pending = { title, saved: pendingTitles.get(id)?.saved ?? shown };
+  pendingTitles.set(id, pending);
+  store.updateConversation(id, { title });
+  return pending;
+}
+
+function settleTitle(id: string, saved: string, sent: PendingTitle | null): string {
+  const newest = pendingTitles.get(id);
+  if (!newest) return saved;
+  if (newest === sent) {
+    pendingTitles.delete(id);
+    return saved;
+  }
+  newest.saved = saved;
+  return newest.title;
+}
+
+function takeTitleBack(id: string, sent: PendingTitle): void {
+  if (pendingTitles.get(id) !== sent) return;
+  pendingTitles.delete(id);
+  const store = useChatStore.getState();
+  const shown = store.conversations.find((conversation) => conversation.id === id)?.title;
+  if (sent.saved !== undefined && shown === sent.title) {
+    store.updateConversation(id, { title: sent.saved });
+  }
+}
+
 /**
  * Wire row → sidebar store shape. Exported because the deleted-chats restore
  * path needs the SAME mapping: a restored conversation has to be added to the
@@ -342,7 +380,7 @@ export function toWebConversation(
   const conversation = normalizeManagedCloudConversation(wire);
   return {
     id: conversation.id,
-    title: conversation.title,
+    title: pendingTitles.get(conversation.id)?.title ?? conversation.title,
     model: conversation.model ?? null,
     selectedRouteId: conversation.selectedRouteId ?? null,
     projectId: conversation.projectId,
@@ -997,6 +1035,11 @@ export function useConversations(): UseConversationsReturn {
         instructions?: string | null;
       },
     ): Promise<boolean> => {
+      // A title sent with the one it replaces is the app's own, which gives way to a person's.
+      const sentTitle =
+        updates.title !== undefined && updates.expectedTitle === undefined
+          ? showNewTitle(id, updates.title)
+          : null;
       try {
         const previousProjectId =
           useChatStore.getState().conversations.find((conversation) => conversation.id === id)
@@ -1015,7 +1058,7 @@ export function useConversations(): UseConversationsReturn {
 
         const data = ManagedCloudUpdateConversationResponseSchema.parse(await response.json());
         updateConversationInStore(id, {
-          title: data.conversation.title ?? 'Untitled',
+          title: settleTitle(id, data.conversation.title ?? 'Untitled', sentTitle),
           model: data.conversation.model ?? undefined,
           selectedRouteId: data.conversation.selected_route_id ?? null,
           projectId: data.conversation.project_id ?? null,
@@ -1033,6 +1076,7 @@ export function useConversations(): UseConversationsReturn {
         }
         return true;
       } catch (err) {
+        if (sentTitle) takeTitleBack(id, sentTitle);
         setError(toUserMessage(err, 'Failed to update conversation'), id);
         return false;
       }
@@ -1231,27 +1275,36 @@ export function useProjectConversations(
     };
   }, [projectId, retry]);
 
-  // A chat moved into or out of this project from the sidebar or the chat menu
-  // lands in the shared chat store first; this page holds its own fetched list,
-  // so it follows that move instead of showing a chat the project no longer has.
+  // A chat moved into or out of this project, or renamed, from the sidebar or the
+  // chat menu lands in the shared chat store first; this page holds its own fetched
+  // list, so it follows instead of showing a chat the project no longer has.
   useEffect(() => {
     if (!projectId) return;
     return useChatStore.subscribe((state, previous) => {
       if (state.conversations === previous.conversations) return;
-      const projectBefore = new Map(
-        previous.conversations.map((conversation) => [
-          conversation.id,
-          conversation.projectId ?? null,
-        ]),
+      const known = new Map(
+        previous.conversations.map((conversation) => [conversation.id, conversation]),
       );
       const left = new Set<string>();
       const joined: Conversation[] = [];
+      const titles = new Map<string, string>();
       for (const conversation of state.conversations) {
-        const before = projectBefore.get(conversation.id);
+        const earlier = known.get(conversation.id);
+        if (!earlier) continue;
+        if (earlier.title !== conversation.title) titles.set(conversation.id, conversation.title);
+        const before = earlier.projectId ?? null;
         const after = conversation.projectId ?? null;
-        if (before === undefined || before === after) continue;
+        if (before === after) continue;
         if (before === projectId) left.add(conversation.id);
         else if (after === projectId) joined.push(conversation);
+      }
+      if (titles.size > 0) {
+        setConversations((current) =>
+          current.map((conversation) => {
+            const title = titles.get(conversation.id);
+            return title === undefined ? conversation : { ...conversation, title };
+          }),
+        );
       }
       if (left.size === 0 && joined.length === 0) return;
       // The server pages by offset, so the next page starts where the moves

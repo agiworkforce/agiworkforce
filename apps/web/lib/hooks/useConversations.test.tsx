@@ -662,6 +662,133 @@ describe('useConversations.updateConversation', () => {
   });
 });
 
+describe('useConversations.updateConversation with a new name', () => {
+  const id = WIRE_CONVERSATION.id;
+  const shownTitle = () =>
+    useChatStore.getState().conversations.find((conversation) => conversation.id === id)?.title;
+  const saved = (title: string) =>
+    new Response(JSON.stringify({ conversation: { ...WIRE_CONVERSATION, title } }), {
+      status: 200,
+    });
+  const refused = () => new Response(JSON.stringify({ error: 'no' }), { status: 500 });
+
+  async function renderList(projectId?: string) {
+    const answers: ReturnType<typeof deferredResponse>[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method !== 'PUT') {
+          return Promise.resolve(conversationListResponse([WIRE_CONVERSATION]));
+        }
+        const answer = deferredResponse();
+        answers.push(answer);
+        return answer.promise;
+      }),
+    );
+    const { result } = renderHook(() => ({
+      list: useConversations(),
+      project: useProjectConversations(projectId),
+    }));
+    await waitFor(() => expect(shownTitle()).toBe('New Chat'));
+    const update = async (updates: {
+      title?: string;
+      pinned?: boolean;
+      expectedTitle?: string;
+    }) => {
+      const sent = answers.length;
+      let done!: Promise<boolean>;
+      act(() => {
+        done = result.current.list.updateConversation(id, updates);
+      });
+      await waitFor(() => expect(answers).toHaveLength(sent + 1));
+      return async (response: Response) => {
+        answers[sent]!.resolve(response);
+        let accepted = false;
+        await act(async () => {
+          accepted = await done;
+        });
+        return accepted;
+      };
+    };
+    return { result, update };
+  }
+
+  beforeEach(() => {
+    __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
+    useChatStore.getState().reset();
+    useSettingsStore.getState().setNewChatsTemporary(false);
+    authMocks.getToken.mockResolvedValue('session-token');
+  });
+
+  it('shows the name before the server has answered', async () => {
+    const { update } = await renderList();
+    const answer = await update({ title: 'Trip to Rome' });
+    expect(shownTitle()).toBe('Trip to Rome');
+    expect(await answer(saved('Trip to Rome'))).toBe(true);
+    expect(shownTitle()).toBe('Trip to Rome');
+  });
+
+  it('takes the name back when the server refuses it', async () => {
+    const { update } = await renderList();
+    const answer = await update({ title: 'Trip to Rome' });
+    expect(await answer(refused())).toBe(false);
+    expect(shownTitle()).toBe('New Chat');
+  });
+
+  it('keeps the new name when an answer from before it arrives', async () => {
+    const { result, update } = await renderList();
+    const rename = await update({ title: 'Trip to Rome' });
+    await act(async () => {
+      await result.current.list.fetchConversations();
+    });
+    expect(shownTitle()).toBe('Trip to Rome');
+    const pin = await update({ pinned: true });
+    await pin(saved('New Chat'));
+    expect(shownTitle()).toBe('Trip to Rome');
+    await rename(saved('Trip to Rome'));
+    expect(shownTitle()).toBe('Trip to Rome');
+  });
+
+  it('shows the latest of two names, and goes back to the one the server has', async () => {
+    const { update } = await renderList();
+    const first = await update({ title: 'Rome' });
+    const second = await update({ title: 'Rome in May' });
+    await first(saved('Rome'));
+    expect(shownTitle()).toBe('Rome in May');
+    await second(refused());
+    expect(shownTitle()).toBe('Rome');
+  });
+
+  it('leaves a later name alone when an earlier one is refused', async () => {
+    const { update } = await renderList();
+    const first = await update({ title: 'Rome' });
+    const second = await update({ title: 'Rome in May' });
+    await first(refused());
+    expect(shownTitle()).toBe('Rome in May');
+    await second(saved('Rome in May'));
+    expect(shownTitle()).toBe('Rome in May');
+  });
+
+  it("waits for the server with the app's own title, which gives way to a person's", async () => {
+    const { update } = await renderList();
+    const answer = await update({ title: 'Plans', expectedTitle: 'New Chat' });
+    expect(shownTitle()).toBe('New Chat');
+    await answer(saved('Chosen by the owner'));
+    expect(shownTitle()).toBe('Chosen by the owner');
+  });
+
+  it("shows the name in the project's own list too, and takes it back there", async () => {
+    const { result, update } = await renderList('proj-123');
+    const title = () => result.current.project.conversations[0]?.title;
+    await waitFor(() => expect(title()).toBe('New Chat'));
+    const answer = await update({ title: 'Trip to Rome' });
+    expect(title()).toBe('Trip to Rome');
+    await answer(refused());
+    expect(title()).toBe('New Chat');
+  });
+});
+
 describe('useConversations.loadConversation pagination races', () => {
   beforeEach(() => {
     __resetConversationListLoadForTests();

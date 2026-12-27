@@ -3388,6 +3388,31 @@ describe('CloudCodePage', () => {
     expect(screen.queryByRole('menuitem', { name: 'Security scan' })).toBeNull();
   });
 
+  it('shows the new name before the server has answered, and takes a refused one back', async () => {
+    const user = userEvent.setup();
+    let refuse!: (reason: Error) => void;
+    const rename: CloudCodeApi['rename'] = vi.fn(
+      () => new Promise<never>((_resolve, reject) => (refuse = reject)),
+    );
+    const api = createApi({
+      rename,
+      list: vi.fn(async () => ({ availability, sessions: [session], runtimes: [] })),
+    });
+    render(<CloudCodePage api={api} />);
+
+    await openSession(user, session.title);
+    await user.click(await screen.findByRole('button', { name: 'Session actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+    const field = await screen.findByRole('textbox', { name: 'Session title' });
+    await user.clear(field);
+    await user.type(field, 'Rewrite the changes panel{Enter}');
+
+    expect(screen.getByRole('heading', { name: 'Rewrite the changes panel' })).toBeInTheDocument();
+    refuse(new Error('refused'));
+    expect(await screen.findByRole('heading', { name: session.title })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
   it('keeps the rename field open long enough to type in it', async () => {
     const user = userEvent.setup();
     const rename: CloudCodeApi['rename'] = vi.fn(async (_sessionId, title) => ({
