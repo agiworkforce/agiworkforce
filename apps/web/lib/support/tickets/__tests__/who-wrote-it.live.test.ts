@@ -144,6 +144,14 @@ describe.skipIf(!connectionString)('who wrote it (live PostgreSQL)', { timeout: 
     await check();
   });
 
+  it.each([
+    ['the account’s email', address(LOCKED_OUT)],
+    ['part of it, in capitals', LOCKED_OUT.toUpperCase()],
+    ['the address its sender gave', STRANGER],
+  ])('finds the recovery request by %s', async (_what, search) => {
+    expect((await deskRow(search)).title).toBe('Account recovery request');
+  });
+
   it('a signed-out appeal is marked beside what the owner wrote signed in', async () => {
     const { submitSignedOutAppeal, submitAccountAppeal, readLatestAppeal } =
       await import('../appeals');

@@ -219,6 +219,36 @@ describe.skipIf(!connectionString)('support metrics (live PostgreSQL)', () => {
     ).rejects.toBeInstanceOf(RolledBack);
   });
 
+  it('counts the pending refund requests the desk lists, and no other', async () => {
+    await expect(
+      db.transaction(async (tx) => {
+        const before = await readSupportMetrics(tx, { from: FROM, to: TO }, NOW);
+        const refund = (link: { ticketId?: string; sessionId?: string }) =>
+          tx.query(
+            `insert into public.billing_refund_requests
+               (charge_id, charge_kind, charge_amount_cents, charge_currency, charge_created_at,
+                reason, assessment, assessed_refund_cents, support_ticket_id, support_session_id,
+                requested_via)
+             values ($1, 'plan', 2500, 'usd', $4, 'duplicate_charge', 'needs_review', 2500, $2, $3,
+                     'support_assistant')`,
+            [`ch_${randomUUID()}`, link.ticketId ?? null, link.sessionId ?? null, at(1)],
+          );
+        const held = await conversation(tx, { createdAt: at(1) });
+        const open = await ticket(tx, held, { created_at: at(1), status: 'open' });
+        const finished = await conversation(tx, { createdAt: at(1) });
+        const closed = await ticket(tx, finished, { created_at: at(1), status: 'closed' });
+        await refund({ ticketId: open });
+        await refund({ sessionId: held });
+        await refund({ ticketId: closed });
+        await refund({});
+
+        const after = await readSupportMetrics(tx, { from: FROM, to: TO }, NOW);
+        expect(after.pendingRefunds - before.pendingRefunds).toBe(2);
+        throw new RolledBack();
+      }),
+    ).rejects.toBeInstanceOf(RolledBack);
+  });
+
   it('counts who is handled now, a case closed in time as no miss, and every later deadline', async () => {
     await expect(
       db.transaction(async (tx) => {

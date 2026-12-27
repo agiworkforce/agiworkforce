@@ -400,6 +400,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Assigning a case the assistant holds, or opening it again, really gives it to a person: the assistant stops answering and a reply is due, as the customer is told.
 - What you write under Talk to a person is your message in the conversation, for you and for the specialist, and names the case. The support desk no longer shows it as something the assistant found.
 - Answering No to Did the support team resolve this? says what to do next and puts the cursor in the message box, instead of making the question vanish.
+- Searching the support desk by an account's e-mail address also finds a request to recover that account, and the number of pending refund requests in Metrics is that of the requests Refund review lists.
 
 ## [Unreleased, new look in VS Code], 2026-12-26
 

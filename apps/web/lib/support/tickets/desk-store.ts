@@ -272,8 +272,8 @@ function escapeLike(text: string): string {
 
 /**
  * Filter clauses from the query, with their parameters numbered after `$1` (the
- * viewer). Search matches a reference, a case id, an account id, the contact email
- * or the subject; never message text, so a search cannot read a thread.
+ * viewer). Search matches a reference, a case id, an account id, the contact email, the
+ * account's email or the subject; never message text, so a search cannot read a thread.
  */
 function filterClauses(
   query: SupportDeskInboxQuery,
@@ -312,6 +312,9 @@ function filterClauses(
       `t.user_id = ${exact}`,
       `lower(t.email) like ${like} escape '\\'`,
       `lower(s.contact_email) like ${like} escape '\\'`,
+      // A case about an account can hold another address, the one its sender gave.
+      `exists (select 1 from public.profiles about
+                where about.id = t.user_id and lower(about.email) like ${like} escape '\\')`,
       `lower(t.subject) like ${like} escape '\\'`,
       `upper(s.reference_id) like upper(${like}) escape '\\'`,
     ];

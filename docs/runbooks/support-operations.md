@@ -590,7 +590,8 @@ shows the live counts. `/operator/support` (the retired live-wait queue) redirec
   review or holding a pending refund request), Escalated to engineering (an unresolved
   engineering escalation), Resolved, Closed. "With the assistant now" lists open conversations the
   assistant is answering, with Take over.
-- **Search and filters**: reference, account id, contact email or subject (never message text);
+- **Search and filters**: reference, account id, contact email, the account's own email or subject
+  (never message text);
   status, priority, category, assignee (me or nobody), refund.
 - **A case**: the conversation as the customer sees it; a Reply composer (public, the specialist's
   first name is shown) and a separate Internal note composer (tinted, never shown or emailed);
