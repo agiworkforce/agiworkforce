@@ -8735,7 +8735,8 @@ export class ChatStateManager {
       const failed = entry === undefined ? event.isError : entry.status === 'failed';
       this._confirmWrite(event.toolCallId, failed);
       this._runningTools.delete(event.toolCallId);
-      const denied = this._deniedToolCalls.delete(event.toolCallId) && failed;
+      const denied = failed && this._deniedToolCalls.has(event.toolCallId);
+      this._deniedToolCalls.delete(event.toolCallId);
       this._post({
         type: 'toolCallEnd',
         payload: {
