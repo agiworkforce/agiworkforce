@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import {
@@ -41,6 +42,8 @@ export interface AccountMenuItemsProps {
   email?: string | null;
   onManageWorkspace: () => void;
   onOpenSettings: (section: WebSettingsContentSection) => void;
+  /** Called when the menu opens, so the Settings window is ready by the press that asks for it. */
+  onPrepareSettings?: (() => void) | undefined;
   onOpenHelp: () => void;
   onOpenFeedback: () => void;
   onOpenKeyboardShortcuts: () => void;
@@ -63,6 +66,7 @@ export function AccountMenuItems({
   email,
   onManageWorkspace,
   onOpenSettings,
+  onPrepareSettings,
   onOpenHelp,
   onOpenFeedback,
   onOpenKeyboardShortcuts,
@@ -71,6 +75,7 @@ export function AccountMenuItems({
   onLogout,
 }: AccountMenuItemsProps) {
   const { t } = useTranslation(['common', 'settings']);
+  useEffect(() => onPrepareSettings?.(), [onPrepareSettings]);
   // Offered once Desktop ships, and never inside the Desktop window itself.
   const desktop = useDesktopHost() === null && isReleased('desktop') ? surfaceCta('desktop') : null;
 
