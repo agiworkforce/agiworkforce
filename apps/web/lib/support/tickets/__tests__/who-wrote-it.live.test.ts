@@ -349,7 +349,99 @@ describe.skipIf(!connectionString)('who wrote it (live PostgreSQL)', { timeout: 
       expect(vias(detail.messages)).toEqual(['signed_out', null]);
       expect(detail.case.lastCustomerMessageVia).toBeNull();
       expect(byCustomer()).toEqual(['signed_out', null]);
-      expect(await listed(conversationId)).toMatchObject({ lastMessageVia: null });
+      expect(detail.case.customer.isSender).toBe(false);
+      expect(await listed(conversationId)).toMatchObject({
+        lastMessageVia: null,
+        customer: { isSender: false },
+      });
+    });
+
+    const askForPerson = async (conversationId: string, details: string | null) => {
+      const { escalateConversation } = await import('@/lib/support/conversation/service');
+      await escalateConversation({
+        conversationId,
+        ownerSessionKey: LOCKED_OUT,
+        userId: LOCKED_OUT,
+        reason: 'user_requested',
+        details,
+        contactEmail: null,
+        category: null,
+        diagnostics: null,
+      });
+    };
+    const openedBy = async (conversationId: string, actor: 'ai' | 'staff') => {
+      const { openOrReopenCase } = await import('../case-service');
+      await db.transaction((tx) =>
+        openOrReopenCase(tx, {
+          conversationId,
+          escalationReason: actor === 'staff' ? 'staff_initiated' : 'ai_recommended',
+          actor: actor === 'staff' ? { kind: 'staff', userId: STAFF } : { kind: 'ai' },
+        }),
+      );
+    };
+
+    it.each([
+      ['with words in the form', 'It is me, please call.', ['signed_out', null]],
+      ['with the button alone', null, ['signed_out']],
+    ])(
+      'is the customer’s case when they ask for a person signed in, %s',
+      async (_how, details, marks) => {
+        const { caseEventText } = await import('@/features/support-desk/lib/desk-format');
+        const { conversationId, claim } = await added({ withCase: false });
+        await claim();
+        expect((await listed(conversationId)).customer.isSender).toBe(false);
+        await askForPerson(conversationId, details);
+
+        const detail = await onTheDesk(conversationId);
+        expect(vias(detail.messages)).toEqual(marks);
+        expect(detail.case.customer).toMatchObject({
+          userId: LOCKED_OUT,
+          isSender: true,
+          email: address(LOCKED_OUT),
+          senderEmail: null,
+        });
+        const opened = detail.events.find((event) => event.eventType === 'case_opened')!;
+        expect(
+          caseEventText(opened, {
+            isSender: detail.case.customer.isSender,
+            visitor: detail.conversation.visitor,
+          }),
+        ).toEqual({ label: 'Case opened', actor: 'Customer' });
+        expect((await listed(conversationId)).customer.isSender).toBe(true);
+      },
+    );
+
+    it.each(['ai', 'staff'] as const)(
+      'is the customer’s case when the %s opened it only if they had written signed in',
+      async (actor) => {
+        const before = await added({ withCase: false });
+        await before.claim();
+        await openedBy(before.conversationId, actor);
+        expect((await onTheDesk(before.conversationId)).case.customer.isSender).toBe(false);
+        await before.send(LOCKED_OUT, 'It is me, signed in.');
+        expect((await onTheDesk(before.conversationId)).case.customer.isSender).toBe(false);
+
+        const after = await added({ withCase: false });
+        await after.claim();
+        await after.send(LOCKED_OUT, 'It is me, signed in.');
+        expect((await listed(after.conversationId)).customer.isSender).toBe(true);
+        await openedBy(after.conversationId, actor);
+        expect((await onTheDesk(after.conversationId)).case.customer.isSender).toBe(true);
+      },
+    );
+
+    it('stays a visitor’s case when the account that added it asks for a person again', async () => {
+      const { conversationId, claim } = await added({ withCase: true });
+      await claim();
+      await db.execute(
+        `update public.support_tickets set status = 'resolved', waiting_on = 'none'
+          where handoff_session_id = $1::uuid`,
+        [conversationId],
+      );
+      await askForPerson(conversationId, 'Now signed in.');
+      const detail = await onTheDesk(conversationId);
+      expect(detail.case.customer.isSender).toBe(false);
+      expect((await listed(conversationId)).customer.isSender).toBe(false);
     });
 
     it('stays the account holder’s own in their apps, and for the assistant and the engine', async () => {

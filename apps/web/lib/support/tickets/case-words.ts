@@ -63,12 +63,27 @@ export function deskViaSql(message: string): string {
   end)`;
 }
 
-/** What opened a conversation, by `deskViaSql`, as a lateral join named `alias`. */
-export function openingViaJoinSql(conversationId: string, alias: string): string {
-  return `left join lateral (
-    select ${deskViaSql('o')} as via from public.support_handoff_messages o
-     where o.session_id = ${conversationId} and o.author = 'user'
-     order by o.seq limit 1) ${alias} on true`;
+/**
+ * Whether the account that holds a conversation opened its case, whatever a visitor wrote in it
+ * before: the account asked for a person itself or, when the assistant or staff opened the case,
+ * had written signed in by then. A conversation without a case, whose `ticket` is a row of nulls,
+ * is judged by all that was written in it. A recovery request or an appeal from before the
+ * history marked such senders is told by its words.
+ */
+export function accountOpenedSql(ticket: string, conversationId: string): string {
+  const saidBefore = `select 1 from public.support_handoff_messages said
+     where said.session_id = ${conversationId} and said.author = 'user'
+       and not exists (select 1 from public.support_handoff_messages opened
+                        where opened.session_id = said.session_id
+                          and opened.event_type = 'case_opened' and opened.seq < said.seq)`;
+  return `(not exists (${saidBefore} and ${unprovenViaSql('said')} = 'signed_out')
+    and coalesce(
+      (select case when event.actor_kind = 'customer'
+                   then event.actor_user_id is not null and not event.detail ? 'via' end
+         from public.support_ticket_events event
+        where event.ticket_id = ${ticket}.id and event.event_type = 'case_opened'
+        order by event.created_at, event.id limit 1),
+      exists (${saidBefore} and ${deskViaSql('said')} is null) or not exists (${saidBefore})))`;
 }
 
 /** A case from before cases had a reason carries `form`, and only its subject says what it is. */

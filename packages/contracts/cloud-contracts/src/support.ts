@@ -1497,7 +1497,8 @@ export interface SupportDeskCustomer {
   plan: string | null;
   /**
    * False when somebody who had not signed in opened it (access recovery, an appeal sent
-   * signed out): the account is then only what it is about. True for a visitor without one.
+   * signed out, a visitor who added it to the account later): the account is then only what it
+   * is about. True for a visitor without one. Each message says for itself who wrote it.
    */
   isSender: boolean;
   /** The address that somebody gave, when it is not the account's own; null as `email` is. */
