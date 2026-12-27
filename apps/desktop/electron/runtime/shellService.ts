@@ -29,12 +29,15 @@ import { PathRefused, resolveWithinRoot } from './pathGuard';
 import { AccountLeft } from './deviceStepRuns';
 import {
   childTreeNow,
+  createScratchFolder,
   findPrograms,
   findProgramsNow,
   hasEnded,
   killSandboxed,
   killSandboxedNow,
+  recordScratch,
   type ProgramOwner,
+  type ScratchRecord,
 } from './shellPrograms';
 import {
   findExecutable,
@@ -460,7 +463,7 @@ async function privateTempParent(): Promise<string> {
 }
 
 async function createScratch(): Promise<string> {
-  const scratch = await fs.mkdtemp(path.join(await privateTempParent(), 'agi-shell-scratch-'));
+  const scratch = await createScratchFolder(await privateTempParent());
   const stat = await fs.lstat(scratch);
   if (!stat.isDirectory() || (stat.mode & 0o777) !== 0o700) {
     removeScratch(scratch);
@@ -586,6 +589,7 @@ interface PreparedCommand {
   spawnCommand: string;
   spawnArgs: string[];
   scratchDirectory: string | null;
+  scratch: ScratchRecord | null;
   sandboxed: boolean;
 }
 
@@ -637,6 +641,7 @@ function trackCommand(
     exited: false,
     exitCode: null,
     scratchDirectory: prepared.scratchDirectory,
+    scratch: prepared.scratch,
     previewTail: '',
     previewUrl: null,
     group,
@@ -775,12 +780,14 @@ async function prepareShellCommand(
   let spawnCommand = program;
   let spawnArgs = args;
   let scratchDirectory: string | null = null;
+  let scratch: ScratchRecord | null = null;
   if (sandbox.backend !== 'none' && project !== null) {
     const executable = programOnPath ?? (await findExecutable(program, env['PATH'], cwd.absolute));
     if (!executable) throw missingProgram(program);
     scratchDirectory = await createScratch();
     env['TMPDIR'] = scratchDirectory;
     try {
+      scratch = await recordScratch(scratchDirectory);
       const writableRoots = [project, scratchDirectory];
       const gitConfig = await hostUserGitConfigPaths(env);
       const hostPaths = [...hostConfigPaths(), ...(input.protectedPaths ?? [])];
@@ -838,6 +845,7 @@ async function prepareShellCommand(
     spawnCommand,
     spawnArgs,
     scratchDirectory,
+    scratch,
     sandboxed,
   };
 }

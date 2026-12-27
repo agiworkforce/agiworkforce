@@ -1,13 +1,30 @@
 import { execFile, execFileSync, type ChildProcess } from 'node:child_process';
+import { lstatSync, promises as fs } from 'node:fs';
 import path from 'node:path';
+
+/** A folder as it was made. Its name alone could lead to another place by now. */
+interface KnownFolder {
+  path: string;
+  device: string;
+  inode: string;
+}
+
+/** What tells the sandbox of a run from every other one. */
+export interface ScratchRecord {
+  /** The one folder of its kind that this sandbox may write to. */
+  own: KnownFolder;
+  /** The folder that is in, and an empty one beside it: no run may write to either. */
+  around: string;
+  closed: KnownFolder;
+}
 
 export interface ProgramOwner {
   readonly child: ChildProcess;
   readonly startedAtMs: number;
   /** When its end was known here, for a run whose child leads a process group of its own. */
   readonly group: { endedAtMs: number | null } | null;
-  /** A folder that the sandbox of this run may write to, and no other, or null without a sandbox. */
-  readonly scratchDirectory: string | null;
+  /** Null without a sandbox. */
+  readonly scratch: ScratchRecord | null;
   /** The programs of this run seen so far: when each pid was started. */
   readonly seen: Map<number, string>;
 }
@@ -15,8 +32,8 @@ export interface ProgramOwner {
 export interface FoundPrograms {
   of: (run: ProgramOwner) => number[];
   /**
-   * False when the system did not say what is in the sandboxes, or when one of
-   * them has ended since and may have handed over to another. Nothing found then
+   * False when it is not known what is in the sandboxes, or when one of those
+   * has ended since and may have handed over to another. Nothing found then
    * proves nothing.
    */
   certain: boolean;
@@ -55,7 +72,15 @@ const LISTED =
  * program never leaves the sandbox it was started in, whatever it does to its
  * name, its environment or its session, and no other program is ever in it. The
  * sandbox of a run may write to its own scratch folder and not to the folder
- * around that. One that may write to both is another sandbox, or none.
+ * around that, nor to a closed one beside it. One that may write to more is another
+ * sandbox, or none.
+ *
+ * When anything is unclear it names nothing. The names of the folders are followed
+ * wherever they lead, so they have to be the folders that were made, each time.
+ * The look itself and the app have to be free to write to all of them, or the
+ * answers mean something else. A program that has ended is denied everything, so
+ * the first question is asked again after the others. It never names itself, the app or the first program
+ * of the system, and it kills nothing when more turns up than a command leaves.
  *
  * It lists the programs itself and looks until several looks in a row show
  * nothing new, because one that hands over to a copy of itself again and again
@@ -67,6 +92,9 @@ const LISTED =
 const SANDBOX_SCRIPT = `
 ObjC.import('Foundation');
 ObjC.bindFunction('kill', ['int', ['int', 'int']]);
+ObjC.bindFunction('getpid', ['int', []]);
+ObjC.bindFunction('getppid', ['int', []]);
+ObjC.bindFunction('getuid', ['int', []]);
 ObjC.bindFunction('usleep', ['int', ['int']]);
 ObjC.bindFunction('proc_listallpids', ['int', ['void *', 'int']]);
 ObjC.bindFunction('sandbox_check', ['int',
@@ -88,30 +116,61 @@ function listPids() {
   return Array.from({ length: count }, (_, at) =>
     bytes[4 * at] | (bytes[4 * at + 1] << 8) | (bytes[4 * at + 2] << 16));
 }
+function isSame({ path, device, inode }) {
+  const found = $.NSFileManager.defaultManager.attributesOfItemAtPathError(path, null);
+  if (found.isNil()) return false;
+  const is = (key, value) => String(ObjC.unwrap(found.objectForKey(key).description)) === value;
+  return is('NSFileType', 'NSFileTypeDirectory') && is('NSFileSystemNumber', device) &&
+    is('NSFileSystemFileNumber', inode) && is('NSFileOwnerAccountID', String($.getuid()));
+}
+const isThere = ({ own, closed }) => isSame(own) && isSame(closed);
+const ALLOWED = 0;
+const DENIED = 1;
+const write = (pid, path) =>
+  $.sandbox_check(pid, 'file-write-data', PATH_WITHOUT_REPORT, path, 0, 0, 0, 0, path);
+const isIn = (pid, { own, around, closed }) => write(pid, own.path) === ALLOWED &&
+  write(pid, around) === DENIED && write(pid, closed.path) === DENIED &&
+  write(pid, own.path) === ALLOWED;
 function run(argv) {
-  const { folders, kill, forMs } = JSON.parse(argv[0]);
-  const mayWrite = (pid, path) =>
-    $.sandbox_check(pid, 'file-write-data', PATH_WITHOUT_REPORT, path, 0, 0, 0, 0, path) === 0;
+  const { folders, kill, forMs, limit } = JSON.parse(argv[0]);
+  const free = [$.getpid(), $.getppid()];
+  const known = new Set(free);
+  const found = folders.map((folder) =>
+    isThere(folder) && free.every((pid) => [folder.own.path, folder.around, folder.closed.path]
+      .every((path) => write(pid, path) === ALLOWED)) ? [] : null);
+  const tooMany = folders.map(() => null);
   const until = Date.now() + forMs;
-  const known = new Set();
-  const found = folders.map(() => []);
   for (let quiet = 0; quiet < 4 && Date.now() < until; quiet += 1) {
+    const fresh = folders.map(() => []);
     for (const pid of listPids()) {
-      if (known.has(pid)) continue;
+      if (pid <= 1 || known.has(pid)) continue;
       known.add(pid);
-      const own = folders.findIndex(([own, around]) => mayWrite(pid, own) && !mayWrite(pid, around));
-      if (own < 0) continue;
-      found[own].push(pid);
-      if (kill) {
-        $.kill(pid, 9);
-        quiet = -1;
-      }
+      const at = folders.findIndex((folder, index) => found[index] && isIn(pid, folder));
+      if (at >= 0) fresh[at].push(pid);
     }
+    fresh.forEach((pids, at) => {
+      if (pids.length === 0) return;
+      if (!isThere(folders[at])) {
+        found[at] = null;
+        return;
+      }
+      found[at].push(...pids);
+      if (!kill) return;
+      if (found[at].length > limit) {
+        tooMany[at] = found[at].length;
+        found[at] = null;
+        return;
+      }
+      for (const pid of pids) $.kill(pid, 9);
+      quiet = -1;
+    });
     $.usleep(2000);
   }
-  return JSON.stringify(found);
+  return JSON.stringify(found.map((pids, at) => pids && isThere(folders[at]) ? pids : tooMany[at]));
 }`;
 const SANDBOX_LOOK_MS = 1_000;
+/** More than this many programs known by their sandbox alone is taken for a wrong answer. */
+const SANDBOX_ONLY_LIMIT = 64;
 
 function parsePrograms(stdout: string): ListedProgram[] {
   return stdout.split('\n').flatMap((line) => {
@@ -187,51 +246,113 @@ function attribute(
 /** What a lookup asks the system for, and what it answered: null when it did not. */
 type Lookup<T> = Generator<{ file: string; args: string[] }, T, string | null>;
 
-/** Asks for the programs in the sandbox of each run that has one, which `kill` ends at once. */
+function lookAtFolder(folder: string): KnownFolder | null {
+  try {
+    const stat = lstatSync(folder, { bigint: true });
+    if (!stat.isDirectory() || Number(stat.uid) !== process.getuid?.()) return null;
+    return { path: folder, device: String(stat.dev), inode: String(stat.ino) };
+  } catch {
+    return null;
+  }
+}
+
+function isThere({ own, closed }: ScratchRecord): boolean {
+  return [own, closed].every((folder) => {
+    const now = lookAtFolder(folder.path);
+    return now !== null && now.device === folder.device && now.inode === folder.inode;
+  });
+}
+
+const SCRATCH_PREFIX = 'agi-shell-scratch-';
+
+/** A private folder for one run, which its sandbox may write to. */
+export async function createScratchFolder(around: string): Promise<string> {
+  return fs.mkdtemp(path.join(around, SCRATCH_PREFIX));
+}
+
+/** Notes which folder a scratch folder is, as soon as it is made. */
+export async function recordScratch(scratch: string): Promise<ScratchRecord> {
+  const around = path.dirname(scratch);
+  // Named like the scratch folders, so a rule for all of those covers it as well.
+  const shared = path.join(around, `${SCRATCH_PREFIX}closed`);
+  await fs.mkdir(shared, { mode: 0o700 }).catch(() => undefined);
+  const own = lookAtFolder(scratch);
+  const closed = lookAtFolder(shared) ?? lookAtFolder(await createScratchFolder(around));
+  if (!own || !closed) throw new Error('The scratch folder of a command is not there.');
+  return { own, around, closed };
+}
+
+/** Asks for the programs in the sandbox of each run, which `kill` ends at once. */
 function sandboxQuestion(runs: readonly ProgramOwner[], kill: boolean, forMs: number) {
-  const folders = runs.map(({ scratchDirectory }) => [
-    scratchDirectory,
-    path.dirname(scratchDirectory!),
-  ]);
-  const asked = JSON.stringify({ folders, kill, forMs });
+  const folders = runs.map(({ scratch }) => scratch);
+  const asked = JSON.stringify({ folders, kill, forMs, limit: SANDBOX_ONLY_LIMIT });
   return { file: OSASCRIPT, args: ['-l', 'JavaScript', '-e', SANDBOX_SCRIPT, asked] };
 }
 
 function withSandbox(runs: readonly ProgramOwner[]): ProgramOwner[] {
-  return runs.filter(({ scratchDirectory }) => scratchDirectory !== null);
+  return runs.filter(({ scratch }) => scratch !== null);
 }
 
-function parseSandboxes(stdout: string | null, runs: readonly ProgramOwner[]) {
+const toldOfTooMany = new WeakSet<ProgramOwner>();
+
+function isTooMany(run: ProgramOwner, count: number): boolean {
+  if (count <= SANDBOX_ONLY_LIMIT) return false;
+  if (!toldOfTooMany.has(run)) {
+    toldOfTooMany.add(run);
+    console.warn(
+      `[shell] ${count} programs seemed to be in the sandbox of one command; none was taken.`,
+    );
+  }
+  return true;
+}
+
+/** What was answered about each run. One whose answer is not known is left out. */
+function parseSandboxes(
+  stdout: string | null,
+  runs: readonly ProgramOwner[],
+): Map<ProgramOwner, number[]> {
+  const known = new Map<ProgramOwner, number[]>();
   try {
     const found: unknown = JSON.parse(stdout ?? '');
-    if (!Array.isArray(found) || found.length !== runs.length) return null;
-    return new Map(runs.map((run, index) => [run, found[index] as number[]]));
+    if (!Array.isArray(found) || found.length !== runs.length) return known;
+    runs.forEach((run, index) => {
+      const pids: unknown = found[index];
+      if (typeof pids === 'number') isTooMany(run, pids);
+      if (Array.isArray(pids) && pids.every(Number.isInteger)) known.set(run, pids as number[]);
+    });
   } catch {
-    return null;
+    known.clear();
   }
+  return known;
 }
 
 function* lookUp(
   runs: readonly ProgramOwner[],
   inSandbox: readonly ProgramOwner[],
 ): Lookup<FoundPrograms | null> {
+  const asked = inSandbox.filter(({ scratch }) => scratch !== null && isThere(scratch));
   const sandboxes =
-    inSandbox.length === 0
+    asked.length === 0
       ? new Map<ProgramOwner, number[]>()
-      : parseSandboxes(yield sandboxQuestion(inSandbox, false, SANDBOX_LOOK_MS), inSandbox);
+      : parseSandboxes(yield sandboxQuestion(asked, false, SANDBOX_LOOK_MS), asked);
   const stdout = yield { file: PS, args: LIST_ARGS };
   const all = stdout === null ? [] : parsePrograms(stdout);
   if (all.length === 0) return null;
   const listed = all.filter(({ ended }) => !ended);
   const pids = new Set(all.map(({ pid }) => pid));
   const programs = new Map<ProgramOwner, number[]>();
+  let certain = inSandbox.every((run) => sandboxes.has(run));
   for (const run of runs) {
-    const found = attribute(run, listed, new Set(sandboxes?.get(run)));
+    const sandboxed = sandboxes.get(run) ?? [];
+    let found = attribute(run, listed, new Set());
+    const onlyThere = sandboxed.filter((pid) => !found.has(pid));
+    if (isTooMany(run, onlyThere.length)) certain = false;
+    else if (onlyThere.length > 0) found = attribute(run, listed, new Set(sandboxed));
+    if (!sandboxed.every((pid) => pids.has(pid))) certain = false;
     for (const [pid, started] of found) run.seen.set(pid, started);
     programs.set(run, [...found.keys()]);
   }
-  const stillThere = [...(sandboxes?.values() ?? [])].flat().every((pid) => pids.has(pid));
-  return { of: (run) => programs.get(run) ?? [], certain: sandboxes !== null && stillThere };
+  return { of: (run) => programs.get(run) ?? [], certain };
 }
 
 /** `until` is when the app has to go on, whether the system has answered or not. */
@@ -282,19 +403,21 @@ export function findProgramsNow(
 
 /** Kills every program in the sandboxes of these runs, also what is started meanwhile. */
 export async function killSandboxed(runs: readonly ProgramOwner[]): Promise<void> {
-  const inSandbox = withSandbox(runs);
-  if (inSandbox.length === 0) return;
-  const { file, args } = sandboxQuestion(inSandbox, true, SANDBOX_LOOK_MS);
-  await answer(file, args);
+  const asked = runs.filter(({ scratch }) => scratch !== null && isThere(scratch));
+  if (asked.length === 0) return;
+  const { file, args } = sandboxQuestion(asked, true, SANDBOX_LOOK_MS);
+  parseSandboxes(await answer(file, args), asked);
 }
 
-/** False when the system did not do it. */
+/** False when it is not known that they are empty now. */
 export function killSandboxedNow(runs: readonly ProgramOwner[], until: number): boolean {
   const inSandbox = withSandbox(runs);
-  if (inSandbox.length === 0) return true;
+  const asked = inSandbox.filter(({ scratch }) => scratch !== null && isThere(scratch));
+  if (asked.length === 0) return inSandbox.length === 0;
   const forMs = Math.min(SANDBOX_LOOK_MS, (until - Date.now()) / 2);
-  const { file, args } = sandboxQuestion(inSandbox, true, forMs);
-  return parseSandboxes(answerNow(file, args, until), inSandbox) !== null;
+  const { file, args } = sandboxQuestion(asked, true, forMs);
+  const known = parseSandboxes(answerNow(file, args, until), asked);
+  return inSandbox.every((run) => known.has(run));
 }
 
 /** The child of a run and what is still below it, for when the system does not list programs. */

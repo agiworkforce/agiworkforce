@@ -1,4 +1,3 @@
-import { spawn } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -583,7 +582,6 @@ describe('process tree', () => {
     ])(
     'quitting ends what a background command started before the call returns, %s',
     async (_case, command) => {
-      const bystander = spawn('sleep', ['30'], { detached: true, stdio: 'ignore' });
       const { worker } = await startBackground(command);
       expect(isAlive(worker)).toBe(true);
 
@@ -593,10 +591,7 @@ describe('process tree', () => {
       for (let waited = 0; waited < 40 && isAlive(worker); waited += 1) {
         Atomics.wait(turn, 0, 0, 50);
       }
-      const bystanderLives = isAlive(bystander.pid!);
-      bystander.kill('SIGKILL');
       expect(endedBy(worker)).toBe(true);
-      expect(bystanderLives).toBe(true);
       await vi.waitFor(() => expect(shellRunsIn(root.id)).toEqual([]), { timeout: 5_000 });
     },
   );

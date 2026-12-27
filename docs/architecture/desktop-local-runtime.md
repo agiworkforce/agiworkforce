@@ -221,8 +221,16 @@ pid alone or by anything a program says about itself. No program leaves the
 sandbox it was started in, and only the sandbox of one run may write to that run's
 scratch folder and not to the folder around it. macOS tells that of any program
 through `sandbox_check`, which has no public documentation and is asked through
-`osascript`; when it does not answer, the other signs still count. A list that
-fails is never read as an empty one.
+`osascript`.
+
+When anything about that is unclear the app finds less, never more. The scratch
+folder, and a closed folder beside it that no run may write to, have to be the very
+folders that were made, by device and inode, before each question and each kill. The
+look itself and the app have to be free to write to all of them, a program has to be
+denied the folder around and the closed one, and more than 64 programs known by their
+sandbox alone are taken for a wrong answer, which is logged. The other signs still
+count then, and a finished command is let go after three seconds without an answer,
+unless a stop is under way. A process list that fails is never read as an empty one.
 
 Without a sandbox, which is always so on Linux, a program that left the terminal
 and the group and lost its launcher before the app looked is not found. On Windows
