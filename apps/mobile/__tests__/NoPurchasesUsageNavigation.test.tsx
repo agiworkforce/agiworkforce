@@ -234,6 +234,23 @@ describe('version 1 without in-app purchases', () => {
     expect(pushedBilling()).toBe(false);
   });
 
+  it('usage screen: Free says when Cloud is paused for everyone', async () => {
+    mockFetchUsageSnapshot.mockResolvedValue(
+      usageSnapshot({
+        programStop: {
+          reason: 'public_budget_exhausted',
+          message: "Free cloud usage has reached today's shared limit. Upgrade to keep going.",
+          resets_at: null,
+        },
+      }),
+    );
+    const screen = render(<CloudUsageScreen />);
+
+    await waitFor(() => expect(screen.getByText('Free Cloud is paused')).toBeTruthy());
+    expect(screen.getByText(/used up for everyone for now, not only on your account/)).toBeTruthy();
+    expect(screen.queryByText(/upgrade/i)).toBeNull();
+  });
+
   it('usage screen: Free shows the plan block and how limits work, with no Upgrade, meters or help link', async () => {
     const screen = render(<CloudUsageScreen />);
 

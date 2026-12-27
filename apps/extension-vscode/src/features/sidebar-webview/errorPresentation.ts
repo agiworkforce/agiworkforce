@@ -15,7 +15,9 @@ import { resolveProviderDisplayId } from '@agiworkforce/types';
  */
 
 import { modelDisplayLabel, providerDisplayLabel } from '../model-picker/modelConstants';
+import type { LocalContextStatus } from '@agiworkforce/types/protocol';
 import { t, tPlural, type MessageKey } from '../../l10n';
+import { localContextWords } from './localContextWords';
 import {
   accountRefusalKind,
   boundedRefusalText,
@@ -85,6 +87,32 @@ export interface ChatErrorPresentation {
   action?: ChatErrorAction;
   /** `onDevice` marks a model the local runtime serves, which needs no sign-in or key. */
   alternative?: { model: string; label: string; onDevice?: boolean };
+  /** Sends this message to go on from where the turn stopped. */
+  continuation?: { label: string };
+}
+
+const UNFINISHED_HEADLINES: Readonly<Record<string, MessageKey>> = Object.freeze({
+  output_limit_reached: 'chatError.outputLimit',
+  step_limit_reached: 'chatError.stepLimit',
+});
+
+/**
+ * A turn that ended normally with work or words missing. The answer above it is
+ * real, so this says what is missing instead of failing the turn.
+ */
+export function presentUnfinishedTurn(cause: {
+  message: string;
+  code?: string | undefined;
+}): ChatErrorPresentation {
+  const headline = cause.code === undefined ? undefined : UNFINISHED_HEADLINES[cause.code];
+  return {
+    category: 'runtime',
+    headline: headline === undefined ? cause.message : t(headline),
+    retryable: false,
+    ...(cause.code === 'step_limit_reached'
+      ? { continuation: { label: t('chatError.continue') } }
+      : {}),
+  };
 }
 
 /**
@@ -331,6 +359,7 @@ export interface TurnFailureShape {
   alternativeModel?: string;
   resetsAt?: string;
   recoveryHref?: string;
+  localContext?: LocalContextStatus;
 }
 
 const FAILURE_CATEGORY: Readonly<Record<string, ChatErrorCategory>> = Object.freeze({
@@ -418,6 +447,9 @@ function recoveryOffer(href: string | undefined): ChatErrorAction | undefined {
   return { kind: 'open-recovery', label: t(label) };
 }
 
+/** The person decides what these servers load a model with, so they can raise it. */
+const SERVED_ON_THIS_DEVICE: ReadonlySet<string> = new Set(['lmstudio', 'ollama']);
+
 function failureHeadline(failure: TurnFailureShape, provider: string): string {
   const wait = statedWait(failure.retryAfterSeconds);
   switch (failure.code) {
@@ -449,7 +481,10 @@ function failureHeadline(failure: TurnFailureShape, provider: string): string {
     case 'stream_interrupted':
       return t('chatError.stoppedPartWay', { provider });
     case 'context_window_exceeded':
-      return t('chatError.tooLong');
+      if (failure.localContext !== undefined) return localContextWords(failure.localContext);
+      return SERVED_ON_THIS_DEVICE.has(failure.provider ?? '')
+        ? t('chatError.localContextTooSmall', { provider })
+        : t('chatError.tooLong');
     case 'output_limit_reached':
       return t('chatError.outputLimit');
     case 'refused_by_safety':
@@ -519,7 +554,8 @@ export function presentTurnFailure(failure: TurnFailureShape): ChatErrorPresenta
       ? t('chatError.theProvider')
       : providerDisplayLabel(failure.provider);
   const headline = withFailureReference(failureHeadline(failure, provider), failure.requestId);
-  const detail = failure.message.trim();
+  // The headline already has these figures, in the reader's language.
+  const detail = failure.localContext === undefined ? failure.message.trim() : '';
   const action =
     recoveryOffer(failure.recoveryHref) ??
     turnFailureOffer(failure) ??

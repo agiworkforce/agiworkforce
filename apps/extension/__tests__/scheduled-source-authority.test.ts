@@ -104,9 +104,9 @@ describe('scheduled source authority', () => {
       'const directPrompt = task.prompt?.slice(0, TASK_PROMPT_MAX_CHARS).trim();',
     );
     expect(resolver).toContain('if (!directPrompt && task.shortcutId)');
-    expect(resolver).toContain(
-      'userAllowlist: [...storedPolicy.userAllowlist, ...oneTimeGrantedOrigins()]',
-    );
+    // A site allowed for one browser task is no approval for a schedule.
+    expect(resolver).toContain('const policy = await loadScheduledSitePolicyInput();');
+    expect(resolver).not.toContain('taskSiteGrants');
     const recovery = source.slice(
       source.indexOf('async function recoverScheduledTaskRun('),
       source.indexOf('const MAINTENANCE_ALARM'),

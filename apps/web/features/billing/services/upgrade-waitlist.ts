@@ -39,8 +39,15 @@ export async function readUpgradeWaitlistStatus(): Promise<UpgradeWaitlistStatus
   return parsed.data;
 }
 
-export function upgradeNeedsWaitlist(status: UpgradeWaitlistStatus | null): boolean {
-  return status === null || (status.upgradeGateEnabled && !status.accessGranted);
+export function upgradeNeedsWaitlist(status: UpgradeWaitlistStatus): boolean {
+  return status.upgradeGateEnabled && !status.accessGranted;
+}
+
+export type UpgradeAccess = 'checkout' | 'waitlist' | 'unknown';
+
+export function resolveUpgradeAccess(status: UpgradeWaitlistStatus | null): UpgradeAccess {
+  if (status === null) return 'unknown';
+  return upgradeNeedsWaitlist(status) ? 'waitlist' : 'checkout';
 }
 
 function timedOut(reason: unknown): boolean {

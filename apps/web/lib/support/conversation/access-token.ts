@@ -4,6 +4,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 
 import { readEmailLinkToken, signEmailLinkToken } from '@/lib/services/signed-email-link';
+import { UNPROVEN_REQUESTER_REASONS } from '@/lib/support/tickets/case-words';
 
 import { SUPPORT_ACCESS_LINK_DAYS } from './config';
 import type { Tx } from './store';
@@ -20,8 +21,6 @@ import type { Tx } from './store';
  */
 
 const PURPOSE = 'support-conversation-access';
-/** Cases raised by someone who cannot sign in to the account they concern. */
-const LOCKED_OUT_CASES: ReadonlySet<string> = new Set(['recovery', 'appeal']);
 const FINISHED_CASE: ReadonlySet<string> = new Set(['resolved', 'closed']);
 const DAY_SECONDS = 24 * 60 * 60;
 
@@ -85,7 +84,8 @@ export async function mintConversationAccessToken(
   const row = rows[0];
   if (!row) return null;
   if (FINISHED_CASE.has(row.case_status ?? '')) return null;
-  if (row.owner_user_id && !LOCKED_OUT_CASES.has(row.escalation_reason ?? '')) return null;
+  if (row.owner_user_id && !UNPROVEN_REQUESTER_REASONS.has(row.escalation_reason ?? ''))
+    return null;
   const owner = row.owner_session_key;
   return signEmailLinkToken(
     PURPOSE,

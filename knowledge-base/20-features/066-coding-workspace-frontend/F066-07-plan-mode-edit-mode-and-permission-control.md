@@ -56,7 +56,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Start a cloud session in Plan mode, read the plan, then switch the mode menu to an editing policy and ask it to apply the plan.
 - Keep Ask on while the agent works in an unfamiliar repo, approving each edit from the approval card.
-- On the desktop, run a local session in Auto so edits apply without prompts while commands still ask.
+- On the desktop, run a local session in Auto so edits apply without prompts while a second model checks other ordinary commands; the rest ask, and with a Local model all of them do.
 - In the CLI, start with the plan permission mode so no mutating tool runs before the plan is approved.
 
 ## 2. User experience

@@ -90,6 +90,13 @@ describe.skipIf(!LIVE_DATABASE_URL)('queueing reports on PostgreSQL', () => {
       [origin, fromFeedback],
     );
 
+    // Staff opened this one from a rating the engine never reads, so the case is the report.
+    const fromRating = await fixture.addTicket('technical', 'The answer cuts off.');
+    await fixture.db.execute(
+      'update public.feedback set support_ticket_id = $2::uuid where id = $1::uuid',
+      [ignored[0], fromRating],
+    );
+
     const escalated = await fixture.addTicket('billing', 'The invoice page stops.');
     await fixture.addEscalation(escalated, { resolved: false });
     const answered = await fixture.addTicket('billing', 'The invoice page stopped.');
@@ -113,6 +120,7 @@ describe.skipIf(!LIVE_DATABASE_URL)('queueing reports on PostgreSQL', () => {
     expect(await reportOf('ticket_id', escalated)).toMatchObject({ origin: 'support_case' });
     expect(await reportOf('ticket_id', answered)).toBeUndefined();
     expect(await reportOf('ticket_id', fromFeedback)).toBeUndefined();
+    expect(await reportOf('ticket_id', fromRating)).toMatchObject({ origin: 'support_case' });
   });
 
   it('gives a report one row and one job, however many ask at once', async () => {

@@ -1,3 +1,4 @@
+import type { AuthSecondFactorKind } from '@/features/auth/authContract';
 import { AUTH_ERROR_KINDS, type AuthErrorKind } from './error-taxonomy';
 
 export const AUTH_COPY_NAMESPACE = 'auth';
@@ -99,6 +100,26 @@ export const AUTH_ERROR_SOURCE_COPY: Readonly<Record<AuthErrorKind, AuthErrorCop
 };
 
 export type AuthCopyLocale = 'en' | 'es';
+
+/** A refused second factor names where that code comes from; `code_incorrect` speaks of an email. */
+export const SECOND_FACTOR_REFUSED_COPY: Readonly<
+  Record<AuthCopyLocale, Readonly<Record<AuthSecondFactorKind, string>>>
+> = {
+  en: {
+    authenticator: 'That code is not right. Enter the current code from your authenticator app.',
+    text_message: 'That code is not right. Enter the last code we sent by text message.',
+    email: 'That code is not right. Enter the last code we emailed you.',
+    backup_code: 'That backup code is not right. Enter one you have not used yet.',
+  },
+  es: {
+    authenticator:
+      'Ese código no es correcto. Introduce el código actual de tu aplicación de autenticación.',
+    text_message:
+      'Ese código no es correcto. Introduce el último código que te enviamos por mensaje de texto.',
+    email: 'Ese código no es correcto. Introduce el último código que te enviamos por correo.',
+    backup_code: 'Ese código de respaldo no es correcto. Introduce uno que aún no hayas usado.',
+  },
+};
 
 export const AUTH_ERROR_LOCALIZED_COPY: Readonly<
   Record<AuthCopyLocale, Readonly<Record<AuthErrorKind, AuthErrorCopy>>>

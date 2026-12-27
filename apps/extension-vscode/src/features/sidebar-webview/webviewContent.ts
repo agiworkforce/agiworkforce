@@ -28,13 +28,18 @@ import {
   DEFAULT_CONTEXT_WARNING_PERCENT,
   type ComposerFollowUpBehavior,
 } from '../../platform/config';
-import { slashMenuEntries, SURFACE_MENU_ITEMS } from '../surfaces/surfaceMenu';
+import {
+  slashCommandForPanel,
+  slashMenuEntries,
+  SURFACE_MENU_ITEMS,
+} from '../surfaces/surfaceMenu';
 import {
   MAX_COMPOSER_ATTACHMENT_BATCH,
   MAX_COMPOSER_ATTACHMENT_BYTES,
   MAX_SEND_MESSAGE_CHARS,
   MAX_SESSION_GROUP_SELECTION,
   MAX_SEND_MESSAGE_REFERENCES,
+  MAX_COMMAND_WORDS_CHARS,
   MAX_SIDE_QUESTION_CHARS,
   type SessionBinding,
 } from '../../protocol/webviewMessages';
@@ -4037,6 +4042,8 @@ export function getWebviewContent(
     }
     const sessionBinding = { origin: '${bindingOrigin}', epoch: ${bindingEpoch} };
     const composerBinding = { instance: '${nonce}', revision: 0 };
+    // The host moved the box to another chat; a draft it sends for the box before that still fits.
+    let composerMove = { from: -1, to: -1 };
     function composerSnapshot() {
       return {
         instance: composerBinding.instance,
@@ -4193,7 +4200,7 @@ export function getWebviewContent(
       }
       if (wasHidden && active) subagentsPanel.open = true;
       if (focusedTask && subagentsPanel.open) {
-        (restoredFocus || subagentsSummary).focus({ preventScroll: true });
+        focusUnasked(restoredFocus || subagentsSummary);
       }
     }
     const contextLimitNotice = document.getElementById('contextLimitNotice');
@@ -4351,11 +4358,11 @@ export function getWebviewContent(
     // ── Getting started checklist (E43) ──────────────────────────────────────
     function focusAfterOnboarding() {
       if (runtimeBlock === null) {
-        if (userInput && !userInput.disabled) userInput.focus();
+        if (userInput && !userInput.disabled) focusUnasked(userInput);
       } else if (runtimeSettingsBtn && !runtimeSettingsBtn.hidden && !runtimeSettingsBtn.disabled) {
-        runtimeSettingsBtn.focus();
+        focusUnasked(runtimeSettingsBtn);
       } else if (runtimeStatusTitleEl) {
-        runtimeStatusTitleEl.focus();
+        focusUnasked(runtimeStatusTitleEl);
       }
     }
     function paintChecklistItem(name) {
@@ -4955,9 +4962,19 @@ export function getWebviewContent(
     if (!composerDrafts.has(null) && typeof savedComposerState.composerDraft === 'string') {
       composerDrafts.set(null, savedComposerState.composerDraft);
     }
+    // What the composer holds that the person did not write, by thread and for the one shown.
+    const composerDraftsAdded = new Map(
+      Array.isArray(savedComposerState.composerDraftsAdded)
+        ? savedComposerState.composerDraftsAdded.filter(function(entry) {
+            return Array.isArray(entry) && Array.isArray(entry[1]);
+          })
+        : []
+    );
+    let composerAdded = [];
     let composerThreadId = null;
     let awaitingComposerThread = typeof savedComposerState.composerThreadId === 'string';
     let activePlanCard = null;
+    let todoCard = null;
     let currentAssistantEl = null;
     let accumulatedContent = '';
     let turnSources = [];
@@ -4973,15 +4990,19 @@ export function getWebviewContent(
     let lastSendPayload = null;
     let activeQueuedClientMessageId = null;
 
+    // Words that are being dictated are a message being written, though the box is still empty.
+    function draftBegun() {
+      return dictationPending || userInput.value.trim() !== '';
+    }
+
     function syncSendState() {
       var hasContent = userInput.value.trim() !== '' || pendingAttachmentCount > 0;
       sendBtn.disabled = composerBlocked() || awaitingComposerThread || !hasContent;
       var waiting = frontApproval();
-      if (waiting && waiting.draftBefore && userInput.value.trim() === '') {
-        waiting.draftBefore = false;
-        syncFollowUpButton();
-        syncComposerPlaceholder();
-      }
+      if (!waiting) return;
+      if (waiting.draftBefore && !draftBegun()) waiting.draftBefore = false;
+      syncFollowUpButton();
+      syncComposerPlaceholder();
     }
 
     function syncComposerAvailability() {
@@ -5024,7 +5045,7 @@ export function getWebviewContent(
           : L10N.accountNoticeSignOut;
         accountNoticeEl.hidden = false;
         if (inputArea) inputArea.classList.add('account-blocked');
-        if (focusWasInComposer) accountNoticeTitleEl.focus();
+        if (focusWasInComposer) focusUnasked(accountNoticeTitleEl);
       }
       syncComposerAvailability();
       if (lastUsageMeterPayload) renderUsageMeter(lastUsageMeterPayload);
@@ -5299,7 +5320,13 @@ export function getWebviewContent(
 
       var canRetry = presentation.retryable === true && lastSendPayload !== null;
       var canContinueElsewhere = Boolean(presentation.alternative) && lastSendPayload !== null;
-      if (canRetry || canContinueElsewhere || presentation.detail || presentation.action) {
+      if (
+        canRetry ||
+        canContinueElsewhere ||
+        presentation.detail ||
+        presentation.action ||
+        presentation.continuation
+      ) {
         var actions = document.createElement('div');
         actions.className = 'error-actions';
         if (canRetry) {
@@ -5313,6 +5340,18 @@ export function getWebviewContent(
             resendLastTurn(block);
           });
           actions.appendChild(retry);
+        }
+        if (presentation.continuation) {
+          var goOn = document.createElement('button');
+          goOn.type = 'button';
+          goOn.className = 'error-retry';
+          goOn.dataset.action = 'continue-turn';
+          goOn.textContent = presentation.continuation.label;
+          goOn.addEventListener('click', function () {
+            if (streaming || composerBlocked() || awaitingComposerThread) return;
+            sendMessage(undefined, presentation.continuation.label);
+          });
+          actions.appendChild(goOn);
         }
         if (canContinueElsewhere) {
           var continueWith = document.createElement('button');
@@ -5802,6 +5841,12 @@ export function getWebviewContent(
       control.focus({ preventScroll: true });
     }
 
+    // For a change the person did not just make here: they may be writing in the code
+    // editor by now, and focus() from this page would take the keyboard from it.
+    function focusUnasked(control) {
+      if (control && document.hasFocus()) control.focus({ preventScroll: true });
+    }
+
     function addMessage(role, text, deferScroll) {
       const div = document.createElement('div');
       div.className = 'message ' + role;
@@ -5917,6 +5962,7 @@ export function getWebviewContent(
     function renderTranscript(conversation) {
       messagesEl.innerHTML = '';
       activePlanCard = null;
+      todoCard = null;
       toolCallStack = null;
       toolCallList = null;
       activityIcon = null;
@@ -5964,11 +6010,23 @@ export function getWebviewContent(
         }
       }
       if (conversation.plan) upsertPlanCard(conversation.plan);
+      if (conversation.todos) upsertTodoCard(conversation.todos);
+      leaveTodoCardBehind();
       if (conversation.stoppedTurnNotice) {
         const notice = addMessage('system', conversation.stoppedTurnNotice, true);
         notice.id = 'storedTurnNotice';
         notice.setAttribute('role', 'status');
       }
+      if (conversation.unfinishedTurn && !streaming) showUnfinishedTurn(conversation.unfinishedTurn);
+    }
+
+    function showUnfinishedTurn(presentation) {
+      removeUnfinishedTurn();
+      addErrorMessage(presentation, true).id = 'unfinishedTurnNotice';
+    }
+
+    function removeUnfinishedTurn() {
+      document.getElementById('unfinishedTurnNotice')?.remove();
     }
 
     function composerKeys() {
@@ -5984,14 +6042,18 @@ export function getWebviewContent(
         (enterBehavior === 'modifierIfMultiline' && userInput.value.indexOf('\\n') !== -1);
     }
 
+    // A new turn makes an earlier stopped turn's Retry point at the wrong message.
+    function dropStaleRetries() {
+      messagesEl.querySelectorAll('.message-stopped-row button').forEach(function(retry) {
+        retry.remove();
+      });
+    }
+
     function setStreaming(value) {
       streaming = value;
       if (value) {
-        // A new turn makes an earlier stopped turn's Retry point at the wrong message.
-        var staleRetries = document.querySelectorAll('.message-stopped-row button');
-        for (var retryIndex = 0; retryIndex < staleRetries.length; retryIndex++) {
-          staleRetries[retryIndex].remove();
-        }
+        dropStaleRetries();
+        removeUnfinishedTurn();
       }
       if (value) dropEarlierUndo(null);
       renderPlanDecision();
@@ -6013,7 +6075,7 @@ export function getWebviewContent(
     function syncFollowUpButton() {
       var value = streaming;
       sendBtn.classList.toggle('follow-up', value);
-      if (value && questionForComposer()) {
+      if (questionForComposer()) {
         var answerLabel = questionForComposer().question ? L10N.sendAnswer : L10N.denyAndSend;
         if (sendActionLabel) sendActionLabel.textContent = answerLabel;
         sendBtn.setAttribute('aria-label', answerLabel);
@@ -6727,7 +6789,7 @@ export function getWebviewContent(
                   return level.dataset.effort === keepFocus.effort;
                 })
               : modelPopoverEl.querySelector('[data-focus-key="' + CSS.escape(keepFocus.focusKey) + '"]');
-          if (again) again.focus({ preventScroll: true });
+          if (again) focusUnasked(again);
         }
         return;
       }
@@ -6846,7 +6908,8 @@ export function getWebviewContent(
           var text = codeEl.textContent || '';
           if (b.classList.contains('explain-btn')) {
             var language = getCodeLanguage(codeEl) || '';
-            sendMessage(undefined, 'Explain this code:\\n\\n' + '\\u0060\\u0060\\u0060' + language + '\\n' + text + '\\n' + '\\u0060\\u0060\\u0060');
+            var fenced = '\\u0060\\u0060\\u0060' + language + '\\n' + text + '\\n' + '\\u0060\\u0060\\u0060';
+            sendMessage(undefined, 'Explain this code:\\n\\n' + fenced, [], [fenced]);
             return;
           }
           if (b.classList.contains('apply-btn')) {
@@ -6883,7 +6946,7 @@ export function getWebviewContent(
       if (typeof window.agiBindSurfaces === 'function') {
         window.agiBindSurfaces(rootEl, {
           onFollowUp: function(text) {
-            sendMessage(undefined, text);
+            sendMessage(undefined, text, [], [text]);
           },
           copy: function(text) {
             if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
@@ -6925,7 +6988,7 @@ export function getWebviewContent(
       return entries;
     }
 
-    function appendQueuedControls(messageEl, clientMessageId, text) {
+    function appendQueuedControls(messageEl, clientMessageId, text, added) {
       var row = document.createElement('div');
       row.className = 'message-actions message-actions--queued';
       var edit = document.createElement('button');
@@ -6954,7 +7017,7 @@ export function getWebviewContent(
           return;
         }
         vscode.postMessage({ type: 'cancelQueuedMessage', payload: { clientMessageId: clientMessageId } });
-        prefillComposer(text);
+        prefillComposer(text, added);
       });
       cancel.addEventListener('click', function () {
         vscode.postMessage({ type: 'cancelQueuedMessage', payload: { clientMessageId: clientMessageId } });
@@ -7053,6 +7116,7 @@ export function getWebviewContent(
     var MAX_SEND_MESSAGE_CHARS = ${MAX_SEND_MESSAGE_CHARS};
     var MAX_SEND_MESSAGE_REFERENCES = ${MAX_SEND_MESSAGE_REFERENCES};
     var MAX_SIDE_QUESTION_CHARS = ${MAX_SIDE_QUESTION_CHARS};
+    var MAX_COMMAND_WORDS_CHARS = ${MAX_COMMAND_WORDS_CHARS};
     var composerLimitShown = false;
 
     function refuseOverLimit(label, count, limit, unit) {
@@ -7094,23 +7158,76 @@ export function getWebviewContent(
       });
     }
 
-    function sendMessage(oneTurnBehavior, generatedText, generatedReferences) {
-      if (composerBlocked() || awaitingComposerThread) return false;
-      const generated = typeof generatedText === 'string';
-      var isFollowUp = streaming;
-      const typedText = generated ? generatedText.trim() : userInput.value.trim();
-      var sideMatch = generated ? null : typedText.match(/^\\/(?:btw|side)\\s+([\\s\\S]+)$/);
-      if (sideMatch) {
-        askSideQuestion(sideMatch[1].trim());
-        return true;
+    function openPlanDocument() {
+      userInput.value = '';
+      autoResize();
+      saveComposerDraft();
+      syncSendState();
+      closeSlashMenu();
+      vscode.postMessage({ type: 'openPlanDocument' });
+    }
+
+    // What the panel does itself with a typed command that is never part of the chat.
+    function asideCommand(text) {
+      var side = text.match(/^\\/(?:btw|side)\\s+([\\s\\S]+)$/);
+      if (side) return function() { askSideQuestion(side[1].trim()); };
+      if (/^\\/plan\\s+open$/i.test(text)) return openPlanDocument;
+      var command = slashCommandIn(text);
+      if (!command || command.entry.words === 'message') return null;
+      return command.words !== '' && command.entry.words === 'none'
+        ? function() { refuseCommandWords(command.entry.name); }
+        : function() { runTypedCommand(command.entry.name, command.words); };
+    }
+
+    function slashCommandIn(text) {
+      if (text.charAt(0) !== '/') return null;
+      var name = text.split(/\\s/, 1)[0];
+      var typed = name.toLowerCase();
+      var entry = slashCommands.find(function(command) {
+        return command.name === typed;
+      }) || slashCommands.find(function(command) {
+        return (command.aliases || []).indexOf(typed) !== -1;
+      });
+      return entry ? { entry: entry, words: text.slice(name.length).trim() } : null;
+    }
+
+    function refuseCommandWords(name) {
+      composerLimitShown = true;
+      showFollowUpStatus(
+        name + ' takes no text after it. Send ' + name + ' alone to run it, or start the message with another word.',
+        'error',
+        true
+      );
+    }
+
+    function runTypedCommand(name, words) {
+      if (words.length > MAX_COMMAND_WORDS_CHARS) {
+        refuseOverLimit('Too long for ' + name, words.length, MAX_COMMAND_WORDS_CHARS, 'characters');
+        return;
       }
-      if (!generated && /^\\/plan\\s+open$/i.test(typedText)) {
+      closeSlashMenu();
+      // A command about the whole chat waits for the reply, so what was typed stays to be sent then.
+      if (words === '' || !streaming) {
         userInput.value = '';
         autoResize();
         saveComposerDraft();
         syncSendState();
-        closeSlashMenu();
-        vscode.postMessage({ type: 'openPlanDocument' });
+      }
+      vscode.postMessage({
+        type: 'runSlashCommand',
+        payload: words === '' ? { name: name } : { name: name, words: words },
+      });
+    }
+
+    function sendMessage(oneTurnBehavior, generatedText, generatedReferences, generatedAdded) {
+      if (composerBlocked() || awaitingComposerThread) return false;
+      const generated = typeof generatedText === 'string';
+      var isFollowUp = streaming;
+      const added = generated ? generatedAdded || [] : composerAdded;
+      const typedText = generated ? generatedText.trim() : userInput.value.trim();
+      const aside = generated ? null : asideCommand(typedText);
+      if (aside) {
+        aside();
         return true;
       }
       const text = generated ? typedText : typedText || (pendingAttachmentCount === 1
@@ -7149,7 +7266,7 @@ export function getWebviewContent(
       followTranscriptEnd(true);
       if (isFollowUp) {
         userMessageEl.setAttribute('data-delivery-state', 'queued');
-        appendQueuedControls(userMessageEl, clientMessageId, text);
+        appendQueuedControls(userMessageEl, clientMessageId, text, added);
       } else {
         userMessageEl.setAttribute('data-delivery-state', 'sending');
         sendingClientMessageId = clientMessageId;
@@ -7175,6 +7292,7 @@ export function getWebviewContent(
         clientMessageId: clientMessageId
       };
       if (generated) sendPayload.standalone = true;
+      if (added.length > 0) sendPayload.added = added;
       if (activeFileReferences.length > 0) sendPayload.references = activeFileReferences;
       if (isFollowUp) {
         sendPayload.followUpBehavior =
@@ -7221,6 +7339,7 @@ export function getWebviewContent(
       dictationBtn.title = 'Dictate with AGI Cloud';
       dictationStatus.textContent = status;
       dictationSignIn.hidden = needsSignIn !== true;
+      syncSendState();
     }
     function cancelDictation() {
       if (!dictationPending) return;
@@ -7326,6 +7445,14 @@ export function getWebviewContent(
         cancelDictation();
         return;
       }
+      if (userInput.value.trim() === '' && frontApproval()) {
+        if (isPlainEscape(e) && sideQuestionEl && !sideQuestionEl.hidden) {
+          e.preventDefault();
+          closeSideQuestion();
+          return;
+        }
+        if (answerByKey(frontApproval(), e)) return;
+      }
       if (isPlainEscape(e) && escapeStops && streaming && stopBtn) {
         e.preventDefault();
         stopBtn.click();
@@ -7346,11 +7473,15 @@ export function getWebviewContent(
 
     function saveComposerDraft() {
       composerBinding.revision++;
+      if (!userInput.value) composerAdded = [];
+      if (composerAdded.length > 0) composerDraftsAdded.set(composerThreadId, composerAdded);
+      else composerDraftsAdded.delete(composerThreadId);
       if (userInput.value) composerDrafts.set(composerThreadId, userInput.value);
       else composerDrafts.delete(composerThreadId);
       var state = vscode.getState() || {};
       delete state.composerDraft;
       state.composerDrafts = Array.from(composerDrafts);
+      state.composerDraftsAdded = Array.from(composerDraftsAdded);
       if (!awaitingComposerThread) state.composerThreadId = composerThreadId;
       vscode.setState(state);
       vscode.postMessage({ type: 'composerState', payload: composerSnapshot() });
@@ -7360,8 +7491,10 @@ export function getWebviewContent(
       if (!awaitingComposerThread && composerThreadId === threadId) return;
       if (adoptNewDraft && composerThreadId === null && !awaitingComposerThread) {
         composerDrafts.delete(null);
+        composerDraftsAdded.delete(null);
       } else {
         userInput.value = composerDrafts.get(threadId) || '';
+        composerAdded = composerDraftsAdded.get(threadId) || [];
         pendingFileReferences = [];
         hideMentionDropdown();
         clearComposerLimit();
@@ -7384,6 +7517,7 @@ export function getWebviewContent(
     (function restoreComposerDraft() {
       if (!awaitingComposerThread && !userInput.value && composerDrafts.has(null)) {
         userInput.value = composerDrafts.get(null);
+        composerAdded = composerDraftsAdded.get(null) || [];
         autoResize();
       }
       syncSendState();
@@ -7929,9 +8063,7 @@ export function getWebviewContent(
     }
 
     // ── Slash commands ────────────────────────────────────────────────────────
-    var slashCommands = ${serializeForInlineScript(
-      slashMenuEntries([]).map(({ name, description }) => ({ name, description })),
-    )};
+    var slashCommands = ${serializeForInlineScript(slashMenuEntries([]).map(slashCommandForPanel))};
     var slashRequested = false;
     var slashCommandsLoaded = false;
     var slashHighlight = -1;
@@ -7977,9 +8109,12 @@ export function getWebviewContent(
     }
 
     function startNewChat() {
-      cancelDictation();
-      dictationBtn.hidden = true;
-      invalidateAttachmentBatches();
+      // While a reply runs the person is asked first, and may keep this chat with all that is in it.
+      if (!streaming) {
+        cancelDictation();
+        dictationBtn.hidden = true;
+        invalidateAttachmentBatches();
+      }
       vscode.postMessage({ type: 'newChat' });
     }
 
@@ -8481,22 +8616,34 @@ export function getWebviewContent(
       return approvalOrder && approvalOrder.length > 0 ? approvalCards[approvalOrder[0]] : null;
     }
 
+    function describeWaiting() {
+      var waits = approvalOrder.length > 0;
+      if (waits) userInput.setAttribute('aria-describedby', approvalAnnouncer.id);
+      else {
+        approvalAnnouncer.textContent = '';
+        userInput.removeAttribute('aria-describedby');
+      }
+      document.body.classList.toggle('is-waiting', waits);
+    }
+
     function layOutApprovals() {
       approvalOrder.forEach(function(requestId, index) {
         var entry = approvalCards[requestId];
         if (index === 0 && entry.el.hidden) {
           entry.el.hidden = false;
           entry.shownAt = Date.now();
-          entry.draftBefore = userInput.value.trim() !== '';
-          approvalAnnouncer.textContent = [entry.title].concat(entry.about || []).join(' ');
+          entry.draftBefore = draftBegun();
+          approvalAnnouncer.textContent = [entry.title]
+            .concat(entry.about || [], entry.draftBefore ? [] : entry.keys || [])
+            .join(' ');
         }
         if (index !== 0) entry.el.hidden = true;
         entry.position.textContent = approvalOrder.length > 1
           ? fillText(L10N.approvalPosition, { position: index + 1, count: approvalOrder.length })
           : '';
       });
-      if (approvalOrder.length === 0) approvalAnnouncer.textContent = '';
-      document.body.classList.toggle('is-waiting', approvalOrder.length > 0);
+      describeWaiting();
+      syncMoveButtons();
       nameActivity(null);
       syncComposerPlaceholder();
       syncFollowUpButton();
@@ -8528,23 +8675,36 @@ export function getWebviewContent(
       return true;
     }
 
+    // The keys the buttons name work on the question and in the empty message box, where the
+    // keyboard is put. A yes needs the modifier: a plain key would answer for a person who types.
+    function answerByKey(entry, event) {
+      var allows = entry.allowKey && event.key === 'Enter' && (event.metaKey || event.ctrlKey) &&
+        !event.shiftKey && !event.altKey && pendingAttachmentCount === 0;
+      if (!allows && !isPlainEscape(event)) return false;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) sendApprovalAnswer(entry, { decision: allows ? 'once' : 'deny' });
+      return true;
+    }
+
     // While AGI waits, what is typed in the message box answers it: an answer to
     // its question, or a no that says what to do instead. A message that was already
-    // being written when the question appeared stays a message.
+    // being written when the question appeared stays a message, and a command a command.
+    // So does one that holds words an app put there, because an answer is taken as the person's.
     function questionForComposer() {
       var entry = frontApproval();
-      return entry && !entry.draftBefore && streaming ? entry : null;
+      return entry && !entry.draftBefore && composerAdded.length === 0 && !isCommandText(userInput.value.trim()) ? entry : null;
     }
 
     function isCommandText(text) {
-      return text.charAt(0) === '/' && menuItemsOf(slashMenu).length > 0 &&
-        slashMenu.classList.contains('open');
+      return asideCommand(text) !== null || slashCommandIn(text) !== null;
     }
 
     function answerFromComposer() {
       var entry = questionForComposer();
       var text = userInput.value.trim();
-      if (!entry || text === '' || isCommandText(text)) return false;
+      if (!entry || text === '') return false;
+      if (text.charAt(0) === '/' && slashMenuIsOpen() && slashMenuItems().length > 0) return false;
       if (pendingAttachmentCount > 0) {
         showFollowUpStatus(L10N.answerWithoutFiles, 'error', true);
         return true;
@@ -8593,14 +8753,26 @@ export function getWebviewContent(
       placeApprovalFocus(entry);
     }
 
-    // Only a keyboard that is nowhere, or already in the question, is moved: a person
-    // typing or reading elsewhere must not find Allow under the next key.
-    function placeApprovalFocus(entry) {
+    // The page keeps its active element while the keyboard is in the code editor, so
+    // only hasFocus says whether there is a keyboard here to move.
+    function keyboardIsFree() {
       var active = document.activeElement;
-      if (entry.el.hidden || (active && active !== document.body && !approvalDock.contains(active))) return;
-      if (document.querySelector('.sessions-sheet:not([hidden])')) return;
-      placeFocus(entry.firstChoice || entry.el);
+      return document.hasFocus() &&
+        (!active || active === document.body || approvalDock.contains(active));
     }
+
+    // Never onto an answer: the next key of a person who is typing would press it.
+    function placeApprovalFocus(entry) {
+      if (entry.el.hidden || !keyboardIsFree()) return;
+      if (document.querySelector('.sessions-sheet:not([hidden])')) return;
+      if (userInput.disabled || entry.el.hasAttribute('data-serious')) placeFocus(entry.el);
+      else focusComposer();
+    }
+
+    window.addEventListener('focus', function() {
+      var waiting = frontApproval();
+      if (waiting) placeApprovalFocus(waiting);
+    });
 
     function approvalButton(label, decision, primary) {
       var button = document.createElement('button');
@@ -8652,10 +8824,14 @@ export function getWebviewContent(
           event.stopPropagation();
           return;
         }
-        if (!isPlainEscape(event)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        sendApprovalAnswer(entry, { decision: 'deny' });
+        if (event.key.length === 1 && !event.metaKey && !event.ctrlKey &&
+            (event.key !== ' ' || event.target === card)) {
+          focusComposer();
+          return;
+        }
+        // Enter on a button presses that button, whatever is held with it.
+        if (event.key === 'Enter' && event.target.closest('button')) return;
+        answerByKey(entry, event);
       });
       return entry;
     }
@@ -8908,7 +9084,7 @@ export function getWebviewContent(
       var entry = mountApprovalEntry(payload, approvalIcon(payload), approvalTitle(payload));
       var card = entry.el;
       var changes = payload.changes || [];
-      // The host asks for a slower answer: no choice is filled or under the Enter key.
+      // The host asks for a slower answer: no choice is filled and the question takes the keyboard.
       if (payload.riskLevel === 'high') card.setAttribute('data-serious', '');
 
       var body = document.createElement('div');
@@ -8962,6 +9138,7 @@ export function getWebviewContent(
       var allowGroup = document.createElement('span');
       allowGroup.className = 'approval-card__allow';
       var allow = approvalButton(L10N.allow, 'once', true);
+      entry.allowKey = payload.riskLevel !== 'high';
       allow.title = L10N.allowOnce;
       if (describedBy) allow.setAttribute('aria-describedby', describedBy);
       allow.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'once' }); });
@@ -8983,9 +9160,10 @@ export function getWebviewContent(
       addWiderWaysToAllow(entry, allowGroup, ways);
       var deny = approvalButton(L10N.deny, 'deny', false);
       deny.title = L10N.denyHint;
+      entry.keys = (entry.allowKey ? [L10N.allowOnce + ' (' + MOD_KEY_LABEL + '+Enter)'] : []).concat(deny.title)
+        .map(function(key) { return key + '.'; });
       deny.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'deny' }); });
       entry.actions.append(allowGroup, deny);
-      entry.firstChoice = card.hasAttribute('data-serious') ? null : allow;
       showApprovalEntry(entry);
       return card;
     }
@@ -9012,7 +9190,6 @@ export function getWebviewContent(
         button.addEventListener('click', function() {
           sendApprovalAnswer(entry, { decision: 'once', answer: label });
         });
-        if (!entry.firstChoice) entry.firstChoice = button;
         option.appendChild(button);
         const detail = detailsByLabel.get(label);
         if (detail && detail.description) {
@@ -9040,11 +9217,10 @@ export function getWebviewContent(
       var skip = approvalButton(L10N.skipQuestion, 'deny', false);
       skip.classList.add('approval-card__action--quiet');
       skip.title = L10N.skipQuestionHint;
+      entry.keys = [L10N.skipQuestion + ' (Esc): ' + skip.title];
       skip.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'deny' }); });
       entry.actions.appendChild(skip);
       showApprovalEntry(entry);
-      // Without choices the answer is typed, so the message box is where the person starts.
-      if (options.length === 0 && !entry.el.hidden) focusComposer();
       return entry.el;
     }
 
@@ -9052,7 +9228,8 @@ export function getWebviewContent(
       approvalCards = {};
       approvalOrder = [];
       approvalDock.textContent = '';
-      document.body.classList.remove('is-waiting');
+      describeWaiting();
+      syncMoveButtons();
       syncComposerPlaceholder();
     }
 
@@ -9109,7 +9286,7 @@ export function getWebviewContent(
 
       layOutApprovals();
       followTranscriptEnd();
-      if (!heldFocus) return;
+      if (!heldFocus || !keyboardIsFree()) return;
       var next = frontApproval();
       if (next) placeApprovalFocus(next);
       else focusComposer();
@@ -9519,7 +9696,7 @@ export function getWebviewContent(
         }
         userInput.value = next;
         userInput.dispatchEvent(new Event('input', { bubbles: true }));
-        userInput.focus();
+        focusUnasked(userInput);
         resetDictation('');
         return;
       }
@@ -9528,7 +9705,9 @@ export function getWebviewContent(
         resetDictation('');
         sessionBinding.epoch = msg.payload.epoch;
         if (msg.payload.composerThreadId !== undefined) {
+          var boundFrom = composerBinding.revision;
           showComposerDraft(msg.payload.composerThreadId, false);
+          composerMove = { from: boundFrom, to: composerBinding.revision };
         }
         vscode.postMessage({ type: 'composerState', payload: composerSnapshot() });
         return;
@@ -9563,7 +9742,6 @@ export function getWebviewContent(
         setStreaming(true);
         currentAssistantEl = null;
         accumulatedContent = '';
-        activePlanCard = null;
       }
 
       else if (msg.type === 'token') {
@@ -9608,13 +9786,7 @@ export function getWebviewContent(
             appendTurnChanges(currentAssistantEl, msg.payload.turnId, msg.payload.changedFiles, true);
           }
         }
-        if (msg.payload && msg.payload.turnId) {
-          endedTurn = {
-            id: msg.payload.turnId,
-            el: currentAssistantEl,
-            after: toolCallStack || messagesEl.lastElementChild
-          };
-        }
+        if (msg.payload && msg.payload.turnId) noteEndedTurn(msg.payload.turnId);
         // A stopped answer otherwise ends mid-sentence and reads as complete. A stop
         // before the first word still ends the turn, so it gets its own marker.
         if (msg.payload && msg.payload.stopped) {
@@ -9632,6 +9804,10 @@ export function getWebviewContent(
           updateProviderBadge(msg.payload.providerLabel, msg.payload.brandColor || 'var(--border)');
         }
         setStreaming(false);
+        // A reply stopped before it wrote a word still lists the files it wrote.
+        if (msg.payload && msg.payload.turnId && msg.payload.changedFiles > 0) {
+          turnChangesBox(msg.payload.turnId, msg.payload.changedFiles);
+        }
         if (activeQueuedClientMessageId) {
           setUserMessageState(activeQueuedClientMessageId, '');
           activeQueuedClientMessageId = null;
@@ -9680,6 +9856,11 @@ export function getWebviewContent(
         upsertPlanCard(msg.payload);
       }
 
+      else if (msg.type === 'todosUpdate') {
+        upsertTodoCard(msg.payload.items);
+        if (streaming) showTyping();
+      }
+
       else if (msg.type === 'planDecisionNotSent') {
         if (activePlanCard) {
           activePlanCard.decided = false;
@@ -9700,6 +9881,10 @@ export function getWebviewContent(
         );
       }
 
+      else if (msg.type === 'toolCallCanMove') {
+        offerMoveToBackground(msg.payload.toolUseId);
+      }
+
       else if (msg.type === 'toolCallChanges') {
         var waitingWrite = toolCallMap[msg.payload.toolUseId];
         if (waitingWrite && waitingWrite.kind === 'write') showToolChanges(waitingWrite, msg.payload.changes);
@@ -9709,9 +9894,14 @@ export function getWebviewContent(
         var tcEnd = toolCallMap[msg.payload.toolUseId];
         if (tcEnd) {
           tcEnd.el.classList.remove('tool-call--pending');
-          tcEnd.el.classList.add(msg.payload.isError ? 'tool-call--error' : 'tool-call--done');
-          if (msg.payload.isError) toolCallStackHasError = true;
-          renderToolResponse(tcEnd, msg.payload.output, msg.payload.isError);
+          var tcDenied = msg.payload.denied === true;
+          var tcFailed = msg.payload.isError && !tcDenied;
+          tcEnd.el.classList.add(
+            tcDenied ? 'tool-call--denied' : tcFailed ? 'tool-call--error' : 'tool-call--done');
+          if (tcFailed) toolCallStackHasError = true;
+          removeMoveButton(tcEnd);
+          if (tcDenied) tcEnd.responseEl.textContent = toolOutputText(msg.payload.output);
+          else renderToolResponse(tcEnd, msg.payload.output, tcFailed);
           if (!tcEnd.showsChange || msg.payload.isError) tcEnd.responseSection.style.display = '';
           var elapsedMs =
             typeof tcEnd.startedAt === 'number'
@@ -9721,7 +9911,7 @@ export function getWebviewContent(
           if (typeof elapsedMs === 'number' && elapsedMs >= 1000) {
             tcEnd.timeEl.textContent = formatElapsedMs(elapsedMs);
           }
-          settleToolIcon(tcEnd, msg.payload.isError);
+          settleToolIcon(tcEnd, tcFailed);
           if (msg.payload.isError) tcEnd.countsEl.textContent = '';
           if (!msg.payload.isError && tcEnd.showsChange && !focusView) openToolRow(tcEnd, true);
           updateActivitySummary(tcEnd.summaryText, false);
@@ -9744,7 +9934,7 @@ export function getWebviewContent(
           if (!userInput.value) {
             // Only an empty composer gives the prompt back; the bubble leaves with it.
             if (refusedBubble) refusedBubble.remove();
-            prefillComposer(refusedSend.text);
+            prefillComposer(refusedSend.text, refusedSend.added);
             var sentState = sentComposerState;
             if (sentState && sentState.clientMessageId === refusedSend.clientMessageId) {
               pendingFileReferences = sentState.references;
@@ -9771,6 +9961,10 @@ export function getWebviewContent(
         currentAssistantEl = null;
       }
 
+      else if (msg.type === 'turnUnfinished') {
+        showUnfinishedTurn(msg.payload);
+      }
+
       else if (msg.type === 'sessionNotice') {
         addMessage('system', msg.payload.message);
       }
@@ -9790,6 +9984,7 @@ export function getWebviewContent(
         currentAssistantEl = null;
         accumulatedContent = '';
         activePlanCard = null;
+        todoCard = null;
         if (streaming) showTyping();
         followTranscriptEnd(true);
       }
@@ -9932,8 +10127,7 @@ export function getWebviewContent(
           if (restorePinFocus) {
             var pinToFocus = Array.from(sessionsSheetList.querySelectorAll('[data-session-pin-id]'))
               .find(function (button) { return button.dataset.sessionPinId === sessionPinFocus; });
-            if (pinToFocus) pinToFocus.focus();
-            else if (sessionsTabLocal) sessionsTabLocal.focus();
+            focusUnasked(pinToFocus || sessionsTabLocal);
           }
           sessionPinFocus = null;
         }
@@ -9964,7 +10158,7 @@ export function getWebviewContent(
         if (focused) {
           var next = Array.from(sessionsSheetList.querySelectorAll('[data-session-unread-id]'))
             .find(function(button) { return button.dataset.sessionUnreadId === focused; });
-          (next || sessionsUnreadOnly).focus();
+          focusUnasked(next || sessionsUnreadOnly);
         }
       }
 
@@ -9988,11 +10182,11 @@ export function getWebviewContent(
         }
         updateSessionsGroupFilter();
         renderSessionsRows();
-        if (finishedSelection) selectSessions.focus();
+        if (finishedSelection) focusUnasked(selectSessions);
         if (groupFocus) {
           var nextGroup = Array.from(sessionsSheetList.querySelectorAll('[data-session-group-id]'))
             .find(function(button) { return button.dataset.sessionGroupId === groupFocus; });
-          (nextGroup || sessionsGroupFilter).focus();
+          focusUnasked(nextGroup || sessionsGroupFilter);
         }
       }
 
@@ -10007,7 +10201,7 @@ export function getWebviewContent(
         if (sessionsSheet.hidden || sessionsSource !== 'local') return;
         updateSessionsGroupFilter();
         renderSessionsRows();
-        (manageSessionGroups.hidden ? sessionsUnreadOnly : manageSessionGroups).focus();
+        focusUnasked(manageSessionGroups.hidden ? sessionsUnreadOnly : manageSessionGroups);
       }
 
       else if (msg.type === 'slashCommands') {
@@ -10017,7 +10211,7 @@ export function getWebviewContent(
           var focusedRow = slashMenu.contains(document.activeElement) ? document.activeElement : null;
           var focusedName = focusedRow && focusedRow.querySelector('.slash-menu-item-name');
           renderSlashMenu(slashRenderFilter());
-          if (focusedRow) {
+          if (focusedRow && document.hasFocus()) {
             focusMenuItem(slashMenu, Math.max(0, menuItemsOf(slashMenu).findIndex(function(row) {
               var rowName = row.querySelector('.slash-menu-item-name');
               return focusedName && rowName && rowName.textContent === focusedName.textContent;
@@ -10078,7 +10272,9 @@ export function getWebviewContent(
         var expectedComposer = msg.payload.expectedComposer;
         if (expectedComposer && (
           expectedComposer.instance !== composerBinding.instance ||
-          expectedComposer.revision !== composerBinding.revision ||
+          (expectedComposer.revision !== composerBinding.revision &&
+            !(composerMove.from === expectedComposer.revision &&
+              composerMove.to === composerBinding.revision)) ||
           expectedComposer.epoch !== sessionBinding.epoch
         )) return;
         const draftText = msg.payload.text || '';
@@ -10093,11 +10289,13 @@ export function getWebviewContent(
         const maySubmit = msg.payload.submit && (!expectedComposer || (
           pendingAttachmentCount === 0 && Object.keys(pendingAttachmentChips).length === 0
         ));
-        if (!maySubmit || !sendMessage(undefined, draftText, draftReferences)) {
-          if (msg.payload.before === true && /^\\/\\S+ $/.test(draftText)) placeStarter(draftText);
-          else addToComposer(draftText, draftReferences, msg.payload.before === true);
+        const draftAdded = msg.payload.added || [];
+        if (!maySubmit || !sendMessage(undefined, draftText, draftReferences, draftAdded)) {
+          if (msg.payload.before === true && /^\\/\\S+ $/.test(draftText)) placeStarter(draftText, draftAdded);
+          else addToComposer(draftText, draftReferences, msg.payload.before === true, draftAdded);
         }
-        userInput.focus();
+        if (msg.payload.restored) focusUnasked(userInput);
+        else userInput.focus();
       }
 
       else if (msg.type === 'composerThreadStarted') {
@@ -10150,7 +10348,10 @@ export function getWebviewContent(
         for (var undeliveredIndex = 0; undeliveredIndex < undelivered.length; undeliveredIndex++) {
           messagesEl.appendChild(undelivered[undeliveredIndex]);
         }
-        if (streaming) showTyping();
+        if (streaming) {
+          dropStaleRetries();
+          showTyping();
+        }
         followTranscriptEnd();
       }
 
@@ -10215,6 +10416,7 @@ export function getWebviewContent(
         clearApprovals();
         messagesEl.innerHTML = '';
         activePlanCard = null;
+        todoCard = null;
         mountEmptyState();
         syncRecentChats();
         followTranscriptEnd(true);
@@ -10239,15 +10441,20 @@ export function getWebviewContent(
       else if (msg.type === 'addUserMessage') {
         hideEmptyState();
         const addedMessage = addMessage('user', msg.payload.text);
-        if (msg.payload.clientMessageId) {
-          addedMessage.setAttribute('data-client-message-id', msg.payload.clientMessageId);
-          lastSendPayload = {
-            text: msg.payload.text,
-            browseWeb: false,
-            clientMessageId: msg.payload.clientMessageId,
-            standalone: true
-          };
-        }
+        addedMessage.setAttribute('data-client-message-id', msg.payload.clientMessageId);
+        addedMessage.setAttribute('data-delivery-state', streaming ? 'queued' : 'sending');
+        if (!streaming) sendingClientMessageId = msg.payload.clientMessageId;
+        lastSendPayload = {
+          text: msg.payload.text,
+          browseWeb: false,
+          clientMessageId: msg.payload.clientMessageId,
+          standalone: true
+        };
+        if (msg.payload.added) lastSendPayload.added = msg.payload.added;
+      }
+
+      else if (msg.type === 'turnEnded') {
+        noteEndedTurn(msg.payload.turnId);
       }
 
       else if (msg.type === 'modeChanged') {
@@ -10292,7 +10499,7 @@ export function getWebviewContent(
           var description = button.querySelector('.plus-menu-description');
           if (description) description.textContent = state.detail || '';
         }
-        if (activeContextItem && activeContextItem.disabled) focusMenuItem(plusMenu, 0);
+        if (activeContextItem && activeContextItem.disabled && document.hasFocus()) focusMenuItem(plusMenu, 0);
       }
 
       else if (msg.type === 'approvalRequested') {
@@ -10319,6 +10526,8 @@ export function getWebviewContent(
 
       else if (msg.type === 'sentContext') {
         document.getElementById('storedTurnNotice')?.remove();
+        removeUnfinishedTurn();
+        leaveTodoCardBehind();
         const sentMessage = userMessageById(msg.payload.clientMessageId);
         if (sentMessage) {
           renderAcceptedContext(sentMessage, msg.payload.entries);
@@ -10519,22 +10728,63 @@ export function getWebviewContent(
     var progressMap = {}; // progressId → inline disclosure state
     var toolCallStackHasError = false;
 
+    function createChecklistCard(titleText, label) {
+      var card = document.createElement('section');
+      card.className = 'plan-card';
+      card.setAttribute('aria-label', label);
+
+      var header = document.createElement('div');
+      header.className = 'plan-card__header';
+      var icon = document.createElement('span');
+      icon.className = 'codicon codicon-checklist';
+      icon.setAttribute('aria-hidden', 'true');
+      var title = document.createElement('h3');
+      title.className = 'plan-card__title';
+      title.textContent = titleText;
+      var count = document.createElement('span');
+      count.className = 'plan-card__count';
+      header.appendChild(icon);
+      header.appendChild(title);
+      header.appendChild(count);
+
+      var list = document.createElement('ol');
+      list.className = 'plan-card__list';
+      card.appendChild(header);
+      card.appendChild(list);
+      messagesEl.appendChild(card);
+      return { card: card, header: header, count: count, list: list };
+    }
+
+    function fillChecklist(target, steps) {
+      var completed = steps.filter(function(item) { return item.status === 'completed'; }).length;
+      target.count.textContent = fillText(L10N.approvalPosition, { position: completed, count: steps.length });
+      target.list.textContent = '';
+      steps.forEach(function(item) {
+        var row = document.createElement('li');
+        var statusClass = item.status.replace('_', '-');
+        row.className = 'plan-card__step plan-card__step--' + statusClass;
+        var statusLabel = item.status === 'completed'
+          ? 'Completed'
+          : item.status === 'in_progress' ? 'In progress' : 'Pending';
+        row.setAttribute('aria-label', statusLabel + ': ' + item.step);
+        var status = document.createElement('span');
+        status.className = 'plan-card__status';
+        status.setAttribute('aria-hidden', 'true');
+        status.classList.add('codicon', item.status === 'completed'
+          ? 'codicon-pass-filled'
+          : item.status === 'in_progress' ? 'codicon-loading' : 'codicon-circle-large-outline');
+        var text = document.createElement('span');
+        text.className = 'plan-card__step-text';
+        text.textContent = item.step;
+        row.appendChild(status);
+        row.appendChild(text);
+        target.list.appendChild(row);
+      });
+    }
+
     function upsertPlanCard(plan) {
       if (!activePlanCard) {
-        var card = document.createElement('section');
-        card.className = 'plan-card';
-        card.setAttribute('aria-label', 'Current plan');
-
-        var header = document.createElement('div');
-        header.className = 'plan-card__header';
-        var icon = document.createElement('span');
-        icon.className = 'codicon codicon-checklist';
-        icon.setAttribute('aria-hidden', 'true');
-        var title = document.createElement('h3');
-        title.className = 'plan-card__title';
-        title.textContent = 'Plan';
-        var count = document.createElement('span');
-        count.className = 'plan-card__count';
+        activePlanCard = createChecklistCard('Plan', 'Current plan');
         var openDocument = document.createElement('button');
         openDocument.type = 'button';
         openDocument.className = 'message-action plan-card__open';
@@ -10547,33 +10797,17 @@ export function getWebviewContent(
         openDocument.addEventListener('click', function() {
           vscode.postMessage({ type: 'openPlanDocument' });
         });
-        header.appendChild(icon);
-        header.appendChild(title);
-        header.appendChild(count);
-        header.appendChild(openDocument);
+        activePlanCard.header.appendChild(openDocument);
 
         var explanation = document.createElement('p');
         explanation.className = 'plan-card__explanation';
-        var list = document.createElement('ol');
-        list.className = 'plan-card__list';
+        activePlanCard.card.insertBefore(explanation, activePlanCard.list);
+        activePlanCard.explanation = explanation;
         var decision = document.createElement('div');
         decision.className = 'plan-card__decision';
         decision.hidden = true;
-        card.appendChild(header);
-        card.appendChild(explanation);
-        card.appendChild(list);
-        card.appendChild(decision);
-        messagesEl.appendChild(card);
-        activePlanCard = {
-          card: card,
-          count: count,
-          explanation: explanation,
-          list: list,
-          decision: decision,
-          steps: 0,
-          decided: false,
-          revising: false
-        };
+        activePlanCard.card.appendChild(decision);
+        activePlanCard.decision = decision;
       }
 
       var steps = Array.isArray(plan.plan) ? plan.plan : [];
@@ -10581,42 +10815,35 @@ export function getWebviewContent(
       activePlanCard.decided = false;
       activePlanCard.revising = false;
       activePlanCard.feedback = '';
-      var completed = steps.filter(function(item) { return item.status === 'completed'; }).length;
-      activePlanCard.count.textContent = fillText(L10N.approvalPosition, { position: completed, count: steps.length });
       activePlanCard.explanation.textContent = plan.explanation || '';
       activePlanCard.explanation.hidden = !plan.explanation;
-      activePlanCard.list.textContent = '';
-
+      fillChecklist(activePlanCard, steps);
       if (steps.length === 0) {
         var empty = document.createElement('li');
         empty.className = 'plan-card__step';
         empty.textContent = 'No plan steps yet.';
         activePlanCard.list.appendChild(empty);
-      } else {
-        steps.forEach(function(item) {
-          var row = document.createElement('li');
-          var statusClass = item.status.replace('_', '-');
-          row.className = 'plan-card__step plan-card__step--' + statusClass;
-          var statusLabel = item.status === 'completed'
-            ? 'Completed'
-            : item.status === 'in_progress' ? 'In progress' : 'Pending';
-          row.setAttribute('aria-label', statusLabel + ': ' + item.step);
-          var status = document.createElement('span');
-          status.className = 'plan-card__status';
-          status.setAttribute('aria-hidden', 'true');
-          status.classList.add('codicon', item.status === 'completed'
-            ? 'codicon-pass-filled'
-            : item.status === 'in_progress' ? 'codicon-loading' : 'codicon-circle-large-outline');
-          var text = document.createElement('span');
-          text.className = 'plan-card__step-text';
-          text.textContent = item.step;
-          row.appendChild(status);
-          row.appendChild(text);
-          activePlanCard.list.appendChild(row);
-        });
       }
       renderPlanDecision();
       followTranscriptEnd();
+    }
+
+    // A chat has one to-do list, so one card follows it from turn to turn.
+    function upsertTodoCard(items) {
+      if (items.length === 0) {
+        if (todoCard) todoCard.card.remove();
+        todoCard = null;
+        return;
+      }
+      if (!todoCard) todoCard = createChecklistCard(L10N.todoList, L10N.todoList);
+      else if (todoCard.fromEarlierTurn) messagesEl.appendChild(todoCard.card);
+      todoCard.fromEarlierTurn = false;
+      fillChecklist(todoCard, items);
+      followTranscriptEnd();
+    }
+
+    function leaveTodoCardBehind() {
+      if (todoCard) todoCard.fromEarlierTurn = true;
     }
 
     function planDecisionButton(label, primary, onClick) {
@@ -10631,6 +10858,7 @@ export function getWebviewContent(
     function renderPlanDecision() {
       if (!activePlanCard) return;
       var panel = activePlanCard.decision;
+      var hadFocus = panel.contains(document.activeElement);
       var offered = !streaming && activeMode === 'plan' && activePlanCard.steps > 0 && !activePlanCard.decided;
       panel.hidden = !offered;
       panel.textContent = '';
@@ -10662,7 +10890,7 @@ export function getWebviewContent(
         revisionActions.appendChild(cancel);
         panel.appendChild(feedback);
         panel.appendChild(revisionActions);
-        feedback.focus();
+        if (hadFocus || document.activeElement === document.body) focusUnasked(feedback);
         return;
       }
       var actions = document.createElement('div');
@@ -10675,6 +10903,7 @@ export function getWebviewContent(
       actions.appendChild(planDecisionButton(L10N.revisePlan, false, function() {
         planCard.revising = true;
         renderPlanDecision();
+        planCard.decision.querySelector('textarea').focus();
       }));
       panel.appendChild(actions);
     }
@@ -10758,6 +10987,14 @@ export function getWebviewContent(
     // The reply whose files are listed once the saved changes are read, a moment after it ended.
     var endedTurn = null;
     var LISTED_TURN_FILES = 6;
+
+    function noteEndedTurn(turnId) {
+      endedTurn = {
+        id: turnId,
+        el: currentAssistantEl,
+        after: toolCallStack || messagesEl.lastElementChild
+      };
+    }
 
     function filesChangedText(count) {
       return pluralText(L10N.filesChanged, count);
@@ -11040,7 +11277,7 @@ export function getWebviewContent(
     function describeActivity() {
       var counts = { write: 0, command: 0, read: 0, search: 0 };
       var files = { write: {}, read: {} };
-      toolCallList.querySelectorAll('.tool-call[data-did]:not(.tool-call--error)').forEach(function(row) {
+      toolCallList.querySelectorAll('.tool-call[data-did]:not(.tool-call--error):not(.tool-call--denied)').forEach(function(row) {
         var did = row.dataset.did;
         if (files[did] && row.dataset.path) {
           if (files[did][row.dataset.path]) return;
@@ -11052,10 +11289,12 @@ export function getWebviewContent(
       Object.keys(counts).forEach(function(did) {
         if (counts[did] > 0) parts.push(pluralText(ACTIVITY_COUNTS[did], counts[did]));
       });
-      // Two facts read at a glance; a failure is always one of the things said.
+      // Two facts read at a glance; a failure or a no is always one of the things said.
       parts = parts.slice(0, 2);
       var failed = toolCallList.querySelectorAll('.tool-call--error').length;
       if (failed > 0) parts.push(pluralText(L10N.didFail, failed));
+      var denied = toolCallList.querySelectorAll('.tool-call--denied').length;
+      if (denied > 0) parts.push(pluralText(L10N.didDeny, denied));
       var text = parts.join(L10N.listSeparator);
       return text.charAt(0).toUpperCase() + text.slice(1);
     }
@@ -11073,7 +11312,8 @@ export function getWebviewContent(
       var total = toolCallList.querySelectorAll('.tool-call' + ACTION_ROW).length;
       var running = toolCallList.querySelectorAll('.tool-call--pending' + ACTION_ROW).length;
       var errors = toolCallList.querySelectorAll('.tool-call--error' + ACTION_ROW).length;
-      var completed = Math.max(0, total - running - errors);
+      var denied = toolCallList.querySelectorAll('.tool-call--denied').length;
+      var completed = Math.max(0, total - running - errors - denied);
       var parts = total > 0 || terminal ? [pluralText(L10N.actions, total)] : [];
       if (terminal) {
         parts.push(
@@ -11087,6 +11327,7 @@ export function getWebviewContent(
         if (running > 0) parts.push(pluralText(L10N.runningCount, running));
         if (completed > 0) parts.push(pluralText(L10N.completedCount, completed));
         if (errors > 0) parts.push(pluralText(L10N.errors, errors));
+        if (denied > 0) parts.push(pluralText(L10N.didDeny, denied));
       }
       // The counts are for a screen reader; what is seen while it works is the step itself.
       var countsText = parts.length ? parts.join(L10N.listSeparator) : L10N.starting;
@@ -11376,6 +11617,45 @@ export function getWebviewContent(
       return button;
     }
 
+    function offerMoveToBackground(toolUseId) {
+      var row = toolCallMap[toolUseId];
+      if (!row || !row.el.classList.contains('tool-call--pending')) return;
+      if (row.moveButton) {
+        row.moveButton.disabled = false;
+        return;
+      }
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'approval-card__action subagents__action';
+      button.textContent = 'Run in background';
+      button.setAttribute('aria-label', 'Run in background: ' + row.summaryEl.textContent);
+      button.addEventListener('click', function () {
+        button.disabled = true;
+        vscode.postMessage({ type: 'moveToBackground', payload: { toolUseId: toolUseId } });
+      });
+      row.moveButton = button;
+      row.barEl.after(button);
+      syncMoveButtons();
+      followTranscriptEnd();
+    }
+
+    // Nothing runs while an answer is awaited, so there is nothing to move.
+    function syncMoveButtons() {
+      var waiting = Object.keys(approvalCards).length > 0;
+      var ids = Object.keys(toolCallMap);
+      for (var i = 0; i < ids.length; i++) {
+        var button = toolCallMap[ids[i]].moveButton;
+        if (button) button.hidden = waiting;
+      }
+    }
+
+    function removeMoveButton(row) {
+      if (!row.moveButton) return;
+      if (document.activeElement === row.moveButton) row.barEl.focus();
+      row.moveButton.remove();
+      row.moveButton = null;
+    }
+
     function upsertProgressEl(progressId, summary, detail, status) {
       var existing = progressMap[progressId];
       if (!existing) {
@@ -11469,6 +11749,7 @@ export function getWebviewContent(
         progressMap = {};
         return;
       }
+      Object.keys(toolCallMap).forEach(function (id) { removeMoveButton(toolCallMap[id]); });
       if (!focusView) setActivityExpanded(toolCallStack, false);
       updateActivitySummary('', true);
       toolCallStack = null;
@@ -11490,8 +11771,9 @@ export function getWebviewContent(
     var recentChats = { conversations: [], total: 0 };
     var startSuggestions = { projects: [], skills: [], connectors: [] };
 
-    function prefillComposer(text) {
+    function prefillComposer(text, added) {
       userInput.value = text;
+      composerAdded = added || [];
       autoResize();
       saveComposerDraft();
       syncSendState();
@@ -11499,34 +11781,39 @@ export function getWebviewContent(
       userInput.setSelectionRange(text.length, text.length);
     }
 
-    function addToComposer(text, references, before) {
+    // What of the text the person did not write is given in the order it stands there.
+    function addToComposer(text, references, before, added) {
       const written = userInput.value;
       if (written.trim() === '') {
         pendingFileReferences = [];
+        composerAdded = added;
         userInput.value = text;
       } else if (before) {
+        composerAdded = added.concat(composerAdded);
         userInput.value = text + (/\\s$/.test(text) ? '' : '\\n\\n') + written;
       } else {
+        composerAdded = composerAdded.concat(added);
         userInput.value = written.replace(/\\s+$/, '') + '\\n\\n' + text;
       }
-      references.forEach(function(added) {
-        if (!pendingFileReferences.some(function(ref) { return ref.token === added.token; })) {
-          pendingFileReferences.push(added);
+      references.forEach(function(reference) {
+        if (!pendingFileReferences.some(function(ref) { return ref.token === reference.token; })) {
+          pendingFileReferences.push(reference);
         }
       });
       autoResize();
       saveComposerDraft();
       syncSendState();
-      userInput.focus();
       userInput.setSelectionRange(userInput.value.length, userInput.value.length);
     }
 
     var placedStarter = '';
-    function placeStarter(starter) {
+    function placeStarter(starter, added) {
       if (placedStarter && userInput.value.indexOf(placedStarter) === 0) {
-        prefillComposer(starter + userInput.value.slice(placedStarter.length));
+        var othersAdded = composerAdded[0] === placedStarter ? composerAdded.slice(1) : composerAdded;
+        prefillComposer(starter + userInput.value.slice(placedStarter.length), added.concat(othersAdded));
       } else {
-        addToComposer(starter, [], true);
+        addToComposer(starter, [], true, added);
+        userInput.focus();
       }
       placedStarter = starter;
     }
@@ -11572,12 +11859,14 @@ export function getWebviewContent(
       }));
       appendSuggestionGroup(block, 'Skills', startSuggestions.skills.map(function (skill) {
         return buildSuggestionRow(skill.name, skill.description, function () {
-          placeStarter('Use the ' + skill.name + ' skill to ');
+          var useSkill = 'Use the ' + skill.name + ' skill to ';
+          placeStarter(useSkill, [useSkill]);
         });
       }));
       appendSuggestionGroup(block, 'Connected apps', startSuggestions.connectors.map(function (connector) {
         return buildSuggestionRow(connector.name, 'Ask with it', function () {
-          placeStarter('Using ' + connector.name + ', ');
+          var useConnector = 'Using ' + connector.name + ', ';
+          placeStarter(useConnector, [useConnector]);
         });
       }));
       emptyStateEl.classList.toggle(

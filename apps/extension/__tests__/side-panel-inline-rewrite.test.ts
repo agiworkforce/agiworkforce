@@ -205,6 +205,7 @@ describe('rewrite handoff during panel startup', () => {
       pendingDocuments: h.documents,
       composerAttachmentIntakes: new Set(),
       composerVideoMode: false,
+      composerCouncil: null,
       composerSkill: null,
       chrome: {
         runtime: {},

@@ -233,7 +233,6 @@ describe('page context is never silently missing', () => {
     expect(helper).toContain('capture.reason !== PAGE_CONTEXT_DENIED_REASON');
     expect(helper).toContain("scope: SiteGrantScope = 'read'");
     expect(helper).toContain('requestBrowserSiteAccess(streamId, scope)');
-    expect(helper).toContain('await access.release?.()');
   });
 
   it('refuses a context-requiring slash command rather than answering about nothing', () => {
@@ -269,7 +268,7 @@ describe('page context is never silently missing', () => {
       start,
       background.indexOf('chrome.tabs.captureVisibleTab', start),
     );
-    expect(capture).toContain('if (!state.isNativeConnected)');
+    expect(capture).toContain('if (!(await reachDesktopNow()))');
     expect(capture).toContain('PAGE_CAPTURE_UNAVAILABLE_MESSAGE');
   });
 });

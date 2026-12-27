@@ -15,6 +15,7 @@ import ContentTakedownPanel from '../components/ContentTakedownPanel';
 import CopyrightNoticeQueuePanel from '../components/CopyrightNoticeQueuePanel';
 import EconomicsSummaryPanel from '../components/EconomicsSummaryPanel';
 import CostOperationsPanel from '../components/CostOperationsPanel';
+import CouncilOperationsPanel from '../components/CouncilOperationsPanel';
 import OperatorCostsPanel from '../components/OperatorCostsPanel';
 import PrivacyRequestsPanel from '../components/PrivacyRequestsPanel';
 import ProductMetricsPanel from '../components/ProductMetricsPanel';
@@ -46,6 +47,7 @@ import SettingsRegistryPanel from '../components/SettingsRegistryPanel';
 import type { FounderKpis } from '@/features/admin/services/founder-kpis';
 import ContentReportQueuePanel from '../components/ContentReportQueuePanel';
 import FeedbackInboxPanel from '../components/FeedbackInboxPanel';
+import { CONSOLE_ACCOUNTS_PAGE } from '../lib/account-links';
 import SecurityOperationsPanel from '../components/SecurityOperationsPanel';
 import { formatCreditAmount, formatDateTime, NOT_RECORDED } from '../lib/operator-format';
 import {
@@ -459,7 +461,7 @@ export function OperatorDashboardPage() {
             <OverviewStatsPanel hide={['money']} />
             <div className="grid gap-4 sm:grid-cols-2">
               <StatCard
-                label="Feedback"
+                label="Reports"
                 value={String(overview.feedback.total)}
                 sub={`${overview.feedback.last7} in the last 7 days`}
               />
@@ -486,7 +488,7 @@ export function OperatorDashboardPage() {
 
       {tab === 'improvement' ? <ImprovementSummaryPanel /> : null}
 
-      {tab === 'feedback' ? <FeedbackInboxPanel /> : null}
+      {tab === 'feedback' ? <FeedbackInboxPanel accounts={CONSOLE_ACCOUNTS_PAGE} /> : null}
 
       {tab === 'support' ? <SupportTicketQueuePanel /> : null}
 
@@ -529,7 +531,14 @@ export function OperatorDashboardPage() {
       {tab === 'money' ? <RouteEconomicsPanel /> : null}
 
       {tab === 'operations' ? <OperationsControlsPanel /> : null}
-      {tab === 'operations' ? <SettingsRegistryPanel /> : null}
+      {tab === 'operations' ? (
+        // The council panel below links to this section's own hash, and the hash of the
+        // open tab only moves the page when an element carries it.
+        <div id="operations">
+          <SettingsRegistryPanel />
+        </div>
+      ) : null}
+      {tab === 'operations' ? <CouncilOperationsPanel /> : null}
       {tab === 'operations' ? <BackgroundJobsPanel /> : null}
       {tab === 'operations' ? <ServiceHealthPanel /> : null}
       {tab === 'operations' ? <ServiceDashboardsPanel /> : null}

@@ -20,6 +20,8 @@ import type {
 } from '@agiworkforce/cloud-contracts';
 import type { ImageGenerationStage } from '@/features/chat/lib/media-turn';
 import type { PaywallRecoveryAction } from '@/features/chat/types/message-metadata';
+import { onAppCommand } from '@shared/lib/app-commands';
+import { reportRunningTurns } from '@shared/lib/running-turns';
 import { useMediaStore } from '@shared/stores/media-store';
 import {
   generateVideo as startVideoGeneration,
@@ -124,6 +126,11 @@ export interface GenerateImageOptions {
   authority?: RequestAuthority;
   /** Told when the request is sent and when its result arrives, the two moments the client can see. */
   onStage?: (stage: Exclude<ImageGenerationStage, 'sending'>) => void;
+  /**
+   * Told the key the server files the image under. The request waits for it, so a page that keeps
+   * the key can ask for the image again after a reload.
+   */
+  beforeRequest?: (requestKey: string, stopped: AbortSignal) => Promise<void>;
   aspectRatio?: ManagedMediaImageAspectRatio;
   size?: '1024x1024' | '1792x1024' | '1024x1792';
   provider?: 'google' | 'openai';
@@ -165,7 +172,7 @@ const PAYWALL_ERROR_RECOVERY: Readonly<Record<string, MediaPaywallRecoveryAction
 };
 const PAYWALL_ERROR_TYPES = new Set(['insufficient_quota', 'plan_upgrade_required']);
 const MAX_MEDIA_RETRY_AFTER_SECONDS = 5 * 60;
-const IMAGE_GENERATION_TIMEOUT_CODE = 'image_generation_timeout';
+export const IMAGE_GENERATION_TIMEOUT_CODE = 'image_generation_timeout';
 const IMAGE_GENERATION_TIMEOUT_MESSAGE =
   'The image did not finish in time. Try again or pick another image model.';
 export const IMAGE_GENERATION_CANCELLED_CODE = 'image_generation_cancelled';
@@ -186,6 +193,9 @@ const IMAGE_JOB_IN_PROGRESS_MESSAGE =
   'This image is still being made. It will appear in your Library when it is ready. Use Try again to show it here.';
 const IMAGE_JOB_UNREACHABLE_MESSAGE =
   'The connection was lost, so this image may not have started. Check your Library before you try again.';
+/** The server has no image under the key a page saved before it asked. */
+export const IMAGE_NOT_STARTED_CODE = 'image_not_started';
+const IMAGE_NOT_STARTED_MESSAGE = 'This image was not started. Try again.';
 const IMAGE_JOB_STATUS_TIMEOUT_MS = 15_000;
 const IMAGE_JOB_FOLLOW_POLL_MS = 3_000;
 /**
@@ -214,6 +224,13 @@ interface ActiveImageGeneration {
 }
 
 const activeImageGenerations = new Map<string, ActiveImageGeneration>();
+
+/** Whether this page itself waits for the image it asked for under this key. */
+export function isImageRequestActive(requestKey: string): boolean {
+  return [...activeImageGenerations.values()].some(
+    ({ idempotencyKey }) => idempotencyKey === requestKey,
+  );
+}
 
 type CancelAnswer = { settled: boolean; status: string | null };
 
@@ -255,12 +272,46 @@ function requestImageJobCancellation(
   return first.then((answer) => answer.status);
 }
 
+/** Waits for `work`, and no longer once the person stopped the image. */
+async function untilStopped(work: Promise<void> | undefined, stopped: AbortSignal): Promise<void> {
+  if (!work) return;
+  let stop: () => void = () => undefined;
+  const ended = new Promise<never>((_resolve, reject) => {
+    stop = () => reject(stopped.reason);
+  });
+  stopped.addEventListener('abort', stop, { once: true });
+  try {
+    if (stopped.aborted) stop();
+    await Promise.race([work, ended]);
+  } finally {
+    stopped.removeEventListener('abort', stop);
+  }
+}
+
 function cancelledImageMessage(outcome: string | null, requestStarted: boolean): string {
   if (!requestStarted || outcome === 'canceled') return IMAGE_GENERATION_CANCELLED_MESSAGE;
   if (outcome === 'processing' || outcome === 'queued' || outcome === 'completed') {
     return IMAGE_GENERATION_CANCEL_TOO_LATE_MESSAGE;
   }
   return IMAGE_GENERATION_CANCEL_UNCONFIRMED_MESSAGE;
+}
+
+let releaseStopCommand: (() => void) | null = null;
+
+function publishImageTurns(): void {
+  const scopes = new Set<string>();
+  for (const { scope } of activeImageGenerations.values()) if (scope !== null) scopes.add(scope);
+  reportRunningTurns('images', [...scopes]);
+  if (scopes.size === 0) {
+    releaseStopCommand?.();
+    releaseStopCommand = null;
+    return;
+  }
+  releaseStopCommand ??= onAppCommand('stop-running-turns', () => {
+    for (const { scope } of [...activeImageGenerations.values()]) {
+      if (scope !== null) cancelImageGenerations(scope);
+    }
+  });
 }
 
 export function cancelImageGenerations(scope: string): boolean {
@@ -695,6 +746,7 @@ export function useMediaGeneration() {
         requestStarted: false,
       };
       activeImageGenerations.set(jobId, active);
+      publishImageTurns();
 
       const dispatchAuthority = createRequestAuthority(
         authority.session,
@@ -737,6 +789,10 @@ export function useMediaGeneration() {
           lookup = { idempotency_key: idempotencyKey };
         }
 
+        await untilStopped(
+          options.beforeRequest?.(idempotencyKey, deadline.signal),
+          deadline.signal,
+        );
         sentAt = Date.now();
         const response = await dispatchAuthority.fetch(IMAGE_GENERATE_PATH, {
           method: 'POST',
@@ -819,10 +875,57 @@ export function useMediaGeneration() {
       } finally {
         if (deadlineTimer !== undefined) clearTimeout(deadlineTimer);
         activeImageGenerations.delete(jobId);
+        publishImageTurns();
         retireStaleJobs();
       }
     },
     [addJob, updateJob, bindAuthority, retireStaleJobs],
+  );
+
+  /** Waits for an image asked for before the page was reloaded, without asking for it again. */
+  const followImage = useCallback(
+    async (
+      requestKey: string,
+      options: { authority?: RequestAuthority; cancelScope: string; requestedAt: number },
+    ): Promise<GeneratedImageResult> => {
+      const authority = bindAuthority(options.authority);
+      const active: ActiveImageGeneration = {
+        authority,
+        scope: options.cancelScope,
+        controller: new AbortController(),
+        idempotencyKey: requestKey,
+        cancelled: false,
+        requestStarted: true,
+      };
+      activeImageGenerations.set(requestKey, active);
+      publishImageTurns();
+      try {
+        const followed = await followImageJob({
+          authority,
+          lookup: { idempotency_key: requestKey },
+          sentAt: options.requestedAt,
+          signal: active.controller.signal,
+        });
+        if (!followed) {
+          throw new MediaGenerationApiError(IMAGE_NOT_STARTED_MESSAGE, {
+            code: IMAGE_NOT_STARTED_CODE,
+          });
+        }
+        return followed;
+      } catch (error) {
+        authority.assertCurrent();
+        if (!active.cancelled) throw error;
+        const outcome = await (active.cancelOutcome ?? null);
+        authority.assertCurrent();
+        throw new MediaGenerationApiError(cancelledImageMessage(outcome, true), {
+          code: IMAGE_GENERATION_CANCELLED_CODE,
+        });
+      } finally {
+        activeImageGenerations.delete(requestKey);
+        publishImageTurns();
+      }
+    },
+    [bindAuthority],
   );
 
   const startVideo = useCallback(
@@ -978,6 +1081,7 @@ export function useMediaGeneration() {
 
   return {
     generateImage,
+    followImage,
     generateVideo,
     startVideoGeneration: startVideo,
     watchVideoGeneration: watchVideo,

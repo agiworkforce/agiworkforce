@@ -6,7 +6,10 @@ type FreeTrialClientModule = typeof import('../src/features/cloud-bridge/freeTri
 type AgentLoopModule = typeof import('../src/features/computer-use/agentLoop');
 type ManagedChatHandlerModule = typeof import('../src/features/cloud-bridge/managedChatHandler');
 
-interface CapturedAgentLoopOptions {
+interface CapturedAgentLoopOptions extends Pick<
+  import('../src/features/computer-use/agentLoop').AgentLoopOptions,
+  'taskTabs' | 'resolveDestination' | 'onStepLimit' | 'siteTask'
+> {
   model: string;
   signal: AbortSignal;
   assertOwnership: () => Promise<void>;
@@ -168,6 +171,7 @@ const harness = vi.hoisted(() => {
       ),
       query: vi.fn(() => Promise.resolve([{ ...tab }])),
       sendMessage: vi.fn(() => Promise.resolve()),
+      onCreated: { addListener: vi.fn(), removeListener: vi.fn() },
       onRemoved: {
         addListener: vi.fn((listener: (typeof tabRemovedListeners)[number]) => {
           tabRemovedListeners.push(listener);
@@ -291,8 +295,16 @@ vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) =
   getManagedModelAccess: harness.getManagedModelAccess,
 }));
 
-import { assertDestinationAllowlisted, navigate } from '../src/features/computer-use/cdpDriver';
-import { MAX_RUN_GUIDANCE_CHARS } from '../src/features/computer-use/agentLoop';
+import {
+  assertDestinationAllowlisted,
+  navigate,
+  waitForPageCondition,
+} from '../src/features/computer-use/cdpDriver';
+import {
+  MAX_RUN_GUIDANCE_CHARS,
+  resolveApprovalRequirement,
+  type AgentLoopOptions,
+} from '../src/features/computer-use/agentLoop';
 import { APPROVED_ON_CARD } from '../src/features/computer-use/askBeforeActing';
 import { USER_TAKEOVER_MAX_MS } from '../src/features/computer-use/runOwnership';
 import localeCatalog from '../_locales/en/messages.json';
@@ -333,13 +345,113 @@ function dispatch(
   });
 }
 
-async function startRun(runId: string): Promise<CapturedAgentLoopOptions> {
+const ALL_SITES_KEY = 'agi_cu_all_sites_approval';
+const PANEL = 'panel-under-test';
+let allowances = 0;
+
+/** The person presses "Allow for this task" on the card of the task named. */
+async function allowForTask(taskId: string, origin = SITE_A, tabId = RUN_TAB_ID): Promise<void> {
+  allowances += 1;
+  expect(
+    await dispatch({
+      type: 'GRANT_SITE_ONCE',
+      grantId: `site_once_allowance-${allowances}`,
+      taskId,
+      clientInstanceId: PANEL,
+      origin,
+      tabId,
+      use: 'act',
+      hostPermissionAdded: false,
+    }),
+  ).toMatchObject({ success: true });
+}
+
+async function allowedFor(taskId: string, origin = SITE_A): Promise<boolean> {
+  const answer = await dispatch({ type: 'CHECK_SITE_ONCE', taskId, origin, use: 'act' });
+  return answer['success'] === true;
+}
+
+const endTask = (taskId: string): Promise<unknown> =>
+  dispatch({ type: 'REVOKE_SITE_ONCE', taskId });
+
+type CallerHandoff = Record<'handoffId' | 'toolCallId' | 'clientInstanceId' | 'streamId', string>;
+type ToolHandoff = (calls: unknown[]) => Promise<Record<string, unknown>>;
+/** The chat replies being written now, by reply id, as the worker's own chat handler sees them. */
+const replies = new Map<string, { onToolHandoff: ToolHandoff; finish: () => void }>();
+let steps = 0;
+
+/**
+ * A chat reply asks for a browser task, as in the product: the reply is written by the worker, its
+ * step waits in the worker, and what comes back is the link the panel puts on the task it starts.
+ */
+async function askedByReply(reply: string): Promise<CallerHandoff> {
+  if (!replies.has(reply)) {
+    harness.executeChat.mockImplementationOnce(
+      (request: { signal?: AbortSignal }, dependencies: { onToolHandoff: ToolHandoff }) =>
+        new Promise((resolve) => {
+          const finish = (): void =>
+            resolve({ status: 'error', code: 'cancelled', message: 'Cancelled.' });
+          request.signal?.addEventListener('abort', finish, { once: true });
+          replies.set(reply, { onToolHandoff: dependencies.onToolHandoff, finish });
+        }),
+    );
+    const { owner } = await dispatch({ type: 'GET_CLOUD_AUTH_TOKEN', refresh: false });
+    expect(
+      await dispatch({
+        type: 'CHAT_MESSAGE',
+        owner,
+        clientInstanceId: PANEL,
+        id: reply,
+        text: 'Read the page',
+        historyConversationId: `conversation-of-${reply}`,
+      }),
+    ).toMatchObject({ success: true });
+    await vi.waitFor(() => expect(replies.has(reply)).toBe(true), { interval: 1 });
+  }
+  steps += 1;
+  const toolCallId = `call-task-${steps}`;
+  const sent = (): Record<string, unknown> | undefined =>
+    (harness.chromeMock.runtime.sendMessage.mock.calls as unknown as unknown[][])
+      .map(([message]) => message as Record<string, unknown>)
+      .find(
+        (message) =>
+          message?.['type'] === 'CHAT_TOOL_HANDOFF' &&
+          (message['calls'] as Array<{ id: string }>)[0]!.id === toolCallId,
+      );
+  // A reply gets a browser step only once the person agreed to AGI working on websites. Which sites the
+  // task may use is the case's own matter, so its setting comes back before the task starts.
+  const allSites = harness.localStore[ALL_SITES_KEY];
+  harness.localStore[ALL_SITES_KEY] = true;
+  void replies
+    .get(reply)!
+    .onToolHandoff([
+      {
+        id: toolCallId,
+        type: 'function',
+        function: { name: 'browser_task', arguments: '{"goal":"read the page"}' },
+      },
+    ])
+    .catch(() => undefined);
+  await vi.waitFor(() => expect(sent()).toBeDefined(), { interval: 1 });
+  harness.localStore[ALL_SITES_KEY] = allSites;
+  return {
+    handoffId: sent()!['handoffId'] as string,
+    toolCallId,
+    clientInstanceId: PANEL,
+    streamId: reply,
+  };
+}
+
+/** Starts a task in the tab under test: for the chat reply named, or from the composer. */
+async function startRun(runId: string, reply?: string): Promise<CapturedAgentLoopOptions> {
+  const callerHandoff = reply === undefined ? undefined : await askedByReply(reply);
   harness.captured.options = null;
   const response = await dispatch({
     type: 'AGI_START_COMPUTER_USE',
     goal: 'complete the application',
     tabId: RUN_TAB_ID,
     runId,
+    ...(callerHandoff ? { callerHandoff } : {}),
   });
   expect(response['success'], String(response['error'])).toBe(true);
   const options = harness.captured.options;
@@ -366,6 +478,7 @@ function pageNavigations(): string[] {
     .map((call) => String((call[2] as { url?: unknown } | undefined)?.url));
 }
 
+import { describeCancellationReason } from '../src/features/computer-use/browserTaskResult';
 import {
   forgetNavigationEvidence,
   noteAgentNavigation,
@@ -397,6 +510,9 @@ describe('background service worker security guards', () => {
     // Tasks run side by side, one per tab: a run left by the previous case still holds the tab, so
     // it is stopped the way a person stops every task.
     await dispatch({ type: 'CANCEL_COMPUTER_USE', reason: 'user_cleared' });
+    await dispatch({ type: 'REVOKE_SITE_ONCE', clientInstanceId: PANEL });
+    for (const { finish } of replies.values()) finish();
+    replies.clear();
     harness.withoutAgentEvidence = false;
     forgetNavigationEvidence(RUN_TAB_ID);
     harness.runAgentLoop.mockClear();
@@ -652,29 +768,14 @@ describe('background service worker security guards', () => {
     });
   });
 
-  it('checks a retained grant against the exact origin and revocation state', async () => {
-    const grantId = 'site_once_background-check';
-    expect(await dispatch({ type: 'CHECK_SITE_ONCE', grantId, origin: SITE_A })).toMatchObject({
-      success: false,
-    });
-    expect(
-      await dispatch({
-        type: 'GRANT_SITE_ONCE',
-        grantId,
-        origin: SITE_A,
-        hostPermissionAdded: false,
-      }),
-    ).toMatchObject({ success: true });
-    expect(await dispatch({ type: 'CHECK_SITE_ONCE', grantId, origin: SITE_A })).toMatchObject({
-      success: true,
-    });
-    expect(await dispatch({ type: 'CHECK_SITE_ONCE', grantId, origin: SITE_B })).toMatchObject({
-      success: false,
-    });
-    await dispatch({ type: 'REVOKE_SITE_ONCE', grantId });
-    expect(await dispatch({ type: 'CHECK_SITE_ONCE', grantId, origin: SITE_A })).toMatchObject({
-      success: false,
-    });
+  it('answers for the exact site and the task named, until that task ends', async () => {
+    expect(await allowedFor('reply-check')).toBe(false);
+    await allowForTask('reply-check');
+    expect(await allowedFor('reply-check')).toBe(true);
+    expect(await allowedFor('reply-check', SITE_B)).toBe(false);
+    expect(await allowedFor('reply-of-another-chat')).toBe(false);
+    await endTask('reply-check');
+    expect(await allowedFor('reply-check')).toBe(false);
   });
 
   describe('a side panel closing in one window', () => {
@@ -702,20 +803,8 @@ describe('background service worker security guards', () => {
       return () => onDisconnect();
     }
 
-    async function grantOnce(grantId: string): Promise<void> {
-      expect(
-        await dispatch({
-          type: 'GRANT_SITE_ONCE',
-          grantId,
-          origin: SITE_A,
-          hostPermissionAdded: false,
-        }),
-      ).toMatchObject({ success: true });
-    }
-
     it('keeps one-time access while a panel the restarted worker never heard from is still open', async () => {
-      const grantId = 'site_once_panel-elsewhere';
-      await grantOnce(grantId);
+      await allowForTask('reply-elsewhere');
       harness.chromeMock.runtime.getContexts.mockResolvedValueOnce([
         { windowId: 7, documentId: 'panel-unregistered' },
         { windowId: 9, documentId: 'panel-closing' },
@@ -723,25 +812,17 @@ describe('background service worker security guards', () => {
       connectPanel(9, 'panel-closing')();
       await new Promise((resolve) => setTimeout(resolve, 20));
 
-      expect(await dispatch({ type: 'CHECK_SITE_ONCE', grantId, origin: SITE_A })).toMatchObject({
-        success: true,
-      });
-      await dispatch({ type: 'REVOKE_SITE_ONCE', grantId });
+      expect(await allowedFor('reply-elsewhere')).toBe(true);
     });
 
     it('withdraws one-time access when the last panel anywhere closes', async () => {
-      const grantId = 'site_once_last-panel';
-      await grantOnce(grantId);
+      await allowForTask('reply-last-panel');
       harness.chromeMock.runtime.getContexts.mockResolvedValueOnce([
         { windowId: 9, documentId: 'panel-last' },
       ]);
       connectPanel(9, 'panel-last')();
 
-      await vi.waitFor(async () =>
-        expect(await dispatch({ type: 'CHECK_SITE_ONCE', grantId, origin: SITE_A })).toMatchObject({
-          success: false,
-        }),
-      );
+      await vi.waitFor(async () => expect(await allowedFor('reply-last-panel')).toBe(false));
     });
   });
 
@@ -1520,7 +1601,7 @@ describe('background service worker security guards', () => {
   it('does not expose retained grant checks to a content script', async () => {
     expect(
       await dispatch(
-        { type: 'CHECK_SITE_ONCE', grantId: 'site_once_background-check', origin: SITE_A },
+        { type: 'CHECK_SITE_ONCE', taskId: 'reply-check', origin: SITE_A, use: 'act' },
         {
           id: EXTENSION_ID,
           url: `${SITE_A}/start`,
@@ -2822,6 +2903,30 @@ describe('background service worker security guards', () => {
         }
       });
 
+      it('pauses with one button when the task has used its steps, and goes on once they press it', async () => {
+        putStorage(CONSENT_KEY, [SITE_A]);
+        const options = await startRun('cu_run_step_limit');
+        try {
+          harness.chromeMock.runtime.sendMessage.mockClear();
+          let settled = false;
+          const waiting = options.onStepLimit!(100).then(() => {
+            settled = true;
+          });
+          const paused = sent('AGI_CU_STATE').find((message) => message['status'] === 'paused')!;
+          expect(paused['reason']).toBe('cuStepLimitPaused');
+          expect(paused['continueSite']).toBe(new URL(SITE_A).host);
+          expect(settled).toBe(false);
+          expect(
+            await dispatch({ type: 'RESUME_COMPUTER_USE', runId: 'cu_run_step_limit' }),
+          ).toMatchObject({ success: true, running: true });
+          await waiting;
+          expect(options.signal.aborted).toBe(false);
+          expect(sent('AGI_CU_STATE').some((message) => message['status'] === 'error')).toBe(false);
+        } finally {
+          await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: 'cu_run_step_limit' });
+        }
+      });
+
       it('treats a public-looking name served from a private address as a local page, with its own card', async () => {
         const options = await startRun('cu_run_private_address');
         await options.onActionStateChange(true);
@@ -3052,18 +3157,572 @@ describe('background service worker security guards', () => {
       // the record and must not read as this run's approval being withdrawn.
       putStorage(CONSENT_KEY, []);
       putStorage('agi_cu_all_sites_approval', false);
-      await dispatch({
-        type: 'GRANT_SITE_ONCE',
-        grantId: 'site_once_task-only-run',
-        origin: SITE_A,
-        hostPermissionAdded: false,
-      });
-      const options = await startRun('cu_run_task_only');
+      await allowForTask('reply-task-only');
+      const options = await startRun('cu_run_task_only', 'reply-task-only');
 
       putStorage(CONSENT_KEY, [SITE_B]);
 
       expect(options.signal.aborted).toBe(false);
-      await dispatch({ type: 'REVOKE_SITE_ONCE', grantId: 'site_once_task-only-run' });
+    });
+
+    describe('past the half hour an "Allow for this task" lasts by itself', () => {
+      const HALF_HOUR = 30 * 60_000;
+      let task = '';
+      const granted = (origin = SITE_A) => allowedFor(task, origin);
+
+      async function allow(taskId: string, origin = SITE_A): Promise<void> {
+        task = taskId;
+        putStorage(CONSENT_KEY, []);
+        putStorage('agi_cu_all_sites_approval', false);
+        putStorage(SITE_ALLOWLIST_KEY, []);
+        await allowForTask(taskId, origin);
+      }
+
+      beforeEach(() => {
+        vi.useFakeTimers({
+          toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+        });
+      });
+      afterEach(async () => {
+        await endTask(task);
+        vi.useRealTimers();
+      });
+
+      it('goes on for the task it was given for, and ends soon after that task', async () => {
+        const runId = 'cu_run_long_task';
+        await allow('reply-long-task');
+        const options = await startRun(runId, task);
+        for (let minute = 0; minute < 95; minute += 1) {
+          if (minute % 10 === 0) options.onProgress({ kind: 'tool_call', toolName: 'click' });
+          await vi.advanceTimersByTimeAsync(60_000);
+          expect(await granted(), `minute ${minute + 1}`).toBe(true);
+        }
+        await options.assertOwnership();
+        expect(options.signal.aborted).toBe(false);
+        await dispatch({ type: 'CANCEL_COMPUTER_USE', runId, reason: 'user_stopped' });
+        await vi.advanceTimersByTimeAsync(66_000);
+        expect(await granted()).toBe(false);
+      });
+
+      it('ends, with its task, when the task has reported nothing for a quarter of an hour', async () => {
+        await allow('reply-silent');
+        const options = await startRun('cu_run_silent', task);
+        await vi.advanceTimersByTimeAsync(25 * 60_000);
+        options.onProgress({ kind: 'tool_call', toolName: 'click' });
+        await vi.advanceTimersByTimeAsync(14 * 60_000);
+        expect(await granted()).toBe(true);
+        expect(options.signal.aborted).toBe(false);
+        await vi.advanceTimersByTimeAsync(3 * 60_000);
+        expect(await granted()).toBe(false);
+        expect(options.signal.aborted).toBe(true);
+      });
+
+      it('goes on while the task is paused, and asks nothing again when it is handed back', async () => {
+        const LOCAL = 'http://localhost:8123';
+        const runId = 'cu_run_paused_long';
+        await allow('reply-paused-long', LOCAL);
+        harness.tab.url = `${LOCAL}/start`;
+        const options = await startRun(runId, task);
+        await vi.advanceTimersByTimeAsync(20 * 60_000);
+        options.onProgress({ kind: 'tool_call', toolName: 'click' });
+        await vi.advanceTimersByTimeAsync(9 * 60_000);
+        const handedBack = options.requestTakeover('Enter the code.');
+        await vi.advanceTimersByTimeAsync(14 * 60_000);
+        expect(await granted(LOCAL)).toBe(true);
+        harness.chromeMock.runtime.sendMessage.mockClear();
+        await dispatch({ type: 'RESUME_COMPUTER_USE', runId });
+        await handedBack;
+        expect(JSON.stringify(harness.chromeMock.runtime.sendMessage.mock.calls)).not.toContain(
+          'AGI_CU_APPROVE_REQUEST',
+        );
+        await vi.advanceTimersByTimeAsync(10 * 60_000);
+        expect(await granted(LOCAL)).toBe(true);
+        expect(options.signal.aborted).toBe(false);
+      });
+
+      it('ends soon after a task whose page stopped answering during a wait', async () => {
+        await allow('reply-frozen-page');
+        const callerHandoff = await askedByReply(task);
+        const { runAgentLoop } = harness;
+        const waited = vi.fn();
+        runAgentLoop.mockImplementationOnce((_goal, tabId, options) => {
+          harness.captured.options = options;
+          return waitForPageCondition(tabId, { text: 'Saved' }, 5_000, options.signal).catch(
+            (error: Error) => {
+              waited(error.message);
+              throw error;
+            },
+          ) as Promise<never>;
+        });
+        const answers = harness.debuggerMock.sendCommand.getMockImplementation()!;
+        harness.debuggerMock.sendCommand.mockImplementation(() => undefined);
+        try {
+          await dispatch({
+            type: 'AGI_START_COMPUTER_USE',
+            goal: 'save the contact',
+            tabId: RUN_TAB_ID,
+            runId: 'cu_run_frozen_page',
+            callerHandoff,
+          });
+          await vi.advanceTimersByTimeAsync(60_000);
+          expect(waited).toHaveBeenCalledWith('cuPageNotResponding');
+          const state = await dispatch({ type: 'GET_COMPUTER_USE_STATE' });
+          expect(state['runs'] ?? []).toEqual([]);
+          await vi.advanceTimersByTimeAsync(HALF_HOUR);
+          expect(await granted()).toBe(false);
+        } finally {
+          harness.debuggerMock.sendCommand.mockImplementation(answers);
+        }
+      });
+
+      it('ends on time when no task runs under it', async () => {
+        await allow('reply-without-a-run');
+        await vi.advanceTimersByTimeAsync(HALF_HOUR - 1_000);
+        expect(await granted()).toBe(true);
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(await granted()).toBe(false);
+      });
+
+      it('is not kept by a task of another chat', async () => {
+        await allow('reply-of-another-chat');
+        putStorage(CONSENT_KEY, [SITE_A]);
+        putStorage(SITE_ALLOWLIST_KEY, [SITE_A]);
+        const options = await startRun('cu_run_under_record');
+        await vi.advanceTimersByTimeAsync(HALF_HOUR);
+        expect(await granted()).toBe(false);
+        expect(options.signal.aborted).toBe(false);
+      });
+
+      it('names itself as the reason when it is taken back under a running task', async () => {
+        await allow('reply-grant-taken');
+        const options = await startRun('cu_run_grant_taken', task);
+        await endTask(task);
+        expect(options.signal.reason).toMatchObject({ reasonCode: 'site_task_approval_ended' });
+        expect(describeCancellationReason('site_task_approval_ended')).toContain(
+          'for one task only',
+        );
+      });
+    });
+
+    it('looks where a new tab is going only while a browser task runs', async () => {
+      const [created] = harness.chromeMock.tabs.onCreated.addListener.mock.calls[0] as unknown as [
+        (tab: Record<string, unknown>) => void,
+      ];
+      const opened = { id: 77, windowId: 7, url: '' };
+      harness.chromeMock.tabs.get.mockClear();
+      created(opened);
+      expect(harness.chromeMock.tabs.get).not.toHaveBeenCalled();
+      await startRun('cu_run_sees_tabs');
+      harness.chromeMock.tabs.get.mockClear();
+      created(opened);
+      expect(harness.chromeMock.tabs.get).toHaveBeenCalledWith(77);
+    });
+
+    describe('a site allowed for one task, while another task runs', () => {
+      const LOCAL = 'http://localhost:8123';
+      const OTHER_TAB = 42;
+      const OPENED = 43;
+      const WORKED_IN = 44;
+      const pages = new Map<number, string>();
+      const cards = (): Array<Record<string, unknown>> =>
+        (harness.chromeMock.runtime.sendMessage.mock.calls as unknown as unknown[][])
+          .map((call) => call[0] as Record<string, unknown>)
+          .filter((message) => message?.['type'] === 'AGI_CU_APPROVE_REQUEST');
+      const plan = (task: CapturedAgentLoopOptions, tool: string, args: Record<string, unknown>) =>
+        resolveApprovalRequirement(WORKED_IN, tool, args, task as unknown as AgentLoopOptions);
+
+      /** One task holds "Allow for this task" on a local site; the other works in a tab it opened. */
+      async function twoTasks(): Promise<CapturedAgentLoopOptions> {
+        putStorage(SITE_ALLOWLIST_KEY, [SITE_A]);
+        putStorage(CONSENT_KEY, [SITE_A]);
+        await allowForTask('reply-holds-grant', LOCAL, OTHER_TAB);
+        pages.clear();
+        for (const [id, url] of [
+          [RUN_TAB_ID, `${SITE_A}/start`],
+          [OTHER_TAB, `${LOCAL}/wiki`],
+          [OPENED, `${LOCAL}/reports`],
+          [WORKED_IN, `${SITE_A}/work`],
+        ] as const)
+          pages.set(id, url);
+        const { tabs, scripting } = harness.chromeMock;
+        tabs.get.mockImplementation(async (id: number) => {
+          const url = pages.get(id);
+          if (!url) throw new Error('no such tab');
+          return { id, url, windowId: harness.tab.windowId, active: false };
+        });
+        (scripting.executeScript as ReturnType<typeof vi.fn>).mockImplementation(
+          async ({ target }: { target: { tabId: number } }) => [
+            { documentId: `document-${target.tabId}`, result: pages.get(target.tabId) },
+          ],
+        );
+        const start = async (tabId: number, runId: string, reply: string) => {
+          const callerHandoff = await askedByReply(reply);
+          harness.captured.options = null;
+          const answer = await dispatch({
+            type: 'AGI_START_COMPUTER_USE',
+            goal: 'read the reports',
+            tabId,
+            runId,
+            callerHandoff,
+          });
+          expect(answer['success'], String(answer['error'])).toBe(true);
+          return harness.captured.options!;
+        };
+        const first = await start(OTHER_TAB, 'cu_run_holds_grant', 'reply-holds-grant');
+        const second = await start(RUN_TAB_ID, 'cu_run_beside', 'reply-beside');
+        await first.assertOwnership();
+        const joined = { windowId: harness.tab.windowId };
+        await second.taskTabs!.joinOpened({ ...joined, tabId: WORKED_IN, url: `${SITE_A}/work` });
+        await second.taskTabs!.joinOpened({ ...joined, tabId: OPENED, url: `${LOCAL}/reports` });
+        await second.onActionStateChange(true);
+        await second.taskTabs!.execute(
+          await second.taskTabs!.prepare('switch_tab', { tabId: WORKED_IN }),
+        );
+        await second.onActionStateChange(false);
+        harness.chromeMock.runtime.sendMessage.mockClear();
+        return second;
+      }
+
+      afterEach(async () => {
+        await dispatch({ type: 'CANCEL_COMPUTER_USE', reason: 'user_cleared' });
+        harness.chromeMock.tabs.get.mockImplementation((tabId: number) =>
+          tabId === harness.tab.id
+            ? Promise.resolve({ ...harness.tab })
+            : Promise.reject(new Error('no such tab')),
+        );
+      });
+
+      it.each([
+        ['closes its tab to go there', 'close_tab', { tabId: WORKED_IN, returnToTabId: OPENED }],
+        ['switches there', 'switch_tab', { tabId: OPENED }],
+        ['opens it', 'open_tab', { url: `${LOCAL}/reports` }],
+      ])('asks when the other task %s, and stays when the answer is no', async (_n, tool, args) => {
+        const second = await twoTasks();
+        const planned = plan(second, tool, args).then(
+          () => 'planned',
+          (error: Error) => error.message,
+        );
+        await vi.waitFor(() => expect(cards()).toHaveLength(1));
+        expect(cards()[0]).toMatchObject({ toolName: 'site_access', runId: 'cu_run_beside' });
+        await dispatch({
+          type: 'AGI_CU_APPROVE_RESPONSE',
+          requestId: cards()[0]!['requestId'],
+          allowed: false,
+        });
+        await expect(planned).resolves.toBe('cuNavigationDeclined');
+      });
+
+      it('goes on when the person says yes, and asks nothing twice', async () => {
+        const second = await twoTasks();
+        const planned = plan(second, 'switch_tab', { tabId: OPENED });
+        await vi.waitFor(() => expect(cards()).toHaveLength(1));
+        await dispatch({
+          type: 'AGI_CU_APPROVE_RESPONSE',
+          requestId: cards()[0]!['requestId'],
+          allowed: true,
+        });
+        await expect(planned).resolves.toBeDefined();
+        expect(cards()).toHaveLength(1);
+      });
+
+      it('does not follow a tab its page moves there after the check', async () => {
+        const second = await twoTasks();
+        pages.set(OPENED, `${SITE_A}/reports`);
+        const prepare = second.taskTabs!.prepare.bind(second.taskTabs);
+        vi.spyOn(second.taskTabs!, 'prepare').mockImplementationOnce((action, args) => {
+          pages.set(OPENED, `${LOCAL}/reports`);
+          return prepare(action, args);
+        });
+        await expect(plan(second, 'switch_tab', { tabId: OPENED })).rejects.toThrow();
+      });
+
+      it('gives the other task nothing when it is there already', async () => {
+        const second = await twoTasks();
+        pages.set(WORKED_IN, `${LOCAL}/reports`);
+        const { authorizeBrowserToolTab } =
+          await import('../src/features/browser-tools/tabAuthority');
+        expect(second.siteTask).toBe('reply-beside');
+        for (const task of [second.siteTask, undefined])
+          await expect(authorizeBrowserToolTab(WORKED_IN, { task })).rejects.toThrow();
+        await expect(
+          authorizeBrowserToolTab(WORKED_IN, { task: 'reply-holds-grant' }),
+        ).resolves.toMatchObject({ origin: LOCAL });
+      });
+    });
+
+    describe('several chats allowed the same site, each for its own task', () => {
+      const LOCAL = 'http://localhost:8123';
+      const chats = ['A', 'B', 'C', 'D'] as const;
+      type Chat = (typeof chats)[number];
+      const tabOf = (chat: Chat): number => 60 + chats.indexOf(chat);
+      const runOf = (chat: Chat): string => `cu_run_chat_${chat}`;
+      const replyOf = (chat: Chat): string => `reply-of-chat-${chat}-${cases}`;
+      const tasks = new Map<Chat, CapturedAgentLoopOptions>();
+      let cases = 0;
+
+      beforeEach(() => {
+        vi.useFakeTimers({
+          toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+        });
+        // The worker answers one message so many times a minute, so no case shares its minutes with
+        // another, hour-long ones included.
+        cases += 1;
+        vi.setSystemTime(Date.now() + cases * 12 * 60 * 60_000);
+        tasks.clear();
+        putStorage(CONSENT_KEY, []);
+        putStorage('agi_cu_all_sites_approval', false);
+        putStorage(SITE_ALLOWLIST_KEY, []);
+        harness.chromeMock.tabs.get.mockImplementation(async (id: number) => ({
+          id,
+          url: `${LOCAL}/page-${id}`,
+          windowId: harness.tab.windowId,
+          active: false,
+        }));
+      });
+      afterEach(async () => {
+        await dispatch({ type: 'CANCEL_COMPUTER_USE', reason: 'user_cleared' });
+        await dispatch({ type: 'REVOKE_SITE_ONCE', clientInstanceId: PANEL });
+        vi.useRealTimers();
+        harness.chromeMock.tabs.get.mockImplementation((tabId: number) =>
+          tabId === harness.tab.id
+            ? Promise.resolve({ ...harness.tab })
+            : Promise.reject(new Error('no such tab')),
+        );
+      });
+
+      const startFor = (chat: Chat, callerHandoff: CallerHandoff) =>
+        dispatch({
+          type: 'AGI_START_COMPUTER_USE',
+          goal: 'read the page',
+          tabId: tabOf(chat),
+          runId: runOf(chat),
+          callerHandoff,
+        });
+      const askToStart = async (chat: Chat) => startFor(chat, await askedByReply(replyOf(chat)));
+
+      async function start(chat: Chat): Promise<void> {
+        harness.captured.options = null;
+        const answer = await askToStart(chat);
+        expect(answer['success'], String(answer['error'])).toBe(true);
+        tasks.set(chat, harness.captured.options!);
+      }
+
+      const wait = async (minutes: number, ...reporting: Chat[]): Promise<void> => {
+        for (let passed = 0; passed < minutes; passed += 10) {
+          for (const chat of reporting)
+            tasks.get(chat)!.onProgress({ kind: 'tool_call', toolName: 'click' });
+          await vi.advanceTimersByTimeAsync(10 * 60_000);
+        }
+      };
+
+      const allowedChats = async (): Promise<string> => {
+        const allowed: string[] = [];
+        for (const chat of chats) if (await allowedFor(replyOf(chat), LOCAL)) allowed.push(chat);
+        return allowed.join('');
+      };
+      const working = (): string =>
+        [...tasks]
+          .filter(([, task]) => !task.signal.aborted)
+          .map(([chat]) => chat)
+          .sort()
+          .join('');
+
+      const moved = (tabId: number, url: string): void => {
+        for (const [listener] of harness.chromeMock.tabs.onUpdated.addListener.mock
+          .calls as unknown as Array<[(id: number, change: { url: string }) => void]>)
+          listener(tabId, { url });
+      };
+
+      /** [what happens, who is still allowed, who still works] for A, B and C at work on one site. */
+      const EVENTS: ReadonlyArray<
+        readonly [string, () => Promise<unknown> | void, string, string]
+      > = [
+        ['the reply of B ends', () => endTask(replyOf('B')), 'AC', 'AC'],
+        ['the reply of A ends', () => endTask(replyOf('A')), 'BC', 'BC'],
+        [
+          'the person stops the task of B',
+          () => dispatch({ type: 'CANCEL_COMPUTER_USE', runId: runOf('B') }),
+          'ABC',
+          'AC',
+        ],
+        [
+          'A is paused and handed back',
+          async () => {
+            const back = tasks.get('A')!.requestTakeover('Enter the code.');
+            await wait(10, 'B', 'C');
+            await dispatch({ type: 'RESUME_COMPUTER_USE', runId: runOf('A') });
+            await back;
+          },
+          'ABC',
+          'ABC',
+        ],
+        ['B clicks through to another site', () => moved(tabOf('B'), `${SITE_B}/x`), 'ABC', 'ABC'],
+        [
+          'the tab of B leaves the site after its task was stopped',
+          async () => {
+            await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: runOf('B') });
+            moved(tabOf('B'), `${SITE_B}/x`);
+          },
+          'AC',
+          'AC',
+        ],
+        ['an hour passes and only A reports steps', () => wait(60, 'A'), 'A', 'A'],
+        [
+          'the person blocks the site',
+          () => putStorage(USER_SITE_BLOCKLIST_STORAGE_KEY, ['localhost']),
+          '',
+          '',
+        ],
+        [
+          'the panel closes',
+          () => dispatch({ type: 'REVOKE_SITE_ONCE', clientInstanceId: PANEL }),
+          '',
+          '',
+        ],
+      ];
+
+      describe.each([
+        ['A, B, C', ['A', 'B', 'C']],
+        ['C, B, A', ['C', 'B', 'A']],
+        ['B, C, A', ['B', 'C', 'A']],
+      ] as ReadonlyArray<readonly [string, readonly Chat[]]>)(
+        'allowed as A, B, C and started as %s',
+        (_name, order) => {
+          it.each(EVENTS)('%s', async (_event, act, allowed, works) => {
+            for (const chat of ['A', 'B', 'C'] as const)
+              await allowForTask(replyOf(chat), LOCAL, tabOf(chat));
+            for (const chat of order) await start(chat);
+            expect(await allowedChats()).toBe('ABC');
+            await act();
+            expect(await allowedChats()).toBe(allowed);
+            expect(working()).toBe(works);
+          });
+        },
+      );
+
+      it('refuses to start a task on what another chat was allowed', async () => {
+        await allowForTask(replyOf('B'), LOCAL, tabOf('B'));
+        const answer = await askToStart('A');
+        expect(answer['success']).toBe(false);
+        await start('B');
+        expect(working()).toBe('B');
+      });
+
+      it('keeps what a task waiting in line was allowed, and starts it when its turn comes', async () => {
+        for (const chat of chats) await allowForTask(replyOf(chat), LOCAL, tabOf(chat));
+        for (const chat of ['A', 'B', 'C'] as const) await start(chat);
+        const askedForD = await askedByReply(replyOf('D'));
+        harness.captured.options = null;
+        const waiting = startFor('D', askedForD);
+        await wait(60, 'A', 'B', 'C');
+        expect(harness.captured.options).toBeNull();
+        expect(await allowedChats()).toBe('ABCD');
+        await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: runOf('A') });
+        expect(await waiting).toMatchObject({ success: true });
+        expect(harness.captured.options).not.toBeNull();
+      });
+    });
+
+    describe('a frame of the site a task started on, once its page is on another site', () => {
+      const LOCAL = 'http://localhost:8123';
+      const lists = (allowed: string[], controlled = allowed): void => {
+        putStorage(SITE_ALLOWLIST_KEY, allowed);
+        putStorage(CONSENT_KEY, controlled);
+      };
+      const cards = (): Array<Record<string, unknown>> =>
+        (harness.chromeMock.runtime.sendMessage.mock.calls as unknown as unknown[][])
+          .map((call) => call[0] as Record<string, unknown>)
+          .filter((message) => message?.['type'] === 'AGI_CU_APPROVE_REQUEST');
+
+      it.each([
+        ['is used while the permission for this task holds', 'task', () => undefined, 0],
+        [
+          'asks once the panel that gave the permission is closed',
+          'task',
+          () => dispatch({ type: 'REVOKE_SITE_ONCE', clientInstanceId: PANEL }),
+          1,
+        ],
+        ['asks once the reply that asked has ended', 'task', () => endTask('reply-framed'), 1],
+        ['is used while the site stays approved', 'always', () => undefined, 0],
+        [
+          'asks once the site is off the approved-sites list',
+          'always',
+          () => lists([SITE_B], [SITE_B, LOCAL]),
+          1,
+        ],
+        [
+          'asks once browser control of the site is taken back',
+          'always',
+          () => lists([SITE_B, LOCAL], [SITE_B]),
+          1,
+        ],
+        ['asks when the task never worked on the site', 'never', () => undefined, 1],
+      ] as const)('%s', async (_name, approval, ends, asked) => {
+        putStorage(ALL_SITES_KEY, false);
+        lists(approval === 'always' ? [SITE_B, LOCAL] : [SITE_B]);
+        if (approval === 'task') await allowForTask('reply-framed', LOCAL);
+        harness.tab.url = approval === 'never' ? `${SITE_B}/start` : `${LOCAL}/start`;
+        const task = (await startRun('cu_run_framed', 'reply-framed')) as CapturedAgentLoopOptions &
+          Required<Pick<AgentLoopOptions, 'admitFrame'>>;
+        await task.onActionStateChange(true);
+        harness.tab.url = `${SITE_B}/work`;
+        await task.onActionStateChange(false);
+        await ends();
+        expect(task.signal.aborted).toBe(false);
+        harness.chromeMock.runtime.sendMessage.mockClear();
+
+        const admitted = task.admitFrame(`${LOCAL}/embed`, 'act').then(
+          () => 'admitted',
+          (error: Error) => error.message,
+        );
+        if (asked) {
+          await vi.waitFor(() => expect(cards()).toHaveLength(1), { interval: 1 });
+          expect(cards()[0]).toMatchObject({ toolName: 'site_access', title: 'cuFrameSiteTitle' });
+          await dispatch({
+            type: 'AGI_CU_APPROVE_RESPONSE',
+            requestId: cards()[0]!['requestId'],
+            allowed: false,
+          });
+        }
+        await expect(admitted).resolves.toBe(asked ? 'cuFrameDeclined' : 'admitted');
+        expect(cards()).toHaveLength(asked);
+      });
+    });
+
+    it('records a page the person watches again as soon as it reloads, not only once it has loaded', async () => {
+      const { getPageWatch } = await import('../src/features/browser-tools/pageWatch');
+      const watching = await dispatch({ type: 'SET_PAGE_WATCH', watching: true });
+      expect(watching['success'], String(watching['error'])).toBe(true);
+      try {
+        for (const listener of harness.tabUpdatedListeners)
+          listener(RUN_TAB_ID, { status: 'loading' });
+        expect(getPageWatch(RUN_TAB_ID)).toMatchObject({ suspended: true });
+        await vi.waitFor(
+          () => expect(getPageWatch(RUN_TAB_ID)).toMatchObject({ suspended: false }),
+          { interval: 1 },
+        );
+      } finally {
+        await dispatch({ type: 'SET_PAGE_WATCH', watching: false });
+      }
+    });
+
+    it('starts a task from the composer on approved sites only: no permission for one task is its own', async () => {
+      putStorage(SITE_ALLOWLIST_KEY, []);
+      putStorage(CONSENT_KEY, []);
+      const start = (extra: Record<string, unknown>) =>
+        dispatch({
+          type: 'AGI_START_COMPUTER_USE',
+          goal: 'read the page',
+          tabId: RUN_TAB_ID,
+          runId: 'cu_run_from_composer',
+          ...extra,
+        });
+      await allowForTask('cu_run_from_composer');
+      expect((await start({}))['success']).toBe(false);
+      await allowForTask('reply-that-asked');
+      const answer = await start({ callerHandoff: await askedByReply('reply-that-asked') });
+      expect(answer['success'], String(answer['error'])).toBe(true);
+      expect(harness.captured.options!.siteTask).toBe('reply-that-asked');
     });
 
     it('keeps a frame card\u2019s yes on its own task: withdrawing the stored record still ends another task there', async () => {
@@ -3089,9 +3748,8 @@ describe('background service worker security guards', () => {
       await admitted;
       // The yes belongs to that task alone: no shared grant that other tasks or the assistant read.
       expect(first.frameApprovedForRun(SITE_A)).toBe(true);
-      const { hasOneTimeSiteGrant } =
-        await import('../src/features/computer-use/oneTimeSiteGrants');
-      expect(hasOneTimeSiteGrant(SITE_A)).toBe(false);
+      const { taskSiteGrants } = await import('../src/features/computer-use/taskSiteGrants');
+      expect(taskSiteGrants.sitesHeld()).not.toContain(SITE_A);
       // The first task ends (its own site withdrawn), and its approval ends with it.
       putStorage(CONSENT_KEY, [SITE_A]);
       expect(first.frameApprovedForRun(SITE_A)).toBe(false);
@@ -3106,34 +3764,22 @@ describe('background service worker security guards', () => {
       putStorage(CONSENT_KEY, [SITE_A]);
       putStorage('agi_cu_all_sites_approval', false);
       const options = await startRun('cu_run_parallel_grant');
-      await dispatch({
-        type: 'GRANT_SITE_ONCE',
-        grantId: 'site_once_parallel-panel',
-        origin: SITE_A,
-        hostPermissionAdded: false,
-      });
+      await allowForTask('reply-of-another-chat');
 
       putStorage(CONSENT_KEY, []);
 
       expect(options.signal.aborted).toBe(true);
-      await dispatch({ type: 'REVOKE_SITE_ONCE', grantId: 'site_once_parallel-panel' });
     });
 
     it('does not adopt a parallel task\u2019s earlier grant for a run started under the stored record (E)', async () => {
       putStorage('agi_cu_all_sites_approval', false);
-      await dispatch({
-        type: 'GRANT_SITE_ONCE',
-        grantId: 'site_once_earlier-parallel',
-        origin: SITE_A,
-        hostPermissionAdded: false,
-      });
+      await allowForTask('reply-of-another-chat');
       putStorage(CONSENT_KEY, [SITE_A]);
       const options = await startRun('cu_run_stored_start');
 
       putStorage(CONSENT_KEY, []);
 
       expect(options.signal.aborted).toBe(true);
-      await dispatch({ type: 'REVOKE_SITE_ONCE', grantId: 'site_once_earlier-parallel' });
     });
 
     it('still cancels a run whose own stored approval is withdrawn while a grant covers another site', async () => {
@@ -3204,11 +3850,13 @@ describe('background service worker security guards', () => {
       await expect(navigate(RUN_TAB_ID, 'https://evil.example/steal')).rejects.toThrow(
         /not on your AGI approved-sites list/,
       );
-      await expect(assertDestinationAllowlisted(`${SITE_B}/inbox`)).rejects.toThrow(
-        /full Chrome DevTools Protocol control/,
-      );
+      await expect(
+        assertDestinationAllowlisted(`${SITE_B}/inbox`, { task: undefined }),
+      ).rejects.toThrow(/full Chrome DevTools Protocol control/);
       putStorage(CONSENT_KEY, [SITE_A, SITE_B]);
-      await expect(assertDestinationAllowlisted(`${SITE_B}/inbox`)).resolves.toBeUndefined();
+      await expect(
+        assertDestinationAllowlisted(`${SITE_B}/inbox`, { task: undefined }),
+      ).resolves.toBeUndefined();
     });
   });
 

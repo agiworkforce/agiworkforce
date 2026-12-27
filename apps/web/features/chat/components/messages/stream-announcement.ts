@@ -46,7 +46,9 @@ export function buildStreamAnnouncement(message: AnnouncedMessage | undefined): 
   // nothing had been written at all.
   if (!message || message.role !== 'assistant') return NO_RESPONSE_MESSAGE;
   const activityStatus = readAgentActivityStatus(message);
-  if (activityStatus === 'paused') return 'Response paused';
+  if (activityStatus === 'paused' || activityStatus === 'awaiting-device') {
+    return 'Response paused';
+  }
   const status: ToolStatus | undefined =
     typeof activityStatus === 'string' ? normalizeToolStatus(activityStatus) : undefined;
   if (status === 'awaiting-approval') {

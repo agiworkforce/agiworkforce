@@ -69,6 +69,7 @@
         "agiWorkforce.chat.lockEditorGroups",
         "agiWorkforce.terminal.usePythonEnvironment",
         "agiWorkforce.chat.focusView",
+        "agiWorkforce.continueAfterReload",
         "agiWorkforce.context.warningPercent",
         "agiWorkforce.editorContext.saveOpenFileBeforeSend",
         "agiWorkforce.archiveInactiveSessionsDays",
@@ -668,6 +669,16 @@
         "icon": "$(cloud-upload)"
       },
       {
+        "command": "agi-workforce.askCouncil",
+        "title": "AGI Code: Ask a Council",
+        "icon": "$(organization)"
+      },
+      {
+        "command": "agi-workforce.followCouncil",
+        "title": "AGI Code: Follow the Last Council",
+        "icon": "$(organization)"
+      },
+      {
         "command": "agi-workforce.openCloudCodeSession",
         "title": "AGI Code: Open AGI Code Session",
         "icon": "$(cloud)"
@@ -862,6 +873,11 @@
         "command": "agi-workforce.showHooks",
         "title": "AGI Code: Show Hooks",
         "icon": "$(symbol-event)"
+      },
+      {
+        "command": "agi-workforce.showAgents",
+        "title": "AGI Code: Show Agents",
+        "icon": "$(robot)"
       },
       {
         "command": "agi-workforce.showInstructions",
@@ -1452,6 +1468,12 @@
           "default": false,
           "description": "Keep tool activity collapsed until you open it. Plans, approvals, and questions stay visible."
         },
+        "agiWorkforce.continueAfterReload": {
+          "type": "boolean",
+          "scope": "application",
+          "default": true,
+          "description": "Go on with a response that a window reload cut off. The chat waits with Retry instead if you stopped it, if it waited for your approval, in Bypass mode, if another account is signed in, or if the window was closed for more than two minutes."
+        },
         "agiWorkforce.contextLines": {
           "type": "number",
           "default": 50,
@@ -1594,7 +1616,7 @@
           ],
           "enumDescriptions": [
             "Ask before file edits and commands that need approval.",
-            "Apply ordinary workspace edits and run commands classified as safe without prompting.",
+            "Applies ordinary edits and runs commands known to be safe. A second model checks other ordinary commands and either lets them run, stops them with a reason, or asks you. It sees the command, not the files a build or test runs, and the agent may have written those. With a local model you are asked instead. It can be wrong, so use Ask first for changes you want to see first.",
             "Propose a plan before making edits.",
             "Skip approval prompts for workspace/additional-directory, terminal, network-capable command, and configured MCP tool access. Selecting this requires a modal risk confirmation."
           ],
@@ -1606,7 +1628,7 @@
             "Plan",
             "Bypass permissions"
           ],
-          "description": "Default approval mode for new chats. Ask first asks before edits and commands that need approval. Edit and run also applies ordinary workspace edits and runs commands classified as safe without prompting. Plan proposes changes for review, and Bypass permissions requires explicit confirmation. This is a user setting."
+          "description": "Default approval mode for new chats. Ask first asks before edits and commands that need approval. Edit and run applies ordinary workspace edits and runs commands known to be safe, and a second model checks other ordinary commands and either lets them run, stops them with a reason, or asks you. With a local model you are asked instead. Plan proposes changes for review, and Bypass permissions requires explicit confirmation. This is a user setting."
         },
         "agiWorkforce.agent.requireShellApproval": {
           "type": "boolean",

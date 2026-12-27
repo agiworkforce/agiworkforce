@@ -147,28 +147,28 @@ revision: "f51d16e747"
 
 **Model-comparison view.** The user can open a view that runs one prompt on several models side by side.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F062-09 Side-by-side model comparison](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md)
 
 ## S62.20
 
 **Independent parallel answers.** Each model answers the same prompt independently and in parallel.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
-- Feature: [F062-09 Side-by-side model comparison](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md)
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
+- Feature: [F062-09 Side-by-side model comparison](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md); also answered by [F062-12 Council](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)
 
 ## S62.21
 
 **Synthesis answer.** After parallel answers, the product produces one synthesized answer.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
-- Feature: [F062-10 Synthesis, agreement and unique findings](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md)
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
+- Feature: [F062-10 Synthesis, agreement and unique findings](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md); also answered by [F062-12 Council](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)
 
 ## S62.22
 
 **Agreement and disagreement display.** The comparison highlights where models agree and disagree.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile partial, CLI partial, VS Code partial, Chrome partial
 - Feature: [F062-10 Synthesis, agreement and unique findings](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md)
 
 ## S62.23
@@ -182,22 +182,22 @@ revision: "f51d16e747"
 
 **Combined-source inspection.** The user can inspect the combined sources all participants used.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
-- Feature: [F062-11 Comparison sources, cost, rerun and save](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md)
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code done, Chrome done
+- Feature: [F062-11 Comparison sources, cost, rerun and save](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md); also answered by [F062-12 Council](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)
 
 ## S62.25
 
 **Comparison-cost estimate.** Before running a comparison the user sees its estimated cost.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
-- Feature: [F062-11 Comparison sources, cost, rerun and save](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md)
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
+- Feature: [F062-11 Comparison sources, cost, rerun and save](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md); also answered by [F062-12 Council](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)
 
 ## S62.26
 
 **Selected model set.** The user chooses which set of models takes part in the comparison.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
-- Feature: [F062-09 Side-by-side model comparison](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md)
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Feature: [F062-09 Side-by-side model comparison](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md); also answered by [F062-12 Council](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)
 
 ## S62.27
 
@@ -210,5 +210,5 @@ revision: "f51d16e747"
 
 **Save comparison.** The user can save a comparison and reopen it later.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
-- Feature: [F062-11 Comparison sources, cost, rerun and save](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md)
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
+- Feature: [F062-11 Comparison sources, cost, rerun and save](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md); also answered by [F062-12 Council](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)

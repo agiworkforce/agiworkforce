@@ -56,11 +56,16 @@ describe('the embedding client bounds its wait and types the failure', () => {
     },
   );
 
-  it('lets a failure that is not a deadline through unchanged, so nothing is mislabelled', async () => {
+  it('sends a dropped connection twice, and lets it through as what it was', async () => {
     const network = new TypeError('fetch failed');
-    globalThis.fetch = vi.fn(() => Promise.reject(network)) as unknown as typeof fetch;
+    const send = vi.fn(() => Promise.reject(network));
+    globalThis.fetch = send as unknown as typeof fetch;
 
-    await expect(embed()).rejects.toBe(network);
+    await expect(embed()).rejects.toMatchObject({
+      name: expect.not.stringContaining('GoogleEmbeddingError'),
+      cause: network,
+    });
+    expect(send).toHaveBeenCalledTimes(2);
   });
 });
 

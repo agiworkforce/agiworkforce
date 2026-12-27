@@ -65,12 +65,18 @@ export const BLOCK_KIND_READERS_PENDING = Object.freeze({});
 export const NOT_BLOCK_KIND_READERS = Object.freeze({
   'apps/desktop/src/runtime/CloudRuntime.ts':
     "Matches only text-delta and stop on agent events; the third match is a stop event's reason.reason === 'error'.",
+  'apps/web/features/chat/utils/research-plan.ts':
+    'Reads the phase and the steps of one Deep Research run from its journal (progress-update, lifecycle, stop) into the research card of a reply. Which block an event becomes is decided elsewhere.',
   'apps/web/lib/ads/classifier/index.ts':
     'Reads a provider StreamChunk stream (text-delta, usage, error) into one JSON reply for the topic check. It renders and stores no message block.',
   'apps/web/lib/improvement/platform-model-call.ts':
     'Reads a provider StreamChunk stream (text-delta, usage, error) into one JSON reply for the feedback analyst. It renders and stores no message block.',
+  'apps/web/lib/moderation/output-moderation.ts':
+    'Reads a provider StreamChunk stream (text-delta, usage, error) into one JSON verdict about a generated picture. It renders and stores no message block.',
   'apps/web/lib/guest-chat/guest-chat-service.ts':
     'Reads a provider StreamChunk stream (text-delta, usage, error) to count tokens, word a failure and know whether an answer had begun. The wire assembler makes what the browser renders.',
+  'apps/web/lib/council/model-call.ts':
+    'Reads the server tool loop of one council call to keep its text, name the tools it used and see a reported failure. It renders and stores no message block.',
   'apps/extension/src/features/side-panel/chat-state.ts':
     'An exhaustive switch deciding which events are safe to persist, not which block to render.',
   'apps/extension/src/features/computer-use/browserTurnActivity.ts':

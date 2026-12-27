@@ -18,44 +18,14 @@ nothing is left.
 - Wave: 4
 - Build on: web, desktop, mobile, vscode, chrome
 
-## S62.21: Synthesis answer.
-
-- Done when: After parallel answers, the product produces one synthesized answer.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S62.22: Agreement and disagreement display.
-
-- Done when: The comparison highlights where models agree and disagree.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S62.23: Unique findings per model.
 
 - Done when: The comparison lists findings unique to each model.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
 
-## S62.24: Combined-source inspection.
-
-- Done when: The user can inspect the combined sources all participants used.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S62.25: Comparison-cost estimate.
-
-- Done when: Before running a comparison the user sees its estimated cost.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S62.27: Rerun one participant.
 
 - Done when: The user can rerun a single participant without rerunning the whole comparison.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S62.28: Save comparison.
-
-- Done when: The user can save a comparison and reopen it later.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome

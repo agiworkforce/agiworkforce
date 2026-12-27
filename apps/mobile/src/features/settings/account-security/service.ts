@@ -177,11 +177,13 @@ export async function revokeAccountSession(
   });
 }
 
+/** Ends every session of the account. False when the server did not know, and left, this device's. */
 export async function revokeAllAccountSessions(
   headers: Record<string, string>,
   accountEpoch: CloudAccountEpoch,
-): Promise<void> {
-  await api.delete('/api/settings/sessions', { headers, accountEpoch });
+): Promise<boolean> {
+  const answer = await api.delete<unknown>('/api/settings/sessions', { headers, accountEpoch });
+  return !isRecord(answer) || answer['currentSessionRevoked'] !== false;
 }
 
 export interface PasswordChange {

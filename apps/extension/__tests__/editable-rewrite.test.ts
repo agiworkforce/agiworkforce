@@ -107,7 +107,7 @@ function historyRefresh(controller: EditableRewriteController) {
     openStoredConversation,
   };
   const compiled = ts.transpileModule(
-    `let lastOpenChatRefreshOnReturn = 0;\nlet tabCleanupInProgress = false;\n${refresh.getText(program)}\nreturn { run: refreshOpenAccountChatOnReturn, setTabCleanupPending: (value) => { tabCleanupInProgress = value; } };`,
+    `let lastOpenChatRefreshOnReturn = 0;\nlet tabCleanupInProgress = false;\nconst councilStarts = new Set();\n${refresh.getText(program)}\nreturn { run: refreshOpenAccountChatOnReturn, setTabCleanupPending: (value) => { tabCleanupInProgress = value; } };`,
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
   );
   // llm-guardrail-allow: executes repository-owned refresh admission in this isolated fixture.

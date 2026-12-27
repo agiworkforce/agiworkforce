@@ -10,48 +10,18 @@ Every window in which the program itself asks before a page or an agent may read
 
 ## Covers
 
-- `dialog:web/local-folder-attach`
-- `dialog:web/local-command`
-- `panel:web/local-access-section`
-- `native-dialog:desktop/dispatcher-pick-root`
-- `native-dialog:desktop/native-surface-native-message-text`
-- `native-dialog:desktop/dispatcher-shell-approval-dialog`
-- `native-dialog:desktop/dispatcher-write-shell-policy-with-consent`
-- `native-dialog:desktop/dispatcher-approve-shell-input`
-- `native-dialog:desktop/dispatcher-confirm-clear-refusal`
-- `native-dialog:desktop/workspace-drop-handle-workspace-drop`
-- `panel:web/computer-use-control-bar`
-- `native-dialog:desktop/dispatcher-confirm-computer-run`
-- `notification:desktop/computer-use-session-announce`
-- `native-dialog:desktop/computer-use-steps-review-screen-step`
-- `native-dialog:desktop/computer-use-steps-confirm-hand-back`
-- `native-dialog:desktop/quit-guard-revoke-computer-use-prompt`
-- `outside:macos/screen-recording-permission`
-- `outside:macos/accessibility-permission`
-- `native-dialog:desktop/screenshot-warn-if-screen-capture-blocked`
-- `notification:desktop/screenshot-notify`
-- `notification:desktop/voice-dictation-notify`
-- `notification:desktop/main-dictation-elsewhere`
-- `window:desktop/dictation-bar-open-dictation-bar`
-- `web:/quick-ask/dictate`
-- `native-dialog:desktop/skill-capture-confirm-start`
-- `window:desktop/recorder-overlay-window-open-recorder-overlay`
-- `outside:macos/microphone-permission`
-- `outside:macos/notification-permission`
-- `native-dialog:desktop/approval-review-approval-confirmation`
-- `native-dialog:desktop/dispatcher-confirm-always-allow`
-- `native-dialog:desktop/dispatcher-confirm-bypass-turn`
-- `native-dialog:desktop/dispatcher-confirm-thread-delete`
-- `native-dialog:desktop/dispatcher-confirm-setup-script`
-- `native-dialog:desktop/dispatcher-execute`
-- `native-dialog:desktop/mcp-approval-review-mcp-approval-confirmation`
-- `native-dialog:desktop/mcp-approval-review-mcp-approval-not-recorded`
-- `native-dialog:desktop/local-routine-service-confirm`
-- `native-dialog:desktop/ssh-session-service-connect-ssh-session`
-- `panel:web/browser-pairing-section`
-- `dialog:web/browser-tools`
-- `native-dialog:desktop/main-start-pairing-bridge`
-- `native-dialog:desktop/dispatcher-approve-browser-command`
+- `dialog:web/local-folder-attach`, `dialog:web/local-command`, `panel:web/local-access-section`, `native-dialog:desktop/dispatcher-pick-root`
+- `native-dialog:desktop/native-surface-native-message-text`, `native-dialog:desktop/dispatcher-shell-approval-dialog`, `native-dialog:desktop/dispatcher-write-shell-policy-with-consent`, `native-dialog:desktop/dispatcher-approve-shell-input`
+- `native-dialog:desktop/dispatcher-confirm-clear-refusal`, `native-dialog:desktop/workspace-drop-handle-workspace-drop`, `native-dialog:desktop/permission-manager-tell-answer-not-saved`
+- `panel:web/computer-use-control-bar`, `native-dialog:desktop/dispatcher-confirm-computer-run`, `notification:desktop/computer-use-session-announce`, `native-dialog:desktop/computer-use-steps-review-screen-step`
+- `native-dialog:desktop/computer-use-steps-confirm-hand-back`, `native-dialog:desktop/quit-guard-revoke-computer-use-prompt`, `outside:macos/screen-recording-permission`, `outside:macos/accessibility-permission`
+- `native-dialog:desktop/screenshot-warn-if-screen-capture-blocked`, `notification:desktop/screenshot-notify`, `notification:desktop/voice-dictation-notify`, `notification:desktop/main-dictation-elsewhere`
+- `window:desktop/dictation-bar-open-dictation-bar`, `web:/quick-ask/dictate`, `native-dialog:desktop/skill-capture-confirm-start`, `window:desktop/recorder-overlay-window-open-recorder-overlay`
+- `outside:macos/microphone-permission`, `outside:macos/notification-permission`
+- `native-dialog:desktop/approval-review-approval-confirmation`, `native-dialog:desktop/dispatcher-confirm-always-allow`, `native-dialog:desktop/dispatcher-confirm-bypass-turn`, `native-dialog:desktop/dispatcher-confirm-thread-delete`
+- `native-dialog:desktop/dispatcher-confirm-setup-script`, `native-dialog:desktop/dispatcher-execute`, `native-dialog:desktop/mcp-approval-review-mcp-approval-confirmation`, `native-dialog:desktop/mcp-approval-review-mcp-approval-not-recorded`
+- `native-dialog:desktop/local-routine-service-confirm`, `native-dialog:desktop/ssh-session-service-connect-ssh-session`
+- `panel:web/browser-pairing-section`, `dialog:web/browser-tools`, `native-dialog:desktop/main-start-pairing-bridge`, `native-dialog:desktop/dispatcher-approve-browser-command`
 - `native-dialog:desktop/browser-steps-allowed-by-user`
 
 ## Set up for this file
@@ -60,12 +30,12 @@ DESK-START, DESK-SIGN-IN, DESK-LINK, DESK-FRESH and what macOS may ask are in `d
 
 A "question of the program" is drawn by macOS over the window. The first button is the one that allows nothing; Return and Escape press it. Some questions do not come again for a minute after "Cancel". In the words below "…" stands for the name that is shown there. A person sits at the Mac for flows 02 and 03: the program moves the pointer and listens. An agent that itself controls the screen would be taken for the person: then those two flows are BLOCKED ("two programs cannot share one pointer").
 
-- **DESK-TOOL line.** In a new chat of AGI Desktop with the switch "Use this computer" on (the plus, "More composer options"), type the `QA tool` line and press Return. If the answer says that the tool "was not offered", the switch, the folder or "Any app" is off.
+- **DESK-TOOL line.** In a new chat of AGI Desktop with the switch "Use this computer" on (the plus, "Add attachments and tools"), type the `QA tool` line and press Return. If the answer says that the tool "was not offered", the switch, the folder or "Any app" is off.
 - **QA-DESK-FOLDER.** Run `mkdir -p ~/agi-qa-files/desk/inner && cd ~/agi-qa-files/desk && printf 'The code word is VELA-74.\n' > notes.txt && printf 'inner\n' > inner/deep.txt && touch app.bin`.
 
 ## Flow DESK-PERM-01: Give a folder, attach from it and run a command
 
-Covers: `dialog:web/local-folder-attach`, `dialog:web/local-command`, `panel:web/local-access-section`, `native-dialog:desktop/dispatcher-pick-root`, `native-dialog:desktop/native-surface-native-message-text`, `native-dialog:desktop/dispatcher-shell-approval-dialog`, `native-dialog:desktop/dispatcher-write-shell-policy-with-consent`, `native-dialog:desktop/dispatcher-approve-shell-input`, `native-dialog:desktop/dispatcher-confirm-clear-refusal`, `native-dialog:desktop/workspace-drop-handle-workspace-drop`
+Covers: `dialog:web/local-folder-attach`, `dialog:web/local-command`, `panel:web/local-access-section`, `native-dialog:desktop/dispatcher-pick-root`, `native-dialog:desktop/native-surface-native-message-text`, `native-dialog:desktop/dispatcher-shell-approval-dialog`, `native-dialog:desktop/dispatcher-write-shell-policy-with-consent`, `native-dialog:desktop/dispatcher-approve-shell-input`, `native-dialog:desktop/dispatcher-confirm-clear-refusal`, `native-dialog:desktop/workspace-drop-handle-workspace-drop`, `native-dialog:desktop/permission-manager-tell-answer-not-saved`
 
 First run: to confirm
 
@@ -73,13 +43,13 @@ First run: to confirm
 
 - Start: AGI Desktop signed in as `lane-desktop` after DESK-FRESH, on a new chat, gate on Normal.
 - State: Set up QA-DESK-FOLDER. No folder is allowed yet.
-- Anchors: the plus ("More composer options") at the bottom left of the message box.
+- Anchors: the plus ("Add attachments and tools") at the bottom left of the message box.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the plus ("More composer options") | The menu with "Attach from local folder", "Attach clipboard", "Run a local command", "Use the browser" and the switch "Use this computer" | 3 s |
+| 1 | Click the plus ("Add attachments and tools") | The menu with "Attach from local folder", "Attach clipboard", "Run a local command", "Use the browser" and the switch "Use this computer" | 3 s |
 | 2 | Click "Attach from local folder" | A dialog "Attach from a local folder" with "No folders are approved yet. Choose one, and Desktop asks your permission before it reads anything inside." and "Choose a folder" | 5 s |
 | 3 | Click "Choose a folder" | The Mac's window "Choose a project folder" with the button "Approve folder" | 5 s |
 | 4 | Choose the folder `agi-qa-files/desk` | A question of the program "Allow AGI Desktop to read files in" the folder, with "Deny", "Allow this session" and "Always allow" | 10 s |
@@ -145,13 +115,18 @@ First run: to confirm
 | 59 | Error | Look at "Read files" in Settings | "Refused until you quit AGI Desktop" | 5 s |
 | 60 | Error | Click "Withdraw" beside it | A question of the program "Let AGI Desktop ask again to …?" with "read files in" and the folder, "Cancel" and "Clear Refusal" | 5 s |
 | 61 | Error | Click "Clear Refusal" | The line is gone | 5 s |
-| 62 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 63 | Offline | Click "Run a local command" in the plus menu | The dialog works: it needs no connection | 5 s |
-| 64 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 65 | Refresh | Quit AGI Desktop | The program is gone | 10 s |
-| 66 | Refresh | Set up DESK-START | "desk" is still in "Folders", "ls" and "mv" still in their lists, and the answers for a session are gone from "Permissions" | 40 s |
-| 67 | Refresh | Click "Remove" beside "desk" | "Remove access to desk?" that says nothing on disk changes, with "Remove access" and "Cancel" | 5 s |
-| 68 | Refresh | Click "Remove access" | "No folders approved yet. AGI reads an approved folder only when you ask." | 5 s |
+| 62 | Error | Run `chmod 500 ~/agi-qa-desktop` | Terminal is ready. The program cannot save an answer now | 2 s |
+| 63 | Error | Click "Attach from local folder" in the plus menu | The question "Allow AGI Desktop to read files in" the folder again | 10 s |
+| 64 | Error | Click "Always allow" | A message of the program "Your answer could not be saved on this computer." with "It holds until you quit AGI Desktop. After that you may be asked again." and "OK" | 5 s |
+| 65 | Error | Click "OK" | The message is gone and the dialog lists "inner" and "notes.txt" | 10 s |
+| 66 | Error | Run `chmod 700 ~/agi-qa-desktop` | Terminal is ready | 2 s |
+| 67 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 68 | Offline | Click "Run a local command" in the plus menu | The dialog works: it needs no connection | 5 s |
+| 69 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 70 | Refresh | Quit AGI Desktop | The program is gone | 10 s |
+| 71 | Refresh | Set up DESK-START | "desk" is still in "Folders", "ls" and "mv" still in their lists, and the answers for a session are gone from "Permissions" | 40 s |
+| 72 | Refresh | Click "Remove" beside "desk" | "Remove access to desk?" that says nothing on disk changes, with "Remove access" and "Cancel" | 5 s |
+| 73 | Refresh | Click "Remove access" | "No folders approved yet. AGI reads an approved folder only when you ask." | 5 s |
 
 ### Pass
 
@@ -270,7 +245,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Press Command Shift 2 while Screen Recording is not allowed | A message "AGI Desktop needs permission to capture your screen." with the place in System Settings and "OK", or the question of macOS itself. BLOCKED when it is allowed already | 10 s |
 | 2 | Set up DESK-LINK `agiworkforce-cloud://settings/desktop` | "General desktop settings". There is no message box here | 20 s |
-| 3 | Press Command Shift 2 | A notification "Screenshot copied to clipboard" with words that the image was not attached | 10 s |
+| 3 | Press Command Shift 1 with a Finder window behind AGI Desktop | A notification "Screenshot copied to clipboard" with words that the image was not attached | 10 s |
 | 4 | Press Command N | A new chat | 15 s |
 | 5 | Press Option Shift V | macOS asks for the microphone the first time; a person allows it. Then a strip with moving bars replaces the row of the message box | 15 s |
 | 6 | Say "test" | The bars move | 3 s |

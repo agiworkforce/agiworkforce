@@ -340,6 +340,15 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'some deleted chats still shared',
   },
   {
+    match: /lib\/council\/sweep\.ts$/,
+    functions: ['closeEndedCouncils'],
+    reason:
+      'the hourly sweep, reached only from api/cron/reap-agent-runs, finds councils whose run has ' +
+      'ended and that nobody closed, in every workspace at once; it reads only the run, account and ' +
+      'workspace ids, and each council is then closed on a connection claimed for exactly that ' +
+      'account and workspace',
+  },
+  {
     match: /lib\/server\/retention\/deleted-projects\.ts$/,
     functions: ['clearDeletedProjects'],
     reason:
@@ -1010,6 +1019,16 @@ const ALLOWLIST = [
       'other statement over cloud_agent_runs stays policed.',
   },
   {
+    match: /lib\/council\/sweep\.ts$/,
+    tables: ['cloud_agent_runs', 'councils'],
+    functions: ['closeEndedCouncils'],
+    reason:
+      'a fleet-wide cron sweep with no caller to constrain by, like reapOrphanedCloudAgentRuns: it ' +
+      'reads the ids of ended councils nobody closed, and closes each on a connection claimed for ' +
+      'its own account and workspace. Stated here because the statement would otherwise pass on ' +
+      'the `user_id` of its join, which is no scope.',
+  },
+  {
     match: /lib\/services\/cloud-agent-run-reaper\.ts$/,
     tables: ['cloud_agent_runs', 'cloud_agent_events'],
     functions: ['compactFinishedRunEvents'],
@@ -1421,10 +1440,28 @@ const ALLOWLIST = [
     match: /features\/admin\/services\/founder-feedback\.ts$/,
     tables: ['feedback'],
     reason:
-      'only imported by app/api/operator/route.ts, which calls requirePlatformAdmin() before ' +
-      "every write. Setting a feedback item's triage status and linking the ticket opened from " +
-      'it is the founder console acting on a report a member sent to the platform, by its id, ' +
+      'only imported by app/api/operator/route.ts, which admits the CEO, or a role holding ' +
+      'feedback.triage (setting a status) or tickets.manage (opening a case), before the write. ' +
+      "Setting a feedback item's triage status and linking the ticket opened from " +
+      'it is staff acting on a report a member sent to the platform, by its id, ' +
       'with an audit event carrying the old and new value.',
+  },
+  {
+    match: /features\/admin\/services\/feedback-inbox\.ts$/,
+    tables: ['feedback'],
+    reason:
+      'only imported by app/api/operator/route.ts, which admits the CEO or a role holding ' +
+      'feedback.read before the read and writes a data_accessed audit event carrying the row ' +
+      'count. Listing what every member sent to the platform, with its triage status and the ' +
+      'case it became, is the purpose of the inbox; no caller-supplied account id is read.',
+  },
+  {
+    match: /lib\/support\/tickets\/case-report\.ts$/,
+    tables: ['feedback'],
+    reason:
+      'only imported by lib/support/tickets/desk-service.ts, whose routes require tickets.manage ' +
+      'and audit every case read. It reads the one report linked to the case being opened, by ' +
+      "the case id, so the specialist sees the reporter's app, page and screenshot.",
   },
   {
     match: /features\/admin\/services\/operator-waitlist\.ts$/,
@@ -1482,6 +1519,18 @@ const ALLOWLIST = [
       'owner would report the viewer their own usage instead of the product. The subscriptions ' +
       'and profiles reads only assign each account to a plan or a cohort for counting; the ' +
       'response carries counts and rates, never a user id',
+  },
+  {
+    match: /features\/admin\/services\/council-metrics\.ts$/,
+    tables: ['cloud_agent_runs', 'councils', 'council_agents', 'council_tasks'],
+    reason:
+      'only imported by app/api/admin/council/route.ts, which calls ' +
+      'requireStaffCapability(health.read) before the read and drops the money fields a role may ' +
+      'not see. Every statement is a deliberately platform-wide aggregate over customer accounts: ' +
+      'outcomes, percentiles, averages, failure counts and the councils that stopped moving. ' +
+      'Scoping any of them to one owner would report the viewer their own councils instead of the ' +
+      'product. The run id only joins the tables; the response carries counts, rates and amounts, ' +
+      'never a user id, a run id, a question, an answer, a message or a note',
   },
   {
     match: /features\/admin\/services\/broken-rollup\.ts$/,

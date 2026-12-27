@@ -91,7 +91,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Key line: '<n> key(s)' (ProjectsPanel.tsx:79-85).
 - Toast '<name> is archived.' (ProjectsPanel.tsx:415).
 - Inline error text under the dialog or card; message 'We could not confirm whether the project was updated. Check the project state before repeating this action.' when a write may or may not have reached the server (ProjectsPanel.tsx:64-65).
-- API refusal for a capped key: HTTP 429, error code project_spend_limit_reached, with project_id and reset_at (project-spend.ts:73-83).
+- API refusal for a capped key: HTTP 429, error code project_spend_limit_reached with project_id and reset_at, or project_spend_limit_held with Retry-After while running requests hold the rest of the limit (project-spend.ts).
 
 **Settings**
 

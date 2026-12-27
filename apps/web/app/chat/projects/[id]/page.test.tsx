@@ -320,6 +320,18 @@ describe('project detail composer mode (WEB-PROJECT-COMPOSER-MODE-CARRYOVER-01)'
     expect(useChatStore.getState().getComposerToggles(scope).researchEnabled).toBe(false);
   });
 
+  it('leaves Council off in the new chat, because it was armed for this one send', () => {
+    render(<ProjectDetailPage />);
+    const { toggleScope, onSend } = latestComposer();
+    useChatStore.getState().setComposerToggles({ councilEnabled: true }, toggleScope);
+    onSend('merge the ledgers?', undefined, undefined, {
+      workMode: 'auto',
+      projectId: projectFixture.id,
+      council: { config: null },
+    });
+    expect(useChatStore.getState().getComposerToggles(null).councilEnabled).toBe(false);
+  });
+
   it("hands the tools chosen here to the new chat, but not this send's own skill or research", () => {
     useChatStore.getState().setComposerToggles({ codeExecutionEnabled: false }, null);
     render(<ProjectDetailPage />);
@@ -532,6 +544,21 @@ describe('project detail page icon and colour picker', () => {
     );
   });
 
+  it('puts an icon that could not be saved back without a new time', async () => {
+    projectApi.updateProject.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const user = userEvent.setup();
+    render(<ProjectDetailPage />);
+
+    await user.click(screen.getByTestId('project-appearance-trigger'));
+    const picker = await screen.findByTestId('project-appearance-picker');
+    await user.click(within(picker).getByRole('option', { name: 'Terminal' }));
+
+    const stored = () => useChatProjectStore.getState().projects[0];
+    await waitFor(() => expect(projectApi.updateProject).toHaveBeenCalled());
+    await waitFor(() => expect(stored()?.iconEmoji).not.toBe('terminal'));
+    expect(stored()?.updatedAt).toBe(projectFixture.updatedAt);
+  });
+
   it('closes via the Close row and returns focus to the trigger', async () => {
     const user = userEvent.setup();
     render(<ProjectDetailPage />);
@@ -580,6 +607,7 @@ describe('project pin', () => {
     await pinProject();
 
     await waitFor(() => expect(useChatProjectStore.getState().projects[0]?.starred).toBe(false));
+    expect(useChatProjectStore.getState().projects[0]?.updatedAt).toBe(projectFixture.updatedAt);
   });
 });
 

@@ -64,7 +64,6 @@ const service = vi.hoisted(() => ({
   grantBonusCredits: vi.fn(),
   resetUserUsage: vi.fn(),
   readOperatorOverview: vi.fn(),
-  readRecentFeedback: vi.fn(),
   readRecentUsers: vi.fn(),
 }));
 vi.mock('@/features/admin/services/operator-metrics', () => service);

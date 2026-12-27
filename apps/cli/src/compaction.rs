@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use crate::models::Message;
 
-const DEFAULT_CONTEXT_LIMIT: usize = 128_000;
+pub(crate) const DEFAULT_CONTEXT_LIMIT: usize = 128_000;
 const MAX_INSTRUCTION_TOKENS: usize = 10_000;
 
 const ROOT_MARKERS: &[&str] = &[
@@ -54,13 +54,13 @@ pub struct ContextUsage {
 /// once the reply is reserved.
 pub fn context_usage(
     messages: &[Message],
-    model: &str,
+    context_window: usize,
     reserved_output_tokens: usize,
     usage_anchor: Option<agiworkforce_agent_core::context::ContextUsageAnchor>,
 ) -> ContextUsage {
     let budget = agiworkforce_agent_core::context::context_budget(
         messages,
-        context_limit(model),
+        context_window,
         reserved_output_tokens,
         usage_anchor,
     );
@@ -561,7 +561,7 @@ mod tests {
     fn context_usage_uses_catalog_limit() {
         let usage = context_usage(
             &[Message::text("user", "x".repeat(400))],
-            "unknown-model",
+            context_limit("unknown-model"),
             0,
             None,
         );

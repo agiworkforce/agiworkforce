@@ -139,6 +139,9 @@ import {
   type DeviceStepCapability,
 } from '@agiworkforce/local-runtime-contract';
 import { deviceStepToolDefs } from '@/lib/device-steps/device-tools';
+import type { DeviceWithdrawal } from '@/lib/device-steps/device-withdrawal';
+import { deviceSurfaceOf, type DeviceStepOrigin } from '@/lib/device-steps/device-step-origin';
+import { requestComesFromDevice } from '@/lib/device-steps/requesting-device';
 import {
   cloudHostStepToolDefs,
   resolveCloudHostForTurn,
@@ -743,6 +746,7 @@ import { offeredConnectorIds } from '@/lib/connectors/offered-connectors';
 import { moderateManagedPrompt } from '@/lib/moderation';
 import { timePhase } from '@/lib/observability/phase-timer';
 import { assertCapabilityAvailable, readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
+import { closedCouncilCapabilities } from '@/lib/feature-flags/council-gate';
 import { upgradeOfferOpenFor } from '@/lib/server/billing-waitlist-access';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
 import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';
@@ -768,6 +772,7 @@ import {
   applyTurnToolProhibition,
   mergeTurnToolProhibitions,
   resolveTurnToolProhibition,
+  toolsDeclinedByCaller,
   type TurnToolProhibition,
 } from './turn-tool-prohibition';
 import { type TurnToolOffer, withheldToolNames, withheldToolsTurnNotice } from './turn-tool-offer';
@@ -923,6 +928,12 @@ export const ChatCompletionRequestSchema = z
     /** Per-chat Memory override. False skips memory injection and memory writes for this turn. */
     memory_enabled: z.boolean().optional(),
     personalization: z.boolean().optional(),
+    /**
+     * True for a turn another device asked this one to run, such as a task from
+     * a paired phone. It only ever narrows: the turn is held to the device's
+     * remote work switch. It stays in the checkpoint, so a resumed turn keeps it.
+     */
+    asked_remotely: z.boolean().optional(),
     routing_profile: z.enum(ROUTING_PROFILE_CHOICES).optional(),
     memory_command: z
       .object({
@@ -2307,6 +2318,10 @@ export type ProcessedRequest = {
    * of the model.
    */
   deviceHost?: DesktopHostDeclaration;
+  /** Where the turn was asked for, seen from `deviceHost`. A turn without it counts as remote. */
+  deviceStepOrigin?: DeviceStepOrigin;
+  /** The device a durable run had to leave out, and why. `deviceHost` is absent then. */
+  deviceWithdrawal?: DeviceWithdrawal;
   /**
    * The agent's cloud computer, declared by the server for a turn in the thread
    * of an agent whose environment is `computer`. Never set from a header.
@@ -3162,26 +3177,29 @@ async function productCapabilityExclusions(input: {
   scoped: UserScopedDb;
   workspaceControls: ResolvedWorkspaceControls | null;
 }): Promise<CapabilityExclusions> {
-  const [gate, codeExecution] = await Promise.all([
-    readKillSwitchGate(
-      buildFlagSubject(input.request, {
-        userId: input.userId,
-        workspaceId: input.scoped.organizationId,
-        role: null,
-        plan: input.planTier,
-        surface: input.surface,
-      }),
-    ).catch((error: unknown) => {
+  const flagSubject = buildFlagSubject(input.request, {
+    userId: input.userId,
+    workspaceId: input.scoped.organizationId,
+    role: null,
+    plan: input.planTier,
+    surface: input.surface,
+  });
+  const [gate, councilClosed, codeExecution] = await Promise.all([
+    readKillSwitchGate(flagSubject).catch((error: unknown) => {
       logger.warn(
         { error, userId: input.userId },
         'Kill-switch gate unreadable; the product overview lists capabilities as shipped',
       );
       return null;
     }),
+    closedCouncilCapabilities(flagSubject),
     resolveCloudCodeExecutionPolicy(input.scoped.db, input.userId),
   ]);
   return {
-    closedCapabilities: platformCapabilitiesOf(gate?.closedCapabilities ?? []),
+    closedCapabilities: [
+      ...platformCapabilitiesOf(gate?.closedCapabilities ?? []),
+      ...councilClosed,
+    ],
     userDisabledCapabilities: userDisabledCapabilities(codeExecution),
     workspaceDisabledCapabilities: workspaceDisabledCapabilities(
       input.workspaceControls?.featureAccess,
@@ -4725,12 +4743,13 @@ export function withoutWorkspaceDisabledDeviceCapabilities(
   const withheld = new Set<DeviceStepCapability>([
     ...(controls.featureAccess.computer_use ? [] : ['computer.use' as const]),
     ...(controls.featureAccess.browser ? [] : ['browser.site' as const, 'browser.cdp' as const]),
+    ...(controls.featureAccess.filesystem
+      ? []
+      : ['filesystem.read' as const, 'filesystem.write' as const, 'shell.execute' as const]),
   ]);
   if (withheld.size === 0) return deviceHost;
-  return {
-    ...deviceHost,
-    capabilities: deviceHost.capabilities.filter((capability) => !withheld.has(capability)),
-  };
+  const capabilities = deviceHost.capabilities.filter((capability) => !withheld.has(capability));
+  return capabilities.length > 0 ? { ...deviceHost, capabilities } : null;
 }
 
 /**
@@ -5251,6 +5270,20 @@ async function processAdmittedRequest(
     planTier: subscription.plan_tier,
   });
   if (cloudHost) deviceHost = null;
+  const deviceStepOrigin: DeviceStepOrigin | Promise<DeviceStepOrigin> =
+    !deviceHost || chatRequest.asked_remotely === true
+      ? 'remote'
+      : requestComesFromDevice((await scopedDbPromise).db, request, {
+          userId,
+          surface: deviceSurfaceOf(chatSurface),
+          installId: deviceHost.deviceId,
+        }).then(
+          (confirmed) => (confirmed ? 'this_device' : 'unconfirmed'),
+          (error: unknown) => {
+            logger.warn({ error, requestId }, '[request-processor] declared device not confirmed');
+            return 'unconfirmed';
+          },
+        );
   const disabledFeature = workspaceControls
     ? workspaceFeaturesForChatRequest(chatRequest, chatSurface).find(
         (feature) => !workspaceControls.featureAccess[feature],
@@ -6207,10 +6240,13 @@ async function processAdmittedRequest(
     textFileLeftToSandbox: textFilesLeftToSandbox.length > 0,
   });
   const turnToolProhibition = mergeTurnToolProhibitions(
-    resolveTurnToolProhibition(lastUserText, {
-      surface: chatSurface,
-      searchRequested: chatRequest.search_requested === true,
-    }),
+    mergeTurnToolProhibitions(
+      resolveTurnToolProhibition(lastUserText, {
+        surface: chatSurface,
+        searchRequested: chatRequest.search_requested === true,
+      }),
+      toolsDeclinedByCaller(chatRequest),
+    ),
     options.turnToolProhibition,
   );
   applyTurnToolProhibition(chatRequest, turnToolProhibition);
@@ -9195,6 +9231,7 @@ async function processAdmittedRequest(
     requestId,
     chatSurface,
     ...(deviceHost ? { deviceHost } : {}),
+    ...(deviceHost ? { deviceStepOrigin: await deviceStepOrigin } : {}),
     ...(cloudHost ? { cloudHost } : {}),
     ...((deviceHost || cloudHost) && webSearchDomainPolicy
       ? { deviceWebDomainPolicy: webSearchDomainPolicy }

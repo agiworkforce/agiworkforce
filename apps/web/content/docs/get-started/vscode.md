@@ -29,7 +29,7 @@ The mode button in the message box sets what the agent does without asking:
 - **Plan:** plans first and changes nothing until you agree.
 - **Ask first:** asks before file edits and commands that need approval.
 - **Edit automatically:** edits files and asks before every command.
-- **Edit and run:** the default until you choose another. Edits files, runs commands classified as safe and asks for the rest.
+- **Edit and run:** the default until you choose another. Edits files and runs commands classified as safe. A second model checks other ordinary commands and can let them run, stop them or ask you. You are asked about the rest, and about all of them with a local model.
 - **Bypass permissions:** works without approval questions. You confirm it before it turns on.
 
 A permission question appears above the message box with **Allow** and **Deny**. The arrow beside **Allow** opens wider answers when there are any. After a reply changes a file that was already there, **Keep** and **Undo** appear above each change. [Chat in VS Code](/help/vscode-chat) explains each of these.

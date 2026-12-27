@@ -30,6 +30,7 @@ import {
   MANAGED_CLOUD_CHAT_MAX_METADATA_LENGTH,
   managedCloudMetadataLength,
 } from './conversations';
+import { COUNCIL_MESSAGE_METADATA_KEY, readCouncilMessageReference } from './council';
 
 /** Set when a key had to be dropped whole to fit the row under the cap. */
 export const METADATA_TRUNCATED_KEY = 'metadataTruncated';
@@ -53,9 +54,10 @@ const PERSISTED_ACTIVITY_MAX_FILES_PER_ENTRY = 8;
 const PERSISTED_ACTIVITY_STRING_CHARS = 256;
 
 /**
- * Keys that must survive every drop pass. All of them are scalars or short
- * strings, so the essential row has a small ceiling and the drop loop below
- * always terminates under the cap.
+ * Keys that must survive every drop pass. All of them are scalars, short
+ * strings, or a council's reference, which its schema keeps to a few of those,
+ * so the essential row has a small ceiling and the drop loop below always
+ * terminates under the cap.
  */
 const ESSENTIAL_KEYS: ReadonlySet<string> = new Set([
   'model',
@@ -84,6 +86,7 @@ const ESSENTIAL_KEYS: ReadonlySet<string> = new Set([
   'truncated',
   'truncationReason',
   METADATA_TRUNCATED_KEY,
+  COUNCIL_MESSAGE_METADATA_KEY,
 ]);
 
 /** Longest string an essential key may carry, so the essential row is bounded. */
@@ -678,7 +681,10 @@ export function projectPersistedMessageMetadata(
   for (const [key, value] of Object.entries(metadata)) {
     if (value === undefined) continue;
     if (ESSENTIAL_KEYS.has(key)) {
-      const bounded = boundEssential(value);
+      const bounded =
+        key === COUNCIL_MESSAGE_METADATA_KEY
+          ? (readCouncilMessageReference({ [key]: value }) ?? undefined)
+          : boundEssential(value);
       if (bounded !== undefined) projected[key] = bounded;
       continue;
     }

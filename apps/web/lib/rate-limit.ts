@@ -437,6 +437,23 @@ export const rateLimitConfigs = {
     window: '1 m',
     failClosed: false, // Refusing a reconnect strands a run that is still going
   },
+  // Each start holds and spends on many model calls, so a limiter that cannot
+  // answer refuses it.
+  'council-start': {
+    limit: 6,
+    window: '1 m',
+    failClosed: true,
+  },
+  'council-estimate': {
+    limit: 60,
+    window: '1 m', // recalculated while a person edits a council
+    failClosed: false,
+  },
+  'council-action': {
+    limit: 60,
+    window: '1 m',
+    failClosed: false, // Refusing a stop would keep a council spending
+  },
   'image-generation': {
     limit: 10,
     window: '1 m', // 10 image generation requests per minute (expensive operation)
@@ -477,6 +494,11 @@ export const rateLimitConfigs = {
     limit: 10,
     window: '1 m', // 10 admin security actions per minute
     failClosed: true, // Security-sensitive: block if Redis fails
+  },
+  'admin-feedback': {
+    limit: 120,
+    window: '1 m', // One reader: a page of 50 reports with their screenshots, more pages, and a read per change.
+    failClosed: true, // Staff surface over customer data: block if the limiter cannot count.
   },
   'admin-operator': {
     limit: 30,

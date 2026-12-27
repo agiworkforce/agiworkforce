@@ -3,6 +3,9 @@
 import { useSyncExternalStore } from 'react';
 import type { CloudCodeAgentTurn } from '@agiworkforce/cloud-contracts';
 import type { CloudCodeTurnMode } from '@agiworkforce/types';
+import { onAppCommand } from '@shared/lib/app-commands';
+import { reportRunningTurns } from '@shared/lib/running-turns';
+import { attendServerTurn, leaveServerTurn } from '@shared/lib/server-turns';
 
 export interface CloudCodeBackgroundTurn {
   startedAt: string;
@@ -10,11 +13,17 @@ export interface CloudCodeBackgroundTurn {
   mode: CloudCodeTurnMode;
   /** True while the task waits for its environment and has not been sent. */
   queued: boolean;
+  stop: () => void;
+  giveBack: () => void;
 }
 
 interface CloudCodeBackgroundTask {
   goal: string;
   mode: CloudCodeTurnMode;
+  /** Asks our servers to end the turn, also after the page that sent it is gone. */
+  stop: () => void;
+  /** Returns the words of a task that was cancelled before it was sent. */
+  giveBack: () => void;
 }
 
 const emptyTurns: ReadonlyMap<string, CloudCodeBackgroundTurn> = new Map();
@@ -27,17 +36,35 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+let releaseStopCommand: (() => void) | null = null;
+
+function stopEveryTurn() {
+  for (const [sessionId, turn] of [...turns]) {
+    if (!turn.queued) turn.stop();
+    else if (cancelQueuedCloudCodeTurn(sessionId)) turn.giveBack();
+  }
+}
+
 function update(next: ReadonlyMap<string, CloudCodeBackgroundTurn>) {
   turns = next;
+  reportRunningTurns('code-background', [...next.keys()]);
+  if (next.size > 0) {
+    releaseStopCommand ??= onAppCommand('stop-running-turns', stopEveryTurn);
+  } else {
+    releaseStopCommand?.();
+    releaseStopCommand = null;
+  }
   for (const listener of listeners) listener();
 }
 
 function publish(sessionId: string, entry: CloudCodeBackgroundTurn) {
+  if (!entry.queued) attendServerTurn({ kind: 'code', id: sessionId }, entry);
   update(new Map(turns).set(sessionId, entry));
 }
 
 function withdraw(sessionId: string, entry: CloudCodeBackgroundTurn) {
   if (turns.get(sessionId) !== entry) return;
+  leaveServerTurn({ kind: 'code', id: sessionId }, entry, { sawEnd: true });
   const next = new Map(turns);
   next.delete(sessionId);
   update(next);

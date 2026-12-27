@@ -2,6 +2,9 @@ import type { ReactNode } from 'react';
 
 import AccountLookupPanel from '@/features/admin/components/AccountLookupPanel';
 import CostOperationsPanel from '@/features/admin/components/CostOperationsPanel';
+import CouncilOperationsPanel, {
+  type CouncilControlLinks,
+} from '@/features/admin/components/CouncilOperationsPanel';
 import EconomicsSummaryPanel from '@/features/admin/components/EconomicsSummaryPanel';
 import FeatureFlagsPanel from '@/features/admin/components/FeatureFlagsPanel';
 import FeedbackInboxPanel from '@/features/admin/components/FeedbackInboxPanel';
@@ -23,6 +26,7 @@ import SupportTicketQueuePanel from '@/features/admin/components/SupportTicketQu
 import TestAccountsPanel from '@/features/admin/components/TestAccountsPanel';
 import UpgradeAccessPanel from '@/features/admin/components/UpgradeAccessPanel';
 import UsagePromotionsPanel from '@/features/admin/components/UsagePromotionsPanel';
+import { staffAccountsPage } from '@/features/admin/lib/account-links';
 import { panelsForRole, type StaffPanelId } from '@/features/admin/lib/staff-role-panels';
 import { roleHasCapability, type StaffRole } from '@/features/admin/lib/staff-capabilities';
 import { PageTitle } from '@shared/components/PaneTitle';
@@ -46,6 +50,17 @@ const ROLE_SUMMARY: Record<StaffRole, string> = {
 const REFUNDS_PATH = '/admin/refunds';
 const SUPPORT_REFUND_REVIEW_PATH = '/admin/support/refunds';
 
+/** The panels that control Council, linked only where this role's page draws them. */
+function councilControlLinks(role: StaffRole): CouncilControlLinks {
+  const drawn = new Set(panelsForRole(role).map((panel) => panel.id));
+  const anchor = (id: StaffPanelId) => (drawn.has(id) ? `#${id}` : undefined);
+  return {
+    killSwitches: anchor('killSwitches'),
+    featureFlags: anchor('featureFlags'),
+    settings: anchor('settingsRegistry'),
+  };
+}
+
 function panelFor(id: StaffPanelId, role: StaffRole): ReactNode {
   switch (id) {
     case 'overview':
@@ -53,7 +68,7 @@ function panelFor(id: StaffPanelId, role: StaffRole): ReactNode {
     case 'accountLookup':
       return <AccountLookupPanel />;
     case 'feedbackInbox':
-      return <FeedbackInboxPanel />;
+      return <FeedbackInboxPanel accounts={staffAccountsPage(role)} />;
     case 'ticketQueue':
       return <SupportTicketQueuePanel />;
     case 'improvement':
@@ -95,6 +110,8 @@ function panelFor(id: StaffPanelId, role: StaffRole): ReactNode {
       return <ServiceDashboardsPanel />;
     case 'routingHealth':
       return <RoutingHealthPanel />;
+    case 'councilOperations':
+      return <CouncilOperationsPanel links={councilControlLinks(role)} />;
     case 'killSwitches':
       return <KillSwitchesPanel />;
     case 'platformLevers':
@@ -129,7 +146,12 @@ export default function StaffRoleShell({ role }: { role: StaffRole }) {
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{ROLE_SUMMARY[role]}</p>
       </div>
       {panels.map((panel) => (
-        <div key={panel.id} data-panel={panel.id} className="flex min-w-0 flex-col gap-4">
+        <div
+          key={panel.id}
+          id={panel.id}
+          data-panel={panel.id}
+          className="flex min-w-0 flex-col gap-4"
+        >
           {panelFor(panel.id, role)}
         </div>
       ))}

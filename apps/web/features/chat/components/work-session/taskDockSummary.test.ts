@@ -52,6 +52,26 @@ function searchToolEntry(): Record<string, unknown> {
   };
 }
 
+describe('taskDockSummary status', () => {
+  it('says that a paused run waits for a device while the device has a step of it', () => {
+    const step = {
+      kind: 'tool',
+      id: 'tool-step',
+      toolCallId: 'call-step',
+      name: 'device_run_command',
+      category: 'other',
+      summary: 'Run make in folder',
+      status: 'awaiting-device',
+      startedAtMs: 1_000,
+    };
+    const statusOf = (entries: unknown[]) =>
+      buildTaskDockSummary({ messages: [activityMessage(entries, 'paused')], artifacts: [] })
+        .status;
+    expect(statusOf([step])).toBe('awaiting-device');
+    expect(statusOf([{ ...step, status: 'completed' }])).toBe('paused');
+  });
+});
+
 describe('taskDockSummary sources', () => {
   it('groups a tool call sources under its query with host and favicon', () => {
     const summary = buildTaskDockSummary({
@@ -276,5 +296,31 @@ describe('taskDockSummary errors', () => {
     );
     expect(step?.status).toBe('failed');
     expect(step?.detail).toBeUndefined();
+  });
+});
+
+describe('taskDockSummary drafted calls', () => {
+  it('does not list a call the model was still writing when a saved chat is opened', () => {
+    const summary = buildTaskDockSummary({
+      messages: [
+        activityMessage(
+          [
+            {
+              kind: 'progress',
+              id: 'progress:tool-draft:1',
+              progressId: 'tool-draft:1',
+              summary: 'Running Save Memory',
+              status: 'running',
+              startedAtMs: 1_000,
+            },
+            searchToolEntry(),
+          ],
+          'completed',
+        ),
+      ],
+      artifacts: [],
+    });
+
+    expect(summary.steps.map((step) => step.label)).toEqual(['Searching the web']);
   });
 });

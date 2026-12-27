@@ -28,6 +28,12 @@
     "collection-has-reader": [],
     "keybinding-tolerates-no-args": [],
     "menu-honours-keyboard-contract": [],
-    "dialog-answers-the-keyboard": []
+    "dialog-answers-the-keyboard": [
+      {
+        "id": "apps/web/shared/components/IdleAccountCover.tsx",
+        "reason": "Stands in place of an account whose inactivity limit is up until it is logged out, so Escape must not close it. It takes the focus itself, everything else in the page is display: none while it is up (globals.css), so Tab has nowhere else to go, and its only control is a native button.",
+        "trackedBy": "by design"
+      }
+    ]
   }
 }

@@ -4,6 +4,7 @@ use regex::Regex;
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, RwLock};
 use std::time::Duration;
 
@@ -219,6 +220,7 @@ impl ShellNames {
 }
 
 static CAPTURE_STARTED: OnceLock<()> = OnceLock::new();
+static CAPTURING: AtomicBool = AtomicBool::new(false);
 static ACTIVE: RwLock<Option<Arc<AppliedSnapshot>>> = RwLock::new(None);
 
 fn active() -> Option<Arc<AppliedSnapshot>> {
@@ -283,6 +285,20 @@ pub(crate) fn shell_names() -> Option<ShellNames> {
     active().map(|snapshot| snapshot.shell_names.clone())
 }
 
+/// Waits until it is known which shell runs commands and what it defines. A
+/// line judged before that could run through an alias nobody saw. False when
+/// that takes too long.
+pub(crate) async fn is_known() -> bool {
+    let deadline = std::time::Instant::now() + CAPTURE_TIMEOUT;
+    while CAPTURING.load(Ordering::Acquire) {
+        if std::time::Instant::now() > deadline {
+            return false;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    true
+}
+
 pub(crate) fn applied_file() -> Option<PathBuf> {
     active().map(|snapshot| snapshot.file.clone())
 }
@@ -316,6 +332,7 @@ impl ShellSnapshot {
         };
         let home = home.to_path_buf();
         let session_id = session_id.to_string();
+        CAPTURING.store(true, Ordering::Release);
         std::thread::spawn(move || {
             match Self::capture_inner(&home, &session_id, shell, kind) {
                 Ok(Some(snapshot)) => {
@@ -330,6 +347,7 @@ impl ShellSnapshot {
                     "Your shell setup could not be captured ({error}), so commands run without your aliases and functions."
                 )),
             }
+            CAPTURING.store(false, Ordering::Release);
         });
     }
 

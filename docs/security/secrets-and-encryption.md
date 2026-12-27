@@ -148,6 +148,8 @@ flowchart TB
   three key services, and a revoked or unreachable key refuses instead of falling back to ours. The
   vendor accounts are not set up. It covers the stores in `WORKSPACE_SEALED_STORES` in
   `connector-secret-reseal.ts`, which today is the audit stream secret. **It does not cover chats or files.**
+  Until migration 0505 is applied, no workspace can enrol one: the database refuses to save the key
+  (`organization_encryption_keys`).
 - **A key service for our own keys:** built, not in use. `AGI_PLATFORM_KEY_PROVIDER` is `env` by default,
   and two of the three keys cannot use it yet: `WEB-PLATFORM-KEY-CUSTODY-SPLIT-01`.
 

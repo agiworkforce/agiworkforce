@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { whenAccountCovered } from '@shared/lib/account-cover';
 import { useSettingsStore, VOICE_SPEED_RATES } from '@shared/stores/web-settings-store';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import { useReadonlyIdentityLifetime, useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
@@ -206,6 +207,8 @@ export function useTTS(ownerScope?: string | null, allowed = true): UseTTSReturn
       operationRef.current?.retire();
     };
   }, []);
+
+  useEffect(() => whenAccountCovered(() => operationRef.current?.retire()), []);
 
   // Identity helpers fence observations, not arbitrary SDK mutations. Every
   // identity render also retires audio that is already playing, without waiting

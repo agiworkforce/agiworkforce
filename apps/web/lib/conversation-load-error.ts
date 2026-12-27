@@ -5,13 +5,9 @@ export const CONVERSATION_NOT_FOUND_MESSAGE =
 
 const NOT_FOUND_TOAST_DURATION_MS = 8_000;
 
-export function conversationUnavailableToastOptions(
-  message: string,
-  conversationId: string,
-  retry: () => void,
-): ExternalToast {
-  const id = `conversation-unavailable-${conversationId}`;
-  return message === CONVERSATION_NOT_FOUND_MESSAGE
-    ? { id, duration: NOT_FOUND_TOAST_DURATION_MS }
-    : { id, action: { label: 'Retry', onClick: retry } };
+export function conversationUnavailableToastOptions(conversationId: string): ExternalToast {
+  return {
+    id: `conversation-unavailable-${conversationId}`,
+    duration: NOT_FOUND_TOAST_DURATION_MS,
+  };
 }

@@ -164,7 +164,7 @@ describe('nativeReconnectDelayMs', () => {
     );
   });
 
-  it('stops once the attempts are exhausted, so only a user action reconnects', () => {
+  it('ends the quick attempts once they are used up, so the alarm takes over', () => {
     expect(nativeReconnectDelayMs(NATIVE_RECONNECT_MAX_ATTEMPTS)).toBeNull();
     expect(nativeReconnectDelayMs(NATIVE_RECONNECT_MAX_ATTEMPTS + 1)).toBeNull();
   });
@@ -295,8 +295,10 @@ describe('the worker connects to AGI Desktop only once pairing has succeeded', (
       background.indexOf('function initialize(): void {'),
       background.indexOf('function handleManagedChatKeepalivePort('),
     );
-    expect(initialize).toMatch(
-      /void shouldAutoConnectToDesktop\(\)\.then\(\(autoConnect\) => \{\s*if \(!autoConnect\) return;/,
+    expect(initialize).toContain('void resumeDesktopConnection();');
+    expect(initialize).not.toContain('connectToNativeHost(');
+    expect(background).toMatch(
+      /async function resumeDesktopConnection\(\)[\s\S]*?if \(!\(await shouldAutoConnectToDesktop\(\)\)[\s\S]*?return false;\s*connectToNativeHost\(\);/,
     );
     expect(background).toMatch(
       /async function shouldAutoConnectToDesktop\(\)[\s\S]*?storageUtils\.getItem<boolean>\(DESKTOP_PAIRED_KEY, false\)\)? === true/,
@@ -318,12 +320,6 @@ describe('the worker connects to AGI Desktop only once pairing has succeeded', (
       background.indexOf('async function releaseDesktopPairing('),
     );
     expect(reconcile).toContain('await releaseDesktopPairingOfOtherAccount(signedInAccountId);');
-    expect(reconcile).toContain('await settleAccountLocalData(signedInAccountId)');
-    const installed = background.slice(
-      background.indexOf('chrome.runtime.onInstalled.addListener('),
-      background.indexOf('function sendNativeMessage('),
-    );
-    expect(installed).toContain('void reconcileAccountOwnedTools();');
   });
 
   it('stops the maintenance pass re-arming its alarm for an unpaired profile', () => {
@@ -331,25 +327,33 @@ describe('the worker connects to AGI Desktop only once pairing has succeeded', (
       background.indexOf('async function runMaintenancePass()'),
       background.indexOf('async function settleMaintenanceAlarm()'),
     );
-    expect(pass).toContain('if (!state.isNativeConnected && (await shouldAutoConnectToDesktop()))');
+    expect(pass).toContain(
+      'if (!state.isNativeConnected && (await resumeDesktopConnection())) outstanding = true;',
+    );
   });
 
   it('keeps the give-up decision across a worker restart within the session', () => {
     expect(background).toContain(
       "const NATIVE_RECONNECT_GAVE_UP_KEY = 'agi_native_reconnect_gave_up';",
     );
-    expect(background).toMatch(/chrome\.storage\.session\s*\.get\(NATIVE_RECONNECT_GAVE_UP_KEY\)/);
+    expect(background).toMatch(
+      /chrome\.storage\.session\s*\.get\(\[NATIVE_RECONNECT_GAVE_UP_KEY, NATIVE_RECONNECT_PROGRESS_KEY\]\)/,
+    );
     expect(background).toMatch(
       /function setNativeReconnectGaveUp\(gaveUp: boolean\): void \{[\s\S]*?chrome\.storage\.session[\s\S]*?set\(\{ \[NATIVE_RECONNECT_GAVE_UP_KEY\]: gaveUp \}\)/,
     );
-    for (const branch of [
-      'Max native reconnect attempts reached; giving up until user action',
-      'Native host permanently unavailable; halting reconnect',
-    ]) {
-      const index = background.indexOf(branch);
-      expect(index).toBeGreaterThan(-1);
-      expect(background.slice(index, index + 220)).toContain('setNativeReconnectGaveUp(true)');
-    }
+    const gone = background.indexOf('Native host permanently unavailable; halting reconnect');
+    expect(gone).toBeGreaterThan(-1);
+    expect(background.slice(gone, gone + 220)).toContain('setNativeReconnectGaveUp(true)');
+  });
+
+  it('does not take a Desktop that is only closed for one that is gone', () => {
+    const schedule = background.slice(
+      background.indexOf('function scheduleNativeReconnect('),
+      background.indexOf('async function waitForNativeConnection('),
+    );
+    expect(schedule).toContain('armMaintenanceAlarm();');
+    expect(schedule).not.toContain('setNativeReconnectGaveUp');
   });
 
   it('clears the suspend flag when Chrome cancels the suspend', () => {

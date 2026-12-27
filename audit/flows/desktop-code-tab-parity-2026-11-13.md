@@ -7,7 +7,7 @@ Scope: AGI Code in Web and the public Electron app. Historical Desktop row numbe
 
 Delete a line when it is built, checked or declined. Delete this file when none are left.
 
-Checked 2026-12-12 against origin/main `241fadb64b`, sampled. Still open and unchanged: `apps/desktop/electron/browserPane.ts` registers only a `setWindowOpenHandler` (line 226) and no download rule, so the download question below stands. The simulator pane source is on main (`apps/desktop/electron/runtime/simulatorService.ts`, `apps/web/features/code/components/LocalSimulatorPane.tsx`); its screen in the built app has not been seen. No line was removed because none could be shown built or declined; the "Not built" table was not re-audited row by row.
+Checked 2026-12-12 against origin/main `241fadb64b`, sampled. The simulator pane source is on main (`apps/desktop/electron/runtime/simulatorService.ts`, `apps/web/features/code/components/LocalSimulatorPane.tsx`); its screen in the built app has not been seen. No line was removed because none could be shown built or declined; the "Not built" table was not re-audited row by row.
 
 ## Current workflow references
 
@@ -26,7 +26,7 @@ The last production-connected preview check hit support reference `185672778` in
 
 The simulator pane was added on 2026-11-13 with unit and component tests, plus a run of its main-process service inside a real Electron process. Its screen was not seen in the built desktop app, because the local web server was on hold that day.
 
-- Browser pane, downloads: `apps/desktop/electron/browserPane.ts` sets no rule for a download a page starts. Confirm in the running app what happens, and decide whether the pane refuses them.
+- Browser pane, downloads: since 2026-12-26 a download opens the system's save panel, which names the site and the file (`apps/desktop/electron/paneDownloads.ts`). Still to see in the built app: the panel's text, and that Cancel leaves no file behind.
 - Simulator pane (row 21): the service behind it was run against a live simulator on 2026-11-13 (frames, screenshot, recording, appearance, clean status bar, Home, shut down, start). Still to see in the built app: the pane screen itself, and the two clipboard moves between the Mac and the device, which were left alone so the owner's clipboard was not overwritten.
 - Simulator pane, layout: the phone fits at a 300 pixel pane and in the floating card, in both themes.
 

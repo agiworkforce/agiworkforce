@@ -39,6 +39,7 @@
       "canUseCloudModels",
       "canUseCloudExecution",
       "canUseWebSearch",
+      "canUseCouncil",
       "canUseConnectors",
       "canUsePlugins",
       "canUseSkills"

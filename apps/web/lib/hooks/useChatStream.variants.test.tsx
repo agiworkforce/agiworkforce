@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { useFreeTrialStore } from '@/features/chat/stores/freeTrialStore';
+import { isMessageUnsent, transcriptBeforeRead } from '@/features/chat/lib/cached-transcript';
 import { retryableUserMessageId } from '@/features/chat/lib/retryable-turn';
 import { useChatStream } from './useChatStream';
 
@@ -242,6 +243,35 @@ describe('useChatStream, variant-aware context assembly', () => {
     });
   });
 
+  it('keeps every turn of a chat Siri started and the phone continued without parents', async () => {
+    useChatStore.setState({
+      conversations: [CONVERSATION],
+      activeConversationId: CONVERSATION.id,
+    });
+    useChatStore
+      .getState()
+      .setActiveConversationWithMessages(
+        CONVERSATION.id,
+        [
+          message(USER_ONE, 'first', { parentId: null, minute: 0 }),
+          message(ANSWER_ONE, 'one', { parentId: USER_ONE, minute: 1, role: 'assistant' }),
+          message(USER_TWO, 'second', { parentId: null, minute: 2 }),
+          message(ANSWER_TWO, 'two', { parentId: null, minute: 3, role: 'assistant' }),
+        ],
+        null,
+      );
+    const captured = captureRequests();
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('third', { conversationId: CONVERSATION.id });
+    });
+
+    expect(promptContents(captured)).toEqual(['first', 'one', 'second', 'two', 'third']);
+    expect(userAdmission(captured)?.['parent_id']).toBe(ANSWER_TWO);
+    expect(useChatStore.getState().messages).toHaveLength(6);
+  });
+
   describe('regenerate as a sibling', () => {
     it('answers the same question again without creating a second user message', async () => {
       seedBranchedConversation(ANSWER_ONE);
@@ -328,6 +358,212 @@ describe('useChatStream, variant-aware context assembly', () => {
       const assistantWrite = messageWrites(captured).find((body) => body['role'] === 'assistant');
       expect(assistantWrite?.['parentId']).toBeUndefined();
       expect(useChatStore.getState().activeLeafByConversation[CONVERSATION.id] ?? null).toBeNull();
+    });
+
+    it('asks a question again without the mark its deleted answer left', async () => {
+      seedBranchedConversation(USER_TWO);
+      useChatStore
+        .getState()
+        .updateMessage(USER_TWO, { metadata: { answerDeleted: true } }, CONVERSATION.id);
+      const captured = captureRequests();
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('and its population', {
+          conversationId: CONVERSATION.id,
+          regenerateParentMessageId: USER_TWO,
+          assistantMessageId: NEW_ASSISTANT,
+        });
+      });
+
+      // Saving the question again would replace its stored pictures and move the end
+      // of the chat back to it, so only the mark is sent.
+      const [cleared] = captured.filter((call) => call.url.endsWith(`/messages/${USER_TWO}`));
+      expect(cleared?.body).toEqual({ answerDeleted: false });
+      expect(messageWrites(captured).some((body) => body['id'] === USER_TWO)).toBe(false);
+      expect(userAdmission(captured)).toBeUndefined();
+      const question = useChatStore.getState().messages.find((row) => row.id === USER_TWO);
+      expect(question?.metadata).not.toHaveProperty('answerDeleted');
+      expect(useChatStore.getState().messages.at(-1)?.id).toBe(NEW_ASSISTANT);
+    });
+
+    describe('a question the server never got', () => {
+      // Its own id in every case: what was sent is remembered for the life of the tab.
+      let unsent = '';
+      beforeEach(() => {
+        unsent = crypto.randomUUID();
+      });
+
+      async function sendOffline(
+        send: ReturnType<typeof useChatStream>['sendMessage'],
+        id: string,
+        content: string,
+      ) {
+        vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+        await act(async () => {
+          await send(content, { conversationId: CONVERSATION.id, userMessageId: id });
+        });
+      }
+
+      it('travels with its retry, so its answer has a question to hang from', async () => {
+        seedBranchedConversation(ANSWER_ONE);
+        const { result } = renderHook(() => useChatStream());
+        await sendOffline(result.current.sendMessage, unsent, 'typed offline');
+        expect(isMessageUnsent(unsent)).toBe(true);
+
+        const captured = captureRequests();
+        await act(async () => {
+          await result.current.sendMessage('typed offline', {
+            conversationId: CONVERSATION.id,
+            regenerateParentMessageId: unsent,
+          });
+        });
+
+        expect(userAdmission(captured)).toMatchObject({ id: unsent, parent_id: ANSWER_ONE });
+        expect(isMessageUnsent(unsent)).toBe(false);
+      });
+
+      it('is still known to be unsent when the retry is refused as well', async () => {
+        seedBranchedConversation(ANSWER_ONE);
+        const { result } = renderHook(() => useChatStream());
+        await sendOffline(result.current.sendMessage, unsent, 'typed offline');
+        await act(async () => {
+          await result.current.sendMessage('typed offline', {
+            conversationId: CONVERSATION.id,
+            regenerateParentMessageId: unsent,
+          });
+        });
+
+        const rows = useChatStore.getState().messagesByConversation[CONVERSATION.id] ?? [];
+        expect(transcriptBeforeRead(rows).saved.has(unsent)).toBe(false);
+        expect(isMessageUnsent(unsent)).toBe(true);
+      });
+
+      it('is passed over by the next question, which names a parent the server has', async () => {
+        seedBranchedConversation(ANSWER_ONE);
+        const { result } = renderHook(() => useChatStream());
+        await sendOffline(result.current.sendMessage, unsent, 'typed offline');
+
+        const later = crypto.randomUUID();
+        const captured = captureRequests();
+        await act(async () => {
+          await result.current.sendMessage('back online', {
+            conversationId: CONVERSATION.id,
+            userMessageId: later,
+          });
+        });
+
+        expect(userAdmission(captured)).toMatchObject({
+          id: later,
+          parent_id: ANSWER_ONE,
+        });
+      });
+    });
+
+    describe('a limit card, which is only on this page', () => {
+      /** Refuses a message whose parent it was never sent, as the server does. */
+      function strictServer(refusal: (turn: number) => string | null) {
+        const held = new Set([USER_ONE, ANSWER_ONE, ANSWER_TWO, USER_TWO]);
+        const admissions: Array<Record<string, unknown> | undefined> = [];
+        const json = (status: number, body: unknown) =>
+          new Response(JSON.stringify(body), {
+            status,
+            headers: { 'content-type': 'application/json' },
+          });
+        vi.mocked(fetch).mockImplementation(async (input, init) => {
+          const url = String(input);
+          const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
+          if (isCompletionsTurn(url)) {
+            const question = body['user_message'] as Record<string, unknown> | undefined;
+            admissions.push(question);
+            const parent = question ? question['parent_id'] : body['assistant_parent_id'];
+            if (typeof parent === 'string' && !held.has(parent)) {
+              return json(503, { error: { message: 'Your message could not be saved.' } });
+            }
+            if (question) held.add(String(question['id']));
+            const code = refusal(admissions.length);
+            if (code) return json(429, { error: { message: 'Limit reached.', code } });
+            held.add(String(body['assistant_message_id']));
+            return mockSseStream('Answered.');
+          }
+          if (url.includes('/completions/runs')) return json(200, { runs: [] });
+          const parent = body['parentId'];
+          if (typeof parent === 'string' && !held.has(parent)) {
+            return json(404, { error: { message: 'Parent message not found' } });
+          }
+          held.add(String(body['id']));
+          return json(200, { message: { id: body['id'] } });
+        });
+        return admissions;
+      }
+
+      it.each([
+        'flagship_weekly_limit_reached',
+        'free_capacity_unavailable',
+        'model_exceeds_remaining_usage',
+      ])('is not named as the parent of the next message after %s', async (code) => {
+        seedBranchedConversation(ANSWER_ONE);
+        const admissions = strictServer((turn) => (turn === 1 ? code : null));
+        const { result } = renderHook(() => useChatStream());
+        const [first, second, third] = [
+          crypto.randomUUID(),
+          crypto.randomUUID(),
+          crypto.randomUUID(),
+        ];
+        const send = (content: string, id: string) =>
+          act(async () => {
+            await result.current.sendMessage(content, {
+              conversationId: CONVERSATION.id,
+              userMessageId: id,
+            });
+          });
+        await send('first', first);
+        await send('second', second);
+        await send('third', third);
+
+        expect(admissions.map((question) => question?.['parent_id'])).toEqual([
+          ANSWER_ONE,
+          first,
+          expect.any(String),
+        ]);
+        expect(useChatStore.getState().messages.at(-1)?.content).toBe('Answered.');
+        expect(useChatStore.getState().messages.map((row) => row.content)).toEqual(
+          expect.arrayContaining(['first', 'second', 'third']),
+        );
+      });
+
+      it('is not named by a retry of the message after it', async () => {
+        seedBranchedConversation(ANSWER_ONE);
+        const admissions = strictServer((turn) =>
+          turn <= 2 ? 'flagship_weekly_limit_reached' : null,
+        );
+        const { result } = renderHook(() => useChatStream());
+        const [first, second] = [crypto.randomUUID(), crypto.randomUUID()];
+        for (const [content, id] of [
+          ['first', first],
+          ['second', second],
+        ] as const) {
+          await act(async () => {
+            await result.current.sendMessage(content, {
+              conversationId: CONVERSATION.id,
+              userMessageId: id,
+            });
+          });
+        }
+        await act(async () => {
+          await result.current.sendMessage('second', {
+            conversationId: CONVERSATION.id,
+            regenerateParentMessageId: second,
+          });
+        });
+
+        expect(admissions.map((question) => question?.['parent_id'])).toEqual([
+          ANSWER_ONE,
+          first,
+          undefined,
+        ]);
+        expect(useChatStore.getState().messages.at(-1)?.content).toBe('Answered.');
+      });
     });
 
     it('takes the placeholder back out and restores the path when nothing streams', async () => {

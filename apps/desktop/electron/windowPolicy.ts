@@ -19,6 +19,7 @@ import {
   isSignInEntryPath,
 } from '@agiworkforce/types/product-routes';
 import { CLERK_DEVELOPMENT_HOST, CLOUD_APP_ORIGIN } from './config';
+import { attachContextMenu } from './contextMenu';
 import type { DeepLinkReceiver } from './deepLinkQueue';
 import { NEW_CHAT_ROUTE } from './windowState';
 
@@ -74,22 +75,40 @@ function isEditorHandoff(parsed: URL): boolean {
   return parsed.protocol === 'vscode:' && parsed.host === VSCODE_CONTEXT_HANDOFF_AUTHORITY;
 }
 
+/** A web address without credentials, as an untrusted page may name one, or null. */
+export function browserAddress(url: string): string | null {
+  const parsed = parseUrl(url);
+  if (parsed === null || !['https:', 'http:'].includes(parsed.protocol)) return null;
+  return parsed.username || parsed.password ? null : parsed.toString();
+}
+
 export async function openBrowserAddress(url: string): Promise<void> {
-  const parsed = new URL(url);
-  if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password)
-    throw new Error('Only HTTP addresses without credentials can be opened.');
-  await shell.openExternal(parsed.toString());
+  const address = browserAddress(url);
+  if (address === null) throw new Error('Only HTTP addresses without credentials can be opened.');
+  await shell.openExternal(address);
+}
+
+function externalAddress(url: string): string | null {
+  const parsed = parseUrl(url);
+  if (parsed === null) return null;
+  return parsed.protocol === 'https:' || parsed.protocol === 'http:' || isEditorHandoff(parsed)
+    ? parsed.toString()
+    : null;
 }
 
 export function openExternally(url: string): void {
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:' || isEditorHandoff(parsed)) {
-      void shell.openExternal(parsed.toString());
-    }
-  } catch {
-    // Unparseable URL: drop it.
-  }
+  const address = externalAddress(url);
+  if (address !== null) void shell.openExternal(address);
+}
+
+/** The right-click menu of a window that shows the product's own pages. */
+export function attachAppContextMenu(win: BrowserWindow, onSaveImage = () => undefined): void {
+  attachContextMenu(win.webContents, {
+    window: win,
+    linkAddress: externalAddress,
+    openLink: openExternally,
+    onSaveImage,
+  });
 }
 
 function isAppOrigin(parsed: URL, appOrigin: string): boolean {
@@ -302,6 +321,7 @@ function closeWithOpener(child: BrowserWindow, opener: BrowserWindow): void {
 }
 
 function lockDetachedPage(child: BrowserWindow): void {
+  attachAppContextMenu(child);
   child.webContents.setWindowOpenHandler(({ url }) => {
     openExternally(url);
     return { action: 'deny' };

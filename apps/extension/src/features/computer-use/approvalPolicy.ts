@@ -120,7 +120,7 @@ export interface ActionApprovalInput {
   readonly targetSignature?: string | null;
   readonly sourceSignature?: string | null;
   readonly destinationSignature?: string | null;
-  readonly tabPlan?: { readonly targetUrl: string } | null;
+  readonly tabPlan?: { readonly targetUrl: string; readonly returnUrl?: string | null } | null;
   readonly historyTarget?: { readonly url: string } | null;
   readonly navigationUrl?: string | null;
   readonly activation?: ActionActivation | null;
@@ -129,6 +129,12 @@ export interface ActionApprovalInput {
    * and nothing else: every check that follows it still runs.
    */
   readonly sensitiveSiteApproved?: boolean;
+  /**
+   * The addresses among the step's own destinations (`destinationsNeedingApproval`) whose site the
+   * person already allowed, for this task or for good. That answers the site rule for going there and
+   * nothing else, as `sensitiveSiteApproved` does for the page the step starts on.
+   */
+  readonly approvedDestinations?: readonly string[];
   /**
    * The page carries a sign of taking payment: a card field, a payment processor's frame, an order
    * total beside the control. The address cannot be relied on alone, so a submit on such a page is
@@ -264,6 +270,7 @@ const PAGE_READING_TOOLS: ReadonlySet<string> = new Set([
   'scroll',
   'read_dom',
   'find',
+  'wait',
   'list_tabs',
   'discover_site_tools',
 ]);
@@ -1057,6 +1064,7 @@ export const TOOL_CHANNELS: Readonly<Record<string, ToolChannel>> = {
   read_console: 'read',
   read_network: 'read',
   find: 'read',
+  wait: 'read',
   navigate: 'navigate',
   go_back: 'navigate',
   go_forward: 'navigate',
@@ -1272,6 +1280,9 @@ function destinationUrls(input: ActionApprovalInput): string[] {
     case 'switch_tab':
       urls.push(input.tabPlan?.targetUrl);
       break;
+    case 'close_tab':
+      urls.push(input.tabPlan?.returnUrl);
+      break;
     case 'go_back':
     case 'go_forward':
       urls.push(input.historyTarget?.url);
@@ -1301,15 +1312,32 @@ function resolveAgainst(url: string | null, base: string | null): string | null 
   }
 }
 
-function destinationRequirement(url: string): ActionApprovalRequirement | null {
+/** The site rule for going to an address: a sensitive-class or local site needs its own approval. */
+function siteRequirement(url: string): ActionApprovalRequirement | null {
   const siteClass = classifySensitiveSite(url);
   if (siteClass) return { alwaysAsk: true, reason: 'sensitive_site', siteClass };
   // A page on this machine or in a private network is never reached on the strength of a link.
   const destination = parseUrl(url);
   if (destination && isLocalHostName(destination.hostname))
     return { alwaysAsk: true, reason: 'sensitive_site' };
+  return null;
+}
+
+function destinationRequirement(
+  url: string,
+  approved: readonly string[] = [],
+): ActionApprovalRequirement | null {
+  const site = approved.includes(url) ? null : siteRequirement(url);
+  if (site) return site;
   if (isAuthorizationRequest(url)) return { alwaysAsk: true, reason: 'authorization' };
   return null;
+}
+
+/** The addresses the step takes a tab to whose site needs an approval of its own. */
+export function destinationsNeedingApproval(input: ActionApprovalInput): string[] {
+  return [...destinationUrls(input), activationUrl(input)].filter(
+    (url): url is string => url !== null && siteRequirement(url) !== null,
+  );
 }
 
 function controlApprovalReason(target: SignatureParts, realLink = false): AlwaysAskReason | null {
@@ -1780,7 +1808,7 @@ function decide(input: ActionApprovalInput): ActionApprovalRequirement {
   if (toolName === 'download_file') return { alwaysAsk: true, reason: 'download' };
   if (toolName === 'upload_file') return { alwaysAsk: true, reason: 'upload' };
   for (const destination of destinationUrls(input)) {
-    const requirement = destinationRequirement(destination);
+    const requirement = destinationRequirement(destination, input.approvedDestinations);
     if (requirement) return requirement;
   }
   if (toolName === 'go_back' || toolName === 'go_forward')
@@ -2022,7 +2050,9 @@ function decide(input: ActionApprovalInput): ActionApprovalRequirement {
     }
   }
   const opened = activationUrl(input);
-  const openedRequirement = opened ? destinationRequirement(opened) : null;
+  const openedRequirement = opened
+    ? destinationRequirement(opened, input.approvedDestinations)
+    : null;
   if (openedRequirement) return openedRequirement;
   if (sendsByKeyboard(input, target)) return { alwaysAsk: true, reason: 'publish' };
   // A form that is sent to a server is a consequential step whatever its button says: "Apply",
@@ -2126,8 +2156,8 @@ export function describeApprovalReason(requirement: ActionApprovalRequirement): 
       return 'The element this would act on could not be identified, so it may be a sensitive field or control.';
     case 'sensitive_site':
       return requirement.siteClass
-        ? `This is ${SITE_CLASS_LABEL[requirement.siteClass]}, so it needs your approval once for this site.`
-        : 'This is a sensitive site, so it needs your approval once for this site.';
+        ? `This is ${SITE_CLASS_LABEL[requirement.siteClass]}, so this step needs your approval.`
+        : 'This is a sensitive or local site, so this step needs your approval.';
     case 'authorization':
       return 'This page grants another app access to an account.';
     case 'authentication':

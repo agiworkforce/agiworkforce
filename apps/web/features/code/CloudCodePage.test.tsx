@@ -23,6 +23,8 @@ import {
   type LocalDeveloperSession,
 } from '@agiworkforce/local-runtime-contract';
 import { emitAppCommand, onAppCommand } from '@shared/lib/app-commands';
+import { reportedRunningTurns } from '@shared/lib/running-turns';
+import { closeServerTurns, openServerTurns, unattendedServerTurns } from '@shared/lib/server-turns';
 import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { LOCAL_MODELS_SETTINGS_SECTION } from '@/features/settings/lib/web-settings-sections';
 import {
@@ -54,6 +56,7 @@ import { listLocalBranches, listWorkspaceFiles, switchLocalBranch } from '@/feat
 import { CloudCodePage } from './CloudCodePage';
 import { CodeComposerDraftProvider } from './CodeComposerDrafts';
 import { CODE_NEXT_STEP_COPY } from './code-next-step';
+import { onePixelPng } from '@features/chat/lib/__tests__/picture-fixtures';
 import { CodeComposer, EMPTY_CODE_DRAFT, type CodeLocalState } from './components/CodeComposer';
 import { forgetLocalSession } from './local-session-memory';
 import {
@@ -1921,6 +1924,42 @@ describe('CloudCodePage', () => {
     expect(api.cancelAgentTurn).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves the turn it followed to the rest of the app when the page closes', async () => {
+    await openServerTurns('user_1');
+    const turnId = '33333333-3333-4333-8333-333333333333';
+    const api = createApi({
+      get: vi.fn(async () => ({
+        session: { ...session, state: 'running' as const },
+        terminalEntries: [],
+        turns: [
+          {
+            turnId,
+            goal: 'Continue a task from another window',
+            mode: 'agent' as const,
+            stopReason: null,
+            stepsUsed: 0,
+            inputTokens: 0,
+            outputTokens: 0,
+            cancelRequestedAt: null,
+            finalMessage: '',
+            errorMessage: null,
+            createdAt: '2026-07-30T12:05:00.000Z',
+            steps: [],
+          },
+        ],
+      })),
+    });
+    const view = render(<CloudCodePage api={api} sessionId={session.id} />);
+    await screen.findByRole('button', { name: 'Stop the task' });
+    expect(unattendedServerTurns()).toEqual([]);
+    view.unmount();
+    expect(unattendedServerTurns()).toEqual([
+      expect.objectContaining({ kind: 'code', id: session.id, runId: turnId, running: true }),
+    ]);
+    closeServerTurns();
+    window.localStorage.removeItem('agi.server-turns');
+  });
+
   it('follows the first task of a new session across the page change and shows its steps as they land', async () => {
     const user = userEvent.setup();
     const goal = 'Write sum.js with a test and run it';
@@ -3163,6 +3202,73 @@ describe('CloudCodePage', () => {
     expect(
       screen.getByText('A pull request needs a repository and a working branch.'),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a task still waiting for its environment, and gives its words back', 'provisioning'],
+    ['a sent task', 'ready'],
+  ] as const)('ends %s from the desktop shell after the page is gone', async (_what, state) => {
+    const user = userEvent.setup();
+    const goal = 'Run the tests in the background';
+    const created = { ...session, state };
+    let end: (reason: Error) => void = () => undefined;
+    const answer = () =>
+      new Promise<never>((_resolve, reject) => {
+        end = reject;
+      });
+    const api = createApi({
+      create: vi.fn(async () => ({ session: created, terminalEntries: [], turns: [] })),
+      get: vi.fn(async (...args: Parameters<CloudCodeApi['get']>) =>
+        args.length === 1 && state === 'provisioning'
+          ? answer()
+          : { session: created, terminalEntries: [], turns: [] },
+      ),
+      startAgentTurn: vi.fn(answer),
+    });
+    const view = render(<CloudCodePage api={api} />);
+    await user.type(await enabledComposer(), `${goal}{Enter}`);
+    await waitFor(() => expect(reportedRunningTurns()).toContain(session.id));
+    if (state === 'ready') await waitFor(() => expect(api.startAgentTurn).toHaveBeenCalled());
+    view.unmount();
+    expect(reportedRunningTurns()).toEqual([session.id]);
+
+    emitAppCommand('stop-running-turns');
+
+    if (state === 'ready') {
+      expect(api.cancelAgentTurn).toHaveBeenCalledExactlyOnceWith(session.id);
+      end(new Error('stopped'));
+      await waitFor(() => expect(reportedRunningTurns()).toEqual([]));
+    } else {
+      expect(reportedRunningTurns()).toEqual([]);
+      expect(api.startAgentTurn).not.toHaveBeenCalled();
+    }
+  });
+
+  it('stops the running turn when the desktop shell says Stop, and tells the shell of it', async () => {
+    const user = userEvent.setup();
+    let end: (reason: Error) => void = () => undefined;
+    const api = createApi({
+      startAgentTurn: vi.fn(
+        () =>
+          new Promise<never>((_resolve, reject) => {
+            end = reject;
+          }),
+      ),
+      list: vi.fn(async () => ({ availability, sessions: [session], runtimes: [] })),
+    });
+    render(<CloudCodePage api={api} />);
+    await openSession(user, session.title);
+    await user.type(await enabledComposer(), 'run the tests{Enter}');
+    await screen.findByRole('button', { name: 'Stop the task' });
+    expect(reportedRunningTurns()).toContain(session.id);
+
+    act(() => {
+      emitAppCommand('stop-running-turns');
+    });
+
+    await waitFor(() => expect(api.cancelAgentTurn).toHaveBeenCalledExactlyOnceWith(session.id));
+    end(new Error('stopped'));
+    await waitFor(() => expect(reportedRunningTurns()).toEqual([]));
   });
 
   it('offers a stop while a turn runs and records the cancelled turn', async () => {
@@ -4890,6 +4996,25 @@ describe('the environment the composer starts a session in', () => {
     expect(files.queryByRole('button', { name: 'Delete file' })).not.toBeInTheDocument();
     expect(startDeveloperSession).not.toHaveBeenCalled();
     expect(startDeveloperTurn).not.toHaveBeenCalled();
+  });
+
+  it('puts the cursor in the message box when a key removes the last picture', async () => {
+    const user = userEvent.setup();
+    host = { shell: 'electron' };
+    localGroups = [folder({ sessions: [] })];
+    render(<CloudCodePage api={createApi()} />);
+    await screen.findByRole('button', { name: 'Change the folder: qa-project' });
+    const field = await enabledComposer();
+    await user.click(field);
+    await user.paste({
+      files: [onePixelPng('shot.png')],
+    } as unknown as DataTransfer);
+    const remove = await screen.findByRole('button', { name: 'Remove shot.png' });
+
+    act(() => remove.focus());
+    await user.keyboard('{Enter}');
+
+    expect(field).toHaveFocus();
   });
 
   it('opens and focuses draft Files through the existing app find command', async () => {

@@ -33,6 +33,13 @@ import {
 import { providerSupportsWebSearch } from '@/lib/web-search-support';
 import { useModelStore } from '@shared/stores/model-store';
 import { getStyleInstruction, useStyleStore } from '@features/chat/stores/style-store';
+import { restoreQueuedFollowUp, toStoredQueuedMessage } from '@features/chat/lib/queued-follow-ups';
+import {
+  estimate,
+  estimateReply,
+  starterConfig,
+} from '@features/council/__tests__/council-fixtures';
+import { councilApi } from '@features/council/lib/council-client';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
 import { PENDING_CONVERSATION_KEY, useChatStore } from '@shared/stores/web-chat-store';
 import { CapabilityProvider, LARGE_PASTE_THRESHOLD } from '@agiworkforce/unified-chat';
@@ -1685,6 +1692,202 @@ describe('ChatComposerNew', () => {
     expect(screen.getByText('Checking your plan…')).toBeVisible();
   });
 
+  describe('Council', () => {
+    const CHAT = 'council-conversation';
+    const toggles = () => useChatStore.getState().getComposerToggles(CHAT);
+    const composer = (props: Partial<Parameters<typeof ChatComposerNew>[0]> = {}) => (
+      <ChatComposerNew
+        onSend={vi.fn()}
+        conversationId={CHAT}
+        councilBlockedReason={null}
+        {...props}
+      />
+    );
+    const write = (text: string) =>
+      fireEvent.change(screen.getByRole('textbox', { name: /message input/i }), {
+        target: { value: text },
+      });
+
+    it('is off until it is chosen, answers one message and turns itself off', async () => {
+      const onSend = vi.fn();
+      render(composer({ onSend }));
+      expect(screen.queryByTestId('composer-council-pill')).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      await userEvent.click(screen.getByRole('button', { name: /^Council/ }));
+      expect(screen.getByTestId('composer-council-pill')).toHaveTextContent('Council');
+      expect(await screen.findByTestId('council-composer-cost')).toHaveTextContent(
+        'Very high cost',
+      );
+      // The council chooses its models, so none is named beside it.
+      expect(screen.queryByTestId('composer-footer')).not.toBeInTheDocument();
+
+      write('Merge the ledgers?');
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+      expect(onSend.mock.calls[0]![3]).toMatchObject({
+        council: { config: null },
+        researchEnabled: false,
+      });
+      await waitFor(() =>
+        expect(screen.queryByTestId('composer-council-pill')).not.toBeInTheDocument(),
+      );
+    });
+
+    it('sends the limit that was shown, and none that was shown for another council', async () => {
+      const { suggestedLimit } = estimate();
+      const ask = vi
+        .spyOn(councilApi, 'estimate')
+        .mockResolvedValue(estimateReply(starterConfig()));
+      const onSend = vi.fn<Parameters<typeof ChatComposerNew>[0]['onSend']>(() => false);
+      const sent = () => onSend.mock.calls.at(-1)![3]?.council;
+      act(() => useChatStore.getState().setComposerToggles({ councilEnabled: true }, CHAT));
+      render(composer({ onSend }));
+      await screen.findByText(/at most 12% of your week/);
+      write('Merge the ledgers?');
+      const send = () => fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+      send();
+      expect(sent()).toEqual({ config: null, limit: suggestedLimit });
+
+      ask.mockReturnValue(new Promise(() => {}));
+      const other = starterConfig('deep-reasoning');
+      act(() => useChatStore.getState().setComposerToggles({ councilConfig: other }, CHAT));
+      write('Merge the ledgers?');
+      send();
+      expect(sent()).toEqual({ config: other });
+      ask.mockRestore();
+    });
+
+    it('keeps each phone hit area on its own control', () => {
+      // The enlarged area is an absolute layer: unpositioned, the one of "Turn
+      // off" spread over the chip and the + button and took their taps.
+      const { unmount } = render(composer());
+      act(() => useChatStore.getState().setComposerToggles({ councilEnabled: true }, CHAT));
+      const buttons = within(screen.getByTestId('composer-council-pill')).getAllByRole('button');
+      expect(buttons).toHaveLength(2);
+      for (const button of buttons) {
+        expect(button).toHaveClass('relative', ...PHONE_TOUCH_HIT_AREA_CLASS.split(' '));
+      }
+      act(() => useChatStore.getState().setComposerToggles({ researchEnabled: true }, CHAT));
+      expect(screen.getByTestId('composer-research-pill')).toHaveClass('relative');
+      unmount();
+    });
+
+    it('never stands beside Deep Research or a media mode', () => {
+      const store = useChatStore.getState();
+      store.setComposerToggles({ researchEnabled: true }, CHAT);
+      store.setComposerToggles({ councilEnabled: true }, CHAT);
+      expect(toggles()).toMatchObject({ councilEnabled: true, researchEnabled: false });
+      store.setComposerToggles({ imageMode: true }, CHAT);
+      expect(toggles()).toMatchObject({ councilEnabled: false, imageMode: true });
+      store.setComposerToggles({ councilEnabled: true }, CHAT);
+      expect(toggles()).toMatchObject({ councilEnabled: true, imageMode: false });
+    });
+
+    it('holds the send while files are attached and says why', async () => {
+      const onSend = vi.fn();
+      useChatStore.getState().setComposerToggles({ councilEnabled: true }, CHAT);
+      render(
+        composer({ onSend, droppedFiles: [new File(['a'], 'notes.txt', { type: 'text/plain' })] }),
+      );
+      write('Merge the ledgers?');
+      const notice = await screen.findByTestId('council-attachment-conflict');
+      expect(notice).toHaveTextContent('Council reads the text of this chat, not attached files.');
+      expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
+      fireEvent.keyDown(screen.getByRole('textbox', { name: /message input/i }), { key: 'Enter' });
+      expect(onSend).not.toHaveBeenCalled();
+      await userEvent.click(within(notice).getByRole('button', { name: 'Remove attachment' }));
+      expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
+    });
+
+    it('waits for the reply on its way instead of queueing a costly one', () => {
+      const onSend = vi.fn();
+      useChatStore.getState().setComposerToggles({ councilEnabled: true }, CHAT);
+      render(composer({ onSend, isGenerating: true }));
+      write('Merge the ledgers?');
+      fireEvent.keyDown(screen.getByRole('textbox', { name: /message input/i }), { key: 'Enter' });
+      expect(
+        screen.getByText('Wait for this reply to finish, then start the council.'),
+      ).toBeVisible();
+      expect(useChatStore.getState().queuedFollowUpsByConversation[CHAT] ?? []).toHaveLength(0);
+      expect(onSend).not.toHaveBeenCalled();
+    });
+
+    describe('what is queued', () => {
+      const COUNCIL = 'council-message';
+      const enter = (text: string) => {
+        write(text);
+        fireEvent.keyDown(screen.getByRole('textbox', { name: /message input/i }), {
+          key: 'Enter',
+        });
+      };
+      const sent = (onSend: { mock: { calls: unknown[][] } }) =>
+        onSend.mock.calls.map(([text]) => text);
+
+      it('waits behind a council until that council has settled', async () => {
+        const onSend = vi.fn();
+        const { rerender } = render(
+          composer({
+            onSend,
+            isGenerating: true,
+            councilAtWork: COUNCIL,
+            unsettledCouncils: [COUNCIL],
+          }),
+        );
+        enter('Turn that answer into an email');
+        rerender(composer({ onSend, unsettledCouncils: [COUNCIL] }));
+        expect(screen.getByTestId('queued-followup')).toBeInTheDocument();
+
+        // Something else is asked and answered while the council is held.
+        rerender(composer({ onSend, isGenerating: true, unsettledCouncils: [COUNCIL] }));
+        rerender(composer({ onSend, unsettledCouncils: [COUNCIL] }));
+        expect(onSend).not.toHaveBeenCalled();
+
+        rerender(composer({ onSend, unsettledCouncils: [] }));
+        await waitFor(() => expect(sent(onSend)).toEqual(['Turn that answer into an email']));
+      });
+
+      it('goes out behind an ordinary reply, whatever council is held', async () => {
+        const onSend = vi.fn();
+        const { rerender } = render(
+          composer({ onSend, isGenerating: true, unsettledCouncils: [COUNCIL] }),
+        );
+        enter('And give an example of it');
+        rerender(composer({ onSend, unsettledCouncils: [COUNCIL] }));
+        await waitFor(() => expect(sent(onSend)).toEqual(['And give an example of it']));
+      });
+
+      it('remembers over a reload which council it waits for', () => {
+        const stored = toStoredQueuedMessage({
+          id: 'q',
+          args: ['Turn it into an email', undefined, undefined, undefined],
+          toolsLabel: null,
+          invertFollowUp: false,
+          awaits: COUNCIL,
+        });
+        expect(restoreQueuedFollowUp(JSON.parse(JSON.stringify(stored)))).toMatchObject({
+          awaits: COUNCIL,
+        });
+      });
+    });
+
+    it('offers the upgrade on Free and stays absent where the page cannot start one', async () => {
+      useBillingStore.setState({ subscription: FREE_SUBSCRIPTION });
+      const onUpgradeRequest = vi.fn();
+      const { unmount } = render(
+        composer({ onUpgradeRequest, freeTrial: { enabled: true, limitReached: false } }),
+      );
+      await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      await userEvent.click(screen.getByRole('button', { name: /^Council.*Upgrade/ }));
+      expect(onUpgradeRequest).toHaveBeenCalledWith(lowestSelfServePlanWith('council'), {
+        reason: billingPlanCapabilityPartOfLine('council'),
+      });
+      unmount();
+
+      render(<ChatComposerNew onSend={vi.fn()} conversationId={CHAT} />);
+      await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      expect(screen.queryByRole('button', { name: /^Council/ })).not.toBeInTheDocument();
+    });
+  });
+
   it.each([
     ['Create image', /exit image generation mode/i],
     ['Create video', /exit video generation mode/i],
@@ -1724,7 +1927,11 @@ describe('ChatComposerNew', () => {
     expect(screen.queryByText('Checking your plan…')).toBeNull();
   });
 
-  it('says the plan could not be read, and asks for it no more than once, when the retry fails too', async () => {
+  it.each([
+    ['Create image', /exit image generation mode/i],
+    ['Create video', /exit video generation mode/i],
+    ['Deep Research', null],
+  ])('says the plan could not be read when the retry from %s fails too', async (row, exitMode) => {
     const refreshUser = vi.fn().mockResolvedValue(undefined);
     const failed = {
       subscription: null,
@@ -1735,16 +1942,46 @@ describe('ChatComposerNew', () => {
       refreshUser,
     };
     useBillingStore.setState(failed);
-    render(<ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} />);
-    await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
-    expandPlusMenuMore();
-    await userEvent.click(screen.getByText('Create image').closest('button')!);
+    render(
+      <ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} onGenerateVideo={vi.fn()} />,
+    );
+    const press = async () => {
+      await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      expandPlusMenuMore();
+      await userEvent.click(screen.getByText(new RegExp(`^${row}$`, 'i')).closest('button')!);
+    };
+    // The failure stands while the plan is read again, as `refreshUser` leaves it.
+    const readFailsAgain = () => {
+      act(() => useBillingStore.setState({ isLoading: true }));
+      act(() => useBillingStore.setState(failed));
+    };
 
-    act(() => useBillingStore.setState({ isLoading: true, error: null }));
-    act(() => useBillingStore.setState(failed));
-
+    await press();
+    readFailsAgain();
     expect(screen.getByText("Couldn't verify your plan.")).toBeVisible();
     expect(refreshUser).toHaveBeenCalledTimes(1);
+
+    await press();
+    expect(refreshUser).toHaveBeenCalledTimes(2);
+    readFailsAgain();
+
+    // Nobody is waiting any more, so a later answer does not change what is being typed.
+    act(() =>
+      useBillingStore.setState({
+        subscription: {
+          tier: 'ultra',
+          display_name: 'Ultra',
+          status: 'active',
+          current_period_end: null,
+          plan_name: 'Ultra',
+        },
+        featureFlags: { generic_web_search: true, advanced_model_access: true },
+        isLoading: false,
+        error: null,
+      }),
+    );
+    expect(screen.queryByText("Couldn't verify your plan.")).toBeNull();
+    if (exitMode) expect(screen.queryByRole('button', { name: exitMode })).toBeNull();
   });
 
   it('retries a failed account lookup instead of showing a false media upgrade', async () => {

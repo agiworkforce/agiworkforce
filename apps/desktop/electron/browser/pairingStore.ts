@@ -1,8 +1,9 @@
 import { app } from 'electron';
 import { randomBytes } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isValidExtensionId } from '@agiworkforce/types';
+import { replaceStoreFile, StoreWriteError } from '../runtime/atomicStoreFile';
 
 export interface PairingRecord {
   extensionId: string;
@@ -16,6 +17,11 @@ interface StoredState {
   bridgeToken: string;
   hostToken: string;
 }
+
+const PAIRING_NOT_SAVED =
+  'The pairing could not be saved on this computer, so this browser is not paired. Try pairing again.';
+const UNPAIR_NOT_SAVED =
+  'The change could not be saved on this computer, so it is still paired. Try again.';
 
 let state: StoredState | null = null;
 
@@ -48,20 +54,30 @@ function load(): StoredState {
     bridgeToken: typeof record?.bridgeToken === 'string' ? record.bridgeToken : randomHex(32),
     hostToken: typeof record?.hostToken === 'string' ? record.hostToken : randomHex(32),
   };
-  if (!record?.bridgeToken || !record?.hostToken) persist();
+  if (!record?.bridgeToken || !record?.hostToken) {
+    // New tokens grant nothing until a pairing is saved, and that save carries them.
+    try {
+      write(state);
+    } catch (error) {
+      console.warn('[browser-bridge] could not save new bridge tokens:', error);
+    }
+  }
   return state;
 }
 
-function persist(): void {
-  if (!state) return;
+function write(next: StoredState): void {
+  replaceStoreFile(storePath(), `${JSON.stringify(next, null, 2)}\n`);
+}
+
+/** Who is paired is what the file says, so nothing changes here until it is written. */
+function replacePairing(pairing: PairingRecord | null, notSaved: string): void {
+  const next = { ...load(), pairing };
   try {
-    writeFileSync(storePath(), `${JSON.stringify(state, null, 2)}\n`, {
-      encoding: 'utf8',
-      mode: 0o600,
-    });
+    write(next);
   } catch (error) {
-    console.warn('[browser-bridge] could not persist pairing state:', error);
+    throw new StoreWriteError(notSaved, { cause: error });
   }
+  state = next;
 }
 
 export function randomHex(byteLength: number): string {
@@ -81,22 +97,19 @@ export function hostToken(): string {
 }
 
 export function savePairing(extensionId: string): PairingRecord {
-  const store = load();
   const pairToken = randomHex(32);
-  store.pairing = {
+  const pairing: PairingRecord = {
     extensionId,
     pairToken,
     fingerprint: pairToken.slice(0, 8),
     pairedAtMs: Date.now(),
   };
-  persist();
-  return store.pairing;
+  replacePairing(pairing, PAIRING_NOT_SAVED);
+  return pairing;
 }
 
 export function clearPairing(): void {
-  const store = load();
-  store.pairing = null;
-  persist();
+  replacePairing(null, UNPAIR_NOT_SAVED);
 }
 
 export function resetPairingCacheForTests(): void {

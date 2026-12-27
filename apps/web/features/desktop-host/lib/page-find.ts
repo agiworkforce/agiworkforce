@@ -1,8 +1,13 @@
+import {
+  PAGE_FIND_HIGHLIGHT,
+  highlightRegistry,
+} from '@/features/chat/hooks/use-text-match-highlight';
+
 /**
  * Find on the page the public desktop window is showing.
  *
  * The count and the highlight walk the same text nodes, so "2 of 4" is the
- * second range the selection lands on. The find bar itself is skipped: its
+ * second range the mark lands on. The find bar itself is skipped: its
  * buttons would otherwise match the words Next and Previous.
  */
 
@@ -48,14 +53,19 @@ export function pageFindOccurrences(
   return matches;
 }
 
-export function applyPageFindSelection(match: PageFindMatch | undefined): void {
-  const selection = document.getSelection();
-  if (!selection) return;
-  selection.removeAllRanges();
-  if (!match) return;
+/**
+ * Marks one match and brings it into view. The document selection is left
+ * alone: moved out of the find field, it takes the next letters typed with it.
+ */
+export function markPageFindMatch(match: PageFindMatch | undefined): void {
+  const registry = highlightRegistry();
+  if (!match) {
+    registry?.delete(PAGE_FIND_HIGHLIGHT);
+    return;
+  }
   const range = document.createRange();
   range.setStart(match.node, match.start);
   range.setEnd(match.node, match.start + match.length);
-  selection.addRange(range);
+  registry?.set(PAGE_FIND_HIGHLIGHT, new Highlight(range));
   match.node.parentElement?.scrollIntoView?.({ block: 'nearest' });
 }

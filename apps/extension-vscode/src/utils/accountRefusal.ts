@@ -1,5 +1,6 @@
 import { ErrorCode } from '@agiworkforce/types';
 import { t } from '../l10n';
+import { noticeText } from '../platform/noticeText';
 import { reportAccountStandingFromBody } from '../features/account-notice/accountStanding';
 
 export type AccountRefusalKind = 'account' | 'policy' | 'plan' | 'unavailable';
@@ -41,10 +42,8 @@ export const ACCOUNT_REFUSAL_TEXT_MAX_LENGTH = 240;
 /** A 403 that carries no wording: the cause is unknown, so no plan, policy or account is named. */
 export const UNEXPLAINED_REFUSAL_SENTENCE = 'AGI Cloud refused this request and gave no reason';
 
-const NOTIFICATION_LINK_OPENING = /\]\(/gu;
-
 export function boundedRefusalText(text: string): string | undefined {
-  const line = text.replace(/\s+/gu, ' ').trim().replace(NOTIFICATION_LINK_OPENING, '] (');
+  const line = noticeText(text.replace(/\s+/gu, ' ').trim());
   if (line === '') return undefined;
   const characters = Array.from(line);
   if (characters.length <= ACCOUNT_REFUSAL_TEXT_MAX_LENGTH) return line;

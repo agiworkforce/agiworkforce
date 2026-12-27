@@ -9,7 +9,8 @@ import { DESKTOP_SIGN_IN_PATH, desktopSignInLink } from '@agiworkforce/local-run
 import { Spinner } from '@agiworkforce/ui';
 import { AuthStepFrame } from '@/features/auth/AuthStepFrame';
 import { AUTH_ERROR_CLASS, AUTH_PRIMARY_BUTTON_CLASS } from '@/features/auth/authStyles';
-import { addCsrfHeaders } from '@/lib/client/csrf';
+import { addCsrfHeaders, clearCsrfToken } from '@/lib/client/csrf';
+import { isCsrfRejection } from '@/lib/client/csrf-rejection';
 import { useSession } from '@/lib/identity/client';
 import { toUserMessage } from '@/lib/user-error-message';
 import { apiErrorMessage } from '@shared/utils/api-error';
@@ -26,15 +27,25 @@ const INVALID_DETAIL = `This link is missing part of the sign-in. Open ${PRODUCT
 
 type HandoffState = { kind: 'preparing' } | { kind: 'ready' } | { kind: 'failed'; message: string };
 
-type GrantResult = { kind: 'granted'; code: string } | { kind: 'passkey_required' };
+type GrantResult =
+  { kind: 'granted'; code: string } | { kind: 'passkey_required' } | { kind: 'signed_out' };
+
+const SIGNED_OUT_STATUS = 401;
 
 async function requestGrant(challenge: string): Promise<GrantResult> {
-  const response = await fetch(GRANT_PATH, {
-    method: 'POST',
-    credentials: 'include',
-    headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ challenge }),
-  });
+  const send = async () =>
+    fetch(GRANT_PATH, {
+      method: 'POST',
+      credentials: 'include',
+      headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ challenge }),
+    });
+  let response = await send();
+  if (await isCsrfRejection(response)) {
+    clearCsrfToken();
+    response = await send();
+  }
+  if (response.status === SIGNED_OUT_STATUS) return { kind: 'signed_out' };
   const body: unknown = await response.json().catch(() => null);
   if (response.status === 403 && readPasskeyRequired(body)) return { kind: 'passkey_required' };
   const code = body && typeof body === 'object' ? (body as { code?: unknown }).code : undefined;
@@ -59,28 +70,30 @@ export function DesktopSignInHandoff({ challenge }: { challenge: string | null }
 
   const handOff = useCallback(async (): Promise<HandoffState> => {
     if (challenge === null) return { kind: 'failed', message: GRANT_FAILED };
+    const signInFirst = (): HandoffState => {
+      window.location.assign(signInUrlFor(challenge));
+      return { kind: 'preparing' };
+    };
+    if (!session.isSignedIn) return signInFirst();
     try {
       const grant = await requestGrant(challenge);
       if (grant.kind === 'passkey_required') {
         window.location.assign(accountSecurityVerifyPageHref(returnPathFor(challenge)));
         return { kind: 'preparing' };
       }
+      if (grant.kind === 'signed_out') return signInFirst();
       window.location.assign(desktopSignInLink(grant.code, challenge));
       return { kind: 'ready' };
     } catch (cause) {
       return { kind: 'failed', message: toUserMessage(cause, GRANT_FAILED) };
     }
-  }, [challenge]);
+  }, [challenge, session.isSignedIn]);
 
   useEffect(() => {
     if (challenge === null || !session.isLoaded || started.current) return;
     started.current = true;
-    if (!session.isSignedIn) {
-      window.location.assign(signInUrlFor(challenge));
-      return;
-    }
     void handOff().then(setState);
-  }, [challenge, handOff, session.isLoaded, session.isSignedIn]);
+  }, [challenge, handOff, session.isLoaded]);
 
   if (challenge === null) {
     return (

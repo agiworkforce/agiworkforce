@@ -7,4 +7,10 @@ export type BackgroundCommandSummary = {
   state: BackgroundCommandState;
   startedAt: string;
   exitCode?: number;
+  /**
+   * Something it started left its process group and was not stopped with
+   * it, so it may still run. Says nothing of a process that also closed its
+   * output, which leaves no trace.
+   */
+  leftAProcess?: boolean;
 };

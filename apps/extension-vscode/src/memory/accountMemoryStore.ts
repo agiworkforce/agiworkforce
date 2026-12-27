@@ -11,6 +11,7 @@ import {
   selectNextCursor,
   type SyncMemoryRecord,
 } from '@agiworkforce/sync';
+import { noticeText } from '../platform/noticeText';
 import {
   confirmAccountTokenRejected,
   getAccountToken,
@@ -424,7 +425,9 @@ export class AccountMemoryStore {
     const adoption = this.adoptWorkspaceFacts()
       .catch((error: unknown) => {
         void vscode.window.showWarningMessage(
-          `${PRODUCT_NAMES.code}: the notes an earlier version saved in this workspace were not copied to your account, ${error instanceof Error ? error.message : String(error)}. They stay on this computer, and you will be asked again.`,
+          noticeText(
+            `${PRODUCT_NAMES.code}: the notes an earlier version saved in this workspace were not copied to your account, ${error instanceof Error ? error.message : String(error)}. They stay on this computer, and you will be asked again.`,
+          ),
         );
       })
       .finally(() => {
@@ -453,7 +456,9 @@ export class AccountMemoryStore {
       return;
     }
     const choice = await vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: an earlier version saved ${unseen.length} memory ${unseen.length === 1 ? 'note' : 'notes'} in this workspace, kept only on this computer. Copy them to the memory of the AGI account you are signed in to, where your other AGI apps can use them?`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: an earlier version saved ${unseen.length} memory ${unseen.length === 1 ? 'note' : 'notes'} in this workspace, kept only on this computer. Copy them to the memory of the AGI account you are signed in to, where your other AGI apps can use them?`,
+      ),
       COPY_WORKSPACE_NOTES_ACTION,
       KEEP_WORKSPACE_NOTES_ACTION,
     );

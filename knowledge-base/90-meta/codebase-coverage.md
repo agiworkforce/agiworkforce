@@ -13,23 +13,23 @@ Every app, package, service and crate in the project (79 folders), with how many
 
 | Folder | Features citing its code | Pages describing it | Pages |
 |---|---:|---:|---|
-| `apps/cli` | 598 | 29 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [cli](../30-surfaces/cli.md), [desktop](../30-surfaces/desktop.md) |
+| `apps/cli` | 599 | 29 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [cli](../30-surfaces/cli.md), [desktop](../30-surfaces/desktop.md) |
 | `apps/desktop` | 351 | 29 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [cli](../30-surfaces/cli.md), [desktop](../30-surfaces/desktop.md) |
-| `apps/extension` | 419 | 30 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [chrome](../30-surfaces/chrome.md), [vscode](../30-surfaces/vscode.md) |
-| `apps/extension-vscode` | 433 | 24 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [vscode](../30-surfaces/vscode.md), [api-and-contracts](../40-systems/api-and-contracts.md) |
-| `apps/mobile` | 831 | 28 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [mobile](../30-surfaces/mobile.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md) |
-| `apps/web` | 1111 | 39 | [evidence-and-status](../00-start/evidence-and-status.md), [glossary](../00-start/glossary.md), [product-overview](../00-start/product-overview.md), [system-architecture](../00-start/system-architecture.md) |
+| `apps/extension` | 422 | 30 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [chrome](../30-surfaces/chrome.md), [vscode](../30-surfaces/vscode.md) |
+| `apps/extension-vscode` | 436 | 24 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [vscode](../30-surfaces/vscode.md), [api-and-contracts](../40-systems/api-and-contracts.md) |
+| `apps/mobile` | 832 | 28 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [mobile](../30-surfaces/mobile.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md) |
+| `apps/web` | 1112 | 39 | [evidence-and-status](../00-start/evidence-and-status.md), [glossary](../00-start/glossary.md), [product-overview](../00-start/product-overview.md), [system-architecture](../00-start/system-architecture.md) |
 | `packages/ai/agent-core` | 6 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `packages/ai/model-registry` | 30 | 14 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [cli](../30-surfaces/cli.md), [vscode](../30-surfaces/vscode.md) |
 | `packages/ai/provider-protocol` | 8 | 2 | [system-architecture](../00-start/system-architecture.md), [inference-providers](../40-systems/inference-providers.md) |
 | `packages/ai/provider-runtime` | 5 | 3 | [system-architecture](../00-start/system-architecture.md), [inference-providers](../40-systems/inference-providers.md), [troubleshooting](../60-engineering/troubleshooting.md) |
 | `packages/ai/routing` | 28 | 3 | [system-architecture](../00-start/system-architecture.md), [inference-providers](../40-systems/inference-providers.md), [model-catalog-and-routing](../40-systems/model-catalog-and-routing.md) |
 | `packages/ai/search` | 2 | 2 | [system-architecture](../00-start/system-architecture.md), [inference-providers](../40-systems/inference-providers.md) |
-| `packages/client/client-runtime` | 26 | 3 | [system-architecture](../00-start/system-architecture.md), [authentication-and-identity](../40-systems/authentication-and-identity.md), [connectors-plugins-and-skills](../40-systems/connectors-plugins-and-skills.md) |
+| `packages/client/client-runtime` | 27 | 3 | [system-architecture](../00-start/system-architecture.md), [authentication-and-identity](../40-systems/authentication-and-identity.md), [connectors-plugins-and-skills](../40-systems/connectors-plugins-and-skills.md) |
 | `packages/client/desktop-command-client` | 1 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `packages/client/ide-runtime` | 1 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `packages/client/sync` | 2 | 1 | [system-architecture](../00-start/system-architecture.md) |
-| `packages/contracts/cloud-contracts` | 295 | 15 | [system-architecture](../00-start/system-architecture.md), [mobile](../30-surfaces/mobile.md), [web](../30-surfaces/web.md), [api-and-contracts](../40-systems/api-and-contracts.md) |
+| `packages/contracts/cloud-contracts` | 296 | 15 | [system-architecture](../00-start/system-architecture.md), [mobile](../30-surfaces/mobile.md), [web](../30-surfaces/web.md), [api-and-contracts](../40-systems/api-and-contracts.md) |
 | `packages/contracts/compliance` | 1 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `packages/contracts/context` | 9 | 3 | [system-architecture](../00-start/system-architecture.md), [api-and-contracts](../40-systems/api-and-contracts.md), [memory-projects-and-context](../40-systems/memory-projects-and-context.md) |
 | `packages/contracts/licensing` | 0 | 2 | [system-architecture](../00-start/system-architecture.md), [subscriptions-entitlements-and-usage](../40-systems/subscriptions-entitlements-and-usage.md) |
@@ -47,7 +47,7 @@ Every app, package, service and crate in the project (79 folders), with how many
 | `packages/platform/local-llm` | 8 | 8 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [mobile](../30-surfaces/mobile.md), [execution-boundaries](../40-systems/execution-boundaries.md) |
 | `packages/platform/object-storage` | 3 | 4 | [system-architecture](../00-start/system-architecture.md), [data-model-and-migrations](../40-systems/data-model-and-migrations.md), [files-artifacts-and-storage](../40-systems/files-artifacts-and-storage.md), [configuration](../60-engineering/configuration.md) |
 | `packages/platform/observability` | 0 | 1 | [system-architecture](../00-start/system-architecture.md) |
-| `packages/platform/utils` | 36 | 3 | [system-architecture](../00-start/system-architecture.md), [execution-boundaries](../40-systems/execution-boundaries.md), [sync-and-continuity](../40-systems/sync-and-continuity.md) |
+| `packages/platform/utils` | 36 | 4 | [system-architecture](../00-start/system-architecture.md), [vscode](../30-surfaces/vscode.md), [execution-boundaries](../40-systems/execution-boundaries.md), [sync-and-continuity](../40-systems/sync-and-continuity.md) |
 | `packages/tools/apply-patch` | 0 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |
 | `packages/tools/browser-tool` | 0 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |
 | `packages/tools/mcp` | 3 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |
@@ -79,7 +79,7 @@ Every app, package, service and crate in the project (79 folders), with how many
 | `services/upload-scanner` | 1 | 5 | [system-architecture](../00-start/system-architecture.md), [web](../30-surfaces/web.md), [files-artifacts-and-storage](../40-systems/files-artifacts-and-storage.md), [security-and-privacy](../40-systems/security-and-privacy.md) |
 | `infrastructure/sandbox` | 10 | 6 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md), [files-artifacts-and-storage](../40-systems/files-artifacts-and-storage.md) |
 | `infrastructure/self-host` | 0 | 7 | [system-architecture](../00-start/system-architecture.md), [web](../30-surfaces/web.md), [observability-and-operations](../40-systems/observability-and-operations.md), [deployment](../60-engineering/deployment.md) |
-| `crates/agiworkforce-agent-core` | 11 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |
+| `crates/agiworkforce-agent-core` | 11 | 3 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [cli](../30-surfaces/cli.md) |
 | `crates/agiworkforce-app-server` | 1 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |
 | `crates/agiworkforce-command-registry` | 3 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `crates/agiworkforce-execpolicy` | 0 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |

@@ -691,7 +691,7 @@ describe('one local session', () => {
     act(() => {
       recalled = result.current.recallQueued('');
     });
-    expect(recalled).toEqual({ text: 'first\nsecond', contextFiles: ['src/a.ts'] });
+    expect(recalled).toEqual({ text: 'first\nsecond', contextFiles: ['src/a.ts'], added: [] });
     expect(result.current.queued).toEqual([]);
 
     act(() =>

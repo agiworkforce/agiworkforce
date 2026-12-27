@@ -10,7 +10,7 @@ from kb_lib import *
 
 reg = json.loads((KB / "20-features/registry.json").read_text())["features"] if (KB / "20-features/registry.json").exists() else []
 feat = {f["id"]: f for f in reg}
-feat_of_item = {i: f for f in reg for i in f["items"]}
+feat_of_item = {i: f for f in reg if not f.get("items_shared") for i in f["items"]}
 items = {it["id"]: it for it in ledger_items()}
 deep = {}
 for f in sorted(RAW.glob("features-deep-*.json")):
@@ -44,6 +44,7 @@ def build_gaps():
         final = f["implementation"]; flips = set(f.get("status_differs", []))
         miss = {a: ([i for i in f["items"] if cell_status(items[i].get("cells"), a) == "missing"] if a not in flips else (list(f["items"]) if final[a] == "missing" else [])) for a in APP_KEYS}
         part = {a: [i for i in f["items"] if cell_status(items[i].get("cells"), a) in ("partial", "unverified")] for a in APP_KEYS}
+        if f.get("items_shared"): miss, part = {}, {}  # the feature that owns the items reports them
         if any(miss.values()):
             add(f"GAP-{f['id']}-NOTBUILT", "not built on an app", f"{f['name']}: not built on " + ", ".join(NAME[a] for a in APP_KEYS if miss[a]), "capability ledger", "code",
                 apps=[a for a in APP_KEYS if miss[a]], features=[f["id"]], items_=sorted({i for v in miss.values() for i in v}), detail="; ".join(f"{NAME[a]}: {', '.join(v)}" for a, v in miss.items() if v))

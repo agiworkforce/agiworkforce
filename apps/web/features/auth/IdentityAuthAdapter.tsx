@@ -16,6 +16,7 @@ import {
   readVendorAuthError,
   type AuthErrorKind,
 } from '@/lib/auth/error-taxonomy';
+import { endSession } from '@/lib/identity/end-session';
 import { addCsrfHeaders, clearCsrfToken } from '@/lib/client/csrf';
 import { useAuthCopy } from './authCopy';
 import type {
@@ -79,8 +80,6 @@ const EMAIL_CODE_STRATEGY = 'email_code';
 // The provider allows one session per browser and refuses every attempt made
 // while one is active, whichever address was typed.
 const SESSION_EXISTS_CODE = 'session_exists';
-
-const STAY_ON_PAGE = (): void => undefined;
 
 const NO_ACCOUNT_CODE = 'form_identifier_not_found';
 const ACCOUNT_EXISTS_CODE = 'form_identifier_exists';
@@ -475,9 +474,9 @@ export function useIdentityAuthClient(
       // leaving it would sign in an address nobody has proven.
       try {
         if (unproven) await unproven.remove();
-        else if (unprovenSessionId !== null) await clerk.signOut(STAY_ON_PAGE);
+        else if (unprovenSessionId !== null) await endSession(clerk, { stayOnPage: true });
       } catch (error) {
-        if (unproven) await clerk.signOut(STAY_ON_PAGE);
+        if (unproven) await endSession(clerk, { stayOnPage: true }).catch(() => undefined);
         return unconfirmedAddress(error, email);
       }
       const { error } = await signInRef.current.create({ identifier: email });
@@ -625,7 +624,11 @@ export function useIdentityAuthClient(
               ? mfa.verifyEmailCode({ code })
               : mfa.verifyBackupCode({ code });
       const { error } = await attempt;
-      if (error) return fail(error);
+      if (error) {
+        return classifyAuthError(error).kind === 'code_incorrect'
+          ? fail(error, { message: copyRef.current.secondFactorRefused(factor.kind) })
+          : fail(error);
+      }
       return resolveSignInState(signInRef.current.identifier ?? '');
     },
     [fail, resolveSignInState],

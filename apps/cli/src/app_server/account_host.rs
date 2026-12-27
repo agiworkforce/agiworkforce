@@ -737,6 +737,7 @@ mod tests {
                         },
                         experimental_api: false,
                         user_input: false,
+                        editor_context: false,
                         protocol_version: Some(DEVELOPER_SESSION_PROTOCOL_VERSION),
                     },
                 )

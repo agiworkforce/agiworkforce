@@ -4899,7 +4899,6 @@
 {"id": "test:apps/web/features/notifications/components/__tests__/NotificationBell.test.tsx", "type": "test", "title": "apps/web/features/notifications/components/__tests__/NotificationBell.test.tsx", "path": "apps/web/features/notifications/components/__tests__/NotificationBell.test.tsx"}
 {"id": "test:apps/web/features/notifications/hooks/__tests__/useNotificationFeed.test.tsx", "type": "test", "title": "apps/web/features/notifications/hooks/__tests__/useNotificationFeed.test.tsx", "path": "apps/web/features/notifications/hooks/__tests__/useNotificationFeed.test.tsx"}
 {"id": "test:apps/web/app/api/notifications/__tests__/route.test.ts", "type": "test", "title": "apps/web/app/api/notifications/__tests__/route.test.ts", "path": "apps/web/app/api/notifications/__tests__/route.test.ts"}
-{"id": "test:apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx", "type": "test", "title": "apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx", "path": "apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx"}
 {"id": "api:PATCH", "type": "endpoint", "title": "", "path": ""}
 {"id": "table:notifications", "type": "table", "title": "", "path": ""}
 {"id": "api:GET /api/notifications", "type": "endpoint", "title": "", "path": ""}
@@ -5010,6 +5009,7 @@
 {"id": "file:packages/ui/ui/src/primitives/DropdownMenu.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/DropdownMenu.tsx", "path": "packages/ui/ui/src/primitives/DropdownMenu.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/AlertDialog.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/AlertDialog.tsx", "path": "packages/ui/ui/src/primitives/AlertDialog.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/Sheet.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/Sheet.tsx", "path": "packages/ui/ui/src/primitives/Sheet.tsx"}
+{"id": "file:apps/mobile/components/ui/input.tsx", "type": "file", "title": "apps/mobile/components/ui/input.tsx", "path": "apps/mobile/components/ui/input.tsx"}
 {"id": "file:apps/extension-vscode/src/features/settings/settingsWebviewContent.ts", "type": "file", "title": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts", "path": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts"}
 {"id": "file:packages/ui/ui/src/sidebar/__tests__/SessionItem.rowState.test.tsx", "type": "file", "title": "packages/ui/ui/src/sidebar/__tests__/SessionItem.rowState.test.tsx", "path": "packages/ui/ui/src/sidebar/__tests__/SessionItem.rowState.test.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/__tests__/Dialog.test.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/__tests__/Dialog.test.tsx", "path": "packages/ui/ui/src/primitives/__tests__/Dialog.test.tsx"}
@@ -5279,6 +5279,7 @@
 {"id": "file:packages/ui/ui/src/primitives/Checkbox.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/Checkbox.tsx", "path": "packages/ui/ui/src/primitives/Checkbox.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/RadioGroup.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/RadioGroup.tsx", "path": "packages/ui/ui/src/primitives/RadioGroup.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/SegmentedControl.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/SegmentedControl.tsx", "path": "packages/ui/ui/src/primitives/SegmentedControl.tsx"}
+{"id": "file:apps/mobile/components/ui/switch.tsx", "type": "file", "title": "apps/mobile/components/ui/switch.tsx", "path": "apps/mobile/components/ui/switch.tsx"}
 {"id": "file:apps/mobile/src/features/chat/components/ModeToggle.tsx", "type": "file", "title": "apps/mobile/src/features/chat/components/ModeToggle.tsx", "path": "apps/mobile/src/features/chat/components/ModeToggle.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/__tests__/SegmentedControl.test.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/__tests__/SegmentedControl.test.tsx", "path": "packages/ui/ui/src/primitives/__tests__/SegmentedControl.test.tsx"}
 {"id": "file:apps/mobile/__tests__/ModeToggle.test.tsx", "type": "file", "title": "apps/mobile/__tests__/ModeToggle.test.tsx", "path": "apps/mobile/__tests__/ModeToggle.test.tsx"}
@@ -5290,7 +5291,6 @@
 {"id": "test:apps/mobile/__tests__/SwitchContrast.test.tsx", "type": "test", "title": "apps/mobile/__tests__/SwitchContrast.test.tsx", "path": "apps/mobile/__tests__/SwitchContrast.test.tsx"}
 {"id": "test:apps/mobile/__tests__/SettingsSwitchRowLargeText.test.tsx", "type": "test", "title": "apps/mobile/__tests__/SettingsSwitchRowLargeText.test.tsx", "path": "apps/mobile/__tests__/SettingsSwitchRowLargeText.test.tsx"}
 {"id": "test:apps/cli/src/tui/widgets/skills_toggle.rs", "type": "test", "title": "apps/cli/src/tui/widgets/skills_toggle.rs", "path": "apps/cli/src/tui/widgets/skills_toggle.rs"}
-{"id": "file:apps/mobile/components/ui/switch.tsx", "type": "file", "title": "", "path": ""}
 {"id": "F008-05", "type": "feature", "title": "Choose one or more from a list", "path": "20-features/008-basic-interactive-elements/F008-05-choose-one-or-more-from-a-list.md"}
 {"id": "file:packages/ui/ui/src/primitives/ChipInput.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/ChipInput.tsx", "path": "packages/ui/ui/src/primitives/ChipInput.tsx"}
 {"id": "file:apps/web/features/settings/sections/WorkspacePolicySection.tsx", "type": "file", "title": "apps/web/features/settings/sections/WorkspacePolicySection.tsx", "path": "apps/web/features/settings/sections/WorkspacePolicySection.tsx"}
@@ -10707,16 +10707,69 @@
 {"id": "provider:minimax", "type": "provider", "title": "", "path": ""}
 {"id": "provider:nvidia", "type": "provider", "title": "", "path": ""}
 {"id": "F062-09", "type": "feature", "title": "Side-by-side model comparison", "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md"}
+{"id": "file:apps/web/lib/council/planner.ts", "type": "file", "title": "apps/web/lib/council/planner.ts", "path": "apps/web/lib/council/planner.ts"}
+{"id": "file:apps/web/features/council/components/CouncilAgentsView.tsx", "type": "file", "title": "apps/web/features/council/components/CouncilAgentsView.tsx", "path": "apps/web/features/council/components/CouncilAgentsView.tsx"}
+{"id": "file:apps/web/features/council/components/CouncilSeatGroup.tsx", "type": "file", "title": "apps/web/features/council/components/CouncilSeatGroup.tsx", "path": "apps/web/features/council/components/CouncilSeatGroup.tsx"}
 {"id": "file:apps/web/app/models/compare/page.tsx", "type": "file", "title": "apps/web/app/models/compare/page.tsx", "path": "apps/web/app/models/compare/page.tsx"}
 {"id": "file:apps/web/features/models/lib/model-presentation.ts", "type": "file", "title": "apps/web/features/models/lib/model-presentation.ts", "path": "apps/web/features/models/lib/model-presentation.ts"}
 {"id": "file:apps/web/features/models/components/ModelCatalogueBrowser.tsx", "type": "file", "title": "apps/web/features/models/components/ModelCatalogueBrowser.tsx", "path": "apps/web/features/models/components/ModelCatalogueBrowser.tsx"}
 {"id": "file:apps/web/features/chat/lib/free-quota-selection.ts", "type": "file", "title": "apps/web/features/chat/lib/free-quota-selection.ts", "path": "apps/web/features/chat/lib/free-quota-selection.ts"}
 {"id": "file:apps/mobile/__tests__/CompareAccountIsolation.test.tsx", "type": "file", "title": "apps/mobile/__tests__/CompareAccountIsolation.test.tsx", "path": "apps/mobile/__tests__/CompareAccountIsolation.test.tsx"}
 {"id": "test:apps/web/e2e/phone-layout-rules.spec.ts", "type": "test", "title": "apps/web/e2e/phone-layout-rules.spec.ts", "path": "apps/web/e2e/phone-layout-rules.spec.ts"}
+{"id": "F062-12", "type": "feature", "title": "", "path": ""}
 {"id": "F062-10", "type": "feature", "title": "Synthesis, agreement and unique findings", "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md"}
+{"id": "file:apps/web/lib/council/finish.ts", "type": "file", "title": "apps/web/lib/council/finish.ts", "path": "apps/web/lib/council/finish.ts"}
+{"id": "file:apps/extension-vscode/src/features/council/councilDocument.ts", "type": "file", "title": "apps/extension-vscode/src/features/council/councilDocument.ts", "path": "apps/extension-vscode/src/features/council/councilDocument.ts"}
+{"id": "file:apps/extension/src/features/side-panel/councilBlock.ts", "type": "file", "title": "apps/extension/src/features/side-panel/councilBlock.ts", "path": "apps/extension/src/features/side-panel/councilBlock.ts"}
+{"id": "file:apps/web/features/council/components/CouncilFindingsView.tsx", "type": "file", "title": "apps/web/features/council/components/CouncilFindingsView.tsx", "path": "apps/web/features/council/components/CouncilFindingsView.tsx"}
+{"id": "file:apps/cli/src/cloud/council/follow.rs", "type": "file", "title": "apps/cli/src/cloud/council/follow.rs", "path": "apps/cli/src/cloud/council/follow.rs"}
+{"id": "file:apps/mobile/src/features/council/components/CouncilReportSheet.tsx", "type": "file", "title": "apps/mobile/src/features/council/components/CouncilReportSheet.tsx", "path": "apps/mobile/src/features/council/components/CouncilReportSheet.tsx"}
+{"id": "file:apps/cli/src/cloud/council/render.rs", "type": "file", "title": "apps/cli/src/cloud/council/render.rs", "path": "apps/cli/src/cloud/council/render.rs"}
+{"id": "test:apps/web/lib/council/__tests__/planner.test.ts", "type": "test", "title": "apps/web/lib/council/__tests__/planner.test.ts", "path": "apps/web/lib/council/__tests__/planner.test.ts"}
+{"id": "test:apps/web/features/council/__tests__/CouncilRunViews.test.tsx", "type": "test", "title": "apps/web/features/council/__tests__/CouncilRunViews.test.tsx", "path": "apps/web/features/council/__tests__/CouncilRunViews.test.tsx"}
 {"id": "F062-11", "type": "feature", "title": "", "path": ""}
+{"id": "file:apps/web/features/council/components/CouncilSetup.tsx", "type": "file", "title": "apps/web/features/council/components/CouncilSetup.tsx", "path": "apps/web/features/council/components/CouncilSetup.tsx"}
+{"id": "file:apps/mobile/src/features/council/components/CouncilSetupSheet.tsx", "type": "file", "title": "apps/mobile/src/features/council/components/CouncilSetupSheet.tsx", "path": "apps/mobile/src/features/council/components/CouncilSetupSheet.tsx"}
+{"id": "file:apps/cli/src/cloud/council/command.rs", "type": "file", "title": "apps/cli/src/cloud/council/command.rs", "path": "apps/cli/src/cloud/council/command.rs"}
+{"id": "file:apps/extension-vscode/src/features/council/askCouncil.ts", "type": "file", "title": "apps/extension-vscode/src/features/council/askCouncil.ts", "path": "apps/extension-vscode/src/features/council/askCouncil.ts"}
+{"id": "file:apps/extension/src/features/side-panel/councilSheet.ts", "type": "file", "title": "apps/extension/src/features/side-panel/councilSheet.ts", "path": "apps/extension/src/features/side-panel/councilSheet.ts"}
+{"id": "file:apps/web/lib/council/estimate.ts", "type": "file", "title": "apps/web/lib/council/estimate.ts", "path": "apps/web/lib/council/estimate.ts"}
+{"id": "file:apps/web/features/council/components/CouncilEstimateSummary.tsx", "type": "file", "title": "apps/web/features/council/components/CouncilEstimateSummary.tsx", "path": "apps/web/features/council/components/CouncilEstimateSummary.tsx"}
 {"id": "file:apps/mobile/__tests__/CompareAnswerReport.test.tsx", "type": "file", "title": "apps/mobile/__tests__/CompareAnswerReport.test.tsx", "path": "apps/mobile/__tests__/CompareAnswerReport.test.tsx"}
+{"id": "test:apps/web/lib/council/__tests__/cost.test.ts", "type": "test", "title": "apps/web/lib/council/__tests__/cost.test.ts", "path": "apps/web/lib/council/__tests__/cost.test.ts"}
 {"id": "store:in-memory page state", "type": "store", "title": "", "path": ""}
+{"id": "file:packages/contracts/cloud-contracts/src/council.ts", "type": "file", "title": "packages/contracts/cloud-contracts/src/council.ts", "path": "packages/contracts/cloud-contracts/src/council.ts"}
+{"id": "file:packages/client/client-runtime/src/council.ts", "type": "file", "title": "packages/client/client-runtime/src/council.ts", "path": "packages/client/client-runtime/src/council.ts"}
+{"id": "file:apps/web/app/api/council/route.ts", "type": "file", "title": "apps/web/app/api/council/route.ts", "path": "apps/web/app/api/council/route.ts"}
+{"id": "file:apps/web/app/api/council/runs/route.ts", "type": "file", "title": "apps/web/app/api/council/runs/route.ts", "path": "apps/web/app/api/council/runs/route.ts"}
+{"id": "file:apps/web/lib/council/advance.ts", "type": "file", "title": "apps/web/lib/council/advance.ts", "path": "apps/web/lib/council/advance.ts"}
+{"id": "file:apps/web/lib/council/run-task.ts", "type": "file", "title": "apps/web/lib/council/run-task.ts", "path": "apps/web/lib/council/run-task.ts"}
+{"id": "file:apps/web/lib/council/access.ts", "type": "file", "title": "apps/web/lib/council/access.ts", "path": "apps/web/lib/council/access.ts"}
+{"id": "file:apps/web/lib/council/settings.ts", "type": "file", "title": "apps/web/lib/council/settings.ts", "path": "apps/web/lib/council/settings.ts"}
+{"id": "file:apps/web/lib/council/prepare.ts", "type": "file", "title": "apps/web/lib/council/prepare.ts", "path": "apps/web/lib/council/prepare.ts"}
+{"id": "file:apps/web/lib/council/carry.ts", "type": "file", "title": "apps/web/lib/council/carry.ts", "path": "apps/web/lib/council/carry.ts"}
+{"id": "file:apps/web/lib/council/sweep.ts", "type": "file", "title": "apps/web/lib/council/sweep.ts", "path": "apps/web/lib/council/sweep.ts"}
+{"id": "file:apps/web/lib/workflows/council-workflow.ts", "type": "file", "title": "apps/web/lib/workflows/council-workflow.ts", "path": "apps/web/lib/workflows/council-workflow.ts"}
+{"id": "file:apps/web/db/neon/0507_council.sql", "type": "file", "title": "apps/web/db/neon/0507_council.sql", "path": "apps/web/db/neon/0507_council.sql"}
+{"id": "file:apps/web/features/council/components/CouncilPanel.tsx", "type": "file", "title": "apps/web/features/council/components/CouncilPanel.tsx", "path": "apps/web/features/council/components/CouncilPanel.tsx"}
+{"id": "file:apps/mobile/src/features/council/index.ts", "type": "file", "title": "apps/mobile/src/features/council/index.ts", "path": "apps/mobile/src/features/council/index.ts"}
+{"id": "test:apps/web/lib/council/__tests__/council.live.test.ts", "type": "test", "title": "apps/web/lib/council/__tests__/council.live.test.ts", "path": "apps/web/lib/council/__tests__/council.live.test.ts"}
+{"id": "test:apps/web/lib/council/__tests__/council-faults.live.test.ts", "type": "test", "title": "apps/web/lib/council/__tests__/council-faults.live.test.ts", "path": "apps/web/lib/council/__tests__/council-faults.live.test.ts"}
+{"id": "test:apps/web/lib/council/__tests__/council-promises.live.test.ts", "type": "test", "title": "apps/web/lib/council/__tests__/council-promises.live.test.ts", "path": "apps/web/lib/council/__tests__/council-promises.live.test.ts"}
+{"id": "test:apps/web/lib/council/__tests__/council-rules.live.test.ts", "type": "test", "title": "apps/web/lib/council/__tests__/council-rules.live.test.ts", "path": "apps/web/lib/council/__tests__/council-rules.live.test.ts"}
+{"id": "test:apps/web/features/council/__tests__/CouncilSetup.test.tsx", "type": "test", "title": "apps/web/features/council/__tests__/CouncilSetup.test.tsx", "path": "apps/web/features/council/__tests__/CouncilSetup.test.tsx"}
+{"id": "test:apps/web/features/chat/pages/__tests__/WebChatPage.council.test.tsx", "type": "test", "title": "apps/web/features/chat/pages/__tests__/WebChatPage.council.test.tsx", "path": "apps/web/features/chat/pages/__tests__/WebChatPage.council.test.tsx"}
+{"id": "test:apps/mobile/src/features/council/__tests__/CouncilRun.test.tsx", "type": "test", "title": "apps/mobile/src/features/council/__tests__/CouncilRun.test.tsx", "path": "apps/mobile/src/features/council/__tests__/CouncilRun.test.tsx"}
+{"id": "test:apps/cli/tests/council.rs", "type": "test", "title": "apps/cli/tests/council.rs", "path": "apps/cli/tests/council.rs"}
+{"id": "test:apps/extension-vscode/src/__tests__/council.test.ts", "type": "test", "title": "apps/extension-vscode/src/__tests__/council.test.ts", "path": "apps/extension-vscode/src/__tests__/council.test.ts"}
+{"id": "test:apps/extension/__tests__/side-panel-council.test.ts", "type": "test", "title": "apps/extension/__tests__/side-panel-council.test.ts", "path": "apps/extension/__tests__/side-panel-council.test.ts"}
+{"id": "file:docs/specs/council/README.md", "type": "file", "title": "", "path": ""}
+{"id": "file:docs/decisions/2026-12-26-council.md", "type": "file", "title": "", "path": ""}
+{"id": "api:GET /api/council", "type": "endpoint", "title": "", "path": ""}
+{"id": "api:POST /api/council/runs", "type": "endpoint", "title": "", "path": ""}
+{"id": "table:councils", "type": "table", "title": "", "path": ""}
+{"id": "table:council_presets", "type": "table", "title": "", "path": ""}
+{"id": "file:apps/web/lib/feature-flags/council-gate.ts", "type": "file", "title": "", "path": ""}
 {"id": "F063-01", "type": "feature", "title": "Routine gallery (templates)", "path": "20-features/063-routines-schedules-and-triggers/F063-01-routine-gallery-templates.md"}
 {"id": "file:apps/web/features/schedules/lib/__tests__/schedule-templates.test.ts", "type": "file", "title": "apps/web/features/schedules/lib/__tests__/schedule-templates.test.ts", "path": "apps/web/features/schedules/lib/__tests__/schedule-templates.test.ts"}
 {"id": "file:apps/mobile/__tests__/schedule-templates.test.ts", "type": "file", "title": "apps/mobile/__tests__/schedule-templates.test.ts", "path": "apps/mobile/__tests__/schedule-templates.test.ts"}
@@ -11838,7 +11891,7 @@
 {"id": "test:apps/extension/__tests__/conversation-alias-reconcile.test.ts", "type": "test", "title": "apps/extension/__tests__/conversation-alias-reconcile.test.ts", "path": "apps/extension/__tests__/conversation-alias-reconcile.test.ts"}
 {"id": "test:apps/extension/__tests__/history-share.test.ts", "type": "test", "title": "apps/extension/__tests__/history-share.test.ts", "path": "apps/extension/__tests__/history-share.test.ts"}
 {"id": "test:apps/extension/__tests__/side-panel-history-fork.test.ts", "type": "test", "title": "apps/extension/__tests__/side-panel-history-fork.test.ts", "path": "apps/extension/__tests__/side-panel-history-fork.test.ts"}
-{"id": "file:apps/extension/src/features/computer-use/oneTimeSiteGrants.ts", "type": "file", "title": "apps/extension/src/features/computer-use/oneTimeSiteGrants.ts", "path": "apps/extension/src/features/computer-use/oneTimeSiteGrants.ts"}
+{"id": "file:apps/extension/src/features/computer-use/taskSiteGrants.ts", "type": "file", "title": "apps/extension/src/features/computer-use/taskSiteGrants.ts", "path": "apps/extension/src/features/computer-use/taskSiteGrants.ts"}
 {"id": "file:apps/extension/src/features/computer-use/transientHostPermissions.ts", "type": "file", "title": "apps/extension/src/features/computer-use/transientHostPermissions.ts", "path": "apps/extension/src/features/computer-use/transientHostPermissions.ts"}
 {"id": "file:apps/extension/src/features/computer-use/hostPermissionReconcile.ts", "type": "file", "title": "apps/extension/src/features/computer-use/hostPermissionReconcile.ts", "path": "apps/extension/src/features/computer-use/hostPermissionReconcile.ts"}
 {"id": "file:apps/extension/managed-schema.json", "type": "file", "title": "apps/extension/managed-schema.json", "path": "apps/extension/managed-schema.json"}
@@ -20260,23 +20313,31 @@
 {"id": "GAP-F062-08-02", "type": "gap", "title": "Full-screen view lacks the 'not added to conversation' note; the answer is shown as a system message.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-08-03", "type": "gap", "title": "The label uses the requested model, which may differ from the model the provider resolved.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-08-04", "type": "gap", "title": "No end-to-end test of /advisor output formatting found.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F062-09-NOTBUILT", "type": "gap", "title": "Side-by-side model comparison: not built on Desktop, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-09-NOTBUILT", "type": "gap", "title": "Side-by-side model comparison: not built on CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-09-01", "type": "gap", "title": "No desktop compare screen.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F062-09-02", "type": "gap", "title": "No compare in CLI, VS Code, Chrome.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-09-02", "type": "gap", "title": "No side-by-side view in CLI, VS Code, Chrome.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-09-03", "type": "gap", "title": "Mobile fixed to two models; web allows three.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-09-04", "type": "gap", "title": "Mobile picker swaps instead of rejecting a duplicate; tier violations are silent.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-09-05", "type": "gap", "title": "No tests found for the web compare page or hook; only the stream parser.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-09-06", "type": "gap", "title": "Local on-device comparison not offered.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-10-NOTBUILT", "type": "gap", "title": "Synthesis, agreement and unique findings: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F062-10-01", "type": "gap", "title": "No synthesis, agreement or unique-findings view.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F062-10-02", "type": "gap", "title": "Mobile 'Faster' badge may be read as a quality verdict.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F062-10-03", "type": "gap", "title": "No test for CLI /gather.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-10-PARTLY", "type": "gap", "title": "Synthesis, agreement and unique findings: partly built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-10-01", "type": "gap", "title": "Agreement and unique findings are not shown.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-10-02", "type": "gap", "title": "The compare screens have no synthesis.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-10-03", "type": "gap", "title": "Mobile 'Faster' badge may be read as a quality verdict.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-10-04", "type": "gap", "title": "No test for CLI /gather.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-11-NOTBUILT", "type": "gap", "title": "Comparison sources, cost, rerun and save: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F062-11-01", "type": "gap", "title": "No combined sources.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F062-11-02", "type": "gap", "title": "No cost estimate.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F062-11-03", "type": "gap", "title": "No per-panel rerun.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F062-11-04", "type": "gap", "title": "No saved comparisons.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-11-01", "type": "gap", "title": "No sources in a comparison.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-11-02", "type": "gap", "title": "No cost estimate in a comparison.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-11-03", "type": "gap", "title": "No rerun of one participant.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-11-04", "type": "gap", "title": "Comparisons are not saved.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-11-05", "type": "gap", "title": "'Chat with' drops the prompt.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-12-01", "type": "gap", "title": "Not in production.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-12-02", "type": "gap", "title": "No run with a real model provider.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-12-03", "type": "gap", "title": "Not run on a phone, in Chrome, in VS Code or in a terminal against a server.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-12-04", "type": "gap", "title": "Report sentences about what is missing are in English only.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-12-05", "type": "gap", "title": "Roles, models and limits can be changed on the web only.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-12-06", "type": "gap", "title": "No agreement, no unique findings, no rerun of one participant.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F063-01-NOTBUILT", "type": "gap", "title": "Routine gallery (templates): not built on CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F063-01-01", "type": "gap", "title": "Mobile templates drop the template's sources", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F063-01-02", "type": "gap", "title": "Brief lists Chrome gallery as missing but code has one", "path": "80-gaps/gaps.jsonl"}
@@ -20818,7 +20879,7 @@
 {"id": "GAP-F072-04-05", "type": "gap", "title": "A Local session's switch_model has no trust check, unlike established Managed and own-key sessions.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-04-06", "type": "gap", "title": "No test found for the tier lock on model picker rows or for `--auto` conflicts.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-05-01", "type": "gap", "title": "The brief says the usage numbers come from the shared usage ledger; the CLI reads `/api/usage` and does not show Local or own-key spend beyond a catalog-price estimate.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F072-05-02", "type": "gap", "title": "Discovered local models have window 0 in the picker catalog, so context percent uses a 128,000 assumption.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F072-05-02", "type": "gap", "title": "The first request to an Ollama model that is not loaded yet goes out before its context length is known, so the CLI assumes 128,000 tokens for it.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-05-03", "type": "gap", "title": "`/usage` has no loading indicator while it waits.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-05-04", "type": "gap", "title": "No test found that `/compact` surfaces a model failure or a Local model that cannot summarise.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-05-05", "type": "gap", "title": "The brief's line numbers for these items no longer match the file; the real handlers are at different lines.", "path": "80-gaps/gaps.jsonl"}
@@ -22782,10 +22843,10 @@
 {"id": "GAP-AREA059-LW08", "type": "gap", "title": "The web tool-approval policy file imports its type from @shared/types/toolApprovalPolicy, while the contract lives in packages/contracts/types/src/tool-approval-policy.ts. The two may be duplicates; the alias was not confirmed.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA060-LW05", "type": "gap", "title": "Pause accepts a request and records pause_requested_at, but the step-boundary stop it promises was not traced in the executor. Pause is only allowed in executor-held states.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA060-LW06", "type": "gap", "title": "Save as routine is wired only through an optional transport callback; no provider of saveAsRoutine was found, so the control may never show.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-AREA062-LW06", "type": "gap", "title": "A comment says child tasks run as a bounded foreground lifecycle, but the spawn path starts a thread and returns the id straight away.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-AREA062-LW07", "type": "gap", "title": "The command-line task list does not sort or group children by whether they need input, so needs-you priority is missing there.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-AREA062-LW08", "type": "gap", "title": "The web comparison has no cost estimate, rerun control or synthesis, and the comparison is lost on reload.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-AREA062-LW09", "type": "gap", "title": "Mobile timing and token figures are estimates from text length, not billed usage, and the screen does not say so.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-AREA062-LW05", "type": "gap", "title": "A comment says child tasks run as a bounded foreground lifecycle, but the spawn path starts a thread and returns the id straight away.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-AREA062-LW06", "type": "gap", "title": "The command-line task list does not sort or group children by whether they need input, so needs-you priority is missing there.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-AREA062-LW07", "type": "gap", "title": "The web comparison has no cost estimate, rerun control or synthesis, and the comparison is lost on reload. Council has the estimate, the synthesis and a saved result.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-AREA062-LW08", "type": "gap", "title": "Mobile timing and token figures are estimates from text length, not billed usage, and the screen does not say so.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA064-LW10", "type": "gap", "title": "Browser pane session always persists (no setting), and clearing data is the only data control.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA066-LW05", "type": "gap", "title": "Status words 'idle' and 'closed' have no marker in code; the only markers are running, needs-approval, needs-input and failed, and archived is the only closed-like label", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA066-LW06", "type": "gap", "title": "Two gate helpers disagree: the execution check is true when the key alone is set, but provisioning also needs the flag and price; the sandbox runtime uses the looser check", "path": "80-gaps/gaps.jsonl"}

@@ -209,10 +209,12 @@ def render_competitors():
 def render_requirement_areas(caps):
     """One requirement page per capability ledger area, and their index."""
     regf = KB / "20-features/registry.json"
-    feat_of = {}
+    feat_of, also = {}, {}
     if regf.exists():
         for f in json.loads(regf.read_text())["features"]:
-            for i in f["items"]: feat_of[i] = f
+            for i in f["items"]:
+                if f.get("items_shared"): also.setdefault(i, []).append(f)
+                else: feat_of[i] = f
     caps_by_item = {}
     for c in caps:
         for i in c["ledger_ids"]: caps_by_item.setdefault(i.strip(), []).append(c["id"])
@@ -229,7 +231,7 @@ def render_requirement_areas(caps):
             o.append("- Status in the code (capability ledger, audit of 2026-09-26 and later updates): " + ", ".join(f"{n} {cell_status(cells, k)}" for k, n in APPS if cell_status(cells, k) != "n/a") or "- Status in the code: does not apply to any app")
             lives = [f"{n} {live_result(cells, k)}" for k, n in APPS if live_result(cells, k)]
             if lives: o.append("- Seen in a real run: " + ", ".join(lives))
-            if f: o.append(f"- Feature: [{f['id']} {f['name']}](../../20-features/{f['area_slug']}/{f['id']}-{f['slug']}.md)")
+            if f: o.append(f"- Feature: [{f['id']} {f['name']}](../../20-features/{f['area_slug']}/{f['id']}-{f['slug']}.md)" + "".join(f"; also answered by [{x['id']} {x['name']}](../../20-features/{x['area_slug']}/{x['id']}-{x['slug']}.md)" for x in also.get(it["id"], [])))
             if caps_by_item.get(it["id"]): o.append("- Competitor trace: " + ", ".join(caps_by_item[it["id"]]))
             if it.get("productDecisionNeeded"): o.append("- An owner decision is open on this item.")
             o.append("")

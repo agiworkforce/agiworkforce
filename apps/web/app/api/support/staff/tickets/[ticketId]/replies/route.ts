@@ -44,6 +44,7 @@ async function handleReply(request: NextRequest, context: TicketRouteContext) {
         clientMessageId: parsed.data.clientMessageId,
         body: parsed.data.body,
         then: parsed.data.then,
+        ...(parsed.data.lastSeenSeq === undefined ? {} : { lastSeenSeq: parsed.data.lastSeenSeq }),
       });
       if (!replied.replayed) {
         await auditStaffChange(
@@ -54,7 +55,7 @@ async function handleReply(request: NextRequest, context: TicketRouteContext) {
             resourceType: 'support_ticket',
             resourceId: ticketId,
             before: [],
-            after: [field('statusAfter', parsed.data.then)],
+            after: [field('statusAfter', replied.status)],
             severity: 'low',
           },
           { db: tx },

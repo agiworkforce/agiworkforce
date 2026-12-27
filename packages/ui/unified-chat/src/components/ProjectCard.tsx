@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useRef, type MouseEvent } from 'react';
 import { FolderOpen, MoreHorizontal, Share2, Star } from 'lucide-react';
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   hasKnownProjectIcon,
   resolveProjectAccentHex,
   resolveProjectIcon,
   useConfirmAction,
-  useMenuKeyboard,
   useUiTranslation,
 } from '@agiworkforce/ui';
 import { managedCloudProjectAccess } from '@agiworkforce/cloud-contracts';
@@ -89,8 +92,7 @@ export function ProjectCard({
   const editAction = access === 'viewer' ? undefined : onEdit;
   const deleteAction = isOwner ? onDelete : undefined;
   const toggleStar = useProjectStore((s) => s.toggleStar);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const { confirm, dialog: confirmDialog } = useConfirmAction();
 
   const handleStarClick = useCallback(
@@ -102,35 +104,10 @@ export function ProjectCard({
     [toggleStar, project.id, project.starred, onStarChange],
   );
 
-  const menuPanelRef = useRef<HTMLDivElement | null>(null);
-  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const closeMenu = useCallback(() => {
-    setMenuOpen(false);
-  }, []);
-  // role="menu" promises the keyboard contract; this panel had outside-click
-  // dismissal only, so a keyboard user could open it and reach nothing.
-  useMenuKeyboard({
-    open: menuOpen && !confirmDialog,
-    onClose: closeMenu,
-    panelRef: menuPanelRef,
-    triggerRef: menuTriggerRef,
-  });
-
-  useEffect(() => {
-    if (!menuOpen || confirmDialog) return;
-    function handleOutside(e: globalThis.MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, [menuOpen, confirmDialog]);
-
   const conversationCount = project.conversationCount ?? project.conversationIds?.length ?? 0;
 
   const menuItemCls =
-    'flex w-full items-center gap-2 px-3 py-1.5 text-sm text-start text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] transition-colors';
+    'gap-2 rounded-none px-3 text-start text-[var(--chat-text-secondary)] focus:bg-[var(--chat-surface-hover)] focus:text-[var(--chat-text-primary)] pointer-coarse:min-h-11';
 
   const ownerArchiveAction = project.isArchived ? onUnarchive : onArchive;
   const archiveAction = isOwner ? ownerArchiveAction : undefined;
@@ -215,153 +192,118 @@ export function ProjectCard({
             )}
 
             {hasMenu && (
-              <div ref={menuRef} className="relative">
-                <button
-                  ref={menuTriggerRef}
-                  type="button"
-                  aria-label="Project options"
-                  aria-expanded={menuOpen}
-                  aria-haspopup="menu"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setMenuOpen((v) => !v);
-                  }}
-                  className="flex h-7 w-7 items-center justify-center rounded-md relative min-h-0 max-md:pointer-coarse:after:absolute max-md:pointer-coarse:after:-inset-2 max-md:pointer-coarse:after:content-[''] text-[var(--chat-text-muted)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
-                >
-                  <MoreHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />
-                </button>
-
-                {menuOpen && (
-                  <div
-                    ref={menuPanelRef}
-                    role="menu"
-                    aria-label={`Options for ${project.name}`}
-                    className="absolute end-0 top-full z-[var(--z-dropdown)] mt-1 min-w-[152px] rounded-lg border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] py-1 shadow-e3"
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    ref={menuTriggerRef}
+                    type="button"
+                    aria-label="Project options"
+                    className="flex h-7 w-7 items-center justify-center rounded-md relative min-h-0 max-md:pointer-coarse:after:absolute max-md:pointer-coarse:after:-inset-2 max-md:pointer-coarse:after:content-[''] text-[var(--chat-text-muted)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
                   >
-                    {/* Order matches the leaders' project row menu: share,
-                        edit (rename + settings), archive, delete. Star lives
-                        as its own always-visible toggle beside the menu
-                        trigger, so it is not duplicated inside the menu. */}
-                    {onShare && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className={menuItemCls}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onShare(project);
-                          setMenuOpen(false);
-                        }}
-                      >
-                        <Share2 size={13} strokeWidth={1.75} aria-hidden="true" />
-                        Share
-                      </button>
-                    )}
+                    <MoreHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="min-w-[152px] rounded-lg border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] px-0 shadow-e3"
+                  aria-label={`Options for ${project.name}`}
+                >
+                  {/* Order matches the leaders' project row menu: share,
+                      edit (rename + settings), archive, delete. Star lives
+                      as its own always-visible toggle beside the menu
+                      trigger, so it is not duplicated inside the menu. */}
+                  {onShare && (
+                    <DropdownMenuItem className={menuItemCls} onSelect={() => onShare(project)}>
+                      <Share2 size={13} strokeWidth={1.75} aria-hidden="true" />
+                      Share
+                    </DropdownMenuItem>
+                  )}
 
-                    {editAction && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className={menuItemCls}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          editAction(project);
-                          setMenuOpen(false);
-                        }}
+                  {editAction && (
+                    <DropdownMenuItem className={menuItemCls} onSelect={() => editAction(project)}>
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
                       >
-                        <svg
-                          width="13"
-                          height="13"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.75"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                        </svg>
-                        Edit details
-                      </button>
-                    )}
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                      </svg>
+                      Edit details
+                    </DropdownMenuItem>
+                  )}
 
-                    {archiveAction && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className={menuItemCls}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          archiveAction(project);
-                          setMenuOpen(false);
-                        }}
+                  {archiveAction && (
+                    <DropdownMenuItem
+                      className={menuItemCls}
+                      onSelect={() => archiveAction(project)}
+                    >
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
                       >
-                        <svg
-                          width="13"
-                          height="13"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.75"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <polyline points="21 8 21 21 3 21 3 8" />
-                          <rect x="1" y="3" width="22" height="5" />
-                          <line x1="10" y1="12" x2="14" y2="12" />
-                        </svg>
-                        {project.isArchived ? 'Unarchive' : 'Archive'}
-                      </button>
-                    )}
+                        <polyline points="21 8 21 21 3 21 3 8" />
+                        <rect x="1" y="3" width="22" height="5" />
+                        <line x1="10" y1="12" x2="14" y2="12" />
+                      </svg>
+                      {project.isArchived ? 'Unarchive' : 'Archive'}
+                    </DropdownMenuItem>
+                  )}
 
-                    {deleteAction && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className={cn(menuItemCls, 'text-danger-text')}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setMenuOpen(false);
-                          confirm({
-                            title: `Delete "${project.name}"?`,
-                            description:
-                              project.space === 'health'
-                                ? 'Its chats, files and memories are deleted with it. This cannot be undone.'
-                                : t(
-                                    'projects.deleteConsequence',
-                                    'Its instructions and files are deleted, and anyone it is shared with loses access. Its chats move to “All Chats”. This cannot be undone.',
-                                  ),
-                            confirmLabel: 'Delete',
-                            destructive: true,
-                            onConfirm: () => deleteAction(project),
-                          });
-                        }}
+                  {deleteAction && (
+                    <DropdownMenuItem
+                      className={cn(menuItemCls, 'text-danger-text')}
+                      onSelect={() =>
+                        confirm({
+                          title: `Delete "${project.name}"?`,
+                          description:
+                            project.space === 'health'
+                              ? 'Its chats, files and memories are deleted with it. This cannot be undone.'
+                              : t(
+                                  'projects.deleteConsequence',
+                                  'Its instructions and files are deleted, and anyone it is shared with loses access. Its chats move to “All Chats”. This cannot be undone.',
+                                ),
+                          confirmLabel: 'Delete',
+                          destructive: true,
+                          onConfirm: () => deleteAction(project),
+                          getRestoreTarget: () => menuTriggerRef.current,
+                        })
+                      }
+                    >
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
                       >
-                        <svg
-                          width="13"
-                          height="13"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.75"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <polyline points="3 6 5 6 21 6" />
-                          <path d="M19 6l-1 14H6L5 6" />
-                          <path d="M10 11v6M14 11v6" />
-                          <path d="M9 6V4h6v2" />
-                        </svg>
-                        Delete
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6l-1 14H6L5 6" />
+                        <path d="M10 11v6M14 11v6" />
+                        <path d="M9 6V4h6v2" />
+                      </svg>
+                      Delete
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
           </div>
         </div>

@@ -85,6 +85,7 @@ import {
   buildServerProviderAdapter,
   toGenericUpstreamError,
 } from '@/lib/services/provider-adapter-service';
+import { withShortCallRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import {
   loadUserConnectorToolCatalog,
   makeUserConnectorExecutor,
@@ -530,7 +531,7 @@ async function runArtifactCompletion(
   const dispatchProvider = dispatchProviderForSelectedRoute(route);
   const response = await drainToLlmResponse(
     recordingProgress(
-      buildServerProviderAdapter(dispatchProvider).stream(
+      withShortCallRetry(buildServerProviderAdapter(dispatchProvider)).stream(
         openAIWireRequestToChatRequest({
           model: route.providerModelId,
           messages: [{ role: 'user', content: prompt }],

@@ -1,6 +1,7 @@
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
-import { render, waitFor } from '@testing-library/react';
-import { isValidElement } from 'react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { isValidElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
@@ -19,6 +20,7 @@ type ComposerOnSend = (
 const mocks = vi.hoisted(() => ({
   projects: [] as Array<Record<string, unknown>>,
   composerOnSend: null as ComposerOnSend | null,
+  composerProjects: null as unknown,
   sendMessage: vi.fn(
     async (_content: string, options?: { ensureConversationId?: () => Promise<unknown> }) => {
       await options?.ensureConversationId?.();
@@ -36,6 +38,8 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn(),
   usage: null as null | Record<string, unknown>,
   sidebarProps: null as null | Record<string, unknown>,
+  showFooter: false,
+  prepareSettings: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -128,8 +132,9 @@ vi.mock('@/lib/hooks/useMediaGeneration', async (importOriginal) => {
 
 vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => ({
   ...(await importOriginal()),
-  ChatComposerNew: (props: { onSend: ComposerOnSend }) => {
+  ChatComposerNew: (props: { onSend: ComposerOnSend; projectPicker?: { projects: unknown } }) => {
     mocks.composerOnSend = props.onSend;
+    if (props.projectPicker) mocks.composerProjects = props.projectPicker.projects;
     return null;
   },
   SEND_GUARD_BLOCKED: 'guard-blocked',
@@ -185,7 +190,7 @@ vi.mock('../../hooks/use-keyboard-shortcuts', async (importOriginal) => ({
 
 vi.mock('@/features/settings/components/SettingsModalProvider', async (importOriginal) => ({
   ...(await importOriginal()),
-  useSettingsModal: () => ({ openSettings: vi.fn() }),
+  useSettingsModal: () => ({ openSettings: vi.fn(), prepareSettings: mocks.prepareSettings }),
 }));
 vi.mock('@/features/connectors/stores/tool-permissions-store', async (importOriginal) => {
   const state = { hydrateFromServer: vi.fn() };
@@ -232,7 +237,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
     ...actual,
     Sidebar: (props: Record<string, unknown>) => {
       mocks.sidebarProps = props;
-      return null;
+      return mocks.showFooter ? <>{props['footerSlot'] as ReactNode}</> : null;
     },
   };
 });
@@ -313,6 +318,8 @@ describe('the usage widget props WebChatPage hands the sidebar', () => {
   beforeEach(() => {
     useChatStore.getState().reset();
     mocks.sidebarProps = null;
+    mocks.showFooter = false;
+    mocks.prepareSettings.mockClear();
     vi.stubGlobal(
       'fetch',
       vi.fn(
@@ -349,6 +356,21 @@ describe('the usage widget props WebChatPage hands the sidebar', () => {
         expect.objectContaining({ id: 'edit', access: 'editor' }),
         expect.objectContaining({ id: 'read', access: 'viewer' }),
       ]);
+    } finally {
+      mocks.projects.length = 0;
+    }
+  });
+
+  it('leaves an archived project out of the sidebar and of the message box, starred or not', async () => {
+    mocks.projects.push(
+      { id: 'open', name: 'Open' },
+      { id: 'away', name: 'Put away', isArchived: true, starred: true },
+    );
+    try {
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      await waitFor(() => expect(mocks.sidebarProps?.['projects']).toBeDefined());
+      expect(mocks.sidebarProps?.['projects']).toEqual([expect.objectContaining({ id: 'open' })]);
+      expect(mocks.composerProjects).toEqual([{ id: 'open', name: 'Open' }]);
     } finally {
       mocks.projects.length = 0;
     }
@@ -393,5 +415,18 @@ describe('the usage widget props WebChatPage hands the sidebar', () => {
     await waitFor(() => expect(mocks.sidebarProps).not.toBeNull());
     const footer = mocks.sidebarProps?.['footerSlot'];
     expect(isValidElement(footer) && footer.type).toBe(AccountFooter);
+  });
+
+  it('prepares the Settings window when its account menu opens, not before', async () => {
+    mocks.showFooter = true;
+    useBillingStore.setState({ user: { id: 'fixture-user', name: 'Ada Example' } });
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    const trigger = await screen.findByRole('button', { name: /^Account menu for/ });
+    expect(mocks.prepareSettings).not.toHaveBeenCalled();
+    await userEvent.setup().click(trigger);
+
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+    expect(mocks.prepareSettings).toHaveBeenCalledTimes(1);
   });
 });

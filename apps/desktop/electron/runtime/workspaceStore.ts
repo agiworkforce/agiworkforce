@@ -12,7 +12,7 @@ import {
   type WorkspaceRoot,
   type WorkspaceRootKind,
 } from '@agiworkforce/local-runtime-contract';
-import { revokeScope } from './permissionManager';
+import { permissionsSaved, revokeScope } from './permissionManager';
 import { readRegularFile } from './regularFile';
 import { replaceStoreFile, StoreWriteError } from './atomicStoreFile';
 
@@ -228,15 +228,22 @@ export function worktreeRootIds(parentId: string): string[] {
 /**
  * Withdraws a folder and every grant made on it. A grant left behind would
  * come back into force, unasked, the next time the same folder was approved.
- * A refusal made there stays until the user clears it.
+ * A refusal made there stays until the user clears it. The grants go first, so
+ * a folder whose grants could not be taken off the saved list stays listed and
+ * can be removed again.
  */
 export function revokeRoot(id: string): boolean {
   load();
   const root = roots.get(id);
   if (!root) return false;
+  revokeScope({ kind: 'workspace', target: root.path });
+  if (!permissionsSaved()) {
+    throw new StoreWriteError(
+      'What was allowed in it could not be taken off the saved list, so the folder was not removed. Try again.',
+    );
+  }
   persist([...roots.values()].filter((entry) => entry.id !== id));
   roots.delete(id);
   for (const worktreeId of worktreeRootIds(id)) worktrees.delete(worktreeId);
-  revokeScope({ kind: 'workspace', target: root.path });
   return true;
 }

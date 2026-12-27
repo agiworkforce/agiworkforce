@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 Loading, first run, side panel, sign in, messages, model picker, plus menu and Recent chats. Answers and their buttons are in [answers-artifacts-and-files.md](answers-artifacts-and-files.md), acting on a page in [page-control-and-approvals.md](page-control-and-approvals.md), settings in [options.md](options.md).
 
@@ -133,7 +133,7 @@ First run: seen in part 2026-12-25 (the header, the review card, the three-dot m
 | 16 | Loading | Click the AGI icon in the toolbar | "Checking your AGI Cloud account…" first, then the greeting; nothing else jumps | 25 s |
 | 17 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 18 | Repeated press | Click the three-dot button | The menu with "Log out" | 2 s |
-| 19 | Repeated press | Click "Log out" | The row becomes "Yes, log out", with "Log out of AGI here and on the web app? Your saved autofill profile and any report you have not sent are removed from this device." and "Cancel" | 2 s |
+| 19 | Repeated press | Click "Log out" | The row becomes "Yes, log out", with "Log out of AGI here and on the web app? Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer." and "Cancel" | 2 s |
 | 20 | Repeated press | Click "Cancel" | "Log out" again; still signed in | 2 s |
 | 21 | Session ends while idle | Set up SESSION-END | The panel changes by itself to "Sign in to chat"; the old messages are gone | 15 s |
 | 22 | Session ends while idle | Rapid-click "Sign in" | One new tab only | 5 s |
@@ -281,7 +281,7 @@ First run: to confirm
 | 10 | Click the line "Auto" | The model name reads "Auto" | 2 s |
 | 11 | Click the model name | "Models" opens; "Filters" now also offers "Quick" ("Answers faster on a cheaper route, good for summaries and quick lookups" when you rest on it) | 3 s |
 | 12 | Click the x ("Close model picker") | The picker closes and the cursor is on the model name | 2 s |
-| 13 | Click the plus ("Add attachment") | A menu: "Upload from device", "Take a screenshot", "Add the browser page", "Add selected text", "Attach tabs", "Add a web page by link", "Create a video", "Skills", "Connectors", "Deep Research", "Extended thinking" (if the model has it), "Share the open page by default" (ticked), "Temporary chat" | 3 s |
+| 13 | Click the plus ("Add attachment") | A menu: "Upload from device", "Take a screenshot", "Add the browser page", "Add selected text", "Attach tabs", "Add a web page by link", "Create a video", "Skills", "Connectors", "Deep Research", "Council" ("Very high cost", a moment later than the rest), "Extended thinking" (if the model has it), "Share the open page by default" (ticked), "Temporary chat" | 3 s |
 | 14 | Choose "Upload from device" | The file window opens | 3 s |
 | 15 | Choose `notes.txt` | A chip "notes.txt" with "Uploading…", then "Ready to send" | 15 s |
 | 16 | Click the x of the chip ("Remove notes.txt") | The chip is gone | 2 s |

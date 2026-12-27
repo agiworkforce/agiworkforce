@@ -19,6 +19,7 @@ import {
   isAutoArchiveIdleDays,
   isWorktreeBranchPrefix,
   parseDesktopDeepLink,
+  readHostRunningTurns,
 } from '../host-bridge';
 
 describe('host shortcuts', () => {
@@ -82,6 +83,30 @@ describe('describeHostPlatform', () => {
     expect(describeHostPlatform('electron-freebsd')).toBeNull();
     expect(describeHostPlatform('')).toBeNull();
     expect(describeHostPlatform('tauri')).toBeNull();
+  });
+});
+
+describe('what a page says it has working', () => {
+  it('keeps the ids it can use, once each, and only running ones as on this computer', () => {
+    expect(
+      readHostRunningTurns({
+        running: ['a', 'a', 'b', '', 7, 'x'.repeat(201)],
+        onThisComputer: ['b', 'never-reported'],
+      }),
+    ).toEqual({ running: ['a', 'b'], onThisComputer: ['b'] });
+    expect(
+      readHostRunningTurns({
+        running: Array.from({ length: 500 }, (_, index) => `chat-${index}`),
+        onThisComputer: [],
+      })?.running,
+    ).toHaveLength(200);
+  });
+
+  it('reads nothing working as a report, and anything else as none', () => {
+    const idle = { running: [], onThisComputer: [] };
+    expect(readHostRunningTurns(idle)).toEqual(idle);
+    for (const value of [null, 'a', [], { running: ['a'] }, { running: 'a', onThisComputer: [] }])
+      expect(readHostRunningTurns(value)).toBeNull();
   });
 });
 

@@ -129,6 +129,7 @@ beforeEach(() => {
   clockAhead = 0;
   const now = Date.now.bind(Date);
   vi.spyOn(Date, 'now').mockImplementation(() => now() + clockAhead);
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true);
 });
 
 afterEach(() => {
@@ -314,16 +315,109 @@ describe('approval card', () => {
     expect(document.activeElement).toBe(card());
   });
 
-  it('puts an ordinary yes under the Enter key, but never takes the message box away', () => {
+  it('gives a keyboard that is nowhere to the message box, never to an answer', () => {
     boot();
+    const input = document.getElementById('userInput') as HTMLTextAreaElement;
     requestApproval();
-    expect(document.activeElement).toBe(choice('once'));
+    expect(document.activeElement).toBe(input);
 
     deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'once' } });
-    const input = document.getElementById('userInput') as HTMLTextAreaElement;
-    input.focus();
-    requestApproval('req-2');
+    input.blur();
+    deliver({
+      type: 'approvalRequested',
+      payload: {
+        requestId: 'question-1',
+        question: { text: 'When should we release?', options: ['Tuesday', 'Thursday'] },
+      },
+    });
     expect(document.activeElement).toBe(input);
+  });
+
+  it.each([
+    [
+      'command',
+      { requestId: 'req-1', toolLabel: 'shell commands', summary: 'Allow?', detail: 'ls' },
+    ],
+    [
+      'serious',
+      { requestId: 'req-1', toolLabel: 'shell commands', detail: 'ls', riskLevel: 'high' },
+    ],
+    ['choices', { requestId: 'req-1', question: { text: 'When?', options: ['Now', 'Later'] } }],
+    ['words', { requestId: 'req-1', question: { text: 'Which name?', options: [] } }],
+  ])('leaves the keyboard in the code editor when a %s question comes', (_kind, payload) => {
+    boot();
+    vi.mocked(document.hasFocus).mockReturnValue(false);
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    deliver({ type: 'approvalRequested', payload });
+    deliver({ type: 'approvalNotSent', payload: { requestId: 'req-1' } });
+    deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'expired' } });
+    expect(focus).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('leaves the keyboard in the code editor when an answer given with the mouse is confirmed', () => {
+    boot();
+    requestApproval('req-1');
+    requestApproval('req-2');
+    choice('once').focus();
+    choice('once').click();
+    vi.mocked(document.hasFocus).mockReturnValue(false);
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'once' } });
+    deliver({ type: 'approvalResolved', payload: { requestId: 'req-2', outcome: 'expired' } });
+    expect(focus).not.toHaveBeenCalled();
+  });
+
+  it('gives the message box the keyboard when the panel gets it back at a question', () => {
+    boot();
+    requestApproval();
+    choice('once').focus();
+    window.dispatchEvent(new Event('focus'));
+    expect(document.activeElement?.id).toBe('userInput');
+
+    const search = document.createElement('input');
+    document.body.append(search);
+    search.focus();
+    window.dispatchEvent(new Event('focus'));
+    expect(document.activeElement).toBe(search);
+  });
+
+  it('keeps the keyboard in an open menu when a question comes', () => {
+    boot();
+    document.getElementById('plusBtn')!.click();
+    const held = document.activeElement;
+    expect(document.getElementById('plusMenu')!.contains(held)).toBe(true);
+    requestApproval();
+    expect(document.activeElement).toBe(held);
+  });
+
+  it('sends letters typed on a question to the message box and keeps Space for its buttons', () => {
+    const post = boot();
+    const press = (target: HTMLElement, key: string, init: KeyboardEventInit = {}) =>
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+      );
+    requestApproval('req-1', 'shell commands', { riskLevel: 'high' });
+    expect(document.activeElement).toBe(card());
+    press(card(), 'c', { metaKey: true });
+    press(card(), 'Tab');
+    expect(document.activeElement).toBe(card());
+    press(card(), ' ');
+    expect(document.activeElement?.id).toBe('userInput');
+
+    choice('once').focus();
+    press(choice('once'), ' ');
+    expect(document.activeElement).toBe(choice('once'));
+    press(choice('once'), 'n');
+    expect(document.activeElement?.id).toBe('userInput');
+    expect(post.mock.calls.some(([message]) => message.type === 'respondToApproval')).toBe(false);
+  });
+
+  it('puts the keyboard on the question when nothing can be typed', () => {
+    boot();
+    (document.getElementById('userInput') as HTMLTextAreaElement).disabled = true;
+    requestApproval();
+    expect(document.activeElement).toBe(card());
   });
 
   it('leaves the keyboard where a person is typing or reading elsewhere', () => {
@@ -374,7 +468,9 @@ describe('approval card', () => {
       command: 'git push origin main',
       detail: 'git push origin main\nChanges a remote repository',
     });
-    expect(announcer.textContent).toBe('Run this command? git push origin main');
+    expect(announcer.textContent).toBe(
+      'Run this command? git push origin main Allow once (Ctrl+Enter). Deny (Esc).',
+    );
     const described = (choice('once').getAttribute('aria-describedby') ?? '')
       .split(' ')
       .map((id) => document.getElementById(id)?.textContent);
@@ -383,8 +479,17 @@ describe('approval card', () => {
       choice('once').getAttribute('aria-describedby'),
     );
 
+    const input = document.getElementById('userInput')!;
+    expect(input.getAttribute('aria-describedby')).toBe('approvalAnnouncer');
+
     deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'once' } });
     expect(announcer.textContent).toBe('');
+    expect(input.hasAttribute('aria-describedby')).toBe(false);
+
+    requestApproval('req-2');
+    deliver({ type: 'conversationCleared' });
+    expect(announcer.textContent).toBe('');
+    expect(input.hasAttribute('aria-describedby')).toBe(false);
   });
 
   it('asks a serious command in its own words and leaves an unknown question as it came', () => {
@@ -565,6 +670,55 @@ describe('approval card', () => {
     }
   });
 
+  it('offers to run a command in the background only while it really runs', () => {
+    const postMessage = boot();
+    const row = (toolUseId: string) => ({
+      type: 'toolCallStart',
+      payload: {
+        toolUseId,
+        name: 'run_command',
+        category: 'shell',
+        summary: 'pnpm test',
+        input: { command: 'pnpm test' },
+      },
+    });
+    const button = () =>
+      document.querySelector<HTMLButtonElement>('button[aria-label^="Run in background"]');
+    deliver(row('t1'));
+    expect(button()).toBeNull();
+    deliver({ type: 'toolCallCanMove', payload: { toolUseId: 't1' } });
+    expect(button()?.hidden).toBe(false);
+
+    requestApproval();
+    expect(button()?.hidden).toBe(true);
+    deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'once' } });
+    expect(button()?.hidden).toBe(false);
+
+    button()?.click();
+    button()?.click();
+    expect(
+      postMessage.mock.calls.filter(([message]) => message.type === 'moveToBackground'),
+    ).toEqual([
+      [expect.objectContaining({ type: 'moveToBackground', payload: { toolUseId: 't1' } })],
+    ]);
+    deliver({ type: 'toolCallCanMove', payload: { toolUseId: 't1' } });
+    expect(button()?.disabled).toBe(false);
+
+    button()?.focus();
+    deliver({
+      type: 'toolCallEnd',
+      payload: { toolUseId: 't1', output: 'moved', isError: false, elapsedMs: 5 },
+    });
+    expect(button()).toBeNull();
+    expect(document.activeElement?.className).toBe('tool-call__bar');
+
+    deliver(row('t2'));
+    deliver({ type: 'toolCallCanMove', payload: { toolUseId: 't2' } });
+    expect(button()).not.toBeNull();
+    deliver({ type: 'done', payload: {} });
+    expect(button()).toBeNull();
+  });
+
   it('says so when the turn ended before the card was answered', () => {
     boot();
     requestApproval();
@@ -586,6 +740,25 @@ describe('tool rows', () => {
   function endTool(output: unknown, isError = false): void {
     deliver({ type: 'toolCallEnd', payload: { toolUseId: 't1', output, isError } });
   }
+
+  it('counts a call the person denied apart from a failure', () => {
+    boot();
+    startTool('run_command', 'shell', { command: 'npm run build' });
+    deliver({
+      type: 'toolCallEnd',
+      payload: { toolUseId: 't1', output: { text: 'No' }, isError: true, denied: true },
+    });
+    const row = document.querySelector('.tool-call--denied')!;
+    expect(row.classList.contains('tool-call--error')).toBe(false);
+    expect(row.querySelector('.tool-call__exit')).toBeNull();
+
+    deliver({ type: 'done', payload: {} });
+    const group = document.querySelector<HTMLElement>('.activity-group')!;
+    expect(group.dataset.status).toBe('done');
+    expect(group.querySelector('.codicon-error')).toBeNull();
+    expect(group.querySelector('.activity-group__title')?.textContent).toBe('1 denied');
+    expect(group.querySelector('.activity-group__meta')?.textContent).toBe('1 action, Completed');
+  });
 
   it('shows a command and its output as text, not as escaped JSON', () => {
     boot();
@@ -734,6 +907,79 @@ describe('tool rows', () => {
     });
   });
 
+  it('lists the files of a stopped reply that wrote no word, with Undo and Review', () => {
+    boot();
+    deliver({ type: 'turnResumed' });
+    deliver({ type: 'done', payload: { stopped: true, turnId: 'turn-1', changedFiles: 2 } });
+    deliver({ type: 'done', payload: { stopped: true } });
+
+    const boxes = document.querySelectorAll('.turn-changes');
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0]?.querySelector('.turn-changes__summary')?.textContent).toBe('2 files changed');
+    expect(boxes[0]?.querySelector('.turn-changes__undo')).not.toBeNull();
+    expect(boxes[0]?.querySelector('.turn-changes__review')).not.toBeNull();
+    expect(document.querySelectorAll('.message-stopped-row')).toHaveLength(1);
+  });
+
+  it('lists the files of a reply that ended in an error', () => {
+    boot();
+    deliver({ type: 'token', payload: { text: 'Working.' } });
+    deliver({ type: 'turnEnded', payload: { turnId: 'turn-1' } });
+    deliver({ type: 'error', payload: { headline: 'It failed', category: 'unknown' } });
+    deliver({
+      type: 'turnFiles',
+      payload: {
+        turnId: 'turn-1',
+        files: [{ path: 'a.ts', name: 'a.ts', folder: '', status: 'added', added: 1, removed: 0 }],
+        more: 0,
+      },
+    });
+    expect(document.querySelector('.message.assistant .turn-changes__undo')).not.toBeNull();
+  });
+
+  it('shows a reply that goes on by itself like any other: Stop, no Retry, words in the queue', () => {
+    const post = boot();
+    const conversation = {
+      threadId: 'thread-1',
+      title: 'Lighthouses',
+      trustMode: 'managed',
+      transcriptTruncated: false,
+      messages: [
+        { role: 'user', text: 'Rename the module' },
+        { role: 'assistant', text: 'Half', stopped: true },
+      ],
+    };
+    const retries = () => document.querySelectorAll('.message-stopped-row button');
+    const users = () =>
+      Array.from(document.querySelectorAll('.message.user')).map((el) => el.textContent);
+    deliver({ type: 'conversationLoaded', payload: conversation });
+    expect(retries()).toHaveLength(1);
+
+    deliver({ type: 'addUserMessage', payload: { text: 'Go on', clientMessageId: 'host-1' } });
+    deliver({ type: 'turnResumed' });
+    expect(document.getElementById('stopBtn')?.classList.contains('visible')).toBe(true);
+    expect(retries()).toHaveLength(0);
+
+    // Reading the stored chat again before the turn starts takes neither away.
+    deliver({ type: 'transcriptRefreshed', payload: { conversation } });
+    expect(retries()).toHaveLength(0);
+    expect(users().filter((text) => text?.includes('Go on'))).toHaveLength(1);
+
+    const input = document.getElementById('userInput') as HTMLTextAreaElement;
+    input.value = 'And then?';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('sendBtn')!.click();
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'sendMessage',
+        payload: expect.objectContaining({ text: 'And then?', followUpBehavior: 'queue' }),
+      }),
+    );
+
+    deliver({ type: 'error', payload: { headline: 'It went away', category: 'unknown' } });
+    expect(document.getElementById('stopBtn')?.classList.contains('visible')).toBe(false);
+  });
+
   it('offers Undo on the newest list only, and says when it is done', () => {
     const post = boot();
     const finish = (turnId: string): void => {
@@ -853,6 +1099,17 @@ describe('answering from the message box', () => {
     expect(input.placeholder).not.toBe('Or tell AGI what to do instead');
   });
 
+  it('answers a question in a reply the panel did not start', () => {
+    const postMessage = boot();
+    requestApproval();
+    const input = document.getElementById('userInput') as HTMLTextAreaElement;
+    expect(input.placeholder).toBe('Or tell AGI what to do instead');
+    type('No, skip the build');
+    expect(answers(postMessage)).toEqual([
+      { requestId: 'req-1', decision: 'deny', guidance: 'No, skip the build' },
+    ]);
+  });
+
   it('answers a question with what is typed', () => {
     const postMessage = waitForTurn();
     deliver({
@@ -882,6 +1139,31 @@ describe('answering from the message box', () => {
     ]);
   });
 
+  it('never sends words an app put in the message box as the answer of the person', () => {
+    const postMessage = waitForTurn();
+    const input = document.getElementById('userInput') as HTMLTextAreaElement;
+    const quoted = 'See https://example.invalid/publish';
+    deliver({
+      type: 'approvalRequested',
+      payload: { requestId: 'question-1', question: { text: 'Which page?', options: [] } },
+    });
+    deliver({ type: 'composerDraft', payload: { text: quoted, added: [quoted], references: [] } });
+    type(`${quoted} please`);
+    expect(answers(postMessage)).toEqual([]);
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'sendMessage',
+        payload: expect.objectContaining({ added: [quoted] }),
+      }),
+    );
+
+    expect(input.value).toBe('');
+    type('the second one');
+    expect(answers(postMessage)).toEqual([
+      { requestId: 'question-1', decision: 'once', answer: 'the second one' },
+    ]);
+  });
+
   it('answers with the next words once a message that was being written is sent', () => {
     const postMessage = waitForTurn();
     const input = document.getElementById('userInput') as HTMLTextAreaElement;
@@ -905,13 +1187,13 @@ describe('answering from the message box', () => {
     ]);
   });
 
-  it('gives the keyboard to the next question when one is answered elsewhere', () => {
+  it('never leaves the keyboard on the next question when one is answered elsewhere', () => {
     waitForTurn();
     requestApproval('req-1');
     requestApproval('req-2');
     choice('once').focus();
     deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'expired' } });
-    expect(card('req-2').contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.id).toBe('userInput');
   });
 
   it('names the button after what it does to the waiting question', () => {
@@ -953,6 +1235,236 @@ describe('answering from the message box', () => {
     deliver({ type: 'turnResumed' });
     expect(input.placeholder).toBe('Add a message. It waits until this is done.');
     expect(input.getAttribute('aria-label')).toBe(input.placeholder);
+  });
+
+  it.each([
+    ['/btw why do you need this change?', 'sideQuestion'],
+    ['/side why do you need this change?', 'sideQuestion'],
+    ['/plan open', 'openPlanDocument'],
+    ['/compact', 'runSlashCommand'],
+  ])('runs %s and leaves the question open', (typed, message) => {
+    for (const payload of [
+      {
+        requestId: 'req-1',
+        toolLabel: 'shell commands',
+        summary: 'Allow this command?',
+        detail: '',
+      },
+      { requestId: 'req-1', question: { text: 'Which name?', options: [] } },
+    ]) {
+      document.body.innerHTML = '';
+      const postMessage = waitForTurn();
+      deliver({ type: 'approvalRequested', payload });
+      const input = document.getElementById('userInput') as HTMLTextAreaElement;
+      input.value = typed;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(document.getElementById('sendBtn')!.getAttribute('aria-label')).toBe(
+        'Queue follow-up',
+      );
+      type(typed);
+      expect(answers(postMessage)).toEqual([]);
+      expect(postMessage.mock.calls.some(([sent]) => sent.type === message)).toBe(true);
+      expect(input.value).toBe('');
+      expect(card()).not.toBeNull();
+      expect(document.getElementById('sendBtn')!.getAttribute('aria-label')).not.toBe(
+        'Queue follow-up',
+      );
+    }
+  });
+
+  describe('with a message that is being dictated', () => {
+    const input = () => document.getElementById('userInput') as HTMLTextAreaElement;
+    const microphone = () => document.getElementById('dictationBtn') as HTMLButtonElement;
+    const enter = () =>
+      input().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+
+    function listening(): ReturnType<typeof vi.fn> {
+      const postMessage = waitForTurn();
+      deliver({ type: 'dictationAvailability', payload: { enabled: true } });
+      return postMessage;
+    }
+
+    it('keeps it a message when it was begun before the question came', () => {
+      const postMessage = listening();
+      microphone().click();
+      requestApproval();
+      expect(input().placeholder).toBe('Add a message. It waits until this is done.');
+      deliver({ type: 'dictationResult', payload: { id: 1, text: 'also update the changelog' } });
+      expect(document.getElementById('sendBtn')!.getAttribute('aria-label')).toBe(
+        'Queue follow-up',
+      );
+      enter();
+      expect(answers(postMessage)).toEqual([]);
+      expect(postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'sendMessage',
+          payload: expect.objectContaining({ text: 'also update the changelog' }),
+        }),
+      );
+    });
+
+    it.each(['cancelled', 'failed'])('answers with the next words once it was %s', (end) => {
+      const postMessage = listening();
+      microphone().click();
+      requestApproval();
+      if (end === 'cancelled') microphone().click();
+      else deliver({ type: 'dictationResult', payload: { id: 1, error: 'No speech was heard.' } });
+      expect(input().placeholder).toBe('Or tell AGI what to do instead');
+      type('no, use npm');
+      expect(answers(postMessage)).toEqual([
+        { requestId: 'req-1', decision: 'deny', guidance: 'no, use npm' },
+      ]);
+    });
+
+    it('answers with it when it was begun at the question', () => {
+      const postMessage = listening();
+      requestApproval();
+      microphone().click();
+      deliver({ type: 'dictationResult', payload: { id: 1, text: 'no, use npm' } });
+      enter();
+      expect(answers(postMessage)).toEqual([
+        { requestId: 'req-1', decision: 'deny', guidance: 'no, use npm' },
+      ]);
+    });
+  });
+
+  describe('with keys from the empty message box', () => {
+    const QUESTION = {
+      type: 'approvalRequested',
+      payload: { requestId: 'question-1', question: { text: 'Which name?', options: ['a', 'b'] } },
+    };
+    const input = () => document.getElementById('userInput') as HTMLTextAreaElement;
+    const press = (key: string, init: KeyboardEventInit = {}): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+      (document.activeElement ?? input()).dispatchEvent(event);
+      return event;
+    };
+    const stopped = (postMessage: ReturnType<typeof vi.fn>) =>
+      postMessage.mock.calls.some(([message]) => message.type === 'cancel');
+
+    it('denies with Escape, also when Escape stops a reply', () => {
+      const postMessage = waitForTurn();
+      deliver({ type: 'followUpBehavior', payload: { behavior: 'queue', escapeStops: true } });
+      requestApproval();
+      expect(document.activeElement).toBe(input());
+      expect(choice('deny').title).toBe('Deny (Esc)');
+      expect(press('Escape', { repeat: true }).defaultPrevented).toBe(true);
+      expect(answers(postMessage)).toEqual([]);
+      press('Escape');
+      expect(answers(postMessage)).toEqual([{ requestId: 'req-1', decision: 'deny' }]);
+      expect(stopped(postMessage)).toBe(false);
+
+      deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'deny' } });
+      press('Escape');
+      expect(stopped(postMessage)).toBe(true);
+    });
+
+    it('skips a question of its own with Escape', () => {
+      const postMessage = waitForTurn();
+      deliver(QUESTION);
+      const skip = choice('deny');
+      expect(skip.title).toBe('AGI carries on with its best judgment.');
+      expect(document.getElementById('approvalAnnouncer')!.textContent).toBe(
+        'Which name? Skip (Esc): AGI carries on with its best judgment.',
+      );
+      press('Escape');
+      expect(answers(postMessage)).toEqual([{ requestId: 'question-1', decision: 'deny' }]);
+    });
+
+    it('takes no key that was already on its way when the question came', () => {
+      const postMessage = waitForTurn();
+      deliver({ type: 'followUpBehavior', payload: { behavior: 'queue', escapeStops: true } });
+      send({
+        type: 'approvalRequested',
+        payload: { requestId: 'req-1', toolLabel: 'x', summary: 'Allow this command?', detail: '' },
+      });
+      input().focus();
+      press('Escape');
+      press('Enter', { ctrlKey: true });
+      expect(answers(postMessage)).toEqual([]);
+      expect(stopped(postMessage)).toBe(false);
+    });
+
+    it('closes an open side question first and leaves the question', () => {
+      const postMessage = waitForTurn();
+      requestApproval();
+      type('/btw why this command?');
+      const side = document.getElementById('sideQuestion')!;
+      expect(side.hidden).toBe(false);
+      press('Escape');
+      expect(side.hidden).toBe(true);
+      expect(answers(postMessage)).toEqual([]);
+      press('Escape');
+      expect(answers(postMessage)).toEqual([{ requestId: 'req-1', decision: 'deny' }]);
+    });
+
+    it('closes the command menu first and leaves the question', () => {
+      const postMessage = waitForTurn();
+      requestApproval();
+      input().value = '/';
+      input().dispatchEvent(new Event('input', { bubbles: true }));
+      press('Escape');
+      expect(answers(postMessage)).toEqual([]);
+      input().value = 'no, use';
+      input().dispatchEvent(new Event('input', { bubbles: true }));
+      press('Escape');
+      expect(answers(postMessage)).toEqual([]);
+    });
+
+    it.each([{ ctrlKey: true }, { metaKey: true }])('allows once with the named key %o', (key) => {
+      const postMessage = waitForTurn();
+      requestApproval();
+      expect(choice('once').title).toBe('Allow once');
+      press('Enter');
+      press('Enter', { ...key, repeat: true });
+      press('Enter', { ...key, shiftKey: true });
+      expect(answers(postMessage)).toEqual([]);
+      press('Enter', key);
+      expect(answers(postMessage)).toEqual([{ requestId: 'req-1', decision: 'once' }]);
+    });
+
+    it('allows with the same key from the lines of the question, and never from Deny', () => {
+      const postMessage = waitForTurn();
+      requestApproval();
+      choice('deny').focus();
+      press('Enter', { ctrlKey: true });
+      expect(answers(postMessage)).toEqual([]);
+      card().querySelector<HTMLElement>('.approval-card__body')!.focus();
+      press('Enter', { ctrlKey: true });
+      expect(answers(postMessage)).toEqual([{ requestId: 'req-1', decision: 'once' }]);
+    });
+
+    it('has no key that allows a serious step, words, a file or a question of its own', () => {
+      const postMessage = waitForTurn();
+      requestApproval('req-1', 'shell commands', { riskLevel: 'high' });
+      expect(choice('once').title).toBe('Allow once');
+      press('Enter', { ctrlKey: true });
+      input().focus();
+      press('Enter', { ctrlKey: true });
+      expect(answers(postMessage)).toEqual([]);
+
+      deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'deny' } });
+      deliver(QUESTION);
+      press('Enter', { ctrlKey: true });
+      expect(answers(postMessage)).toEqual([]);
+
+      deliver({ type: 'approvalResolved', payload: { requestId: 'question-1', outcome: 'deny' } });
+      requestApproval('req-2');
+      deliver({ type: 'contextAttached', payload: { id: 'file', name: 'notes.ts' } });
+      press('Enter', { ctrlKey: true });
+      expect(answers(postMessage)).toEqual([]);
+    });
+  });
+
+  it('takes a path at the start of the words for words', () => {
+    const postMessage = waitForTurn();
+    requestApproval();
+    type('/tmp is the wrong folder');
+    expect(answers(postMessage)).toEqual([
+      { requestId: 'req-1', decision: 'deny', guidance: '/tmp is the wrong folder' },
+    ]);
   });
 
   it('still queues a message sent with the other key', () => {

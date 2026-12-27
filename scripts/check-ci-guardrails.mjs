@@ -524,6 +524,8 @@ if (repositoryFiles.status !== 0) {
       // Audit evidence quotes the commands it reports on; nothing under audit/ runs.
       relativePath.startsWith('audit/') ||
       relativePath.includes('.test.') ||
+      // Lists commands the automatic check of the CLI must leave to the person; it runs none.
+      relativePath === 'apps/cli/src/safety/checkable_tests.rs' ||
       relativePath === 'scripts/check-ci-guardrails.mjs'
     ) {
       continue;

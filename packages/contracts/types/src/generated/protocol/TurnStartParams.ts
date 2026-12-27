@@ -16,6 +16,12 @@ export type TurnStartParams = {
    * Require a fresh approval for shell execution, even for a safe command.
    */
   requireShellApproval?: boolean;
+  /**
+   * The client starts this turn by itself, as an editor does to go on with a
+   * reply that a reload cut off. Nobody is known to watch it, so from here on
+   * no automatic check answers for the person in this thread.
+   */
+  unattended?: boolean;
   reasoningEffort?: DeveloperReasoningEffort;
   /**
    * Local text files explicitly selected by the client for this session.

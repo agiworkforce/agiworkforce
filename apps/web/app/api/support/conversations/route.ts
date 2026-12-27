@@ -2,9 +2,7 @@ import 'server-only';
 
 import type { NextRequest } from 'next/server';
 import {
-  SUPPORT_PRODUCT_SURFACES,
   SupportConversationCreateRequestSchema,
-  type SupportProductSurface,
   SupportConversationListQuerySchema,
   type SupportConversationCreateResponse,
   type SupportConversationListResponse,
@@ -14,11 +12,11 @@ import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 import { encodeKeysetCursor } from '@/lib/identity/pagination';
-import { readSurfaceHint } from '@/lib/free-chat-surface-policy';
 import { readJsonBody } from '@/lib/read-json-body';
 import { requireHumanCaller } from '@/lib/security/bot-challenge';
 import { BOT_CHALLENGED_ENDPOINTS } from '@/lib/security/bot-challenge-routes';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { productSurfaceOfRequest } from '@/lib/support/product-surface';
 import { rethrowSupportError } from '@/lib/support/conversation/errors';
 import { resolveConversationRequester } from '@/lib/support/conversation/identity';
 import { decodeListCursor } from '@/lib/support/conversation/list-cursor';
@@ -31,18 +29,6 @@ import { limitConversation, respond, sendResponseFor } from './conversation-http
 export const runtime = 'nodejs';
 /** Matches SUPPORT_MESSAGE_ROUTE_MAX_DURATION_SECONDS: a first message runs the assistant after the response. */
 export const maxDuration = 60;
-
-/**
- * Where the conversation was started, for the desk's context only (never an
- * access decision): the client's own field, else the surface hint the app
- * sends (the desktop window identifies itself there), else the web.
- */
-function productSurfaceHint(request: NextRequest): SupportProductSurface {
-  const hint = readSurfaceHint(request);
-  return hint && (SUPPORT_PRODUCT_SURFACES as readonly string[]).includes(hint)
-    ? (hint as SupportProductSurface)
-    : 'web';
-}
 
 async function handleList(request: NextRequest) {
   const requester = await resolveConversationRequester(request);
@@ -92,7 +78,7 @@ async function handleCreate(request: NextRequest) {
       ownerUserId: requester.userId,
       clientConversationId: parsed.data.clientConversationId,
       surface: parsed.data.surface,
-      productSurface: parsed.data.productSurface ?? productSurfaceHint(request),
+      productSurface: parsed.data.productSurface ?? productSurfaceOfRequest(request),
       pagePath: parsed.data.pagePath ?? null,
     });
 

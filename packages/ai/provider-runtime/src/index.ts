@@ -10,7 +10,10 @@
  *   - `packages/ai/providers/*`, every adapter, for `classifyError`,
  *     `toStreamErrorClassification` and `withStreamIdleWatchdog`. No adapter
  *     calls `withRetry`: an adapter retrying its own `stream()` would compete
- *     with the turn's deadline and failover budget, which it cannot see.
+ *     with the turn's deadline and failover budget, which it cannot see. For
+ *     the same reason every SDK client is built with `PROVIDER_SDK_MAX_RETRIES`.
+ *     Its fetch is `withReconnect`, which reopens a connection that dropped
+ *     before any answer and passes every refusal on.
  *   - `apps/web/app/api/llm/`, the Next.js LLM routes, which own retry for a
  *     turn. The backoff runs at the stream-start seam in
  *     `chat/completions/lib/provider-deadlines.ts`, the one point where an
@@ -57,6 +60,7 @@ export {
   MAX_OVERLOAD_RETRIES,
   BASE_DELAY_MS,
   MAX_BACKOFF_MS,
+  PROVIDER_SDK_MAX_RETRIES,
   MAX_SAME_PROVIDER_RETRIES_FOR_GROUNDED_REQUEST,
   type RetryContext,
   type RetryOptions,
@@ -64,12 +68,16 @@ export {
   type RetryOperation,
 } from './retry';
 
+export { withReconnect } from './reconnect';
+
 export {
   withStreamIdleWatchdog,
+  endableRequest,
   StreamIdleTimeoutError,
   EmptyStreamError,
   DEFAULT_STREAM_IDLE_TIMEOUT_MS,
   LONG_REASONING_STREAM_IDLE_TIMEOUT_MS,
+  type EndableRequest,
   type WatchdogOptions,
   type WatchdogHooks,
 } from './watchdog';

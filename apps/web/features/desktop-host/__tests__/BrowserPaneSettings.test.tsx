@@ -72,6 +72,28 @@ describe('the browser settings page', () => {
     expect(invokeRuntime).toHaveBeenCalledWith('browser_sites_block', { host: 'tracker.example' });
   });
 
+  it('keeps the typed site and says so when a block could not be saved', async () => {
+    const user = userEvent.setup();
+    const { invokeRuntime } = installHost();
+    render(<BrowserPaneSettings />);
+    await screen.findByText('example.com');
+    invokeRuntime.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        code: 'io-error',
+        message: 'The site lists could not be saved on this computer, so nothing was changed.',
+      },
+    });
+    await user.type(screen.getByLabelText('Site to block'), 'tracker.example');
+    await user.click(screen.getByRole('button', { name: 'Block' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The site lists could not be saved on this computer, so nothing was changed.',
+    );
+    expect(screen.getByLabelText('Site to block')).toHaveValue('tracker.example');
+    expect(screen.queryByText('tracker.example')).not.toBeInTheDocument();
+  });
+
   it('asks before clearing browsing data and names what is lost', async () => {
     const user = userEvent.setup();
     const { invokeRuntime } = installHost();

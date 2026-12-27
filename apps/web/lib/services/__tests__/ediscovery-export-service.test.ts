@@ -135,6 +135,86 @@ describe('export scope', () => {
     }
   });
 
+  describe('councils', () => {
+    const COUNCIL_TABLES = ['councils', 'council_tasks', 'council_messages', 'council_artifacts'];
+    const councilTable = (sql: string) => /from public\.(councils|council_\w+)/.exec(sql)?.[1];
+    const runsOnly = filter({ resourceTypes: ['work_run'] });
+
+    it('follows the runs with what each council was asked and wrote, as work_run records', async () => {
+      const reads: string[] = [];
+      const query = vi.fn(async (sql: string) => {
+        const table = councilTable(sql);
+        if (!table) return [];
+        reads.push(table);
+        expect(sql).toContain('r.organization_id = $1');
+        return [{ id: table, run_id: 'run', council_record: table }];
+      });
+      const chunks = await drain({ query } as unknown as DatabaseAdapter, hold(), runsOnly);
+
+      expect(reads).toEqual(COUNCIL_TABLES);
+      expect(chunks).toEqual([
+        { resourceType: 'hold', records: 1 },
+        ...COUNCIL_TABLES.map(() => ({ resourceType: 'work_run', records: 1 })),
+      ]);
+    });
+
+    it('is not read for a hold that does not cover runs', async () => {
+      const query = vi.fn(async () => []);
+      await drain(
+        { query } as unknown as DatabaseAdapter,
+        hold({ resourceTypes: ['conversation'] }),
+        filter(),
+      );
+      expect(query.mock.calls).toHaveLength(1);
+    });
+
+    it('exports completely where 0507 is not applied, and fails on any other error', async () => {
+      const failing = (error: Error & { code?: string }) =>
+        ({
+          query: vi.fn(async (sql: string) => {
+            if (councilTable(sql)) throw error;
+            return [];
+          }),
+        }) as unknown as DatabaseAdapter;
+
+      const missing = (table: string) =>
+        Object.assign(new Error(`relation "public.${table}" does not exist`), { code: '42P01' });
+      const absent = {
+        query: vi.fn(async (sql: string) => {
+          const table = councilTable(sql);
+          if (table) throw missing(table);
+          return [];
+        }),
+      } as unknown as DatabaseAdapter;
+      await expect(drain(absent, hold(), runsOnly)).resolves.toEqual([
+        { resourceType: 'hold', records: 1 },
+      ]);
+
+      await expect(drain(failing(missing('cloud_agent_runs')), hold(), runsOnly)).rejects.toThrow(
+        /cloud_agent_runs/,
+      );
+      await expect(drain(failing(new Error('timeout')), hold(), runsOnly)).rejects.toThrow(
+        /timeout/,
+      );
+    });
+
+    it('reads every page of a store whose pages are smaller', async () => {
+      const cursors: unknown[] = [];
+      const query = vi.fn(async (sql: string, params: unknown[] = []) => {
+        if (councilTable(sql) !== 'council_tasks') return [];
+        cursors.push(params[3]);
+        const size = cursors.length === 1 ? Number(params[4]) : 1;
+        return Array.from({ length: size }, (_, index) => ({
+          id: `t${index}`,
+          cursor_created_at: '2026-12-26T10:00:00.000001Z',
+        }));
+      });
+      const chunks = await drain({ query } as unknown as DatabaseAdapter, hold(), runsOnly);
+      expect(chunks.map((chunk) => chunk.records)).toEqual([1, 25, 1]);
+      expect(cursors[1]).toBe('t24');
+    });
+  });
+
   it('reads only the stores the filter names', async () => {
     const h = readHarness();
     await drain(h.db, hold(), filter({ resourceTypes: ['conversation', 'file'] }));

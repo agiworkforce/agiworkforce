@@ -22,7 +22,6 @@ const PREFERENCES_SNAPSHOT_TTL_MS = 60_000;
 interface PreferencesSnapshot {
   settings: Record<string, unknown>;
   version: string | null;
-  organizationMemoryAllowed: boolean;
   autonomousToolApprovalsAllowed: boolean;
 }
 
@@ -224,7 +223,6 @@ async function requestPreferencesSnapshot(): Promise<PreferencesSnapshot> {
   const data = (await response.json()) as {
     settings?: unknown;
     version?: unknown;
-    organizationMemoryAllowed?: unknown;
     autonomousToolApprovalsAllowed?: unknown;
   };
   return {
@@ -233,17 +231,12 @@ async function requestPreferencesSnapshot(): Promise<PreferencesSnapshot> {
         ? (data.settings as Record<string, unknown>)
         : {},
     version: readVersion(data.version),
-    organizationMemoryAllowed: data.organizationMemoryAllowed !== false,
     autonomousToolApprovalsAllowed: data.autonomousToolApprovalsAllowed === true,
   };
 }
 
 export async function readPreferencesVersion(): Promise<string | null> {
   return (await loadPreferencesSnapshot()).version;
-}
-
-export async function readOrganizationMemoryAllowed(): Promise<boolean> {
-  return (await loadPreferencesSnapshot()).organizationMemoryAllowed;
 }
 
 // The workspace answers this, never the client. A snapshot that will not load

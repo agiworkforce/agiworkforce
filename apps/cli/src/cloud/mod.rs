@@ -17,6 +17,7 @@ pub mod connectors;
 #[cfg(test)]
 mod contract_fixtures;
 pub(crate) mod conversation_contract;
+pub mod council;
 pub mod data_export;
 pub mod devices;
 pub mod drafts;
@@ -226,6 +227,32 @@ pub(crate) async fn bound_to<F: std::future::Future>(
     };
     let output = BOUND_TURN.scope(bound, future).await;
     (output, refused.get().copied())
+}
+
+/// Run `future` with requests that are not part of the conversation. One that
+/// named it would be filed by the account as a message of the chat.
+pub(crate) async fn outside_the_project<F: std::future::Future>(future: F) -> F::Output {
+    bound_to(Some(TurnProject::default()), future).await.0
+}
+
+tokio::task_local! {
+    static WITHOUT_ACCOUNT_CONTEXT: ();
+}
+
+/// Run a request that must hold only what it was given. It names no
+/// conversation, carries no project instructions, asks the server to add no
+/// memory, past chats or custom instructions, and keeps what it finds out of
+/// the turn's sources.
+pub(crate) async fn without_account_context<F: std::future::Future>(future: F) -> F::Output {
+    // Boxed because a model request is a large future, and each scope around it
+    // would hold a copy on the stack of whoever polls the turn.
+    let bare = WITHOUT_ACCOUNT_CONTEXT.scope((), Box::pin(future));
+    let (output, _) = crate::sources::collect(outside_the_project(bare)).await;
+    output
+}
+
+pub(crate) fn account_context_withheld() -> bool {
+    WITHOUT_ACCOUNT_CONTEXT.try_with(|_| ()).is_ok()
 }
 
 /// The conversation to name, unless the server already refused it in this turn.
@@ -1453,5 +1480,28 @@ mod tests {
         });
         save_project_cache(dir.path(), &cache).expect("save");
         assert_eq!(load_project_cache(dir.path()), cache);
+    }
+
+    #[tokio::test]
+    async fn a_request_outside_the_project_names_no_conversation_and_carries_no_instructions() {
+        let project = TurnProject {
+            conversation_id: Some("chat".to_string()),
+            instructions: Some("Answer in French.".to_string()),
+            is_required: false,
+        };
+        let messages = [Message::text("user", "hi")];
+        let ((outside, named_after), _) = bound_to(Some(project), async {
+            let outside = outside_the_project(async {
+                (
+                    bound_conversation(),
+                    with_project_instructions(&messages).len(),
+                )
+            })
+            .await;
+            (outside, bound_conversation())
+        })
+        .await;
+        assert_eq!(outside, (None, messages.len()));
+        assert_eq!(named_after.as_deref(), Some("chat"));
     }
 }

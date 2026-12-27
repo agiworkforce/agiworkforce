@@ -121,6 +121,11 @@ export function describeComputerUseAction(
     case 'find':
       return `Search this page for "${truncate(a['description'], 60)}".`;
 
+    case 'wait':
+      return a['text'] || a['element']
+        ? `Wait for "${truncate(a['text'] ?? a['element'], 60)}" on this page.`
+        : 'Wait on this page.';
+
     case 'screenshot':
       return 'Take a screenshot of this page.';
 

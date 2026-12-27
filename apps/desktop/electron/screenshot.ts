@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import {
   BrowserWindow,
   clipboard,
@@ -9,17 +8,17 @@ import {
   systemPreferences,
 } from 'electron';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { pickScreenArea, type PickedArea } from './areaPicker';
 import { focusPageComposer } from './composerFocus';
+import { pastePicture } from './composerPicture';
 import { showsTrustedPage } from './permissionPolicy';
 import { createNativeNotification, showNativeMessage } from './runtime/nativeSurface';
 import { pickSourceForDisplay } from './garnishCore';
-import { readImagePng } from './runtime/clipboardService';
 import { physicalCaptureSize } from './runtime/computerUseProtocol';
-import { hideQuickAsk, isQuickAskVisible } from './quickAsk';
+import { hideQuickAsk, isQuickAskVisible, quickAskPanel, surfaceQuickAsk } from './quickAsk';
 
 const HIDE_SETTLE_MS = 300;
 const PASTE_DELAY_MS = 250;
-const CLIPBOARD_RESTORE_MS = 1000;
 
 let explainedScreenPermission = false;
 let capturing = false;
@@ -36,11 +35,11 @@ function notify(title: string, body: string): void {
   createNativeNotification({ title, body }).show();
 }
 
-function warnIfScreenCaptureBlocked(): void {
-  if (process.platform !== 'darwin') return;
+function warnIfScreenCaptureBlocked(): boolean {
+  if (process.platform !== 'darwin') return false;
   const status = systemPreferences.getMediaAccessStatus('screen');
-  if (status !== 'denied' && status !== 'restricted') return;
-  if (explainedScreenPermission) return;
+  if (status !== 'denied' && status !== 'restricted') return false;
+  if (explainedScreenPermission) return true;
   explainedScreenPermission = true;
   void showNativeMessage(null, {
     type: 'info',
@@ -49,6 +48,7 @@ function warnIfScreenCaptureBlocked(): void {
     detail: `Open System Settings > Privacy & Security > Screen & System Audio Recording and enable ${PRODUCT_NAMES.desktop}, then relaunch the app. macOS only applies the change after a relaunch.`,
     buttons: ['OK'],
   });
+  return true;
 }
 
 interface PasteDestination {
@@ -71,86 +71,57 @@ function isPasteDestination(win: BrowserWindow, destination: PasteDestination): 
   );
 }
 
-async function clipboardImageFingerprint(): Promise<string | null> {
-  const png = await readImagePng();
-  if (!png || png.length === 0) return null;
-  return createHash('sha256').update(png).digest('hex');
-}
-
-export async function putCaptureOnClipboard(png: Buffer): Promise<string | null> {
+async function leaveOnClipboard(png: Buffer): Promise<void> {
   await clipboard.write([
     new ClipboardItem({
       'image/png': new Blob([new Uint8Array(png)], { type: 'image/png' }),
     }),
   ]);
-  return clipboardImageFingerprint();
 }
 
-// Every app can read the clipboard, so the capture stays there only as long
-// as the paste needs it; an empty or image clipboard must not keep the screen.
-// Anything the user copied since is theirs and is left alone.
-export async function takeCaptureBackFromClipboard(
-  priorText: string,
-  captureFingerprint: string | null,
-): Promise<void> {
-  if (captureFingerprint === null) return;
-  try {
-    if ((await clipboardImageFingerprint()) !== captureFingerprint) return;
-    if (priorText !== '') {
-      await clipboard.writeText(priorText);
-      return;
-    }
-    clipboard.clear();
-  } catch (error) {
-    console.warn('[screenshot] the capture could not be taken back off the clipboard:', error);
-  }
-}
-
-async function pasteIntoChat(
-  mainWindow: BrowserWindow | null,
+/** Attaches the picture, or leaves it on the clipboard and says that it is there. */
+async function attachToChat(
+  win: BrowserWindow | null,
   destination: PasteDestination | null,
-): Promise<boolean> {
-  if (!mainWindow || mainWindow.isDestroyed()) {
+  png: Buffer,
+): Promise<void> {
+  if (!win || win.isDestroyed()) {
+    await leaveOnClipboard(png);
     notify('Screenshot copied', 'The chat window is closed, so the image is on your clipboard.');
-    return false;
+    return;
   }
 
-  if (mainWindow.isMinimized()) mainWindow.restore();
-  mainWindow.show();
-  mainWindow.focus();
-  mainWindow.webContents.focus();
-
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+  win.webContents.focus();
   await delay(PASTE_DELAY_MS);
-  if (mainWindow.isDestroyed()) return true;
 
   if (
     destination !== null &&
-    isPasteDestination(mainWindow, destination) &&
-    (await focusPageComposer(mainWindow)) &&
-    isPasteDestination(mainWindow, destination)
+    isPasteDestination(win, destination) &&
+    (await focusPageComposer(win)) &&
+    isPasteDestination(win, destination) &&
+    (await pastePicture(win, png))
   ) {
-    mainWindow.webContents.paste();
-    return true;
+    return;
   }
+  await leaveOnClipboard(png);
   notify(
     'Screenshot copied to clipboard',
     'The chat composer was not ready or the chat changed, so the image was not attached. Press paste in the composer to add it.',
   );
-  return false;
 }
 
 export async function captureWindowToChat(
-  mainWindow: BrowserWindow | null,
+  chatWindow: BrowserWindow | null,
   frontWindowId: () => Promise<number | null>,
 ): Promise<void> {
   if (capturing) return;
   capturing = true;
 
-  const priorText = await clipboard.readText();
-  const destination = pasteDestinationOf(mainWindow);
-  let captureOnClipboard = false;
-  let captureFingerprint: string | null = null;
-  let leftForTheUserToPaste = false;
+  const chat = isQuickAskVisible() ? quickAskPanel() : chatWindow;
+  const destination = pasteDestinationOf(chat);
 
   try {
     warnIfScreenCaptureBlocked();
@@ -172,73 +143,104 @@ export async function captureWindowToChat(
       );
       return;
     }
-    captureOnClipboard = true;
-    captureFingerprint = await putCaptureOnClipboard(source.thumbnail.toPNG());
-    leftForTheUserToPaste = !(await pasteIntoChat(mainWindow, destination));
+    await attachToChat(chat, destination, source.thumbnail.toPNG());
   } catch (error) {
     console.error('[screenshot] window capture failed:', error);
     notify('Window capture failed', 'The window in front could not be captured.');
   } finally {
-    if (captureOnClipboard && !leftForTheUserToPaste) {
-      await delay(CLIPBOARD_RESTORE_MS);
-      await takeCaptureBackFromClipboard(priorText, captureFingerprint);
-    }
     capturing = false;
   }
 }
 
-export async function captureToChat(mainWindow: BrowserWindow | null): Promise<void> {
+async function captureDisplay(): Promise<Buffer | null> {
+  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const sources = await desktopCapturer.getSources({
+    types: ['screen'],
+    thumbnailSize: physicalCaptureSize(display),
+  });
+  const source = pickSourceForDisplay(sources, display.id);
+  if (source && !source.thumbnail.isEmpty()) return source.thumbnail.toPNG();
+  notify(
+    'Screenshot failed',
+    process.platform === 'darwin'
+      ? `No screen content was available. Check Screen & System Audio Recording permission for ${PRODUCT_NAMES.desktop}, then relaunch.`
+      : 'No screen content was available.',
+  );
+  return null;
+}
+
+/**
+ * Shows the window again without taking the person out of the app they are in.
+ * macOS shows an inactive window over that app, and `blur` is what puts it at
+ * the back.
+ */
+function giveWindowBack(win: BrowserWindow, wasInFront: boolean): void {
+  if (wasInFront) {
+    win.show();
+    return;
+  }
+  win.showInactive();
+  if (process.platform === 'darwin') win.blur();
+}
+
+/**
+ * Takes the area, window or display the person picks and attaches it where they
+ * were: Quick Ask when it was open, the given window otherwise.
+ */
+export async function captureToChat(
+  chatWindow: BrowserWindow | null,
+  pick: () => Promise<PickedArea> = pickScreenArea,
+): Promise<void> {
   if (capturing) return;
   capturing = true;
 
-  const priorText = await clipboard.readText();
-  const quickAskWasVisible = isQuickAskVisible();
-  const mainWasVisible = Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible());
-  const destination = pasteDestinationOf(mainWindow);
-  let captureOnClipboard = false;
-  let captureFingerprint: string | null = null;
-  let leftForTheUserToPaste = false;
+  const fromQuickAsk = isQuickAskVisible();
+  const destination = pasteDestinationOf(fromQuickAsk ? quickAskPanel() : chatWindow);
+  let quickAskIsBack = false;
+  const backTo = (): BrowserWindow | null => {
+    if (!fromQuickAsk) return chatWindow;
+    quickAskIsBack = true;
+    return surfaceQuickAsk();
+  };
+  const hidChat = Boolean(
+    !fromQuickAsk && chatWindow && !chatWindow.isDestroyed() && chatWindow.isVisible(),
+  );
+
+  const wasInFront = BrowserWindow.getFocusedWindow() !== null;
 
   try {
-    warnIfScreenCaptureBlocked();
-
-    if (quickAskWasVisible) hideQuickAsk();
-    if (mainWasVisible && mainWindow && !mainWindow.isDestroyed()) mainWindow.hide();
+    // Without the permission the picker would show the wallpaper alone; asking
+    // for the display is what makes macOS ask the person.
+    const blocked = warnIfScreenCaptureBlocked();
+    if (fromQuickAsk) hideQuickAsk();
+    if (hidChat) chatWindow?.hide();
     await delay(HIDE_SETTLE_MS);
 
-    const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-    const sources = await desktopCapturer.getSources({
-      types: ['screen'],
-      thumbnailSize: physicalCaptureSize(display),
-    });
-
-    const source = pickSourceForDisplay(sources, display.id);
-    if (!source || source.thumbnail.isEmpty()) {
-      notify(
-        'Screenshot failed',
-        process.platform === 'darwin'
-          ? `No screen content was available. Check Screen & System Audio Recording permission for ${PRODUCT_NAMES.desktop}, then relaunch.`
-          : 'No screen content was available.',
-      );
-      return;
+    const picked: PickedArea = blocked ? { kind: 'whole-display' } : await pick();
+    if (picked.kind === 'whole-display') await delay(HIDE_SETTLE_MS);
+    const png =
+      picked.kind === 'picture'
+        ? picked.png
+        : picked.kind === 'whole-display'
+          ? await captureDisplay()
+          : null;
+    if (png !== null) {
+      await attachToChat(backTo(), destination, png);
     }
-
-    captureOnClipboard = true;
-    captureFingerprint = await putCaptureOnClipboard(source.thumbnail.toPNG());
-    leftForTheUserToPaste = !(await pasteIntoChat(mainWindow, destination));
+    if (picked.kind === 'clipboard-changed') {
+      notify(
+        'Nothing was attached',
+        'There is a new picture on your clipboard. With Control held, macOS puts a capture there and gives it to no app. To add it to the chat, paste it in the composer.',
+      );
+    }
   } catch (error) {
     console.error('[screenshot] capture failed:', error);
     notify('Screenshot failed', 'The screen could not be captured.');
   } finally {
-    // In `finally` so a throw between the write and the paste cannot be the
-    // one path that leaves the screen on the clipboard.
-    if (captureOnClipboard && !leftForTheUserToPaste) {
-      await delay(CLIPBOARD_RESTORE_MS);
-      await takeCaptureBackFromClipboard(priorText, captureFingerprint);
+    if (hidChat && chatWindow && !chatWindow.isDestroyed() && !chatWindow.isVisible()) {
+      giveWindowBack(chatWindow, wasInFront);
     }
-    if (mainWasVisible && mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
-      mainWindow.show();
-    }
+    if (fromQuickAsk && !quickAskIsBack) surfaceQuickAsk();
     capturing = false;
   }
 }

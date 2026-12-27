@@ -39,6 +39,7 @@ const mockScrollTo = jest.fn();
 const mockCopySecret = jest.fn();
 const mockWithStepUp = jest.fn();
 const mockSignOut = jest.fn();
+let mockClerkInstance: object | null = null;
 let mockAuthState = {
   isClerkLoaded: true,
   isClerkSignedIn: true,
@@ -137,6 +138,7 @@ jest.mock('@clerk/expo', () => ({
     },
   }),
   useSession: () => ({ session: null }),
+  getClerkInstance: () => mockClerkInstance,
 }));
 
 jest.mock('../lib/biometricFlagStore', () => ({
@@ -266,7 +268,8 @@ jest.mock('../src/features/settings/Common', () => {
 jest.mock('@/src/features/siri', () => ({ AskFromSiriSetting: () => null }));
 
 import { ownerHandler } from '../test-utils/ownerProps';
-import { ApiHttpError } from '../services/apiErrors';
+import { withSignInService } from '../test-utils/clerkDouble';
+import { ApiHttpError, CloudCredentialUnavailableError } from '../services/apiErrors';
 import { StepUpCancelledError } from '../src/features/auth/services/stepUp';
 
 const WORK_LAPTOP_KEY = { id: 'key-1', name: 'Work laptop', kind: 'passkey' } as const;
@@ -802,6 +805,85 @@ describe('Mobile Account Security screen', () => {
     );
     alertSpy.mockRestore();
     warn.mockRestore();
+  });
+
+  describe('when nobody answers whether every device was logged out', () => {
+    const UNANSWERED = new TypeError('Network request failed');
+
+    async function pressLogOutEverywhere(alertSpy: jest.SpyInstance) {
+      const screen = render(<AccountSecurityScreen />);
+      await waitFor(() => expect(screen.getByText('Log out of all devices')).toBeTruthy());
+      fireEvent.press(screen.getByText('Log out of all devices'));
+      const buttons = alertSpy.mock.calls.at(-1)?.[2] as { text: string; onPress?: () => void }[];
+      await act(async () => {
+        buttons.find((button) => button.text === 'Log out everywhere')?.onPress?.();
+      });
+    }
+
+    function hereIs(state: 'over' | 'alive') {
+      const clerk = {
+        session: { id: 'sess_here' },
+        client: { signedInSessions: state === 'alive' ? [{ id: 'sess_here' }] : [] },
+        setActive: jest.fn(),
+      };
+      withSignInService(clerk);
+      mockClerkInstance = clerk;
+    }
+
+    afterEach(() => {
+      mockClerkInstance = null;
+    });
+
+    it('logs out here when this session is over, and says the others are not confirmed', async () => {
+      hereIs('over');
+      mockRevokeAll.mockRejectedValue(UNANSWERED);
+      mockSignOut.mockResolvedValue(undefined);
+      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+
+      await pressLogOutEverywhere(alertSpy);
+
+      await waitFor(() => expect(mockSignOut).toHaveBeenCalledWith({ endedByServer: true }));
+      expect(alertSpy).toHaveBeenLastCalledWith(
+        'Check your other devices',
+        expect.stringContaining('could not confirm that your other devices were logged out'),
+      );
+      alertSpy.mockRestore();
+    });
+
+    it('stays signed in here when this session is alive, and offers another try', async () => {
+      hereIs('alive');
+      mockRevokeAll.mockRejectedValueOnce(UNANSWERED);
+      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+
+      await pressLogOutEverywhere(alertSpy);
+
+      await waitFor(() =>
+        expect(alertSpy).toHaveBeenLastCalledWith(
+          'We could not confirm that your devices are logged out',
+          expect.any(String),
+          expect.arrayContaining([expect.objectContaining({ text: 'Try again' })]),
+        ),
+      );
+      expect(mockSignOut).not.toHaveBeenCalled();
+      alertSpy.mockRestore();
+    });
+
+    it('says the others are still signed in when the session here had ended before the request', async () => {
+      hereIs('over');
+      mockRevokeAll.mockRejectedValue(new CloudCredentialUnavailableError());
+      mockSignOut.mockResolvedValue(undefined);
+      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+
+      await pressLogOutEverywhere(alertSpy);
+
+      await waitFor(() =>
+        expect(alertSpy).toHaveBeenLastCalledWith(
+          'Check your other devices',
+          expect.stringContaining('were not logged out'),
+        ),
+      );
+      alertSpy.mockRestore();
+    });
   });
 
   it('rejects an old revoke-all confirmation after A to B to A', async () => {

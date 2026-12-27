@@ -7,6 +7,8 @@ type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
 type ScanModule2 = typeof import('@/lib/hooks/useMediaGeneration');
 type ScanModule5 = typeof import('@agiworkforce/ui');
 type ScanModule6 = typeof import('@agiworkforce/unified-chat');
+type ResearchFollowUpHandler =
+  import('../../components/research/ResearchReportView').ResearchFollowUpHandler;
 type ScanModule7 = typeof import('../../components/ConversationTitleMenu');
 
 const mocks = vi.hoisted(() => ({
@@ -17,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   openUpgradeDialog: vi.fn(),
   continueGeneration: vi.fn(async () => undefined),
   updateConversation: vi.fn(async () => true),
+  sendMessage: vi.fn(async () => true),
+  askAboutReport: null as null | ResearchFollowUpHandler,
 }));
 
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000921';
@@ -143,7 +147,7 @@ vi.mock('../../components/GreetingBanner/GreetingBanner', () => ({
 vi.mock('../../components/ChatStreamRuntimeProvider', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useChatStreamRuntime: () => ({
-    sendMessage: vi.fn(),
+    sendMessage: mocks.sendMessage,
     stopGeneration: vi.fn(),
     continueGeneration: mocks.continueGeneration,
     resolveToolApproval: vi.fn(),
@@ -250,7 +254,16 @@ vi.mock('../../components/artifacts/ArtifactsPanel', async (importOriginal) => (
 }));
 vi.mock('../../components/research/ResearchPanel', async (importOriginal) => ({
   ...(await importOriginal()),
-  ResearchPanel: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  ResearchPanel: ({
+    children,
+    onAskFollowUp,
+  }: {
+    children?: ReactNode;
+    onAskFollowUp?: ResearchFollowUpHandler;
+  }) => {
+    mocks.askAboutReport = onAskFollowUp ?? null;
+    return <>{children}</>;
+  },
   ResearchToggleButton: () => null,
 }));
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () => null }));
@@ -277,7 +290,14 @@ import { useBillingStore } from '@shared/stores/web-auth-store';
 import { getProviderModeForModel } from '@shared/lib/provider-mode-for-model';
 import { freeQuotaSelection } from '../../lib/free-quota-selection';
 import { useFreeTrialStore } from '../../stores/freeTrialStore';
+import {
+  isMessageHeld,
+  isMessageUnsent,
+  noteMessageHeld,
+  noteMessageUnsent,
+} from '../../lib/cached-transcript';
 import { useVoiceSessionStore } from '../../stores/voice-session-store';
+import { useResearchPanelStore } from '../../stores/research-panel-store';
 
 const workspaceFixture = createWebChatWorkspaceFixture();
 
@@ -382,6 +402,8 @@ beforeEach(() => {
   mocks.openUpgradeDialog.mockClear();
   mocks.continueGeneration.mockClear();
   mocks.updateConversation.mockClear();
+  mocks.sendMessage.mockClear();
+  mocks.askAboutReport = null;
   useModelStore.getState().setRoutingProfile('auto');
   vi.stubGlobal(
     'fetch',
@@ -590,5 +612,228 @@ describe('the chat intelligence control in voice settings', () => {
     await renderVoiceSurface();
 
     expect(chatIntelligence()).toBeUndefined();
+  });
+});
+
+describe('a spoken turn', () => {
+  async function speak(id: string, status: number, final = true): Promise<void> {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        const body = init?.body ? (JSON.parse(String(init.body)) as { id?: string }) : {};
+        return Response.json({ message: { id: body.id } }, { status });
+      }),
+    );
+    signIn('premium');
+    await renderPage();
+    act(() => useVoiceSessionStore.getState().dispatch({ type: VOICE_SESSION_EVENT.enter }));
+    await screen.findByTestId('voice-surface');
+    const onTranscript = mocks.voiceSurfaceProps?.['onTranscript'] as (
+      conversationId: string,
+      turn: Record<string, unknown>,
+      authority: Record<string, unknown>,
+    ) => void;
+    const authority = {
+      isCurrent: () => true,
+      assertCurrent: () => undefined,
+      getToken: async () => 'fixture-token',
+      fetch: (input: string, init?: RequestInit) => fetch(input, init),
+    };
+    await act(async () => {
+      onTranscript(CONVERSATION_ID, { turnId: id, role: 'user', text: 'spoken', final }, authority);
+    });
+  }
+
+  it('is known to be unsent when its save was refused, so no later message names it', async () => {
+    const id = crypto.randomUUID();
+    await speak(id, 400);
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(isMessageUnsent(id)).toBe(true);
+    expect(useChatStore.getState().messages.at(-1)?.id).toBe(id);
+  });
+
+  it('is unsent while it is still being spoken', async () => {
+    const id = crypto.randomUUID();
+    await speak(id, 200, false);
+
+    expect(isMessageUnsent(id)).toBe(true);
+  });
+
+  it('is named as a parent once it was saved', async () => {
+    const id = crypto.randomUUID();
+    await speak(id, 200);
+
+    await waitFor(() => expect(isMessageHeld(id)).toBe(true));
+    expect(isMessageUnsent(id)).toBe(false);
+  });
+});
+
+describe('a spoken turn in a chat with versions', () => {
+  type Reply = { status: number } | Promise<{ status: number }>;
+  type Speak = (id: string, role: 'user' | 'assistant', final?: boolean) => Promise<void>;
+  const OPENING = '00000000-0000-4000-8000-0000000009c1';
+
+  async function startCall(reply: (body: Record<string, unknown>) => Reply): Promise<{
+    speak: Speak;
+    saves: Array<Record<string, unknown>>;
+  }> {
+    const saves: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (!String(url).includes('/messages')) return new Response('{}', { status: 200 });
+        const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        saves.push(body);
+        const { status } = await reply(body);
+        return Response.json({ message: { id: body['id'] } }, { status });
+      }),
+    );
+    signIn('premium');
+    await renderPage();
+    act(() => useVoiceSessionStore.getState().dispatch({ type: VOICE_SESSION_EVENT.enter }));
+    await screen.findByTestId('voice-surface');
+    const authority = {
+      isCurrent: () => true,
+      assertCurrent: () => undefined,
+      getToken: async () => 'fixture-token',
+      fetch: (input: string, init?: RequestInit) => fetch(input, init),
+    };
+    const speak: Speak = async (id, role, final = true) => {
+      const onTranscript = mocks.voiceSurfaceProps?.['onTranscript'] as (
+        conversationId: string,
+        turn: Record<string, unknown>,
+        authority: Record<string, unknown>,
+      ) => void;
+      await act(async () => {
+        onTranscript(
+          CONVERSATION_ID,
+          { turnId: id, role, text: `spoken ${role}`, final },
+          authority,
+        );
+      });
+    };
+    return { speak, saves };
+  }
+
+  function giveVersions(): void {
+    const [question, answer] = useChatStore.getState().messages;
+    useChatStore.getState().setActiveConversationWithMessages(
+      CONVERSATION_ID,
+      [
+        { ...question!, parentId: null },
+        { ...answer!, id: crypto.randomUUID(), parentId: OPENING },
+        { ...answer!, parentId: OPENING },
+      ],
+      ASSISTANT_MESSAGE_ID,
+    );
+  }
+
+  /** What a typed message puts on the page while its answer is being written. */
+  function type(): string {
+    const [question, answer] = [crypto.randomUUID(), crypto.randomUUID()];
+    act(() => {
+      const row = { content: 'typed', createdAt: new Date().toISOString() };
+      useChatStore.getState().addMessage({ ...row, id: question, role: 'user' }, CONVERSATION_ID);
+      useChatStore
+        .getState()
+        .addMessage({ ...row, id: answer, role: 'assistant', isStreaming: true }, CONVERSATION_ID);
+      noteMessageHeld(question);
+      noteMessageUnsent(answer);
+    });
+    return question;
+  }
+
+  const saveOf = (saves: Array<Record<string, unknown>>, id: string) =>
+    waitFor(() => {
+      const save = saves.findLast((body) => body['id'] === id);
+      expect(save).toBeDefined();
+      return save!;
+    });
+
+  it.each([
+    ['had begun before the message was typed', true],
+    ['began after the message was typed', false],
+  ])('answers the spoken question when it %s', async (_when, begun) => {
+    giveVersions();
+    const { speak, saves } = await startCall(() => ({ status: 200 }));
+    const [question, answer] = [crypto.randomUUID(), crypto.randomUUID()];
+    await speak(question, 'user');
+    expect(await saveOf(saves, question)).toMatchObject({ parentId: ASSISTANT_MESSAGE_ID });
+    if (begun) await speak(answer, 'assistant', false);
+    type();
+    await speak(answer, 'assistant');
+
+    expect(await saveOf(saves, answer)).toMatchObject({ parentId: question });
+  });
+
+  it('is saved after the question it answers, when that save has to be repeated', async () => {
+    giveVersions();
+    let land = (_reply: { status: number }): void => undefined;
+    const { speak, saves } = await startCall(({ role }) =>
+      role === 'user'
+        ? new Promise<{ status: number }>((resolve) => {
+            land = resolve;
+          })
+        : { status: 200 },
+    );
+    const [question, answer] = [crypto.randomUUID(), crypto.randomUUID()];
+    await speak(question, 'user');
+    await saveOf(saves, question);
+    await speak(answer, 'assistant');
+    expect(saves.map((body) => body['id'])).toEqual([question]);
+
+    await act(async () => land({ status: 200 }));
+    expect(await saveOf(saves, answer)).toMatchObject({ parentId: question });
+  });
+
+  it('is kept when the server no longer has the message it stands under', async () => {
+    giveVersions();
+    const { speak, saves } = await startCall(({ parentId }) => ({ status: parentId ? 404 : 200 }));
+    const question = crypto.randomUUID();
+    await speak(question, 'user');
+
+    await waitFor(() => expect(isMessageHeld(question)).toBe(true));
+    expect(saves.at(-1)).not.toHaveProperty('parentId');
+  });
+
+  it('names no parent in a chat without versions', async () => {
+    const { speak, saves } = await startCall(() => ({ status: 200 }));
+    const question = crypto.randomUUID();
+    await speak(question, 'user');
+
+    expect(await saveOf(saves, question)).not.toHaveProperty('parentId');
+  });
+});
+
+describe('a question about a report from another chat', () => {
+  afterEach(() => {
+    act(() => useResearchPanelStore.getState().closePanel());
+  });
+
+  it('gives a model on this device the text of the report and uploads no file', async () => {
+    signIn('premium');
+    useLocalModelSelection.getState().select(LOCAL_MODEL);
+    await renderPage();
+    act(() => useResearchPanelStore.getState().togglePanel());
+    await waitFor(() => expect(mocks.askAboutReport).not.toBeNull());
+
+    await act(async () =>
+      mocks.askAboutReport!('Which line is current?', {
+        title: 'Node.js release status',
+        summary: '',
+        content: 'Node 24 is LTS.',
+        citations: [],
+      }),
+    );
+
+    await waitFor(() => expect(mocks.sendMessage).toHaveBeenCalledTimes(1));
+    const [content, options] = mocks.sendMessage.mock.calls[0] as unknown as [
+      string,
+      { attachments?: unknown; localReference?: string },
+    ];
+    expect(content).toBe('Which line is current?');
+    expect(options.attachments).toBeUndefined();
+    expect(options.localReference).toContain('Node 24 is LTS.');
   });
 });

@@ -26,7 +26,10 @@ import { detectOpenAICompletionsCompat } from '@agiworkforce/provider-protocol';
 import {
   classifyError,
   toStreamErrorClassification,
+  endableRequest,
   withStreamIdleWatchdog,
+  PROVIDER_SDK_MAX_RETRIES,
+  withReconnect,
 } from '@agiworkforce/provider-runtime';
 import {
   translateChatRequest,
@@ -54,9 +57,10 @@ export interface DeepSeekAdapterConfig extends ProviderAdapterConfig {
 
 export function createDeepSeekAdapter(config: DeepSeekAdapterConfig = {}): ProviderAdapter {
   const sdk = new OpenAI({
+    maxRetries: PROVIDER_SDK_MAX_RETRIES,
     ...(config.apiKey ? { apiKey: config.apiKey } : {}),
     baseURL: config.baseUrl ?? DEEPSEEK_DEFAULT_BASE_URL,
-    ...(config.fetch ? { fetch: config.fetch } : {}),
+    fetch: withReconnect(config.fetch),
   });
 
   return {
@@ -106,14 +110,15 @@ export function createDeepSeekAdapter(config: DeepSeekAdapterConfig = {}): Provi
           (params as unknown as Record<string, unknown>)['thinking'] = { type: 'disabled' };
         }
 
+        const request = endableRequest(signal);
         const sdkStream = await sdk.chat.completions.create(
           params as unknown as Parameters<typeof sdk.chat.completions.create>[0],
-          { signal },
+          { signal: request.signal },
         );
         const normalized = withDeepSeekCacheUsageNormalization(
           sdkStream as unknown as AsyncIterable<OpenAIChatCompletionChunk>,
         );
-        const watched = withStreamIdleWatchdog(translateOpenAIStream(normalized));
+        const watched = withStreamIdleWatchdog(translateOpenAIStream(normalized), { request });
         for await (const chunk of watched) {
           yield chunk;
         }

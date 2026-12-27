@@ -2,8 +2,9 @@ import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { emitAppCommand } from '@shared/lib/app-commands';
 import { NEW_CHAT_PATH } from '@/features/chat/lib/new-chat-entry';
+import { cleanupAllStores } from '@shared/stores/authentication-store';
 import { useOpenChatTabs } from '../hooks/use-open-chat-tabs';
-import { resetChatTabs } from '../lib/chat-tab-strip';
+import { invalidateChatTabs, toggleChatTabsVisible } from '../lib/chat-tab-strip';
 
 const push = vi.fn();
 const pathname = vi.hoisted(() => ({ current: '/chat/one' }));
@@ -22,7 +23,7 @@ describe('View tab steps on the public window', () => {
   beforeEach(() => {
     push.mockReset();
     pathname.current = '/chat/one';
-    resetChatTabs();
+    invalidateChatTabs();
   });
 
   it('opens the previous tab after a second chat was opened', () => {
@@ -45,6 +46,29 @@ describe('View tab steps on the public window', () => {
     emitAppCommand('next-tab');
 
     expect(push).toHaveBeenCalledWith('/chat/two');
+  });
+
+  it('keeps the list when the window loads a new page, and gives it up at sign-out', async () => {
+    const view = render(<Harness />);
+    pathname.current = '/chat/two';
+    view.rerender(<Harness />);
+    toggleChatTabsVisible();
+
+    const nextPage = async () => {
+      vi.resetModules();
+      return (await import('../lib/chat-tab-strip')).getChatTabs();
+    };
+    expect(await nextPage()).toMatchObject({ visible: true, tabs: ['one', 'two'] });
+
+    await cleanupAllStores();
+    expect(await nextPage()).toEqual({ visible: false, tabs: [], closed: [] });
+  });
+
+  it('takes only the chats it can read from what the window kept', async () => {
+    window.sessionStorage.setItem('agi.chat-tabs', '{"tabs":[7,"one"],"visible":"yes"}');
+    vi.resetModules();
+    const { getChatTabs } = await import('../lib/chat-tab-strip');
+    expect(getChatTabs()).toEqual({ visible: false, tabs: ['one'], closed: [] });
   });
 
   it('opens a new chat when New Tab reaches the public window', () => {

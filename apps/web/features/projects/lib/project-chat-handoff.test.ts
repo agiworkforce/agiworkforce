@@ -48,6 +48,7 @@ const meta: Required<ComposerSendMeta> = {
   officeCreationEnabled: true,
   officeOutputFormat: 'docx',
   researchEnabled: true,
+  council: { config: null, limit: { unit: 'plan_percent', value: 12 } },
   searchRequested: true,
   styleInstruction: 'Use a concise project brief.',
   artifactInstruction: 'Return a marked HTML artifact.',

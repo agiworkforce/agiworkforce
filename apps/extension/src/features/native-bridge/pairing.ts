@@ -29,7 +29,7 @@ const STORAGE_KEY_DESKTOP_PAIRED = 'connectedToDesktop';
 const STORAGE_KEY_PAIRED_DESKTOP = 'agi_paired_desktop';
 export const STORAGE_KEY_PENDING_DESKTOP_REVOCATION = 'agi_pending_desktop_revocation';
 const PENDING_REVOCATION_NOTICE =
-  "Unpaired in this browser, but Desktop could not be reached to remove the pairing. It is removed the next time Desktop is open while Chrome is running, or you can remove it in Desktop's settings now.";
+  "Unpaired in this browser, but Desktop has not removed the pairing yet. Chrome asks Desktop again while both are open, or you can remove it in Desktop's settings now.";
 
 const PAIRING_TOKEN_RE = /^[A-Za-z0-9_-]{32,128}$/;
 const PAIRING_FINGERPRINT_RE = /^[A-Za-z0-9_-]{4,32}$/;
@@ -51,6 +51,7 @@ export function isValidPairingCode(value: string): boolean {
 
 const DEFAULT_BRIDGE_URL = DEFAULT_AGI_BRIDGE_URL;
 const REQUEST_TIMEOUT_MS = 8000;
+const BRIDGE_PROBE_TIMEOUT_MS = 2000;
 
 const IDLE_STATE: PairingState = {
   phase: 'idle',
@@ -153,7 +154,7 @@ function parsePairedDesktopRecord(stored: unknown): PairedDesktopRecord | null {
   return { fingerprint, accountId, token };
 }
 
-async function readPairedDesktopRecord(): Promise<PairedDesktopRecord | null> {
+export async function readPairedDesktopRecord(): Promise<PairedDesktopRecord | null> {
   try {
     return parsePairedDesktopRecord(await readLocal(STORAGE_KEY_PAIRED_DESKTOP));
   } catch {
@@ -330,6 +331,24 @@ async function getLocalBridgeBaseUrl(): Promise<string> {
     throw new Error('Pairing is only supported with local desktop bridge');
   }
   return baseUrl;
+}
+
+/**
+ * Whether anything listens where Desktop does. It sends nothing about the
+ * pairing and proves nothing about who answers: the handshake does that.
+ */
+export async function isDesktopBridgeAnswering(): Promise<boolean> {
+  try {
+    await fetch(await getLocalBridgeBaseUrl(), {
+      mode: 'no-cors',
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(BRIDGE_PROBE_TIMEOUT_MS),
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function postToBridge(
@@ -528,7 +547,7 @@ export async function unpair(): Promise<PairingState> {
       if (!(await oweDesktopRevocation(record.token))) {
         return {
           ..._state,
-          error: 'Desktop could not be reached, so the pairing was kept. Try again.',
+          error: 'Desktop has not removed the pairing, so it was kept. Try again.',
         };
       }
       owed = true;

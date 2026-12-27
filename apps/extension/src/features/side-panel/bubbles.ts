@@ -111,6 +111,8 @@ export interface RegenerateModelOption {
 }
 
 export interface BubbleInteractionOptions {
+  /** The council that writes this answer, drawn above it. */
+  council?: HTMLElement | null;
   approvalDecisions?: Readonly<Record<string, ManagedApprovalDecision>>;
   approvalError?: string;
   approvalGuidance?: Readonly<Record<string, string>>;
@@ -844,6 +846,7 @@ function buildBubble(msg: ChatMessage, options: BubbleInteractionOptions = {}): 
   }
   const leadingCards = buildInteractiveCardStack(msg, options, true);
   if (leadingCards) wrapper.appendChild(leadingCards);
+  if (!isUser && options.council) wrapper.appendChild(options.council);
   wrapper.appendChild(bubble);
   if (!isUser && options.artifacts?.cards) wrapper.appendChild(options.artifacts.cards);
 
@@ -1566,7 +1569,13 @@ export function buildSiteGrantCard(options: {
   // What the person agrees to always comes first; where the page was loaded from is added to it.
   const agreement =
     options.scope === 'act' ? t('spBrowserAccessActBody') : t('spBrowserAccessReadBody');
-  const scopeBody = options.addressNote ? `${agreement} ${options.addressNote}` : agreement;
+  const scopeBody = [
+    agreement,
+    options.addressNote,
+    allowOnce ? t('spBrowserAccessOnceLasts') : undefined,
+  ]
+    .filter(Boolean)
+    .join(' ');
   // The one step that is not this card is named on it, so Chrome's prompt is expected, not a surprise.
   body.textContent = options.chromeWillAsk
     ? `${scopeBody} ${t('spBrowserAccessChromeNext')}`

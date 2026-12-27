@@ -13,6 +13,8 @@ export interface LocalSessionMemory {
   /** The queue waits for the user instead of sending when a turn ends. */
   paused: boolean;
   draft: string;
+  /** The parts of `draft` the person did not write, such as a message put back. */
+  draftAdded: string[];
   contextFiles: string[];
   /** What the turns that ended here did, oldest first. */
   finishedTurns: readonly LocalFinishedTurn[];
@@ -31,6 +33,7 @@ export function newLocalSessionMemory(): LocalSessionMemory {
     queue: createMessageQueue(),
     paused: false,
     draft: '',
+    draftAdded: [],
     contextFiles: [],
     finishedTurns: [],
   };

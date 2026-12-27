@@ -118,10 +118,23 @@ function buildPhrasePattern(phrases: readonly string[], notFollowedBy?: string):
 /**
  * "Answer from my notes and link to the source document" asks for the source of
  * the user's own notes. A request scoped to the user's own notes, files or
- * chats asks for those as its sources, unless it names the web itself.
+ * chats, or to a project's sources, asks for those as its sources, unless it
+ * names the web itself.
  */
 const OWN_CONTENT_SCOPE_PATTERN =
-  /\b(?:from|in|using|use|through|search|check|read|based\s+on|according\s+to|out\s+of|go(?:ing)?\s+through|look(?:ing)?\s+(?:in|at|through))\s+(?:my|our)\s+(?:own\s+)?(?:(?:private|personal|saved|uploaded|project|past|earlier|previous|prior)\s+)?(?:notes?|notebooks?|files?|documents?|docs|uploads?|attachments?|chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|records?|drafts?)\b/iu;
+  /\b(?:from|in|using|use|through|search|check|read|based\s+on|according\s+to|out\s+of|go(?:ing)?\s+through|look(?:ing)?\s+(?:in|at|through))\s+(?:(?:this|the)\s+project['’]s\s+(?:sources?|files?|notes?)|(?:my|our)\s+(?:own\s+)?(?:(?:private|personal|saved|uploaded|project|past|earlier|previous|prior)\s+)?(?:notes?|notebooks?|files?|documents?|docs|uploads?|attachments?|chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|records?|drafts?))\b/iu;
+/**
+ * A project's sources need no word such as "from" before them: "summarise the
+ * project files and cite the source". "My draft" does, because "fact-check the
+ * claims of my draft and cite sources" wants sources from elsewhere. After "of
+ * the project" only a plain continuation counts, so that a project known by its
+ * name ("the sources of the project Gutenberg") keeps its search.
+ */
+const PROJECT_CONTENT_PATTERN =
+  /\b(?:(?:this|the|my|our)\s+project['’]s\s+(?:sources|files|notes|documents)\b|(?:this|my|our)\s+project(?:['’]s)?\s+(?:docs|sources|files|notes|documents)\b|(?:sources|files|notes|documents|docs)\s+(?:in|of|from)\s+(?:this|my|our)\s+project\b|(?:the\s+project\s+(?:sources|files|notes|documents)|(?:sources|files|notes|documents|docs)\s+(?:in|of|from)\s+the\s+project|summari[sz](?:e|ing)\s+(?:this|my|our)\s+project|does\s+(?:this|my|our)\s+project)(?:\s*(?:$|[.,;:!?)\n])|\s+(?:and|or|but|then|so|as|about|for|on|in|to|with|that|which|who|is|are|have|do|say|tell|mention|state|show|cover|describe|explain|suggest|give|contain|agree|disagree)\b))/iu;
+/** Words that ask for more than the project holds; they keep the search. */
+const OUTSIDE_SOURCE_PATTERN =
+  /\b(?:official(?:ly)?|experts?|studies|stud(?:y|ied)\s+by|external|outside|independent|published|peer[-\s]reviewed|literature|reliable|credible|reputable|fact[-\s]?check(?:s|ed|ing)?|accura(?:te|cy)|verif(?:y|ied|ying)|improv(?:e|ing)|expand(?:ing)?|extend(?:ing)?|strengthen(?:ing)?|enrich(?:ing)?|(?:more|other|additional|further|public)\s+(?:sources?|evidence|data|research|reports?)|then\s+(?:find|add|look\s+(?:for|up))|compar(?:e|ing|ison)\b[^.!?\n]{0,120}\b(?:with|against|to))\b/iu;
 const WEB_NOUN_PATTERN = /\b(?:web|internet|online|google)\b/iu;
 
 const SEARCH_VERB_PATTERN = buildPhrasePattern(SEARCH_VERB_PHRASES);
@@ -169,8 +182,20 @@ const REFUSED_ITEM_LEADING_FILLER =
   /^(?:(?:use|using|run|running|call|calling|do|doing|perform|performing|make|making|execute|executing|access|accessing|invoke|invoking|any|a|an|the|your|some|external|outside|other|extra|additional)\s+)+/u;
 const REFUSED_WEB_SEARCH_ITEM =
   /^(?:(?:(?:public\s+)?(?:web|internet|online|live)\s+|public\s+)?(?:search(?:es|ing)?|brows(?:e|ing)|googl(?:e|ing))(?:\s+(?:(?:on|in)\s+)?(?:the\s+)?(?:(?:public\s+)?(?:web|internet)|online))?(?:\s+tools?)?|(?:the\s+)?(?:public\s+)?(?:web|internet)|look(?:ing)?\s+(?:(?:it|this|that|anything)\s+up|up\s+anything)|check(?:ing)?\s+(?:online|the\s+web))$/u;
-const PRIVATE_SCOPE_ONLY_PATTERN =
-  /\b(?:(?:only|just)\s+(?:search|use|check|look\s+(?:in|at|through)|draw\s+on)|(?:search|use|check)\s+only(?:\s+(?:in|through))?)\s+(?:my|our)\s+(?:own\s+)?(?:private\s+)?(?:(?:past|earlier|previous|prior|old|saved|other)\s+)?(?:chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|files?|documents?|notes?)\b/iu;
+const PRIVATE_SCOPE_ONLY_PHRASES =
+  /\b(?:(?:only|just)\s+(?:search|use|check|look\s+(?:in|at|through)|draw\s+on)|(?:search|use|check)\s+only(?:\s+(?:in|through))?)\s+(?:(?:this|the)\s+project['’]s\s+(?:sources?|files?|notes?)|(?:my|our)\s+(?:own\s+)?(?:private\s+)?(?:(?:past|earlier|previous|prior|old|saved|other)\s+)?(?:chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|files?|documents?|notes?))\b/giu;
+const WEB_SEARCH_NOUN = String.raw`web\s+search(?:es)?`;
+const NAMED_WEB_SEARCH = [
+  ...SEARCH_VERB_PHRASES.filter(
+    (phrase) => WEB_NOUN_PATTERN.test(phrase) && !new RegExp(WEB_SEARCH_NOUN, 'iu').test(phrase),
+  ).map(escapeForPattern),
+  String.raw`(?:do|run|use|perform|make)\s+(?:(?:a|the)\s+(?:quick\s+)?)?${WEB_SEARCH_NOUN}`,
+].join('|');
+/** A search that names the web and is asked for: "look it up" may mean the person's own notes. */
+const NAMED_WEB_SEARCH_REQUEST_PATTERN = new RegExp(
+  String.raw`(?<!\b(?:not|never|than|without|cannot|how)\s+(?:to\s+)?|n['\u2019]t\s+)\b(?:${NAMED_WEB_SEARCH})\b`,
+  'iu',
+);
 
 type RefusedItem = { text: string; start: number; end: number };
 
@@ -380,13 +405,29 @@ export function explicitWebSearchSignals(text: string): ExplicitSearchIntentSign
   return signals;
 }
 
+function isAboutOwnContent(text: string): boolean {
+  return (
+    OWN_CONTENT_SCOPE_PATTERN.test(text) ||
+    (PROJECT_CONTENT_PATTERN.test(text) && !OUTSIDE_SOURCE_PATTERN.test(text))
+  );
+}
+
 function asksForWebSources(text: string): boolean {
   if (!CITATION_PATTERN.test(text) && !LINK_REQUEST_PATTERN.test(text)) return false;
-  return !OWN_CONTENT_SCOPE_PATTERN.test(text) || WEB_NOUN_PATTERN.test(text);
+  return !isAboutOwnContent(text) || WEB_NOUN_PATTERN.test(text);
+}
+
+/** "Use only my notes" keeps the turn off the web, unless the rest of the message asks for it. */
+function staysInPrivateScope(text: string): boolean {
+  const outsideScope = text.replace(PRIVATE_SCOPE_ONLY_PHRASES, '\n');
+  return (
+    outsideScope !== text &&
+    !NAMED_WEB_SEARCH_REQUEST_PATTERN.test(outsideScope.replace(SEARCH_REFUSAL_PATTERN, '\n'))
+  );
 }
 
 export function hasExplicitWebSearchOptOut(text: string): boolean {
-  if (SEARCH_OPT_OUT_PATTERN.test(text) || PRIVATE_SCOPE_ONLY_PATTERN.test(text)) return true;
+  if (SEARCH_OPT_OUT_PATTERN.test(text) || staysInPrivateScope(text)) return true;
   const outsideRefusals = text.replace(SEARCH_REFUSAL_PATTERN, '\n');
   if (outsideRefusals !== text && !SEARCH_VERB_PATTERN.test(outsideRefusals)) return true;
   return hasListedWebSearchRefusal(text);

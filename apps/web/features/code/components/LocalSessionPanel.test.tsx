@@ -7,6 +7,7 @@ import {
 import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { onePixelPng } from '@features/chat/lib/__tests__/picture-fixtures';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CLOSED_BROWSER_PANE,
@@ -1265,6 +1266,28 @@ describe('local session attachments', () => {
     await user.type(composer().getByRole('textbox'), 'and then this{Enter}');
     expect(await screen.findByTestId('local-queue')).toHaveTextContent('and then this');
     expect(steerDeveloperTurn).not.toHaveBeenCalled();
+  });
+
+  it('puts the cursor in the message box when a key removes the last picture or file', async () => {
+    const user = userEvent.setup();
+    listWorkspaceFiles.mockResolvedValue([
+      { name: 'README.md', path: 'README.md', kind: 'file', sizeBytes: 9, modifiedAtMs: 0 },
+    ]);
+    renderPanel();
+    const textbox = composer().getByRole('textbox');
+    await user.click(textbox);
+    await user.paste({
+      files: [onePixelPng('shot.png')],
+    } as unknown as DataTransfer);
+    await user.click(composer().getByRole('button', { name: 'Add a file from this folder' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'README.md' }));
+
+    for (const name of ['Remove shot.png', LOCAL_CODE_COPY.removeContextFile('README.md')]) {
+      const remove = await composer().findByRole('button', { name });
+      act(() => remove.focus());
+      await user.keyboard('{Enter}');
+      expect(textbox).toHaveFocus();
+    }
   });
 
   it('refuses a pasted file that is not an image, saying what to do instead', async () => {

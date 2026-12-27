@@ -7,8 +7,10 @@
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
-/// Maximum agentic loop iterations to prevent infinite loops.
-pub const MAX_AGENTIC_ITERATIONS: usize = 25;
+/// Tool rounds a turn may take when nobody set a limit. The identical-call and
+/// content guards end a loop that goes nowhere long before this, so it only
+/// bounds a turn that keeps doing new work without anyone watching.
+pub const MAX_AGENTIC_ITERATIONS: usize = 200;
 
 /// Number of consecutive identical tool calls before triggering loop detection.
 pub const LOOP_DETECTION_THRESHOLD: usize = 5;

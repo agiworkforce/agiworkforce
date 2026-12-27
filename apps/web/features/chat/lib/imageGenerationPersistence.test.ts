@@ -12,6 +12,7 @@ import {
   isTemporaryConversationById,
   persistImageGenerationUserMessage,
   persistImageGenerationAssistantMessage,
+  persistPendingImageCard,
   requireImageMessagePersistence,
   mediaPersistenceToken,
 } from './imageGenerationPersistence';
@@ -274,6 +275,45 @@ describe('WEB-IMAGE-CHAT-PERSISTENCE-01: persistImageGenerationAssistantMessage'
     expect(String(consoleError.mock.calls[0]?.[0])).toMatch(/failed to save assistant message/i);
     expect(updateMessage).not.toHaveBeenCalled();
     consoleError.mockRestore();
+  });
+});
+
+describe('saving the card of an image that is stopped', () => {
+  it('ends that save, so the stopped card is saved without waiting for it', async () => {
+    vi.restoreAllMocks();
+    const said = vi.spyOn(console, 'warn');
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(
+        (_input: RequestInfo | URL, init?: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+          }),
+      )
+      .mockResolvedValue(jsonResponse(200, { message: { id: ASSISTANT_MESSAGE_ID } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const card = {
+      conversationId: 'conversation-stopped',
+      messageId: ASSISTANT_MESSAGE_ID,
+      model: IMAGE_MODEL_ID,
+      metadata: { toolType: 'image-generation' } as MessageMetadata,
+      getAuthToken: TOK,
+    };
+    const stop = new AbortController();
+    const waiting = persistPendingImageCard({ ...card, stopped: stop.signal });
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    stop.abort();
+    const saved = persistImageGenerationAssistantMessage({
+      ...card,
+      content: 'Image generation stopped.',
+      updateMessage: vi.fn(),
+    });
+
+    await expect(waiting).resolves.toBeUndefined();
+    await expect(saved).resolves.toMatchObject({ ok: true });
+    expect(lastRequestBody(fetchMock)['content']).toBe('Image generation stopped.');
+    expect(said).not.toHaveBeenCalled();
   });
 });
 

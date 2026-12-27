@@ -1,3 +1,11 @@
+import { COUNCIL_LIMITS } from '@agiworkforce/cloud-contracts';
+import { BILLING_PLAN_CAPABILITY_TIERS } from '@agiworkforce/types';
+
+import {
+  COUNCIL_AUTO_FAMILY,
+  COUNCIL_FAMILY_LIST_OPTIONS,
+  COUNCIL_FAMILY_SLOTS,
+} from './council-families';
 import { roleHasCapability, type Capability, type StaffRole } from './staff-capabilities';
 import { REFUND_POLICY_DEFAULTS } from '@/lib/billing/refund-requests';
 import { DEFAULT_RESPONSE_TARGETS } from '@/lib/support/sla/policy';
@@ -31,6 +39,7 @@ export const SETTING_AREAS = [
   'privacy',
   'support',
   'billing',
+  'council',
   'improvement',
   'admin',
 ] as const;
@@ -44,6 +53,7 @@ export const SETTING_AREA_LABEL: Readonly<Record<SettingArea, string>> = {
   privacy: 'Privacy and retention',
   support: 'Support',
   billing: 'Billing and refunds',
+  council: 'Council',
   improvement: 'Product improvement',
   admin: 'Console',
 };
@@ -54,6 +64,7 @@ export const SETTING_UNITS = [
   'count_per_day',
   'days',
   'hours',
+  'minutes',
   'seconds',
   'ms',
   'chars',
@@ -127,6 +138,8 @@ export interface StringListSetting extends SettingBase {
   readonly maxItems: number;
   /** Each entry is 1 to this many characters of `[A-Za-z0-9_.:-]`. */
   readonly maxItemLength: number;
+  /** The only entries accepted, for a list that names things the platform already defines. */
+  readonly itemOptions?: readonly string[];
   readonly default: readonly string[];
 }
 
@@ -394,6 +407,70 @@ function refundSetting<const K extends string>(
   };
 }
 
+const COUNCIL_CONSUMER = 'Every new council, before it starts (lib/council/settings.ts)';
+
+const COUNCIL_SETTING = {
+  area: 'council',
+  manageCapability: 'settings.manage_platform',
+  viewCapability: 'health.read',
+  stepUp: true,
+  auditLabel: 'council setting changed',
+  store: 'platform_settings',
+  consumer: COUNCIL_CONSUMER,
+} as const;
+
+const COUNCIL_FAMILY_OPTIONS: readonly string[] = [COUNCIL_AUTO_FAMILY, ...COUNCIL_FAMILY_SLOTS];
+
+const COUNCIL_FAMILY_ENTRY_NOTE =
+  'Each entry is a provider, a colon and a family. An empty list lets the council choose, one family per maker.';
+
+function councilNumber<const K extends string>(
+  key: K,
+  label: string,
+  description: string,
+  range: { min: number; max: number; default: number },
+  unit: SettingUnit,
+): IntegerSetting & { readonly key: K } {
+  return { ...COUNCIL_SETTING, key, label, description, unit, type: 'integer', ...range };
+}
+
+function councilFamily<const K extends string>(
+  key: K,
+  label: string,
+  description: string,
+): EnumSetting & { readonly key: K } {
+  return {
+    ...COUNCIL_SETTING,
+    key,
+    label,
+    description: `${description} ${COUNCIL_AUTO_FAMILY} lets the council choose.`,
+    unit: null,
+    type: 'enum',
+    options: COUNCIL_FAMILY_OPTIONS,
+    default: COUNCIL_AUTO_FAMILY,
+  };
+}
+
+function councilFamilies<const K extends string>(
+  key: K,
+  label: string,
+  description: string,
+  maxItems: number,
+): StringListSetting & { readonly key: K } {
+  return {
+    ...COUNCIL_SETTING,
+    key,
+    label,
+    description: `${description} ${COUNCIL_FAMILY_ENTRY_NOTE}`,
+    unit: null,
+    type: 'string_list',
+    maxItems,
+    maxItemLength: 40,
+    itemOptions: COUNCIL_FAMILY_LIST_OPTIONS,
+    default: [],
+  };
+}
+
 export const SUPPORT_ANONYMOUS_MODEL_SHARE_KEY = 'support_anonymous_model_share_percent';
 export const SUPPORT_SECOND_TRY_KEY = 'support_assistant_second_try';
 export const SUPPORT_SIGNED_OUT_RETENTION_KEY = 'AGI_SUPPORT_HANDOFF_RETENTION_DAYS';
@@ -469,7 +546,7 @@ const STORED_SETTINGS = [
       typeof from === 'number' && typeof to === 'number' && to < from
         ? 'delete older analytics'
         : null,
-  } satisfies IntegerSetting,
+  } as const satisfies IntegerSetting,
   {
     key: STAFF_IDENTITY_CACHE_KEY,
     label: 'Staff access check cache',
@@ -487,7 +564,7 @@ const STORED_SETTINGS = [
     auditLabel: 'staff access cache changed',
     store: 'platform_settings',
     consumer: 'The staff access check (staff-access.ts)',
-  } satisfies IntegerSetting,
+  } as const satisfies IntegerSetting,
   {
     key: TEST_ACCOUNT_LIST_LIMIT_KEY,
     label: 'Test accounts listed',
@@ -504,7 +581,7 @@ const STORED_SETTINGS = [
     auditLabel: 'test account list size changed',
     store: 'platform_settings',
     consumer: 'The test account list (test-accounts-admin.ts)',
-  } satisfies IntegerSetting,
+  } as const satisfies IntegerSetting,
   {
     key: STAFF_ROLES_LIST_LIMIT_KEY,
     label: 'Staff roles listed',
@@ -521,7 +598,7 @@ const STORED_SETTINGS = [
     auditLabel: 'staff role list size changed',
     store: 'platform_settings',
     consumer: 'The staff access panel list (staff-roles-admin.ts)',
-  } satisfies IntegerSetting,
+  } as const satisfies IntegerSetting,
   adsSetting(
     'ADS_MAX_PER_DAY',
     'Ads per person per day',
@@ -580,7 +657,7 @@ const STORED_SETTINGS = [
     auditLabel: 'support hours changed',
     store: 'platform_settings',
     consumer: SUPPORT_HOURS_CONSUMER,
-  } satisfies EnumSetting,
+  } as const satisfies EnumSetting,
   {
     key: 'support_business_days',
     label: 'Support business days',
@@ -598,7 +675,7 @@ const STORED_SETTINGS = [
     auditLabel: 'support hours changed',
     store: 'platform_settings',
     consumer: SUPPORT_HOURS_CONSUMER,
-  } satisfies StringListSetting,
+  } as const satisfies StringListSetting,
   supportHoursSetting(
     'support_business_open_minute',
     'Support day opens',
@@ -630,7 +707,7 @@ const STORED_SETTINGS = [
     auditLabel: 'support hours changed',
     store: 'platform_settings',
     consumer: SUPPORT_HOURS_CONSUMER,
-  } satisfies StringListSetting,
+  } as const satisfies StringListSetting,
   ...supportResponseSettings('urgent'),
   ...supportResponseSettings('high'),
   ...supportResponseSettings('normal'),
@@ -657,7 +734,7 @@ const STORED_SETTINGS = [
       typeof from === 'number' && typeof to === 'number' && to < from
         ? 'delete older support chats'
         : null,
-  } satisfies IntegerSetting,
+  } as const satisfies IntegerSetting,
   {
     key: SUPPORT_SIGNED_OUT_CASE_RETENTION_KEY,
     label: 'Closed signed-out cases kept',
@@ -679,7 +756,7 @@ const STORED_SETTINGS = [
       typeof from === 'number' && typeof to === 'number' && to < from
         ? 'delete older support cases'
         : null,
-  } satisfies IntegerSetting,
+  } as const satisfies IntegerSetting,
   {
     key: SUPPORT_ANONYMOUS_MODEL_SHARE_KEY,
     label: 'Signed-out share of support answers',
@@ -697,7 +774,7 @@ const STORED_SETTINGS = [
     auditLabel: 'support assistant share changed',
     store: 'platform_settings',
     consumer: 'The support model-call gate (lib/support/conversation/model-call-gate.ts)',
-  } satisfies IntegerSetting,
+  } as const satisfies IntegerSetting,
   {
     key: SUPPORT_SECOND_TRY_KEY,
     label: 'Second try by the support assistant',
@@ -714,7 +791,7 @@ const STORED_SETTINGS = [
     auditLabel: 'support assistant second try changed',
     store: 'platform_settings',
     consumer: 'The support model call (lib/support/agent/answer/model-route.ts)',
-  } satisfies EnumSetting,
+  } as const satisfies EnumSetting,
   refundSetting(
     'REFUND_UNUSED_WINDOW_DAYS',
     'Refund window for unused purchases',
@@ -740,6 +817,128 @@ const STORED_SETTINGS = [
     'automatic refund ceiling changed',
   ),
   {
+    ...COUNCIL_SETTING,
+    key: 'council_plans',
+    label: 'Plans with Council',
+    description:
+      'The paid plans that may start a council, out of the plans that include it. Taking a plan off stops new councils on it. An empty list stops them on every plan.',
+    unit: null,
+    type: 'string_list',
+    maxItems: BILLING_PLAN_CAPABILITY_TIERS.council.length,
+    maxItemLength: 20,
+    itemOptions: BILLING_PLAN_CAPABILITY_TIERS.council,
+    default: BILLING_PLAN_CAPABILITY_TIERS.council,
+  } as const satisfies StringListSetting,
+  councilFamily(
+    'council_architect_family',
+    'Council architect',
+    'The model family that plans a default council.',
+  ),
+  councilFamily(
+    'council_adjudicator_family',
+    'Council adjudicator',
+    'The model family that weighs the answers of a default council and writes the final one.',
+  ),
+  councilFamilies(
+    'council_responder_families',
+    'Council responders',
+    'The model families that answer on their own in a default council.',
+    COUNCIL_LIMITS.maxResponders,
+  ),
+  councilFamilies(
+    'council_reviewer_families',
+    'Council reviewers',
+    'The model families that criticise the answers of a default council.',
+    COUNCIL_LIMITS.maxReviewers,
+  ),
+  councilNumber(
+    'council_default_responders',
+    'Council: responders by default',
+    'How many models answer on their own in a default council.',
+    { min: COUNCIL_LIMITS.minResponders, max: COUNCIL_LIMITS.maxResponders, default: 3 },
+    'count',
+  ),
+  councilNumber(
+    'council_default_reviewers',
+    'Council: reviewers by default',
+    'How many models criticise the answers in a default council.',
+    { min: 1, max: COUNCIL_LIMITS.maxReviewers, default: 2 },
+    'count',
+  ),
+  councilNumber(
+    'council_default_review_rounds',
+    'Council: revision rounds by default',
+    'How many times answers with a major objection may be revised in a default council. Zero goes from the review straight to the decision.',
+    { min: 0, max: COUNCIL_LIMITS.maxReviewRounds, default: 1 },
+    'count',
+  ),
+  councilNumber(
+    'council_max_agents',
+    'Council: most agents',
+    'The most agents one council may have, the ones added while it works included.',
+    { min: 4, max: COUNCIL_LIMITS.maxAgents, default: 16 },
+    'count',
+  ),
+  councilNumber(
+    'council_max_review_rounds',
+    'Council: most revision rounds',
+    'The most revision rounds a person may ask for in a council they set up.',
+    { min: 0, max: COUNCIL_LIMITS.maxReviewRounds, default: 3 },
+    'count',
+  ),
+  councilNumber(
+    'council_max_parallel',
+    'Council: agents at once',
+    'How many agents of one council may work at the same time.',
+    { min: 1, max: COUNCIL_LIMITS.maxParallel, default: 4 },
+    'count',
+  ),
+  councilNumber(
+    'council_max_minutes',
+    'Council: longest run',
+    'How long one council may work before it decides with what it has.',
+    { min: COUNCIL_LIMITS.minMinutes, max: COUNCIL_LIMITS.maxMinutes, default: 120 },
+    'minutes',
+  ),
+  councilNumber(
+    'council_call_timeout_seconds',
+    'Council: longest model call',
+    'How long one model call in a council may take before it counts as failed.',
+    { min: 60, max: 600, default: 420 },
+    'seconds',
+  ),
+  councilNumber(
+    'council_call_attempts',
+    'Council: tries per model call',
+    'How many times one model call in a council is tried before its agent counts as lost.',
+    { min: 1, max: 4, default: 3 },
+    'count',
+  ),
+  councilNumber(
+    'council_run_ceiling_microusd',
+    'Council: most one council may use',
+    'The most one council may use of the plan or credits that pay for it, whatever limit the person sets. Lowering it applies to councils started after the change.',
+    { min: 100_000, max: 200_000_000, default: 20_000_000 },
+    'microusd',
+  ),
+  councilNumber(
+    'council_reuse_minutes',
+    'Council: reuse of an identical plan',
+    'How long a finished plan may be used again when the same person asks exactly the same thing. Zero never reuses one.',
+    { min: 0, max: 1440, default: 60 },
+    'minutes',
+  ),
+  {
+    ...COUNCIL_SETTING,
+    key: 'council_replace_adjudicator',
+    label: 'Council: replace a failing adjudicator',
+    description:
+      'Whether another model writes the final decision when the chosen one keeps failing. The answer then names the model that wrote it. Off ends the council without a decision.',
+    unit: null,
+    type: 'boolean',
+    default: true,
+  } as const satisfies BooleanSetting,
+  {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_AUTONOMY_KEY,
     label: 'How far agents go on their own',
@@ -751,7 +950,7 @@ const STORED_SETTINGS = [
     default: 'triage',
     auditLabel: 'agent autonomy changed',
     consumer: 'The improvement engine’s task planner (lib/improvement/tasks)',
-  } satisfies EnumSetting & ImprovementSettingText,
+  } as const satisfies EnumSetting & ImprovementSettingText,
   {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_AUTO_MERGE_KEY,
@@ -764,7 +963,7 @@ const STORED_SETTINGS = [
     default: 'none',
     auditLabel: 'automatic merge limit changed',
     consumer: 'The improvement engine’s merge policy (lib/improvement/delivery)',
-  } satisfies EnumSetting & ImprovementSettingText,
+  } as const satisfies EnumSetting & ImprovementSettingText,
   {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_AUTO_DEPLOY_KEY,
@@ -777,7 +976,7 @@ const STORED_SETTINGS = [
     default: 'none',
     auditLabel: 'automatic deploy limit changed',
     consumer: 'The improvement engine’s deployment policy (lib/improvement/delivery)',
-  } satisfies EnumSetting & ImprovementSettingText,
+  } as const satisfies EnumSetting & ImprovementSettingText,
   {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_LINK_CONFIDENCE_KEY,
@@ -792,7 +991,7 @@ const STORED_SETTINGS = [
     default: 0.8,
     auditLabel: 'report grouping threshold changed',
     consumer: 'The feedback analyst (lib/improvement/intake)',
-  } satisfies DecimalSetting & ImprovementSettingText,
+  } as const satisfies DecimalSetting & ImprovementSettingText,
   {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_TASK_BUDGET_KEY,
@@ -806,7 +1005,7 @@ const STORED_SETTINGS = [
     default: 5_000_000,
     auditLabel: 'task budget changed',
     consumer: 'The improvement engine’s task queue (lib/improvement/tasks)',
-  } satisfies IntegerSetting & ImprovementSettingText,
+  } as const satisfies IntegerSetting & ImprovementSettingText,
   {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_TASK_ATTEMPTS_KEY,
@@ -820,7 +1019,7 @@ const STORED_SETTINGS = [
     default: 2,
     auditLabel: 'task attempts changed',
     consumer: 'The improvement engine’s task queue (lib/improvement/tasks)',
-  } satisfies IntegerSetting & ImprovementSettingText,
+  } as const satisfies IntegerSetting & ImprovementSettingText,
   {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_OPEN_TASKS_KEY,
@@ -833,7 +1032,7 @@ const STORED_SETTINGS = [
     default: 2,
     auditLabel: 'parallel task limit changed',
     consumer: 'The improvement engine’s task queue (lib/improvement/tasks)',
-  } satisfies IntegerSetting & ImprovementSettingText,
+  } as const satisfies IntegerSetting & ImprovementSettingText,
   {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_MONITOR_HOURS_KEY,
@@ -847,7 +1046,7 @@ const STORED_SETTINGS = [
     default: 72,
     auditLabel: 'watch time changed',
     consumer: 'The improvement engine’s release watch (lib/improvement/delivery)',
-  } satisfies IntegerSetting & ImprovementSettingText,
+  } as const satisfies IntegerSetting & ImprovementSettingText,
   {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_NOTIFY_REPORTERS_KEY,
@@ -859,7 +1058,7 @@ const STORED_SETTINGS = [
     default: false,
     auditLabel: 'reporter notices changed',
     consumer: 'The improvement engine’s reporter notices (lib/improvement/notices)',
-  } satisfies BooleanSetting & ImprovementSettingText,
+  } as const satisfies BooleanSetting & ImprovementSettingText,
 ] as const satisfies readonly SettingDefinition[];
 
 export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
@@ -896,9 +1095,19 @@ interface ValueForType {
   string_list: readonly string[];
 }
 
-/** The type a consumer reads for a key, so `readSetting('ADS_MAX_PER_DAY')` is a number. */
+type ValueOfDefinition<D extends { readonly type: SettingDefinition['type'] }> = D extends {
+  readonly type: 'enum';
+  readonly options: readonly (infer Option)[];
+}
+  ? Option
+  : ValueForType[D['type']];
+
+/**
+ * The type a consumer reads for a key, so `readSetting('ADS_MAX_PER_DAY')` is a number and
+ * a choice is one of the options its definition names.
+ */
 export type SettingValueOf<K extends SettingKey> = K extends StoredSettingKey
-  ? ValueForType[Extract<(typeof STORED_SETTINGS)[number], { key: K }>['type']]
+  ? ValueOfDefinition<Extract<(typeof STORED_SETTINGS)[number], { key: K }>>
   : number;
 
 /** Who may do what with one setting. The CEO may do everything. */
@@ -929,6 +1138,8 @@ function unitWords(definition: SettingDefinition): string {
   switch (definition.unit) {
     case 'days':
       return ' days';
+    case 'minutes':
+      return ' minutes';
     case 'seconds':
       return ' seconds';
     case 'chars':
@@ -1000,6 +1211,11 @@ export function validateSettingValue(
             `${definition.label} entries must be 1 to ${definition.maxItemLength} letters, digits or _ . : -.`,
           );
         }
+        if (definition.itemOptions && !definition.itemOptions.includes(entry)) {
+          return refuse(
+            `${definition.label} does not know ${entry}. Use ${definition.itemOptions.join(', ')}.`,
+          );
+        }
         if (seen.has(entry)) return refuse(`${definition.label} lists ${entry} twice.`);
         seen.add(entry);
       }
@@ -1029,11 +1245,13 @@ export function describeSettingValue(definition: SettingDefinition, value: Setti
         ? ' a day'
         : definition.unit === 'days'
           ? ' days'
-          : definition.unit === 'seconds'
-            ? ' seconds'
-            : definition.unit === 'chars'
-              ? ' characters'
-              : '';
+          : definition.unit === 'minutes'
+            ? ' minutes'
+            : definition.unit === 'seconds'
+              ? ' seconds'
+              : definition.unit === 'chars'
+                ? ' characters'
+                : '';
     return `${value}${unit}`;
   }
   return String(value);

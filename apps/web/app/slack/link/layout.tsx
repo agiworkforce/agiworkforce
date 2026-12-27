@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import AccountPageProviders from '@/app/AccountPageProviders';
 
 export const metadata: Metadata = {
   title: 'Connect Slack',
@@ -6,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function SlackLinkLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <AccountPageProviders>{children}</AccountPageProviders>;
 }

@@ -327,6 +327,7 @@ export {
   isHostCommand,
   HOST_PANES,
   isHostPane,
+  readHostRunningTurns,
   parseDesktopDeepLink,
   ALWAYS_ON_HOST_SHORTCUTS,
   DEFAULT_HOST_AGENT_NOTIFICATIONS,
@@ -364,6 +365,7 @@ export type {
   HostCommand,
   HostPane,
   HostPaneState,
+  HostRunningTurns,
   HostDictationOutcome,
   HostMenuShortcut,
   HostNotifyRequest,
@@ -431,14 +433,18 @@ export {
   deviceStepBrowserCommand,
   deviceStepCapability,
   deviceStepCommand,
+  deviceStepId,
   deviceStepScope,
   encodeDesktopHostDeclaration,
+  isDeviceStepId,
   isDeviceStepTool,
+  isRepeatableDeviceStep,
   isScreenDeviceStep,
   offeredDeviceStepTools,
   parseDesktopHostDeclaration,
   planDeviceStep,
   DEVICE_HOST_COMMANDS,
+  DEVICE_STEP_END_COMMAND,
 } from './device-steps';
 export type {
   DesktopHostDeclaration,
@@ -640,6 +646,8 @@ export {
   TERMINAL_MIN_SIZE,
   TERMINAL_WRITE_LIMIT,
 } from './developer-sessions';
+
+export { messageTextInputs, type MessageTextInput } from './typed-message';
 
 export {
   SIMULATOR_APPEARANCES,

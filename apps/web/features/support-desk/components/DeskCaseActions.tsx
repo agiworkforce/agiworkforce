@@ -115,6 +115,8 @@ export function DeskCaseActions({
       }
     });
 
+  const accountPage = userId ? viewer.accountHref(userId) : null;
+
   return (
     <section className={SECTION} aria-labelledby="desk-actions">
       {dialog}
@@ -123,9 +125,11 @@ export function DeskCaseActions({
         Actions
       </h3>
       {userId ? (
-        <a className={BUTTON} href={viewer.accountHref(userId)}>
-          Open the account
-        </a>
+        accountPage ? (
+          <a className={BUTTON} href={accountPage}>
+            Open the account
+          </a>
+        ) : null
       ) : (
         <p className="text-sm text-muted-foreground">
           A signed-out visitor has no account to open.

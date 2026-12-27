@@ -17,7 +17,7 @@ import {
 } from '@agiworkforce/icons';
 import { useConfirmAction } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
-import { AnchoredComposerMenu } from './AnchoredComposerMenu';
+import { AnchoredComposerMenu, MENU_FORM_ATTRIBUTE } from './AnchoredComposerMenu';
 import {
   useStyleStore,
   DEFAULT_PRESET_STYLE,
@@ -88,6 +88,9 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
   const menuShown = open && !confirmDialog;
   const panelRef = React.useRef<HTMLDivElement>(null);
   const formRef = React.useRef<HTMLDivElement>(null);
+  const nameRef = React.useRef<HTMLInputElement>(null);
+  const createButtonRef = React.useRef<HTMLButtonElement>(null);
+  const cancelledRef = React.useRef(false);
   const fieldId = React.useId();
   const { t } = useTranslation('chat');
 
@@ -115,7 +118,14 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
   React.useEffect(() => {
     if (!showCreateForm) return;
     formRef.current?.scrollIntoView({ block: 'nearest' });
+    nameRef.current?.focus({ preventScroll: true });
   }, [showCreateForm, editingId]);
+
+  React.useEffect(() => {
+    if (showCreateForm || !cancelledRef.current) return;
+    cancelledRef.current = false;
+    createButtonRef.current?.focus();
+  }, [showCreateForm]);
 
   function handleSelectPreset(id: PresetStyle) {
     setStyle(id);
@@ -184,6 +194,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
   }
 
   function handleCancelCreate() {
+    cancelledRef.current = true;
     setShowCreateForm(false);
     setEditingId(null);
     setForm(EMPTY_FORM);
@@ -330,6 +341,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
           {/* Create custom style */}
           {!showCreateForm ? (
             <button
+              ref={createButtonRef}
               onClick={() => setShowCreateForm(true)}
               className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
@@ -339,6 +351,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
           ) : (
             <div
               ref={formRef}
+              {...{ [MENU_FORM_ATTRIBUTE]: '' }}
               className="mt-1 space-y-2 rounded-lg border border-border bg-card p-3"
             >
               <div className="text-xs font-medium text-foreground">
@@ -352,6 +365,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
                   Name
                 </label>
                 <input
+                  ref={nameRef}
                   id={`${fieldId}-name`}
                   type="text"
                   placeholder="Style name"

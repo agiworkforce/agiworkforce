@@ -287,6 +287,9 @@ describe('top bar', () => {
   });
 });
 
+/** The window for the in-page launcher, and the id that says whose permissions end with the port. */
+const PANEL_ANNOUNCED = { windowId: 1, clientInstanceId: expect.stringMatching(/^[0-9a-f-]{36}$/) };
+
 describe('side panel presence', () => {
   it('announces its window to the background so the in-page launcher can hide', async () => {
     const connection = chromeMock.runtime.connect.mock.calls.find(
@@ -296,7 +299,7 @@ describe('side panel presence', () => {
     const port = chromeMock.runtime.connect.mock.results[
       chromeMock.runtime.connect.mock.calls.indexOf(connection!)
     ]!.value as { postMessage: ReturnType<typeof vi.fn> };
-    await vi.waitFor(() => expect(port.postMessage).toHaveBeenCalledWith({ windowId: 1 }));
+    await vi.waitFor(() => expect(port.postMessage).toHaveBeenCalledWith(PANEL_ANNOUNCED));
   });
 });
 
@@ -1241,7 +1244,7 @@ describe('side panel presence after the worker stops', () => {
       workerSpoke();
       expect(presencePorts()).toHaveLength(before + 1);
       const fresh = presencePorts().at(-1)!;
-      await vi.waitFor(() => expect(fresh.postMessage).toHaveBeenCalledWith({ windowId: 1 }));
+      await vi.waitFor(() => expect(fresh.postMessage).toHaveBeenCalledWith(PANEL_ANNOUNCED));
 
       for (const [listener] of fresh.onDisconnect.addListener.mock.calls)
         (listener as () => void)();
@@ -1257,5 +1260,27 @@ describe('side panel presence after the worker stops', () => {
     chromeMock.sent.length = 0;
     window.dispatchEvent(new PageTransitionEvent('pagehide'));
     expect(chromeMock.sent).not.toContainEqual({ type: 'SIDE_PANEL_CLOSED', windowId: 1 });
+  });
+
+  it('says that it is still open, for itself and for no other panel', async () => {
+    const connection = chromeMock.runtime.connect.mock.calls.findIndex(
+      ([options]) => (options as { name?: string }).name === 'agi-side-panel',
+    );
+    const port = chromeMock.runtime.connect.mock.results[connection]!.value as {
+      postMessage: ReturnType<typeof vi.fn>;
+    };
+    const { clientInstanceId } = port.postMessage.mock.calls[0]![0] as { clientInstanceId: string };
+    const answers = (id: string): unknown[] => {
+      const sendResponse = vi.fn();
+      for (const [listener] of chromeMock.runtime.onMessage.addListener.mock.calls)
+        (listener as (message: unknown, sender: unknown, respond: unknown) => unknown)(
+          { type: 'AGI_SIDE_PANEL_STILL_OPEN', clientInstanceId: id },
+          { id: 'test-extension' },
+          sendResponse,
+        );
+      return sendResponse.mock.calls.flat();
+    };
+    expect(answers(clientInstanceId)).toEqual([true]);
+    expect(answers('panel-of-another-window')).toEqual([]);
   });
 });

@@ -380,6 +380,28 @@ describe('reading', () => {
     expect(mocks.recordAuditEvent).toHaveBeenCalledTimes(2);
   });
 
+  it('shows nobody’s words when the reading could not be recorded, and tries again', async () => {
+    mocks.listReports.mockResolvedValue({
+      reports: [{ id: ID, source: { message: 'private words' } }],
+      nextCursor: null,
+    });
+    actAs('support');
+    const read = () =>
+      listReportsRoute(
+        request('/api/admin/improvement/reports?group=needs_person&origin=feedback'),
+      );
+    mocks.recordAuditEvent.mockRejectedValueOnce(new Error('audit store down'));
+    const refused = await read();
+    expect(refused.status).toBeGreaterThanOrEqual(500);
+    expect(await refused.text()).not.toContain('private words');
+
+    expect((await read()).status).toBe(200);
+    expect(mocks.recordAuditEvent).toHaveBeenCalledTimes(2);
+    expect(mocks.recordAuditEvent).toHaveBeenLastCalledWith(
+      expect.objectContaining({ required: true }),
+    );
+  });
+
   it('finds no problem under a word that is no id, without asking the database', async () => {
     const response = await readIssueRoute(
       request('/api/admin/improvement/issues/x'),

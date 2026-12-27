@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import {
@@ -31,7 +32,12 @@ import {
 type ServedCapabilitiesModule = typeof import('@/lib/served-capabilities');
 
 const testState = vi.hoisted(() => ({
-  auth: { user: null as null | { id: string; email: string }, initialized: true },
+  auth: {
+    user: null as null | { id: string; email: string },
+    initialized: true,
+    unconfirmedSession: null as null | 'checking' | 'unavailable',
+    retrySession: vi.fn(async () => undefined),
+  },
   billing: null as null | { plan: string; status: string },
   billingVersion: 0,
   account: {
@@ -43,6 +49,7 @@ const testState = vi.hoisted(() => ({
     initialized: true,
     isLoading: false,
     error: null as string | null,
+    refreshUser: vi.fn(async () => undefined),
   },
 }));
 
@@ -406,6 +413,7 @@ describe('PricingPage', () => {
     window.history.replaceState(null, '', '/pricing');
     testState.auth.user = null;
     testState.auth.initialized = true;
+    testState.auth.unconfirmedSession = null;
     testState.billing = null;
     testState.billingVersion += 1;
     billingMocks.refetch.mockImplementation(async () => ({ data: testState.billing }));
@@ -427,8 +435,80 @@ describe('PricingPage', () => {
 
     render(<PricingPage />);
 
-    expect(screen.getAllByRole('button', { name: 'Checking account…' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'accountChecking' }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'premiumCta' })).toBeNull();
+  });
+
+  it('never takes a signed-in person for a visitor while the account check has no answer', () => {
+    testState.auth.unconfirmedSession = 'checking';
+
+    render(<PricingPage />);
+
+    expect(screen.getAllByRole('button', { name: 'accountChecking' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: 'freeCta' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Cta$/ })).toBeNull();
+    expect(screen.queryByText('accountCheckFailed')).toBeNull();
+  });
+
+  it('says the account check failed, sells nothing, and offers to try again', async () => {
+    testState.auth.unconfirmedSession = 'unavailable';
+
+    render(<PricingPage />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('accountCheckFailed');
+    const premium = within(planCard('Premium')).getByRole('button', { name: 'premiumCta' });
+    expect(premium).toBeDisabled();
+    fireEvent.click(premium);
+    expect(routerMocks.push).not.toHaveBeenCalled();
+    expect(screen.queryByRole('link', { name: 'freeCta' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'accountCheckRetry' }));
+    expect(screen.getByRole('button', { name: 'accountChecking' })).toBeDisabled();
+    expect(testState.auth.retrySession).toHaveBeenCalledTimes(1);
+    expect(testState.account.refreshUser).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('button', { name: 'accountCheckRetry' })).toBeEnabled();
+  });
+
+  it('does not sell a plan the account holds when the usage summary cannot be read', () => {
+    testState.auth.user = { id: 'user-1', email: 'user@example.com' };
+    testState.billing = null;
+    testState.account.subscription = {
+      tier: 'premium',
+      status: 'active',
+      subscription_source: 'stripe',
+    };
+
+    render(<PricingPage />);
+
+    expect(within(planCard('Premium')).getByRole('button')).toHaveTextContent('Current plan');
+    expect(screen.queryByRole('button', { name: 'premiumCta' })).toBeNull();
+  });
+
+  it('holds every plan button back while the plan the account holds is unknown', () => {
+    testState.auth.user = { id: 'user-1', email: 'user@example.com' };
+    testState.account.error = '/api/me returned 503';
+
+    render(<PricingPage />);
+
+    expect(screen.getByText('accountCheckFailed')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'premiumCta' })).toBeDisabled();
+    expect(screen.queryByRole('link', { name: 'freeCta' })).toBeNull();
+  });
+
+  it('opens no waitlist when upgrade access cannot be read', async () => {
+    testState.auth.user = { id: 'user-1', email: 'user@example.com' };
+    waitlistMocks.resolveStatus.mockResolvedValue(null);
+    servePremiumCheckoutPricing();
+
+    render(<PricingPage />);
+
+    const premiumCta = await screen.findByRole('button', { name: 'premiumCta' });
+    await waitFor(() => expect(premiumCta).toBeEnabled());
+    fireEvent.click(premiumCta);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be verified');
+    expect(screen.queryByTestId('waitlist-dialog')).toBeNull();
+    expect(stripeMocks.upgradeToPremiumPlan).not.toHaveBeenCalled();
   });
 
   it('renders every public plan from the shared catalog, and no plan that was removed', async () => {
@@ -548,6 +628,27 @@ describe('PricingPage', () => {
     expect(teamSeatRow('seatStandardName').getByText('$25')).toBeVisible();
     expect(card.getByText('Seats: 7 · $175/mo')).toBeVisible();
     expect(card.queryByText('$175')).toBeNull();
+  });
+
+  it('lets a person empty the seat count and type another, and applies the minimum on leaving it', async () => {
+    const person = userEvent.setup();
+    render(<PricingPage />);
+    showBusinessPlans();
+    const seats = screen.getByRole('spinbutton', { name: 'seatCountLabel' });
+
+    await person.clear(seats);
+    expect(seats).toHaveValue(null);
+    expect(screen.getByText('Seats: 2 · $50/mo')).toBeVisible();
+
+    await person.type(seats, '12');
+    expect(seats).toHaveValue(12);
+    expect(screen.getByText('Seats: 12 · $300/mo')).toBeVisible();
+
+    await person.clear(seats);
+    await person.type(seats, '1');
+    expect(seats).toHaveValue(1);
+    await person.tab();
+    expect(seats).toHaveValue(MIN_PURCHASABLE_SEATS);
   });
 
   it('prefills Team seat management from the licensed-seat link state', async () => {
@@ -1351,14 +1452,12 @@ describe('PricingPage', () => {
     showBusinessPlans();
     const seatInput = await screen.findByRole('spinbutton', { name: 'seatCountLabel' });
     // The floor is 2 since 2026-08-08; a one-person Team belongs on Premium.
-    fireEvent.change(seatInput, { target: { value: '0' } });
-    expect(seatInput).toHaveValue(MIN_PURCHASABLE_SEATS);
-
-    fireEvent.change(seatInput, { target: { value: '-5' } });
-    expect(seatInput).toHaveValue(MIN_PURCHASABLE_SEATS);
-
-    fireEvent.change(seatInput, { target: { value: '1' } });
-    expect(seatInput).toHaveValue(MIN_PURCHASABLE_SEATS);
+    for (const tooFew of ['0', '-5', '1']) {
+      fireEvent.change(seatInput, { target: { value: tooFew } });
+      expect(screen.getByText('Seats: 2 · $50/mo')).toBeVisible();
+      fireEvent.blur(seatInput);
+      expect(seatInput).toHaveValue(MIN_PURCHASABLE_SEATS);
+    }
   });
 
   it('shows the enforceable usage, project, storage, MCP, media, and developer-surface plan differences', async () => {
@@ -1424,6 +1523,7 @@ describe('PricingPage', () => {
         [CAPABILITY.remote_control]: plan === 'free' ? NOT_INCLUDED : COMING_SOON_LABEL,
         [CAPABILITY.agi_work]: included(facts.premiumFeatures),
         [CAPABILITY.deep_research]: included(facts.premiumFeatures),
+        [CAPABILITY.council]: included(facts.premiumFeatures),
         [CAPABILITY.image_generation]: included(facts.premiumFeatures),
         [CAPABILITY.video_generation]: included(facts.video),
         [CAPABILITY.managed_api]: included(facts.premiumFeatures),
@@ -1650,6 +1750,7 @@ describe('PricingPage', () => {
     ]);
     expect(groups[2]?.rows).toEqual([
       CAPABILITY.deep_research,
+      CAPABILITY.council,
       CAPABILITY.agi_work,
       CAPABILITY.image_generation,
       CAPABILITY.video_generation,

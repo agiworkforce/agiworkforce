@@ -89,6 +89,8 @@ vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: { getSubscription: mockGetSubscription },
 }));
 
+import { clearCouncilTablesCache } from '@/lib/feature-flags/council-gate';
+import { clearSettingsCache } from '@/lib/server/settings-registry';
 import { GET } from '../route';
 type FlagStoreModule = typeof import('@/lib/feature-flags/flag-store');
 type OrgSharingServiceModule = typeof import('@/lib/services/org-sharing-service');
@@ -375,5 +377,82 @@ describe('GET /api/me, capabilities held closed', () => {
     const body = await (await GET(makeGetRequest())).json();
 
     expect(body.disabled_features).toEqual([]);
+  });
+});
+
+describe('GET /api/me, Council', () => {
+  async function council(plan: string) {
+    mockGetSubscription.mockResolvedValue({ plan_tier: plan, status: 'active' });
+    const response = await GET(new NextRequest('http://localhost:3000/api/me?surface=web'));
+    const handshake = MeResponseSchema.parse(await response.json()).capability_handshake;
+    return {
+      granted: handshake?.granted.includes('canUseCouncil'),
+      deniedBy: handshake?.deniedBy['canUseCouncil'],
+      reason: handshake?.denialReasons?.['canUseCouncil'],
+    };
+  }
+
+  function database(facts: { tables?: boolean; plans?: readonly string[] } = {}) {
+    mockNeonQuery.mockImplementation(async (sql: string) => {
+      if (String(sql).includes('to_regclass')) return [{ ready: facts.tables ?? true }];
+      if (String(sql).includes('platform_settings') && facts.plans) {
+        return [{ key: 'council_plans', value: facts.plans }];
+      }
+      return [];
+    });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    clearSettingsCache();
+    clearCouncilTablesCache();
+    mockGetClerkAuthUser.mockResolvedValue({ userId: 'user_council', email: 'c@example.com' });
+    mockNeonQuery.mockReset();
+    database();
+    flagMocks.resolveOrgMembership.mockResolvedValue(null);
+    flagMocks.getSubjectOverrides.mockResolvedValue([]);
+    flagMocks.getActiveFlagDefinitions.mockResolvedValue([]);
+  });
+
+  it('is granted on a paid plan with no flag, and denied by the plan on Free', async () => {
+    expect(await council('premium')).toEqual({ granted: true });
+    expect(await council('free')).toEqual({
+      granted: false,
+      deniedBy: ['tier'],
+      reason: 'requires_upgrade',
+    });
+  });
+
+  it('is closed while the release flag is off, and open to the plan its rule names', async () => {
+    const onUltra = {
+      id: 'ultra',
+      conditions: { plans: ['ultra'] },
+      bucketBy: 'user',
+      variant: 'on',
+    };
+    flagMocks.getActiveFlagDefinitions.mockResolvedValue([flag('council.release', [onUltra])]);
+
+    expect(await council('premium')).toEqual({
+      granted: false,
+      deniedBy: ['settings'],
+      reason: 'temporarily_unavailable',
+    });
+    expect(await council('ultra')).toEqual({ granted: true });
+  });
+
+  it('is closed on every plan until its tables exist', async () => {
+    database({ tables: false });
+
+    expect(await council('ultra')).toMatchObject({
+      granted: false,
+      reason: 'temporarily_unavailable',
+    });
+  });
+
+  it('is closed on a plan staff took off, and open on one they left', async () => {
+    database({ plans: ['ultra'] });
+
+    expect(await council('premium')).toMatchObject({ granted: false, deniedBy: ['settings'] });
+    expect(await council('ultra')).toEqual({ granted: true });
   });
 });

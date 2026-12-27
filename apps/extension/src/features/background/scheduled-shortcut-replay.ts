@@ -19,7 +19,6 @@ export interface ScheduledShortcutReplayDependencies {
   queryActiveTab: () => Promise<{ id?: number } | undefined>;
   getTab: (tabId: number) => Promise<{ url?: string }>;
   loadPolicy: () => Promise<SitePolicyInput | null>;
-  liveGrantedOrigins: () => readonly string[];
   /** Must invoke the actual send synchronously, without asynchronous preparation. */
   forward: (tabId: number, message: ExtensionMessage) => Promise<ExtensionResponse>;
 }
@@ -78,16 +77,12 @@ export async function replayScheduledShortcut(
   const target = validateShortcutReplayTarget(shortcut, targetUrl);
   if (!target.ok) return { success: false, error: target.error } as ExtensionResponse;
 
-  const storedPolicy = await read(dependencies.loadPolicy);
-  if (!storedPolicy || storedPolicy.admin === 'unavailable') {
+  const policy = await read(dependencies.loadPolicy);
+  if (!policy || policy.admin === 'unavailable') {
     throw new ScheduledShortcutReplayDeferredError(
       'Scheduled replay policy is temporarily unavailable.',
     );
   }
-  const policy = {
-    ...storedPolicy,
-    userAllowlist: [...storedPolicy.userAllowlist, ...dependencies.liveGrantedOrigins()],
-  };
   const source = scheduledSourceAuthority([taskOrigin, shortcut.createdByOrigin], policy);
   if (source === 'unavailable') {
     throw new ScheduledShortcutReplayDeferredError('Scheduled replay provenance is unreadable.');

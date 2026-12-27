@@ -30,6 +30,8 @@ import type { ArtifactDerivationPolicy } from '@agiworkforce/artifacts';
 import type {
   CloudAgentWorkMode,
   CloudToolApprovalProjection,
+  CouncilConfig,
+  CouncilMessageReference,
   ManagedCloudAgentRunReference,
   WorkWithheldReason,
 } from '@agiworkforce/cloud-contracts';
@@ -49,6 +51,7 @@ import type { ManagedMediaImageAspectRatio } from '@agiworkforce/cloud-contracts
 import type { QueuedFollowUp } from '@/features/chat/lib/queued-follow-ups';
 import type { ContextWindowNotice } from '@agiworkforce/cloud-contracts';
 import type { ConnectorOffer } from '@agiworkforce/cloud-contracts';
+import { noteConversationContinues } from './conversation-continuity';
 import type {
   PaywallSlot,
   SendReplayMetadata,
@@ -65,6 +68,10 @@ import type {
   AgiWorkPlanStep,
 } from '@/features/chat/utils/agiwork-plan';
 import {
+  ANSWER_DELETED_METADATA_KEY,
+  appendToThread,
+  lineAfterRemoval,
+  questionLeftUnanswered,
   resolveLeafForSibling,
   resolveSurvivingLeaf,
   resolveVisibleThread,
@@ -88,6 +95,10 @@ export interface ImageVersion {
 export interface ComposerToggleState {
   webSearchEnabled: boolean;
   researchEnabled: boolean;
+  /** Arms Council for the next send. Off again once that send is accepted. */
+  councilEnabled?: boolean;
+  /** The council the person set up for this chat; absent or null is the Default Council. */
+  councilConfig?: CouncilConfig | null;
   codeExecutionEnabled: boolean;
   officeCreationEnabled: boolean;
   officeOutputFormat: ChatOutputFormat | null;
@@ -151,6 +162,35 @@ export const DEFAULT_COMPOSER_TOGGLES: ComposerToggleState = Object.freeze({
   taskRerun: null,
   pendingImageSettings: null,
 });
+
+/**
+ * Council answers with its own team, so a choice that belongs to a single
+ * model's turn and an armed Council never stand together: the later one wins.
+ */
+function withExclusiveCouncil(updates: Partial<ComposerToggleState>): Partial<ComposerToggleState> {
+  if (updates.councilEnabled) {
+    return {
+      ...updates,
+      researchEnabled: false,
+      codeExecutionEnabled: false,
+      officeCreationEnabled: false,
+      officeOutputFormat: null,
+      imageMode: false,
+      videoMode: false,
+      selectedSkillName: null,
+      taskRerun: null,
+    };
+  }
+  return updates.researchEnabled ||
+    updates.codeExecutionEnabled ||
+    updates.officeCreationEnabled ||
+    updates.imageMode ||
+    updates.videoMode ||
+    updates.selectedSkillName ||
+    updates.taskRerun
+    ? { ...updates, councilEnabled: false }
+    : updates;
+}
 
 /**
  * Deep Research run state persisted on the assistant message. Populated from
@@ -253,12 +293,24 @@ export interface GeneratedFileMetadataEntry {
   previewable?: boolean;
 }
 
+export interface PendingImage {
+  requestKey: string;
+  requestedAt: string;
+  prompt: string;
+  aspect: string;
+  model?: string;
+}
+
 export interface MessageMetadata {
+  /** On a question whose last answer was deleted, so it does not read as one never answered. */
+  answerDeleted?: boolean;
   contentSaveConflict?: boolean;
   assistantContentEdit?: string;
   /** The model id the composer asked for, so a reloaded turn still says Auto picked its answer. */
   requestedModel?: string;
   artifactDerivation?: ArtifactDerivationPolicy;
+  /** What a question to a model on this device is about, read by that model and not shown. */
+  localReference?: string;
   /**
    * D-2026-09-05-06. The model Auto left, and why, when this turn escalated off
    * the conversation's pinned model. Persisted, so the receipt survives a
@@ -441,6 +493,8 @@ export interface MessageMetadata {
   cloudApproval?: CloudToolApprovalProjection | null;
   /** Deep Research run state (activity header + persistence). */
   research?: MessageResearchState;
+  /** The council that wrote this answer or is writing it; its state is read from the council itself. */
+  council?: CouncilMessageReference;
   /**
    * Work plan queue (additive `x_agiwork_plan` SSE event): the
    * steps the planning turn committed to, with live status as execution
@@ -479,6 +533,11 @@ export interface MessageMetadata {
    * an inline copy of it that silently dropped every field added since.
    */
   paywall?: PaywallSlot;
+  /**
+   * On a question the account's usage limit refused: the limit as the refusal
+   * stated it, so a reload names it again instead of offering Retry.
+   */
+  usageRefusal?: PaywallSlot;
   /**
    * How the assistant turn ended, for the Continue Generation affordance.
    * Values: OpenAI-wire finish reasons ('stop' | 'length' | 'tool_calls' | ...),
@@ -527,6 +586,8 @@ export interface MessageMetadata {
   imageRetryAt?: string;
   /** Durable server job that Try again resumes on its existing reservation instead of starting a new generation. */
   imageJobId?: string;
+  /** An image asked for and not received yet, which a reloaded page finds again by its key. */
+  imagePending?: PendingImage;
   imageVersions?: ImageVersion[];
   /**
    * Generated video URL. Displayed inline when toolType === 'video-generation';
@@ -600,6 +661,11 @@ export interface Message {
    * owed that correction. Per-turn and not persisted.
    */
   turnDetachable?: boolean;
+  /**
+   * This page picked the reply up from its run after a reload, so the saved reply can hold more
+   * than is shown; the next read of the chat takes it. Never saved.
+   */
+  followedAfterReload?: boolean;
   secretRedactionCount?: number;
   truncatedAttachments?: string[];
   /**
@@ -839,6 +905,8 @@ interface ChatState {
    * exists to attach `isTemporary` to. This carries that intent from the
    * plus menu to `createConversation`'s POST body; `setActiveConversation`
    * clears it the moment a real conversation (new or existing) takes over.
+   * A new chat shown before the server saved it keeps the choice armed until
+   * `renameConversationId` gives it the saved id.
    */
   pendingTemporaryChat: boolean | null;
 
@@ -896,6 +964,11 @@ interface ChatState {
    * that can only act on what is currently rendered.
    */
   setMessages: (messages: Message[], conversationId?: string) => void;
+  /**
+   * A row that names no parent continues a chat with versions from where the
+   * reader is and becomes the end of what they see, as the server's
+   * `resolveParentId` places it. One that names its parent leaves the reader alone.
+   */
   addMessage: (message: Message, conversationId?: string) => void;
   updateMessage: (id: string, updates: Partial<Message>, conversationId?: string) => void;
   appendToMessage: (id: string, content: string, conversationId?: string) => void;
@@ -945,8 +1018,16 @@ interface ChatState {
    * it moves to the newest version left beside it, or up to that parent. A
    * linear conversation has neither, so it sees only the row leave, exactly as
    * it always has. `serverLeafId` is the route's own answer, when there is one.
+   *
+   * `askedFor` says that a person deleted it, which is what lets its question stand
+   * without an answer. A placeholder of a turn that never started leaves without it,
+   * so the question still reports that turn.
    */
-  deleteMessage: (id: string, conversationId?: string, serverLeafId?: string | null) => void;
+  deleteMessage: (
+    id: string,
+    conversationId?: string,
+    deletion?: { askedFor?: boolean; serverLeafId?: string | null },
+  ) => void;
   /**
    * Mirror of the delete route's `?subtree=true` mode: the message goes with
    * everything that continued from it, and a reader inside it moves to `leafId`.
@@ -1251,6 +1332,22 @@ function writeThread(
   };
 }
 
+/** Says on the question a deleted answer leaves behind that the answer was deleted. */
+function withAnswerDeleted(
+  rows: Message[],
+  answerId: string,
+  readerLeafId: string | null,
+): Message[] {
+  const questionId = questionLeftUnanswered(rows, answerId, readerLeafId);
+  return questionId === null
+    ? rows
+    : rows.map((row) =>
+        row.id === questionId
+          ? { ...row, metadata: { ...row.metadata, [ANSWER_DELETED_METADATA_KEY]: true } }
+          : row,
+      );
+}
+
 /** Apply `mapper` to one conversation's transcript (active one when unscoped). */
 function updateConversationMessages(
   state: MessageStateSlice,
@@ -1484,7 +1581,8 @@ export const useChatStore = create<ChatState>()(
             'chat/setActiveConversationWithMessages',
           ),
 
-        renameConversationId: (fromId, toId) =>
+        renameConversationId: (fromId, toId) => {
+          if (fromId !== toId) noteConversationContinues(fromId, toId);
           set(
             (state) => {
               if (fromId === toId) return state;
@@ -1537,6 +1635,7 @@ export const useChatStore = create<ChatState>()(
                 streamingConversationIds,
                 loadingConversationIds,
                 activeConversationId,
+                ...(state.activeConversationId === fromId ? { pendingTemporaryChat: null } : {}),
                 messages:
                   activeConversationId === toId
                     ? resolveVisibleThread(
@@ -1554,7 +1653,8 @@ export const useChatStore = create<ChatState>()(
             },
             undefined,
             'chat/renameConversationId',
-          ),
+          );
+        },
 
         // Messages
         setMessages: (messages, conversationId) =>
@@ -1571,11 +1671,16 @@ export const useChatStore = create<ChatState>()(
 
         addMessage: (message, conversationId) =>
           set(
-            (state) =>
-              updateConversationMessages(state, conversationId, (messages) => [
-                ...messages,
-                message,
-              ]),
+            (state) => {
+              const key = conversationKey(conversationId ?? state.activeConversationId);
+              const rows = readConversationMessages(state, key);
+              const leafId = state.activeLeafByConversation[key] ?? null;
+              if (message.parentId !== undefined) {
+                return writeThread(state, key, [...rows, message], leafId);
+              }
+              const next = appendToThread(rows, leafId, [message]);
+              return writeThread(state, key, next.rows, next.activeLeafId);
+            },
             undefined,
             'chat/addMessage',
           ),
@@ -1719,7 +1824,7 @@ export const useChatStore = create<ChatState>()(
             'chat/setCodeExecutionResult',
           ),
 
-        deleteMessage: (id, conversationId, serverLeafId) =>
+        deleteMessage: (id, conversationId, { askedFor = false, serverLeafId } = {}) =>
           set(
             (state) => {
               const key = conversationKey(conversationId ?? state.activeConversationId);
@@ -1727,20 +1832,23 @@ export const useChatStore = create<ChatState>()(
               const target = rows.find((m) => m.id === id);
               if (!target) return {};
               const parentId = target.parentId ?? null;
-              const spliced = rows.map((m) =>
+              let leafId = state.activeLeafByConversation[key] ?? null;
+              const marked = askedFor ? withAnswerDeleted(rows, id, leafId) : rows;
+              const spliced = marked.map((m) =>
                 (m.parentId ?? null) === id ? { ...m, parentId } : m,
               );
-              let leafId = state.activeLeafByConversation[key] ?? null;
               if (leafId === id) {
                 leafId =
                   serverLeafId === undefined ? resolveSurvivingLeaf(spliced, id) : serverLeafId;
               }
-              return writeThread(
-                state,
-                key,
-                spliced.filter((m) => m.id !== id),
-                leafId,
-              );
+              const shown = key === conversationKey(state.activeConversationId);
+              const kept = spliced.filter((m) => m.id !== id);
+              const line = lineAfterRemoval(rows, state.activeLeafByConversation[key], kept);
+              return {
+                ...writeThread(state, key, line?.rows ?? kept, line?.activeLeafId ?? leafId),
+                // The failure this answer ended on leaves with it.
+                ...(target.error && shown ? { error: null } : {}),
+              };
             },
             undefined,
             'chat/deleteMessage',
@@ -1754,10 +1862,15 @@ export const useChatStore = create<ChatState>()(
               const doomed = new Set(subtreeIds(rows, id));
               if (doomed.size === 0) return {};
               const readerLeafId = state.activeLeafByConversation[key] ?? null;
+              const kept = withAnswerDeleted(rows, id, readerLeafId).filter(
+                (m) => !doomed.has(m.id),
+              );
+              const line = lineAfterRemoval(rows, readerLeafId, kept);
+              if (line) return writeThread(state, key, line.rows, line.activeLeafId);
               return writeThread(
                 state,
                 key,
-                rows.filter((m) => !doomed.has(m.id)),
+                kept,
                 readerLeafId !== null && !doomed.has(readerLeafId) ? readerLeafId : leafId,
               );
             },
@@ -2083,7 +2196,7 @@ export const useChatStore = create<ChatState>()(
               return {
                 composerTogglesByConversation: {
                   ...state.composerTogglesByConversation,
-                  [key]: { ...current, ...updates },
+                  [key]: { ...current, ...withExclusiveCouncil(updates) },
                 },
               };
             },

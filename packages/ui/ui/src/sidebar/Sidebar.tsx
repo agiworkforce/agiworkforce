@@ -34,6 +34,7 @@ import { useUiTranslation, type UiTranslate, type UiTranslatePlural } from '../i
 import { isApplePlatform, useApplePlatform } from '../platformKeys';
 import { Spinner } from '../primitives/Spinner';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../primitives/Tooltip';
+import { isBehindModalLayer } from './escape-guard';
 import { isMenuPanelOpen, Menu, MenuItem, MenuSeparator } from './Menu';
 import { RunningState, SessionItem, type SessionItemHandlers } from './SessionItem';
 import { newestFirst } from './order';
@@ -191,6 +192,7 @@ export interface SidebarProps extends SessionItemHandlers {
 
 const SIDEBAR_WIDTH_KEY_STEP = 16;
 const ROW_FOCUSABLE_SELECTOR = 'a, button';
+const LIST_KEY_OWNERS: ReadonlySet<string> = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
 /** The room the chat keeps beside a dragged list, as it does in Code; the list's own class says the same. */
 const CHAT_KEEPS_WIDTH = 640;
@@ -471,13 +473,13 @@ export function Sidebar(props: SidebarProps) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       const target = e.target as HTMLElement;
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
-        return;
-      }
-      const nowhere = !(target instanceof HTMLElement) || target === document.body;
+      if (LIST_KEY_OWNERS.has(target.tagName) || target.isContentEditable) return;
+      // The page, or the drawer that holds the list: nothing in it has been chosen yet.
+      const nowhere = !(target instanceof HTMLElement) || target.contains(listRef.current);
       if (!nowhere && !listRef.current?.contains(target)) return;
-      if (visible.length === 0) return;
+      if (visible.length === 0 || isBehindModalLayer(listRef.current)) return;
       // A row's own "..." menu owns arrow/home/end navigation while it is
       // open (see Menu.tsx) - without this guard, this bubble-phase list
       // handler can still act on the same keystroke, moving list focus out

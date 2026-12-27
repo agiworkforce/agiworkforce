@@ -399,6 +399,17 @@ describe('classifyError', () => {
   });
 });
 
+// Both SDKs leave `name` as `Error` on these, so the sentence is all there is.
+describe('classifyError, what an SDK throws when no answer arrived', () => {
+  it.each([
+    ['Connection error.', 'connection', true],
+    ['Request timed out.', 'api_timeout', true],
+    ['Request was aborted.', 'aborted', false],
+  ] as const)('reads %s as %s', (message, category, retryable) => {
+    expect(classifyError(new Error(message))).toMatchObject({ category, retryable });
+  });
+});
+
 describe('parseContextOverflow', () => {
   it('extracts numeric triple from Anthropic-shape message', () => {
     const r = parseContextOverflow(

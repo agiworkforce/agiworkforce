@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 89,
+    "policyVersion": 90,
     "records": [
       {
         "version": 1,
@@ -835,6 +835,14 @@
           "verdict": "held",
           "measuredOn": "2026-12-26"
         }
+      },
+      {
+        "version": 90,
+        "artifact": "prompt",
+        "id": "chat.system@42",
+        "channel": "internal",
+        "effectiveOn": "2026-12-26",
+        "reason": "chat.system@41 plus the two lines on Council (D-2026-12-26-11): where the plan includes it, the feature list says the user starts a council from the + menu in the composer and the assistant cannot, and where the plan leaves it out, the plan-locked list names it. The pinned chat.system@26 has no line for Council, so it does not mention it. Every other section renders as chat.system@41, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },

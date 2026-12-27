@@ -257,6 +257,60 @@ impl AgentDefinition {
 ///    workspace is trusted to supply configuration
 pub fn discover_agents() -> Vec<AgentDefinition> {
     let cwd = std::env::current_dir().ok();
+    discover_agents_from(cwd.as_deref().and_then(trusted_project), &user_agent_dirs())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AgentOrigin {
+    Project,
+    User,
+    Plugin,
+}
+
+/// A definition as a list shows it: also the ones `discover_agents` leaves
+/// out, with the reason they are not used.
+pub struct CatalogAgent {
+    pub agent: AgentDefinition,
+    pub origin: AgentOrigin,
+    pub trusted: bool,
+    pub overridden: bool,
+}
+
+pub fn catalog_agents(project: &Path) -> Vec<CatalogAgent> {
+    catalog_agents_from(
+        project,
+        trusted_project(project).is_some(),
+        &user_agent_dirs(),
+    )
+}
+
+fn catalog_agents_from(
+    project: &Path,
+    project_trusted: bool,
+    user_dirs: &[PathBuf],
+) -> Vec<CatalogAgent> {
+    let found = find_agents(Some(project), user_dirs);
+    let mut catalog: Vec<CatalogAgent> = Vec::new();
+    let own = found.own.into_iter().map(|entry| (entry, true));
+    let project = found
+        .project
+        .into_iter()
+        .map(|entry| (entry, project_trusted));
+    for ((origin, agent), trusted) in own.chain(project) {
+        let overridden = catalog
+            .iter()
+            .any(|kept| kept.agent.name.eq_ignore_ascii_case(&agent.name));
+        catalog.push(CatalogAgent {
+            agent,
+            origin,
+            trusted,
+            overridden,
+        });
+    }
+    catalog
+}
+
+fn user_agent_dirs() -> Vec<PathBuf> {
     let mut user_dirs = Vec::new();
     if let Ok(config_dir) = crate::config::CliConfig::config_dir() {
         user_dirs.push(config_dir.join("agents"));
@@ -264,7 +318,7 @@ pub fn discover_agents() -> Vec<AgentDefinition> {
     if let Some(home) = dirs::home_dir() {
         user_dirs.push(home.join(".claude").join("agents"));
     }
-    discover_agents_from(cwd.as_deref().and_then(trusted_project), &user_dirs)
+    user_dirs
 }
 
 fn trusted_project(cwd: &Path) -> Option<&Path> {
@@ -273,7 +327,22 @@ fn trusted_project(cwd: &Path) -> Option<&Path> {
         .then_some(cwd)
 }
 
+/// Definitions by who supplies them: the user and their plugins, or the
+/// project and the plugins inside it.
+struct FoundAgents {
+    own: Vec<(AgentOrigin, AgentDefinition)>,
+    project: Vec<(AgentOrigin, AgentDefinition)>,
+}
+
 fn discover_agents_from(project: Option<&Path>, user_dirs: &[PathBuf]) -> Vec<AgentDefinition> {
+    let found = find_agents(project, user_dirs);
+    let definitions = |entries: Vec<(AgentOrigin, AgentDefinition)>| {
+        entries.into_iter().map(|(_, agent)| agent).collect()
+    };
+    users_before_project(definitions(found.own), definitions(found.project))
+}
+
+fn find_agents(project: Option<&Path>, user_dirs: &[PathBuf]) -> FoundAgents {
     let mut user_agents = Vec::new();
     for dir in user_dirs {
         if dir.exists() {
@@ -285,6 +354,14 @@ fn discover_agents_from(project: Option<&Path>, user_dirs: &[PathBuf]) -> Vec<Ag
     if let Some(project) = project {
         load_project_agents(project, &mut project_agents);
     }
+    let mut own: Vec<_> = user_agents
+        .into_iter()
+        .map(|agent| (AgentOrigin::User, agent))
+        .collect();
+    let mut from_project: Vec<_> = project_agents
+        .into_iter()
+        .map(|agent| (AgentOrigin::Project, agent))
+        .collect();
 
     let mut plugins_mgr = crate::plugins::PluginsManager::new();
     if plugins_mgr.load_all(project).is_ok() {
@@ -299,22 +376,27 @@ fn discover_agents_from(project: Option<&Path>, user_dirs: &[PathBuf]) -> Vec<Ag
             if !crate::plugins::plugin_path_stays_within_root(&plugin_root, &path) {
                 continue;
             }
-            let agents = if project_plugin_roots.contains(&plugin_root) {
-                &mut project_agents
-            } else {
-                &mut user_agents
-            };
+            let mut agents = Vec::new();
             if path.is_dir() {
-                load_agents_from_plugin_dir(&path, &plugin_root, agents);
+                load_agents_from_plugin_dir(&path, &plugin_root, &mut agents);
             } else if path.extension().and_then(|e| e.to_str()) == Some("md") {
                 if let Ok(agent) = load_agent_within(&plugin_root, &path) {
                     agents.push(agent);
                 }
             }
+            let supplied = if project_plugin_roots.contains(&plugin_root) {
+                &mut from_project
+            } else {
+                &mut own
+            };
+            supplied.extend(agents.into_iter().map(|agent| (AgentOrigin::Plugin, agent)));
         }
     }
 
-    users_before_project(user_agents, project_agents)
+    FoundAgents {
+        own,
+        project: from_project,
+    }
 }
 
 fn load_project_agents(project: &Path, agents: &mut Vec<AgentDefinition>) {
@@ -2243,6 +2325,74 @@ You are a research specialist. Your job is to analyze topics deeply."#;
 
         assert_eq!(named.len(), 1);
         assert_eq!(named[0].path, user_dir.join("reviewer.md"));
+    }
+
+    #[test]
+    fn a_list_names_every_agent_and_says_why_one_is_not_used() {
+        let project = tempfile::tempdir().expect("project");
+        let home = tempfile::tempdir().expect("home");
+        let write = |dir: &Path, file: &str, name: &str, extra: &str| {
+            std::fs::create_dir_all(dir).expect("agents dir");
+            std::fs::write(
+                dir.join(file),
+                format!("---\nname: {name}\ndescription: About {name}\n{extra}---\n\nBody."),
+            )
+            .expect("agent file");
+        };
+        let project_dir = project.path().join(".agiworkforce").join("agents");
+        write(&project_dir, "reviewer.md", "Reviewer", "");
+        write(&project_dir, "tester.md", "tester", "tools: [read_file]\n");
+        let user_dir = home.path().join("agents");
+        write(&user_dir, "reviewer.md", "reviewer", "");
+
+        let listed = |trusted: bool| {
+            catalog_agents_from(project.path(), trusted, std::slice::from_ref(&user_dir))
+                .into_iter()
+                .filter(|entry| {
+                    entry.agent.path.starts_with(project.path())
+                        || entry.agent.path.starts_with(home.path())
+                })
+                .map(|entry| {
+                    (
+                        entry.agent.name,
+                        entry.origin,
+                        entry.trusted,
+                        entry.overridden,
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+
+        assert_eq!(
+            listed(true),
+            [
+                ("reviewer".to_string(), AgentOrigin::User, true, false),
+                ("Reviewer".to_string(), AgentOrigin::Project, true, true),
+                ("tester".to_string(), AgentOrigin::Project, true, false),
+            ]
+        );
+        assert!(listed(false)
+            .iter()
+            .all(|(_, origin, trusted, _)| *trusted == (*origin == AgentOrigin::User)));
+    }
+
+    /// The editor writes agent files itself. `agentAuthoring.test.ts` holds
+    /// its writer to this file, and this holds the parser to it.
+    #[test]
+    fn a_file_the_editor_writes_reads_back_with_the_same_name_and_description() {
+        let written = include_str!(
+            "../../extension-vscode/src/__tests__/fixtures/release-reviewer.agent.txt"
+        );
+        let agent = agent_from_content(Path::new("release-reviewer.md"), written)
+            .expect("the editor's file parses");
+
+        assert_eq!(agent.name, "release-reviewer");
+        assert_eq!(
+            agent.description,
+            "Use before a release: checks the notes, the version and each “breaking” change"
+        );
+        assert!(agent.tools.is_none());
+        assert!(agent.system_prompt.starts_with("You are release-reviewer."));
     }
 
     #[test]

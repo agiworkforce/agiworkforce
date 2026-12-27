@@ -435,20 +435,20 @@ through this table instead.
 request 742.
 
 **Read the second gate for one app.** `check-audit-progress.mjs` covers all apps at once, has no filter
-by app and prints only the first 20 rows. On 2026-12-26 it fails with 362 release-blocking rows:
+by app and prints only the first 20 rows. On 2026-12-26 it fails with 388 release-blocking rows:
 
 | Section of the register                | Rows |
 | -------------------------------------- | ---- |
-| Web                                    | 144  |
-| Infrastructure, release and compliance | 54   |
-| Billing                                | 52   |
+| Web                                    | 153  |
+| Infrastructure, release and compliance | 57   |
+| Billing                                | 51   |
 | Mobile                                 | 27   |
 | CLI                                    | 22   |
+| Models, routing and providers          | 21   |
 | Chrome extension                       | 19   |
-| Desktop                                | 17   |
-| Connectors                             | 11   |
-| Models, routing and providers          | 7    |
-| VS Code extension                      | 6    |
+| Desktop                                | 18   |
+| Connectors                             | 12   |
+| VS Code extension                      | 5    |
 | Cross-surface parity                   | 2    |
 | Documentation                          | 1    |
 

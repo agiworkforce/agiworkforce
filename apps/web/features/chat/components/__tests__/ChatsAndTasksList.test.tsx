@@ -23,7 +23,7 @@ const state = vi.hoisted(() => ({
   unread: new Set<string>(),
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
-  projects: [] as Array<{ id: string; name: string }>,
+  projects: [] as Array<{ id: string; name: string; isArchived?: boolean }>,
   searchQueries: [] as string[],
   search: {
     status: 'idle' as 'idle' | 'searching' | 'ready' | 'failed' | 'rate-limited',
@@ -362,6 +362,13 @@ describe('Chats and tasks page', () => {
     });
     expect(state.toastSuccess).toHaveBeenCalledWith('Moved 2 conversations to Website redesign');
     expect(screen.getByRole('button', { name: 'Select' })).toBeTruthy();
+  });
+
+  it('offers no archived project to move to', () => {
+    state.projects = [{ id: 'project-away', name: 'Put away', isArchived: true }];
+    render(<ChatsAndTasksList />);
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }));
+    expect(screen.queryByRole('button', { name: 'Move to project' })).toBeNull();
   });
 
   it('reports the rows that could not be moved and still confirms the ones that were', async () => {

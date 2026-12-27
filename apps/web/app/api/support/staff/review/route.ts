@@ -10,7 +10,7 @@ import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { rethrowSupportError } from '@/lib/support/conversation/errors';
 import { listReviewItems } from '@/lib/support/conversation/review';
-import { shouldRecordListRead } from '@/lib/support/tickets/read-audit';
+import { recordListRead } from '@/lib/support/tickets/read-audit';
 
 import { NO_STORE, requireDeskActor } from '../desk-http';
 
@@ -31,10 +31,11 @@ async function handleList(request: NextRequest) {
     // Items quote what the customer asked, so the list is a read of customer text,
     // recorded like the desk lists.
     const list = `review:${parsed.data.status}`;
-    if (shouldRecordListRead(auth.userId, list)) {
-      await recordAuditEvent({
+    await recordListRead({ userId: auth.userId, list, query: parsed.data }, () =>
+      recordAuditEvent({
         userId: auth.userId,
         eventType: 'data_accessed',
+        required: true,
         request,
         detail: {
           resourceType: 'support_conversation',
@@ -43,8 +44,8 @@ async function handleList(request: NextRequest) {
           status: 'listed',
           actorRole: actorRoleOf(auth),
         },
-      });
-    }
+      }),
+    );
     return NextResponse.json(page, { headers: NO_STORE });
   } catch (error) {
     rethrowSupportError(error);

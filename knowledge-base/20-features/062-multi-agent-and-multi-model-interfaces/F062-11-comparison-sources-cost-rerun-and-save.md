@@ -4,19 +4,20 @@ type: "feature"
 title: "Comparison sources, cost, rerun and save"
 aliases: ["Combined-source inspection", "Comparison-cost estimate", "Rerun one participant", "Save comparison", "Chat with <model> button", "S62.24", "S62.25", "S62.27", "S62.28"]
 area: "62 Multi-agent and multi-model interfaces"
-available_on: []
-implementation: {web: "missing", desktop: "missing", mobile: "missing", cli: "missing", vscode: "missing", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
+implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "partial", chrome: "partial"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S62.24", "S62.25", "S62.27", "S62.28"]
-depends_on: ["F062-09", "F062-10", "surface:web", "surface:mobile", "mode:cloud", "SYS-subscriptions-entitlements-and-usage", "SYS-model-catalog-and-routing", "SYS-sync-and-continuity", "SYS-data-model-and-migrations", "SYS-files-artifacts-and-storage"]
+depends_on: ["F062-09", "F062-10", "surface:web", "surface:mobile", "mode:cloud", "SYS-subscriptions-entitlements-and-usage", "SYS-model-catalog-and-routing", "SYS-sync-and-continuity", "SYS-data-model-and-migrations", "SYS-files-artifacts-and-storage", "F062-12"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F062-11 Comparison sources, cost, rerun and save
 
-Sources, cost estimate, per-panel rerun and saved comparisons are not built on any app. Web compare keeps results only in page memory, says answers count as plan messages and are not saved, and offers 'Chat with <model>' to continue one model in a normal chat. Mobile has no cost, rerun or save control.
+Built in part, by Council (F062-12): an estimate before the start, one list of sources in the web report, and an answer and report that stay with the chat. Rerunning one participant is not built anywhere. The separate compare screens still have none of the four: web compare keeps results only in page memory and says each answer counts as a message on the plan.
 
 Area: [62. Multi-agent and multi-model interfaces](README.md). Requirement items: [S62.24](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6224), [S62.25](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6225), [S62.27](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6227), [S62.28](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6228).
 
@@ -24,24 +25,24 @@ Area: [62. Multi-agent and multi-model interfaces](README.md). Requirement items
 
 Two separate questions: is the code there, and has a person seen it work. "Seen working" comes only from results of real runs recorded in the project's ledger.
 
-| App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
+| App | In the code: this page's reading, 2026-11-24, corrected 2026-12-26 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | not built | not built | n/a |
-| Desktop | not built | not built | n/a |
-| Mobile | not built | not built | n/a |
-| CLI | not built | not built | n/a |
-| VS Code | not built | not built | n/a |
-| Chrome | not built | not built | n/a |
+| Web | partly built | partly built | not seen by a person |
+| Desktop | partly built | partly built | not seen by a person |
+| Mobile | partly built | partly built | not seen by a person |
+| CLI | partly built | partly built | not seen by a person |
+| VS Code | partly built | partly built | not seen by a person |
+| Chrome | partly built | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
 
 ## 1. Purpose and user value
 
-**What it does.** Would let a person inspect the sources all compared models used, see an estimated cost before running, rerun a single model, and save a comparison to reopen later.
+**What it does.** Lets a person see what a run is expected to use before it starts, read the sources, and open the result again later. Running a single model again is not built.
 
-**Why it exists.** Brief items S62.24 (sources), S62.25 (cost estimate), S62.27 (rerun one), S62.28 (save). Inference cost is a first-class design constraint (doc: AGENTS.md section 7).
+**Why it exists.** Ledger items S62.24 (sources), S62.25 (cost estimate), S62.27 (rerun one), S62.28 (save). Inference cost is a first-class design constraint (doc: AGENTS.md section 7).
 
-**Who uses it.** People using model compare on web and mobile.
+**Who uses it.** People who start a council. People using the compare screens on web and mobile have none of it.
 
 **Problems it solves**
 
@@ -51,21 +52,23 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- See that three models will each count as a message before sending.
-- Rerun the one panel that errored.
-- Save a comparison and reopen it tomorrow.
+- See what a council usually uses and where it stops before sending.
+- Open the sources of a finished council.
+- Open the chat tomorrow and read the answer and the report again.
+- Not possible yet: run one failed or weak participant again.
 
 ## 2. User experience
 
 **Where to find it**
 
+- Council: the estimate in the setup, the sources in the report, the answer in the chat it was asked in (F062-12).
 - Web /models/compare: the hint under the prompt and the 'Chat with <model>' and 'Copy the answer from <model>' buttons on each finished panel (apps/web/features/models/components/CompareAnswersPage.tsx:333-336, :455-480).
 - Mobile Compare Models: per-answer 'Report this answer' flag and stats only (apps/mobile/src/features/compare/index.tsx:589-640).
-- No sources, cost estimate, rerun or save control on any app.
+- No sources, cost estimate, rerun or save control on the compare screens.
 
 **Before you start**
 
-- Same as F062-09.
+- Same as F062-12 for Council and F062-09 for the compare screens.
 
 **Screens and controls**
 
@@ -83,7 +86,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Toasts 'Answer copied' / 'Could not copy the answer' (web).
-- No cost figure shown anywhere in compare.
+- No cost figure anywhere in compare. Council states a share of the week, or credits where bought credits pay.
 
 **Settings**
 
@@ -95,7 +98,10 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Web states the plan-message cost and that nothing is saved (apps/web/features/models/components/CompareAnswersPage.tsx:333-336).
+- Council prices the chosen seats before the start and states the usual use and the limit it stops at (apps/web/lib/council/estimate.ts; apps/web/features/council/components/CouncilSetup.tsx).
+- Council lists the sources all agents used once, in the web report (apps/web/features/council/components/CouncilFindingsView.tsx).
+- A council's answer is a message in the chat, and its report is read again from the server (apps/web/lib/council/finish.ts).
+- Web compare states the plan-message cost and that nothing is saved (apps/web/features/models/components/CompareAnswersPage.tsx:333-336).
 - Web 'Chat with <model>' records the model as recent, selects it and routes to /chat; the prompt is not carried over (apps/web/features/models/components/CompareAnswersPage.tsx:203-210).
 - Web copy answer button (apps/web/features/models/components/CompareAnswersPage.tsx:408-440).
 - Mobile per-answer report flow (apps/mobile/src/features/compare/index.tsx:606-626).
@@ -103,7 +109,9 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- Web shows plan-message language but no number or dollar estimate.
+- Council's sources do not say which agent used which.
+- The phone, VS Code and Chrome reports list the sources too; the CLI report lists none (apps/cli/src/cloud/council/render.rs).
+- Web compare shows plan-message language but no number or dollar estimate.
 - Web: 'Chat with <model>' does not carry the compared prompt or answer into the chat [inferred from chatWith code].
 
 **Present but disconnected or switched off**
@@ -112,11 +120,8 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Combined sources view: compare requests turn tools and web search off (tool_choice none), so no sources are produced (apps/web/features/models/lib/compare-answer-stream.ts:146-150).
-- Cost estimate before sending on any app.
-- Per-panel rerun on web or mobile (resend the prompt for all).
-- Saved comparison list on any app; no storage or route found.
-- CLI cost: advisor and thread usage are in the cost ledger, but there is no pre-run estimate for compare (apps/cli/src/platform/runtime/advisor.rs:222).
+- Rerun of one participant, on every app. Continuing a council makes what is missing again, not a chosen agent (apps/web/lib/council/carry.ts).
+- On the compare screens: sources (requests turn tools and web search off, apps/web/features/models/lib/compare-answer-stream.ts:146-150), a cost estimate, and saving.
 
 ## 4. Required behaviour
 
@@ -154,6 +159,9 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
+| service | council estimate | `apps/web/lib/council/estimate.ts` | Usual use and limit of a council before it starts. |
+| component | CouncilEstimateSummary | `apps/web/features/council/components/CouncilEstimateSummary.tsx` | Shows the estimate on the web. |
+| component | CouncilFindingsView | `apps/web/features/council/components/CouncilFindingsView.tsx` | Sources of a council. |
 | component | CompareAnswersPage hint text | `apps/web/features/models/components/CompareAnswersPage.tsx:333` | States cost-as-message and not-saved. |
 | component | AnswerPanel (copy, Chat with) | `apps/web/features/models/components/CompareAnswersPage.tsx:332` | Per-panel footer actions. |
 | hook | useCompareAnswers | `apps/web/features/models/lib/use-compare-answers.ts` | In-memory run state; where rerun or save would hook in. |
@@ -173,7 +181,8 @@ From reading the code. Not a test result.
 
 | Step | Runs on | Source |
 |---|---|---|
-| The user sends a prompt; each model request goes to the managed completions endpoint with no tools. | our servers | apps/web/features/models/lib/compare-answer-stream.ts:128-152 |
+| Council prices the seats and answers with the usual use and the limit before anything starts. | our servers | apps/web/app/api/council/estimate/route.ts |
+| In a comparison, each model request goes to the managed completions endpoint with no tools. | our servers | apps/web/features/models/lib/compare-answer-stream.ts:128-152 |
 | Answers stream into React state; nothing is written to storage. | device | apps/web/features/models/lib/use-compare-answers.ts:67-110 |
 | 'Chat with <model>' sets the selected model in a client store and navigates to /chat. | device | apps/web/features/models/components/CompareAnswersPage.tsx:203-210 |
 
@@ -181,29 +190,31 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Prompt, answers, timings | React state only | no | lost on leaving or reloading |
+| Answer and report of a council | the chat and the council tables (migration 0507) | server | kept until the run is deleted |
+| Prompt, answers, timings of a comparison | React state only | no | lost on leaving or reloading |
 | Usage of each answer | server usage accounting [details unknown] | server | unknown |
 
-**Models and providers.** Whichever catalogue models were chosen. Search and tools are off, so sources cannot exist today.
+**Models and providers.** Whichever catalogue models were chosen. In compare, search and tools are off, so it has no sources.
 
 ## 7. Access and usage rules
 
 | Rule | What the code does |
 |---|---|
-| Account | Same as F062-09. |
+| Account | Same as F062-12 and F062-09. |
 | Permissions | none found in the code. |
-| Subscription | Each answer counts as a message on the plan (apps/web/features/models/components/CompareAnswersPage.tsx:333). |
-| Limits and metering | Concurrency by plan; no estimate shown. |
+| Subscription | Council is in every paid plan. In compare each answer counts as a message on the plan (apps/web/features/models/components/CompareAnswersPage.tsx:333). |
+| Limits and metering | Council stops at a limit stated before the start. Compare: concurrency by plan; no estimate shown. |
 | Feature flags | none found in the code. |
 | Model compatibility | Text only. |
 | Provider restrictions | none found in the code. |
-| Local mode | Mobile Local: compare refused, so nothing to save or estimate. No local saved comparison exists. |
+| Local mode | Council runs in the cloud. Mobile Local: compare refused, so nothing to save or estimate. |
 
 ## 8. States and edge cases
 
 | State | Behaviour | Source |
 |---|---|---|
-| Reload or navigate away | Comparison lost; requests aborted on unmount. | apps/web/features/models/lib/use-compare-answers.ts:168-169 |
+| Reload or navigate away | A comparison is lost and its requests are aborted. A council goes on and is read again. | apps/web/features/models/lib/use-compare-answers.ts:168-169; apps/web/features/council/stores/council-run-store.ts |
+| A model without a price | Council gives no figure rather than a wrong one. | apps/web/lib/council/estimate.ts |
 | Failed model | Panel shows error; user must send again for all models. | apps/web/features/models/lib/use-compare-answers.ts:150-160 |
 | Copy failure | Toast 'Could not copy the answer'. | apps/web/features/models/components/CompareAnswersPage.tsx:331-335 |
 | Offline / retry / cancel | Cancel is Stop; retry per panel not handled in the code. | apps/web/features/models/lib/use-compare-answers.ts:73-85 |
@@ -215,6 +226,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
+- `apps/web/lib/council/__tests__/cost.test.ts`: Council estimate, limit and charges.
 - `apps/mobile/__tests__/CompareAnswerReport.test.tsx`: Report control on finished answers.
 - `apps/mobile/__tests__/CompareAccountIsolation.test.tsx`: Results cleared when account or plan changes (no saving).
 - `apps/web/features/models/lib/compare-answer-stream.test.ts`: Stream parsing only.
@@ -243,20 +255,24 @@ What has actually been seen by a person is in the Status table above. This secti
 **Where to look when it fails**
 
 - Network tab for one POST per model.
-- Hint text constant in CompareAnswersPage.tsx.
+- Hint text constant in CompareAnswersPage.tsx. Council: see F062-12.
 
 **Hands-on test plans**
 
-- none: not built on any app
+- Web: [70-qa/test-plans/web/062-multi-agent-and-multi-model-interfaces.md](../../70-qa/test-plans/web/062-multi-agent-and-multi-model-interfaces.md)
+- Desktop: [70-qa/test-plans/desktop/062-multi-agent-and-multi-model-interfaces.md](../../70-qa/test-plans/desktop/062-multi-agent-and-multi-model-interfaces.md)
+- Mobile: [70-qa/test-plans/mobile/062-multi-agent-and-multi-model-interfaces.md](../../70-qa/test-plans/mobile/062-multi-agent-and-multi-model-interfaces.md)
+- CLI: [70-qa/test-plans/cli/062-multi-agent-and-multi-model-interfaces.md](../../70-qa/test-plans/cli/062-multi-agent-and-multi-model-interfaces.md)
+- VS Code: [70-qa/test-plans/vscode/062-multi-agent-and-multi-model-interfaces.md](../../70-qa/test-plans/vscode/062-multi-agent-and-multi-model-interfaces.md)
+- Chrome: [70-qa/test-plans/chrome/062-multi-agent-and-multi-model-interfaces.md](../../70-qa/test-plans/chrome/062-multi-agent-and-multi-model-interfaces.md)
 
 ## 10. Gaps and dependencies
 
-- **No combined sources.** Affects: Web, mobile and all other apps.. Evidence: Tools off in compare requests.. Work needed: Decide whether compare may use search; add a merged sources panel.
-- **No cost estimate.** Affects: Web, mobile.. Evidence: Only hint text exists.. Work needed: Compute estimate from catalogue prices and plan metering.
-- **No per-panel rerun.** Affects: Web, mobile.. Evidence: useCompareAnswers has start and stop only.. Work needed: Add rerun(index) to the hook.
-- **No saved comparisons.** Affects: All apps.. Evidence: State only in memory.. Work needed: Add storage, list and delete with confirmation; define Local versus Cloud sync.
+- **No sources in a comparison.** Affects: Web, mobile compare.. Evidence: Tools off in compare requests.. Work needed: Decide whether compare may use search.
+- **No cost estimate in a comparison.** Affects: Web, mobile compare.. Evidence: Only hint text exists.. Work needed: Reuse the council estimate for the chosen models.
+- **No rerun of one participant.** Affects: Council on every app; web and mobile compare.. Evidence: useCompareAnswers has start and stop only; no council action asks one agent again (packages/contracts/cloud-contracts/src/council.ts).. Work needed: Add a rerun of one responder, and say what is decided again because of it.
+- **Comparisons are not saved.** Affects: Web, mobile compare.. Evidence: State only in memory.. Work needed: Add storage, or point people who want to keep a result to Council.
 - **'Chat with' drops the prompt.** Affects: Web.. Evidence: chatWith only selects a model.. Work needed: Optionally seed the new chat with the prompt.
-- Not built on: Web, Desktop, Mobile, CLI, VS Code, Chrome (from the capability ledger).
 
 **Depends on**
 
@@ -270,10 +286,9 @@ What has actually been seen by a person is in the Status table above. This secti
 - SYS-sync-and-continuity
 - SYS-data-model-and-migrations
 - SYS-files-artifacts-and-storage
+- F062-12
 
 ## Unknown
 
 - Whether the managed route records compare answers in usage history.
-- Which catalogue fields hold prices usable for an estimate.
 - Whether tool_choice none could be relaxed for sources without breaking the plan rules.
-- Where saved comparisons would live (web tables or device) and whether they sync.

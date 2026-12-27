@@ -244,6 +244,23 @@ describe.skipIf(!database)('the list of reports (live database)', () => {
   );
 
   it(
+    'clears a row stored before reports were cleared of secrets as it shows it',
+    live(async (tx) => {
+      const issue = await addIssue(tx);
+      const message = 'My key AKIAABCDEFGHIJ123456 fails.';
+      await addReport(tx, { feedbackId: await addFeedback(tx, { message }), issueId: issue.id });
+      const ticket = await addTicket(tx, { message });
+      await addReport(tx, { ticketId: ticket.id, issueId: issue.id });
+      const page = await listReports(tx, reports({ issueId: issue.id }), CEO);
+      expect(page.reports).toHaveLength(2);
+      for (const report of page.reports) {
+        expect(report.source?.message).toMatch(/^My key .+ fails\.$/);
+        expect(report.source?.message).not.toContain('AKIA');
+      }
+    }),
+  );
+
+  it(
     'counts stored reports the analyst has not taken, and never a bare rating',
     live(async (tx) => {
       const before = (await listReports(tx, reports(), CEO)).notTaken;

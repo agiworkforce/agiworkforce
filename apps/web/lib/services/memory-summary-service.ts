@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { openAIWireRequestToChatRequest } from '@agiworkforce/provider-protocol';
 import { estimateTokens } from '@agiworkforce/routing';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
@@ -16,6 +16,7 @@ import {
   buildServerProviderAdapter,
   toGenericUpstreamError,
 } from '@/lib/services/provider-adapter-service';
+import { withShortCallRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import {
   reserveBackgroundUsage,
   type BackgroundUsageLease,
@@ -202,7 +203,9 @@ export async function generateMemorySummary(
       userId: input.userId,
       organizationId: input.organizationId,
       planTier: input.planTier,
-      idempotencyKey: `memory-summary:${input.userId}:${input.fingerprint}`,
+      // One key per press: a released or finished reservation answers every later
+      // use of its key with itself, so a fixed one let one busy answer end the button.
+      idempotencyKey: `memory-summary:${input.userId}:${randomUUID()}`,
       requestHash: fingerprintManagedUsageRequest({
         kind: MEMORY_SUMMARY_QUOTA_FEATURE,
         fingerprint: input.fingerprint,
@@ -229,7 +232,7 @@ export async function generateMemorySummary(
   try {
     await lease.providerStarted();
     response = await drainToLlmResponse(
-      buildServerProviderAdapter(dispatchProvider).stream(
+      withShortCallRetry(buildServerProviderAdapter(dispatchProvider)).stream(
         chatRequest,
         AbortSignal.timeout(MEMORY_SUMMARY_TIMEOUT_MS),
       ),

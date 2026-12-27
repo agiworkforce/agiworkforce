@@ -86,6 +86,7 @@ import {
 } from '@/lib/feature-flags/flag-evaluation-service';
 import { clientVisibleFlags } from '@/lib/feature-flags/routing-flags';
 import { readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
+import { closedCouncilCapabilities } from '@/lib/feature-flags/council-gate';
 import { getActiveFlagDefinitions } from '@/lib/feature-flags/flag-store';
 import { versionDisableReason } from '@/lib/feature-flags/version-disable';
 import {
@@ -301,6 +302,7 @@ async function handleGetMe(request: NextRequest) {
       closedCapabilities: platformCapabilitiesOf([
         ...(killSwitches?.closedCapabilities ?? []),
         ...workspaceCapabilities.unreadable,
+        ...(await closedCouncilCapabilities(flagSubject)),
       ]),
       userDisabledCapabilities: userDisabledCapabilities(
         await resolveCloudCodeExecutionPolicy(db, userId),

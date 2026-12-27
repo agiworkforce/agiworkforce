@@ -10,6 +10,7 @@ import {
   type SupportEscalateRequest,
   type SupportResponseCommitment,
 } from '@agiworkforce/cloud-contracts/support';
+import { readHostApp } from '@/features/desktop-host/lib/host';
 import { ATTACH_DIAGNOSTICS_NOTICE, collectDiagnostics } from '@/lib/support/diagnostics/collect';
 import type { DiagnosticsExport } from '@/lib/support/diagnostics/export';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
@@ -97,7 +98,10 @@ export function MessengerHumanRequest({
     if (details.trim()) request.details = details.trim();
     if (askEmail) request.contactEmail = trimmedEmail;
     if (signedIn === true && includeDiagnostics) {
-      request.diagnostics = reviewed?.diagnostics ?? collectDiagnostics({ surface: 'web' });
+      const app = readHostApp();
+      request.diagnostics =
+        reviewed?.diagnostics ??
+        collectDiagnostics({ surface: app.surface, appVersion: app.version });
     }
     void onSubmit(request).then((result) => {
       setPending(false);

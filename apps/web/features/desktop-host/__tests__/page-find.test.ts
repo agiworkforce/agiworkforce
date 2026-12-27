@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyPageFindSelection, pageFindOccurrences, stepPageFind } from '../lib/page-find';
+import { pageFindOccurrences, stepPageFind } from '../lib/page-find';
 
 describe('page find', () => {
   it('counts only the text outside the find bar and steps through it', () => {
@@ -13,10 +13,11 @@ describe('page find', () => {
     expect(pageFindOccurrences(document.body, skip, 'Next')).toHaveLength(0);
     expect(pageFindOccurrences(document.body, skip, '   ')).toHaveLength(0);
 
-    const matches = pageFindOccurrences(document.body, skip, 'alpha');
-    applyPageFindSelection(matches[1]);
-    expect(document.getSelection()?.toString()).toBe('alpha');
-    expect(page?.textContent).toContain('alpha beta alpha');
+    expect(pageFindOccurrences(document.body, skip, 'alpha')[1]).toEqual({
+      node: page?.firstChild,
+      start: 11,
+      length: 5,
+    });
 
     expect(stepPageFind(0, 0, 1)).toBe(-1);
     expect(stepPageFind(2, -1, 1)).toBe(0);

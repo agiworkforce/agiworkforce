@@ -12,7 +12,7 @@ import {
 import type { IdentitySession } from '@agiworkforce/identity';
 import {
   STEP_CAPABILITY_ADVERTISEMENTS,
-  clearDeviceForRemoteSteps,
+  clearDeviceForSteps,
   identitySessionCheck,
   pairedDevicesSignedIn,
   readRegisteredDevice,
@@ -168,7 +168,7 @@ describe('reading a device out of the registry', () => {
 
 describe('clearing a device for remote steps', () => {
   it('allows a paired, awake, authenticated device that still offers screen control', () => {
-    expect(clearDeviceForRemoteSteps(declaration(), registration())).toEqual({
+    expect(clearDeviceForSteps(declaration(), registration())).toEqual({
       decision: 'ready',
       deviceId: '0190a000-0000-7000-8000-0000000000aa',
       capabilitySource: 'advertised',
@@ -176,7 +176,7 @@ describe('clearing a device for remote steps', () => {
   });
 
   it('withdraws a declaration naming a device this account never registered', () => {
-    const clearance = clearDeviceForRemoteSteps(declaration(), null);
+    const clearance = clearDeviceForSteps(declaration(), null);
 
     expect(clearance.decision).toBe('withdrawn');
     expect(clearance).toMatchObject({ reason: expect.stringContaining('not a device registered') });
@@ -184,14 +184,40 @@ describe('clearing a device for remote steps', () => {
 
   it('withdraws a device whose credential was revoked', () => {
     expect(
-      clearDeviceForRemoteSteps(declaration(), registration({ authenticated: false })).decision,
+      clearDeviceForSteps(declaration(), registration({ authenticated: false })).decision,
     ).toBe('withdrawn');
   });
 
   it('withdraws a device the user switched remote work off on', () => {
     expect(
-      clearDeviceForRemoteSteps(declaration(), registration({ remoteEnabled: false })).decision,
+      clearDeviceForSteps(declaration(), registration({ remoteEnabled: false })).decision,
     ).toBe('withdrawn');
+  });
+
+  it('clears a device for work asked for on it without remote work switched on', () => {
+    const files = declaration(['filesystem.read', 'shell.execute']);
+    const device = registration({ remoteEnabled: false });
+
+    expect(clearDeviceForSteps(files, device, 'this_device').decision).toBe('ready');
+    expect(
+      clearDeviceForSteps(files, { ...device, authenticated: false }, 'this_device').decision,
+    ).toBe('withdrawn');
+    expect(clearDeviceForSteps(files, null, 'this_device').decision).toBe('withdrawn');
+  });
+
+  it('gives a request it could not match to the computer the true reason, not the switch', () => {
+    const files = declaration(['filesystem.read']);
+    const device = registration({ remoteEnabled: false });
+
+    const unconfirmed = clearDeviceForSteps(files, device, 'unconfirmed');
+    expect(unconfirmed).toMatchObject({
+      decision: 'withdrawn',
+      reason: expect.stringContaining('has not finished signing in'),
+    });
+    expect(unconfirmed).not.toMatchObject({ reason: expect.stringContaining('remote work') });
+    expect(clearDeviceForSteps(files, device, 'remote')).toMatchObject({
+      reason: expect.stringContaining('remote work switched off'),
+    });
   });
 
   it('clears a phone for its own calendar steps without remote work switched on', () => {
@@ -212,11 +238,9 @@ describe('clearing a device for remote steps', () => {
       },
     });
 
-    expect(clearDeviceForRemoteSteps(phone, device).decision).toBe('ready');
-    expect(clearDeviceForRemoteSteps(phone, { ...device, presence: 'sleeping' }).decision).toBe(
-      'wait',
-    );
-    expect(clearDeviceForRemoteSteps(phone, { ...device, authenticated: false }).decision).toBe(
+    expect(clearDeviceForSteps(phone, device).decision).toBe('ready');
+    expect(clearDeviceForSteps(phone, { ...device, presence: 'sleeping' }).decision).toBe('wait');
+    expect(clearDeviceForSteps(phone, { ...device, authenticated: false }).decision).toBe(
       'withdrawn',
     );
   });
@@ -232,7 +256,7 @@ describe('clearing a device for remote steps', () => {
       },
     });
 
-    expect(clearDeviceForRemoteSteps(declaration(), device).decision).toBe('withdrawn');
+    expect(clearDeviceForSteps(declaration(), device).decision).toBe('withdrawn');
   });
 
   it('still allows a file-only declaration on a device that reports no computer use', () => {
@@ -246,9 +270,7 @@ describe('clearing a device for remote steps', () => {
       },
     });
 
-    expect(clearDeviceForRemoteSteps(declaration(['filesystem.read']), device).decision).toBe(
-      'ready',
-    );
+    expect(clearDeviceForSteps(declaration(['filesystem.read']), device).decision).toBe('ready');
   });
 
   it('believes the device over the header when it says it has no terminal', () => {
@@ -262,7 +284,7 @@ describe('clearing a device for remote steps', () => {
         terminal: false,
       },
     });
-    const clearance = clearDeviceForRemoteSteps(declaration(['shell.execute']), device);
+    const clearance = clearDeviceForSteps(declaration(['shell.execute']), device);
 
     expect(clearance.decision).toBe('withdrawn');
     expect(clearance).toMatchObject({
@@ -272,7 +294,7 @@ describe('clearing a device for remote steps', () => {
   });
 
   it('falls back to the header only where the device advertised nothing, and says so', () => {
-    const clearance = clearDeviceForRemoteSteps(declaration(['shell.execute']), registration());
+    const clearance = clearDeviceForSteps(declaration(['shell.execute']), registration());
 
     expect(clearance).toEqual({
       decision: 'ready',
@@ -293,7 +315,7 @@ describe('clearing a device for remote steps', () => {
       },
     });
 
-    expect(clearDeviceForRemoteSteps(declaration(['shell.execute']), device)).toMatchObject({
+    expect(clearDeviceForSteps(declaration(['shell.execute']), device)).toMatchObject({
       decision: 'ready',
       capabilitySource: 'advertised',
     });
@@ -316,19 +338,16 @@ describe('clearing a device for remote steps', () => {
   });
 
   it('waits rather than withdrawing when the paired device is merely asleep', () => {
-    const clearance = clearDeviceForRemoteSteps(
-      declaration(),
-      registration({ presence: 'sleeping' }),
-    );
+    const clearance = clearDeviceForSteps(declaration(), registration({ presence: 'sleeping' }));
 
     expect(clearance.decision).toBe('wait');
     expect(clearance).toMatchObject({ retryInMs: expect.any(Number) });
   });
 
   it('waits on an offline device too, because it can still report back in', () => {
-    expect(
-      clearDeviceForRemoteSteps(declaration(), registration({ presence: 'offline' })).decision,
-    ).toBe('wait');
+    expect(clearDeviceForSteps(declaration(), registration({ presence: 'offline' })).decision).toBe(
+      'wait',
+    );
   });
 });
 
@@ -403,10 +422,17 @@ describe('stopping remote work on one device', () => {
     ).rejects.toMatchObject({ code: '42P01' });
   });
 
-  it('withdraws a device the next clearance reads, so a run in flight loses its tools', () => {
+  it('withdraws a device the next clearance reads, so a run asked for elsewhere loses its tools', () => {
     const stopped = registration({ remoteEnabled: false });
-    expect(clearDeviceForRemoteSteps(declaration(), stopped)).toMatchObject({
+    expect(clearDeviceForSteps(declaration(), stopped, 'remote')).toMatchObject({
       decision: 'withdrawn',
+    });
+  });
+
+  it('leaves a run started in the window of the device itself running', () => {
+    const stopped = registration({ remoteEnabled: false });
+    expect(clearDeviceForSteps(declaration(), stopped, 'this_device')).toMatchObject({
+      decision: 'ready',
     });
   });
 });
@@ -637,6 +663,6 @@ describe('a phone that proves its sign-in only with an identity session', () => 
     );
 
     expect(device?.authenticated).toBe(false);
-    expect(clearDeviceForRemoteSteps(declaration(), device).decision).toBe('withdrawn');
+    expect(clearDeviceForSteps(declaration(), device).decision).toBe('withdrawn');
   });
 });

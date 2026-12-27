@@ -10,6 +10,7 @@ import {
   type ManagedCloudProjectKnowledgeFile,
   type ManagedCloudProjectUpdateRequest,
 } from '@agiworkforce/cloud-contracts';
+import { noticeText } from '../../platform/noticeText';
 import { Config } from '../../platform/config';
 import { formatPast } from '../../utils/format';
 import {
@@ -250,7 +251,9 @@ export async function showProjectDetail(
     );
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: this project could not be opened, ${describeProjectFailure(error)}`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: this project could not be opened, ${describeProjectFailure(error)}`,
+      ),
     );
     return;
   }
@@ -398,11 +401,15 @@ async function editProject(
       });
     }
     void vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: "${projectTitle(updated)}" was saved to your account, on every client.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: "${projectTitle(updated)}" was saved to your account, on every client.`,
+      ),
     );
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: the project was not saved, ${describeProjectFailure(error)}`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: the project was not saved, ${describeProjectFailure(error)}`,
+      ),
     );
   } finally {
     host.onChanged();
@@ -417,7 +424,9 @@ export async function applyProjectToChat(
   if (active?.id === project.id) {
     await clearActiveCloudProject(host.workspaceState);
     void vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: turns in this workspace no longer use "${projectTitle(project)}".`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: turns in this workspace no longer use "${projectTitle(project)}".`,
+      ),
     );
     host.onChanged();
     return;
@@ -437,11 +446,11 @@ export async function applyProjectToChat(
       : `${PRODUCT_NAMES.code}: turns in this workspace now apply "${projectTitle(project)}" and its instructions.`;
   const defaultModel = project.defaultModelId;
   if (!defaultModel || defaultModel === normalizeSelectableConfiguredModelId(Config.model())) {
-    void vscode.window.showInformationMessage(applied);
+    void vscode.window.showInformationMessage(noticeText(applied));
     return;
   }
   const choice = await vscode.window.showInformationMessage(
-    `${applied} Its default model is ${modelDisplayLabel(defaultModel)}.`,
+    noticeText(`${applied} Its default model is ${modelDisplayLabel(defaultModel)}.`),
     SWITCH_TO_PROJECT_MODEL,
   );
   if (choice === SWITCH_TO_PROJECT_MODEL) {
@@ -496,12 +505,16 @@ export async function createProjectInteractively(
         }),
     );
     void vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: "${projectTitle(created)}" is on your account, on every client.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: "${projectTitle(created)}" is on your account, on every client.`,
+      ),
     );
     return created;
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: the project was not created, ${describeProjectFailure(error)}`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: the project was not created, ${describeProjectFailure(error)}`,
+      ),
     );
     return undefined;
   } finally {
@@ -533,13 +546,15 @@ export async function deleteProjectInteractively(
       await clearActiveCloudProject(host.workspaceState);
     }
     void vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: "${projectTitle(project)}" was deleted from your account.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: "${projectTitle(project)}" was deleted from your account.`,
+      ),
     );
   } catch (error) {
     const message = `${PRODUCT_NAMES.code}: the project was not deleted, ${describeProjectFailure(error)}`;
     const answer = isRecoverableProjectFailure(error)
-      ? await vscode.window.showErrorMessage(message, RETRY_ACTION)
-      : await vscode.window.showErrorMessage(message);
+      ? await vscode.window.showErrorMessage(noticeText(message), RETRY_ACTION)
+      : await vscode.window.showErrorMessage(noticeText(message));
     if (answer === RETRY_ACTION) {
       await deleteProjectInteractively(workspace, project, host);
       return;

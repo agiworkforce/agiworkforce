@@ -21,12 +21,14 @@ const upgradeWaitlist = vi.hoisted(() => ({
     upgradeGateEnabled: boolean;
     accessGranted: boolean;
   },
+  checking: false,
 }));
 
 vi.mock('@/features/billing/hooks/use-upgrade-waitlist', () => ({
   resolveUpgradeWaitlistStatus: vi.fn(),
   useUpgradeWaitlistStatus: () => ({
     status: upgradeWaitlist.status,
+    checking: upgradeWaitlist.checking,
     recordJoined: vi.fn(),
     recordAccessGranted: vi.fn(),
   }),
@@ -89,6 +91,7 @@ beforeEach(() => {
   mockBillingLoading = false;
   mockBillingError = null;
   upgradeWaitlist.status = { joinedPlans: [], upgradeGateEnabled: true, accessGranted: false };
+  upgradeWaitlist.checking = false;
 });
 
 afterEach(() => {
@@ -147,6 +150,25 @@ describe('BillingSection', () => {
 
     render(<BillingSection />);
 
+    expect(screen.getByTestId('service-notices')).toHaveAttribute('data-scope', 'billing');
+  });
+
+  it('shows billing trouble to a Free account whose upgrade access was never read, once the read is over', () => {
+    mockSubscription = {
+      tier: 'free',
+      display_name: 'Free',
+      status: 'active',
+      current_period_end: null,
+    };
+    upgradeWaitlist.status = null;
+    upgradeWaitlist.checking = true;
+    global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }) as Response);
+
+    const view = render(<BillingSection />);
+    expect(screen.queryByTestId('service-notices')).toBeNull();
+
+    upgradeWaitlist.checking = false;
+    view.rerender(<BillingSection />);
     expect(screen.getByTestId('service-notices')).toHaveAttribute('data-scope', 'billing');
   });
 
@@ -1077,6 +1099,59 @@ describe('BillingSection section order and invoice table', () => {
       expect(heading.style.fontSize).toBe('16px');
       expect(heading.style.color).toBe('var(--text-1)');
     }
+  });
+
+  it('stacks each invoice and credit row on a phone, so its link and amount need no sideways scrolling', async () => {
+    global.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const body = url.includes('/api/billing/invoices')
+        ? {
+            invoices: [
+              {
+                id: 'in_paid',
+                number: 'AGI-0002',
+                status: 'paid',
+                amount: 2_000,
+                currency: 'usd',
+                created_at: '2026-09-01T00:00:00.000Z',
+                hosted_invoice_url: 'https://invoice.stripe.com/i/in_paid',
+              },
+            ],
+          }
+        : url.includes('/api/billing/credit-history')
+          ? {
+              transactions: [
+                {
+                  id: 'credit-1',
+                  transaction_type: 'purchase',
+                  amount_cents: 500,
+                  balance_effect_cents: 500,
+                  label: 'Credits bought',
+                  created_at: '2026-09-02T00:00:00.000Z',
+                },
+              ],
+            }
+          : {};
+      return { ok: true, json: async () => body } as Response;
+    }) as typeof fetch;
+
+    render(<BillingSection />);
+
+    const action = (await screen.findByRole('link', { name: 'View' })).closest('td')!;
+    const description = (await screen.findByText('Credits bought')).closest('td')!;
+    for (const cell of [action, description]) {
+      const row = cell.closest('tr')!;
+      expect(row).toHaveClass('max-md:grid');
+      expect(row.closest('table')).toHaveClass('max-md:block');
+      expect(row.closest('table')!.querySelector('thead')).toHaveClass('max-md:sr-only');
+      expect(cell).toHaveClass('max-md:col-start-1', 'max-md:row-start-2', 'max-md:p-0');
+      for (const each of Array.from(row.cells)) {
+        expect(each).toHaveClass('max-md:p-0');
+        expect(each.style.padding).toBe('');
+        expect(each.style.textAlign).toBe('');
+      }
+    }
+    expect(action).toHaveClass('text-right', 'max-md:text-start');
   });
 
   describe('a seat holder who still pays for a plan of their own', () => {

@@ -63,6 +63,7 @@ export * from './domain-events';
 export * from './tool-events';
 export * from './agent-events';
 export * from './cloud-agent-runs';
+export * from './council';
 export * from './managed-cloud-agent-runs-client';
 export * from './tool-approval-resume';
 export * from './tool-approval-presentation';
@@ -73,6 +74,8 @@ export {
   DEFAULT_WORK_TOOL_MAX_STEPS,
   DEFAULT_CALLER_TOOL_MAX_STEPS,
   MAX_CALLER_TOOL_STEPS,
+  BROWSER_TASK_STEPS_BEFORE_PAUSE,
+  BROWSER_TASK_TURN_OUTPUT_TOKENS,
   MAX_CHAT_COMPLETION_REQUEST_BYTES,
   CHAT_HISTORY_TOOL_CALL_ID_MAX_LENGTH,
   CHAT_HISTORY_TOOL_CALL_ID_PATTERN,

@@ -658,7 +658,7 @@
    "type": "requirements",
    "title": "Requirement items: Multi-agent and multi-model interfaces",
    "path": "10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md",
-   "words": 1507,
+   "words": 1537,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1138,7 +1138,7 @@
    "type": "requirements",
    "title": "Open product choices",
    "path": "10-requirements/open-product-choices.md",
-   "words": 13326,
+   "words": 13317,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1218,7 +1218,7 @@
    "type": "feature",
    "title": "Pricing, plans and usage explanations",
    "path": "20-features/002-public-website-and-acquisition-screens/F002-07-pricing-plans-and-usage-explanations.md",
-   "words": 3989,
+   "words": 4028,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1278,7 +1278,7 @@
    "type": "area",
    "title": "Public website and acquisition screens",
    "path": "20-features/002-public-website-and-acquisition-screens/README.md",
-   "words": 1617,
+   "words": 1620,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2038,7 +2038,7 @@
    "type": "feature",
    "title": "Menus",
    "path": "20-features/008-basic-interactive-elements/F008-10-menus.md",
-   "words": 2160,
+   "words": 2181,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2738,7 +2738,7 @@
    "type": "feature",
    "title": "Drag, drop and paste into the composer",
    "path": "20-features/014-attachment-intake-components/F014-02-drag-drop-and-paste-into-the-composer.md",
-   "words": 2922,
+   "words": 2927,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2768,7 +2768,7 @@
    "type": "feature",
    "title": "Screenshot and window capture",
    "path": "20-features/014-attachment-intake-components/F014-05-screenshot-and-window-capture.md",
-   "words": 2541,
+   "words": 2576,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3158,7 +3158,7 @@
    "type": "feature",
    "title": "Regenerate, retry, continue, branch and answer versions",
    "path": "20-features/017-assistant-message-components/F017-06-regenerate-retry-continue-branch-and-answer-versio.md",
-   "words": 2805,
+   "words": 2829,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8108,7 +8108,7 @@
    "type": "feature",
    "title": "Permission modes",
    "path": "20-features/059-approvals-and-human-in-the-loop-ui/F059-05-permission-modes.md",
-   "words": 2833,
+   "words": 2893,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8478,7 +8478,7 @@
    "type": "feature",
    "title": "Side-by-side model comparison",
    "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md",
-   "words": 3147,
+   "words": 3295,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8488,7 +8488,7 @@
    "type": "feature",
    "title": "Synthesis, agreement and unique findings",
    "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md",
-   "words": 1795,
+   "words": 2138,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8498,17 +8498,27 @@
    "type": "feature",
    "title": "Comparison sources, cost, rerun and save",
    "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md",
-   "words": 2144,
+   "words": 2500,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
+  },
+  {
+   "id": "F062-12",
+   "type": "feature",
+   "title": "Council",
+   "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md",
+   "words": 3624,
+   "has_metadata": true,
+   "last_reviewed": "2026-12-26",
+   "revision": "b8608bdec4"
   },
   {
    "id": "AREA-062",
    "type": "area",
    "title": "Multi-agent and multi-model interfaces",
    "path": "20-features/062-multi-agent-and-multi-model-interfaces/README.md",
-   "words": 1879,
+   "words": 2055,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8678,7 +8688,7 @@
    "type": "feature",
    "title": "Open pages and manage tabs",
    "path": "20-features/064-browser-assistant-experience/F064-07-open-pages-and-manage-tabs.md",
-   "words": 4667,
+   "words": 4778,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8688,7 +8698,7 @@
    "type": "feature",
    "title": "Act on a website",
    "path": "20-features/064-browser-assistant-experience/F064-08-act-on-a-website.md",
-   "words": 3625,
+   "words": 3831,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8698,7 +8708,7 @@
    "type": "feature",
    "title": "See and control a run",
    "path": "20-features/064-browser-assistant-experience/F064-09-see-and-control-a-run.md",
-   "words": 3275,
+   "words": 3299,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8838,7 +8848,7 @@
    "type": "feature",
    "title": "Plan mode, edit mode and permission control",
    "path": "20-features/066-coding-workspace-frontend/F066-07-plan-mode-edit-mode-and-permission-control.md",
-   "words": 4393,
+   "words": 4409,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8998,7 +9008,7 @@
    "type": "feature",
    "title": "Bounded goal loops",
    "path": "20-features/067-coding-capabilities-and-developer-workflows/F067-09-bounded-goal-loops.md",
-   "words": 2325,
+   "words": 2379,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9298,7 +9308,7 @@
    "type": "feature",
    "title": "App window and lifecycle",
    "path": "20-features/070-desktop-application/F070-01-app-window-and-lifecycle.md",
-   "words": 3287,
+   "words": 3315,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9308,7 +9318,7 @@
    "type": "feature",
    "title": "Menu bar, Dock and tray icon",
    "path": "20-features/070-desktop-application/F070-02-menu-bar-dock-and-tray-icon.md",
-   "words": 2805,
+   "words": 2834,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9318,7 +9328,7 @@
    "type": "feature",
    "title": "Global shortcuts",
    "path": "20-features/070-desktop-application/F070-03-global-shortcuts.md",
-   "words": 2713,
+   "words": 2786,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9338,7 +9348,7 @@
    "type": "feature",
    "title": "Screen capture and computer use",
    "path": "20-features/070-desktop-application/F070-05-screen-capture-and-computer-use.md",
-   "words": 3328,
+   "words": 3437,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9358,7 +9368,7 @@
    "type": "feature",
    "title": "Local shell commands",
    "path": "20-features/070-desktop-application/F070-07-local-shell-commands.md",
-   "words": 3231,
+   "words": 3271,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9418,7 +9428,7 @@
    "type": "area",
    "title": "Desktop application",
    "path": "20-features/070-desktop-application/README.md",
-   "words": 1720,
+   "words": 1734,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9598,7 +9608,7 @@
    "type": "feature",
    "title": "Context, usage and compaction",
    "path": "20-features/072-cli-and-terminal-application/F072-05-context-usage-and-compaction.md",
-   "words": 3239,
+   "words": 3329,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9878,7 +9888,7 @@
    "type": "feature",
    "title": "Site access and site permissions",
    "path": "20-features/074-browser-extension/F074-06-site-access-and-site-permissions.md",
-   "words": 3048,
+   "words": 3131,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9888,7 +9898,7 @@
    "type": "feature",
    "title": "Browser control (the assistant acts on a page)",
    "path": "20-features/074-browser-extension/F074-07-browser-control-the-assistant-acts-on-a-page.md",
-   "words": 4714,
+   "words": 4946,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9898,7 +9908,7 @@
    "type": "feature",
    "title": "Desktop app pairing and connection status",
    "path": "20-features/074-browser-extension/F074-08-desktop-app-pairing-and-connection-status.md",
-   "words": 3923,
+   "words": 3959,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10308,7 +10318,7 @@
    "type": "feature",
    "title": "Plan catalog and plan lineup",
    "path": "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-01-plan-catalog-and-plan-lineup.md",
-   "words": 4129,
+   "words": 4140,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10448,7 +10458,7 @@
    "type": "feature",
    "title": "Usage history, export and discrepancy report",
    "path": "20-features/082-usage-dashboard-and-limit-ui/F082-07-usage-history-export-and-discrepancy-report.md",
-   "words": 3541,
+   "words": 3538,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10518,7 +10528,7 @@
    "type": "feature",
    "title": "Compare plans and pick monthly or yearly",
    "path": "20-features/083-billing-and-subscription-screens/F083-01-compare-plans-and-pick-monthly-or-yearly.md",
-   "words": 3843,
+   "words": 3864,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10958,7 +10968,7 @@
    "type": "feature",
    "title": "Active sessions and sign-out",
    "path": "20-features/086-security-and-connected-access-settings/F086-05-active-sessions-and-sign-out.md",
-   "words": 2902,
+   "words": 2909,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11198,7 +11208,7 @@
    "type": "feature",
    "title": "Contact support and support tickets",
    "path": "20-features/088-support-trust-and-policy-product/F088-02-contact-support-and-support-tickets.md",
-   "words": 2873,
+   "words": 2931,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12378,7 +12388,7 @@
    "type": "feature",
    "title": "Automation hooks",
    "path": "20-features/098-integration-and-extensibility-components/F098-11-automation-hooks.md",
-   "words": 3270,
+   "words": 3427,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12528,7 +12538,7 @@
    "type": "feature",
    "title": "Support cases",
    "path": "20-features/100-commercial-and-administrative-components/F100-11-support-cases.md",
-   "words": 2660,
+   "words": 2727,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12718,7 +12728,7 @@
    "type": "feature",
    "title": "Command-line app",
    "path": "20-features/102-runtime-inventory/F102-07-command-line-app.md",
-   "words": 3516,
+   "words": 3527,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12978,7 +12988,7 @@
    "type": "feature",
    "title": "Cloud code sandbox and browser automation",
    "path": "20-features/104-named-technology-options-not-claims-about-competitor-interna/F104-09-cloud-code-sandbox-and-browser-automation.md",
-   "words": 2793,
+   "words": 2796,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13018,7 +13028,7 @@
    "type": "feature",
    "title": "Projects with monthly credit limits",
    "path": "20-features/105-developer-platform-and-console/F105-01-projects-with-monthly-credit-limits.md",
-   "words": 3637,
+   "words": 3650,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13088,7 +13098,7 @@
    "type": "feature",
    "title": "Rate limits and budget caps",
    "path": "20-features/105-developer-platform-and-console/F105-08-rate-limits-and-budget-caps.md",
-   "words": 3616,
+   "words": 3638,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13528,7 +13538,7 @@
    "type": "feature",
    "title": "Menu-bar quick menu (desktop)",
    "path": "20-features/109-optional-native-and-ambient-extensions/F109-01-menu-bar-quick-menu-desktop.md",
-   "words": 2884,
+   "words": 2892,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13538,7 +13548,7 @@
    "type": "feature",
    "title": "Screen and window capture to chat (desktop shortcuts)",
    "path": "20-features/109-optional-native-and-ambient-extensions/F109-02-screen-and-window-capture-to-chat-desktop-shortcut.md",
-   "words": 2630,
+   "words": 2701,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13798,7 +13808,7 @@
    "type": "catalog",
    "title": "Feature catalog",
    "path": "20-features/README.md",
-   "words": 28139,
+   "words": 28172,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13818,7 +13828,7 @@
    "type": "surface",
    "title": "chrome app",
    "path": "30-surfaces/chrome.md",
-   "words": 3849,
+   "words": 3933,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 742, 2026-12-26"
@@ -13828,17 +13838,17 @@
    "type": "surface",
    "title": "cli app",
    "path": "30-surfaces/cli.md",
-   "words": 4172,
+   "words": 4845,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
-   "revision": "main after PR 742, 2026-12-26"
+   "revision": "main after PR 746, 2026-12-26"
   },
   {
    "id": "SURF-desktop",
    "type": "surface",
    "title": "desktop app",
    "path": "30-surfaces/desktop.md",
-   "words": 5440,
+   "words": 5407,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 742, 2026-12-26"
@@ -13848,7 +13858,7 @@
    "type": "surface",
    "title": "mobile app",
    "path": "30-surfaces/mobile.md",
-   "words": 4625,
+   "words": 4742,
    "has_metadata": true,
    "last_reviewed": "2026-12-13",
    "revision": "main after PR 742, 2026-12-26"
@@ -13858,17 +13868,17 @@
    "type": "surface",
    "title": "vscode app",
    "path": "30-surfaces/vscode.md",
-   "words": 8899,
+   "words": 10673,
    "has_metadata": true,
    "last_reviewed": "2026-12-26",
-   "revision": "main after PR 743, 2026-12-26"
+   "revision": "main after PR 758, 2026-12-27"
   },
   {
    "id": "SURF-web",
    "type": "surface",
    "title": "web app",
    "path": "30-surfaces/web.md",
-   "words": 4744,
+   "words": 4763,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 742, 2026-12-26"
@@ -13888,7 +13898,7 @@
    "type": "system",
    "title": "Agents, tools and automation",
    "path": "40-systems/agents-tools-and-automation.md",
-   "words": 1784,
+   "words": 1847,
    "has_metadata": true,
    "last_reviewed": "2026-12-26",
    "revision": "2f6f18bcec"
@@ -13908,7 +13918,7 @@
    "type": "system",
    "title": "Authentication and identity",
    "path": "40-systems/authentication-and-identity.md",
-   "words": 5411,
+   "words": 5618,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13928,7 +13938,7 @@
    "type": "system",
    "title": "Chat turn pipeline",
    "path": "40-systems/chat-turn-pipeline.md",
-   "words": 6149,
+   "words": 6203,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13958,7 +13968,7 @@
    "type": "system",
    "title": "Execution boundaries: Local, own key, Cloud",
    "path": "40-systems/execution-boundaries.md",
-   "words": 9369,
+   "words": 9406,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13978,7 +13988,7 @@
    "type": "system",
    "title": "Inference providers",
    "path": "40-systems/inference-providers.md",
-   "words": 5592,
+   "words": 5907,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14018,7 +14028,7 @@
    "type": "system",
    "title": "Observability and operations",
    "path": "40-systems/observability-and-operations.md",
-   "words": 5667,
+   "words": 6062,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14058,7 +14068,7 @@
    "type": "system",
    "title": "AGI Subscription: plans, entitlements, usage and limits",
    "path": "40-systems/subscriptions-entitlements-and-usage.md",
-   "words": 8663,
+   "words": 8699,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14068,7 +14078,7 @@
    "type": "system",
    "title": "Sync, continuity and notifications",
    "path": "40-systems/sync-and-continuity.md",
-   "words": 6036,
+   "words": 6601,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14548,7 +14558,7 @@
    "type": "engineering",
    "title": "Monitoring",
    "path": "60-engineering/monitoring.md",
-   "words": 3480,
+   "words": 3708,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14578,7 +14588,7 @@
    "type": "engineering",
    "title": "Troubleshooting",
    "path": "60-engineering/troubleshooting.md",
-   "words": 5513,
+   "words": 5640,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20308,7 +20318,7 @@
    "type": "gap-list",
    "title": "Gaps: Multi-agent and multi-model interfaces",
    "path": "80-gaps/by-area/062-multi-agent-and-multi-model-interfaces.md",
-   "words": 4379,
+   "words": 4983,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20328,7 +20338,7 @@
    "type": "gap-list",
    "title": "Gaps: Browser-assistant experience",
    "path": "80-gaps/by-area/064-browser-assistant-experience.md",
-   "words": 7263,
+   "words": 7262,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20368,7 +20378,7 @@
    "type": "gap-list",
    "title": "Gaps: Session continuity and remote-session product",
    "path": "80-gaps/by-area/068-session-continuity-and-remote-session-product.md",
-   "words": 5529,
+   "words": 5567,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20408,7 +20418,7 @@
    "type": "gap-list",
    "title": "Gaps: CLI and terminal application",
    "path": "80-gaps/by-area/072-cli-and-terminal-application.md",
-   "words": 4866,
+   "words": 4882,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20558,7 +20568,7 @@
    "type": "gap-list",
    "title": "Gaps: Conversation and synchronization components",
    "path": "80-gaps/by-area/090-conversation-and-synchronization-components.md",
-   "words": 3900,
+   "words": 3938,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20778,7 +20788,7 @@
    "type": "coverage",
    "title": "Codebase coverage",
    "path": "90-meta/codebase-coverage.md",
-   "words": 901,
+   "words": 903,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20798,7 +20808,7 @@
    "type": "meta",
    "title": "Where the capability ledger and the feature pages disagree",
    "path": "90-meta/ledger-corrections.md",
-   "words": 27301,
+   "words": 27247,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20808,7 +20818,7 @@
    "type": "meta",
    "title": "Maintenance guide",
    "path": "90-meta/maintenance-guide.md",
-   "words": 1978,
+   "words": 2017,
    "has_metadata": true,
    "last_reviewed": "2026-12-25",
    "revision": ""
@@ -20818,7 +20828,7 @@
    "type": "meta",
    "title": "Project documents found out of date",
    "path": "90-meta/outdated-documents.md",
-   "words": 6435,
+   "words": 6471,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

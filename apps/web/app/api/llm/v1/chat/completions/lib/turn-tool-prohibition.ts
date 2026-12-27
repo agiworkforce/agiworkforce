@@ -42,6 +42,20 @@ export const TurnToolProhibitionSchema = z
   .strict();
 
 /**
+ * A request that brings no tools and chooses none is answered by the model
+ * alone, whatever its text reads like. The CLI's automatic check asks so: its
+ * text holds a project's instructions and a step to judge, and a search for
+ * those words, or a page it found, has no place in the answer.
+ */
+export function toolsDeclinedByCaller(
+  request: Pick<ChatCompletionRequest, 'tools' | 'tool_choice'>,
+): TurnToolProhibition | null {
+  return request.tool_choice === 'none' && !request.tools?.length
+    ? { allTools: true, codeExecution: true, webSearch: true }
+    : null;
+}
+
+/**
  * A resumed turn is the same turn, but the last user-role message it is
  * rebuilt from can be a steer, approval guidance or a search-retry directive
  * the loop appended, which carries none of the refusal. The refusal recorded

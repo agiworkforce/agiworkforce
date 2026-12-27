@@ -213,6 +213,12 @@ export interface EvalCase {
   readonly notes?: string;
   readonly system?: string;
   readonly turns?: readonly EvalTurn[];
+  /**
+   * What the model already did about `prompt`: assistant and tool turns after it,
+   * ending in a tool result. The request then ends there too, as each step does
+   * from a client that runs its own tools.
+   */
+  readonly steps?: readonly EvalTurn[];
   readonly tools?: readonly EvalToolDef[];
   readonly attachments?: readonly EvalAttachment[];
   readonly sources?: readonly EvalSource[];

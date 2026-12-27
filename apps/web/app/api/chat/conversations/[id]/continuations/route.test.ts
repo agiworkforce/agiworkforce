@@ -109,6 +109,8 @@ const MESSAGES_NEWEST_FIRST: Array<Record<string, unknown>> = [
 const isSourceRead = (sql: string) => sql.includes('from web_conversations conversation');
 const isOriginRead = (sql: string) => sql.includes('as provider_mode');
 const isPathRead = (sql: string) => sql.includes("metadata->>'errorCode' as error_code");
+/** Asks for a later end than the recorded one; no rows leaves the recorded one. */
+const isEndRead = (sql: string) => /^\s*with recursive/i.test(sql);
 const isContinuationRead = (sql: string) => sql.includes('continued_from_conversation_id = $4');
 
 function written(summary = 'They picked Lisbon in May.') {
@@ -176,6 +178,7 @@ function route(sql: string, params?: unknown[]): unknown[] {
   if (isSourceRead(sql)) return state.source ? [state.source] : [];
   if (isOriginRead(sql)) return state.signals;
   if (isPathRead(sql)) return MESSAGES_NEWEST_FIRST;
+  if (isEndRead(sql)) return [];
   if (isContinuationRead(sql)) return continuationRows(params);
   throw new Error(`unexpected statement: ${sql}`);
 }

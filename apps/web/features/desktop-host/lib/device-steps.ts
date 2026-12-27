@@ -58,12 +58,29 @@ interface ScreenCaptureResult {
   front?: unknown;
 }
 
-async function invokeDeviceCommand<T>(command: string, args: Record<string, unknown>): Promise<T> {
-  const host = getHostBridge();
-  if (!host) throw new DesktopHostUnavailable();
-  const response = await host.invokeRuntime<T>(command, args);
-  if (!response.ok) throw new DesktopRuntimeError(response.error);
-  return response.value;
+/** Names the step to the shell, which carries a step of one id out once. */
+export interface DeviceStepIdentity {
+  stepId: string;
+  /** A page asked for the step before, so it may have changed something already. */
+  startedBefore: boolean;
+  /** What a command of the step is known by here, to stop it on a shell that knows no steps. */
+  commandRunId: string;
+}
+
+type InvokeDeviceCommand = <T>(command: string, args: Record<string, unknown>) => Promise<T>;
+
+function deviceCommandInvoker(identity: DeviceStepIdentity | undefined): InvokeDeviceCommand {
+  return async <T>(command: string, args: Record<string, unknown>): Promise<T> => {
+    const host = getHostBridge();
+    if (!host) throw new DesktopHostUnavailable();
+    const response = await host.invokeRuntime<T>(command, {
+      ...args,
+      ...(identity ? { stepId: identity.stepId } : {}),
+      ...(identity?.startedBefore ? { stepStartedBefore: true } : {}),
+    });
+    if (!response.ok) throw new DesktopRuntimeError(response.error);
+    return response.value;
+  };
 }
 
 export async function readDeviceHostDeclaration(): Promise<DesktopHostDeclaration | null> {
@@ -135,6 +152,7 @@ function describeBackgroundOutput(result: BackgroundShellOutput): string {
 type ScreenTask = { runId: string } | Record<string, never>;
 
 async function captureFor(
+  invokeDeviceCommand: InvokeDeviceCommand,
   tool: 'device_screenshot' | 'device_zoom',
   input: Record<string, unknown>,
   task: ScreenTask,
@@ -224,6 +242,7 @@ function browserStepArgs(
 }
 
 async function runBrowserStep(
+  invokeDeviceCommand: InvokeDeviceCommand,
   tool: BrowserStepTool,
   input: Record<string, unknown>,
 ): Promise<DeviceStepOutcome> {
@@ -267,6 +286,8 @@ async function runBrowserStep(
 }
 
 async function runStep(
+  invokeDeviceCommand: InvokeDeviceCommand,
+  commandRunId: string,
   tool: ActionStepTool,
   input: Record<string, unknown>,
   task: ScreenTask,
@@ -381,7 +402,7 @@ async function runStep(
     }
     case 'device_run_command': {
       const result = await invokeDeviceCommand<ShellRunResult>(command, {
-        runId: crypto.randomUUID(),
+        runId: commandRunId,
         rootId: input['rootId'],
         command: input['command'],
         ...(typeof input['path'] === 'string' ? { path: input['path'] } : {}),
@@ -391,7 +412,7 @@ async function runStep(
     }
     case 'device_start_command': {
       const result = await invokeDeviceCommand<BackgroundShellOutput>(command, {
-        runId: crypto.randomUUID(),
+        runId: commandRunId,
         rootId: input['rootId'],
         command: input['command'],
         ...(typeof input['path'] === 'string' ? { path: input['path'] } : {}),
@@ -428,6 +449,7 @@ export async function executeDeviceStep(
   tool: string,
   input: Record<string, unknown>,
   taskId?: string,
+  identity?: DeviceStepIdentity,
 ): Promise<DeviceStepOutcome> {
   if (!isDeviceStepTool(tool) || isPhoneStepTool(tool)) {
     return { content: `"${tool}" is not a step this device runs.`, isError: true };
@@ -435,12 +457,14 @@ export async function executeDeviceStep(
   const screenStep = isScreenDeviceStep(tool);
   if (screenStep) noteComputerUseConversation();
   const task: ScreenTask = screenStep && taskId ? { runId: taskId } : {};
+  const invoke = deviceCommandInvoker(identity);
+  const commandRunId = identity?.commandRunId ?? crypto.randomUUID();
   try {
     if (tool === 'device_screenshot' || tool === 'device_zoom') {
-      return await captureFor(tool, input, task);
+      return await captureFor(invoke, tool, input, task);
     }
-    if (isBrowserStepTool(tool)) return await runBrowserStep(tool, input);
-    return { content: cap(await runStep(tool, input, task)), isError: false };
+    if (isBrowserStepTool(tool)) return await runBrowserStep(invoke, tool, input);
+    return { content: cap(await runStep(invoke, commandRunId, tool, input, task)), isError: false };
   } catch (error) {
     if (error instanceof DesktopRuntimeError) {
       return { content: cap(error.message), isError: true };

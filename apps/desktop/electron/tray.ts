@@ -2,7 +2,7 @@ import { Menu, Notification, Tray, app, nativeImage } from 'electron';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import { agiCodeWorkLine } from './quitGuard';
+import { agiCodeWorkLine, hostedWorkLine } from './quitGuard';
 import { getShortcuts } from './settingsStore';
 import { createNativeNotification } from './runtime/nativeSurface';
 import { changeGarnishShortcuts, shortcutRegistrations, shortcutStatusDetail } from './shortcuts';
@@ -24,6 +24,7 @@ export interface TrayActivity {
   runningTurns: TraySession[];
   /** Null when AGI Code did not say, which counts as work in progress. */
   agiCodeTurns: number | null;
+  hostedTurns: number;
   pendingApprovals: TraySession[];
   screenTakenOver: boolean;
   computerUseGranted: boolean;
@@ -147,9 +148,11 @@ function underHeading(
 function activityItems(handlers: TrayHandlers): Electron.MenuItemConstructorOptions[] {
   const activity = handlers.activity();
   const agiCode = agiCodeWorkLine(activity.agiCodeTurns);
+  const hosted = hostedWorkLine(activity.hostedTurns);
   const running = [
     ...sessionItems(activity.runningTurns, handlers),
     ...(agiCode === null ? [] : [{ label: agiCode, click: handlers.onOpenAgiCode }]),
+    ...(hosted === null ? [] : [{ label: hosted, click: handlers.onOpen }]),
   ];
   return [
     ...underHeading('Waiting for Approval', sessionItems(activity.pendingApprovals, handlers)),

@@ -8,9 +8,10 @@ use agiworkforce_protocol::agent_events::{
 use agiworkforce_protocol::developer_session::{
     method, AccountLoginOutcome, AccountLoginResponse, AccountLoginWaitParams,
     AccountLoginWaitResponse, AccountSource, AccountStatusParams, AccountStatusResponse,
-    AccountTokenResponse, AcknowledgedResponse, ActiveTurnSnapshot, AppServerCapabilities,
-    AppServerClientInfo, AppServerNotification, AppServerRequest, ApprovalResponseParams,
-    CommandSourceKind, ContextInstructionsParams, ContextInstructionsResponse, DeveloperAgentMode,
+    AccountTokenResponse, AcknowledgedResponse, ActiveTurnSnapshot, AgentCatalogScope,
+    AgentListResponse, AgentSummary, AppServerCapabilities, AppServerClientInfo,
+    AppServerNotification, AppServerRequest, ApprovalResponseParams, CommandSourceKind,
+    ContextInstructionsParams, ContextInstructionsResponse, DeveloperAgentMode,
     DeveloperReasoningEffort, DeveloperSessionHandoff, DeveloperSessionSource,
     DeveloperSessionTrustMode, DeveloperSessionWriter, HandoffAdmission, HandoffEnvironment,
     HandoffLastTurn, HandoffLocalResource, HandoffOrigin, HandoffPosture, HandoffStart,
@@ -533,6 +534,7 @@ fn initialize_at(protocol_version: Option<u32>) -> AppServerRequest {
             client_info: test_client_info(),
             experimental_api: false,
             user_input: false,
+            editor_context: false,
             protocol_version,
         },
     )
@@ -553,6 +555,7 @@ fn capabilities() -> AppServerCapabilities {
         workspace_file_recovery_browser: false,
         workspace_terminal: false,
         background_commands: false,
+        background_command_detach: false,
         worktrees: false,
         models: true,
         account: false,
@@ -611,6 +614,7 @@ fn capabilities() -> AppServerCapabilities {
         pull_requests: false,
         fork_through_turn: false,
         thread_compact: false,
+        thread_compact_instructions: false,
         bypass_per_turn: false,
         revert_restore: false,
         mcp_approval: false,
@@ -621,18 +625,23 @@ fn capabilities() -> AppServerCapabilities {
         require_shell_approval: false,
         reasoning_effort_ladder: false,
         mcp_set_enabled: false,
+        editor_context: false,
+        agents: false,
         cloud_project_instructions: false,
     }
 }
 
 #[tokio::test]
-async fn a_turn_carries_whether_its_client_said_it_answers_questions() {
-    for declared in [false, true] {
+async fn a_turn_carries_what_its_client_said_it_answers() {
+    for (declared, editor) in [(false, false), (true, false), (false, true)] {
         let host = Arc::new(FakeHost::new());
         let mut processor = DeveloperSessionProcessor::new(host.clone(), capabilities());
         let mut handshake = serde_json::to_value(initialize()).expect("initialize json");
         if declared {
             handshake["params"]["userInput"] = serde_json::Value::Bool(true);
+        }
+        if editor {
+            handshake["params"]["editorContext"] = serde_json::Value::Bool(true);
         }
         processor
             .process(serde_json::from_value(handshake).expect("initialize request"))
@@ -652,7 +661,8 @@ async fn a_turn_carries_whether_its_client_said_it_answers_questions() {
         assert_eq!(
             *host.turn_clients.lock().await,
             vec![TurnClient {
-                answers_user_input: declared
+                answers_user_input: declared,
+                answers_editor: editor,
             }]
         );
     }
@@ -1702,6 +1712,20 @@ impl DeveloperSessionHost for SurfaceHost {
         })
     }
 
+    async fn list_agents(&self) -> Result<AgentListResponse, DeveloperSessionHostError> {
+        Ok(AgentListResponse {
+            agents: vec![AgentSummary {
+                name: "reviewer".to_string(),
+                description: "Reads a change".to_string(),
+                scope: AgentCatalogScope::Project,
+                path: "/workspace/.agiworkforce/agents/reviewer.md".to_string(),
+                tools: Some(vec!["read_file".to_string()]),
+                trusted: false,
+                overridden: false,
+            }],
+        })
+    }
+
     async fn read_settings(&self) -> Result<SettingsReadResponse, DeveloperSessionHostError> {
         Ok(SettingsReadResponse {
             default_model: Some("fixture-model".to_string()),
@@ -1961,6 +1985,14 @@ async fn every_v8_method_dispatches_and_returns_its_typed_shape() {
     assert_eq!(hooks["hooks"][0]["scope"], serde_json::json!("user"));
     serde_json::from_value::<HookListResponse>(hooks).expect("typed hooks");
 
+    let agents = result_of(
+        processor
+            .process(request(40, method::AGENTS_LIST, serde_json::json!({})))
+            .await,
+    );
+    assert_eq!(agents["agents"][0]["trusted"], serde_json::json!(false));
+    serde_json::from_value::<AgentListResponse>(agents).expect("typed agents");
+
     let settings = result_of(
         processor
             .process(request(15, method::SETTINGS_READ, serde_json::json!({})))
@@ -2097,6 +2129,7 @@ async fn a_bypass_turn_cannot_be_started_from_a_query_token_connection() {
                 cwd: None,
                 agent_mode,
                 require_shell_approval: false,
+                unattended: false,
                 reasoning_effort: None,
                 context_files: None,
                 client_turn_id: None,

@@ -4,7 +4,6 @@ import { createHash } from 'node:crypto';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type {
-  DiagnosticSurface,
   SupportCaseCategory,
   SupportDiagnostics,
   SupportEscalationReason,
@@ -12,7 +11,10 @@ import type {
   SupportResponseCommitment,
 } from '@agiworkforce/cloud-contracts/support';
 
+import { sliceWholeCodePoints } from '@/lib/server/chat-file-preparation/text-stream';
 import { appendCustomerMessage, createConversation } from '@/lib/support/conversation';
+import { redactReportText } from '@/lib/support/handoff/transcript';
+import { productSurfaceOfDiagnostics } from '@/lib/support/product-surface';
 
 import { openOrReopenCase } from './case-service';
 
@@ -56,6 +58,14 @@ export interface OpenedIntakeCase {
   commitment: SupportResponseCommitment | null;
 }
 
+/** A form's text as a case keeps it: secrets redacted, and cut with a mark where it was cut. */
+export function clampCaseText(value: string, limit: number): string {
+  const redacted = redactReportText(value.trim());
+  return redacted.length <= limit
+    ? redacted
+    : `${sliceWholeCodePoints(redacted, limit)}… [truncated]`;
+}
+
 function clientId(kind: string, owner: string, key: string): string {
   return createHash('sha256')
     .update(`${kind}\u0000${owner}\u0000${key}`)
@@ -63,71 +73,59 @@ function clientId(kind: string, owner: string, key: string): string {
     .slice(0, 40);
 }
 
-const DIAGNOSED_SURFACE: Readonly<Partial<Record<DiagnosticSurface, SupportProductSurface>>> = {
-  web: 'web',
-  desktop: 'desktop',
-  cli: 'cli',
-  'extension-chrome': 'chrome',
-  'extension-vscode': 'vscode',
-};
-
-/** The app a form came from, as its diagnostics say; null rather than a guess. */
-export function surfaceOfDiagnostics(
-  diagnostics: SupportDiagnostics | null | undefined,
-): SupportProductSurface | null {
-  if (!diagnostics) return null;
-  if (diagnostics.surface !== 'mobile') return DIAGNOSED_SURFACE[diagnostics.surface] ?? null;
-  const platform = diagnostics.platform?.toLowerCase() ?? '';
-  if (/\b(ios|ipados|iphone|ipad)\b/.test(platform)) return 'ios';
-  return platform.includes('android') ? 'android' : null;
-}
-
-export async function openCaseFromIntake(
+export function openCaseFromIntake(
   db: Pick<DatabaseAdapter, 'transaction'>,
   intake: CaseIntake,
 ): Promise<OpenedIntakeCase> {
-  return db.transaction(async (tx) => {
-    const { conversationId } = await createConversation(tx, {
-      ownerSessionKey: intake.owner.ownerSessionKey,
-      ownerUserId: intake.owner.ownerUserId,
-      clientConversationId: clientId(
-        'conversation',
-        intake.owner.ownerSessionKey,
-        intake.idempotencyKey,
-      ),
-      surface: 'app',
-      productSurface: intake.productSurface ?? surfaceOfDiagnostics(intake.diagnostics),
-      pagePath: null,
-      title: intake.title,
-      contactEmail: intake.contactEmail ?? null,
-    });
-    await appendCustomerMessage(tx, {
-      conversationId,
-      ownerSessionKey: intake.owner.ownerSessionKey,
-      clientMessageId: clientId('message', intake.owner.ownerSessionKey, intake.idempotencyKey),
-      body: intake.message,
-    });
-    const opened = await openOrReopenCase(tx, {
-      conversationId,
-      escalationReason: intake.escalationReason,
-      category: intake.category,
-      subjectUserId: intake.subjectUserId ?? null,
-      diagnostics: intake.diagnostics ?? null,
-      handover: {
-        issue: intake.title,
-        findings: [],
-        stepsTried: [],
-        actionsTaken: [],
-        references: {},
-      },
-      actor: { kind: 'customer', userId: intake.owner.ownerUserId },
-    });
-    return {
-      ticketId: opened.ticketId,
-      conversationId,
-      reference: opened.reference,
-      created: opened.created,
-      commitment: opened.commitment,
-    };
+  return db.transaction((tx) => openCaseFromIntakeIn(tx, intake));
+}
+
+/** The same, inside a transaction the caller holds, so its own row commits with the case. */
+export async function openCaseFromIntakeIn(
+  tx: DatabaseAdapter,
+  intake: CaseIntake,
+): Promise<OpenedIntakeCase> {
+  const title = redactReportText(intake.title);
+  const { conversationId } = await createConversation(tx, {
+    ownerSessionKey: intake.owner.ownerSessionKey,
+    ownerUserId: intake.owner.ownerUserId,
+    clientConversationId: clientId(
+      'conversation',
+      intake.owner.ownerSessionKey,
+      intake.idempotencyKey,
+    ),
+    surface: 'app',
+    productSurface: intake.productSurface ?? productSurfaceOfDiagnostics(intake.diagnostics),
+    pagePath: null,
+    title,
+    contactEmail: intake.contactEmail ?? null,
   });
+  await appendCustomerMessage(tx, {
+    conversationId,
+    ownerSessionKey: intake.owner.ownerSessionKey,
+    clientMessageId: clientId('message', intake.owner.ownerSessionKey, intake.idempotencyKey),
+    body: redactReportText(intake.message),
+  });
+  const opened = await openOrReopenCase(tx, {
+    conversationId,
+    escalationReason: intake.escalationReason,
+    category: intake.category,
+    subjectUserId: intake.subjectUserId ?? null,
+    diagnostics: intake.diagnostics ?? null,
+    handover: {
+      issue: title,
+      findings: [],
+      stepsTried: [],
+      actionsTaken: [],
+      references: {},
+    },
+    actor: { kind: 'customer', userId: intake.owner.ownerUserId },
+  });
+  return {
+    ticketId: opened.ticketId,
+    conversationId,
+    reference: opened.reference,
+    created: opened.created,
+    commitment: opened.commitment,
+  };
 }

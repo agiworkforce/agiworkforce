@@ -165,6 +165,7 @@ export default function ProjectDetailPage() {
     loadMore: loadMoreProjectChats,
   } = useProjectConversations(projectId);
   const updateProject = useProjectStore((s) => s.updateProject);
+  const revertProject = useProjectStore((s) => s.revertProject);
   const addProject = useProjectStore((s) => s.addProject);
   const removeProject = useProjectStore((s) => s.removeProject);
   const setActiveProject = useProjectStore((s) => s.setActiveProject);
@@ -229,14 +230,15 @@ export default function ProjectDetailPage() {
       try {
         await webManagedCloudProjects.updateProject(project.id, patch);
       } catch (error) {
-        updateProject(project.id, {
+        revertProject(project.id, {
           iconEmoji: project.iconEmoji ?? undefined,
           accentColor: project.accentColor ?? undefined,
+          updatedAt: project.updatedAt,
         });
         toast.error(toUserMessage(error, 'Could not update the project appearance'));
       }
     },
-    [project, updateProject],
+    [project, revertProject, updateProject],
   );
 
   useEffect(() => {
@@ -301,12 +303,13 @@ export default function ProjectDetailPage() {
       }
       // The chat opens on the home composer's page, which starts from the
       // shared new-chat choices: hand it the choices made here instead. A
-      // skill and Deep Research belong to this one send, travel in the
+      // skill, Deep Research and Council belong to this one send, travel in the
       // handoff, and are cleared after it, as the composer clears its own.
       handOverComposerScope(projectComposerScope(project.id), {
         taskRerun: null,
         selectedSkillName: null,
         researchEnabled: false,
+        councilEnabled: false,
       });
       setActiveProject(project.id);
       router.push(projectChatHandoffHref(project.id, handoffId));
@@ -1112,6 +1115,7 @@ export default function ProjectDetailPage() {
             style={{ flexShrink: 0, marginBottom: 'var(--space-6)' }}
           >
             <ChatComposerNew
+              councilBlockedReason={null}
               onSend={handleProjectSend}
               onUpgradeRequest={handleUpgradeRequest}
               projectId={project.id}

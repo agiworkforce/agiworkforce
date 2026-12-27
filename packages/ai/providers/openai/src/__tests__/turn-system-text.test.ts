@@ -30,7 +30,11 @@ function latestTurn(text: string): ProviderMessage {
     role: 'user',
     content: [
       { type: 'text', text },
-      { type: 'text', text: formatTurnContext('The current UTC time is 12:00.') },
+      {
+        type: 'text',
+        text: formatTurnContext('The current UTC time is 12:00.'),
+        turnContext: true,
+      },
     ],
   };
 }

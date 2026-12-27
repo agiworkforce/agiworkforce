@@ -17,11 +17,7 @@ import {
   originApprovedForSensitiveRead,
   writeSensitiveReadApproval,
 } from '../src/features/computer-use/browserControlConsent';
-import {
-  addOneTimeSiteGrant,
-  hasOneTimeSiteGrant,
-  removeOneTimeSiteGrant,
-} from '../src/features/computer-use/oneTimeSiteGrants';
+import { taskSiteGrants } from '../src/features/computer-use/taskSiteGrants';
 import { normalizeApprovedSiteOrigin } from '../src/features/options/site-allowlist';
 import { buildSiteGrantCard } from '../src/features/side-panel/bubbles';
 import { APPROVAL_ARMING_DELAY_MS } from '../src/features/side-panel/approvalArming';
@@ -97,17 +93,20 @@ describe('every grant and every read of one use the same origin key', () => {
 
   it.each(ORIGINS)(
     'a one-time grant for %s is found by the page address and by the origin',
-    (origin) => {
-      const granted = addOneTimeSiteGrant(
-        `site_once_${crypto.randomUUID()}`,
-        `${origin}/signin.html`,
-        false,
-      );
+    async (origin) => {
+      const granted = taskSiteGrants.give({
+        grantId: `site_once_${crypto.randomUUID()}`,
+        task: 'reply-a',
+        panelId: 'panel-a',
+        origin: `${origin}/signin.html`,
+        tabId: 1,
+        use: 'act',
+      });
       expect(granted?.origin).toBe(origin);
-      expect(hasOneTimeSiteGrant(origin)).toBe(true);
-      expect(hasOneTimeSiteGrant(`${origin}/other/page?x=1`)).toBe(true);
-      removeOneTimeSiteGrant(granted!.grantId);
-      expect(hasOneTimeSiteGrant(origin)).toBe(false);
+      expect(taskSiteGrants.covers('reply-a', origin)).toBe(true);
+      expect(taskSiteGrants.covers('reply-a', `${origin}/other/page?x=1`)).toBe(true);
+      await taskSiteGrants.endTask('reply-a');
+      expect(taskSiteGrants.covers('reply-a', origin)).toBe(false);
     },
   );
 
