@@ -152,7 +152,11 @@ export function parseQuickWriteReply(
   if (use === 'window') {
     return quickWriteMayAskForWindow(request) ? { kind: 'needs-window' } : null;
   }
-  const chosen = use as QuickWriteUse;
+  // Text meant for the cursor while something is selected would be typed over it,
+  // so it is shown to the person instead.
+  const overSelection = use === 'insert' && request.selection.trim() !== '';
+  const chosen: QuickWriteUse =
+    request.task === 'write' && overSelection ? 'answer' : (use as QuickWriteUse);
   if (!fitsRequest(chosen, request)) return null;
   const text = request.appKind === 'code' ? withoutOuterBlankLines(body) : body.trim();
   if (text.trim() === '') return null;

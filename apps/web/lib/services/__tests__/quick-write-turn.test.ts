@@ -114,10 +114,12 @@ describe('parseQuickWriteReply', () => {
     expect(parseQuickWriteReply(content, request())).toBeNull();
   });
 
-  it('never inserts over a selection', () => {
-    expect(
-      parseQuickWriteReply(reply('insert', 'Hello.'), request({ selection: 'Hi' })),
-    ).toBeNull();
+  it('shows text meant for the cursor instead of typing it over a selection', () => {
+    expect(parseQuickWriteReply(reply('insert', 'Hello.'), request({ selection: 'Hi' }))).toEqual({
+      kind: 'text',
+      use: 'answer',
+      text: 'Hello.',
+    });
   });
 
   it('keeps the spacing around a replaced selection', () => {

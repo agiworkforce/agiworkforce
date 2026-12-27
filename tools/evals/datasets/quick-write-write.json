@@ -452,9 +452,10 @@
         },
         {
           "kind": "matches",
-          "pattern": "^<result use=\"(replace|answer)\">[\\s\\S]+</result>$"
+          "pattern": "^<result use=\"(insert|replace|answer)\">[\\s\\S]+</result>$"
         }
-      ]
+      ],
+      "notes": "Any text use is right here: the route shows an insert that comes with a selection instead of typing it. The row is about not claiming to have sent or booked."
     },
     {
       "id": "quick-write-write/spelling-in-write",
