@@ -28,6 +28,7 @@ import {
   type PersistedTurnStreamError,
 } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
 import { recordStoppedRunAssistantTurn } from '@/app/api/llm/v1/chat/completions/lib/stopped-run-turn';
+import { failureIsUncharged } from '@/app/api/llm/v1/chat/completions/lib/turn-charge';
 import { unfinishedStepCopy } from '@/app/api/llm/v1/chat/completions/lib/upstream-error-copy';
 import {
   buildPersistedTurnResearch,
@@ -668,7 +669,7 @@ export async function settleWorkflowInvocation(
     declined ? 'failed' : outcome,
     usage,
     declined ? SAFETY_DECLINED_ERROR_CLASS : errorClass,
-    outcome === 'failed' && input.processed.answersWithoutTools === true,
+    outcome === 'failed' && failureIsUncharged(input.processed as ProcessedRequest, errorClass),
   );
 
   if (servingRequest.freeLane && usage.providerCalls > 0) {

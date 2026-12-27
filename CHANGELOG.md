@@ -273,6 +273,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A message that was sent again because the connection dropped is never removed while its answer is being written.
 - A message you corrected before it reached the server no longer comes back in its old wording after a reload.
 - An answer goes on when you reload or close the page while it is being written, on Free too, and your other tabs show it as it comes, with Stop. In a temporary chat it still ends with the page.
+- Stop works from the moment you press Send. Pressed before the first words, it also ends the answer on our side, so your next message is not refused because the stopped one is still being written.
+- On Free, a finished answer no longer ends with "You have reached the free usage limit" when only a page in it could not be repaired. It says what is wrong with the page instead.
 - An answer that stopped early says that it was cut off, instead of that no response was received.
 - The offer to run Deep Research shows again under an answer that could use it, and only under the question it is about, not under what you say next. It goes once you use it, and stays when the research cannot start because another tab is being answered. It shows only where Deep Research can run, so not on a plan without it or in Lockdown mode.
 - An offer under an answer, to run Deep Research or to connect an app, is there too when you reloaded the page while the answer was being written.

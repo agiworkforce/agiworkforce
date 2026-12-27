@@ -81,6 +81,7 @@ import {
   type ManagedChatPurpose,
 } from '@agiworkforce/utils/managed-chat-idempotency';
 import {
+  cancelRunOfStoppedSend,
   createManagedCloudAgentRunClient,
   parseToolStatusDelta,
   parseToolResultDelta,
@@ -591,6 +592,17 @@ function isTermsRefusal(text: string): boolean {
 
 export async function cancelMobileCloudAgentRun(runId: string) {
   return createMobileCloudAgentRunClient().cancelRun(runId);
+}
+
+/** Stops the run of a send that was stopped before the server had named it. */
+export async function cancelMobileCloudSend(send: {
+  operationId: string;
+  purpose: CompletionPurpose;
+}): Promise<void> {
+  await cancelRunOfStoppedSend(
+    createMobileCloudAgentRunClient(),
+    createManagedChatIdempotencyKey({ surface: 'mobile', ...send }),
+  );
 }
 
 interface WorkspaceBoundRequest {

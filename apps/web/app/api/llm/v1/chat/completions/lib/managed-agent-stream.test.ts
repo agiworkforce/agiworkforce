@@ -767,6 +767,47 @@ describe('managed agent stream', () => {
     expect(finalize).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ uncharged: true }));
   });
 
+  it.each(['free_trial_token_budget_reached', 'free_promotion_turn_limit'])(
+    'charges what a turn without tools was given before our own limit stopped it (%s)',
+    async (code) => {
+      settleFreeTrialRequest.mockClear();
+      const usage = createObservedProviderUsage();
+      await readAll(
+        buildManagedAgentStream({
+          generator: canonicalTerminalGenerator(
+            [
+              { type: 'error', message: 'Limit reached.', code, retryable: false },
+              { type: 'task-state-changed', taskId: 'turn-1', state: 'failed' },
+              { type: 'stop', reason: 'error' },
+            ],
+            () => accumulateObservedProviderUsage(usage, { inputTokens: 90, outputTokens: 30 }),
+          ),
+          processed: {
+            ...processed,
+            answersWithoutTools: true,
+            managedUsage: undefined,
+            freeTrial: { kind: 'free_trial', userId: 'free-user', requestId: 'free-limit' },
+          } as unknown as ProcessedRequest,
+          usage,
+          completionReason: 'tool_loop_completed',
+          cancellationReason: 'client_cancelled_tool_loop',
+        }),
+      );
+
+      expect(settleFreeTrialRequest).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          cost: {
+            tokenMicrousd: observedProviderUsageLedgerMicrousd(usage, {
+              provider: 'anthropic',
+              model: 'claude-test',
+            }),
+            toolMicrousd: 0,
+          },
+        }),
+      );
+    },
+  );
+
   it.each([false, true])(
     'classifies canonical cancellation at EOF with journal=%s',
     async (journaled) => {

@@ -25,7 +25,10 @@ jest.mock('../services/api', () => {
   };
 });
 
-jest.mock('../services/streaming', () => ({ streamChat: jest.fn() }));
+jest.mock('../services/streaming', () => ({
+  streamChat: jest.fn(),
+  cancelMobileCloudSend: jest.fn(async () => undefined),
+}));
 jest.mock('../services/llmGate', () => ({
   ensureCloudSendConsent: jest.fn().mockResolvedValue(undefined),
 }));

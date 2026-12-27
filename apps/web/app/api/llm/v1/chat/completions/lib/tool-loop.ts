@@ -5941,6 +5941,25 @@ export async function* runToolLoop(
         // Grounding is priced against Google's free pool by recordGroundingSpend.
         searchSettledApartFor: GOOGLE_GROUNDING_PROVIDER,
       };
+      const estimateUnreportedUsage = (): void => {
+        if (stepUsage.providerCalls > 0 || !stepSink.text.trim()) return;
+        accumulateObservedProviderUsage(
+          stepUsage,
+          {
+            inputTokens: collectManagedPromptMaterials(attemptRequest).reduce(
+              (sum, material) => sum + estimateTokens(material, attemptRequest.model),
+              0,
+            ),
+            outputTokens: estimateTokens(stepSink.text, attemptRequest.model),
+            tokenSource: 'estimated',
+          },
+          {
+            provider: attemptProcessed.provider,
+            model: attemptRequest.model,
+            routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
+          },
+        );
+      };
       const executeProviderStep = async (): Promise<ToolLoopProviderStepResult> => {
         try {
           markTurnTiming(TURN_TIMING_SEGMENT.providerDispatch);
@@ -6013,6 +6032,11 @@ export async function* runToolLoop(
               ...(classification ? { classification } : {}),
             });
           }
+          // Only for a turn whose failure is not charged: elsewhere an estimate would bill the
+          // person for an answer the provider cut off without a count.
+          if (collected.finishReason === null && processed.answersWithoutTools) {
+            estimateUnreportedUsage();
+          }
           return {
             ...collected,
             thinkingBlocks: stepSink.thinkingBlocks,
@@ -6025,24 +6049,7 @@ export async function* runToolLoop(
               : {}),
           };
         } catch (error) {
-          if (stepUsage.providerCalls === 0 && stepSink.text.trim()) {
-            accumulateObservedProviderUsage(
-              stepUsage,
-              {
-                inputTokens: collectManagedPromptMaterials(attemptRequest).reduce(
-                  (sum, material) => sum + estimateTokens(material, attemptRequest.model),
-                  0,
-                ),
-                outputTokens: estimateTokens(stepSink.text, attemptRequest.model),
-                tokenSource: 'estimated',
-              },
-              {
-                provider: attemptProcessed.provider,
-                model: attemptRequest.model,
-                routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
-              },
-            );
-          }
+          estimateUnreportedUsage();
           if (
             processed.managedUsage &&
             stepUsage.providerCalls === 0 &&
@@ -6634,6 +6641,10 @@ export async function* runToolLoop(
     };
   };
 
+  let unrepairedPageNotice: string | null = null;
+  /** While a page repair is due the answer is whole, so a refused repair ends the turn as finished. */
+  const endRefusedStep = (stop: AsyncGenerator<Uint8Array>): AsyncGenerator<Uint8Array> =>
+    unrepairedPageNotice === null ? stop : finishWithNotice(unrepairedPageNotice);
   let hostedToolLimits: HostedToolLimits | null = null;
   let fewerSearchesAnnounced = false;
   /** A retry with a larger output cap or a dearer model asks again, for what is short. */
@@ -9600,7 +9611,7 @@ export async function* runToolLoop(
             });
         stepRequest.max_tokens = pricedRequest.max_tokens;
         if (!fitted?.ok) {
-          yield* stopAtFreeTrialLimit(processed.freeTrial);
+          yield* endRefusedStep(stopAtFreeTrialLimit(processed.freeTrial));
           return;
         }
       }
@@ -9613,7 +9624,7 @@ export async function* runToolLoop(
         });
       } catch (error) {
         if (!(error instanceof ManagedUsageRequestError)) throw error;
-        yield* stopAtRefusedCall(error, step);
+        yield* endRefusedStep(stopAtRefusedCall(error, step));
         return;
       }
       if (hostedToolLimits && !fewerSearchesAnnounced) {
@@ -9754,6 +9765,7 @@ export async function* runToolLoop(
           yield* emitNarrationDecision(narrationHold.accept(entry));
         }
         providerStep = await stepPromise;
+        unrepairedPageNotice = null;
         warnWhenInputPassesPriceThreshold({
           planTier: processed.subscriptionTier,
           model: stepRequest.model,
@@ -9849,7 +9861,7 @@ export async function* runToolLoop(
           return;
         }
         if (err instanceof ManagedUsageRequestError) {
-          yield* stopAtRefusedCall(err, step);
+          yield* endRefusedStep(stopAtRefusedCall(err, step));
           return;
         }
         const msg = err instanceof Error ? err.message : String(err);
@@ -10324,8 +10336,9 @@ export async function* runToolLoop(
         }
         // A page the answer made is checked before the turn ends. A script that
         // does not parse gets one repair step, which enters the loop again and so
-        // is reserved and step-budgeted like any other; past that the turn ends
-        // saying the page does not run, instead of presenting it as working.
+        // is reserved and step-budgeted like any other; past that, or when the
+        // repair is refused, the turn ends saying the page does not run, instead
+        // of presenting it as working.
         const pageCheck =
           isBlockedFinishReason(finishReason) || isCancelledFinishReason(finishReason)
             ? null
@@ -10366,6 +10379,7 @@ export async function* runToolLoop(
                 ...replayedAssistantStep(providerStep, textContent),
               });
               messages.push({ role: 'user', content: artifactRepairDirective(pageCheck.failures) });
+              unrepairedPageNotice = artifactCheckNotice(pageCheck.failures);
               continue;
             }
             yield* finishWithNotice(

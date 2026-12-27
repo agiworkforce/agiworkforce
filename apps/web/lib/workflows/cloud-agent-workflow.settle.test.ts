@@ -68,6 +68,7 @@ vi.mock('@/lib/services/free-lane/runtime-state-service', async (importOriginal)
   observeFreeLaneSettlement: mocks.observeFreeLane,
 }));
 vi.mock('@/lib/services/free-trial-service', () => ({
+  FREE_BUDGET_REACHED_ERROR_CLASS: 'free_trial_token_budget_reached',
   settleFreeTrialRequest: mocks.settleFreeTrial,
   applyFreeTrialProviderBudget: vi.fn(),
 }));
@@ -1323,6 +1324,22 @@ describe('durable cloud agent workflow settlement', () => {
         cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: 14_200 },
       }),
     );
+  });
+
+  it('charges what a turn without tools was given before our own limit stopped it', async () => {
+    const free = makeInput({ answersWithoutTools: true });
+    free.billing = {
+      kind: 'free_trial',
+      userId: 'user-1',
+      requestId: 'agi.chat.web.turn-1',
+      reservedMicrousd: 20_000,
+    };
+    for (const code of ['free_trial_token_budget_reached', 'free_promotion_turn_limit']) {
+      await settleWorkflowInvocation(free, 'failed', undefined, code);
+      expect(mocks.settleFreeTrial).toHaveBeenLastCalledWith(
+        expect.objectContaining({ cost: { tokenMicrousd: 4_200, toolMicrousd: 10_000 } }),
+      );
+    }
   });
 
   it('counts what a Free lane turn used against the route that served it', async () => {
