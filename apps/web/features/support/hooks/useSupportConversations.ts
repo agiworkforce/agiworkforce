@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupportConversationSummary } from '@agiworkforce/cloud-contracts/support';
 import { listSupportConversations, type SupportRequestFailure } from '../lib/conversation-client';
+import { useShownAccount } from './useShownAccount';
 
 export type ConversationListState =
   | { kind: 'loading' }
@@ -24,12 +25,21 @@ export function useSupportConversations(active: boolean): SupportConversationLis
   const stateRef = useRef(state);
   stateRef.current = state;
 
+  const refresh = useCallback(() => {
+    setNonce((value) => value + 1);
+  }, []);
+  const { noteShown } = useShownAccount(active, () => {
+    setState({ kind: 'loading' });
+    refresh();
+  });
+
   useEffect(() => {
     if (!active) return;
     const controller = new AbortController();
     void listSupportConversations({ signal: controller.signal })
       .then((result) => {
         if (controller.signal.aborted) return;
+        noteShown();
         setState(
           result.ok
             ? {
@@ -44,11 +54,7 @@ export function useSupportConversations(active: boolean): SupportConversationLis
     return () => {
       controller.abort();
     };
-  }, [active, nonce]);
-
-  const refresh = useCallback(() => {
-    setNonce((value) => value + 1);
-  }, []);
+  }, [active, nonce, noteShown]);
 
   const loadMore = useCallback(() => {
     const current = stateRef.current;

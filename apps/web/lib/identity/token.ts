@@ -64,16 +64,57 @@ export async function identityClientReady(): Promise<boolean> {
   return (await waitForBrowserClient().catch(() => null)) !== null;
 }
 
+/** `unknown` when the sign-in service could not be asked, so the session may well be alive. */
+export type SessionRenewal = 'renewed' | 'ended' | 'unknown';
+
+const RENEWAL_TIMEOUT_MS = 10_000;
+
+/** The SDK tries a token request that failed again for minutes; a person is waiting for this one. */
+function withinRenewalTimeout<T>(work: Promise<T>): Promise<T | 'unknown'> {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<'unknown'>((resolve) => {
+    timer = setTimeout(() => resolve('unknown'), RENEWAL_TIMEOUT_MS);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+async function renewSessionOf(client: IdentityBrowserClient): Promise<SessionRenewal> {
+  if (!client) return 'unknown';
+  if (!client.session) return 'ended';
+  const token = client.session.getToken({ skipCache: true }).then(
+    (value) => (value ? 'renewed' : 'ended') as SessionRenewal,
+    // A refusal by the service ends the session it held; anything else says nothing about it.
+    () => (client.session ? 'unknown' : 'ended') as SessionRenewal,
+  );
+  return withinRenewalTimeout(token);
+}
+
 /**
  * Mints a fresh session token, which also rewrites the session cookie. A page
  * whose first request lands just after the short-lived cookie expired, before
  * the client refreshed it, is still signed in.
  */
 export async function refreshIdentitySession(): Promise<boolean> {
-  try {
-    const client = await waitForBrowserClient();
-    return Boolean(await client?.session?.getToken({ skipCache: true }));
-  } catch {
-    return false;
+  return (await renewSessionOf(await waitForBrowserClient())) === 'renewed';
+}
+
+const CLIENT_RETRY_PAUSE_MS = 250;
+let clientFirstWantedAt: number | null = null;
+
+/** Where the client is loaded only once it is wanted, its script may still be on the way. */
+async function waitForClientOnTheWay(): Promise<IdentityBrowserClient> {
+  clientFirstWantedAt ??= Date.now();
+  const giveUpAt = clientFirstWantedAt + RENEWAL_TIMEOUT_MS;
+  let client = await waitForBrowserClient();
+  while (!client && Date.now() < giveUpAt) {
+    await new Promise((resolve) => setTimeout(resolve, CLIENT_RETRY_PAUSE_MS));
+    client = await waitForBrowserClient();
   }
+  return client;
+}
+
+/** Renews the session and tells a session that is over from one that could not be asked about. */
+export async function renewIdentitySession(): Promise<SessionRenewal> {
+  if (navigator.onLine === false) return 'unknown';
+  return renewSessionOf(await waitForClientOnTheWay());
 }

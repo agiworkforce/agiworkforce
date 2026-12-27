@@ -13,6 +13,7 @@ import type {
 import type { SupportThread } from '../hooks/useSupportThread';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 import { describeSupportFailure, type SupportRequestFailure } from '../lib/conversation-client';
+import { supportSignInHref } from '../lib/sign-in-return';
 import type { SupportStepUpRunner } from '../lib/support-client';
 import { MessengerComposer, type MessengerComposerHandle } from './MessengerComposer';
 import { MessengerHumanRequest } from './MessengerHumanRequest';
@@ -240,7 +241,7 @@ export function MessengerConversation({
   const toolbar = linkMode ? (
     <span className={styles['handledBy']}>
       Opened from an email link: you can read and reply here.{' '}
-      <a className={styles['textButton']} href="/login">
+      <a className={styles['textButton']} href={supportSignInHref(conversationId)}>
         Sign in to do more
       </a>
     </span>

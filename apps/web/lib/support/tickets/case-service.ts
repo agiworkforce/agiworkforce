@@ -2,8 +2,10 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
+  FINISHED_TICKET_STATUSES,
   SUPPORT_CASE_CATEGORY_LABEL,
   SupportCaseHandoverSchema,
+  canDeskTransition,
   supportCaseCustomerStatus,
   type SupportCaseCategory,
   type SupportCaseHandover,
@@ -130,15 +132,6 @@ export class ConversationNotFoundError extends Error {
     super('No such support conversation');
     this.name = 'ConversationNotFoundError';
   }
-}
-
-const FINISHED: readonly TicketStatus[] = ['resolved', 'closed'];
-
-/** Staff may move a case anywhere but where it already is; a finished case reopens. */
-export function canDeskTransition(from: TicketStatus, to: TicketStatus): boolean {
-  if (from === to) return false;
-  if (to === 'open') return FINISHED.includes(from);
-  return true;
 }
 
 /** Who owes the next message once a case is in a status. */
@@ -518,7 +511,7 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
     ]);
   }
 
-  if (FINISHED.includes(existing.status)) {
+  if (FINISHED_TICKET_STATUSES.includes(existing.status)) {
     const reopenedCategory =
       existing.category === 'other' && input.category ? input.category : existing.category;
     const reopenedPriority = withCategoryFloor(existing.priority, reopenedCategory);
@@ -728,7 +721,7 @@ export async function onCustomerMessage(
       `update public.support_tickets set last_customer_message_at = $2 where id = $1`,
       [existing.id, at],
     );
-    if (!input.needsPerson && !FINISHED.includes(existing.status)) {
+    if (!input.needsPerson && !FINISHED_TICKET_STATUSES.includes(existing.status)) {
       return { reopened: false, events: [] };
     }
     const prior = existing.escalation_reason as SupportEscalationReason | null;
@@ -749,7 +742,7 @@ export async function onCustomerMessage(
     await moveHandler(tx, existing, writer, 'human_requested', false);
   }
 
-  if (FINISHED.includes(existing.status)) {
+  if (FINISHED_TICKET_STATUSES.includes(existing.status)) {
     const dueAt = responseDueAt(input.at, existing.priority, policy).toISOString();
     const reopenedTo: TicketStatus = existing.assigned_to_user_id ? 'in_progress' : 'open';
     await tx.query(
@@ -1004,7 +997,7 @@ export async function replyToCase(
       where id = $1`,
     [row.id, to, waitingOn, dueAt],
   );
-  if (FINISHED.includes(to)) await endAccessLinks(tx, row.handoff_session_id);
+  if (FINISHED_TICKET_STATUSES.includes(to)) await endAccessLinks(tx, row.handoff_session_id);
   if (to !== row.status && !(row.status === 'open' && to === 'in_progress')) {
     await postStatusChange(
       tx,
@@ -1163,12 +1156,13 @@ export async function updateCase(
     sets.push(statusColumns(patch.status));
     const waitingOn = waitingOnFor(patch.status);
     set('waiting_on', waitingOn);
-    if (FINISHED.includes(row.status)) {
+    if (FINISHED_TICKET_STATUSES.includes(row.status)) {
       sets.push('reopened_count = reopened_count + 1', 'reopened_at = now()');
       await bumpConversationAccessEpoch(tx, row.handoff_session_id);
     }
     await postStatusChange(tx, row, patch.status, assigneeAfter !== null, actor, messages);
-    if (FINISHED.includes(patch.status)) await endAccessLinks(tx, row.handoff_session_id);
+    if (FINISHED_TICKET_STATUSES.includes(patch.status))
+      await endAccessLinks(tx, row.handoff_session_id);
     if (patch.status === 'resolved' || patch.status === 'awaiting_customer') {
       await queueSupportNotification(tx, {
         conversationId: row.handoff_session_id,
@@ -1189,7 +1183,7 @@ export async function updateCase(
   const supportTakes =
     givenUp ||
     (row.handler === 'ai' &&
-      !FINISHED.includes(statusAfter) &&
+      !FINISHED_TICKET_STATUSES.includes(statusAfter) &&
       (givenToPerson || statusAfter !== row.status));
   if (supportTakes) {
     const unassigned = after.assignee === null;
@@ -1253,7 +1247,7 @@ export async function takeOverCase(
   const toInProgress = row.status === 'open';
   // A case handed back to the assistant owed nothing; taking it again means support
   // owes the customer a reply, with a fresh deadline.
-  const owesAgain = row.waiting_on === 'none' && !FINISHED.includes(row.status);
+  const owesAgain = row.waiting_on === 'none' && !FINISHED_TICKET_STATUSES.includes(row.status);
   const dueAt = owesAgain
     ? responseDueAt(new Date(), row.priority, await loadResponsePolicy()).toISOString()
     : null;
@@ -1349,7 +1343,7 @@ export async function closeCaseForCustomer(
   input: { conversationId: string; outcome: 'resolved' | 'no_longer_needed'; at?: Date },
 ): Promise<{ events: SupportEventMessageView[] }> {
   const row = await lockCaseByConversation(tx, input.conversationId);
-  if (!row || FINISHED.includes(row.status)) return { events: [] };
+  if (!row || FINISHED_TICKET_STATUSES.includes(row.status)) return { events: [] };
   const to: TicketStatus = input.outcome === 'resolved' ? 'resolved' : 'closed';
   const at = (input.at ?? new Date()).toISOString();
   await tx.query(

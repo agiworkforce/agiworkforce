@@ -1,5 +1,6 @@
 import { addCsrfHeaders, clearCsrfToken } from '@/lib/client/csrf';
 import { isCsrfRejection } from '@/lib/client/csrf-rejection';
+import { sendForSession } from '@/lib/identity/session-fetch';
 import {
   SUPPORT_ACTIONS_ISSUE_PATH,
   SUPPORT_CLAIMABLE_CONVERSATIONS_PATH,
@@ -30,6 +31,7 @@ import {
   type SupportSendMessageResponse,
 } from '@agiworkforce/cloud-contracts/support';
 import { inAppPath } from '@agiworkforce/types';
+import { fetchSupportSignedIn } from './support-client';
 
 /**
  * Why a request did not succeed, in the terms the messenger acts on. `offline`
@@ -133,6 +135,11 @@ function failureBeforeSending(error: unknown): SupportRequestFailure {
   return status === 429 ? { kind: 'rate_limited', retryAfterMs: null } : { kind: 'server', status };
 }
 
+/** What a visitor is told of a conversation or an account page that is not theirs. */
+function readsAsSignedOut(response: Response): boolean {
+  return response.status === 401 || response.status === 404;
+}
+
 async function request<T>(
   path: string,
   init: {
@@ -156,16 +163,22 @@ async function request<T>(
     if (init.signal) options.signal = init.signal;
     return fetch(path, options);
   };
+  const sendWithLiveCsrf = async (): Promise<Response> => {
+    const response = await send();
+    if (method === 'GET' || !(await isCsrfRejection(response))) return response;
+    clearCsrfToken();
+    return send();
+  };
   let response: Response;
+  let settled: boolean;
   try {
-    response = await send();
-    if (method !== 'GET' && (await isCsrfRejection(response))) {
-      clearCsrfToken();
-      response = await send();
-    }
+    ({ response, settled } = await sendForSession(sendWithLiveCsrf, readsAsSignedOut));
   } catch (error) {
     if (init.signal?.aborted) throw error;
     return { ok: false, failure: failureBeforeSending(error) };
+  }
+  if (!settled && (await fetchSupportSignedIn(init.signal)) !== true) {
+    return { ok: false, failure: { kind: 'server', status: response.status } };
   }
   if (!response.ok) return { ok: false, failure: await failureFor(response) };
   const data = await readJson(response);

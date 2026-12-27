@@ -119,6 +119,16 @@ First run: to confirm
 | 71 | Offline | Click "Retry" | One message, one answer | 60 s |
 | 72 | Refresh | Reload | The page loads and the panel opens again by itself on the same view | 30 s |
 | 73 | Refresh | Look | The conversation is still there with each message once | 30 s |
+| 74 | Session ends while idle | Set up SIGN-IN free | The chat page | 60 s |
+| 75 | Session ends while idle | Open `http://localhost:3000/support` | The Support page | 20 s |
+| 76 | Session ends while idle | Click the headset button if the panel is closed | The panel is open | 10 s |
+| 77 | Session ends while idle | Click a conversation under "Your conversations" | The conversation with its messages | 20 s |
+| 78 | Session ends while idle | Wait 4 minutes | The conversation is still there. It never says "This conversation is no longer available." | 250 s |
+| 79 | Session ends while idle | Reload | The panel opens again on the same conversation with its messages | 40 s |
+| 80 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
+| 81 | Session ends mid-action | Look at the first tab | The messages are gone, with "This conversation is no longer available.", "Sign in to see your conversations" and "Go to support home" | 40 s |
+| 82 | Session ends mid-action | Click "Sign in to see your conversations" | The sign-in page | 20 s |
+| 83 | Session ends mid-action | Set up SIGN-IN free | The Support page again, with the panel open on that conversation and its messages. An account that did not start it reads "This conversation is no longer available." and none of its words | 60 s |
 
 ### Pass
 

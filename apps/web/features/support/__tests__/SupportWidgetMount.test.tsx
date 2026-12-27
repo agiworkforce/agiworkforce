@@ -610,7 +610,7 @@ describe('SupportWidgetMount', () => {
     expect(await screen.findByText('This conversation is no longer available.')).toBeVisible();
     expect(
       await screen.findByRole('link', { name: 'Sign in to see your conversations' }),
-    ).toHaveAttribute('href', '/login');
+    ).toHaveAttribute('href', expect.stringMatching(/^\/login\?redirectTo=.*conv-gone$/u));
     expect(screen.getByRole('button', { name: 'Go to support home' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add to my account' })).not.toBeInTheDocument();
   });
