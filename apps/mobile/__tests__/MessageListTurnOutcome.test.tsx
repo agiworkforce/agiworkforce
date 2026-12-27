@@ -26,7 +26,6 @@ jest.mock('@shopify/flash-list', () => {
 });
 
 jest.mock('react-i18next', () => ({
-  ...jest.requireActual('react-i18next'),
   useTranslation: () => ({ t: (_key: string, fallback: string) => fallback }),
 }));
 jest.mock('react-native-gesture-handler', () => ({ Swipeable: () => null }));
