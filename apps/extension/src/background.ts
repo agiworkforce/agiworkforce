@@ -1944,22 +1944,17 @@ function setNativeReconnectProgress(progress: NativeReconnectProgress): void {
 }
 
 /**
- * `connectedToDesktop` records that the native host has answered on this
- * profile, not that it is answering right now. A closed Desktop app is a
- * reconnect, not an unpairing, so only a permanently unavailable host, an
- * explicit unpair, Desktop refusing this profile's pair token, or a Managed
- * Cloud account change clears it.
+ * `connectedToDesktop` says how the stored pairing stands, never that Desktop
+ * is connected right now. True once Desktop has answered on this profile, and
+ * absent while a new pairing has not had an answer yet: both are waited for.
+ * False ends that, and only a permanently unavailable host, an unpair, Desktop
+ * refusing this profile's pair token, or a Managed Cloud account change sets
+ * it. A new pairing and a reconnect the person asks for lift it again.
  */
 function setDesktopPaired(paired: boolean): void {
   void storageUtils.setItem(DESKTOP_PAIRED_KEY, paired);
 }
 
-/**
- * A user who has never paired AGI Desktop has no native host to reach, so an
- * automatic connectNative on every worker start only produced a failed connect
- * and a warning. Pairing, manual reconnect and any request that needs the host
- * still connect directly.
- */
 /**
  * A pairing is a credential of one account. Drop it when this worker can
  * read a different signed-in account, or a real sign-out. A Clerk read that
@@ -2137,11 +2132,17 @@ async function readDesktopConnectCredential(): Promise<{
   }
 }
 
+/**
+ * A user who has never paired AGI Desktop has no native host to reach, so an
+ * automatic connectNative on every worker start only produced a failed connect
+ * and a warning. Pairing, manual reconnect and any request that needs the host
+ * still connect directly.
+ */
 async function shouldAutoConnectToDesktop(): Promise<boolean> {
   await nativeReconnectRestored;
   if (_bgCtx.nativeReconnectGaveUp) return false;
   if (await revokeMismatchedDesktopPairing()) return false;
-  return (await storageUtils.getItem<boolean>(DESKTOP_PAIRED_KEY, false)) === true;
+  return holdsDesktopPairing();
 }
 
 /**
@@ -2165,7 +2166,7 @@ async function resumeDesktopConnection(): Promise<boolean> {
     }
     answeredAttempts = plan.answeredAttempts;
   }
-  if (!(await shouldAutoConnectToDesktop()) || !(await holdsDesktopPairing())) return false;
+  if (!(await shouldAutoConnectToDesktop())) return false;
   if (!state.nativePort && !_bgCtx.nativeHandshakeInFlight) noteAnsweredAttempts(answeredAttempts);
   connectToNativeHost();
   return true;
@@ -2176,10 +2177,11 @@ function noteAnsweredAttempts(answeredAttempts: number): void {
   setNativeReconnectProgress({ ..._bgCtx.nativeReconnect, answeredAttempts });
 }
 
+/** Whether a pairing is stored that nothing has ended, also before Desktop first answered on it. */
 async function holdsDesktopPairing(): Promise<boolean> {
   return (
     !_bgCtx.nativeReconnectGaveUp &&
-    (await storageUtils.getItem<boolean>(DESKTOP_PAIRED_KEY, false)) === true &&
+    (await storageUtils.getItem<boolean>(DESKTOP_PAIRED_KEY)) !== false &&
     (await readDesktopPairToken()) !== null
   );
 }
@@ -2290,6 +2292,7 @@ function resetNativeReconnectState(): void {
 async function triggerManualReconnect(): Promise<ExtensionResponse> {
   activePairedBrowserCommand?.driver?.cancel('The AGI Desktop connection was replaced.');
   resetNativeReconnectState();
+  void storageUtils.removeItem(DESKTOP_PAIRED_KEY);
   const previousPort = state.nativePort;
   state.nativePort = null;
   nativeSessionSecret = null;

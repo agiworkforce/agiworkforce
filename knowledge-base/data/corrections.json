@@ -4333,7 +4333,7 @@
    ]
   },
   "20-features/074-browser-extension/F074-08-desktop-app-pairing-and-connection-status.md": {
-   "why": "chrome waits for a closed desktop since 2026-12-26",
+   "why": "chrome waits for a closed desktop since 2026-12-26; joined on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -4341,6 +4341,14 @@
      ],
      "to": [
       "- After an unpair that Desktop did not hear or could not save: 'Unpaired in this browser, but Desktop has not removed the pairing yet. Chrome asks Desktop again while both are open, or you can remove it in Desktop's settings now.' (pairing.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- Paired record under key agi_paired_desktop and flag connectedToDesktop (pairing.ts:21-30)."
+     ],
+     "to": [
+      "- Paired record under key agi_paired_desktop, and flag connectedToDesktop: true once Desktop has answered, absent for a new pairing that has had no answer yet, false when the pairing has ended. It never means connected now (pairing.ts:21-30, background.ts)."
      ]
     },
     {

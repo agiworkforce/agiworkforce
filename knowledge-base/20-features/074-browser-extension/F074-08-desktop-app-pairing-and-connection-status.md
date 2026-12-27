@@ -101,7 +101,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Settings**
 
 - Bridge address stored under key agi_bridge_url in store:chrome-storage-local (pairing.ts:300-310); no UI to change it was found.
-- Paired record under key agi_paired_desktop and flag connectedToDesktop (pairing.ts:21-30).
+- Paired record under key agi_paired_desktop, and flag connectedToDesktop: true once Desktop has answered, absent for a new pairing that has had no answer yet, false when the pairing has ended. It never means connected now (pairing.ts:21-30, background.ts).
 
 ## 3. Current implementation
 
