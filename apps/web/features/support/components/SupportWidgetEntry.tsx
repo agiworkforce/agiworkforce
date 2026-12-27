@@ -8,10 +8,11 @@ import {
   closeSupportMessenger,
   openSupportMessenger,
   setMessengerAvailable,
+  showMessengerView,
   useMessengerState,
 } from '../lib/messenger-store';
 import { isSupportWidgetVisible } from '../lib/route-visibility';
-import { takeConversationToReturnTo } from '../lib/sign-in-return';
+import { takeViewToReturnTo } from '../lib/sign-in-return';
 import { isSupportWidgetEnabled } from '../lib/widget-flag';
 
 const SupportWidgetMount = onDemand(
@@ -35,8 +36,10 @@ export function SupportWidgetEntry({ nonce = '' }: { nonce?: string }) {
   }, [available]);
   useEffect(() => {
     if (!available) return;
-    const conversationId = takeConversationToReturnTo();
-    if (conversationId) openSupportMessenger({ conversationId });
+    const view = takeViewToReturnTo();
+    if (!view) return;
+    showMessengerView(view);
+    openSupportMessenger();
   }, [available, pathname]);
   if (!available) return null;
   const launcher = isSupportWidgetVisible(pathname);

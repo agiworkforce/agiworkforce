@@ -1021,13 +1021,11 @@ describe('what the sign-in screen may say of a session that is over', () => {
     expect(await said()).toBe(false);
   });
 
-  describe('with several tabs open when it is ended elsewhere', () => {
-    /** Tells every open page what another one took out of the browser. */
-    const tellOthers = (key: string, newValue: string | null) =>
-      window.dispatchEvent(
-        new StorageEvent('storage', { key, newValue, storageArea: localStorage }),
-      );
+  /** Tells every open page what another one wrote or took out of the browser. */
+  const tellOthers = (key: string, newValue: string | null) =>
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue, storageArea: localStorage }));
 
+  describe('with several tabs open when it is ended elsewhere', () => {
     it('is told in a tab whose sign-in screen opens after another tab has cleaned up', async () => {
       const tab = await openPage();
       const first = await openPage();
@@ -1107,6 +1105,25 @@ describe('what the sign-in screen may say of a session that is over', () => {
       await tab.noticesTheEnd();
       heard();
       expect(tab.sessionNote.takeSessionEndedWhileShown()).toBe(false);
+    });
+
+    it('nothing is said when that tab was loaded before the last release', async () => {
+      const tab = await openPage();
+      tellOthers('agi.logging-out', JSON.stringify({ accountId: 'user-1', at: Date.now() }));
+      await tab.noticesTheEnd();
+      expect(tab.sessionNote.takeSessionEndedWhileShown()).toBe(false);
+
+      const late = await openPage();
+      expect(late.sessionNote.sessionEndIsExplained()).toBe(true);
+    });
+
+    it('what a tab from before the last release says late does not end the next session', async () => {
+      await openPage();
+      signInCookies('user-1', 'session-2');
+      tellOthers('agi.logging-out', JSON.stringify({ accountId: 'user-1', at: Date.now() }));
+      const { heldSessionIsOver, personIsLoggingOut } = await import('../session-over');
+      expect(heldSessionIsOver()).toBe(false);
+      expect(personIsLoggingOut()).toBe(false);
     });
 
     it('it is said of a later session that ends elsewhere', async () => {

@@ -24,7 +24,13 @@ import {
   noteSessionLifetime,
   takeSessionEndedWhileShown,
 } from './session-note';
-import { noteLogOutBegins, noteLogOutGivenUp, noteSessionFoundOver } from './session-over';
+import {
+  noteLoggedOut,
+  noteLogOutBegins,
+  noteLogOutGivenUp,
+  noteSessionFoundOver,
+  personIsLoggingOut,
+} from './session-over';
 import type { UnconfirmedSession } from './session-standing';
 import {
   ANONYMOUS_ACCOUNT_SEGMENT,
@@ -462,6 +468,13 @@ function recordOtherTabWrite(event: StorageEvent): void {
   if (event.key === null) {
     forgetOtherTabWrites();
     return;
+  }
+  // A tab loaded before SESSION_OVER_KEY existed tells of a log out only this way. Remove after
+  // 2027-03-01: a session lives 30 days at most, so no such tab has one left to log out of by then.
+  if (event.key === LOGGING_OUT_KEY && event.newValue !== null) {
+    // Without a session: the cookies may already name the next one.
+    if (!personIsLoggingOut()) noteLoggedOut(null);
+    noteSessionEndExplained();
   }
   if (!isClearedOnSignOut(event.key)) return;
   otherTabWriteCount += 1;

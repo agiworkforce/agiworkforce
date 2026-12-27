@@ -160,7 +160,7 @@ const MESSENGER_AT_REST = {
   open: false,
   view: { kind: 'home' },
   request: null,
-  sessionEnded: false,
+  sessionEnd: null,
 };
 const mediaOwner = {
   userId: 'media-user',
