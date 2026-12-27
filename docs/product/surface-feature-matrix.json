@@ -3921,7 +3921,14 @@
             "n/a": 4,
             "unverified": 3
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-27",
+              "buildTested": "f9985d4cdfde22f50ac4b6a240bc716265ca9d52"
+            }
+          }
         },
         "mobile": {
           "state": "present",

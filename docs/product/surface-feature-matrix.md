@@ -439,7 +439,7 @@ this document.
 ### Voice
 
 - **web**: present. `apps/web/features/chat/components/Composer/VoiceEntryButton.tsx`, reached by `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (import). Ledger: 71 mapped (36 done, 1 partial, 25 missing, 6 n/a, 3 unverified). Verified: partial on 2026-11-30 at 5647ad7d17.
-- **desktop**: present. `apps/desktop/electron/voiceDictation.ts`, reached by `apps/desktop/electron/main.ts` (import). Ledger: 71 mapped (38 done, 2 partial, 24 missing, 4 n/a, 3 unverified). Verified: no record.
+- **desktop**: present. `apps/desktop/electron/voiceDictation.ts`, reached by `apps/desktop/electron/main.ts` (import). Ledger: 71 mapped (38 done, 2 partial, 24 missing, 4 n/a, 3 unverified). Verified: pass on 2026-12-27 at f9985d4cdf.
 - **mobile**: present. `apps/mobile/app/(app)/voice.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 71 mapped (34 done, 1 partial, 23 missing, 11 n/a, 2 unverified). Verified: no record.
 - **cli**: present. `apps/cli/src/voice.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 71 mapped (25 done, 1 partial, 18 missing, 27 n/a). Verified: no record.
 - **vscode**: present. `apps/extension-vscode/src/features/sidebar-webview/dictationCapturePage.ts`, reached by `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` (import). Ledger: 71 mapped (5 done, 2 partial, 22 missing, 42 n/a). Verified: no record.

@@ -12,7 +12,10 @@ import {
   type FakePanel,
 } from './quick-write-harness';
 
-vi.mock('@/lib/identity/useSessionSnapshot', () => ({
+type SessionSnapshotModule = typeof import('@/lib/identity/useSessionSnapshot');
+
+vi.mock('@/lib/identity/useSessionSnapshot', async (importOriginal) => ({
+  ...(await importOriginal<SessionSnapshotModule>()),
   useSessionSnapshot: () => () => ({
     userId: 'user-a',
     sessionId: 'session-a',

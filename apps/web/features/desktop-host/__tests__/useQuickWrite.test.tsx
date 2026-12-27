@@ -16,7 +16,10 @@ import {
 } from './quick-write-harness';
 
 const session = vi.hoisted(() => ({ signedIn: true }));
-vi.mock('@/lib/identity/useSessionSnapshot', () => ({
+type SessionSnapshotModule = typeof import('@/lib/identity/useSessionSnapshot');
+
+vi.mock('@/lib/identity/useSessionSnapshot', async (importOriginal) => ({
+  ...(await importOriginal<SessionSnapshotModule>()),
   useSessionSnapshot: () => () =>
     session.signedIn
       ? {
