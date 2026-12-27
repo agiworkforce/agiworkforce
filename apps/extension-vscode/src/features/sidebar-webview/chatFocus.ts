@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 
 export interface FocusableChat {
-  resetConversation(): void;
+  startNewConversation(): Promise<boolean>;
   resumeConversation(threadId: string): Promise<boolean>;
   checkpointsAvailable(): Promise<boolean>;
   showCheckpoints(): Promise<void>;

@@ -36,6 +36,7 @@ pub mod diagnostics_bundle;
 pub mod diff_model;
 pub mod doctor;
 pub mod documents;
+pub mod editor_context;
 pub mod errors;
 pub mod hex;
 mod session_browser;
@@ -5744,6 +5745,11 @@ fn handle_approvals_command(action: &ApprovalsSubcommand) -> Result<()> {
                     approval_audit::ApprovalDecision::Denied => "denied",
                     approval_audit::ApprovalDecision::BlockedByRule => "blocked by rule",
                 };
+                let decided_by = entry
+                    .decided_by
+                    .filter(|_| entry.decision != approval_audit::ApprovalDecision::BlockedByRule)
+                    .map(|by| format!(" {}", by.words()))
+                    .unwrap_or_default();
                 let reason = entry
                     .reason
                     .map(|reason| format!(" ({reason})"))
@@ -5751,7 +5757,7 @@ fn handle_approvals_command(action: &ApprovalsSubcommand) -> Result<()> {
                 println!(
                     "{}",
                     terminal_text::sanitize_single_line(&format!(
-                        "{}  {decision}{reason}  {}  {}",
+                        "{}  {decision}{decided_by}{reason}  {}  {}",
                         entry.timestamp, entry.tool_name, entry.target
                     ))
                 );
@@ -6614,6 +6620,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                 if !exec_files.images.is_empty() {
                     session.pending_image_blocks = exec_files.images;
                 }
+                session.typed_prompt = typed_argument(prompt);
                 let is_json = *json;
                 if cli.json_events || *exec_json_events {
                     let session_id = session
@@ -8449,6 +8456,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
             cli.agent.clone(),
             model_fallback_chain.clone(),
             auto_route_seed,
+            cli.prompt.as_deref().and_then(typed_argument),
         )
         .await;
     }
@@ -8750,6 +8758,12 @@ pub fn read_file_contexts(files: &[String]) -> Result<FileContextResult> {
     })
 }
 
+/// The prompt as the person typed it, without piped input or attached files.
+/// `-` stands for the piped input, which can hold anything.
+fn typed_argument(prompt: &str) -> Option<Vec<String>> {
+    (prompt != "-").then(|| vec![prompt.to_string()])
+}
+
 /// Combine positional prompt, stdin content, and file context into the final prompt.
 pub fn build_final_prompt(
     positional: Option<&str>,
@@ -8950,20 +8964,46 @@ fn waiting_for_first_response_notice(
     )
 }
 
+/// Whether the model has produced anything of its answer, text or a tool call.
+#[derive(Default)]
+struct FirstResponse(std::sync::atomic::AtomicBool);
+
+impl FirstResponse {
+    fn arrived(&self) {
+        self.0.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    fn heard(&self, event: &crate::tui::app_event::TuiAppEvent) {
+        use crate::tui::app_event::TuiAppEvent;
+        // What the CLI says of itself is not the model answering.
+        if !matches!(
+            event,
+            TuiAppEvent::ModelRequested
+                | TuiAppEvent::Notification { .. }
+                | TuiAppEvent::ContextCompacted { .. }
+        ) {
+            self.arrived();
+        }
+    }
+
+    fn has_arrived(&self) -> bool {
+        self.0.load(std::sync::atomic::Ordering::Relaxed)
+    }
+}
+
 /// Resolves only when the model has produced nothing (no text, no tool call)
 /// for `limit`, printing a notice to stderr on the way. Once anything arrives
 /// it never resolves, so a long answer or a long tool run is not cut short.
 async fn first_response_deadline(
-    activity: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    response: std::sync::Arc<FirstResponse>,
     model: String,
     limit: std::time::Duration,
 ) {
-    use std::sync::atomic::Ordering;
     let started = std::time::Instant::now();
     let mut next_notice = FIRST_RESPONSE_NOTICE_AFTER;
     loop {
         tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-        if activity.load(Ordering::Relaxed) {
+        if response.has_arrived() {
             return std::future::pending().await;
         }
         let waited = started.elapsed();
@@ -8997,7 +9037,6 @@ async fn send_until_interrupted(
     prompt: &str,
     mut on_chunk: models::StreamCallback,
 ) -> OneShotTurn {
-    use std::sync::atomic::{AtomicBool, Ordering};
     enum Outcome {
         Finished(Result<agent::TurnResult>),
         Interrupted,
@@ -9005,16 +9044,13 @@ async fn send_until_interrupted(
     }
     let streamed = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
     let sink = std::sync::Arc::clone(&streamed);
-    // Anything the model produces, text or a tool call, counts as a response.
-    let activity = std::sync::Arc::new(AtomicBool::new(false));
-    let chunk_activity = std::sync::Arc::clone(&activity);
-    let tool_activity = std::sync::Arc::clone(&activity);
+    let response = std::sync::Arc::new(FirstResponse::default());
+    let from_chunks = std::sync::Arc::clone(&response);
+    let from_events = std::sync::Arc::clone(&response);
     let installed_tool_sink = session.on_tool_event.as_ref().map(|sink| sink.0.clone());
     let forward = installed_tool_sink.clone();
     session.on_tool_event = Some(agent::ToolEventSink(std::sync::Arc::new(move |event| {
-        if !matches!(event, crate::tui::app_event::TuiAppEvent::ModelRequested) {
-            tool_activity.store(true, Ordering::Relaxed);
-        }
+        from_events.heard(&event);
         if let Some(forward) = &forward {
             forward(event);
         }
@@ -9026,7 +9062,7 @@ async fn send_until_interrupted(
             config,
             prompt,
             Box::new(move |chunk| {
-                chunk_activity.store(true, Ordering::Relaxed);
+                from_chunks.arrived();
                 if let Ok(mut buffer) = sink.lock() {
                     buffer.push_str(chunk);
                 }
@@ -9034,7 +9070,7 @@ async fn send_until_interrupted(
             }),
         ) => Outcome::Finished(result),
         () = interrupt_or_terminate() => Outcome::Interrupted,
-        () = first_response_deadline(activity, model.clone(), limit) => Outcome::NoResponse,
+        () = first_response_deadline(response, model.clone(), limit) => Outcome::NoResponse,
     };
     session.on_tool_event = installed_tool_sink.map(agent::ToolEventSink);
     let partial = || {
@@ -9049,7 +9085,7 @@ async fn send_until_interrupted(
                 &result,
                 Ok(turn) if turn.incomplete == Some(errors::IncompleteTurnCause::StepLimitReached)
             ) {
-                STOPPED_AT_STEP_LIMIT.store(true, Ordering::SeqCst);
+                STOPPED_AT_STEP_LIMIT.store(true, std::sync::atomic::Ordering::SeqCst);
             }
             OneShotTurn::Finished(result)
         }
@@ -9625,6 +9661,7 @@ pub async fn run_oneshot(
     agent_name: Option<String>,
     fallback_chain: routing::fallback::FallbackChain,
     auto_route_seed: Option<routing::classify::AutoRouteSeed>,
+    typed_prompt: Option<Vec<String>>,
 ) -> Result<()> {
     crate::tier_cache::ensure_plan_models_cached().await;
     let resolved_provider_override = models::plan_first_provider_override(
@@ -9699,6 +9736,7 @@ pub async fn run_oneshot(
     if !image_attachments.is_empty() {
         session.pending_image_blocks = image_attachments;
     }
+    session.typed_prompt = typed_prompt;
 
     // `--json-events` is the advertised CI stream: it replaces every other
     // output mode, whether stdout is a terminal or a pipe.
@@ -10041,18 +10079,35 @@ mod tests {
 
     #[tokio::test]
     async fn the_first_response_deadline_waits_forever_once_the_model_answers() {
-        use std::sync::atomic::AtomicBool;
+        use super::FirstResponse;
+        use crate::tui::app_event::{NoticeLevel, TuiAppEvent};
         use std::sync::Arc;
         let limit = std::time::Duration::from_secs(2);
-        let silent = Arc::new(AtomicBool::new(false));
+        let silent = Arc::new(FirstResponse::default());
+        for told in [
+            TuiAppEvent::ModelRequested,
+            TuiAppEvent::Notification {
+                level: NoticeLevel::Warn,
+                message: "The model holds little.".into(),
+                detail: None,
+                local_context: None,
+            },
+            TuiAppEvent::ContextCompacted {
+                before_tokens: 9_000,
+                after_tokens: 3_000,
+            },
+        ] {
+            silent.heard(&told);
+        }
         tokio::time::timeout(
             std::time::Duration::from_secs(5),
             super::first_response_deadline(Arc::clone(&silent), "fixture-model".into(), limit),
         )
         .await
-        .expect("a model that says nothing reaches the deadline");
+        .expect("what the CLI itself says is no answer, so the wait still reaches the deadline");
 
-        let answered = Arc::new(AtomicBool::new(true));
+        let answered = Arc::new(FirstResponse::default());
+        answered.arrived();
         let still_running = tokio::time::timeout(
             std::time::Duration::from_secs(4),
             super::first_response_deadline(answered, "fixture-model".into(), limit),

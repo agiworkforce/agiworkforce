@@ -12,7 +12,7 @@ import {
   webviewResourceRoots,
 } from '../features/sidebar-webview/webviewContent';
 import { alertSessionActivity } from '../features/sidebar-webview/sessionActivityAlert';
-import { setChatFocus } from '../features/sidebar-webview/chatFocus';
+import { focusedChat, setChatFocus } from '../features/sidebar-webview/chatFocus';
 import {
   describeRejectedWebviewMessage,
   parseBoundWebviewMessage,
@@ -235,6 +235,7 @@ export class ChatEditorPanel {
       (message: ExtToWebviewMessage) => {
         alertSessionActivity(message, {
           reveal: () => this.panel.reveal(),
+          hasKeyboard: () => focusedChat() === this,
           respond: (requestId, decision) =>
             void this.stateManager.handleMessage({
               type: 'respondToApproval',
@@ -336,8 +337,8 @@ export class ChatEditorPanel {
     return this.stateManager.chooseAgentMode(mode, editAutomatically);
   }
 
-  resetConversation(): void {
-    this.stateManager.resetConversation();
+  startNewConversation(): Promise<boolean> {
+    return this.stateManager.startNewConversation();
   }
 
   resumeConversation(threadId: string): Promise<boolean> {

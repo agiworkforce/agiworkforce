@@ -96,6 +96,7 @@ function signedIn(displayName = 'QA Reviewer'): void {
 beforeEach(() => {
   document.head.innerHTML = '';
   document.body.innerHTML = '';
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true);
 });
 
 afterEach(() => {

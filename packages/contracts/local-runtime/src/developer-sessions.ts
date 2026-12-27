@@ -723,12 +723,15 @@ export const DEVELOPER_TURN_LIMITS = {
   images: 8,
   imageBytes: 10_000_000,
   contextFiles: 64,
+  added: 400,
 } as const;
 
 export interface DeveloperTurnRequest {
   rootId: string;
   threadId: string;
   text: string;
+  /** The parts of `text` the person did not write, for {@link messageTextInputs}. */
+  added?: string[];
   model?: string;
   agentMode?: DeveloperAgentMode;
   maxTurns?: number;
@@ -746,6 +749,8 @@ export interface DeveloperTurnSteer {
   threadId: string;
   turnId: string;
   text: string;
+  /** The parts of `text` the person did not write. */
+  added?: string[];
   images?: string[];
 }
 

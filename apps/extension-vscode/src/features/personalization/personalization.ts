@@ -10,6 +10,7 @@ import {
   type ResponseStylePreference,
   PRODUCT_NAMES,
 } from '@agiworkforce/types';
+import { noticeText } from '../../platform/noticeText';
 import {
   patchAccountPreferences,
   readAccountPreferences,
@@ -257,7 +258,9 @@ export async function managePersonalization(secrets: vscode.SecretStorage): Prom
       ]);
     } catch (error) {
       void vscode.window.showErrorMessage(
-        `${PRODUCT_NAMES.code}: personalization could not be loaded, ${failureReason(error)}.`,
+        noticeText(
+          `${PRODUCT_NAMES.code}: personalization could not be loaded, ${failureReason(error)}.`,
+        ),
       );
       return;
     }
@@ -283,7 +286,7 @@ export async function managePersonalization(secrets: vscode.SecretStorage): Prom
       await patchAccountPreferences(secrets, edit.namespace, edit.patch);
     } catch (error) {
       void vscode.window.showErrorMessage(
-        `${PRODUCT_NAMES.code}: that change was not saved, ${failureReason(error)}.`,
+        noticeText(`${PRODUCT_NAMES.code}: that change was not saved, ${failureReason(error)}.`),
       );
       return;
     }

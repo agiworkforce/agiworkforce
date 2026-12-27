@@ -616,8 +616,25 @@ impl PermissionStore {
             .map(String::as_str)
     }
 
+    fn ask_rule_names_domain(&self, host: &str) -> bool {
+        self.ask_list
+            .iter()
+            .filter_map(|rule| rule.pattern.strip_prefix(DOMAIN_RULE_PREFIX))
+            .any(|pattern| domain_pattern_matches(pattern, host))
+    }
+
+    /// [`Self::asks_before`] for a site.
+    pub fn asks_before_domain(&self, host: &str) -> bool {
+        self.unreadable || self.ask_rule_names_domain(host)
+    }
+
+    /// Whether a saved or session rule lets a page of `host` be read without
+    /// asking. A rule to ask first wins over it.
     pub fn names_domain(&self, host: &str) -> bool {
         let host = normalize_domain(host);
+        if self.ask_rule_names_domain(&host) {
+            return false;
+        }
         self.always_allow
             .iter()
             .chain(self.session_allow.iter())

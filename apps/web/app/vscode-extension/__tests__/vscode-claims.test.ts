@@ -106,12 +106,13 @@ describe('/vscode-extension, claims the shipped extension backs', () => {
       listed.filter((entry) => entry[3]!.startsWith('The default.')).map(([, id]) => id),
     ).toEqual([mode.default]);
     expect(page).not.toMatch(/\brisk/iu);
-    // The default is described as it behaves: ordinary edits and safe-classified commands run
-    // without a prompt.
-    expect(mode.enumDescriptions?.[1]).toMatch(
-      /run commands classified as safe without prompting/u,
+    // The default is described as it behaves: ordinary edits and safe commands run without a
+    // prompt, and a second model checks other ordinary commands.
+    expect(mode.enumDescriptions?.[1]).toMatch(/runs commands known to be safe/u);
+    expect(mode.enumDescriptions?.[1]).toMatch(/A second model checks other ordinary commands/u);
+    expect(page).toMatch(
+      /runs safe commands without asking and has a second model check other ordinary commands/u,
     );
-    expect(page).toMatch(/runs safe commands without asking/u);
   });
 
   it('names the actions above a change as the extension does', () => {

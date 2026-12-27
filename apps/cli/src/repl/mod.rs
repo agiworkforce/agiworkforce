@@ -651,7 +651,9 @@ pub async fn run_repl(
                     }
                 }
 
+                session.typed_prompt = Some(vec![full_input.clone()]);
                 run_prompt_turn(&mut session, config, full_input).await;
+                session.typed_prompt = None;
             }
             Err(ReadlineError::Interrupted) => {
                 eprintln!("{}", "(Ctrl-C to cancel, /exit to quit)".dimmed());

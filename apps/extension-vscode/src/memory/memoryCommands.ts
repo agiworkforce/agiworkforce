@@ -5,6 +5,7 @@ import {
   type ManagedMemoryCommandResponse,
   type UserInput,
 } from '@agiworkforce/types';
+import { noticeText } from '../platform/noticeText';
 import { t } from '../l10n';
 import { Config } from '../platform/config';
 import type { AccountMemoryStore } from './accountMemoryStore';
@@ -31,8 +32,8 @@ export const vscodeMemoryCommandUi: MemoryCommandUi = {
   },
   notify(message, kind) {
     const text = `${PRODUCT_NAMES.code}: ${message}`;
-    if (kind === 'warning') void vscode.window.showWarningMessage(text);
-    else void vscode.window.showInformationMessage(text);
+    if (kind === 'warning') void vscode.window.showWarningMessage(noticeText(text));
+    else void vscode.window.showInformationMessage(noticeText(text));
   },
 };
 

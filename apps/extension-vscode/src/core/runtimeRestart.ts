@@ -2,6 +2,7 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
 import type { LocalRuntimePool } from '../integrations/localRuntimePool';
 import { t, tPlural } from '../l10n';
+import { noticeText } from '../platform/noticeText';
 
 type RestartAnswer = 'now' | 'after-replies' | undefined;
 
@@ -45,7 +46,9 @@ async function askAboutRunningReplies(
   const now = t('runtime.restartNow');
   const later = t('runtime.restartAfterReplies');
   const choice = await vscode.window.showWarningMessage(
-    `${PRODUCT_NAMES.code}: ${tPlural('runtime.stopsReplies', replies)}${commandsStopToo(commands)}`,
+    noticeText(
+      `${PRODUCT_NAMES.code}: ${tPlural('runtime.stopsReplies', replies)}${commandsStopToo(commands)}`,
+    ),
     now,
     later,
   );
@@ -70,7 +73,9 @@ async function tellAboutWait(
   if (replies === 0 || !runtimes.restartIsWaiting()) return;
   if (whileRepliesRun === 'wait') {
     void vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: ${tPlural('runtime.waitsForReplies', replies)}${commandsStopToo(commands)}`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: ${tPlural('runtime.waitsForReplies', replies)}${commandsStopToo(commands)}`,
+      ),
     );
     return;
   }

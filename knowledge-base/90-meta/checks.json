@@ -1,15 +1,15 @@
 {
  "built_on": "2026-12-27",
- "built_at_commit": "a6ba1d4a51",
+ "built_at_commit": "ecd64bc9fd",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "pages": 2089,
  "pages_without_metadata": 0,
  "duplicate_ids": [],
- "links_checked": 28426,
+ "links_checked": 28428,
  "broken_links": [],
  "broken_link_count": 0,
- "code_references_checked": 37905,
+ "code_references_checked": 37917,
  "code_references_not_found": {
   "00-start": 11,
   "20-features": 119,

@@ -2,6 +2,7 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
 import type { CloudAgentRun, ManagedCloudAgentRunClient } from '@agiworkforce/cloud-contracts';
 import { TOOL_APPROVAL_GUIDANCE_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
+import { noticeText } from '../../platform/noticeText';
 import { cloudRunTitle } from './cloudRunPresentation';
 import { connectionFailureMessage } from '../../utils/accountRefusal';
 
@@ -147,10 +148,11 @@ async function sendCloudRunDecision(
     await vscode.window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
-        title:
+        title: noticeText(
           decision === 'approved'
             ? `${PRODUCT_NAMES.code}: approving "${cloudRunTitle(run)}"…`
             : `${PRODUCT_NAMES.code}: rejecting "${cloudRunTitle(run)}"…`,
+        ),
       },
       () =>
         decideCloudRunApproval(client, run, decision, guidance === undefined ? {} : { guidance }),
@@ -163,8 +165,8 @@ async function sendCloudRunDecision(
   } catch (error) {
     const message = `${PRODUCT_NAMES.code}: your decision could not be sent, ${describeCloudRunFailure(error)}`;
     const answer = isRecoverableCloudRunFailure(error)
-      ? await vscode.window.showErrorMessage(message, RETRY_ACTION)
-      : await vscode.window.showErrorMessage(message);
+      ? await vscode.window.showErrorMessage(noticeText(message), RETRY_ACTION)
+      : await vscode.window.showErrorMessage(noticeText(message));
     if (answer === RETRY_ACTION) {
       await sendCloudRunDecision(client, run, decision, guidance, host);
       return;

@@ -220,7 +220,9 @@ pub async fn consult(req: AdvisorRequest, privacy: PrivacyMode) -> Result<Adviso
         None,
     )
     .await?;
-    crate::cost_ledger::record_side_request(advisor_usage(&model, &result));
+    crate::cost_ledger::record_side_request(crate::cost_ledger::CompletionUsage::for_result(
+        &model, &result,
+    ));
 
     // Prefer the accumulated streaming text; fall back to result.text.
     let collected = answer_chunks.lock().unwrap().join("");
@@ -235,23 +237,6 @@ pub async fn consult(req: AdvisorRequest, privacy: PrivacyMode) -> Result<Adviso
         model_used: model,
         tokens: result.input_tokens + result.output_tokens,
     })
-}
-
-fn advisor_usage(
-    requested_model: &str,
-    result: &models::CompletionResult,
-) -> crate::cost_ledger::CompletionUsage {
-    crate::cost_ledger::CompletionUsage {
-        model: result
-            .resolved_model
-            .clone()
-            .unwrap_or_else(|| requested_model.to_string()),
-        input_tokens: result.input_tokens,
-        output_tokens: result.output_tokens,
-        cache_read_tokens: result.cache_read_input_tokens,
-        cache_write_tokens: result.cache_creation_input_tokens,
-        included_in_subscription: result.via_subscription,
-    }
 }
 
 #[cfg(test)]
@@ -381,7 +366,7 @@ mod tests {
             managed_request_id: None,
             resolved_model: Some("served-advisor".to_string()),
         };
-        let usage = advisor_usage("requested-advisor", &result);
+        let usage = crate::cost_ledger::CompletionUsage::for_result("requested-advisor", &result);
         assert_eq!(
             usage,
             crate::cost_ledger::CompletionUsage {
@@ -399,7 +384,7 @@ mod tests {
             resolved_model: None,
             ..result
         };
-        let usage = advisor_usage("requested-advisor", &included);
+        let usage = crate::cost_ledger::CompletionUsage::for_result("requested-advisor", &included);
         assert_eq!(usage.model, "requested-advisor");
         assert!(usage.included_in_subscription);
     }

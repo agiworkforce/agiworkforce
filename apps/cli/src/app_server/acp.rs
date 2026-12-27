@@ -1075,6 +1075,7 @@ impl AcpConnection {
                         start,
                         TurnClient {
                             answers_user_input: self.draws_forms.load(Ordering::SeqCst),
+                            answers_editor: false,
                         },
                     )
                     .await;

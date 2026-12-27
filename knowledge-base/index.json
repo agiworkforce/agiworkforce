@@ -8108,7 +8108,7 @@
    "type": "feature",
    "title": "Permission modes",
    "path": "20-features/059-approvals-and-human-in-the-loop-ui/F059-05-permission-modes.md",
-   "words": 2833,
+   "words": 2893,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8848,7 +8848,7 @@
    "type": "feature",
    "title": "Plan mode, edit mode and permission control",
    "path": "20-features/066-coding-workspace-frontend/F066-07-plan-mode-edit-mode-and-permission-control.md",
-   "words": 4393,
+   "words": 4409,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9608,7 +9608,7 @@
    "type": "feature",
    "title": "Context, usage and compaction",
    "path": "20-features/072-cli-and-terminal-application/F072-05-context-usage-and-compaction.md",
-   "words": 3239,
+   "words": 3329,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13838,7 +13838,7 @@
    "type": "surface",
    "title": "cli app",
    "path": "30-surfaces/cli.md",
-   "words": 4622,
+   "words": 4845,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 746, 2026-12-26"
@@ -13868,7 +13868,7 @@
    "type": "surface",
    "title": "vscode app",
    "path": "30-surfaces/vscode.md",
-   "words": 9484,
+   "words": 10673,
    "has_metadata": true,
    "last_reviewed": "2026-12-26",
    "revision": "main after PR 758, 2026-12-27"
@@ -13968,7 +13968,7 @@
    "type": "system",
    "title": "Execution boundaries: Local, own key, Cloud",
    "path": "40-systems/execution-boundaries.md",
-   "words": 9369,
+   "words": 9406,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14588,7 +14588,7 @@
    "type": "engineering",
    "title": "Troubleshooting",
    "path": "60-engineering/troubleshooting.md",
-   "words": 5513,
+   "words": 5640,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20378,7 +20378,7 @@
    "type": "gap-list",
    "title": "Gaps: Session continuity and remote-session product",
    "path": "80-gaps/by-area/068-session-continuity-and-remote-session-product.md",
-   "words": 5529,
+   "words": 5567,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20418,7 +20418,7 @@
    "type": "gap-list",
    "title": "Gaps: CLI and terminal application",
    "path": "80-gaps/by-area/072-cli-and-terminal-application.md",
-   "words": 4866,
+   "words": 4882,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20568,7 +20568,7 @@
    "type": "gap-list",
    "title": "Gaps: Conversation and synchronization components",
    "path": "80-gaps/by-area/090-conversation-and-synchronization-components.md",
-   "words": 3900,
+   "words": 3938,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20788,7 +20788,7 @@
    "type": "coverage",
    "title": "Codebase coverage",
    "path": "90-meta/codebase-coverage.md",
-   "words": 901,
+   "words": 903,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

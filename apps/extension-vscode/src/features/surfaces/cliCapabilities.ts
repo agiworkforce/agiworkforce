@@ -29,6 +29,7 @@ export const CLI_CAPABILITY_METHODS = {
   mcpTest: 'testMcpServer',
   mcpTools: 'listMcpServerTools',
   hooks: 'listHooks',
+  agents: 'listAgents',
   hooksAdd: 'addHook',
   hooksRemove: 'removeHook',
   instructions: 'contextInstructions',
@@ -70,6 +71,7 @@ export type CliFamily = keyof Pick<
   | 'plugins'
   | 'mcp'
   | 'hooks'
+  | 'agents'
   | 'instructions'
   | 'commands'
   | 'settings'
@@ -87,6 +89,7 @@ export type CliFamily = keyof Pick<
   | 'trust'
   | 'providerKeys'
   | 'turnToolFilters'
+  | 'editorContext'
   | 'mcpSetEnabled'
   | 'mcpApproval'
 >;
@@ -111,6 +114,7 @@ const CLI_CAPABILITY_FAMILIES: Record<CliCapability, CliFamily> = {
   mcpTest: 'mcpTools',
   mcpTools: 'mcpTools',
   hooks: 'hooks',
+  agents: 'agents',
   hooksAdd: 'installs',
   hooksRemove: 'installs',
   instructions: 'instructions',
@@ -150,6 +154,7 @@ const CLI_FAMILY_LABELS: Record<CliFamily, string> = {
   plugins: 'plugins',
   mcp: 'MCP servers',
   hooks: 'hooks',
+  agents: 'custom agents',
   instructions: 'instructions',
   commands: 'commands',
   settings: 'settings',
@@ -166,6 +171,7 @@ const CLI_FAMILY_LABELS: Record<CliFamily, string> = {
   trust: 'trusted folders',
   providerKeys: 'provider API keys',
   turnToolFilters: 'choosing tools for a session',
+  editorContext: 'reading this editor',
   mcpSetEnabled: 'turning MCP servers on and off',
   mcpApproval: 'approving the MCP servers a project declares',
 };

@@ -1150,15 +1150,11 @@ pub(super) fn handle_migrate() {
 // ---------------------------------------------------------------------------
 
 pub async fn handle_compact(arg: &str, session: &mut AgentSession, config: &CliConfig) {
-    let before = agiworkforce_agent_core::context::context_budget(
-        &session.messages,
-        crate::model_catalog::context_window(&session.model),
-        config.default.max_tokens as usize,
-        session.context_usage_anchor,
-    );
-    let before_tokens = before.used_tokens;
-
-    if before_tokens < 1000 {
+    if session
+        .context_usage(config.default.max_tokens as usize)
+        .used_tokens
+        < 1000
+    {
         output::print_info("Context is small, nothing to compact.");
         return;
     }

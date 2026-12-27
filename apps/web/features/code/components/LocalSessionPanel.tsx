@@ -126,6 +126,7 @@ import {
   localTurnIsRunning,
   nextCycledAgentMode,
   withPlanTurnFailure,
+  type LocalComposedMessage,
   type LocalFailureAction,
 } from '../local-code';
 import { openUpgrade } from '@shared/lib/app-commands';
@@ -824,14 +825,23 @@ function LocalSessionView({
   const [contextFiles, setContextFiles] = useState<string[]>(() => memory.contextFiles);
   useEffect(() => {
     memory.draft = draft;
+    if (draft.trim() === '') memory.draftAdded = [];
     memory.contextFiles = contextFiles;
   }, [memory, draft, contextFiles]);
   const submitting = useRef(false);
+  const putBack = ({ text, added }: LocalComposedMessage) => {
+    setDraft((current) => {
+      if (current.trim() !== '') return current;
+      memory.draftAdded = added;
+      return text;
+    });
+  };
   const restorePrompt = (turnId: string) => {
     const prompt = state.messages.find(
       (message) => message.role === 'user' && message.turnId === turnId,
     );
-    if (prompt) setDraft((current) => (current.trim() === '' ? prompt.text : current));
+    // The transcript does not say which of its words the person wrote.
+    if (prompt) putBack({ text: prompt.text, added: [prompt.text] });
   };
   const images = useCodeImages(
     remoteSsh
@@ -909,6 +919,7 @@ function LocalSessionView({
     if (event.key !== 'ArrowUp' || draft !== '' || state.queued.length === 0) return false;
     const recalled = state.recallQueued(draft);
     if (!recalled) return false;
+    memory.draftAdded = recalled.added;
     setDraft(recalled.text);
     if (canAttachFiles && recalled.contextFiles.length > 0) {
       setContextFiles((current) => [...new Set([...current, ...recalled.contextFiles])]);
@@ -928,9 +939,12 @@ function LocalSessionView({
   const sendOrRestore = async (message: string | LocalMessage, pictures: File[] = []) => {
     if (archived) return;
     if ((await state.send(message)) !== 'declined') return;
-    const text = typeof message === 'string' ? message : message.text;
     const files = typeof message === 'string' ? [] : message.contextFiles;
-    setDraft((current) => (current.trim() === '' ? text : current));
+    putBack(
+      typeof message === 'string'
+        ? { text: message, added: [] }
+        : { text: message.text, added: message.added ?? [] },
+    );
     if (files.length > 0) setContextFiles((current) => [...new Set([...current, ...files])]);
     if (pictures.length > 0) images.addFiles(pictures);
     setComposerNotice(LOCAL_CODE_COPY.bypassDeclined);
@@ -968,6 +982,7 @@ function LocalSessionView({
     }
     const message: LocalMessage = {
       text: draft.trim(),
+      added: memory.draftAdded,
       images: dataUrls,
       contextFiles: canAttachFiles ? contextFiles : [],
     };
@@ -997,8 +1012,8 @@ function LocalSessionView({
     images.addFiles([file]);
   };
 
-  const sendTextToAgent = (text: string) => {
-    const message: LocalMessage = { text, images: [], contextFiles: [] };
+  const sendTextToAgent = (composed: LocalComposedMessage) => {
+    const message: LocalMessage = { ...composed, images: [], contextFiles: [] };
     if (running) state.enqueue(message);
     else void sendOrRestore(message);
   };
@@ -1532,7 +1547,13 @@ function LocalSessionView({
                   <FailureAction
                     action={failureAction}
                     onRetry={() => {
-                      if (retryPrompt !== null) void sendOrRestore(retryPrompt);
+                      if (retryPrompt !== null)
+                        void sendOrRestore({
+                          text: retryPrompt,
+                          added: [retryPrompt],
+                          images: [],
+                          contextFiles: [],
+                        });
                     }}
                   />
                 )}

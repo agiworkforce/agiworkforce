@@ -8,4 +8,11 @@
  * model's context changes. The summarized turns can no longer be rewound
  * to, so a user-facing caller confirms first.
  */
-export type ThreadCompactParams = { threadId: string; fromTurnId?: string };
+export type ThreadCompactParams = {
+  threadId: string;
+  fromTurnId?: string;
+  /**
+   * What the person asked the summary to keep, in their words.
+   */
+  instructions?: string;
+};

@@ -13,8 +13,9 @@ pub enum PermissionMode {
     #[default]
     Default,
     Plan,
-    /// Auto: file edits and read-only tools run, shell commands the safety
-    /// classifier clears run, and anything it cannot clear asks first.
+    /// Auto: file edits, read-only tools and commands known to be safe run. A
+    /// second model checks other ordinary commands and lets them run, stops them or asks.
+    /// With a local model you are asked instead.
     #[value(name = "auto", aliases = ["acceptEdits", "accept-edits"])]
     AcceptEdits,
     #[value(name = "bypassPermissions", alias = "bypass-permissions")]

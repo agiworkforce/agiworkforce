@@ -1,6 +1,7 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
 
+import { noticeText } from '../../platform/noticeText';
 import type { MemoryAddResult } from '../../integrations/localRuntimeClient';
 import { CLI_WORKSPACE_REQUIREMENT, type CliCapabilityAdapter } from './cliCapabilities';
 
@@ -24,11 +25,13 @@ export async function rememberForRepository(cli: CliCapabilityAdapter): Promise<
   if (text === undefined || text === '') return;
   const result = await workspace.call<MemoryAddResult>('memoryAdd', text);
   if (result.status !== 'ok') {
-    void vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${result.reason}`);
+    void vscode.window.showWarningMessage(noticeText(`${PRODUCT_NAMES.code}: ${result.reason}`));
     return;
   }
   const choice = await vscode.window.showInformationMessage(
-    `${PRODUCT_NAMES.code}: saved to ${result.value.path}. Sessions in this repository will load it.`,
+    noticeText(
+      `${PRODUCT_NAMES.code}: saved to ${result.value.path}. Sessions in this repository will load it.`,
+    ),
     OPEN_MEMORY_FILE,
   );
   if (choice === OPEN_MEMORY_FILE) {
