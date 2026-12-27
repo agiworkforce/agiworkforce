@@ -157,7 +157,7 @@ First run: to confirm
 | 8 | Look | The box has the grey words "Add anything else for the specialist" and there is no "Talk to a person" under it. After staff reply they read "Reply to the support team" | 5 s |
 | 9 | Type `QA more` | The words stand in the field | 2 s |
 | 10 | Click "Send message" | It appears once | 20 s |
-| 11 | Wait for staff to reply and resolve (see `support/desk.md`) | The reply shows under the staff name with "Support team" and "Person"; then "Did the support team resolve this?" with "Yes, it is resolved" and "No" | 120 s |
+| 11 | Wait for staff to reply and resolve (see `support/desk.md`) | The reply shows under the staff name with "Support team" and "Person"; then "Did the support team resolve this?" with "Yes, it is resolved" and "No". "No" answers "Tell us what is still wrong and your case opens again." with the cursor in the message box | 120 s |
 | 12 | Click "Yes, it is resolved" | "How was your support?" with five buttons 1 to 5 and "1 is very poor, 5 is excellent.". The buttons are read aloud "1 of 5, Very poor", "2 of 5, Poor", "3 of 5, Okay", "4 of 5, Good" and "5 of 5, Excellent" | 10 s |
 | 13 | Click "4" | "Thanks. Your rating helps the support team." | 10 s |
 | 14 | Click "Back to support home" | "I cannot sign in to my account" is under "Common questions" | 5 s |

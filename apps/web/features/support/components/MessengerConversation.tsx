@@ -196,18 +196,20 @@ export function MessengerConversation({
           }
         : null;
 
-  const [stickyPrompt, setStickyPrompt] = useState(resolutionPrompt);
-  if (resolutionPrompt && resolutionPrompt.key !== stickyPrompt?.key) {
-    setStickyPrompt(resolutionPrompt);
+  const askedAfter = lastMessage?.seq ?? 0;
+  const [sticky, setSticky] = useState({ prompt: resolutionPrompt, askedAfter });
+  if (resolutionPrompt && resolutionPrompt.key !== sticky.prompt?.key) {
+    setSticky({ prompt: resolutionPrompt, askedAfter });
   }
+  const wroteSince = messages.some(
+    (message) => message.author === 'user' && message.seq > sticky.askedAfter,
+  );
   // Answering "yes" closes the conversation, which ends the condition that
   // asked; the same prompt stays to collect the rating unless the customer
   // has written again since.
   const shownPrompt =
     resolutionPrompt ??
-    (stickyPrompt && lastMessage?.author !== 'user' && outgoing.length === 0 && !assistantPending
-      ? stickyPrompt
-      : null);
+    (!wroteSince && outgoing.length === 0 && !assistantPending ? sticky.prompt : null);
 
   const placeholder =
     handler === 'ai'
@@ -362,6 +364,7 @@ export function MessengerConversation({
                           }
                         : null
                     }
+                    onStillWrong={() => composerRef.current?.focus()}
                   />
                 </li>
               ) : null}

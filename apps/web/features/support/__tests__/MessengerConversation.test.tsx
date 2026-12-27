@@ -222,6 +222,45 @@ describe('MessengerConversation', () => {
     expect(screen.queryByRole('button', { name: 'Talk to a person' })).not.toBeInTheDocument();
   });
 
+  describe('after "No" on a case support resolved', () => {
+    const resolved = () =>
+      conversation({
+        case: {
+          ...conversation().case!,
+          status: 'resolved',
+          customerStatus: 'resolved',
+          statusLabel: 'Resolved',
+          resolvedAt: BASE.createdAt,
+        },
+      });
+    const line = 'Tell us what is still wrong and your case opens again.';
+    const view = (value: SupportThread) => (
+      <MessengerConversation
+        thread={value}
+        signedIn
+        pendingFirstMessage={null}
+        onFirstMessageTaken={vi.fn()}
+        withStepUp={null}
+      />
+    );
+
+    it('says what to do next, ready to type, until the customer has written', async () => {
+      window.sessionStorage.clear();
+      const { rerender } = render(view(thread({ conversation: resolved() })));
+      await userEvent.click(screen.getByRole('button', { name: 'No' }));
+      expect(await screen.findByText(line)).toBeVisible();
+      expect(screen.getByRole('textbox', { name: 'Message support' })).toHaveFocus();
+
+      const wrote: SupportMessageView[] = [
+        ...MESSAGES,
+        { ...MESSAGES[0], seq: 7, body: 'It still fails' } as SupportMessageView,
+        { ...MESSAGES[2], seq: 8, eventType: 'case_status_changed' } as SupportMessageView,
+      ];
+      rerender(view(thread({ messages: wrote })));
+      expect(screen.queryByText(line)).not.toBeInTheDocument();
+    });
+  });
+
   it('keeps a person one control away while the assistant answers', () => {
     renderConversation(thread({ conversation: conversation({ handler: 'ai', case: null }) }));
     expect(screen.getByRole('button', { name: 'Talk to a person' })).toBeVisible();
