@@ -226,11 +226,11 @@ test.describe('the product notice at narrow widths', () => {
     await page.setViewportSize({ width: 320, height: 750 });
     await page.goto('/chat');
 
-    const notice = page.getByRole('alert').filter({ hasText: INCIDENT_MESSAGE });
+    const notice = page.locator('[data-notice-card]').filter({ hasText: INCIDENT_MESSAGE });
     const message = notice.getByText(INCIDENT_MESSAGE, { exact: true });
     const status = notice.getByRole('link', { name: 'Status' });
     const dismiss = notice.getByRole('button', { name: 'Not now' });
-    await expect(notice).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: INCIDENT_MESSAGE })).toBeVisible();
     await expect(status).toHaveAttribute('href', '/status');
     const cardBox = (await notice.boundingBox())!;
     const messageBox = (await message.boundingBox())!;

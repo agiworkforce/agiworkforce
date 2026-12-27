@@ -206,7 +206,7 @@ async function measureScreen(
       };
 
       const shown = (element: Element): boolean => {
-        if (element.closest('[inert], [aria-hidden="true"]')) return false;
+        if (element.closest('[inert], [aria-hidden="true"], .sr-only')) return false;
         const visible = (
           element as Element & { checkVisibility?: (options: object) => boolean }
         ).checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true });
@@ -227,6 +227,17 @@ async function measureScreen(
         }
         return false;
       };
+      /** What is left of a text once the box that cuts it off has done so. */
+      const cut = (rect: DOMRect, element: Element) => {
+        let { left, right } = rect;
+        for (let node: Element | null = element; node; node = node.parentElement) {
+          if (getComputedStyle(node).overflowX === 'visible') continue;
+          const box = node.getBoundingClientRect();
+          left = Math.max(left, box.left);
+          right = Math.min(right, box.right);
+        }
+        return { left, right, width: right - left };
+      };
       const hitBox = (element: Element) => {
         const rect = element.getBoundingClientRect();
         let { left, top, right, bottom } = rect;
@@ -243,18 +254,23 @@ async function measureScreen(
       };
       const textLines = (element: Element): number => {
         const range = document.createRange();
-        const tops: number[] = [];
+        const lines: { middle: number; height: number }[] = [];
         const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
           if (!node.textContent?.trim()) continue;
           range.selectNodeContents(node);
           for (const rect of Array.from(range.getClientRects())) {
             if (rect.width < 1) continue;
-            if (!tops.some((top) => Math.abs(top - rect.top) < rect.height / 2))
-              tops.push(rect.top);
+            const middle = rect.top + rect.height / 2;
+            if (
+              !lines.some(
+                (line) => Math.abs(line.middle - middle) < Math.max(line.height, rect.height) / 2,
+              )
+            )
+              lines.push({ middle, height: rect.height });
           }
         }
-        return tops.length;
+        return lines.length;
       };
 
       if (document.documentElement.scrollWidth > viewportWidth) {
@@ -282,9 +298,11 @@ async function measureScreen(
         if (parent.closest('script, style, noscript, option')) continue;
         const size = parseFloat(getComputedStyle(parent).fontSize);
         if (size < rules.minTextPx) report('text-too-small', parent, `${size}px`);
-        if (parent.closest('[data-app-header]') || scrollsSideways(parent)) continue;
+        if (parent.closest('[data-folded-list], [data-app-header]') || scrollsSideways(parent))
+          continue;
         textRange.selectNodeContents(node);
-        for (const rect of Array.from(textRange.getClientRects())) {
+        for (const whole of Array.from(textRange.getClientRects())) {
+          const rect = cut(whole, parent);
           if (rect.width < 1 || rect.left < 0 || rect.right > viewportWidth) continue;
           const nearest = Math.min(rect.left, viewportWidth - rect.right);
           if (nearest < rules.gutterPx - rules.glyphOverhangPx) {
@@ -377,7 +395,7 @@ async function measureScreen(
       }
 
       if (needsHeader && dialogs.length === 0) {
-        const header = document.querySelector('[data-app-header]');
+        const header = document.querySelector('[data-folded-list]');
         const opener = header?.querySelector('button[aria-controls], button[aria-expanded]');
         if (!header || !shown(header)) {
           report('no-app-header', document.body, 'nothing leads back to the rest of the app');

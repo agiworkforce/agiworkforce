@@ -144,45 +144,44 @@ For the coordinator, by weight. None was repaired. **Seen** means tried in the r
 
 ### To decide or repair first
 
-1. **A required check is red.** `pnpm check:web-ui-invariants` refuses `duration-150` in `apps/web/shared/components/RouteLoading.tsx`, and the job `repo-guards` runs it. Seen.
-2. **Opening the list of connectors tells other companies about the person.** The browser asks `www.google.com`, Slack and Wikimedia for logos (`CONNECTOR_LOGO_URLS` in
+1. **Opening the list of connectors tells other companies about the person.** The browser asks `www.google.com`, Slack and Wikimedia for logos (`CONNECTOR_LOGO_URLS` in
    `packages/ui/ui/src/settings-modal/ConnectorLogo.tsx`). Seen.
-3. **Command B does nothing on the start page**, because the caret is in the message box (`toggle-sidebar` in `shortcutRegistry.ts` has no `firesInEditable`). The button shows these keys. Seen.
-4. **"Skip to main content" leads nowhere** on the workspace console and five pages of the staff console: their `main` has no `id`. Seen on two, Read for the rest.
-5. **At exactly 900 px the list of Code is hidden and its button too** (`max-width: 900px` in `CloudCodePage.module.css`, `width >= 900` in the shell). Seen.
-6. **Renaming by a double press fails on every chat but the open one**: the first press opens the chat, the caret moves, the field is gone. Seen.
-7. **A continued answer in AGI Desktop is sent as "web"** (`continueGeneration` in `apps/web/lib/hooks/useChatStream.ts`), so the rest of it has no tools of the computer. Read.
-8. **Search in Settings answers "No matches."** for lockdown, delete account, export, passkey, shared links, display language and more that stand on its own pages. Seen.
+2. **Command B does nothing on the start page**, because the caret is in the message box (`toggle-sidebar` in `shortcutRegistry.ts` has no `firesInEditable`). The button shows these keys. Seen.
+3. **"Skip to main content" leads nowhere** on the workspace console and five pages of the staff console: their `main` has no `id`. Seen on two, Read for the rest.
+4. **At exactly 900 px the list of Code is hidden and its button too** (`max-width: 900px` in `CloudCodePage.module.css`, `width >= 900` in the shell). Seen.
+5. **Renaming by a double press fails on every chat but the open one**: the first press opens the chat, the caret moves, the field is gone. Seen.
+6. **A continued answer in AGI Desktop is sent as "web"** (`continueGeneration` in `apps/web/lib/hooks/useChatStream.ts`), so the rest of it has no tools of the computer. Read.
+7. **Search in Settings answers "No matches."** for lockdown, delete account, export, passkey, shared links, display language and more that stand on its own pages. Seen.
 
 ### People will notice
 
-9. An error page of the site says "If this keeps happening, contact support." twice (`apps/web/app/error.tsx`). Seen.
-10. A linked box of the site ends in an empty white disc (`.s-box-go`), on the start page and four more. Seen.
-11. "AGI Mobile is coming soon. Coming soon." on `/mobile`. Seen.
-12. The pricing table promises bold answers that are bold only while a column has the pointer or the focus. On a touch tablet never. Seen.
-13. `/upgrade/<plan>` shows an order to a person whose plan somebody else pays for. Seen; the server's answer is Unverified.
-14. With reduced motion a spinner stands still, although the comment in `globals.css` says it is only slowed. Seen.
-15. The empty workspace console and the invitation page say "Team settings"; the entry is called Workspace. Seen.
-16. The command menu shows the internal id of the model and is in English only; so are the names for screen readers and many words of the message box, Settings and the task form. Seen and Read.
-17. "New project" is a form in the page in one place and a window with other starters in another. Seen.
-18. Changing the workspace on Agents, Sites, Live artifacts, Health, Finances or the list of all chats leads to a new chat, on the other pages one stays (`STABLE_CHAT_ROUTES`). Read.
-19. In AGI Desktop `/chat/chats` counts as a chat named "chats" (`chatIdFromPath`), so a window tab without a name can appear. The function was run, the tab not seen.
-20. Upgrade, Rename project and Project settings do different things on a chat and on other pages (`WebChatPage`, `WebAppShell`). Read.
-21. A temporary chat is called "Temporary chat" in the first row and "incognito" in the plus menu. Seen.
-22. "Edit this code beside the chat" saves a file to the account at the first press, before anything was edited. Seen.
-23. The starter "Create image" is offered where no picture model exists. Seen, simulated.
-24. Sign-up and Settings have two password rules (`settings-validation.ts`). Read.
-25. Command Shift O on Code opens a new chat on Home, while "New chat" in the list of Code shows these keys and starts a Code chat. Seen.
-26. The site asks for a Discord name on `/beta` and says on `/contact` that there is no Discord. Seen.
+8. An error page of the site says "If this keeps happening, contact support." twice (`apps/web/app/error.tsx`). Seen.
+9. A linked box of the site ends in an empty white disc (`.s-box-go`), on the start page and four more. Seen.
+10. "AGI Mobile is coming soon. Coming soon." on `/mobile`. Seen.
+11. The pricing table promises bold answers that are bold only while a column has the pointer or the focus. On a touch tablet never. Seen.
+12. `/upgrade/<plan>` shows an order to a person whose plan somebody else pays for. Seen; the server's answer is Unverified.
+13. With reduced motion a spinner stands still, although the comment in `globals.css` says it is only slowed. Seen.
+14. The empty workspace console and the invitation page say "Team settings"; the entry is called Workspace. Seen.
+15. The command menu shows the internal id of the model and is in English only; so are the names for screen readers and many words of the message box, Settings and the task form. Seen and Read.
+16. "New project" is a form in the page in one place and a window with other starters in another. Seen.
+17. Changing the workspace on Agents, Sites, Live artifacts, Health, Finances or the list of all chats leads to a new chat, on the other pages one stays (`STABLE_CHAT_ROUTES`). Read.
+18. In AGI Desktop `/chat/chats` counts as a chat named "chats" (`chatIdFromPath`), so a window tab without a name can appear. The function was run, the tab not seen.
+19. Upgrade, Rename project and Project settings do different things on a chat and on other pages (`WebChatPage`, `WebAppShell`). Read.
+20. A temporary chat is called "Temporary chat" in the first row and "incognito" in the plus menu. Seen.
+21. "Edit this code beside the chat" saves a file to the account at the first press, before anything was edited. Seen.
+22. The starter "Create image" is offered where no picture model exists. Seen, simulated.
+23. Sign-up and Settings have two password rules (`settings-validation.ts`). Read.
+24. Command Shift O on Code opens a new chat on Home, while "New chat" in the list of Code shows these keys and starts a Code chat. Seen.
+25. The site asks for a Discord name on `/beta` and says on `/contact` that there is no Discord. Seen.
 
 ### Look, code and order
 
-27. Rows of the list that lead to a page (Scheduled, Projects, Library, More) are buttons, so they cannot be opened in a new tab. Seen.
-28. The touch area of a switch is 40 px high, 44 was meant, and about sixty controls of Settings are under 44 on a phone. Seen.
-29. Fields of the site show a second, grey edge of the app inside their own. Seen.
-30. Four signed-in pages have a title of another size, artifact cards other corners than file cards, one chat error a blue button, the effort slider a second blue. Seen and Read.
-31. The thinking line is named "Expand reasoning" while it shows a time, so voice control cannot name it. Read.
-32. The start page of the site loads fonts it does not draw. Seen.
-33. Six pages under `/auth`, the not-found page and some old `layout.tsx` files have no title or a wrong one. Seen.
-34. Tokens and components that nothing uses: the lists at the end of [tokens.md](../../generated/web-frontend/tokens.md) and in [components.md](../../generated/web-frontend/components.md#components-that-no-other-file-imports).
-35. `CloudCodePage`, `WebChatPage`, `ChatComposerNew` and `useChatStream` each hold thousands of lines.
+26. Rows of the list that lead to a page (Scheduled, Projects, Library, More) are buttons, so they cannot be opened in a new tab. Seen.
+27. The touch area of a switch is 40 px high, 44 was meant, and about sixty controls of Settings are under 44 on a phone. Seen.
+28. Fields of the site show a second, grey edge of the app inside their own. Seen.
+29. Four signed-in pages have a title of another size, artifact cards other corners than file cards, one chat error a blue button, the effort slider a second blue. Seen and Read.
+30. The thinking line is named "Expand reasoning" while it shows a time, so voice control cannot name it. Read.
+31. The start page of the site loads fonts it does not draw. Seen.
+32. Six pages under `/auth`, the not-found page and some old `layout.tsx` files have no title or a wrong one. Seen.
+33. Tokens and components that nothing uses: the lists at the end of [tokens.md](../../generated/web-frontend/tokens.md) and in [components.md](../../generated/web-frontend/components.md#components-that-no-other-file-imports).
+34. `CloudCodePage`, `WebChatPage`, `ChatComposerNew` and `useChatStream` each hold thousands of lines.

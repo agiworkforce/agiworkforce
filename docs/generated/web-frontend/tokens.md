@@ -858,10 +858,10 @@ Owner: `apps/web/app/globals.css`. What the web adds or maps for the signed-in p
 | `--agi-space-4` | `2rem` | same | Yes |  |
 | `--chat-composer-control-pad-x` | only as in the last column |  | Yes | `0.5rem` in `.chat-composer-container` |
 | `--chat-composer-row-inset` | only as in the last column |  | Yes | `calc(var(--chat-box-overhang, 1rem) - var(--chat-composer-control-pad-x))` in `.chat-composer-container` |
-| `--agi-window-fold-left` | `10px` | same | Yes | `calc(var(--agi-window-traffic-inset) - 4px)` in `html[data-desktop-host^='electron-darwin']`<br>`10px` in `html[data-desktop-host^='electron-darwin'][data-host-full-screen]` |
+| `--agi-window-fold-left` | `10px` | same | Yes | `4px` in `@media (pointer: coarse) :root`<br>`calc(var(--agi-window-traffic-inset) - 4px)` in `html[data-desktop-host^='electron-darwin']`<br>`10px` in `html[data-desktop-host^='electron-darwin'][data-host-full-screen]` |
 | `--agi-window-history-width` | `0px` | same | Yes | `64px` in `html[data-host-navigation]` |
-| `--agi-window-history-left` | `calc(var(--agi-window-fold-left) + 32px)` | same | Yes | `var(--agi-window-fold-left)` in `html[data-host-navigation]:not(:has([data-sidebar-fold]))` |
-| `--agi-window-folded-title` | `calc(var(--agi-window-history-left) + var(--agi-window-history-width) + 40px)` | same | Yes |  |
+| `--agi-window-history-left` | `calc(var(--agi-window-fold-left) + 32px)` | same | Yes | `calc(var(--agi-window-fold-left) + 44px)` in `@media (pointer: coarse) :root`<br>`var(--agi-window-fold-left)` in `html[data-host-navigation]:not(:has([data-sidebar-fold]))` |
+| `--agi-window-folded-title` | `calc(var(--agi-window-history-left) + var(--agi-window-history-width) + 40px)` | same | Yes | `calc(var(--agi-window-history-left) + var(--agi-window-history-width) + 52px)` in `@media (pointer: coarse) :root` |
 | `--agi-window-buttons-end` | `calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw))` | same | Yes |  |
 | `--agi-window-zoom` | only as in the last column |  | Yes | `1` in `html[data-desktop-host^='electron-darwin']` |
 | `--agi-window-title-strip` | only as in the last column |  | Yes | `calc(var(--chat-window-title-strip) / var(--agi-window-zoom))` in `html[data-desktop-host^='electron-darwin']`<br>`env(titlebar-area-height, 0px)` in `html[data-desktop-host^='electron-win32']` |

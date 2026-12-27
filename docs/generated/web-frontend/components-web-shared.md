@@ -231,11 +231,11 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 
 `inFlow` is for a column whose header and content follow one another: the notices take their own band between them.
 
-File: [`ProductNoticeHost.tsx`](../../../apps/web/shared/components/ProductNoticeHost.tsx). Imported by 5 files of the web app. Tested in `__tests__/ProductNoticeHost.test.tsx`.
+File: [`ProductNoticeHost.tsx`](../../../apps/web/shared/components/ProductNoticeHost.tsx). Imported by 6 files of the web app. Tested in `__tests__/ProductNoticeHost.test.tsx`.
 
-Used in: `features/ads/AdsControls.tsx`, `features/chat/pages/WebChatPage.tsx`, `features/code/CloudCodePage.tsx`, `features/code/components/AgiCodeSurface.tsx` and 1 more.
+Used in: `features/ads/AdsControls.tsx`, `features/chat/pages/WebChatPage.tsx`, `features/code/CloudCodePage.tsx`, `features/code/components/AgiCodeSurface.tsx` and 2 more.
 
-Shown on: 36 pages (11 account, 25 chat).
+Shown on: 106 pages (75 account, 25 chat, 6 public).
 
 Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [pages-chat-message-box.md](../../../docs/architecture/web-frontend/pages-chat-message-box.md).
 
@@ -243,6 +243,7 @@ Described in: [components.md](../../../docs/architecture/web-frontend/components
 | --- | --- | --- |
 | `inFlow` | `boolean` | `false` |
 | `atTheBox` | `boolean` | `false` |
+| `waiting` | `boolean` | `false` |
 
 ### ProductNotices
 
@@ -303,13 +304,13 @@ No props.
 
 The loading boundary a route segment renders while its server work is in flight.
 
-File: [`RouteLoading.tsx`](../../../apps/web/shared/components/RouteLoading.tsx). Imported by 24 files of the web app. No test imports it.
+File: [`RouteLoading.tsx`](../../../apps/web/shared/components/RouteLoading.tsx). Imported by 24 files of the web app. Tested in `__tests__/ProductNoticeHost.test.tsx`.
 
 Used in: `app/403/loading.tsx`, `app/admin/loading.tsx`, `app/billing/invoices/loading.tsx`, `app/billing/loading.tsx` and 20 more.
 
 Shown on: 102 pages (73 account, 23 chat, 6 public).
 
-Built from: `Spinner`.
+Built from: `ProductNoticeHost`, `Spinner`.
 
 Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [coverage.md](../../../docs/architecture/web-frontend/coverage.md), [implementation.md](../../../docs/architecture/web-frontend/implementation.md), [quality.md](../../../docs/architecture/web-frontend/quality.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
 

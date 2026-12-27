@@ -152,9 +152,6 @@ Two of them still carry a list of older cases they let pass: `scripts/.web-ui-in
 `apps/web/scripts/.no-hex-baseline.json`. The lists may only shrink. `node scripts/check-web-ui-invariants.mjs --summary` prints how
 many cases are left in the code: far fewer than the first list allows, so most of its entries are spent and would let an old mistake back in.
 
-**One guard was red on 2026-12-27.** `pnpm check:web-ui-invariants` refuses `duration-150` in
-`apps/web/shared/components/RouteLoading.tsx` and asks for one of the four named durations. If you see that line, it is not your change.
-
 ## Run them yourself
 
 Commands and their weight are in `docs/agent-context/commands.json`. The usual ones for a change to a page:

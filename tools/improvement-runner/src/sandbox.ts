@@ -160,7 +160,7 @@ function seatbelt(config: RunnerConfig, source: Environment): Sandbox {
   };
 }
 
-function unsandboxed(source: Environment): Sandbox {
+export function unsandboxed(source: Environment): Sandbox {
   return {
     kind: 'none',
     temporaryPath: (workspace, name) => join(workspace.temporary, name),

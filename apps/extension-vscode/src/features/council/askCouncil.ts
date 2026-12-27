@@ -12,6 +12,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { describeOutboundRefusal } from '../../core/outboundContentGuard';
+import { noticeText } from '../../platform/noticeText';
 import { boundedRefusalText } from '../../utils/accountRefusal';
 import { CouncilRequestError, describeCouncilFailure, isRefusal } from './councilClient';
 import { councilMarkdown, planMarkdown, type CouncilDocuments } from './councilDocument';
@@ -71,7 +72,7 @@ export interface CouncilHost {
 const say = (message: string): string => `${PRODUCT_NAMES.code}: ${message}`;
 
 function showFailure(error: unknown): void {
-  void vscode.window.showErrorMessage(say(describeCouncilFailure(error)));
+  void vscode.window.showErrorMessage(noticeText(say(describeCouncilFailure(error))));
 }
 
 async function openChat(host: CouncilHost, conversationId: string): Promise<void> {
@@ -86,7 +87,7 @@ async function openChat(host: CouncilHost, conversationId: string): Promise<void
 async function attempt<T>(title: string, work: () => Promise<T>): Promise<T | undefined> {
   try {
     return await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: say(title) },
+      { location: vscode.ProgressLocation.Notification, title: noticeText(say(title)) },
       work,
     );
   } catch (error) {
@@ -100,7 +101,7 @@ async function showUnavailable(unavailable: CouncilOverviewReply['unavailable'])
     boundedRefusalText(unavailable?.message ?? '') ?? 'Council is not available for your account.',
   );
   const upgrade = unavailable?.reason === 'plan' ? [SEE_PLANS] : [];
-  if ((await vscode.window.showWarningMessage(message, ...upgrade)) === SEE_PLANS) {
+  if ((await vscode.window.showWarningMessage(noticeText(message), ...upgrade)) === SEE_PLANS) {
     await vscode.commands.executeCommand('agi-workforce.openUpgrade');
   }
 }
@@ -113,10 +114,12 @@ function readSelection(): CouncilAttachedText | null {
   const refusal = describeOutboundRefusal(editor.document);
   if (refusal !== null) {
     void vscode.window.showInformationMessage(
-      say(
-        vscode.workspace.isTrusted
-          ? `the selected text is not offered to the council. ${refusal}`
-          : 'the selected text is not offered to the council, because this workspace is not trusted.',
+      noticeText(
+        say(
+          vscode.workspace.isTrusted
+            ? `the selected text is not offered to the council. ${refusal}`
+            : 'the selected text is not offered to the council, because this workspace is not trusted.',
+        ),
       ),
     );
     return null;
@@ -198,7 +201,7 @@ async function confirmStart(
   });
   // Not a dialog this time, so the request can be scrolled before the answer.
   const afterReading = await vscode.window.showWarningMessage(
-    say(`start this council? It is very high cost. ${estimateText(reply)}`),
+    noticeText(say(`start this council? It is very high cost. ${estimateText(reply)}`)),
     START,
     'Cancel',
   );
@@ -234,7 +237,7 @@ async function startCouncil(
   let refused = false;
   try {
     const reply = await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title },
+      { location: vscode.ProgressLocation.Notification, title: noticeText(title) },
       () =>
         host.api.start(start).catch((error: unknown) => {
           refused = isRefusal(error);
@@ -248,7 +251,9 @@ async function startCouncil(
       const outdated = error instanceof CouncilRequestError && error.limitOutdated;
       if (outdated) {
         void vscode.window.showInformationMessage(
-          say('the limit you saw no longer fits this request, so here is a new estimate.'),
+          noticeText(
+            say('the limit you saw no longer fits this request, so here is a new estimate.'),
+          ),
         );
       } else showFailure(error);
       // An empty chat left behind is untidy, not wrong, so failing here is not said.
@@ -256,8 +261,10 @@ async function startCouncil(
       return outdated ? estimateAndStart(host, choice, request) : undefined;
     }
     const choiceMade = await vscode.window.showErrorMessage(
-      say(
-        `${describeCouncilFailure(error)} The council may have started, so look in its chat before you ask again.`,
+      noticeText(
+        say(
+          `${describeCouncilFailure(error)} The council may have started, so look in its chat before you ask again.`,
+        ),
       ),
       OPEN_CHAT,
     );
@@ -274,7 +281,7 @@ async function watch(
   return vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
-      title: say('council'),
+      title: noticeText(say('council')),
       cancellable: true,
     },
     async (progress, token) => {
@@ -283,7 +290,7 @@ async function watch(
       try {
         const run = await followCouncil(host.api, runId, {
           signal: stop.signal,
-          onChange: (next) => progress.report({ message: progressText(next) }),
+          onChange: (next) => progress.report({ message: noticeText(progressText(next)) }),
         });
         return { run, cancelled: token.isCancellationRequested };
       } finally {
@@ -308,10 +315,12 @@ async function act(
 
 function sayItGoesOn(waiting: boolean): void {
   void vscode.window.showInformationMessage(
-    say(
-      waiting
-        ? `the council waits for you. Run "${FOLLOW_AGAIN}" to answer it.`
-        : `the council goes on without this window. Its answer comes in your chats, or run "${FOLLOW_AGAIN}".`,
+    noticeText(
+      say(
+        waiting
+          ? `the council waits for you. Run "${FOLLOW_AGAIN}" to answer it.`
+          : `the council goes on without this window. Its answer comes in your chats, or run "${FOLLOW_AGAIN}".`,
+      ),
     ),
   );
 }
@@ -336,7 +345,7 @@ async function askToStop(host: CouncilHost, runId: string): Promise<Next> {
   if (isCouncilSettled(run)) await showResult(host, run);
   else {
     void vscode.window.showInformationMessage(
-      say('the council was asked to stop. What it already used stays used.'),
+      noticeText(say('the council was asked to stop. What it already used stays used.')),
     );
   }
   return 'ended';
@@ -391,7 +400,7 @@ function holdButtons(run: CouncilRun): string[] {
 /** Shows what a held council waits for and does what the person chose. */
 async function answerHold(host: CouncilHost, run: CouncilRun): Promise<Next> {
   const answer = await vscode.window.showWarningMessage(
-    say(boundedRefusalText(run.hold?.message ?? '') ?? 'the council waits for you.'),
+    noticeText(say(boundedRefusalText(run.hold?.message ?? '') ?? 'the council waits for you.')),
     ...holdButtons(run),
     STOP,
   );
@@ -425,7 +434,9 @@ async function answerHold(host: CouncilHost, run: CouncilRun): Promise<Next> {
 async function showResult(host: CouncilHost, run: CouncilRun): Promise<void> {
   if (run.outcome === 'cancelled') {
     void vscode.window.showInformationMessage(
-      say('the council was stopped and has no final answer. What it already used stays used.'),
+      noticeText(
+        say('the council was stopped and has no final answer. What it already used stays used.'),
+      ),
     );
     return;
   }
@@ -438,12 +449,17 @@ async function showResult(host: CouncilHost, run: CouncilRun): Promise<void> {
   const { conversationId } = run;
   const buttons = conversationId ? [OPEN_CHAT] : [];
   const answer = await (run.outcome === 'completed'
-    ? vscode.window.showInformationMessage(say('your council has an answer.'), ...buttons)
+    ? vscode.window.showInformationMessage(
+        noticeText(say('your council has an answer.')),
+        ...buttons,
+      )
     : vscode.window.showWarningMessage(
-        say(
-          run.outcome === 'partial'
-            ? 'your council finished with gaps. Its report says what is missing.'
-            : 'the council could not finish. Its report says why.',
+        noticeText(
+          say(
+            run.outcome === 'partial'
+              ? 'your council finished with gaps. Its report says what is missing.'
+              : 'the council could not finish. Its report says why.',
+          ),
         ),
         ...buttons,
       ));
@@ -458,10 +474,12 @@ export async function followToEnd(host: CouncilHost, runId: string): Promise<voi
       seen = await watch(host, runId);
     } catch (error) {
       const again = await vscode.window.showErrorMessage(
-        say(
-          isRefusal(error)
-            ? describeCouncilFailure(error)
-            : `${describeCouncilFailure(error)} The council goes on without this window.`,
+        noticeText(
+          say(
+            isRefusal(error)
+              ? describeCouncilFailure(error)
+              : `${describeCouncilFailure(error)} The council goes on without this window.`,
+          ),
         ),
         TRY_AGAIN,
       );
@@ -494,9 +512,11 @@ async function estimateAndStart(
   if (!reply) return undefined;
   if (!reply.ready) {
     void vscode.window.showWarningMessage(
-      say(
-        boundedRefusalText(reply.estimate.shortfall ?? '') ??
-          'this council cannot start right now.',
+      noticeText(
+        say(
+          boundedRefusalText(reply.estimate.shortfall ?? '') ??
+            'this council cannot start right now.',
+        ),
       ),
     );
     return undefined;
@@ -526,7 +546,9 @@ export async function askCouncil(host: CouncilHost): Promise<void> {
   const request: CouncilRequest = { question, attached };
   const problem = attached ? attachedProblem(attached.text) : undefined;
   if (problem) {
-    void vscode.window.showWarningMessage(say(`${problem} Select less, or ask without it.`));
+    void vscode.window.showWarningMessage(
+      noticeText(say(`${problem} Select less, or ask without it.`)),
+    );
     return;
   }
 
@@ -542,7 +564,7 @@ export async function followLastCouncil(host: CouncilHost): Promise<void> {
   const runId = host.lastRun.get<unknown>(LAST_COUNCIL_KEY);
   if (typeof runId !== 'string' || runId === '') {
     void vscode.window.showInformationMessage(
-      say('no council was started from this workspace. Your chats show the others.'),
+      noticeText(say('no council was started from this workspace. Your chats show the others.')),
     );
     return;
   }

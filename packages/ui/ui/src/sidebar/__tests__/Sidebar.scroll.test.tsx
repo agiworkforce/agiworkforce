@@ -7,6 +7,7 @@ const openList = (collapsed = false) => {
     <Sidebar
       sessions={[{ id: 's1', title: 'Loose chat', updatedAt: new Date().toISOString() }]}
       onNewChat={vi.fn()}
+      onOpenSearch={vi.fn()}
       onSelect={vi.fn()}
       onRename={vi.fn()}
       onDelete={vi.fn()}

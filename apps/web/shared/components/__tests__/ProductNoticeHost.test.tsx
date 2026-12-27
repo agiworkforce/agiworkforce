@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 
 import { ProductNoticeStack } from '../ProductNotice';
 import { ProductNoticeHost } from '../ProductNoticeHost';
+import { RouteLoading } from '../RouteLoading';
 
 function Shell({ children }: { children?: ReactNode }) {
   return (
@@ -79,6 +80,30 @@ describe('ProductNoticeStack', () => {
     expect(shell).toContainElement(stack);
     expect(stack.className).toContain('z-[var(--z-banner)]');
     expect(shell).toContainElement(screen.getByRole('dialog', { name: 'Artifacts' }));
+  });
+
+  it('keeps a notice out of sight while the page is on its way, then shows it in its place', () => {
+    const view = render(
+      <>
+        {notice}
+        <ProductNoticeHost inFlow />
+        <main key="loading">
+          <RouteLoading label="Loading chat" />
+        </main>
+      </>,
+    );
+    expect(screen.getByText('Incident').closest('.hidden')).not.toBeNull();
+
+    view.rerender(
+      <>
+        {notice}
+        <main key="page" data-testid="page">
+          <ProductNoticeHost atTheBox />
+        </main>
+      </>,
+    );
+    expect(screen.getByTestId('page')).toContainElement(screen.getByText('Incident'));
+    expect(screen.getByText('Incident').closest('.hidden')).toBeNull();
   });
 
   it('takes its own band in the page where no shell floats it, so it covers no header or title', () => {

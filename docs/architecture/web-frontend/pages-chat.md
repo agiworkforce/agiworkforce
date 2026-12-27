@@ -87,7 +87,8 @@ Known: Seen. The whole page is fixed to the window; only the list and the conver
 **The first row never moves** (D-2026-12-27-01). The button that folds the list, the word **AGI** and the
 switch **Home** and **Code** stand at the same place in Home and in Code. When the list is folded, the
 same button and **New chat** stay at the left end of the first row, and the title of the chat follows
-them. At 1440 px folded: button at 10, New chat at 42, title at 74.
+them. At 1440 px folded: button at 10, New chat at 42, title at 74. Under a finger both buttons are 44 wide,
+and the icon of the first stays 26 from the edge.
 
 ## The list at the left
 
