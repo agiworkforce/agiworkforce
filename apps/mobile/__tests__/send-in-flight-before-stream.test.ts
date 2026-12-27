@@ -24,7 +24,10 @@ jest.mock('../services/llmGate', () => ({
   ensureCloudSendConsent: jest.fn().mockResolvedValue(undefined),
 }));
 
-jest.mock('../services/streaming', () => ({ streamChat: jest.fn() }));
+jest.mock('../services/streaming', () => ({
+  streamChat: jest.fn(),
+  cancelMobileCloudSend: jest.fn(async () => undefined),
+}));
 
 jest.mock('../services/remoteChatGate', () => {
   class MockRemoteChatDisabledError extends Error {

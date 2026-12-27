@@ -56,6 +56,7 @@ import {
   type PersistedTurnResearch,
 } from './assistant-turn-research';
 import type { ProposedResearchPlan } from './research-loop';
+import { failureIsUncharged } from './turn-charge';
 import { isEmptyTurnOutput } from './turn-completeness';
 import { recordResearchRunSettledCost } from '@/lib/services/research-report-settlement';
 import type { PersistedResearchReport } from '@/lib/services/research-report-service';
@@ -455,7 +456,10 @@ export function buildManagedAgentStream(
     const uncharged =
       outcome === 'failed' &&
       !declinedBeforeContent &&
-      input.processed.answersWithoutTools === true;
+      failureIsUncharged(
+        input.processed,
+        reportedFailure ? reportedFailureCode : lastErrorEvent?.code,
+      );
     if (input.processed.managedUsage) {
       const finalization = await finalizeObservedManagedUsage({
         reservation: input.processed.managedUsage,

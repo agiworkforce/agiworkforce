@@ -510,6 +510,7 @@ import {
   dispatchProviderForSelectedRoute,
 } from '@/lib/services/aggregator-routing';
 import type { AuthGateSuccess } from './auth-gate';
+import { requestCancelledResponse } from './request-cancelled';
 import { resolveAuthenticatedSurface } from './request-surface';
 import {
   CREDIT_MODEL_TIER,
@@ -9207,16 +9208,7 @@ async function processAdmittedRequest(
     if (request.signal.aborted) {
       await researchRun?.release();
       return {
-        response: NextResponse.json(
-          {
-            error: {
-              message: 'The request was cancelled before the model started.',
-              type: 'request_cancelled',
-              code: 'request_cancelled',
-            },
-          },
-          { status: 499 },
-        ),
+        response: requestCancelledResponse(),
         errorClass: 'request_cancelled',
       };
     }

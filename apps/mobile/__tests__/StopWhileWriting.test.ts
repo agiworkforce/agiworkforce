@@ -28,6 +28,7 @@ jest.mock('../services/api', () => {
 jest.mock('../services/streaming', () => ({
   streamChat: jest.fn(),
   cancelMobileCloudAgentRun: jest.fn(),
+  cancelMobileCloudSend: jest.fn(async () => undefined),
 }));
 jest.mock('../services/replyReadyNotice', () => ({
   announceReplyReadyInBackground: jest.fn(),
@@ -77,7 +78,12 @@ jest.mock('../lib/mmkv', () => ({
   },
 }));
 
-import { cancelMobileCloudAgentRun, streamChat, type StreamCallbacks } from '../services/streaming';
+import {
+  cancelMobileCloudAgentRun,
+  cancelMobileCloudSend,
+  streamChat,
+  type StreamCallbacks,
+} from '../services/streaming';
 import {
   clearCloudExecutionState,
   stopEveryCloudStream,
@@ -246,6 +252,42 @@ describe('tapping Stop before the answer starts', () => {
     expect(rows.map((row) => row.role)).toEqual(['user']);
     expect(rows[0]?.content).toBe('Write a long essay about canals.');
     expect(rows[0]?.metadata?.finishReason).toBe('stopped');
+    expect(cancelMobileCloudSend).not.toHaveBeenCalled();
+  });
+
+  async function stopUnnamedSend(): Promise<void> {
+    const asked = new Promise<void>((resolve) => {
+      mockStreamChat.mockImplementationOnce(async (_body, _callbacks, signal) => {
+        resolve();
+        await new Promise<void>((settle) =>
+          signal?.addEventListener('abort', () => settle(), { once: true }),
+        );
+      });
+    });
+    const sent = useChatExecutionStore
+      .getState()
+      .sendMessage(CONV_ID, 'Write a long essay about canals.', CLOUD_MODEL);
+    await asked;
+    useChatExecutionStore.getState().stopStreaming();
+    await sent;
+  }
+
+  it('looks for the run of a send the server had not named yet, and stops it', async () => {
+    await stopUnnamedSend();
+
+    const operationId = mockStreamChat.mock.calls[0]?.[0].operationId;
+    expect(operationId).toEqual(expect.any(String));
+    expect(cancelMobileCloudSend).toHaveBeenCalledTimes(1);
+    expect(cancelMobileCloudSend).toHaveBeenCalledWith({ operationId, purpose: 'send' });
+    expect(mockCancelRun).not.toHaveBeenCalled();
+  });
+
+  it('looks for none in a temporary chat, which keeps no run', async () => {
+    useChatCloudMessageStore.getState().patchCloudConversation(CONV_ID, { temporary: true });
+
+    await stopUnnamedSend();
+
+    expect(cancelMobileCloudSend).not.toHaveBeenCalled();
   });
 });
 

@@ -175,11 +175,17 @@ hold is released as failed (`releaseUnownedReservation`).
      approval, input or a device are checkpointed to the run.
    - **Turn without tools in a saved chat, on web, desktop and mobile**: runs as a tool turn does, with
      the same run, journal, Stop and limits, so a reload or a closed page does not end the answer and another
-     tab can follow it (`plainTurnOutlivesReader` in `route.ts`). One provider step is all it has, bounded by
-     `CHAT_TOOL_LOOP_BUDGET_MS`. `answersWithoutTools` keeps its billing that of a plain stream: a failure is
-     not charged. On main, not deployed.
+     tab can follow it (`plainTurnOutlivesReader` in `route.ts`), bounded by `CHAT_TOOL_LOOP_BUDGET_MS`. It
+     takes one provider step, and a second only to repair a page whose script does not parse. A Free hold
+     covers one step at full length, so the repair runs in what the answer left of it; when that is too little
+     the turn ends as finished, with the notice that the page does not run. `answersWithoutTools` keeps its
+     billing that of a plain stream: a failure of the provider is not charged and its cost is booked as
+     absorbed, estimated when the provider sent no count. A stop by our own limit is charged for what was
+     delivered (`failureIsUncharged` in `lib/turn-charge.ts`). On main, not deployed.
    - **Plain stream**: `buildAdapterStreamResponse` over the provider adapter, for what nothing can follow: a
-     temporary chat, the API and the other surfaces.
+     temporary chat, the API and the other surfaces. Also for a turn that replaces an earlier one in a chat
+     without versions, because the earlier turn is given up only once the provider answers. It is refused while
+     the account's runs take every answer its plan allows at a time (`admitRunlessTurn`).
    - **Non-streamed**: the whole provider response is drained before anything is written.
 
    Agent and research turns can run as a durable workflow, and fall back to the request-scoped
@@ -200,13 +206,18 @@ For the plain stream, in `apps/web/app/api/llm/v1/chat/completions/lib/stream-tr
    open hold (on main, not deployed).
 2. Then the assistant message is written with `persistAssistantTurn` into `web_messages`, scoped
    through the conversation row, and the post-turn hook runs `recordManagedAutoMemoryTurn`.
-3. A client Stop is not a provider failure. `settleStreamBilling` settles a stopped turn that
+3. A run does not listen to its reader, so a Stop reaches it by its id. A request that is gone before the
+   model was asked starts no run, or has its run closed as cancelled, and its hold is given back; that also
+   ends a turn whose page was closed in that moment. A Stop before the run was named looks for it by the
+   request id and cancels it (`cancelRunOfStoppedSend`, on web and mobile; the Desktop window has its own in
+   `use-server-turns.ts`).
+4. A client Stop is not a provider failure. `settleStreamBilling` settles a stopped turn that
    delivered output as completed (`resolveBilledOutcome`), priced on the prompt estimate and the
    delivered text when the provider has not reported counts yet (`stoppedTurnUsage`), and the
    partial answer is stored. A stop before any output, and a provider stream that throws without
    a client stop, settle through the same function as failed: the hold is refunded in full, and
    for a thrown stream what the attempt cost is recorded as absorbed spend, never charged.
-4. Failures before the stream starts are refunded by `refundFailedReservation` in
+5. Failures before the stream starts are refunded by `refundFailedReservation` in
    `apps/web/app/api/llm/v1/chat/completions/route.ts`: a secret block, a conversation run
    conflict, an agent run that could not be created, a failed provider-start mark, a provider error before the first byte once
    failover has no route left, a replaced turn that could not be saved, and an unsupported provider.

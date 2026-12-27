@@ -146,6 +146,7 @@ import { readChatHostContext } from '@/lib/device-steps/host-headers';
 import {
   AGENT_EVENT_SCHEMA_VERSION,
   createManagedCloudChatClient,
+  cancelRunOfStoppedSend,
   createManagedCloudAgentRunClient,
   ManagedCloudAgentRunHttpError,
   ManagedCloudChatHttpError,
@@ -7022,10 +7023,33 @@ export function useChatStream(
         return;
       }
       setLoading(false, targetConversationId);
-      activeRunsRef.current.abandon(targetConversationId);
-      stopServerTurn({ kind: 'chat', id: targetConversationId });
+      const requestId = activeRunsRef.current.abandon(targetConversationId);
+      if (stopServerTurn({ kind: 'chat', id: targetConversationId }) || !requestId) return;
+      const session = captureSessionSnapshot();
+      if (!session) return;
+      // One of its own: the next message of the chat retires the one the stopped send had.
+      const lookup = createRequestAuthority(session);
+      void cancelRunOfStoppedSend(
+        createManagedCloudAgentRunClient({
+          getAuthToken: lookup.getToken,
+          fetchImpl: lookup.fetch,
+          decorateMutationHeaders: addCsrfHeaders,
+        }),
+        requestId,
+      )
+        .catch(() => {
+          if (lookup.isCurrent()) toast.error(CLOUD_STOP_UNCONFIRMED_MESSAGE);
+        })
+        .finally(() => lookup.retire());
     },
-    [stopStreaming, setLoading, abortConversation, invalidateRecovery, renewFollowedAuthority],
+    [
+      stopStreaming,
+      setLoading,
+      abortConversation,
+      invalidateRecovery,
+      renewFollowedAuthority,
+      captureSessionSnapshot,
+    ],
   );
 
   // A page holds several of these, and only the one that started a turn can end it: another would

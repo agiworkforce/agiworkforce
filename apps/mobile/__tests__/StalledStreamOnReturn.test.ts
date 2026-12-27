@@ -28,6 +28,7 @@ jest.mock('../services/api', () => {
 jest.mock('../services/streaming', () => ({
   streamChat: jest.fn(),
   cancelMobileCloudAgentRun: jest.fn().mockResolvedValue(undefined),
+  cancelMobileCloudSend: jest.fn(async () => undefined),
 }));
 jest.mock('../services/replyReadyNotice', () => ({
   announceReplyReadyInBackground: jest.fn(),

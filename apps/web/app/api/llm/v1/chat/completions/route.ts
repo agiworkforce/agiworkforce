@@ -140,7 +140,8 @@ import {
   readRefusedQuestion,
   type RefusedQuestion,
 } from './lib/conversation-run-conflict';
-import { admitConversationTurn } from './lib/conversation-turn-admission';
+import { admitConversationTurn, admitRunlessTurn } from './lib/conversation-turn-admission';
+import { requestCancelledResponse } from './lib/request-cancelled';
 import {
   hostedToolRunsUnasked,
   loadTurnToolPermissions,
@@ -502,6 +503,52 @@ async function beginCloudAgentRun(
   }
 }
 
+/**
+ * Refuses a turn that keeps no run while the chat still answers another message, or while the
+ * account's runs, which go on without a reader, take every answer its plan allows at a time.
+ */
+async function runlessTurnRefusal(
+  userId: string,
+  processed: ProcessedRequest,
+  db: DatabaseAdapter,
+  planTier: string | null | undefined,
+  refusedQuestion: (activeRunId: string) => Promise<RefusedQuestion>,
+): Promise<NextResponse | null> {
+  try {
+    if (processed.conversationId && plainTurnOutlivesReader(processed)) {
+      const activeRun = await findActiveCloudAgentRunForConversation(db, {
+        userId,
+        conversationId: processed.conversationId,
+        excludeRequestId: processed.requestId,
+      });
+      if (activeRun) {
+        return await conversationRunConflictResponse(userId, processed, activeRun, refusedQuestion);
+      }
+    }
+    const admission = await admitRunlessTurn(db, {
+      userId,
+      requestId: processed.requestId,
+      planTier,
+    });
+    return admission.admitted
+      ? null
+      : await concurrentTurnLimitResponse(userId, processed, admission.concurrentTurns);
+  } catch (error) {
+    logger.error(
+      { error, userId, requestId: processed.requestId },
+      'The running answers of an account could not be counted',
+    );
+    await refundFailedReservation(userId, processed, 'request_failure', 'turn_count_unavailable');
+    return managedTurnSlotExhaustedResponse({
+      admitted: false,
+      limit: null,
+      active: 0,
+      slot: null,
+      denial: 'limiter-unavailable',
+    });
+  }
+}
+
 async function closeRefusedAgentRun(
   userId: string,
   processed: ProcessedRequest,
@@ -647,6 +694,18 @@ async function dispatchChatCompletions(
       await refundFailedReservation(userId, processed, 'request_failure', refusal.errorClass);
     }
     return refusal.response;
+  };
+  /**
+   * A run goes on without its reader, so one whose reader stopped before the model was asked is
+   * closed here: nothing else could end it, because the reader never learned its id.
+   */
+  const closeStoppedRun = async (started: {
+    run: CloudAgentRun;
+    db: DatabaseAdapter;
+  }): Promise<NextResponse | null> => {
+    if (!request.signal.aborted) return null;
+    await closeRefusedAgentRun(userId, processed, started.run.id, started.db, 'request_cancelled');
+    return requestCancelledResponse();
   };
   annotateActiveSpan({
     [OBSERVABILITY_ATTRIBUTE.sessionId]: processed.conversationId,
@@ -1199,11 +1258,19 @@ async function dispatchChatCompletions(
     const usesTools = loopInputs.shouldRun || isAgiWorkTurn;
     if (!usesTools) {
       processed.llmRequest.tools = withoutAnswerUiTool(processed.llmRequest.tools);
-      if (plainTurnOutlivesReader(processed)) processed.answersWithoutTools = true;
+      // One that replaces an earlier turn stays with its reader: that turn is given up only once
+      // the provider answers, which a run cannot wait for.
+      if (plainTurnOutlivesReader(processed) && !replacementPending) {
+        processed.answersWithoutTools = true;
+      }
     }
     markTurnTiming(TURN_TIMING_SEGMENT.tools);
 
     if (usesTools || processed.answersWithoutTools) {
+      if (request.signal.aborted) {
+        await refundFailedReservation(userId, processed, 'request_failure', 'request_cancelled');
+        return requestCancelledResponse();
+      }
       const startedRun = await timePhase(CHAT_TURN_PHASE.agentRunStart, () =>
         beginCloudAgentRun(
           userId,
@@ -1276,8 +1343,9 @@ async function dispatchChatCompletions(
         let agentTurnKeptBy: { workflowRunId: string } | null = null;
         try {
           if (replacementPending) await assertWorkAdmitted({ userId, processed });
-          const unreplaced = await replaceEarlierTurn(startedRun);
-          if (unreplaced) return unreplaced;
+          const unstarted =
+            (await replaceEarlierTurn(startedRun)) ?? (await closeStoppedRun(startedRun));
+          if (unstarted) return unstarted;
           const workflow = await timePhase(CHAT_TURN_PHASE.durableStart, () =>
             startCloudAgentWorkflowExecution({
               db: runDb,
@@ -1380,8 +1448,9 @@ async function dispatchChatCompletions(
         }
       }
 
-      const unreplaced = await replaceEarlierTurn(startedRun);
-      if (unreplaced) return unreplaced;
+      const unstarted =
+        (await replaceEarlierTurn(startedRun)) ?? (await closeStoppedRun(startedRun));
+      if (unstarted) return unstarted;
 
       // Approval mode:
       //   - Built-in platform tools only: 'auto', E2B tools run in an isolated sandbox,
@@ -1632,10 +1701,18 @@ async function dispatchChatCompletions(
       return new NextResponse(withSseHeartbeat(agentStream), { headers: streamHeaders });
     }
 
-    // The turn without tools that nothing can follow: a temporary chat, the developer API and the
-    // surfaces that do not re-attach.
+    // The turn without tools that nothing can follow: a temporary chat, one that replaces an
+    // earlier turn, the developer API and the surfaces that do not re-attach.
     const adapterProvider = ADAPTER_PROVIDERS[processed.provider];
     if (adapterProvider) {
+      const refused = await runlessTurnRefusal(
+        userId,
+        processed,
+        requestDb,
+        subscription.plan_tier,
+        refusedQuestion,
+      );
+      if (refused) return refused;
       // Captured BEFORE startProviderStream's error-detection peek, which
       // awaits the first StreamChunk -- taking this timestamp any later
       // would measure the peek's own wait, not the real time-to-first-token.
@@ -1788,6 +1865,14 @@ async function dispatchChatCompletions(
   // Non-streaming path
   const nonStreamAdapterProvider = ADAPTER_PROVIDERS[processed.provider];
   if (nonStreamAdapterProvider) {
+    const refused = await runlessTurnRefusal(
+      userId,
+      processed,
+      requestDb,
+      subscription.plan_tier,
+      refusedQuestion,
+    );
+    if (refused) return refused;
     // Same managed-failover semantics as the streaming path. Non-streaming
     // drains the ENTIRE provider response before anything reaches the
     // client, so every failure here is pre-first-byte by construction and a

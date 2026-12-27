@@ -93,6 +93,25 @@ async function liveChatRunCount(
   return Number(row?.active ?? 0);
 }
 
+export type RunlessTurnAdmission =
+  { admitted: true } | { admitted: false; concurrentTurns: { limit: number; active: number } };
+
+/**
+ * The plan's concurrent-turn ceiling for a turn that keeps no run. The slot of a run is free once
+ * its reader has left, so what still runs is counted here as it is for a turn with a run.
+ */
+export async function admitRunlessTurn(
+  db: DatabaseAdapter,
+  input: Pick<ConversationTurnAdmissionInput, 'userId' | 'requestId' | 'planTier'>,
+): Promise<RunlessTurnAdmission> {
+  const limit = getPlanMaxConcurrentTurns(input.planTier);
+  if (limit === null) return { admitted: true };
+  const active = await liveChatRunCount(db, input);
+  return active >= limit
+    ? { admitted: false, concurrentTurns: { limit, active } }
+    : { admitted: true };
+}
+
 export async function admitConversationTurn(
   db: DatabaseAdapter,
   input: ConversationTurnAdmissionInput,

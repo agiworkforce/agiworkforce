@@ -52,6 +52,7 @@ import {
 } from '@/src/features/chat/utils/providerConsentRecovery';
 import {
   cancelMobileCloudAgentRun,
+  cancelMobileCloudSend,
   streamChat,
   streamDeviceStepResume,
   streamToolInputResume,
@@ -529,6 +530,18 @@ const cloudStreamingConversations = new Set<string>();
 const cloudRunChecks = new Set<string>();
 let cloudExecutionGeneration = 0;
 const activeCloudRuns = new Map<string, ManagedCloudAgentRunReference>();
+/** Whether the server answers in a run that goes on without the phone. A temporary chat has none. */
+function keepsRun(conversationId: string): boolean {
+  return (
+    CLOUD_CONVERSATION_ID.test(conversationId) &&
+    getConversationMessageStore(conversationId)
+      .getState()
+      .conversations.find((conversation) => conversation.id === conversationId)?.temporary !== true
+  );
+}
+
+/** What a send is known by on the server until the server names its run. */
+const sentAs = new WeakMap<AbortController, Parameters<typeof cancelMobileCloudSend>[0]>();
 
 interface PendingApprovalCall {
   toolCallId: string;
@@ -3549,6 +3562,9 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           operationId: assistantMessageId,
         });
       }
+      if (!isFreeQuotaChat && keepsRun(conversationId)) {
+        sentAs.set(controller, { operationId: assistantMessageId, purpose: 'send' });
+      }
       await streamChat(
         isFreeQuotaChat
           ? {
@@ -5467,12 +5483,14 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       [priorReasoning, continuationReasoning].filter(Boolean).join('\n\n') || undefined;
 
     try {
+      const operationId = uuidv7();
+      if (keepsRun(conversationId)) sentAs.set(controller, { operationId, purpose: 'continue' });
       await streamChat(
         {
           model,
           messages,
           stream: true,
-          operationId: uuidv7(),
+          operationId,
           ...(CLOUD_CONVERSATION_ID.test(conversationId)
             ? { conversation_id: conversationId, ...workspaceOfChat(conversationId) }
             : {}),
@@ -5798,11 +5816,15 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
 
     const runConversationId = getMsgStore().getState().currentConversationId;
     const activeRun = runConversationId ? activeCloudRuns.get(runConversationId) : undefined;
-    if (!runConversationId || !activeRun) {
-      finishStop(runConversationId);
-      return;
-    }
-    void cancelMobileCloudAgentRun(activeRun.runId).catch(() => {
+    const controller = runConversationId ? abortControllers.get(runConversationId) : undefined;
+    const unnamedSend = controller && !activeRun ? sentAs.get(controller) : undefined;
+    const cancelled: Promise<unknown> | null = activeRun
+      ? cancelMobileCloudAgentRun(activeRun.runId)
+      : unnamedSend
+        ? cancelMobileCloudSend(unnamedSend)
+        : null;
+    void cancelled?.catch(() => {
+      if (!runConversationId) return;
       failureScopedSet(runConversationId)({
         error: 'Could not stop the Cloud task. Check its activity before retrying.',
       });

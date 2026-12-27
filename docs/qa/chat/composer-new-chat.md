@@ -108,6 +108,14 @@ First run: to confirm
 | 57 | Offline | Set up BROWSER-ONLINE | The arrow is dark again and "Kept while offline" is still there, not sent by itself | 5 s |
 | 58 | Refresh | Reload | "Kept while offline" is in the box again and nothing was sent | 10 s |
 | 59 | Refresh | Clear the message box | The box is empty | 1 s |
+| 60 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 61 | Loading | Type `QA long` | The words are in the box | 1 s |
+| 62 | Loading | Press Return | A sign of work under your message, and no line yet | 2 s |
+| 63 | Loading | Click the square ("Stop generation") at once, before the first line | The square goes and no line appears, also not after 20 seconds | 25 s |
+| 64 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 65 | Loading | Reload | "QA long" stands there without lines below it | 10 s |
+| 66 | Loading | Type `QA short` | The words are in the box | 1 s |
+| 67 | Loading | Press Return | "Short answer from the test model.", not that another answer is still running | 10 s |
 
 ### Pass
 

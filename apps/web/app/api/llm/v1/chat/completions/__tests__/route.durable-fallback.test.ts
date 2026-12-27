@@ -125,6 +125,7 @@ vi.mock('@shared/utils/env', async (importOriginal) => ({
   requireEnv: vi.fn((key: string) => `mock-${key}`),
   getOptionalEnv: vi.fn((key: string) => `mock-${key}`),
 }));
+const zhipu = vi.hoisted(() => ({ refuses: false }));
 vi.mock('@agiworkforce/providers-zhipu', () => ({
   createZhipuAdapter: vi.fn(() => ({
     id: 'zhipu',
@@ -135,6 +136,8 @@ vi.mock('@agiworkforce/providers-zhipu', () => ({
       return [];
     },
     async *stream() {
+      if (zhipu.refuses) throw Object.assign(new Error('invalid key'), { status: 401 });
+      yield { type: 'text-delta', delta: 'A new answer.' };
       yield { type: 'stop', reason: 'end_turn' };
     },
   })),
@@ -668,11 +671,13 @@ describe('a turn without tools', () => {
     });
   }
 
-  function conversationRow(row: Record<string, unknown>): void {
+  function conversationRow(row: Record<string, unknown>, liveRuns = 0): void {
     const query = async (sql: string) =>
-      /web_conversations/i.test(sql) && !/web_messages/i.test(sql)
-        ? [{ id: CONVERSATION_ID, user_id: USER_ID, ...row }]
-        : [];
+      /count\(\*\)::int as active/.test(sql)
+        ? [{ active: liveRuns }]
+        : /web_conversations/i.test(sql) && !/web_messages/i.test(sql)
+          ? [{ id: CONVERSATION_ID, user_id: USER_ID, ...row }]
+          : [];
     const tx = { query, execute: async () => 0 };
     const db = {
       ...tx,
@@ -733,6 +738,66 @@ describe('a turn without tools', () => {
     );
   });
 
+  it.each([
+    ['before its run is made', 'admission'],
+    ['once its run is made', 'run'],
+  ])('is not written at all when the person stops it %s', async (_when, moment) => {
+    const page = new AbortController();
+    const created = await runServiceMocks.createRun();
+    runServiceMocks.createRun.mockClear();
+    if (moment === 'run') {
+      runServiceMocks.createRun.mockImplementation(async () => {
+        page.abort();
+        return created;
+      });
+    } else {
+      workflowMocks.loadMcpTools.mockImplementation(async () => {
+        page.abort();
+        return [];
+      });
+    }
+
+    const response = await POST(
+      new NextRequest(plainRequest(`plain-stopped-${moment}`), { signal: page.signal }),
+    );
+
+    expect(response.status).toBe(499);
+    expect(workflowMocks.start).not.toHaveBeenCalled();
+    expect(durable.runToolLoop).not.toHaveBeenCalled();
+    expect(runServiceMocks.createRun).toHaveBeenCalledTimes(moment === 'run' ? 1 : 0);
+    if (moment === 'run') {
+      expect(transitionCloudAgentRun).toHaveBeenCalledExactlyOnceWith(
+        expect.anything(),
+        expect.objectContaining({ runId: 'run-durable-1', state: 'cancelled' }),
+      );
+    }
+    expect(managedUsageMocks.finalize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ outcome: 'failed', actualCostCents: 0 }),
+    );
+  });
+
+  it('is not written here when the person stops it while the durable transport fails', async () => {
+    const page = new AbortController();
+    workflowMocks.start.mockImplementation(async () => {
+      page.abort();
+      throw new Error('transport down');
+    });
+
+    const response = await POST(
+      new NextRequest(plainRequest('plain-stopped-fallback'), { signal: page.signal }),
+    );
+
+    expect(response.status).toBe(499);
+    expect(durable.runToolLoop).not.toHaveBeenCalled();
+    expect(transitionCloudAgentRun).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.objectContaining({ runId: 'run-durable-1', state: 'cancelled' }),
+    );
+    expect(managedUsageMocks.finalize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ outcome: 'failed', actualCostCents: 0 }),
+    );
+  });
+
   it('is refused while the chat still answers another message, and gives its hold back', async () => {
     runServiceMocks.findActive.mockResolvedValue({ id: 'other', state: 'running' });
 
@@ -754,6 +819,53 @@ describe('a turn without tools', () => {
     expect(response.headers.get('X-AGI-Agent-Run-Id')).toBeNull();
     expect(runServiceMocks.createRun).not.toHaveBeenCalled();
     expect(workflowMocks.start).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['keeps the turn it replaces when the provider refuses', true],
+    ['takes the place of an earlier turn once the provider answers', false],
+  ])('%s', async (_name, refuses) => {
+    persistQuestion.mockReset();
+    persistQuestion.mockResolvedValue({ id: 'saved', content: '' });
+    zhipu.refuses = refuses;
+    const asked = plainRequest(`plain-replacing-${refuses}`);
+    const body = (await asked.json()) as Record<string, unknown>;
+
+    try {
+      const response = await POST(
+        new NextRequest(asked.url, {
+          method: 'POST',
+          headers: asked.headers,
+          body: JSON.stringify({
+            ...body,
+            user_message: {
+              id: '00000000-0000-4000-8000-0000000000b1',
+              metadata: {},
+              replaces_message_ids: ['00000000-0000-4000-8000-0000000000a1'],
+            },
+          }),
+        }),
+      );
+
+      if (refuses) expect(response.status).toBeGreaterThanOrEqual(400);
+      else expect(await response.text()).toContain('A new answer.');
+      expect(persistQuestion).toHaveBeenCalledTimes(refuses ? 0 : 1);
+      expect(runServiceMocks.createRun).not.toHaveBeenCalled();
+    } finally {
+      zhipu.refuses = false;
+    }
+  });
+
+  it('is refused in a temporary chat while answers nobody reads take the whole plan', async () => {
+    conversationRow({ is_temporary: true }, 999);
+
+    const response = await POST(plainRequest('plain-temporary-second'));
+
+    expect(response.status).toBe(429);
+    expect((await response.json()).error.code).toBe('concurrent_turn_limit_reached');
+    expect(managedUsageMocks.finalize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ outcome: 'failed', actualCostCents: 0 }),
+    );
   });
 
   it('stays with its reader on a surface that does not come back to a run', async () => {

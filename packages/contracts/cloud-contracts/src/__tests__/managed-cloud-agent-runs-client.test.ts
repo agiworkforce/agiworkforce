@@ -7,6 +7,7 @@ import {
   ManagedCloudAgentRunAbortError,
   ManagedCloudAgentRunContractError,
   ManagedCloudAgentRunReferenceSchema,
+  cancelRunOfStoppedSend,
   createManagedCloudAgentRunClient,
   reconcileManagedCloudPublicText,
   readManagedCloudAgentRunHandle,
@@ -592,5 +593,60 @@ describe('managed Cloud agent-run client', () => {
       await expect(client.resumeRun(RUN_ID, [])).rejects.toBeTruthy();
       expect(fetchImpl).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('cancelRunOfStoppedSend', () => {
+  const page = (...runs: unknown[]) => ({ runs, nextCursor: null }) as never;
+
+  async function stopped(answers: Array<unknown>) {
+    vi.useFakeTimers();
+    try {
+      const listRuns = vi.fn(async () => {
+        const answer = answers.shift() ?? page();
+        if (answer instanceof Error) throw answer;
+        return answer as never;
+      });
+      const cancelRun = vi.fn(async () => run('cancelled') as never);
+      const outcome = cancelRunOfStoppedSend({ listRuns, cancelRun }, 'request-1').then(
+        () => 'settled',
+        (error: unknown) => error,
+      );
+      await vi.runAllTimersAsync();
+      return { listRuns, cancelRun, outcome: await outcome };
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  it('cancels the run the server starts for the send after the stop', async () => {
+    const { listRuns, cancelRun, outcome } = await stopped([page(), page(run('running'))]);
+
+    expect(outcome).toBe('settled');
+    expect(listRuns).toHaveBeenCalledTimes(2);
+    expect(listRuns).toHaveBeenLastCalledWith(
+      expect.objectContaining({ requestId: 'request-1', limit: 1 }),
+    );
+    expect(cancelRun).toHaveBeenCalledExactlyOnceWith(RUN_ID);
+  });
+
+  it('leaves a run that has ended, and stops looking when none is started', async () => {
+    const ended = await stopped([page(run('cancelled'))]);
+    expect(ended.cancelRun).not.toHaveBeenCalled();
+    expect(ended.listRuns).toHaveBeenCalledOnce();
+
+    const none = await stopped([]);
+    expect(none.outcome).toBe('settled');
+    expect(none.listRuns).toHaveBeenCalledTimes(5);
+  });
+
+  it('looks again after a lost connection, and says so when it never learns the answer', async () => {
+    const lost = () => new TypeError('network');
+    const once = await stopped([lost(), page(run('running'))]);
+    expect(once.cancelRun).toHaveBeenCalledOnce();
+
+    const never = await stopped([lost(), lost(), lost(), lost(), lost()]);
+    expect(never.outcome).toBeInstanceOf(TypeError);
+    expect(never.cancelRun).not.toHaveBeenCalled();
   });
 });

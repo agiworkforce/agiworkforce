@@ -3045,6 +3045,60 @@ describe('useChatStream', () => {
     );
   });
 
+  it('stops the run of a send the server had not answered, also once the next message is sent', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      restoreRecoveredConversation();
+      const sent: string[] = [];
+      const lookups: string[] = [];
+      let cancelled = 0;
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const url = new URL(String(input), 'http://localhost');
+        if (url.pathname === '/api/llm/v1/chat/completions') {
+          sent.push(new Headers(init?.headers).get('Idempotency-Key') ?? '');
+          return new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Stopped', 'AbortError')),
+            );
+          });
+        }
+        if (url.pathname === MANAGED_RUN_PATH && init?.method === 'POST') {
+          cancelled += 1;
+          return new Response(JSON.stringify({ run: recoveredRunSnapshot('cancelled').run }));
+        }
+        const requestId = url.searchParams.get('requestId');
+        if (requestId) lookups.push(requestId);
+        const started = requestId !== null && lookups.length > 1 && cancelled === 0;
+        return new Response(
+          JSON.stringify({ runs: started ? [recoveredRunSnapshot().run] : [], nextCursor: null }),
+        );
+      });
+      const { result, unmount } = renderHook(() =>
+        useChatStream({ followActiveConversation: false }),
+      );
+      const send = (text: string) =>
+        act(() => {
+          void result.current.sendMessage(text, { conversationId: RECOVERED_CONVERSATION_ID });
+        });
+      send('a tpyo');
+      await vi.waitFor(() => expect(sent).toHaveLength(1));
+
+      act(() => result.current.stopGeneration(RECOVERED_CONVERSATION_ID));
+      await vi.waitFor(() => expect(lookups).toEqual([sent[0]]));
+      send('a typo');
+      await vi.waitFor(() => expect(sent).toHaveLength(2));
+      expect(cancelled).toBe(0);
+
+      await act(async () => void (await vi.advanceTimersByTimeAsync(1_000)));
+
+      await vi.waitFor(() => expect(cancelled).toBe(1));
+      expect(lookups).toEqual([sent[0], sent[0]]);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   describe('Stop after recovering a cloud turn', () => {
     beforeEach(() => {
       restoreRecoveredConversation();
