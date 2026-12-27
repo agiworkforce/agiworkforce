@@ -22,12 +22,12 @@ import {
   KNOWLEDGE_KEY_NORMALIZATION_LIMIT,
 } from './lib/project-knowledge-key-normalization.ts';
 import { normalizationOptions } from './normalize-project-knowledge-keys.mjs';
+import { assertProjectContentHoldBinding } from './lib/project-content-hold-binding.ts';
 import {
   retireProjectKnowledgeFile,
   retireOwnedProject,
   ProjectContentHeldError,
 } from '../lib/server/project-deletion.ts';
-import { projectContentHoldFunctionSql } from '../lib/services/legal-hold-gate.ts';
 import { createDomainSweepers } from '../lib/services/domain-retention-service.ts';
 import {
   dispatchProjectKnowledgeCleanup,
@@ -44,7 +44,6 @@ import {
 } from '../lib/jobs/job-service.ts';
 import { JobCancelledError, acknowledgeJobCancellation } from '../lib/jobs/cancellation.ts';
 import { DEFAULT_DATA_REGION, DATA_REGION_IDS } from '@agiworkforce/compliance';
-import { topLevelStatements } from '../../../scripts/lib/sql-statements.mjs';
 import * as projectReadAccess from '../lib/server/project-read-access.ts';
 import {
   revokeConversationShares,
@@ -58,47 +57,6 @@ const lifecycleMigrationFile = '0419_project_knowledge_object_lifecycle.sql';
 const migration = fs.readFileSync(
   path.join(root, 'apps/web/db/neon', lifecycleMigrationFile),
   'utf8',
-);
-const holdBindings = fs
-  .readdirSync(path.join(root, 'apps/web/db/neon'))
-  .filter((name) => /^\d{4}_.+\.sql$/.test(name))
-  .sort()
-  .flatMap((name) =>
-    topLevelStatements(fs.readFileSync(path.join(root, 'apps/web/db/neon', name), 'utf8'), {
-      preserveLiterals: true,
-      preserveQuotedIdentifiers: true,
-    }).flatMap((sql) => {
-      if (
-        /^create\s+(?:or\s+replace\s+)?function\s+(?:public|"public")\s*\.\s*(?:app_project_content_held|"app_project_content_held")\s*\(/i.test(
-          sql,
-        )
-      )
-        return [{ name, sql }];
-      if (
-        /app_project_content_held/i.test(sql) &&
-        !/^(?:revoke|grant|comment on function)\b/i.test(sql)
-      ) {
-        throw new Error(`The hold binding must be verified as executable top-level SQL: ${name}`);
-      }
-      return [];
-    }),
-  );
-const holdBinding = holdBindings.at(-1);
-assert(holdBinding);
-assert.equal(
-  holdBinding.name,
-  lifecycleMigrationFile,
-  'Advance the isolated fixture before testing a newer hold binding',
-);
-const normalizeSql = (sql) =>
-  sql
-    .trim()
-    .replace(/^create\s+(?:or\s+replace\s+)?function/i, 'create function')
-    .replace(/;$/, '');
-assert.equal(
-  normalizeSql(holdBinding.sql),
-  normalizeSql(projectContentHoldFunctionSql()),
-  'The installed hold binding must be generated from its canonical predicate',
 );
 const directory = fs.mkdtempSync('/tmp/agi-knowledge-pg-');
 const data = path.join(directory, 'data');
@@ -124,6 +82,36 @@ async function client(role = 'lifecycle_owner') {
 }
 function fingerprint(key) {
   return createHash('sha256').update(key).digest('hex');
+}
+// The fixture holds one migration of the chain, so a newer binding has to be added to it before
+// anything below says what production does. db:hold-probe asks the database of the whole chain.
+async function holdBindingIsCanonical(db) {
+  const ask = () =>
+    assertProjectContentHoldBinding(async (sql, params) => (await db.query(sql, params)).rows);
+  await ask();
+  const definition = (
+    await db.query(
+      "select pg_get_functiondef('public.app_project_content_held(uuid,text)'::regprocedure) as sql",
+    )
+  ).rows[0].sql;
+  for (const change of [
+    // From a do block and from pieces, which the text of a migration does not show.
+    `do $bind$ begin execute replace($fn$${definition}$fn$, 'return held_result', 'return false'); end $bind$`,
+    'alter function public.app_project_content_held(uuid,text) security invoker',
+    'alter function public.app_project_content_held(uuid,text) reset search_path',
+    'grant execute on function public.app_project_content_held(uuid,text) to public',
+    'revoke execute on function public.app_project_content_held(uuid,text) from app_rls',
+    'create function public.app_project_content_held(uuid) returns boolean language sql as $$select false$$',
+    'alter function public.app_project_content_held(uuid,text) rename to app_project_content_kept',
+  ]) {
+    await db.query('begin');
+    try {
+      await db.query(change);
+      await assert.rejects(ask, assert.AssertionError, `The hold check accepted: ${change}`);
+    } finally {
+      await db.query('rollback');
+    }
+  }
 }
 async function rejectCode(work, code) {
   await assert.rejects(work, (error) => error.code === code);
@@ -206,7 +194,8 @@ function resolveSourceSql(template) {
   });
 }
 // Parameter order of the registration insert in project-knowledge-files.ts: project, caller and
-// admitted workspace first (the scope predicate's $1..$3), then the file columns.
+// admitted workspace first (the scope predicate's $1..$3), then the file columns and the
+// source this version replaces.
 const registrationParameters = ({
   projectId,
   userId,
@@ -216,6 +205,7 @@ const registrationParameters = ({
   key,
   text,
   targets,
+  replacesFileId = null,
 }) => [
   projectId,
   userId,
@@ -229,6 +219,7 @@ const registrationParameters = ({
   key,
   text,
   JSON.stringify(targets),
+  replacesFileId,
 ];
 async function organizations(connection) {
   await connection.query(
@@ -337,6 +328,27 @@ try {
     .match(/create table if not exists public\.web_conversations \([\s\S]*?\n\);/)[0];
   await db.query(chatDefinition);
   await db.query('alter table web_conversations add column organization_id uuid');
+  await db.query(tableDefinition('0009_scheduling.sql', 'scheduled_tasks'));
+  await db.query(
+    fs
+      .readFileSync(
+        path.join(root, 'apps/web/db/neon/0168_scheduled_task_project_scope.sql'),
+        'utf8',
+      )
+      .match(/alter table public\.scheduled_tasks\s+add column if not exists project_id[^;]*;/i)[0],
+  );
+  await db.query(tableDefinition('0036_media_assets.sql', 'media_assets'));
+  await db.query('alter table media_assets add column organization_id uuid');
+  await db.query(
+    fs
+      .readFileSync(
+        path.join(root, 'apps/web/db/neon/0494_restored_chats_and_removed_sources.sql'),
+        'utf8',
+      )
+      .match(
+        /alter table public\.media_assets\s+add column if not exists removed_chat_project_ids[^;]*;/i,
+      )[0],
+  );
   await db.query(helper('0037_rls_user_isolation.sql', 'current_app_user_id'));
   await db.query(helper('0073_tenancy_foundation.sql', 'current_app_org_id'));
   await db.query(helper('0073_tenancy_foundation.sql', 'current_app_org_role'));
@@ -428,6 +440,10 @@ try {
     create policy fixture_chat_service on web_conversations to lifecycle_owner using(true) with check(true);
     create policy fixture_chat_user on web_conversations to app_rls using(user_id=public.current_app_user_id() and organization_id is not distinct from public.current_app_org_id()) with check(user_id=public.current_app_user_id() and organization_id is not distinct from public.current_app_org_id());
     grant select,update on web_conversations to app_rls;
+    alter table media_assets enable row level security; alter table media_assets force row level security;
+    create policy fixture_asset_service on media_assets to lifecycle_owner using(true) with check(true);
+    create policy fixture_asset_user on media_assets to app_rls using(user_id=public.current_app_user_id() and organization_id is not distinct from public.current_app_org_id()) with check(user_id=public.current_app_user_id() and organization_id is not distinct from public.current_app_org_id());
+    grant select,update on media_assets to app_rls;
     grant select,insert,update,delete on user_projects,project_knowledge_files to app_rls; grant usage on schema public to app_rls`);
   const a = await project(db);
   const b = await project(db, 'user-b');
@@ -437,6 +453,7 @@ try {
   await file(db, b, 'knowledge/other.pdf');
   await file(db, org, 'knowledge/org.pdf');
   await db.query(migration);
+  await holdBindingIsCanonical(db);
   await admin.query(
     'create role lifecycle_outsider nologin nobypassrls; grant usage on schema public to lifecycle_outsider',
   );
@@ -1412,6 +1429,13 @@ try {
         ['user-a', copiedParent],
       )
     ).rows;
+    const otherProject = randomUUID();
+    const [chatFile] = (
+      await db.query(
+        "insert into media_assets(user_id,kind,mime_type,storage_url,removed_chat_project_ids) values('user-a','image','image/png','fixture://purged-chat',array[$1,$2]::text[]) returning id",
+        [copiedParent, otherProject],
+      )
+    ).rows;
     const copiedScope = { projectId: copiedParent, userId: 'user-a', organizationId: null };
     assert.equal(await retireOwnedProject(queueDb(scoped), copiedScope), true);
     assert.equal(await retireOwnedProject(queueDb(scoped), copiedScope), true);
@@ -1419,6 +1443,14 @@ try {
       (await db.query('select project_id from web_conversations where id=$1', [chat.id])).rows[0]
         .project_id,
       null,
+    );
+    assert.deepEqual(
+      (
+        await db.query('select removed_chat_project_ids from media_assets where id=$1', [
+          chatFile.id,
+        ])
+      ).rows[0].removed_chat_project_ids,
+      [otherProject],
     );
     assert.notEqual(
       (
@@ -1579,8 +1611,20 @@ try {
       resourceType: 'project',
       limit: 10,
     });
-    const expire = (id) =>
+    // A project is unused once its row, its chats and its sources all are.
+    const expireRow = (id) =>
       db.query("update user_projects set updated_at='2000-01-01T00:00:00Z' where id=$1", [id]);
+    const expire = async (id) => {
+      await expireRow(id);
+      await db.query(
+        "update web_conversations set updated_at='2000-01-01T00:00:00Z' where project_id=$1::text",
+        [id],
+      );
+      await db.query(
+        "update project_knowledge_files set updated_at='2000-01-01T00:00:00Z' where project_id=$1::uuid",
+        [id],
+      );
+    };
     const retentionOrg = randomUUID();
     const retainedCopy = await jobSource('retention-shared', 'user-a', retentionOrg, null, false);
     const retainedParent = await project(db, 'user-a', retentionOrg);
@@ -1591,7 +1635,23 @@ try {
         ['user-a', retainedCopy.projectId, retentionOrg],
       )
     ).rows;
+    const nothingSwept = async (use) =>
+      assert.equal(
+        (await retention.sweepBatch(queue, retentionContext(retentionOrg))).candidates,
+        0,
+        `A project was swept despite ${use}`,
+      );
+    await expireRow(retainedCopy.projectId);
+    await nothingSwept('a recent chat and source');
     await expire(retainedCopy.projectId);
+    const [schedule] = (
+      await db.query(
+        "insert into scheduled_tasks(user_id,name,schedule_type,action_type,project_id) values('user-a','fixture','cron','agent',$1) returning id",
+        [retainedCopy.projectId],
+      )
+    ).rows;
+    await nothingSwept('a schedule that is on');
+    await db.query("update scheduled_tasks set status='paused' where id=$1", [schedule.id]);
     assert.deepEqual(await retention.sweepBatch(queue, retentionContext(retentionOrg)), {
       recordsDeleted: 1,
       objectsDeleted: 0,

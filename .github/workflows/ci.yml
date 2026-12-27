@@ -261,6 +261,7 @@ jobs:
           pnpm db:migrate -- verify
           pnpm db:rls-probe -- --target ci
           pnpm db:lease-probe -- --target ci
+          pnpm db:hold-probe -- --target ci
 
   js-lint:
     name: JS lint
