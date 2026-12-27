@@ -300,8 +300,10 @@ interface EventRow extends Record<string, unknown> {
 
 const APPROVAL_LAPSED = `status = 'approved' and expires_at <= now()`;
 
-// An approval past its end is over whether or not the daily sweep has closed it.
-const STATUS_NOW = `case when ${APPROVAL_LAPSED} then 'expired' else status end`;
+// An approval past its end is over whether or not the daily sweep has closed it, and a
+// revocation stored after the end ended nothing.
+const STATUS_NOW = `case when ${APPROVAL_LAPSED} or (status = 'revoked' and revoked_at >= expires_at)
+  then 'expired' else status end`;
 
 const GRANT_COLUMNS = `id, organization_id, requested_by_user_id, approved_by_user_id,
   revoked_by_user_id, reason, ticket_ref, purpose, scopes, ${STATUS_NOW} as status, requested_at,
@@ -661,7 +663,7 @@ export async function revokeSupportAccess(
       organizationId: row.organization_id,
       actorUserId: input.actorUserId,
       event: 'revoked',
-      detail: { requestedBy: row.requested_by_user_id },
+      detail: { requestedBy: row.requested_by_user_id, revokedAt: iso(row.revoked_at) },
     });
     return mapGrant(row);
   });
@@ -1041,16 +1043,23 @@ interface WorkspaceEntryRow extends Record<string, unknown> {
   scopes: unknown;
   approved: boolean | null;
   expires_at: string | null;
+  revoked_at: string | null;
   end_logged: boolean;
+  read_at: string | Date;
 }
 
-function workspaceStep(row: WorkspaceEntryRow, until: string | null): WorkspaceSupportAccessStep {
+const isOver = (until: string | null, at: string | null): boolean =>
+  until !== null && at !== null && Date.parse(until) <= Date.parse(at);
+
+function workspaceStep(
+  row: WorkspaceEntryRow,
+  until: string | null,
+  at: string | null,
+): WorkspaceSupportAccessStep {
   if (row.event !== 'revoked') return row.event;
   if (!row.approved) return 'withdrawn';
-  // A revocation written after the end ended nothing: the access was over by itself.
-  return until !== null && Date.parse(until) <= new Date(row.occurred_at).getTime()
-    ? 'expired'
-    : 'revoked';
+  // A revocation after the end ended nothing: the access was over by itself.
+  return isOver(until, at) ? 'expired' : 'revoked';
 }
 
 function dataOfEntry(row: WorkspaceEntryRow): SupportAccessScope[] {
@@ -1063,17 +1072,22 @@ function dataOfEntry(row: WorkspaceEntryRow): SupportAccessScope[] {
 
 function toWorkspaceEntry(row: WorkspaceEntryRow): WorkspaceSupportAccessEntry {
   const until = iso(row.expires_at);
-  const step = workspaceStep(row, until);
+  // An entry can wait for the log until after the end, so a revocation carries its own time.
+  // Entries from before it did have only the time they were written.
+  const at = iso(row.revoked_at ?? row.occurred_at);
+  const step = workspaceStep(row, until, at);
+  const accessUntil = row.event === 'approved' ? until : null;
   return {
     id: String(row.id),
     step,
     // This row is written up to a day after the access ended.
-    at: (step === 'expired' ? until : null) ?? iso(row.occurred_at) ?? '',
+    at: (step === 'expired' ? until : null) ?? at ?? '',
     purpose: isSupportAccessPurpose(row.purpose) ? row.purpose : null,
     reason: row.reason,
     data: dataOfEntry(row),
     entriesRead: row.event === 'accessed' && row.row_count !== null ? Number(row.row_count) : null,
-    accessUntil: row.event === 'approved' ? until : null,
+    accessUntil,
+    ended: isOver(accessUntil, iso(row.read_at)),
     endLogged: row.end_logged,
   };
 }
@@ -1104,6 +1118,7 @@ export async function listWorkspaceSupportAccess(
     `select entry.id, entry.event, entry.resource_type, entry.row_count, entry.occurred_at,
             asked.detail->>'purpose' as purpose, asked.detail->>'reason' as reason,
             asked.detail->'scopes' as scopes, approval.detail->>'expiresAt' as expires_at,
+            entry.detail->>'revokedAt' as revoked_at, now() as read_at,
             approval.id is not null as approved,
             entry.event = 'approved' and exists (
               select 1 from public.support_access_events as logged

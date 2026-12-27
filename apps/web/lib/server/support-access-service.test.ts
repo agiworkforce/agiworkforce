@@ -650,7 +650,11 @@ describe('an approved grant can be withdrawn or lapse', () => {
     });
     expect(h.grants[0]?.decided_at).not.toBeNull();
     expect(h.grants[0]?.expires_at).not.toBeNull();
-    expect(h.events.at(-1)).toMatchObject({ event: 'revoked', grant_id: grant.id });
+    expect(h.events.at(-1)).toMatchObject({
+      event: 'revoked',
+      grant_id: grant.id,
+      detail: { requestedBy: REQUESTER, revokedAt: h.grants[0]?.revoked_at },
+    });
   });
 
   it('closes an access that already ran out as expired, whoever presses revoke', async () => {
@@ -1185,28 +1189,52 @@ describe('every grant names its purpose', () => {
 });
 
 describe('the trail as the workspace reads it', () => {
-  it.each([
-    ['2026-09-17T10:02:00.000Z', 'expired', '2026-09-17T10:00:00.000Z'],
-    ['2026-09-17T09:58:00.000Z', 'revoked', '2026-09-17T09:58:00.000Z'],
-  ])('reads a revocation logged at %s as %s', async (occurredAt, step, at) => {
+  const END = '2026-09-17T10:00:00.000Z';
+  const LATER = '2026-09-17T10:02:00.000Z';
+  const EARLIER = '2026-09-17T09:58:00.000Z';
+  const entryOf = async (row: Record<string, unknown>) => {
     const query = vi.fn(async () => [
       {
         id: 8,
-        event: 'revoked',
         resource_type: null,
         row_count: null,
-        occurred_at: occurredAt,
         purpose: 'support',
         reason: REASON,
         scopes: ['conversations'],
         approved: true,
-        expires_at: '2026-09-17T10:00:00.000Z',
+        expires_at: END,
+        revoked_at: null,
         end_logged: false,
+        read_at: LATER,
+        ...row,
       },
     ]);
-    const db = { query } as unknown as DatabaseAdapter;
-    const { entries } = await listWorkspaceSupportAccess(db, ORG);
-    expect(entries).toEqual([expect.objectContaining({ step, at })]);
+    const { entries } = await listWorkspaceSupportAccess(
+      { query } as unknown as DatabaseAdapter,
+      ORG,
+    );
+    return entries[0];
+  };
+
+  it.each([
+    ['an older entry written after the end', LATER, null, 'expired', END],
+    ['an older entry written before the end', EARLIER, null, 'revoked', EARLIER],
+    ['a revocation that waited for the log past the end', LATER, EARLIER, 'revoked', EARLIER],
+    ['a revocation the server wrote with a slow clock', EARLIER, LATER, 'expired', END],
+  ])('judges %s by its own time', async (_what, occurredAt, revokedAt, step, at) => {
+    expect(
+      await entryOf({ event: 'revoked', occurred_at: occurredAt, revoked_at: revokedAt }),
+    ).toMatchObject({ step, at });
+  });
+
+  it.each([
+    [EARLIER, false],
+    [END, true],
+    [LATER, true],
+  ])('says of an approval read at %s by the database that it ended: %s', async (readAt, ended) => {
+    expect(
+      await entryOf({ event: 'approved', occurred_at: EARLIER, read_at: readAt }),
+    ).toMatchObject({ step: 'approved', accessUntil: END, ended });
   });
 
   it('dates the end of an access by when it ended, not by when the sweep wrote it down', async () => {
@@ -1222,7 +1250,9 @@ describe('the trail as the workspace reads it', () => {
         scopes: ['conversations'],
         approved: true,
         expires_at: '2026-09-17T10:00:00.000Z',
+        revoked_at: null,
         end_logged: false,
+        read_at: '2026-09-18T03:00:00.000Z',
       },
     ]);
     const db = { query } as unknown as DatabaseAdapter;

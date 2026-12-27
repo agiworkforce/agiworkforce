@@ -618,7 +618,7 @@ describe('what the second operator sees before approving', () => {
 
   const minutesFromNow = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 
-  it('shows an access as ended once its time is over, on a page that was open before', async () => {
+  it('shows an access as ended once the server says so, on a page that was open before', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     try {
       const grant = { ...GRANT, status: 'approved', expires_at: minutesFromNow(1) };
@@ -628,12 +628,32 @@ describe('what the second operator sees before approving', () => {
       );
       expect(row.getByRole('button', { name: 'Revoke' })).toBeInTheDocument();
 
+      stored = { ...grant, status: 'expired' };
       act(() => vi.advanceTimersByTime(60_000));
 
-      expect(row.getByText(/^Ended/)).toHaveTextContent(
+      expect(await row.findByText(/^Ended/)).toHaveTextContent(
         `Ended, customer consent, background jobs, until ${formatDateTime(grant.expires_at)}`,
       );
       expect(row.queryByRole('button', { name: 'Revoke' })).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps Revoke on an access the server calls approved, when this clock runs ahead', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    try {
+      const row = await openGrant({
+        ...GRANT,
+        status: 'approved',
+        expires_at: minutesFromNow(-50),
+      });
+      const reads = () => calls().filter(([url]) => url.includes('organizationId=org-a')).length;
+      await waitFor(() => expect(reads()).toBe(2));
+      await act(async () => vi.advanceTimersByTime(30_000));
+      expect(reads()).toBe(3);
+      expect(row.getByText(/^Approved/)).toBeInTheDocument();
+      expect(row.getByRole('button', { name: 'Revoke' })).toBeEnabled();
     } finally {
       vi.useRealTimers();
     }
@@ -651,6 +671,19 @@ describe('what the second operator sees before approving', () => {
       `Revoked, customer consent, background jobs, on ${formatDateTime(grant.revoked_at)}`,
     );
     expect(row.queryByText(/until/)).not.toBeInTheDocument();
+  });
+
+  it('says until when an access ran that somebody revoked after its end', async () => {
+    const grant = {
+      ...GRANT,
+      status: 'expired',
+      expires_at: minutesFromNow(-30),
+      revoked_at: minutesFromNow(-10),
+    };
+    const row = await openGrant(grant);
+    expect(row.getByText(/^Ended/)).toHaveTextContent(
+      `Ended, customer consent, background jobs, until ${formatDateTime(grant.expires_at)}`,
+    );
   });
 
   it('says that an access had ended by itself when Revoke came too late', async () => {
@@ -698,8 +731,60 @@ describe('what the second operator sees before approving', () => {
     );
 
     expect(await row.findByRole('alert')).toHaveTextContent('already denied');
-    expect(row.getByText(/^Denied/)).toBeInTheDocument();
+    expect(await row.findByText(/^Denied/)).toBeInTheDocument();
+    expect(row.getByRole('alert')).toHaveTextContent('already denied');
     expect(row.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+    expect(row.queryByRole('button', { name: 'Deny' })).not.toBeInTheDocument();
+  });
+
+  it('keeps a decision that a slower read from before it does not know yet', async () => {
+    const row = await openGrant(GRANT);
+    const answer = fetch;
+    let slowRead: (() => void) | undefined;
+    let refuse = true;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          if (refuse) {
+            refuse = false;
+            return {
+              ok: false,
+              status: 503,
+              json: async () => ({ error: { message: 'Database temporarily unavailable' } }),
+            } as unknown as Response;
+          }
+          stored = { ...GRANT, status: 'denied' };
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ grant: stored }),
+          } as unknown as Response;
+        }
+        if (url.includes('organizationId=org-a') && !slowRead) {
+          const before = await answer(url, init);
+          const body: unknown = await before.json();
+          await new Promise<void>((resolve) => (slowRead = resolve));
+          return { ok: true, status: 200, json: async () => body } as unknown as Response;
+        }
+        return answer(url, init);
+      }),
+    );
+    const deny = async () => {
+      fireEvent.click(row.getByRole('button', { name: 'Deny' }));
+      fireEvent.click(
+        within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deny' }),
+      );
+    };
+    await deny();
+    await row.findByRole('alert');
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await deny();
+    expect(await row.findByText('Support access denied.')).toBeInTheDocument();
+
+    await act(async () => slowRead?.());
+
+    expect(row.getByText(/^Denied/)).toBeInTheDocument();
     expect(row.queryByRole('button', { name: 'Deny' })).not.toBeInTheDocument();
   });
 
@@ -825,6 +910,80 @@ describe('the answer to a press', () => {
     await press('Suspend', 'Suspend account');
     expect(await sectionOf('Account status').findByRole('alert')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Restore' })).toBeInTheDocument();
+  });
+
+  /** The answer of the server from now on: every change is refused, and reads go to `read`. */
+  function refuseChanges(read: () => Promise<void> | void = () => undefined) {
+    const answer = fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          return {
+            ok: false,
+            status: 403,
+            json: async () => ({ error: { message: REFUSED } }),
+          } as unknown as Response;
+        }
+        await read();
+        return answer(url, init);
+      }),
+    );
+  }
+
+  it('shows a refusal without waiting for the account to be read again', async () => {
+    await openAccount();
+    refuseChanges(() => new Promise(() => undefined));
+    await press('Reset usage');
+    expect(await sectionOf('Usage and credits').findByRole('alert')).toHaveTextContent(REFUSED);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Reset usage' })).toBeEnabled();
+  });
+
+  it('never puts the account of a refused change back over the next one looked up', async () => {
+    await openAccount();
+    let slowRead: (() => void) | undefined;
+    refuseChanges(async () => {
+      if (!slowRead) await new Promise<void>((resolve) => (slowRead = resolve));
+    });
+    await press('Reset usage');
+    await sectionOf('Usage and credits').findByRole('alert');
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+
+    account = { ...ACCOUNT, id: 'user_2', email: 'grace@example.com' };
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
+    expect(await screen.findByRole('heading', { name: 'grace@example.com' })).toBeInTheDocument();
+    account = ACCOUNT;
+    await act(async () => slowRead?.());
+
+    expect(screen.getByRole('heading', { name: 'grace@example.com' })).toBeInTheDocument();
+  });
+
+  it('keeps a refusal readable when the role no longer has that section', async () => {
+    await openAccount();
+    refuseChanges(() => {
+      viewer = { role: 'finance', capabilities: [] };
+    });
+    await press('Reset usage');
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Usage and credits' })).toBeNull(),
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(REFUSED);
+  });
+
+  it('keeps a refusal readable when the account has left its only workspace', async () => {
+    account = { ...ACCOUNT, workspaces: [{ id: 'org-a', name: 'Acme', role: 'owner' }] };
+    await openAccount();
+    fireEvent.change(screen.getByLabelText('Ticket reference'), { target: { value: 'SUP-4821' } });
+    fireEvent.change(screen.getByLabelText(/^Reason, at least/), {
+      target: { value: 'The member asked us to look at a failed import.' },
+    });
+    refuseChanges(() => {
+      account = ACCOUNT;
+    });
+    await press('Request access');
+    expect(await screen.findByText(/This account belongs to no workspace/)).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(REFUSED);
   });
 
   it('stands beside a form that was sent half filled', async () => {

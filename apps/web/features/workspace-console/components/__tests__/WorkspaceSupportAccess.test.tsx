@@ -38,6 +38,7 @@ function entry(
     data: ['background_jobs', 'conversations'],
     entriesRead: null,
     accessUntil: null,
+    ended: false,
     endLogged: false,
     ...extra,
   };
@@ -77,7 +78,11 @@ describe('support access on the audit page of a workspace', () => {
           entry('5', 'refused', { purpose: null, reason: null, data: ['files'] }),
           entry('4', 'revoked'),
           entry('3', 'accessed', { data: ['background_jobs'], entriesRead: 3 }),
-          entry('2', 'approved', { accessUntil: '2026-12-27T10:00:00.000Z', endLogged: true }),
+          entry('2', 'approved', {
+            accessUntil: '2026-12-27T10:00:00.000Z',
+            ended: true,
+            endLogged: true,
+          }),
           entry('1', 'requested'),
         ],
         nextCursor: null,
@@ -105,17 +110,37 @@ describe('support access on the audit page of a workspace', () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     try {
       const accessUntil = new Date(Date.now() + 60_000).toISOString();
+      const approval = (ended: boolean) => ({
+        body: { entries: [entry('2', 'approved', { accessUntil, ended })], nextCursor: null },
+      });
+      answers.mockReturnValue(approval(false));
+      show();
+      const approved = await screen.findByRole('listitem');
+      expect(approved).not.toHaveTextContent('ended by itself');
+
+      answers.mockReturnValue(approval(true));
+      act(() => vi.advanceTimersByTime(60_000));
+
+      await waitFor(() => expect(approved).toHaveTextContent('The access ended by itself'));
+      expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never calls a live access ended because the clock of this computer runs ahead', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    try {
+      const accessUntil = new Date(Date.now() - 50 * 60_000).toISOString();
       answers.mockReturnValue({
         body: { entries: [entry('2', 'approved', { accessUntil })], nextCursor: null },
       });
       show();
       const approved = await screen.findByRole('listitem');
+      await waitFor(() => expect(answers).toHaveBeenCalledTimes(2));
+      await act(async () => vi.advanceTimersByTime(30_000));
+      expect(answers).toHaveBeenCalledTimes(3);
       expect(approved).not.toHaveTextContent('ended by itself');
-
-      act(() => vi.advanceTimersByTime(60_000));
-
-      expect(approved).toHaveTextContent('The access ended by itself');
-      expect(screen.getAllByRole('listitem')).toHaveLength(1);
     } finally {
       vi.useRealTimers();
     }

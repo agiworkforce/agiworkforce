@@ -30,15 +30,19 @@ interface AccessTimes {
   revoked_at: string | null;
 }
 
-/** An approval past its end is over the moment its time is, also on a page read before it. */
-export function accessStatusAt(access: AccessTimes, now: number): string {
-  const lapsed = access.expires_at !== null && Date.parse(access.expires_at) <= now;
-  return access.status === 'approved' && lapsed ? 'expired' : access.status;
+/** Over by this computer's clock, which can be wrong: a reason to ask the server, no answer. */
+export function mayHaveEnded(access: AccessTimes, now: number): boolean {
+  return (
+    access.status === 'approved' &&
+    access.expires_at !== null &&
+    Date.parse(access.expires_at) <= now
+  );
 }
 
 /** When an access ends or ended: its own end, or the moment it was taken back. */
 export function accessEnd(access: AccessTimes): string | null {
-  if (access.revoked_at) return `on ${formatDateTime(access.revoked_at)}`;
+  if (access.status === 'revoked' && access.revoked_at)
+    return `on ${formatDateTime(access.revoked_at)}`;
   return access.expires_at ? `until ${formatDateTime(access.expires_at)}` : null;
 }
 

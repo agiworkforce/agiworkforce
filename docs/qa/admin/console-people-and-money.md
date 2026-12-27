@@ -68,7 +68,7 @@ First run: to confirm
 | 24 | Click "Suspend account" | "is suspended.", for a paid web plan also "Their web plan no longer renews", and the button "Restore" | 40 s |
 | 25 | Click "Restore" | "Restore" the address "?" | 5 s |
 | 26 | Click "Restore account" | "is restored.", and "Their web plan renews again." where the suspension had stopped it | 40 s |
-| 27 | Look at "Support access" | "This account belongs to no workspace, so there is nothing to grant access to.", or the fields with "Request access" and a line that says which ticket is wanted; each access shows "Waiting for approval", "Approved", "Denied", "Revoked" or "Ended", the purpose and the data in words, "Reason:", "Asked" with the time and a link with the name of who asked ("you" for your own), and "Open the case" or the ticket as typed; a waiting one offers "Approve" and "Deny", your own only "Deny" and "another operator has to approve it", one older than eight hours only "Deny" and why, a given one "until" its end and "Revoke"; one past its end reads "Ended" without "Revoke", within half a minute also on an open page; a revoked one says "on" and when | 10 s |
+| 27 | Look at "Support access" | "This account belongs to no workspace, so there is nothing to grant access to.", or the fields with "Request access" and a line that says which ticket is wanted; each access shows "Waiting for approval", "Approved", "Denied", "Revoked" or "Ended", the purpose and the data in words, "Reason:", "Asked" with the time and a link with the name of who asked ("you" for your own), and "Open the case" or the ticket as typed; a waiting one offers "Approve" and "Deny", your own only "Deny" and "another operator has to approve it", one older than eight hours only "Deny" and why, a given one "until" its end and "Revoke"; one past its end reads "Ended" without "Revoke", within half a minute also on an open page, whatever the clock of this computer says; a revoked one says "on" and when | 10 s |
 | 28 | Type the address of `team-member` in "Account email or id" | "Look up" is ready | 3 s |
 | 29 | Click "Look up" | The card, with "Support access" and the workspace of the member | 30 s |
 | 30 | Choose "customer consent" in "Purpose" | The line under the fields says that the ticket is the support case in which a member, signed in, agreed | 3 s |
@@ -79,7 +79,7 @@ First run: to confirm
 | 35 | Click "Open the case" on the new line | The support desk with that case | 30 s |
 | 36 | Go back | The same account and the same request, not an empty field | 30 s |
 | 37 | Click "Deny" on it | "Deny this support access?" | 5 s |
-| 38 | Click "Deny" in the question | The line reads "Denied" with "Support access denied." under it, inside the window also when the button was at its lower edge; where another operator asked and has no name on record the link reads "an operator" | 20 s |
+| 38 | Click "Deny" in the question | The line reads "Denied" with "Support access denied." under it, inside the window also when the button was at its lower edge; a refusal shows there at once, and under "Look up" when the line or its part of the page is gone; where another operator asked and has no name on record the link reads "an operator" | 20 s |
 | 39 | Type `RESET ALL` in "Type RESET ALL USAGE to continue" (hint "RESET ALL USAGE") | "Reset all usage" stays greyed out. Never finish these words | 5 s |
 
 ### Edge cases
