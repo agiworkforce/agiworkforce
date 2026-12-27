@@ -234,7 +234,6 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
       error?: string | null;
       onRetryLoad?: () => void;
       onNewChat?: () => void;
-      onProjectCreate?: () => void;
       onOpenCode?: () => void;
       onOpenAllChats?: () => void;
       allChatsHref?: string;

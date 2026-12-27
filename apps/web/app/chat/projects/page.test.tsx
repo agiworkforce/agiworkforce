@@ -320,7 +320,7 @@ describe('Projects page keyboard place', () => {
     { id: 'p-2', name: 'Beta', createdAt: day(2), updatedAt: day(2) },
   ];
 
-  it('goes to the next card, then to the archive, when cards leave a sorted list', async () => {
+  it('goes to the next card, then to the search box, when cards leave a sorted list', async () => {
     listState.projects = projects;
     vi.mocked(webManagedCloudProjects.updateProject).mockReset().mockResolvedValue(projects[0]!);
     const user = userEvent.setup();
@@ -345,7 +345,9 @@ describe('Projects page keyboard place', () => {
     listState.projects = projects.map((project) => ({ ...project, isArchived: true }));
     view.rerender(<ProjectsPage />);
     await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByTestId('projects-show-archived-btn')),
+      expect(document.activeElement).toBe(
+        screen.getByRole('searchbox', { name: 'Search projects' }),
+      ),
     );
   });
 });
