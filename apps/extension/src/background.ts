@@ -514,6 +514,7 @@ import {
 import {
   bindUnboundDesktopPairing,
   desktopPairingRejectsAccount,
+  readPairedDesktopRecord,
   oweDesktopRevocation,
   readDesktopPairToken,
   readPendingDesktopRevocation,
@@ -1977,19 +1978,22 @@ const accountBoundary = createAccountBoundary({
   steps: {
     // The tasks end before the permissions: once a permission they run on is gone they would stop
     // for that instead, and say so to the person.
-    permissions: async ({ accountId }) => {
+    permissions: async (left) => {
       clearPendingComputerUseStart();
       for (const queuedRunId of computerUseSlots.queued())
         computerUseSlots.withdraw(queuedRunId, new ComputerUseRunCancelledError('account_changed'));
       for (const lease of computerUseRuns.all())
-        if (lease.authOwner.accountId === accountId)
+        if (!left || lease.authOwner.accountId === left.accountId)
           cancelActiveComputerUseRun('account_changed', lease.runId);
       // The approval to work on websites belongs to the person who gave it: the next is asked.
       allSitesApprovalCache = false;
       await writeAllSitesApproval(false);
       await endAllTaskSiteGrants();
     },
-    pairing: () => releaseDesktopPairing('The signed-in account changed.', false),
+    pairing: (left, next) =>
+      left
+        ? releaseDesktopPairing('The signed-in account changed.', false)
+        : releaseDesktopPairingOfOtherAccount(next?.accountId ?? null),
     recordings: discardAllRecordingSessions,
     downloads: forgetSessionDownloads,
     actionReceipts: discardAutomationAuditOutbox,
@@ -2009,11 +2013,23 @@ const accountBoundary = createAccountBoundary({
       ]),
     notifications: clearOwnNotifications,
   },
+  namedAccounts: accountsNamedByStoredItems,
   onLeftUnannounced: (owner) =>
     void invalidateManagedCloudOwner(owner, true).catch((error: unknown) =>
       logger.warn('Not every reply of the earlier account could be stopped', error),
     ),
 });
+
+/** The approval, the autofill profile and the project names carry no owner; these do. */
+async function accountsNamedByStoredItems(): Promise<string[]> {
+  const stored = await chrome.storage.local.get([ACCOUNT_MEMORY_CACHE_KEY, ACTIVE_PROJECT_KEY]);
+  const owners = Object.values(stored).map(
+    (item) => normalizeManagedCloudOwner((item as { owner?: unknown } | null)?.owner)?.accountId,
+  );
+  return [...owners, (await readPairedDesktopRecord())?.accountId].filter(
+    (accountId): accountId is string => Boolean(accountId),
+  );
+}
 
 /** A notification already on screen can quote an answer or name a task. */
 async function clearOwnNotifications(): Promise<void> {
@@ -2023,7 +2039,7 @@ async function clearOwnNotifications(): Promise<void> {
 
 /** The website can log out while the worker is not running, and then no event says so. */
 async function leaveAccountThatEndedUnseen(): Promise<void> {
-  if (!(await accountBoundary.hasAccount())) return;
+  if (!(await accountBoundary.mayHoldAccount())) return;
   if ((await syncHostSessionCookieState()) === 'absent') await reconcileAccountOwnedTools();
 }
 
@@ -9381,7 +9397,11 @@ chrome.runtime.onStartup.addListener(releaseUnapprovedSiteAccess);
 chrome.runtime.onInstalled.addListener((details) => {
   void rebuildContextMenus();
   releaseUnapprovedSiteAccess();
-  if (details.reason === 'install') void offerSidePanelOnInstall();
+  if (details.reason !== 'install') return;
+  void accountBoundary
+    .startEmpty()
+    .catch((error: unknown) => logger.warn('A new installation could not be put on record', error));
+  void offerSidePanelOnInstall();
 });
 
 function sendNativeMessage(message: Record<string, unknown>): Promise<void> {

@@ -20,6 +20,7 @@ const harness = vi.hoisted(() => {
   const failing = { removeOf: null as string | null };
   const messageListeners: unknown[] = [];
   const alarmListeners: Array<(alarm: { name: string }) => void> = [];
+  const installListeners: Array<(details: { reason: string }) => void> = [];
   const cookie = { value: '1', listeners: [] as Array<(change: unknown) => void> };
   const open = new Set<string>();
   const event = () => ({ addListener: vi.fn(), removeListener: vi.fn() });
@@ -59,7 +60,10 @@ const harness = vi.hoisted(() => {
       getPlatformInfo: (callback?: () => void) => callback?.(),
       onMessage: { addListener: (listener: unknown) => messageListeners.push(listener) },
       onConnect: event(),
-      onInstalled: event(),
+      onInstalled: {
+        addListener: (listener: (details: { reason: string }) => void) =>
+          installListeners.push(listener),
+      },
       onStartup: event(),
       onSuspend: event(),
       onSuspendCanceled: event(),
@@ -105,6 +109,7 @@ const harness = vi.hoisted(() => {
       setBadgeText: vi.fn(),
       setBadgeBackgroundColor: vi.fn(),
       setTitle: vi.fn(),
+      setPopup: async () => undefined,
     },
     debugger: { onDetach: event(), onEvent: event() },
     cookies: {
@@ -131,6 +136,7 @@ const harness = vi.hoisted(() => {
     failing,
     messageListeners,
     alarmListeners,
+    installListeners,
     cookie,
     open,
     notifications: chromeMock.notifications,
@@ -227,6 +233,7 @@ async function startWorker(): Promise<void> {
   vi.resetModules();
   harness.messageListeners.length = 0;
   harness.alarmListeners.length = 0;
+  harness.installListeners.length = 0;
   harness.cookie.listeners.length = 0;
   await import('../src/background');
   await pause(20);
@@ -357,6 +364,106 @@ describe('a sign-in service that answers in part', () => {
       expect(kept()).toEqual(OWNED_KEYS);
     },
   );
+});
+
+describe('the first start after a version that did not record the account', () => {
+  const PAIRING = OWNED.local.agi_paired_desktop;
+  const NEVER_NAMED = {
+    agi_cu_all_sites_approval: true,
+    agi_autofill_profile: { firstName: 'Ada' },
+    agi_project_names: { p: 'Merger' },
+  };
+
+  function installedBefore(local: Record<string, unknown>): void {
+    for (const store of [harness.localStore, harness.sessionStore])
+      for (const key of Object.keys(store)) delete store[key];
+    Object.assign(harness.localStore, structuredClone({ ...local, ...SITE_CHOICES }));
+  }
+
+  it('leaves nothing of an account that had logged out, and does so once', async () => {
+    installedBefore(OWNED.local);
+    harness.cookie.value = '0';
+    harness.createClerkClient.mockResolvedValue(NOBODY);
+    await startWorker();
+    await vi.waitFor(() => expect(kept()).toEqual([]), { timeout: 2_000 });
+    expect(harness.localStore['agi_site_allowlist']).toEqual(SITE_CHOICES.agi_site_allowlist);
+
+    const madeSignedOut = { agi_autofill_profile: { firstName: 'Bea' } };
+    Object.assign(harness.localStore, structuredClone(madeSignedOut));
+    harness.cookie.value = '1';
+    harness.createClerkClient.mockResolvedValue(signedIn(NEXT));
+    await startWorker();
+    expect(await readAccount()).toEqual(NEXT);
+    expect(harness.localStore).toMatchObject(madeSignedOut);
+  });
+
+  it.each([
+    ['named by what it left', OWNED.local],
+    ['named by its pairing only', { ...NEVER_NAMED, agi_paired_desktop: PAIRING }],
+    ['named by nothing', NEVER_NAMED],
+  ])('hands nothing to the next account from an earlier one %s', async (_case, left) => {
+    installedBefore(left);
+    harness.createClerkClient.mockResolvedValue(signedIn(NEXT));
+    await startWorker();
+    expect(await readAccount()).toEqual(NEXT);
+    expect(kept()).toEqual([]);
+  });
+
+  it('takes nothing from the account that is still signed in', async () => {
+    installedBefore(OWNED.local);
+    await startWorker();
+    expect(await readAccount()).toEqual(FIRST);
+    expect(kept()).toEqual(Object.keys(OWNED.local));
+  });
+
+  it('waits for a sign-in that can be read', async () => {
+    installedBefore(OWNED.local);
+    harness.createClerkClient.mockResolvedValue(NO_ANSWER);
+    await startWorker();
+    expect(await dispatch({ type: 'GET_CLOUD_AUTH_TOKEN' })).toMatchObject({ success: false });
+    expect(kept()).toEqual(Object.keys(OWNED.local));
+    harness.createClerkClient.mockResolvedValue(signedIn(NEXT));
+    expect(await readAccount()).toEqual(NEXT);
+    expect(kept()).toEqual([]);
+  });
+
+  it('finishes in a later worker what it could not remove', async () => {
+    installedBefore({
+      ...OWNED.local,
+      agi_paired_desktop: { ...PAIRING, accountId: NEXT.accountId },
+    });
+    harness.failing.removeOf = 'agi_autofill_profile';
+    harness.createClerkClient.mockResolvedValue(signedIn(NEXT));
+    await startWorker();
+    expect(await dispatch({ type: 'GET_CLOUD_AUTH_TOKEN' })).toMatchObject({ success: false });
+    expect(kept()).toEqual(['agi_paired_desktop', 'agi_autofill_profile']);
+    harness.failing.removeOf = null;
+    await startWorker();
+    expect(await readAccount()).toEqual(NEXT);
+    expect(kept()).toEqual(['agi_paired_desktop']);
+  });
+
+  it('keeps a pairing that no account made', async () => {
+    const pairing = { ...PAIRING, accountId: null };
+    installedBefore({ ...NEVER_NAMED, agi_paired_desktop: pairing });
+    harness.cookie.value = '0';
+    harness.createClerkClient.mockResolvedValue(NOBODY);
+    await startWorker();
+    await vi.waitFor(() => expect(kept()).toEqual(['agi_paired_desktop']), { timeout: 2_000 });
+    expect(harness.localStore['agi_paired_desktop']).toEqual(pairing);
+  });
+
+  it('is not the first start after installing, so the first account gets what was made before it', async () => {
+    installedBefore({});
+    harness.createClerkClient.mockResolvedValue(NO_ANSWER);
+    await startWorker();
+    for (const listener of harness.installListeners) listener({ reason: 'install' });
+    await pause(20);
+    Object.assign(harness.localStore, structuredClone(NEVER_NAMED));
+    harness.createClerkClient.mockResolvedValue(signedIn(FIRST));
+    expect(await readAccount()).toEqual(FIRST);
+    expect(kept()).toEqual(Object.keys(NEVER_NAMED));
+  });
 });
 
 describe('the message a page sends after a log out', () => {
