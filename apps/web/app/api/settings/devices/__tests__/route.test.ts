@@ -73,6 +73,7 @@ vi.mock('@/lib/security-audit', () => ({
 import { IdentityRequestRejectedError } from '@agiworkforce/identity';
 import { remoteControlReleased } from '@agiworkforce/types';
 import { DEVICE_INSTALL_ID_HEADER } from '@agiworkforce/cloud-contracts';
+import { IDENTITY_LOOKUP_TIMEOUT_MS } from '@/lib/server/identity-timeouts';
 import { GET } from '../route';
 import { DELETE, PATCH } from '../[deviceId]/route';
 
@@ -504,6 +505,18 @@ describe('the device registry', () => {
       mockListUserSessions.mockResolvedValueOnce({ sessions: [session('sess_a')], totalCount: 2 });
       const partial = await list([sessionOnly({ identity_session_id: 'sess_b' })]);
       expect(partial.devices[0]?.['hasLiveCredential']).toBeNull();
+    });
+
+    it('is listed as unknown when the provider takes the question and never answers', async () => {
+      vi.useFakeTimers();
+      try {
+        mockListUserSessions.mockReturnValueOnce(new Promise(() => undefined));
+        const listed = list([sessionOnly({ identity_session_id: 'sess_b' })]);
+        await vi.advanceTimersByTimeAsync(IDENTITY_LOOKUP_TIMEOUT_MS);
+        expect((await listed).devices[0]?.['hasLiveCredential']).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('is named as the app that asks, whichever sign-in holds it', async () => {
