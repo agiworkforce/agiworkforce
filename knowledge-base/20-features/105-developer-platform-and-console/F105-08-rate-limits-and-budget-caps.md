@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Headers X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset; Retry-After when refused (apps/web/lib/rate-limit.ts:1170-1177).
-- Project cap refusal body: type insufficient_quota, code project_spend_limit_reached, project_id, reset_at, status 429 (project-spend.ts:73-85).
+- Project cap refusal body, status 429: type insufficient_quota, code project_spend_limit_reached, project_id, reset_at when the limit is spent; type rate_limit_error, code project_spend_limit_held, project_id and a Retry-After header when running requests hold the rest of it (project-spend.ts).
 - Card copy per mode: 'Recorded only...', 'Crossing the cap is reported...', 'Managed turns stop at the cap, up to about a minute of spend late.' (WorkspaceSpendLimit.tsx:76-80).
 - CLI: 'Budget cap reached: X used of Y. Stopping agent loop.' (apps/cli/src/agent/chat.rs:3691-3697).
 

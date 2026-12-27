@@ -58,12 +58,24 @@ canonical issues and nothing else: support may read an issue's status and may ne
 that does not try to direct an agent changes it: it reopens a finished problem, and a security or
 billing report makes an ordinary problem one of that kind, which ends every merge approval of it and
 sends the alert a new security problem sends. Any other report that would do either waits for a
-person (`improvement_reports.waits_for_person`), who does it or leaves the problem as it is.
+person (`improvement_reports.waits_for_person`), who does it or leaves the problem as it is. A case
+is from a signed-in person only when the account owns its conversation and it is no recovery request
+or appeal: those can be sent by a stranger who knows the address, so the account they name is not
+their sender. It lends them no word, no share of the day's readings and no notice
+(`REPORT_SENDER_SQL` in `lib/improvement/intake/sources.ts`).
 
 **What counts.** Feedback of type bug, feature or general, task feedback, a refusal report, and a
 thumbs-down that carries a written comment. Bare ratings and article votes are counted in trends and
-never read by a model. Support cases count when their category is technical. One row in
+never read by a model. Support cases count when their category is technical or support handed them to
+engineering, unless staff opened them from a report that already counts. One row in
 `improvement_reports` per source row.
+
+**What is read of a case** (`lib/support/tickets/case-words.ts`). Its title and what the customer first
+wrote. A usage report gives its note, never the charge reference or the usage record the server
+attached. An access recovery request, an appeal, and any other case about getting into an account
+hold proof of who somebody is, so they give only what staff wrote for engineering, or the title when
+staff wrote nothing. A case staff opened from a report is as old as that report, and names its app
+version and deployment, so a fix that went live between the two still counts as holding.
 
 **Steps** (job `improvement.analyze-report`):
 

@@ -1,3 +1,4 @@
+import AccountPageProviders from '../AccountPageProviders';
 import { buildMetadata } from '@/lib/seo/metadata';
 
 export const metadata = buildMetadata({
@@ -11,5 +12,5 @@ export const metadata = buildMetadata({
 });
 
 export default function GalleryLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return <AccountPageProviders>{children}</AccountPageProviders>;
 }

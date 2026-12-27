@@ -43,10 +43,11 @@ const { POST } = await import('./route');
 const { INSERT_MESSAGE_SQL } = await import('./lib/message-thread');
 
 const CONVERSATION_SELECT = /select id, model, active_leaf_message_id/;
-const LOCK = /for update/;
+const LOCK = /end as active_leaf_message_id[\s\S]*for update/;
 const PARENT_CHECK = /select id from web_messages where id = \$1 and conversation_id = \$2/;
-const CONVERSION = /lag\(id\) over \(order by created_at, id\)/;
-const BRANCH_PROBE = /select not exists/;
+const CONVERSION = /row_number\(\) over \(order by message\.created_at, message\.id\)/;
+const LINE_PROBE = /as in_line/;
+const UNRECORDED_LEAF = /with recursive line as/;
 const INSERT = /insert into web_messages/;
 const LEAF_MOVE = /update web_conversations\s+set active_leaf_message_id/;
 const MESSAGE_COUNT = /select count\(\*\)::text/;
@@ -109,7 +110,7 @@ describe('POST /api/chat/conversations/[id]/messages, sibling writes', () => {
         rows: [{ id: CONVERSATION_ID, model: null, active_leaf_message_id: null }],
       },
       { match: LOCK, rows: [{ active_leaf_message_id: null }] },
-      { match: BRANCH_PROBE, rows: [{ unbranched: true }] },
+      { match: LINE_PROBE, rows: [{ in_line: true }] },
       { match: PARENT_CHECK, rows: [{ id: PARENT_ID }] },
       { match: INSERT, rows: [savedRow(SIBLING_ID, PARENT_ID)] },
     ]);
@@ -134,7 +135,7 @@ describe('POST /api/chat/conversations/[id]/messages, sibling writes', () => {
     const executes = mocks.execute.mock.calls as [string, unknown[]?][];
 
     expect(ran(queries, LOCK)).toBe(true);
-    expect(ran(executes, CONVERSION)).toBe(true);
+    expect(ran(queries, CONVERSION)).toBe(true);
     expect(paramsOf(queries, INSERT)[6]).toBe(PARENT_ID);
     expect(paramsOf(executes, LEAF_MOVE)).toEqual([
       SIBLING_ID,
@@ -166,7 +167,7 @@ describe('POST /api/chat/conversations/[id]/messages, sibling writes', () => {
       context,
     );
 
-    expect(ran(mocks.execute.mock.calls as [string, unknown[]?][], CONVERSION)).toBe(false);
+    expect(ran(mocks.query.mock.calls as [string, unknown[]?][], CONVERSION)).toBe(false);
     expect(ran(mocks.query.mock.calls as [string, unknown[]?][], INSERT)).toBe(true);
   });
 
@@ -195,7 +196,7 @@ describe('POST /api/chat/conversations/[id]/messages, sibling writes', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(ran(mocks.execute.mock.calls as [string, unknown[]?][], CONVERSION)).toBe(false);
+    expect(ran(mocks.query.mock.calls as [string, unknown[]?][], CONVERSION)).toBe(false);
     expect(paramsOf(mocks.query.mock.calls as [string, unknown[]?][], INSERT)[6]).toBe(PARENT_ID);
   });
 
@@ -206,7 +207,7 @@ describe('POST /api/chat/conversations/[id]/messages, sibling writes', () => {
         rows: [{ id: CONVERSATION_ID, model: null, active_leaf_message_id: null }],
       },
       { match: LOCK, rows: [{ active_leaf_message_id: null }] },
-      { match: BRANCH_PROBE, rows: [{ unbranched: true }] },
+      { match: LINE_PROBE, rows: [{ in_line: true }] },
       { match: INSERT, rows: [savedRow(SIBLING_ID, null, 'user')] },
       { match: MESSAGE_COUNT, rows: [{ count: '4' }] },
     ]);
@@ -230,7 +231,7 @@ describe('POST /api/chat/conversations/[id]/messages, sibling writes', () => {
     // An explicit null still converts the conversation, still moves the leaf,
     // and must not be read as "no parent given" and pushed onto the leaf.
     expect(ran(queries, LOCK)).toBe(true);
-    expect(ran(executes, CONVERSION)).toBe(true);
+    expect(ran(queries, CONVERSION)).toBe(true);
     expect(ran(queries, PARENT_CHECK)).toBe(false);
     expect(paramsOf(queries, INSERT)[6]).toBeNull();
     expect(paramsOf(executes, LEAF_MOVE)).toEqual([
@@ -264,7 +265,7 @@ describe('POST /api/chat/conversations/[id]/messages, sibling writes', () => {
 
     expect(response.status).toBe(404);
     expect(ran(mocks.query.mock.calls as [string, unknown[]?][], INSERT)).toBe(false);
-    expect(ran(mocks.execute.mock.calls as [string, unknown[]?][], CONVERSION)).toBe(false);
+    expect(ran(mocks.query.mock.calls as [string, unknown[]?][], CONVERSION)).toBe(false);
   });
 
   it('re-asserts a retried payload without letting it rewrite lineage', () => {
@@ -342,7 +343,7 @@ describe('POST /api/chat/conversations/[id]/messages, sibling writes', () => {
         rows: [{ id: CONVERSATION_ID, model: null, active_leaf_message_id: null }],
       },
       { match: LOCK, rows: [{ active_leaf_message_id: null }] },
-      { match: BRANCH_PROBE, rows: [{ unbranched: false }] },
+      { match: LINE_PROBE, rows: [{ in_line: false }] },
       { match: PARENT_CHECK, rows: [{ id: PARENT_ID }] },
       { match: INSERT, rows: [savedRow(SIBLING_ID, PARENT_ID)] },
     ]);
@@ -363,8 +364,8 @@ describe('POST /api/chat/conversations/[id]/messages, sibling writes', () => {
     const queries = mocks.query.mock.calls as [string, unknown[]?][];
     const executes = mocks.execute.mock.calls as [string, unknown[]?][];
 
-    expect(ran(queries, BRANCH_PROBE)).toBe(true);
-    expect(ran(executes, CONVERSION)).toBe(false);
+    expect(ran(queries, LINE_PROBE)).toBe(true);
+    expect(ran(queries, CONVERSION)).toBe(false);
     // The write still lands where it was told, and still restores a real leaf.
     expect(paramsOf(queries, INSERT)[6]).toBe(PARENT_ID);
     expect(paramsOf(executes, LEAF_MOVE)).toEqual([
@@ -375,11 +376,43 @@ describe('POST /api/chat/conversations/[id]/messages, sibling writes', () => {
     ]);
   });
 
-  it('starts a root rather than a conversion when a plain send follows a null leaf', async () => {
-    // The sequence a client performs right after resetting a branched
-    // conversation to linear: no parent named, no leaf to continue from. This
-    // one never reaches the gate at all, it takes the single statement, which
-    // is the reason a client-reachable null leaf cannot re-parent anything.
+  it('continues the newest version when a plain send finds a tree with no leaf', async () => {
+    // The state a chat started through Siri or an older delete is in. A row with
+    // no parent here would be a second opening message, and hide every turn.
+    givenDatabase([
+      {
+        match: CONVERSATION_SELECT,
+        rows: [
+          {
+            id: CONVERSATION_ID,
+            model: null,
+            active_leaf_message_id: null,
+            has_thread_parents: true,
+          },
+        ],
+      },
+      { match: LOCK, rows: [{ active_leaf_message_id: null }] },
+      { match: LINE_PROBE, rows: [{ in_line: false }] },
+      {
+        match: UNRECORDED_LEAF,
+        rows: [{ conversation_id: CONVERSATION_ID, id: PARENT_ID }],
+      },
+      { match: INSERT, rows: [savedRow(SIBLING_ID, PARENT_ID, 'user')] },
+    ]);
+
+    await POST(
+      request({ id: SIBLING_ID, role: 'user', content: 'carrying on', skipLlm: true }),
+      context,
+    );
+
+    const queries = mocks.query.mock.calls as [string, unknown[]?][];
+    const executes = mocks.execute.mock.calls as [string, unknown[]?][];
+
+    expect(paramsOf(queries, INSERT)[6]).toBe(PARENT_ID);
+    expect(paramsOf(executes, LEAF_MOVE)[0]).toBe(SIBLING_ID);
+  });
+
+  it('saves a plain send in one statement while no message names a parent', async () => {
     givenDatabase([
       {
         match: CONVERSATION_SELECT,
@@ -400,8 +433,8 @@ describe('POST /api/chat/conversations/[id]/messages, sibling writes', () => {
     const executes = mocks.execute.mock.calls as [string, unknown[]?][];
 
     expect(ran(queries, LOCK)).toBe(false);
-    expect(ran(queries, BRANCH_PROBE)).toBe(false);
-    expect(ran(executes, CONVERSION)).toBe(false);
+    expect(ran(queries, LINE_PROBE)).toBe(false);
+    expect(ran(queries, CONVERSION)).toBe(false);
     expect(ran(executes, LEAF_MOVE)).toBe(false);
     expect(paramsOf(queries, INSERT)[6]).toBeNull();
   });

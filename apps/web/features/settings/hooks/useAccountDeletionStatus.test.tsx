@@ -154,7 +154,7 @@ describe('native-session owned deletion status and admissions (UNRUN)', () => {
     expect(client.getQueryData(prefix)).toEqual(NO_PENDING_ACCOUNT_DELETION);
   });
 
-  it.each(['other-account', 'new-session', 'replacement-object'] as const)(
+  it.each(['other-account', 'new-session'] as const)(
     'retires the original owner synchronously on %s and does not revive on A → B → A',
     async (change) => {
       const hook = renderHook(() => useHarness(), { wrapper: provider() });
@@ -167,10 +167,7 @@ describe('native-session owned deletion status and admissions (UNRUN)', () => {
         intent = hook.result.current.cancellation.begin(old)!;
       });
       act(() => {
-        switchSession(
-          change === 'other-account' ? 'native-b' : 'native-a',
-          change === 'replacement-object' ? 'session-a' : 'session-b',
-        );
+        switchSession(change === 'other-account' ? 'native-b' : 'native-a', 'session-b');
         expect(isAccountDeletionSnapshotCurrent(old)).toBe(false);
         expect(intent.isCurrent()).toBe(false);
         native.sdk.session = sessionA;

@@ -1,6 +1,6 @@
 import { redactSecrets } from '@/lib/redaction';
 import { DIAGNOSTIC_PLATFORM_MAX_CHARS } from '@/lib/support/diagnostics/collect';
-import { redactTranscriptText as redactLeakPatterns } from '@/lib/support/handoff/transcript';
+import { redactReportText } from '@/lib/support/handoff/transcript';
 import {
   MAX_DIAGNOSTIC_EVENTS,
   MAX_DIAGNOSTIC_MESSAGE_CHARS,
@@ -8,10 +8,10 @@ import {
   type SupportDiagnostics,
 } from '@agiworkforce/cloud-contracts/support';
 
-// Two passes because the two pattern sets are not a superset of each other:
-// lib/redaction covers addresses and vendor tokens, leak-detector covers database URLs.
+// Two passes because neither pattern set holds the other: lib/redaction covers addresses, and
+// what every report is cleared with covers database addresses, cloud keys and host tokens.
 function clampMessage(message: string): string {
-  const redacted = redactLeakPatterns(redactSecrets(message));
+  const redacted = redactReportText(redactSecrets(message));
   return redacted.length <= MAX_DIAGNOSTIC_MESSAGE_CHARS
     ? redacted
     : `${redacted.slice(0, MAX_DIAGNOSTIC_MESSAGE_CHARS)}… [truncated]`;

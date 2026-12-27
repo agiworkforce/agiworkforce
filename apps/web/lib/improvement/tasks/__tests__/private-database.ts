@@ -26,6 +26,8 @@ const TABLES = [
   'background_jobs',
   'provider_cost_events',
   'feedback',
+  'support_handoff_sessions',
+  'support_handoff_messages',
   'support_tickets',
   'support_ticket_escalations',
   'improvement_issues',

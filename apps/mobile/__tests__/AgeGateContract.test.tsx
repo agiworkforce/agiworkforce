@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { ScrollView, StyleSheet } from 'react-native';
+import { Alert, ScrollView, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { ACCOUNT_AGE_REQUIREMENT_NOTICE, ACCOUNT_MINIMUM_AGE } from '@agiworkforce/types';
 import {
@@ -11,6 +11,7 @@ import {
   isMinorMode,
   type AgeGateRecord,
 } from '@/src/features/auth/services/ageGate';
+import { SessionNotEndedError } from '@/services/endClerkSession';
 import AgeGateScreen, { resolveReturnPath } from '@/app/(public)/age-gate';
 import { useAdultEligibilityStore } from '@/src/features/auth/store/adultEligibilityStore';
 import {
@@ -425,6 +426,25 @@ describe('the age screen', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(public)/age-gate'));
     expect(mockSignOutAllAccounts).toHaveBeenCalledTimes(1);
     expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
+  it('says so when the log out did not end the session', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    mockSignedIn = true;
+    mockSignOutAllAccounts.mockRejectedValueOnce(new SessionNotEndedError('unasked'));
+    confirmAgeGate(ACCOUNT_MINIMUM_AGE - 1);
+    render(<AgeGateScreen />);
+
+    fireEvent.press(screen.getByTestId('age-gate-refused-sign-out-btn'));
+
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith(
+        'Log out failed',
+        'Could not reach the server. Check your connection and try again.',
+        expect.arrayContaining([expect.objectContaining({ text: 'Try again' })]),
+      ),
+    );
+    alert.mockRestore();
   });
 
   it('points a signed-in refused person to the web data-rights page for their account', () => {

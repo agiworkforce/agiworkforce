@@ -21,6 +21,7 @@ import {
 import { useElectronHost } from '@/features/desktop-host/lib/host';
 import { isPasskeyCancellation } from '@features/settings/lib/passkey-cancellation';
 import { useSignOut } from '@/lib/identity/client';
+import { logOutFailedMessage } from '@shared/hooks/useLogOut';
 import { toUserMessage } from '@/lib/user-error-message';
 import {
   canUseWebAuthn,
@@ -152,10 +153,17 @@ export function AccountSecurityVerify({ redirectTo }: { redirectTo: string }) {
     }
   }, []);
 
-  const leaveSession = useCallback(() => void signOut({ redirectUrl: '/login' }), [signOut]);
+  const leaveSession = useCallback(async () => {
+    setError(null);
+    try {
+      await signOut({ redirectUrl: '/login' });
+    } catch {
+      setError(logOutFailedMessage());
+    }
+  }, [signOut]);
   const requestSignOut = useCallback(() => {
     if (!hold?.startedOnThisSession) {
-      leaveSession();
+      void leaveSession();
       return;
     }
     confirm({
@@ -297,7 +305,7 @@ export function AccountSecurityVerify({ redirectTo }: { redirectTo: string }) {
         <button
           type="button"
           className={AUTH_QUIET_BUTTON_CLASS}
-          onClick={() => void signOut({ redirectUrl: '/login' })}
+          onClick={() => void leaveSession()}
         >
           Sign out
         </button>

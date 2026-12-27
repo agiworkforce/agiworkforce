@@ -120,7 +120,7 @@ describe('a visitor who picked settings on this device, then signs in', () => {
       font: 'default',
       motion: 'system',
     });
-    expect(Object.keys(appearance ?? {})).toHaveLength(15);
+    expect(Object.keys(appearance ?? {})).toHaveLength(14);
     expect(writes('language')).toEqual([{ locale: 'es' }]);
     view.unmount();
   });

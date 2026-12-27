@@ -180,6 +180,14 @@ afterEach(() => {
 });
 
 describe('password editor admission and lifetime', () => {
+  it('can be sent while the cursor is still in the last field', async () => {
+    mount();
+    fill();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Change password' })).toBeEnabled(),
+    );
+  });
+
   it('associates labels and help with the password inputs', async () => {
     mount();
 

@@ -24,7 +24,6 @@ import {
   TICKET_STATUS_LABEL,
 } from '@agiworkforce/cloud-contracts/support';
 import { listSupportTickets, openSupportTicket, type SupportTicketView } from './service';
-import { SUPPORT_EMAIL } from './contact';
 import { toUserMessage } from '@/services/userMessage';
 import { formatDaysAgo } from '@agiworkforce/utils/format';
 
@@ -148,7 +147,7 @@ function SupportTicketList() {
     void (async () => {
       setSubmitting(true);
       try {
-        const opened = await openSupportTicket({
+        await openSupportTicket({
           subject: trimmedSubject,
           message: trimmedMessage,
           includeDiagnostics,
@@ -157,12 +156,7 @@ function SupportTicketList() {
         setMessage('');
         setComposing(false);
         await load();
-        Alert.alert(
-          'Ticket raised',
-          opened.staffNotified
-            ? 'The support team has been emailed about it. Replies appear here.'
-            : `The ticket is saved, but if it’s urgent, also email ${SUPPORT_EMAIL}.`,
-        );
+        Alert.alert('Ticket raised', 'The support team can see it now. Replies appear here.');
       } catch (error) {
         Alert.alert('That ticket was not raised', toUserMessage(error, 'Please try again.'));
       } finally {
@@ -180,7 +174,7 @@ function SupportTicketList() {
     <SettingsScreenShell title="Support" backHref="/(app)/about">
       <SettingsInfo
         title="Raise a ticket"
-        body="Describe the problem. Support replies here and by email."
+        body="Describe the problem. Replies appear here."
         icon={LifeBuoy}
       />
       {composing ? (

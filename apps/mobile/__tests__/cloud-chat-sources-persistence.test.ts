@@ -220,6 +220,33 @@ describe('the sources of a Cloud answer', () => {
     expect(citations[10]).toEqual(result(10));
   });
 
+  it('stay when another device deletes a message while the chat is read in pages', async () => {
+    const conversation = { id: CONV_ID, title: 'Tulips', createdAt: ASKED_AT, updatedAt: ASKED_AT };
+    const page = (rows: Record<string, unknown>[], total: number, hasMore: boolean) =>
+      ({ conversation, messages: rows, total, hasMore }) as never;
+    const deleted = { ...serverRow('user', null), id: '0190a000-0000-7000-8000-0000000000c4' };
+    const last = { ...serverRow('user', null), id: '0190a000-0000-7000-8000-0000000000c5' };
+    const [question, reply] = [serverRow('user', null), serverRow('assistant', null)];
+    serveConversation([deleted, question, reply, last]);
+    await useChatMessageStore.getState().loadMessages(CONV_ID);
+
+    // The first message goes after the first page was sent, so the reply is in neither.
+    const read = jest
+      .spyOn(managedCloudChat, 'getConversation')
+      .mockClear()
+      .mockResolvedValueOnce(page([deleted, question], 4, true))
+      .mockResolvedValueOnce(page([last], 3, false))
+      .mockResolvedValueOnce(page([question, reply], 3, true))
+      .mockResolvedValueOnce(page([last], 3, false));
+    await useChatMessageStore.getState().loadMessages(CONV_ID);
+
+    expect(read).toHaveBeenCalledTimes(4);
+    const held = useChatCloudMessageStore.getState().messages[CONV_ID] ?? [];
+    expect(held.map((message) => message.id).toSorted()).toEqual(
+      [question.id, reply.id, last.id].toSorted(),
+    );
+  });
+
   it('arrive through a sync with an answer from another device', async () => {
     pullMessages = [
       {

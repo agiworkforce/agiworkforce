@@ -273,7 +273,7 @@ describe('the query cache when the account leaves', () => {
     unsubscribe();
   });
 
-  it('still clears the account when the identity provider fails to sign out', async () => {
+  it('keeps everything while the identity provider has not ended the session', async () => {
     const store = await loadSignedInAs('user_a');
     mocks.logout.mockResolvedValueOnce({ error: 'provider unavailable' });
     const { useChatStore } = await import('../web-chat-store');
@@ -281,11 +281,14 @@ describe('the query cache when the account leaves', () => {
     const { queryClient, observer, unsubscribe } = await watchAccountData(async () => 'data of a');
     await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe('data of a'));
 
-    await store.getState().logout();
+    await expect(store.getState().logout()).rejects.toThrow();
+    expect(localStorage.getItem('agi.logging-out')).toBeNull();
 
-    expect(store.getState().user).toBeNull();
-    expect(useChatStore.getState().parkedSendsByFingerprint).toEqual({});
-    expect(queryClient.getQueryData(ACCOUNT_DATA_KEY)).toBeUndefined();
+    expect(store.getState().user?.id).toBe('user_a');
+    expect(useChatStore.getState().parkedSendsByFingerprint).toEqual({
+      'fp-a': 'secret text of A',
+    });
+    expect(queryClient.getQueryData(ACCOUNT_DATA_KEY)).toBe('data of a');
     unsubscribe();
   });
 });

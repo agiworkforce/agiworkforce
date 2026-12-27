@@ -7,6 +7,7 @@ import { WorkSessionPanel } from './WorkSessionPanel';
 import { buildTaskDockSummary } from './taskDockSummary';
 import { downloadGeneratedFile } from '../../utils/downloadArtifacts';
 import { CapabilityProvider } from '@agiworkforce/unified-chat';
+import { Dialog, DialogContent, DialogTitle } from '@agiworkforce/ui';
 import { useCoworkFolderStore } from '@shared/stores/cowork-folder-store';
 import { onLocalFolderAttachRequest } from '../Composer/ComposerPlusMenu';
 
@@ -328,6 +329,30 @@ describe('WorkSessionPanel', () => {
 
     expect(open).toHaveBeenCalledWith('/api/files/file-report', '_blank', 'noopener,noreferrer');
     open.mockRestore();
+  });
+
+  it('leaves Escape to a window that is open over it', () => {
+    const onClose = vi.fn();
+    const onDialogClose = vi.fn();
+    const page = (dialogOpen: boolean) => (
+      <>
+        <WorkSessionPanel messages={[]} open onClose={onClose} />
+        <Dialog open={dialogOpen} onOpenChange={onDialogClose}>
+          <DialogContent>
+            <DialogTitle>Settings</DialogTitle>
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+    const { rerender } = render(page(true));
+
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Settings' }), { key: 'Escape' });
+    expect(onDialogClose).toHaveBeenCalledWith(false);
+    expect(onClose).not.toHaveBeenCalled();
+
+    rerender(page(false));
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('closes on Escape and restores focus to the opener', () => {

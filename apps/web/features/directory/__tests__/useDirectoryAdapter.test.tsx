@@ -1085,6 +1085,39 @@ describe('the skills installed table', () => {
     expect(onCreateSkill).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the skills when the server allows authoring while they are still loading', async () => {
+    let answerInstalls: (response: ReturnType<typeof json>) => void = () => undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) =>
+        input === '/api/skills/installs'
+          ? new Promise<ReturnType<typeof json>>((resolve) => {
+              answerInstalls = resolve;
+            })
+          : Promise.resolve(json({ skills: [bundled], canAuthorSkills: true })),
+      ),
+    );
+    const { result, rerender } = renderHook(
+      (props: { onCreateSkill?: () => void; createSkillLabel?: string }) =>
+        useDirectoryAdapter(props),
+      { initialProps: {} },
+    );
+    let loading: Promise<void> | void;
+    act(() => {
+      loading = result.current.loadSection?.('skills');
+    });
+
+    rerender({ onCreateSkill: vi.fn(), createSkillLabel: 'New skill' });
+    await act(async () => {
+      answerInstalls(json({ installed: [] }));
+      await loading;
+    });
+
+    expect(result.current.skills?.loading ?? false).toBe(false);
+    expect(result.current.skills?.manage?.rows).toHaveLength(1);
+    expect(result.current.skills?.createLabel).toBe('New skill');
+  });
+
   it('opens a new chat with skill-creator selected and a starter prompt on Create with AGI', async () => {
     routerPush.mockClear();
     useChatStore.getState().setComposerToggles({ selectedSkillName: null }, null);

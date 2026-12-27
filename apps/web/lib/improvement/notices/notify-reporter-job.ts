@@ -19,6 +19,7 @@ import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { insertNotification } from '@/lib/services/notification-service';
 import { sendPushToUser } from '@/lib/services/push-notification-service';
 
+import { REPORT_SENDER_SQL } from '../intake/sources';
 import {
   customerStatusOf,
   fixIsWithReporter,
@@ -107,9 +108,11 @@ export const notifyReporterJob: JobHandler = async ({ db, job }) => {
             ${ownerMayRunUnattendedSql('source.user_id', 2)} as account_open
        from public.improvement_reports r
        join lateral (
-         select f.user_id, null::text as subject, f.message from public.feedback f where f.id = r.feedback_id
+         select ${REPORT_SENDER_SQL} as user_id, null::text as subject, f.message
+           from public.feedback f where f.id = r.feedback_id
          union all
-         select t.user_id, t.subject, t.message from public.support_tickets t where t.id = r.ticket_id
+         select ${REPORT_SENDER_SQL} as user_id, t.subject, t.message
+           from public.support_tickets t where t.id = r.ticket_id
        ) source on true
        ${REPORT_PROGRESS_SQL}
       where r.id = $1::uuid`,

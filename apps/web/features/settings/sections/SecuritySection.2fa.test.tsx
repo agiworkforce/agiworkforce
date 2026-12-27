@@ -14,6 +14,7 @@ vi.mock('@/lib/identity/client', async (original) => ({
   ...(await original<ImportedModule0>()),
   useCurrentUser: () => ({ isLoaded: true, isSignedIn: false, user: null }),
   useSignOut: () => vi.fn(),
+  useSessionEndCheck: () => async () => false,
 }));
 vi.mock('@/lib/identity/useSessionSnapshot', async (importOriginal) => ({
   ...(await importOriginal<SessionSnapshotModule>()),

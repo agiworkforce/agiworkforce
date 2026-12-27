@@ -131,11 +131,11 @@ First run: to confirm
 | 72 | Refresh | Set up PHONE-LINK settings/cloud-account | The name still ends in " x" | 10 s |
 | 73 | Offline | Set up PHONE-OFFLINE (BLOCKED for an agent on the iPhone simulator; stop here without it) | The bar "You're offline. Local chats still work on this device." | 20 s |
 | 74 | Offline | Tap "Log out" | The question "Log out" | 3 s |
-| 75 | Offline | Tap "Log out" in the question | "Logged out on this phone" with "AGI Cloud could not be reached to confirm it, so this phone may stay in your list of signed-in devices. You can remove it there from another device." | 60 s |
-| 76 | Offline | Tap "OK" | AGI Mobile is in Local mode and the account rows are gone | 3 s |
+| 75 | Offline | Tap "Log out" in the question | "Logging you out…", then "We could not confirm that you are logged out" with "Not now" and "Try again"; the account and its chats are still there | 60 s |
+| 76 | Offline | Tap "Not now" | The account is still signed in, and its rows are still there | 3 s |
 | 77 | Offline | Set up PHONE-ONLINE | The bar at the top is gone | 20 s |
-| 78 | Offline | Set up PHONE-RESTART | AGI Mobile starts signed out. It must not open signed in to the account that logged out | 40 s |
-| 79 | Offline | Wait 30 s with the app open | Still signed out: the account does not come back after a moment | 40 s |
+| 78 | Offline | Set up PHONE-RESTART | AGI Mobile starts with the account still signed in, because its session never ended | 40 s |
+| 79 | Offline | Wait 30 s with the app open | The account stays signed in, and a test notification arrives | 40 s |
 | 80 | Offline | Set up PHONE-SIGN-IN lane-mobile | Signed in again, for the reset | 90 s |
 
 ### Pass

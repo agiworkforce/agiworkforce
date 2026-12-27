@@ -7,6 +7,7 @@ import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { dialogPadding, typeScale } from '@/src/ui/theme/tokens';
 import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
+import { logOutOrReport } from '@/src/features/accounts/confirmSignOut';
 import { useAuthStore } from '@/src/features/auth/store';
 import { usePromptHold } from '@/src/features/onboarding/promptCoordinator';
 import { requestStepUpGrant, type StepUpChallenge, type StepUpSession } from '../services/stepUp';
@@ -83,7 +84,7 @@ export function StepUpModal(props: StepUpModalProps) {
   const { challenge, onCancel, onSatisfied } = binding;
   usePromptHold(true, 'step-up');
   const colors = useThemeColors();
-  const signOutAllAccounts = useAuthStore((state) => state.signOutAllAccounts);
+  const signOut = useAuthStore((state) => state.signOut);
   const [prompt, setPrompt] = useState<Prompt>({ kind: 'loading' });
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -370,9 +371,7 @@ export function StepUpModal(props: StepUpModalProps) {
                   onPress={() => {
                     if (!interactionCurrent()) return;
                     cancel();
-                    void signOutAllAccounts().catch((err: unknown) => {
-                      console.warn('[StepUpModal] sign-out for a fresh sign-in failed:', err);
-                    });
+                    void logOutOrReport(signOut());
                   }}
                 />
               ) : prompt.kind === 'retry' ? (

@@ -7,7 +7,8 @@ Last updated: 2026-12-26
 The five ways to add something to AGI Workforce without changing its core code: what each one is,
 where it is found, who trusts it, what permission it needs, how it is distributed, and which app
 supports it. Everything here was read in the code on the date above and nothing was run for it,
-except where a recorded result is named.
+except where a recorded result is named. In the section Connectors, "on main" marks what is not
+deployed yet.
 
 This page does not own:
 
@@ -185,9 +186,30 @@ in security.md, section 1.2. In short:
 - **Setup.** Some vendors need an app registered by us first; others accept a client that registers
   itself. Dynamic registration is deprecated in the MCP specification of 2026-07-28, so prefer a client
   metadata document (`apps/web/lib/connectors/mcp-client-metadata.ts`).
-- **Ownership.** A grant belongs to one person. A teammate never uses it.
+- **Ownership.** A sign-in grant belongs to one person, and a teammate never uses it. A custom connector
+  that somebody shares with a workspace is different: it is called with the access its owner saved, also for
+  a colleague (`getOrgSharedConnectorRows` in `apps/web/lib/user-connector-tools.ts`). Custom connectors are
+  switched off today.
+- **API key.** On main, a request with an API key gets no connected app unless it sends
+  `connector_tools_enabled: true`, because the key answers whoever its app serves
+  (`apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts`).
+- **Another account.** On main, signing in again with a different account ends the first one: what the
+  person allowed it to do is cleared, only a block stays, and the vendor is asked to revoke its access
+  (`releaseReplacedAccount` in `apps/web/lib/connectors/finish-authorization.ts`). When the vendor does not
+  name the account, the choices are cleared all the same and nothing is revoked.
+- **No answer.** On main, a call that was sent and never answered is reported as unknown, not as failed, and
+  the model is told not to repeat it if it sends or changes something (`withUnansweredCallMarked` in
+  `apps/web/lib/connectors/call-outcome.ts`).
+- **GitHub.** The built-in link is a GitHub App, not an MCP connector. The App acts with its own rights, so
+  on main we ask GitHub first whether the person who made the link still has the repository: before a
+  private one is read and before any write (`assertLinkedAccountReaches` in `apps/web/lib/github-app.ts`).
+  This holds for organizations and for repositories somebody else owns, and it needs migration 0498. A link
+  made before that opens public repositories only until it is made again, except on the person's own GitHub
+  account when that is on record. An installation has one link, so a colleague cannot open a shared Code
+  session that works on one of its repositories (`CODE-TEAM-SHARE-PRIVATE-REPOSITORY-VIEWER-01`).
 - **Leaving.** Disconnecting removes the grant, cancels its background tasks and asks the vendor to
-  revoke access.
+  revoke access. The vendor is not asked while another connected app uses the same sign-in client
+  (`releaseCapturedConnectorCredentials` in `apps/web/lib/connectors/oauth-access.ts`).
 
 ## Skills
 
@@ -273,7 +295,9 @@ runs. The hosted service never runs one.
 
 - CAP-110: background tasks, server skills and Code Mode on the CLI and local Desktop MCP.
 - CLI-MCP-STOP-CANCELLATION-01 and CLI-MCP-TRANSPORT-TIMEOUT-CANCELLATION-01: stopping a turn does not
-  tell the MCP server to stop.
+  tell the MCP server to stop. CLI-MCP-LOST-REPLY-OUTCOME-01: a call that got no answer reads as a timeout.
+- CONNECTOR-REPLACED-ACCOUNT-BACKGROUND-TASKS-01: another account does not end the background tasks of the
+  first.
 - CLI-SIGNED-PLUGIN-KEY-AUTHORITY-01, CLI-PLUGIN-MCP-MIXES-PROJECT-01 and
   WEB-PLUGIN-REINSTALL-MCP-REGISTRATION-01: plugins.
 - WEB-PLUGIN-PRIOR-STATE-UNREVISITED-01: plugin copies and scans made before a scanner fix.
@@ -284,8 +308,10 @@ runs. The hosted service never runs one.
 - Hosted MCP: `packages/tools/mcp/src/__tests__/`,
   `apps/web/lib/connectors/__tests__/mcp-official-server.integration.test.ts` (against the official
   server SDK), `apps/web/lib/connectors/__tests__/mcp-background-tasks.test.ts`,
-  `apps/web/lib/connectors/__tests__/mcp-skills.test.ts` and
+  `apps/web/lib/connectors/__tests__/mcp-skills.test.ts`,
+  `apps/web/lib/connectors/__tests__/oauth-store.test.ts` and
   `apps/web/lib/code-execution/code-mode.test.ts`.
+- GitHub App: `apps/web/lib/github-app.linked-account-access.test.ts`.
 - Native MCP: `crates/agiworkforce-mcp/tests/`.
 - Skills: `packages/tools/skills/src/__tests__/`.
 - Plugins and hooks: `apps/cli/tests/coverage_wave2_plugins.rs`,

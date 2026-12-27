@@ -48,33 +48,6 @@ export function researchReportToMarkdown(report: ResearchReportDocument): string
   return parts.join('\n\n');
 }
 
-/** How much of the report rides along as grounding for a follow-up question. */
-export const FOLLOW_UP_GROUNDING_CHARS = 8_000;
-
-/**
- * The question the follow-up composer really sends: the user's words plus the
- * report they are asking about, so the answer is grounded in the stored run
- * rather than in a fresh guess at the same topic. A report too long to carry
- * whole is cut with the cut declared, never silently.
- */
-export function researchReportFollowUpPrompt(
-  report: ResearchReportDocument,
-  question: string,
-): string {
-  const markdown = researchReportToMarkdown(report);
-  const grounding =
-    markdown.length > FOLLOW_UP_GROUNDING_CHARS
-      ? `${markdown.slice(0, FOLLOW_UP_GROUNDING_CHARS)}\n\n[report truncated after ${FOLLOW_UP_GROUNDING_CHARS} characters]`
-      : markdown;
-  return [
-    'Follow-up on a saved research report. Answer from the report below, citing its sources where they apply, and say plainly when the report does not cover the question.',
-    '<research_report>',
-    grounding,
-    '</research_report>',
-    question.trim(),
-  ].join('\n\n');
-}
-
 export interface ReportArtifactInput {
   title: string;
   language: string;

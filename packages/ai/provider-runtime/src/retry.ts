@@ -13,6 +13,14 @@ export const BASE_DELAY_MS = 500;
 export const MAX_BACKOFF_MS = 32_000;
 
 /**
+ * What every provider SDK client is built with. The SDK's own retries sleep for
+ * the provider's `Retry-After` where nobody can see it, so a refusal that named
+ * its wait ended as a first-token timeout. A refusal goes to the caller, whose
+ * retry and failover rules know the turn's budget.
+ */
+export const PROVIDER_SDK_MAX_RETRIES = 0;
+
+/**
  * How many same-provider candidates managed failover may try for a request
  * that carries a provider-native search tool before it must move to a
  * different provider. A rate-limited grounding project served the whole
@@ -171,7 +179,7 @@ export async function withRetry<T>(
         throw new FallbackTriggeredError(ctx.model, ctx.fallbackModel, classified, err);
       }
 
-      if (!classified.retryable) {
+      if (!classified.retryable || classified.sameRouteSpent) {
         onEvent({ type: 'give-up', attempt, classified });
         throw new CannotRetryError(err, classified);
       }

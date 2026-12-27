@@ -182,20 +182,14 @@ describe('the plan card does what it says', () => {
     expect(screen.queryByText(/when you can upgrade to Premium/)).toBeNull();
   });
 
-  it('joins instead of opening checkout when upgrade access cannot be read', async () => {
+  it('offers neither the waitlist nor checkout when upgrade access cannot be read', async () => {
     serve('rate-limited');
     openUpgrade();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Join the Premium waitlist' }));
-
-    expect(
-      await screen.findByText(
-        'We’ll let you know in Notifications when you can upgrade to Premium.',
-      ),
-    ).toBeVisible();
-    expect(joins).toEqual([
-      { plan: 'premium', billingInterval: 'monthly', source: 'billing-upgrade' },
-    ]);
+    expect(await screen.findByText(/could not be verified/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Join the Premium waitlist' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Get Premium' })).toBeDisabled();
+    expect(joins).toEqual([]);
     expect(checkoutMocks.upgradeToPremiumPlan).not.toHaveBeenCalled();
   });
 

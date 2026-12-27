@@ -144,6 +144,35 @@ describe('GET /api/research/reports paging', () => {
     expect(exact.body.nextCursor).toBeNull();
   });
 
+  it('says which reports the library already holds', async () => {
+    const reports = newestFirstKeysetDatabase(STORED_ROWS);
+    mockQuery.mockImplementation(async (sql: string, params: unknown[]) =>
+      sql.includes('public.media_assets')
+        ? [{ id: 'file-1', report_id: STORED_ROWS[1]!.id }]
+        : reports(sql, params),
+    );
+
+    const { body } = await readPage('?limit=2');
+
+    expect(body.reports.map((report: { inLibrary?: boolean }) => report.inLibrary)).toEqual([
+      undefined,
+      true,
+    ]);
+  });
+
+  it('still lists the reports when the library cannot be read', async () => {
+    const reports = newestFirstKeysetDatabase(STORED_ROWS);
+    mockQuery.mockImplementation(async (sql: string, params: unknown[]) => {
+      if (sql.includes('public.media_assets')) throw new Error('timed out');
+      return reports(sql, params);
+    });
+
+    const { status, body } = await readPage('?limit=2');
+
+    expect(status).toBe(200);
+    expect(body.reports).toHaveLength(2);
+  });
+
   it.each([
     ['not a cursor', 'not-a-cursor'],
     [
@@ -172,7 +201,10 @@ describe('GET /api/research/reports paging', () => {
     expect([...first.body.reports, ...second.body.reports].map((r: { id: string }) => r.id)).toEqual(
       STORED_ROWS.slice(0, 4).map((row) => row.id),
     );
-    const [sql, params] = mockQuery.mock.calls[1] as [string, unknown[]];
+    const listings = mockQuery.mock.calls.filter(([sql]) =>
+      String(sql).includes('from public.research_reports'),
+    );
+    const [sql, params] = listings[1] as [string, unknown[]];
     expect(sql).toContain('report.conversation_id = $2');
     expect(params.slice(0, 2)).toEqual(['user-1', conversationId]);
   });

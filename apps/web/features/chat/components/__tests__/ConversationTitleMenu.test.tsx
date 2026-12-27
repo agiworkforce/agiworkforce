@@ -62,7 +62,7 @@ describe('ConversationTitleMenu', () => {
     const trigger = screen.getByRole('button', { name: /conversation options/i });
     expect(trigger).toHaveClass('text-foreground');
     expect(trigger.textContent).toBe('Domain strategy');
-    expect(trigger.lastElementChild?.getAttribute('class')).toMatch(/ellipsis|more-horizontal/);
+    expect(trigger.lastElementChild?.querySelectorAll('circle')).toHaveLength(3);
   });
 
   it('stays in the header flex flow so side panels cannot overlap it', () => {

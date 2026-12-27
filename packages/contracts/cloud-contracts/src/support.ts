@@ -309,7 +309,7 @@ export const TICKET_STATUS_MEANING: Readonly<Record<TicketStatus, string>> = {
   in_progress: 'The support team has picked this up.',
   awaiting_customer: 'The support team asked you for something. Replying moves it forward.',
   resolved: 'Answered. Replying here reopens it if it is not actually fixed.',
-  closed: 'Finished. Raise a new ticket and reference this one to carry on.',
+  closed: 'Finished. Replying here reopens it.',
 };
 
 export const OPEN_TICKET_STATUSES: readonly TicketStatus[] = [
@@ -396,6 +396,7 @@ export interface SupportTicketListResponse {
 
 export interface OpenedSupportTicket {
   ticket: SupportTicket;
+  /** True only when the alert to the support inbox was accepted for delivery. */
   staffNotified: boolean;
 }
 
@@ -631,9 +632,18 @@ export const SupportTicketCreateRequestSchema = z.object({
   diagnostics: z.unknown().optional(),
 });
 
+/** support_messages_client_id_check and support_ticket_notes client_note_id. */
+export const SUPPORT_CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+
 export const SupportTicketPatchRequestSchema = z.union([
   z.object({ status: z.enum(CUSTOMER_SETTABLE_STATUSES) }).strict(),
-  z.object({ reply: z.string().trim().min(1).max(MAX_TICKET_MESSAGE_CHARS) }).strict(),
+  z
+    .object({
+      reply: z.string().trim().min(1).max(MAX_TICKET_MESSAGE_CHARS),
+      /** Makes a retried send one message. Phone builds from before 2026-12-26 send none. */
+      clientMessageId: z.string().regex(SUPPORT_CLIENT_ID_PATTERN).optional(),
+    })
+    .strict(),
 ]);
 
 export const SupportTicketEscalateRequestSchema = z
@@ -771,9 +781,6 @@ export type SupportMessageKind = (typeof SUPPORT_MESSAGE_KINDS)[number];
 
 /** support_messages_kind_check event_type pattern, also support_ticket_events.event_type. */
 export const SUPPORT_EVENT_TYPE_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
-
-/** support_messages_client_id_check and support_ticket_notes client_note_id. */
-export const SUPPORT_CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 
 export const SUPPORT_CONVERSATION_TITLE_MAX_CHARS = 160;
 export const SUPPORT_AUTHOR_DISPLAY_NAME_MAX_CHARS = 80;
@@ -1388,6 +1395,7 @@ export const SUPPORT_ERROR_REASONS = [
   'case_closed',
   'assistant_not_handling',
   'stale_version',
+  'unseen_customer_message',
   'client_id_reused',
   'contact_email_required',
   'access_link_invalid',
@@ -1399,7 +1407,7 @@ export type SupportErrorReason = (typeof SUPPORT_ERROR_REASONS)[number];
 
 export interface SupportErrorDetails {
   reason: SupportErrorReason;
-  /** Present with stale_version: the version the server holds now. */
+  /** Present with stale_version and unseen_customer_message: the version the server holds now. */
   currentVersion?: number;
 }
 
@@ -1683,8 +1691,71 @@ export type SupportDeskCase = SupportDeskCaseRow & {
   diagnostics: SupportDiagnostics | null;
 };
 
+/**
+ * What a report or a rating says about the app it was sent from, as text the reporter's
+ * app supplied. `platform` names the system or browser; the app itself is `source`.
+ */
+export const SUPPORT_REPORT_FIELDS = [
+  'source',
+  'type',
+  'rating',
+  'reason',
+  'platform',
+  'os',
+  'os_version',
+  'arch',
+  'device',
+  'version',
+  'build',
+  'app_mode',
+  'component',
+  'server_release',
+  'feedback_context',
+  'finish_reason',
+  'conversation_id',
+  'message_id',
+  'run_id',
+] as const;
+export type SupportReportField = (typeof SUPPORT_REPORT_FIELDS)[number];
+export type SupportReportContext = Partial<Record<SupportReportField, string>>;
+
+export const SUPPORT_REPORT_FIELD_LABEL: Record<SupportReportField, string> = {
+  source: 'Source',
+  type: 'Kind',
+  rating: 'Rating',
+  reason: 'Reason',
+  platform: 'Platform',
+  os: 'System',
+  os_version: 'System version',
+  arch: 'Processor',
+  device: 'Device',
+  version: 'Version',
+  build: 'Build',
+  app_mode: 'App mode',
+  component: 'Part of the app',
+  server_release: 'Server release',
+  feedback_context: 'Report type',
+  finish_reason: 'Finish reason',
+  conversation_id: 'Conversation',
+  message_id: 'Message',
+  run_id: 'Run',
+};
+
+/** The report a case was opened from, read from the report itself so the two cannot differ. */
+export interface SupportDeskCaseReport {
+  feedbackId: string;
+  sentAt: string;
+  /** When it was written, for one that waited in the app before it was sent. */
+  writtenAt: string | null;
+  pagePath: string | null;
+  screenshotKey: string | null;
+  context: SupportReportContext;
+}
+
 export interface SupportDeskCaseDetail {
   case: SupportDeskCase;
+  /** Null for a case that did not start from a report. */
+  report: SupportDeskCaseReport | null;
   conversation: SupportDeskConversationView;
   /** Every thread row; all are customer-visible by construction. */
   messages: SupportStaffMessageView[];
@@ -1732,8 +1803,14 @@ export const SupportDeskReplySchema = z
     body: z.string().trim().min(1).max(SUPPORT_STAFF_MESSAGE_MAX_CHARS),
     /** What the case becomes after the reply. */
     then: z.enum(['awaiting_customer', 'in_progress', 'resolved']).default('awaiting_customer'),
+    /** The last thread row the desk showed, so a reply cannot finish a case over a newer message. */
+    lastSeenSeq: z.number().int().min(0).optional(),
   })
-  .strict();
+  .strict()
+  .refine((reply) => reply.then !== 'resolved' || reply.lastSeenSeq !== undefined, {
+    message: 'Name the last message read to resolve the case.',
+    path: ['lastSeenSeq'],
+  });
 export type SupportDeskReply = z.infer<typeof SupportDeskReplySchema>;
 
 export const SupportDeskNoteSchema = z
@@ -1768,10 +1845,15 @@ export interface SupportDeskNoteResponse {
   replayed: boolean;
 }
 
-// --- Staff: live assistant conversations -----------------------------------
+// --- Staff: conversations, with or without a case ---------------------------
+
+/** Which conversations staff list: open ones, ones that ended, or every one. */
+export const SUPPORT_CONVERSATION_LIST_STATES = ['active', 'finished', 'all'] as const;
+export type SupportConversationListState = (typeof SUPPORT_CONVERSATION_LIST_STATES)[number];
 
 export const SupportStaffConversationsQuerySchema = z
   .object({
+    state: z.enum(SUPPORT_CONVERSATION_LIST_STATES).default('active'),
     handler: z.enum(SUPPORT_HANDLERS).optional(),
     cursor: z.string().min(1).max(200).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(25),

@@ -1,5 +1,51 @@
 import { describe, it, expect } from 'vitest';
-import { mapProjectRow } from '../projects';
+import { mapKnowledgeFileRow, mapProjectRow } from '../projects';
+
+describe('dates the database driver hands over as Date objects', () => {
+  const day = (iso: string) => new Date(iso);
+
+  it('sends project dates as ISO text, so sorting the text sorts the time', () => {
+    const newestFirst = [
+      '2026-12-27T08:00:00.000Z',
+      '2026-12-26T07:45:46.000Z',
+      '2026-12-23T18:00:00.000Z',
+      '2026-12-21T09:30:00.000Z',
+    ];
+    const projects = [2, 0, 3, 1].map((index) =>
+      mapProjectRow({
+        id: `project-${index}`,
+        created_at: day(newestFirst[index]!),
+        updated_at: day(newestFirst[index]!),
+      }),
+    );
+
+    for (const key of ['updatedAt', 'createdAt'] as const) {
+      expect(
+        [...projects].sort((a, b) => b[key].localeCompare(a[key])).map((project) => project[key]),
+      ).toEqual(newestFirst);
+    }
+  });
+
+  it('keeps the date a project was last used', () => {
+    expect(mapProjectRow({ last_used_at: day('2026-12-26T07:45:46.000Z') }).lastUsedAt).toBe(
+      '2026-12-26T07:45:46.000Z',
+    );
+  });
+
+  it('sends the dates of a source as ISO text', () => {
+    expect(
+      mapKnowledgeFileRow({
+        added_at: day('2026-12-26T07:45:46.000Z'),
+        retention_expires_at: day('2027-01-25T07:45:46.000Z'),
+        deleted_at: null,
+      }),
+    ).toMatchObject({
+      addedAt: '2026-12-26T07:45:46.000Z',
+      retentionExpiresAt: '2027-01-25T07:45:46.000Z',
+      deletedAt: null,
+    });
+  });
+});
 
 describe('mapProjectRow', () => {
   const baseLegacyRow = {

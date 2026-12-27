@@ -8,8 +8,9 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
-import { logOutAndReport } from '@/src/features/accounts/confirmSignOut';
+import { logOutOrReport } from '@/src/features/accounts/confirmSignOut';
 import { useAccountAccessNoticeStore } from '@/src/features/auth/services/accountAccessNotice';
+import { useAuthStore } from '@/src/features/auth/store';
 import { openWebContentPage } from '@/src/platform/webContentPage';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { useTheme } from '@/src/ui/theme';
@@ -128,7 +129,7 @@ export function AccountAccessNoticeHost() {
   }, [denial]);
 
   const handleSignOut = useCallback(() => {
-    void logOutAndReport();
+    void logOutOrReport(useAuthStore.getState().signOut());
   }, []);
 
   const handleOpenPage = useCallback((path: string) => {

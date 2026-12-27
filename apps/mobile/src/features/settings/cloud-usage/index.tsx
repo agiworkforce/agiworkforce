@@ -42,6 +42,7 @@ import { useCloudUsageStore } from './store';
 import { useStoreTopUps } from './useStoreTopUps';
 import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
 import { ApiHttpError } from '@/services/apiErrors';
+import { freeProgramStopMessage } from '@/services/failureCopy';
 import { billingRequestMessage } from '@/src/features/billing/mobileIapService';
 import {
   applyLimitReset,
@@ -959,6 +960,15 @@ export default function CloudUsageScreen() {
   const periodResetDate = snapshot ? formatResetDate(snapshot.usageResetAt) : null;
   const periodResetLabel = periodResetDate ? `Resets ${periodResetDate}` : null;
 
+  const programStopNotice = snapshot?.programStop ? (
+    <SettingsInfo
+      testID="usage.program-stop"
+      title="Free Cloud is paused"
+      body={freeProgramStopMessage(snapshot.programStop)}
+      icon={Info}
+    />
+  ) : null;
+
   if (!isClerkLoaded || !isClerkSignedIn) {
     return (
       <SettingsScreenShell title="Usage">
@@ -970,6 +980,7 @@ export default function CloudUsageScreen() {
   if (isCloudModeActive && isFreePlan && !NATIVE_PURCHASES_AVAILABLE) {
     return (
       <SettingsScreenShell title="Usage">
+        {programStopNotice}
         <SettingsInfo title="Free plan" body={usageResetLine('free')} icon={BarChart3} />
         <UsageLimitsExplainer body={LIMIT_REACHED_EXPLAINER} />
       </SettingsScreenShell>
@@ -979,6 +990,7 @@ export default function CloudUsageScreen() {
   if (isCloudModeActive && isFreePlan) {
     return (
       <SettingsScreenShell title="Usage">
+        {programStopNotice}
         <View
           style={{
             borderRadius: 14,

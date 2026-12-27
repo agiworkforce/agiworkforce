@@ -50,4 +50,19 @@ describe('projectStore persistence boundary', () => {
       expect.objectContaining({ id: 'project-b', conversationIds: ['conversation-1'] }),
     ]);
   });
+
+  it('counts a change as an update and a change put back as none', () => {
+    const before = '2026-07-15T00:00:00.000Z';
+    const project = { id: 'p-1', name: 'Roadmap', createdAt: before, updatedAt: before };
+    useProjectStore.setState({ projects: [project] });
+
+    useProjectStore.getState().updateProject('p-1', { isArchived: true });
+    expect(useProjectStore.getState().projects[0]?.updatedAt).not.toBe(before);
+
+    useProjectStore.getState().revertProject('p-1', { isArchived: false, updatedAt: before });
+    expect(useProjectStore.getState().projects[0]).toMatchObject({
+      isArchived: false,
+      updatedAt: before,
+    });
+  });
 });

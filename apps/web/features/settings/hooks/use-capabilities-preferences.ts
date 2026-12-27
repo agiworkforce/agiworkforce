@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   MANAGED_CLOUD_ORGANIZATION_HEADER,
   MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
@@ -15,8 +15,10 @@ import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { useAccountWorkspaces } from '@/features/workspaces/hooks/use-workspaces';
 import {
   observeWorkspaceOwner,
+  retryWorkspaceRead,
   workspaceOwnerIsCurrent,
 } from '@/features/workspaces/lib/workspace-admission';
+import { readAgainDelayMs } from '@/features/workspaces/lib/read-again';
 import { usePreferenceOwner, usePreferenceView } from './use-preference-owner';
 import { resetMemoryCapabilityCache } from '@/lib/runtime/memory-capability';
 import { useBillingStore } from '@shared/stores/web-auth-store';
@@ -73,7 +75,10 @@ export const DEFAULT_CAPABILITIES_SETTINGS: CapabilitiesSettings = {
 export interface UseCapabilitiesPreferencesResult {
   settings: CapabilitiesSettings;
   loaded: boolean;
-  organizationMemoryAllowed: boolean;
+  /** The workspace's own answer; null while it has not given one, which allows nothing. */
+  organizationMemoryAllowed: boolean | null;
+  /** Why there is no answer, once waiting for it is over: the read failed, or the page is out of date. */
+  policyFailure: 'unread' | 'reload' | null;
   /**
    * A workspace is selected, so the memory switches are this member's switches for that
    * workspace, off until the member turns them on there.
@@ -165,9 +170,17 @@ export function useCapabilitiesPreferences(): UseCapabilitiesPreferencesResult {
   );
   const [policy, setPolicy] = useState<{
     current: () => boolean;
-    allowed: boolean;
+    allowed: boolean | null;
     switches: readonly CapabilitySwitch[];
   } | null>(null);
+  const [policyReloadKey, setPolicyReloadKey] = useState(0);
+  const failedReads = useRef(0);
+  const [readAgain, setReadAgain] = useState<{ after: number } | null>(null);
+  const noteFailedRead = useCallback((error: unknown) => {
+    failedReads.current += 1;
+    const after = readAgainDelayMs(error, failedReads.current);
+    setReadAgain(after === null ? null : { after });
+  }, []);
 
   useEffect(() => {
     if (!workspaceOwner || !policyCurrent()) return;
@@ -182,25 +195,37 @@ export function useCapabilitiesPreferences(): UseCapabilitiesPreferencesResult {
         headers: { [MANAGED_CLOUD_ORGANIZATION_HEADER]: organization },
       })
       .then(async (response) => {
-        if (!response.ok) throw new Error('Could not load workspace memory policy');
+        if (!response.ok) {
+          throw Object.assign(new Error('Could not load workspace memory policy'), {
+            status: response.status,
+          });
+        }
         const data = (await response.json()) as {
           organizationMemoryAllowed?: unknown;
           availableSwitches?: unknown;
         };
         authority.assertCurrent();
+        const allowed = data.organizationMemoryAllowed;
+        if (typeof allowed !== 'boolean' && allowed !== null) {
+          throw new Error('The workspace memory policy was not in the answer');
+        }
         setPolicy({
           current: policyCurrent,
-          allowed: data.organizationMemoryAllowed === true,
+          allowed,
           switches: reportedSwitches(data.availableSwitches),
         });
+        if (allowed === null) {
+          noteFailedRead(new Error('The server could not read the workspace memory policy'));
+        }
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (authority.isCurrent()) {
-          setPolicy({ current: policyCurrent, allowed: false, switches: NO_SWITCHES });
+          setPolicy({ current: policyCurrent, allowed: null, switches: NO_SWITCHES });
+          noteFailedRead(error);
         }
       });
     return () => authority.retire();
-  }, [workspaceOwner, policyCurrent, organization, capture, reloadKey]);
+  }, [workspaceOwner, policyCurrent, organization, capture, policyReloadKey, noteFailedRead]);
 
   useEffect(() => {
     if (!owner) return;
@@ -231,12 +256,13 @@ export function useCapabilitiesPreferences(): UseCapabilitiesPreferencesResult {
       .catch((error) => {
         if (current()) {
           setLoadError(toUserMessage(error, 'Failed to load settings'));
+          noteFailedRead(error);
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, owner, lane, capture]);
+  }, [reloadKey, owner, lane, capture, noteFailedRead]);
 
   const publishRejected = useCallback(() => {
     if (Object.keys(lane.rejected).length === 0) {
@@ -339,9 +365,26 @@ export function useCapabilitiesPreferences(): UseCapabilitiesPreferencesResult {
     [persist],
   );
 
+  const settingsUnread = stateOwner === owner && loadError !== null;
   const retry = useCallback(() => {
-    if (capture()()) setReloadKey((value) => value + 1);
-  }, [capture]);
+    if (workspaceOwner) retryWorkspaceRead(workspaceOwner);
+    if (!capture()()) return;
+    if (settingsUnread) setReloadKey((value) => value + 1);
+    setPolicyReloadKey((value) => value + 1);
+  }, [capture, settingsUnread, workspaceOwner]);
+
+  const policyUnread = policy?.current() === true && policy.allowed === null;
+  const unread = settingsUnread || policyUnread;
+  useEffect(() => {
+    if (!unread) failedReads.current = 0;
+    if (!unread || !readAgain) return;
+    const timer = setTimeout(() => {
+      setReadAgain(null);
+      if (settingsUnread) setReloadKey((value) => value + 1);
+      if (policyUnread) setPolicyReloadKey((value) => value + 1);
+    }, readAgain.after);
+    return () => clearTimeout(timer);
+  }, [unread, readAgain, settingsUnread, policyUnread]);
 
   const retrySave = useCallback(() => {
     if (rejected) persist(rejected);
@@ -351,7 +394,12 @@ export function useCapabilitiesPreferences(): UseCapabilitiesPreferencesResult {
     settings:
       loadedOwner === owner && owner?.isCurrent() ? settings : DEFAULT_CAPABILITIES_SETTINGS,
     loaded: loadedOwner === owner && owner?.isCurrent() === true,
-    organizationMemoryAllowed: policy?.current() === true && policy.allowed,
+    organizationMemoryAllowed: policy?.current() === true ? policy.allowed : null,
+    policyFailure: workspace.requiresReload
+      ? 'reload'
+      : workspace.readFailed || policyUnread
+        ? 'unread'
+        : null,
     inWorkspace: organization !== MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
     availableSwitches: policy?.current() === true ? policy.switches : NO_SWITCHES,
     saving: stateOwner === owner && saving,

@@ -8,7 +8,6 @@ import {
   useLayoutEffect,
   type ReactNode,
 } from 'react';
-import dynamic from 'next/dynamic';
 import {
   Tabs,
   TabsContent,
@@ -80,6 +79,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { exportDocument } from '@features/chat/services/document-export-service';
+import { saveTextFileToLibrary } from '@features/chat/services/library-save';
 import { extractMarkdownHeadings } from '@agiworkforce/unified-chat/markdown-headings';
 import {
   connectorsReleased,
@@ -164,6 +164,7 @@ import { classifyArtifactDocument } from './artifact-document-classification';
 import { cn } from '@shared/lib/utils';
 import { safeOpenTarget } from '@shared/lib/safe-open-target';
 import { useMounted } from '@shared/hooks/useMounted';
+import { onDemand } from '@shared/components/OnDemand';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -441,14 +442,14 @@ function PreviewFrameLoading() {
   );
 }
 
-const ArtifactCodeEditor = dynamic(
+const ArtifactCodeEditor = onDemand(
   () => import('./ArtifactCodeEditor').then((module) => module.ArtifactCodeEditor),
-  { ssr: false, loading: EditorLoading },
+  { Loading: EditorLoading },
 );
 
-const ArtifactDocumentEditor = dynamic(
+const ArtifactDocumentEditor = onDemand(
   () => import('./ArtifactDocumentEditor').then((module) => module.ArtifactDocumentEditor),
-  { ssr: false, loading: EditorLoading },
+  { Loading: EditorLoading },
 );
 
 const MARKDOWN_SHORTCUTS: Readonly<
@@ -460,6 +461,7 @@ const MARKDOWN_SHORTCUTS: Readonly<
 };
 
 const CHECKLIST_COMMIT_IDLE_MS = 4_000;
+const LIBRARY_SAVE_FAILED = 'That artifact could not be saved to your Library';
 
 interface SourceDraftSession {
   owner: { active: boolean };
@@ -1131,6 +1133,13 @@ export function ArtifactPreview({
     !isImage &&
     !designedDeck;
 
+  // Fetched while there is a connection, so the first press on Edit works without one.
+  useEffect(() => {
+    if (!canEditSource) return;
+    ArtifactCodeEditor.preload();
+    if (isMarkdownDoc) ArtifactDocumentEditor.preload();
+  }, [canEditSource, isMarkdownDoc]);
+
   const [editTrail, setEditTrail] = useState<{
     artifactId: string;
     versionCount: number;
@@ -1579,23 +1588,10 @@ export function ArtifactPreview({
   const handleSaveToLibrary = useCallback(async () => {
     setSavingToLibrary(true);
     try {
-      const file = artifactSourceFile();
-      const response = await fetch('/api/library', {
-        method: 'POST',
-        credentials: 'include',
-        headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ fileName: file.name, content: await file.text() }),
-      });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: { message?: string } | string;
-        } | null;
-        const message = typeof body?.error === 'string' ? body.error : body?.error?.message;
-        throw new Error(message ?? 'That artifact could not be saved to your Library');
-      }
+      await saveTextFileToLibrary(artifactSourceFile(), LIBRARY_SAVE_FAILED);
       toast.success('Saved to your Library');
     } catch (error) {
-      toast.error(toUserMessage(error, 'That artifact could not be saved to your Library'));
+      toast.error(toUserMessage(error, LIBRARY_SAVE_FAILED));
     } finally {
       setSavingToLibrary(false);
     }

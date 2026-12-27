@@ -31,6 +31,7 @@ import {
 } from '@/lib/identity/client';
 import { classifyAuthError, type AuthErrorKind } from '@/lib/auth/error-taxonomy';
 import { toUserMessage } from '@/lib/user-error-message';
+import { logOutFailedMessage } from '@shared/hooks/useLogOut';
 import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import type { StepUpAction, StepUpLevel } from '@/lib/server/step-up/actions';
 import { useAuthCopy } from './authCopy';
@@ -47,7 +48,8 @@ interface StepUpError {
 export interface StepUpDialogProps {
   open: boolean;
   authority?: RequestAuthority;
-  action: StepUpAction;
+  /** Null when the sign-in service itself asked: it checks the confirmation, so no proof is taken. */
+  action: StepUpAction | null;
   consequence: string;
   resourceId?: string | null;
   level: StepUpLevel | null;
@@ -165,6 +167,10 @@ export function StepUpDialog({
     async function finish(): Promise<void> {
       authority?.assertCurrent();
       const current = latest.current;
+      if (current.action === null) {
+        await current.onSatisfied('');
+        return;
+      }
       const freshToken = await current.reverification.freshToken();
       const outcome = await (authority
         ? requestStepUpGrant(current.action, current.resourceId, freshToken, authority)
@@ -203,6 +209,10 @@ export function StepUpDialog({
       try {
         const { action: current, resourceId: target, onSatisfied: satisfied } = latest.current;
         authority?.assertCurrent();
+        if (current === null) {
+          await begin(latest.current.reverification.requiredLevel());
+          return;
+        }
         const outcome = await (authority
           ? requestStepUpGrant(current, target, undefined, authority)
           : requestStepUpGrant(current, target));
@@ -292,14 +302,30 @@ export function StepUpDialog({
     }
   }, [authority, flow]);
 
-  const signInAgain = useCallback(() => {
+  const signInAgain = useCallback(async () => {
     if (authority && !authority.isCurrent()) return;
     setBusy(true);
-    void signOut({
-      redirectUrl: signInAgainUrl(),
-      ...(authority ? { sessionId: authority.session.sessionId } : {}),
-    });
+    setError(null);
+    try {
+      await signOut({
+        redirectUrl: signInAgainUrl(),
+        redirectWithoutSession: true,
+        ...(authority ? { sessionId: authority.session.sessionId } : {}),
+      });
+    } catch {
+      setError({ text: logOutFailedMessage(), lang: document.documentElement.lang });
+      setBusy(false);
+    }
   }, [authority, signOut]);
+
+  // Sending or checking a code disables what had the focus, and typed digits would go nowhere.
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const primaryRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (busy) return;
+    if (fieldRef.current) fieldRef.current.focus();
+    else if (document.activeElement === document.body) primaryRef.current?.focus();
+  }, [busy, prompt]);
 
   const inputField = (
     id: string,
@@ -311,6 +337,7 @@ export function StepUpDialog({
         {label}
       </label>
       <Input
+        ref={fieldRef}
         id={id}
         value={value}
         disabled={busy}
@@ -427,7 +454,7 @@ export function StepUpDialog({
           This account has no way to confirm it is you from here. Sign in again, then retry.
         </p>
       );
-      primary = { label: 'Sign in again', onClick: signInAgain, disabled: busy };
+      primary = { label: 'Sign in again', onClick: () => void signInAgain(), disabled: busy };
       break;
     case 'retry':
       primary = { label: 'Try again', onClick: () => void retry(), disabled: busy };
@@ -459,7 +486,12 @@ export function StepUpDialog({
             Cancel
           </Button>
           {primary ? (
-            <Button type="button" disabled={primary.disabled} onClick={primary.onClick}>
+            <Button
+              ref={primaryRef}
+              type="button"
+              disabled={primary.disabled}
+              onClick={primary.onClick}
+            >
               {busy ? <Spinner size="sm" aria-label="Checking" /> : null}
               {primary.label}
             </Button>

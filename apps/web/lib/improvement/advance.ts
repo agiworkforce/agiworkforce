@@ -8,6 +8,7 @@ import { logger } from '@/lib/logger';
 import { closeFinishedWatches, reapExpiredDeployments } from './delivery';
 import { releaseReachingSql } from './delivery/surfaces';
 import { sweepUnanalysedReports } from './intake';
+import { REPORT_SENDER_SQL } from './intake/sources';
 import { improvementEngineOn, readImprovementSettings } from './settings';
 import { cancelRunningTasks, planTasks, reapExpiredTasks } from './tasks';
 
@@ -52,8 +53,7 @@ async function queueReporterNotices(db: DatabaseAdapter): Promise<number> {
         and not r.suspicious
         and r.created_at < live.released_at
         and live.released_at > now() - make_interval(days => ${NOTICE_WINDOW_DAYS})
-        and coalesce((select f.user_id from public.feedback f where f.id = r.feedback_id),
-                     (select t.user_id from public.support_tickets t where t.id = r.ticket_id)) is not null
+        and ${REPORT_SENDER_SQL} is not null
         and not exists (select 1 from public.background_jobs j
                          where j.queue = 'improvement' and j.idempotency_key = $1 || r.id::text)
       order by live.released_at, r.id

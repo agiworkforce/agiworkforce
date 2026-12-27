@@ -22,14 +22,15 @@ It does not own these, and links to them instead:
 This table is the only place that states it. When the switch happens, change the table first; the
 runbooks that say "see where production runs today" then stay true.
 
-| Question                          | Answer on 2026-12-26                                                                                                                                                                 | How to read it again                                                                                                                                          |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Which home serves production?     | **Vercel and Neon.** The Mac Studio is decided and prepared, not done                                                                                                                | This table                                                                                                                                                    |
-| Which version is served?          | The merge of pull request 732 (2026-12-21)                                                                                                                                           | `GET https://agiworkforce.com/api/version`                                                                                                                    |
-| How far is its database migrated? | Through 0486. 0487 to 0506 are on `main` and not applied                                                                                                                             | `scripts/config/production-migrations-applied.json`                                                                                                           |
-| Is the database answering?        | **No.** It is recorded as paused until about 2027-01-01, because the month's allowance at Neon is used up. `/api/health` answered 503 that day and named the database as unavailable | `GET https://agiworkforce.com/api/health`; `docs/work/mac-studio-first-run.md`                                                                                |
-| What else fails?                  | Stripe also reads unhealthy. Its check asks only Stripe, so the paused database does not explain it. The cause that day is not known                                                 | `docs/runbooks/incident-response.md`, `stripe: unhealthy`; `audit/decisions/founder-actions.md`, "[Billing / Stripe] Price behind the failing payments check" |
-| Does anything deploy by itself?   | No. `git.deploymentEnabled` is `false` in `vercel.json`, and the production, staging and relay deploy workflows are disabled by hand on GitHub                                       | `gh workflow list --all`                                                                                                                                      |
+| Question                                    | Answer on 2026-12-26                                                                                                                                                                 | How to read it again                                                                                                                                          |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Which home serves production?               | **Vercel and Neon.** The Mac Studio is decided and prepared, not done                                                                                                                | This table                                                                                                                                                    |
+| Which version is served?                    | The merge of pull request 732 (2026-12-21)                                                                                                                                           | `GET https://agiworkforce.com/api/version`                                                                                                                    |
+| How far is its database migrated?           | Through 0486. 0487 to 0506 are on `main` and not applied                                                                                                                             | `scripts/config/production-migrations-applied.json`                                                                                                           |
+| Is the database answering?                  | **No.** It is recorded as paused until about 2027-01-01, because the month's allowance at Neon is used up. `/api/health` answered 503 that day and named the database as unavailable | `GET https://agiworkforce.com/api/health`; `docs/work/mac-studio-first-run.md`                                                                                |
+| What else fails?                            | Stripe also reads unhealthy. Its check asks only Stripe, so the paused database does not explain it. The cause that day is not known                                                 | `docs/runbooks/incident-response.md`, `stripe: unhealthy`; `audit/decisions/founder-actions.md`, "[Billing / Stripe] Price behind the failing payments check" |
+| Can `main` be deployed there as production? | Not as it is. A production build on Vercel stops while the legal pages describe our own server as the home                                                                           | [`release-architecture.md`](release-architecture.md), section 12, "When the build stops at the legal pages"                                                   |
+| Does anything deploy by itself?             | No. `git.deploymentEnabled` is `false` in `vercel.json`, and the production, staging and relay deploy workflows are disabled by hand on GitHub                                       | `gh workflow list --all`                                                                                                                                      |
 
 What this means for you: public pages answer, and work that needs an account cannot be expected to. Before
 the switch, use the Vercel and Neon steps in every runbook. The Mac commands (`live.sh ...`) act on a machine
@@ -102,18 +103,18 @@ flowchart TB
   callers["Stripe, GitHub, Slack, Google"] -->|"webhooks"| dns
 ```
 
-| Part            | Today                                                                                                                | Reached through                                        | Limits to know                                                                                                                            |
-| --------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Names           | The domain's name servers are Cloudflare's. The records point the website at Vercel                                  | -                                                      | The relay's name did not answer when last tried, on 2026-12-12                                                                            |
-| Web and API     | One Next.js application. No region is set in `vercel.json`; `/api/version` named `iad1` on 2026-12-26                | `apps/web`                                             | Each route's `maxDuration`; a request body limit on Vercel, so files go straight to storage                                               |
-| Scheduled jobs  | Vercel calls the routes in `vercel.json`, `crons`                                                                    | `apps/web/lib/server/cron-auth.ts`                     | A missed run is lost ([`background-work-and-events.md`](background-work-and-events.md))                                                   |
-| Database        | Neon, in the United States                                                                                           | `packages/platform/data-layer`                         | A monthly allowance; a history window for recovery (`docs/runbooks/database-backup-restore.md`)                                           |
-| Key-value store | Upstash: request limits, turn slots, short caches                                                                    | `packages/platform/key-value`                          | A request allowance. When it is used up, limits are counted less strictly and the health check fails (`docs/runbooks/provider-outage.md`) |
-| Files           | Cloudflare R2: a private bucket for uploads and generated files, a public one for profile pictures and older objects | `packages/platform/object-storage`                     | No copy exists until the backup bucket is configured (blocker 31), and then only of new files (`WEB-OBJECT-BACKUP-SCAN-SKIPS-OBJECTS-01`) |
-| Identity        | Clerk                                                                                                                | `packages/platform/identity`                           | Reached over the internet from every home                                                                                                 |
-| Mail            | Resend. `/api/health` reported `email` as "not configured" on 2026-12-26: a key or a sender address is missing       | `apps/web/lib/support/handoff/resend-client.ts`        | Without the key no mail leaves, alerts included (`docs/runbooks/incident-response.md`)                                                    |
-| Sandboxes       | E2B, for code a person or an agent runs                                                                              | `apps/web/lib/e2b`                                     | A ceiling on sandboxes at the same time, set by the vendor's plan                                                                         |
-| Relay, scanner  | Coming soon, and not deployed                                                                                        | `services/signaling-server`, `services/upload-scanner` | Whether an old relay instance still runs at a vendor is not known here                                                                    |
+| Part            | Today                                                                                                                | Reached through                                        | Limits to know                                                                                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Names           | The domain's name servers are Cloudflare's. The records point the website at Vercel                                  | ---                                                    | The relay's name did not answer when last tried, on 2026-12-12                                                                                                        |
+| Web and API     | One Next.js application. No region is set in `vercel.json`; `/api/version` named `iad1` on 2026-12-26                | `apps/web`                                             | Each route's `maxDuration`; a request body limit on Vercel, so files go straight to storage                                                                           |
+| Scheduled jobs  | Vercel calls the routes in `vercel.json`, `crons`                                                                    | `apps/web/lib/server/cron-auth.ts`                     | A missed run is lost, and a failed run is not tried again ([`background-work-and-events.md`](background-work-and-events.md), `INFRA-SCHEDULED-JOB-FAILURE-UNSEEN-01`) |
+| Database        | Neon, in the United States                                                                                           | `packages/platform/data-layer`                         | A monthly allowance; a history window for recovery (`docs/runbooks/database-backup-restore.md`)                                                                       |
+| Key-value store | Upstash: request limits, turn slots, short caches                                                                    | `packages/platform/key-value`                          | A request allowance. When it is used up, limits are counted less strictly and the health check fails (`docs/runbooks/provider-outage.md`)                             |
+| Files           | Cloudflare R2: a private bucket for uploads and generated files, a public one for profile pictures and older objects | `packages/platform/object-storage`                     | No copy exists until the backup bucket is configured (blocker 31), and then only of new files (`WEB-OBJECT-BACKUP-SCAN-SKIPS-OBJECTS-01`)                             |
+| Identity        | Clerk                                                                                                                | `packages/platform/identity`                           | Reached over the internet from every home                                                                                                                             |
+| Mail            | Resend. `/api/health` reported `email` as "not configured" on 2026-12-26: a key or a sender address is missing       | `apps/web/lib/support/handoff/resend-client.ts`        | Without the key no mail leaves, alerts included (`docs/runbooks/incident-response.md`)                                                                                |
+| Sandboxes       | E2B, for code a person or an agent runs                                                                              | `apps/web/lib/e2b`                                     | A ceiling on sandboxes at the same time, set by the vendor's plan                                                                                                     |
+| Relay, scanner  | Coming soon, and not deployed                                                                                        | `services/signaling-server`, `services/upload-scanner` | Whether an old relay instance still runs at a vendor is not known here                                                                                                |
 
 New code reaches each of these through the place named above. The database, the key-value store and the files change
 vendor by settings; identity, mail, payments and sandboxes need code first (`docs/runbooks/vendor-migration.md`). Older
@@ -132,6 +133,7 @@ flowchart TB
       timer["Scheduler"] --> web
       web --> pg[("Postgres")]
       web --> redis[("Redis")]
+      relay --> pg
     end
   end
   cf --> tunnel
@@ -144,7 +146,7 @@ flowchart TB
 
 What changes: Vercel, Neon and Upstash are replaced by containers on one machine
 (`infrastructure/self-host/compose.yaml`). No port of the machine is open; the tunnel calls out to Cloudflare. The
-database and the cache sit on an inner network without internet. What does not change: the addresses, R2, Clerk,
+database and the cache sit on inner networks without internet, one for each group of programs that talk. What does not change: the addresses, R2, Clerk,
 Stripe, Resend, E2B, the model providers, and the code.
 
 What becomes weaker is written down in `docs/runbooks/self-host.md`, "What is weaker than today": one
@@ -160,7 +162,8 @@ password.
 3. When Neon answers again: copy the data, compare it, bring it to the version's migrations (step 8).
 4. Read the legal pages that describe the new home (step 9). The versions on `main` already describe it, and the version
    started in step 11 brings them. They must not go live while production is still on Vercel: `docs/compliance/policy-versions.json`
-   says so for each page.
+   says so for each page, and a production build on Vercel stops while they are there
+   (`apps/web/scripts/check-hosting-disclosure.mjs`). The build on the Mac does not.
 5. Prove the machine, a restart, its backup and the outside alarm (step 10).
 6. Switch: stop Vercel's scheduled jobs and pause the project there, copy the database again, bring it to the version's migrations again, start the version,
    give the names to the tunnel one by one, start the scheduled jobs (step 11). Two homes must never run the scheduled jobs at once;
@@ -181,7 +184,8 @@ grep -rlE "Vercel and Neon|on Neon|on Vercel" docs knowledge-base audit .claude 
 ```
 
 **The way back** is `docs/runbooks/self-host.md`, "Going back to Vercel". It works while the Vercel and Neon
-projects exist.
+projects exist. A new production build on Vercel stops until the legal pages name Vercel and Neon again
+([`release-architecture.md`](release-architecture.md), section 12), so change them before that deploy.
 
 ## Secrets, by place
 
@@ -200,13 +204,13 @@ How secrets are encrypted, rotated and recovered is `docs/security/security.md` 
 
 ## What fails, and who notices
 
-| Failure                                    | What people see                                                          | Who tells us                                                                                                       |
-| ------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| The whole home is down (host, Mac, tunnel) | No page at all                                                           | Only a monitor outside. None is set up (`INFRA-58`)                                                                |
-| The database is down                       | Public pages answer; signed-in work fails                                | `/api/cron/health-probe`, if its mail can leave                                                                    |
-| The key-value store is down                | Chat refuses, because request limits fail closed                         | The same                                                                                                           |
-| One vendor is down                         | One capability refuses or narrows                                        | The same for Stripe, Clerk and chat routes; for the others, a failing request (`docs/runbooks/provider-outage.md`) |
-| An allowance runs out                      | Close to an outage of that vendor, until somebody pays or the month ends | The same. This has stopped the database and the key-value store before                                             |
+| Failure                                    | What people see                                                          | Who tells us                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The whole home is down (host, Mac, tunnel) | No page at all                                                           | Only a monitor outside. None is set up (`INFRA-58`)                                                                                                                                                                                                                                                     |
+| The database is down                       | Public pages answer; signed-in work fails                                | `/api/cron/health-probe`, if its mail can leave                                                                                                                                                                                                                                                         |
+| The key-value store is down                | Chat refuses, because request limits fail closed                         | The same                                                                                                                                                                                                                                                                                                |
+| One vendor is down                         | One capability refuses or narrows                                        | The same for Stripe, Clerk and chat routes; for the others, a failing request (`docs/runbooks/provider-outage.md`). When our account with a model provider has no credit left or its key is refused, we get a separate mail (`apps/web/lib/server/incident/provider-account.ts`; on main, not deployed) |
+| An allowance runs out                      | Close to an outage of that vendor, until somebody pays or the month ends | The same. This has stopped the database and the key-value store before                                                                                                                                                                                                                                  |
 
 ## Known gaps
 
@@ -219,12 +223,13 @@ How secrets are encrypted, rotated and recovered is `docs/security/security.md` 
 
 ## How it is tested
 
-| What                                                                     | Test or command                                                                                                                     |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Settings, going live, going back, backups and deleted accounts, on Linux | `infrastructure/self-host/self-host.test.mjs`, `infrastructure/self-host/recovery.test.mjs`, `infrastructure/self-host/db.test.mjs` |
-| The scheduler                                                            | `infrastructure/self-host/scheduler.test.mjs`                                                                                       |
-| The web application runs outside Vercel                                  | `.github/workflows/web-container-drill.yml`, weekly (`docs/runbooks/web-container-portability-drill.md`)                            |
-| Every port and company in the code is in the setup guide                 | `pnpm check:service-inventory`                                                                                                      |
-| Every setting the code reads is explained                                | `pnpm check:env-contract`                                                                                                           |
+| What                                                                             | Test or command                                                                                                                     |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Settings, going live, going back, backups and deleted accounts, on Linux         | `infrastructure/self-host/self-host.test.mjs`, `infrastructure/self-host/recovery.test.mjs`, `infrastructure/self-host/db.test.mjs` |
+| A production build on Vercel stops while the legal pages describe our own server | `apps/web/scripts/__tests__/hosting-disclosure.test.ts`                                                                             |
+| The scheduler                                                                    | `infrastructure/self-host/scheduler.test.mjs`                                                                                       |
+| The web application runs outside Vercel                                          | `.github/workflows/web-container-drill.yml`, weekly (`docs/runbooks/web-container-portability-drill.md`)                            |
+| Every port and company in the code is in the setup guide                         | `pnpm check:service-inventory`                                                                                                      |
+| Every setting the code reads is explained                                        | `pnpm check:env-contract`                                                                                                           |
 
 What only a real Mac can prove is listed in `docs/MAC_STUDIO_SETUP.md`, "First run on the Mac must confirm".

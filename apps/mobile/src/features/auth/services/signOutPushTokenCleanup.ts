@@ -1,3 +1,4 @@
+import { SURFACE_TOKEN_HEADER } from '@agiworkforce/types';
 import { API_URL, TIMEOUTS } from '@/lib/constants';
 import { getDeviceId } from '@/lib/deviceId';
 import { secureFetch } from '@/services/secureFetch';
@@ -22,12 +23,14 @@ export type PushDeviceRelease = 'device' | 'session';
 
 /**
  * Gives this phone back when an account leaves it, by sign-out or a switch.
+ * A proof captured beside the token goes with it, because none can be made once the session is over.
  * Clearing only the token left the device row owned by the account that left,
  * and the server then refused the next account's registration on this phone.
  */
 export async function releasePushDeviceRegistration(
   capturedClerkToken: string,
   release: PushDeviceRelease = 'device',
+  surfaceProof: string | null = null,
 ): Promise<void> {
   const token = capturedClerkToken.trim();
   if (!token) return;
@@ -66,6 +69,7 @@ export async function releasePushDeviceRegistration(
           method: 'DELETE',
           headers: {
             Authorization: `Bearer ${token}`,
+            ...(surfaceProof ? { [SURFACE_TOKEN_HEADER]: surfaceProof } : {}),
             'X-Requested-With': 'XMLHttpRequest',
           },
           signal: controller.signal,

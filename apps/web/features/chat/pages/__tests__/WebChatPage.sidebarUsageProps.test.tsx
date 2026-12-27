@@ -19,6 +19,7 @@ type ComposerOnSend = (
 const mocks = vi.hoisted(() => ({
   projects: [] as Array<Record<string, unknown>>,
   composerOnSend: null as ComposerOnSend | null,
+  composerProjects: null as unknown,
   sendMessage: vi.fn(
     async (_content: string, options?: { ensureConversationId?: () => Promise<unknown> }) => {
       await options?.ensureConversationId?.();
@@ -128,8 +129,9 @@ vi.mock('@/lib/hooks/useMediaGeneration', async (importOriginal) => {
 
 vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => ({
   ...(await importOriginal()),
-  ChatComposerNew: (props: { onSend: ComposerOnSend }) => {
+  ChatComposerNew: (props: { onSend: ComposerOnSend; projectPicker?: { projects: unknown } }) => {
     mocks.composerOnSend = props.onSend;
+    if (props.projectPicker) mocks.composerProjects = props.projectPicker.projects;
     return null;
   },
   SEND_GUARD_BLOCKED: 'guard-blocked',
@@ -349,6 +351,21 @@ describe('the usage widget props WebChatPage hands the sidebar', () => {
         expect.objectContaining({ id: 'edit', access: 'editor' }),
         expect.objectContaining({ id: 'read', access: 'viewer' }),
       ]);
+    } finally {
+      mocks.projects.length = 0;
+    }
+  });
+
+  it('leaves an archived project out of the sidebar and of the message box, starred or not', async () => {
+    mocks.projects.push(
+      { id: 'open', name: 'Open' },
+      { id: 'away', name: 'Put away', isArchived: true, starred: true },
+    );
+    try {
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      await waitFor(() => expect(mocks.sidebarProps?.['projects']).toBeDefined());
+      expect(mocks.sidebarProps?.['projects']).toEqual([expect.objectContaining({ id: 'open' })]);
+      expect(mocks.composerProjects).toEqual([{ id: 'open', name: 'Open' }]);
     } finally {
       mocks.projects.length = 0;
     }

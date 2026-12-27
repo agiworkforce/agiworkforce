@@ -85,6 +85,8 @@ export interface OpenAIWireMessage {
   __canonicalBlockOrder?: CanonicalBlockOrderEntry[];
   /** The effort an earlier reply ran at; never sent on the wire itself. */
   __effort?: Effort;
+  /** Turn context the server puts after this message's own content. */
+  __turnContext?: string;
 }
 
 export interface OpenAIWireToolDefinition {
@@ -342,7 +344,16 @@ export function openAIWireRequestToChatRequest(body: OpenAIWireChatRequest): Cha
       continue;
     }
 
-    if (Array.isArray(msg.content)) {
+    if (msg.__turnContext !== undefined) {
+      const own =
+        typeof msg.content === 'string'
+          ? wireContentToBlocks(msg.content ? [{ type: 'text', text: msg.content }] : [])
+          : wireContentToBlocks(msg.content ?? []);
+      messages.push({
+        role: 'user',
+        content: [...own, { type: 'text', text: msg.__turnContext, turnContext: true }],
+      });
+    } else if (Array.isArray(msg.content)) {
       const blocks = wireContentToBlocks(msg.content);
       messages.push({ role: 'user', content: blocks.length > 0 ? blocks : '' });
     } else {

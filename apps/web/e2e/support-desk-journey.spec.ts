@@ -172,16 +172,23 @@ test.describe('with signed-in personas', () => {
       await expect(thread.getByText(reply)).toBeVisible({ timeout: 30_000 });
       await shot(staff.page, 'desk-case-390');
 
-      // The refund decisions page, read only (nothing is clicked).
+      // The refund decisions page, read only (nothing is clicked). A Support role does not
+      // decide refunds, so for it the page does not exist.
       await staff.page.setViewportSize({ width: 1440, height: 900 });
       await staff.page.goto('/admin/support/refunds', { waitUntil: 'domcontentloaded' });
-      await expect(staff.page.getByRole('heading', { name: 'Refund review' })).toBeVisible({
-        timeout: 30_000,
-      });
-      await expect(staff.page.getByText('Loading refund reviews')).toHaveCount(0, {
-        timeout: 30_000,
-      });
-      await shot(staff.page, 'refund-review-1440');
+      const refunds = staff.page.getByRole('heading', { name: 'Refund review' });
+      if (STAFF === 'support') {
+        await expect(staff.page.locator('[data-route-state="not-found"]')).toBeVisible({
+          timeout: 30_000,
+        });
+        await expect(refunds).toHaveCount(0);
+      } else {
+        await expect(refunds).toBeVisible({ timeout: 30_000 });
+        await expect(staff.page.getByText('Loading refund reviews')).toHaveCount(0, {
+          timeout: 30_000,
+        });
+        await shot(staff.page, 'refund-review-1440');
+      }
     } finally {
       await customer.context.close();
       await staff.context.close();

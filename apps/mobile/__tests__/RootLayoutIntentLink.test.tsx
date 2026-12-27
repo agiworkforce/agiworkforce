@@ -127,6 +127,7 @@ const mockAuthState = {
   setClerkSignedIn: jest.fn(),
   setClerkUserId: jest.fn(),
   setClerkLoaded: jest.fn(),
+  endLoggedOutSessions: jest.fn(async () => undefined),
 };
 jest.mock('../src/features/auth/store', () => ({
   useAuthStore: Object.assign(

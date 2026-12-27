@@ -459,8 +459,8 @@ describe('runToolLoop Anthropic dispatch (mocked adapter)', () => {
     expect(output).toContain('data: [DONE]');
   });
 
-  it('surfaces an adapter-level error on structured SSE channels, flushes terminal, and stops -- no second call', async () => {
-    mockAnthropicStream.mockImplementationOnce(
+  it('surfaces an adapter-level error on structured SSE channels, asks the route once more, then flushes terminal and stops', async () => {
+    mockAnthropicStream.mockImplementation(
       fakeAdapterStream([{ type: 'error', message: 'rate limited', code: '429' }]),
     );
 
@@ -472,11 +472,11 @@ describe('runToolLoop Anthropic dispatch (mocked adapter)', () => {
     expect(output).toContain('is temporarily at capacity');
     expect(output).not.toContain('rate limited');
     expect(output).toContain('[DONE]');
-    expect(mockAnthropicStream).toHaveBeenCalledTimes(1);
+    expect(mockAnthropicStream).toHaveBeenCalledTimes(2);
   });
 
   it('emits an x_stream_error marker alongside the canonical error event (Finding 3: tool-loop hand-rolls its own SSE, so the base-path marker does not cover it without this)', async () => {
-    mockAnthropicStream.mockImplementationOnce(
+    mockAnthropicStream.mockImplementation(
       fakeAdapterStream([{ type: 'error', message: 'rate limited', code: '429' }]),
     );
 

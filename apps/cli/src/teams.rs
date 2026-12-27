@@ -734,6 +734,17 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
     session.max_turns = Some(crate::subagent::SUBAGENT_MAX_TURNS);
     session.team_manager = Some(team.clone());
     session.team_identity = Some(name.clone());
+    session.subagent = Some(crate::hooks::SubagentIdentity {
+        agent_id: teammate_id(&name),
+        agent_type: launch
+            .definition
+            .as_ref()
+            .map_or(&launch.role, |definition| &definition.name)
+            .clone(),
+        parent_session_id: None,
+        started_by: None,
+        label: name.clone(),
+    });
     session.on_tool_approval = launch
         .approval
         .clone()
@@ -791,6 +802,8 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
             }
             break;
         };
+        let result = result.map(|turn| session.with_last_answer(turn));
+        session.tell_stop_hooks_it_ended(&result).await;
         let (status, usage, report) = match result {
             Ok(turn) => {
                 let mut usage = crate::subagent::SubagentUsage::from_turn(&model, &turn);
@@ -798,7 +811,7 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
                 (
                     crate::subagent::SubagentStatus::Completed,
                     Some(usage),
-                    turn.response,
+                    finished_report(turn),
                 )
             }
             Err(error) => {
@@ -806,12 +819,12 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
                 (
                     crate::subagent::SubagentStatus::Failed(message.clone()),
                     mark.usage_since(&model, &session),
-                    format!("My turn failed: {message}"),
+                    failed_report(session.last_answer.get(), &message),
                 )
             }
         };
         crate::subagent_audit::record_subagent(&crate::subagent_audit::SubagentAuditRecord {
-            subagent_id: &format!("teammate_{name}"),
+            subagent_id: &teammate_id(&name),
             agent: Some(&name),
             description: &format!("teammate {name}"),
             depth: 1,
@@ -823,11 +836,6 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
         if let Some(usage) = usage {
             team.record_teammate_spend(usage);
         }
-        let report = if report.trim().is_empty() {
-            "I finished without a reply.".to_string()
-        } else {
-            report
-        };
         let _ = team.send_message(&name, LEAD, &report).await;
         team.update_teammate_status(&name, TeammateStatus::Idle)
             .await;
@@ -836,8 +844,34 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
             None => break,
         }
     }
+    crate::plan_mode::forget_ended_child(&session.runtime_session_id);
     team.update_teammate_status(&name, TeammateStatus::Completed)
         .await;
+}
+
+fn teammate_id(name: &str) -> String {
+    format!("teammate_{name}")
+}
+
+/// What the lead is told of a turn that ended, including that it was cut off.
+fn finished_report(turn: crate::agent::TurnResult) -> String {
+    let mut report = if turn.response.trim().is_empty() {
+        "I finished without a reply.".to_string()
+    } else {
+        turn.response
+    };
+    if let Some(cause) = turn.incomplete {
+        report.push_str("\n\n");
+        report.push_str(&crate::subagent::incomplete_line(&cause.notice()));
+    }
+    report
+}
+
+fn failed_report(answer: Option<String>, reason: &str) -> String {
+    match answer {
+        Some(answer) => format!("{answer}\n\n{}", crate::subagent::incomplete_line(reason)),
+        None => format!("My turn failed: {reason}"),
+    }
 }
 
 /// Why `/team` does nothing here, worded to follow the command's name.
@@ -1213,6 +1247,35 @@ pub async fn execute_list_teammates(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_teammate_cut_off_at_its_step_limit_says_so_to_the_lead() {
+        let turn = |response: &str, incomplete| crate::agent::TurnResult {
+            response: response.to_string(),
+            input_tokens: 0,
+            output_tokens: 0,
+            cache_read_tokens: 0,
+            cache_creation_tokens: 0,
+            cost_usd: 0.0,
+            via_subscription: false,
+            incomplete,
+            managed_request_ids: Vec::new(),
+            sources: Vec::new(),
+        };
+        let cause = crate::errors::IncompleteTurnCause::StepLimitReached;
+        assert_eq!(
+            finished_report(turn("Now I will update the tests", Some(cause))),
+            format!(
+                "Now I will update the tests\n\nIncomplete answer: {}",
+                cause.notice()
+            )
+        );
+        assert_eq!(finished_report(turn("Done.", None)), "Done.");
+        assert_eq!(
+            finished_report(turn(" ", None)),
+            "I finished without a reply."
+        );
+    }
 
     fn charged(cost_usd: f64) -> crate::subagent::SubagentUsage {
         crate::subagent::SubagentUsage {
@@ -1602,5 +1665,101 @@ mod tests {
             reply.content
         );
         team.stop_all().await;
+    }
+
+    #[tokio::test]
+    async fn a_teammate_answer_outlives_a_failure_after_its_stop_hook() {
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "teams::tests::a_teammate_answer_outlives_a_failure_after_its_stop_hook",
+        ) {
+            return;
+        }
+        std::env::set_var("NVIDIA_API_KEY", "qa-made-up-key");
+        let hooks = crate::config::CliConfig::config_dir()
+            .unwrap()
+            .join("hooks.json");
+        let once = r#"case "$(cat)" in *'"stop_hook_active":true'*) ;; *) echo run-the-tests >&2; exit 2;; esac"#;
+        let set_up = serde_json::json!({
+            "sandbox": false,
+            "hooks": { "SubagentStop": [{ "command": once }] },
+        });
+        std::fs::write(&hooks, set_up.to_string()).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&hooks, std::fs::Permissions::from_mode(0o600)).unwrap();
+        }
+
+        let answer = |body: String| async move {
+            use axum::http::{header::CONTENT_TYPE, StatusCode};
+            if body.contains("run-the-tests") {
+                let refused = r#"{"error":"no such page"}"#.to_string();
+                return (
+                    StatusCode::BAD_REQUEST,
+                    [(CONTENT_TYPE, "application/json")],
+                    refused,
+                );
+            }
+            let chunk = serde_json::json!({
+                "id": "t", "object": "chat.completion.chunk",
+                "choices": [{
+                    "index": 0,
+                    "delta": { "content": "the page is written" },
+                    "finish_reason": "stop",
+                }],
+            });
+            (
+                StatusCode::OK,
+                [(CONTENT_TYPE, "text/event-stream")],
+                format!("data: {chunk}\n\ndata: [DONE]\n\n"),
+            )
+        };
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mut config = crate::config::CliConfig::default();
+        config.providers.insert(
+            "nvidia".to_string(),
+            crate::config::ProviderConfig {
+                api_key_env: None,
+                base_url: Some(format!("http://{}", listener.local_addr().unwrap())),
+            },
+        );
+        let server = tokio::spawn(async move {
+            let router = axum::Router::new().fallback(answer);
+            axum::serve(listener, router).await.unwrap();
+        });
+        let model = "nvidia/vendor/model-x".to_string();
+        let team = TeamManager::new();
+        let launch = TeammateLaunch {
+            name: "writer".to_string(),
+            role: "writer".to_string(),
+            prompt: "write the tax page".to_string(),
+            config,
+            route: crate::subagent::InheritedRoute {
+                provider: crate::models::resolve_selected_provider(&model, Some("nvidia")).unwrap(),
+                model,
+                managed_origin: crate::models::ManagedRouteOrigin::Chosen,
+                privacy_mode: crate::agent::PrivacyMode::Byok,
+            },
+            sys_context: crate::context::gather_system_context(),
+            skip_permissions: false,
+            permission_mode: crate::cli_options::PermissionMode::Default,
+            allowed_tools: None,
+            disallowed_tools: Vec::new(),
+            max_budget_usd: None,
+            approval: None,
+            definition: None,
+        };
+
+        team.launch(launch).await.expect("launch accepted");
+        let replies = team.wait_for_messages(LEAD, Duration::from_secs(30)).await;
+        team.stop_all().await;
+        server.abort();
+
+        let report = &replies.first().expect("the lead hears of it").content;
+        assert!(
+            report.starts_with("the page is written\n\nIncomplete answer: "),
+            "{report}"
+        );
+        assert!(report.contains("no such page"), "{report}");
     }
 }

@@ -12,6 +12,7 @@ import {
   type TicketStatus,
 } from '@agiworkforce/cloud-contracts/support';
 
+import { openingMessageSql } from './case-words';
 import { type CreateEscalationInput } from './types';
 
 /**
@@ -46,7 +47,8 @@ function ownedBy(userParam: string): string {
            where s.id = support_tickets.handoff_session_id and s.owner_user_id = ${userParam})`;
 }
 
-const TICKET_COLUMNS = `id, subject, message, status, priority, support_tier,
+const TICKET_COLUMNS = `id, subject, ${openingMessageSql('support_tickets')} as message,
+  status, priority, support_tier,
   handoff_session_id, diagnostics, created_at, updated_at, resolved_at`;
 
 function toTicket(row: TicketRow): SupportTicket {

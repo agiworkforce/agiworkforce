@@ -1,5 +1,6 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { TurnTextJoiner } from '../chat/turnTextJoiner';
+import { rememberUnfinishedTurn, type UnfinishedTurn } from '../chat/unfinishedTurns';
 import * as vscode from 'vscode';
 import { t } from '../../l10n';
 import { type ConversationTreeProvider } from '../trees';
@@ -36,6 +37,7 @@ import {
   turnMemoryFacts,
 } from '../surfaces/turnAccountContext';
 import { buildPromptReferenceInputs } from './promptReferences';
+import { presentUnfinishedTurn } from '../sidebar-webview/errorPresentation';
 import { rateParticipantAnswer } from '../feedback/answerRating';
 import { recordCompletedTurnUsage } from '../../data/turnUsage';
 import { parsePlanVisualization, renderPlanMarkdown } from '../../integrations/planVisualization';
@@ -138,6 +140,38 @@ function isExecutionConfirmation(text: string): boolean {
 function lastReplyWasPlan(context: vscode.ChatContext): boolean {
   const last = context.history.at(-1);
   return last instanceof vscode.ChatResponseTurn && last.result.metadata?.['planShown'] === true;
+}
+
+/** What the result of a turn that ended at its step limit carries to the next one. */
+interface CutOffTurn {
+  planOnly: boolean;
+}
+
+function cutOffTurn(result: vscode.ChatResult | undefined): CutOffTurn | undefined {
+  const cutOff: unknown = result?.metadata?.localTurnCutOff;
+  if (typeof cutOff !== 'object' || cutOff === null) return undefined;
+  return { planOnly: (cutOff as Partial<CutOffTurn>).planOnly === true };
+}
+
+/**
+ * In Plan mode "continue" otherwise means carrying the plan out, which is not
+ * what going on with a turn that was still planning asks for.
+ */
+function goesAhead(context: vscode.ChatContext, prompt: string): boolean {
+  const last = context.history.at(-1);
+  const cutOff = last instanceof vscode.ChatResponseTurn ? cutOffTurn(last.result) : undefined;
+  const goesOn = prompt.trim().toLowerCase() === t('chatError.continue').toLowerCase();
+  if (cutOff !== undefined && goesOn) return !cutOff.planOnly;
+  return lastReplyWasPlan(context) && isExecutionConfirmation(prompt);
+}
+
+function participantFollowups(result: vscode.ChatResult): vscode.ChatFollowup[] {
+  if (cutOffTurn(result) !== undefined) return [{ prompt: t('chatError.continue') }];
+  return [
+    { prompt: 'Explain the selected code', command: 'explain' },
+    { prompt: 'Fix issues in the selection', command: 'fix' },
+    { prompt: 'Generate tests', command: 'tests' },
+  ];
 }
 
 function buildUserMessage(request: vscode.ChatRequest, ctx: EditorContext): string {
@@ -272,13 +306,11 @@ function authorityFromThread(
 }
 
 /** What of the chat does not reach the account, or of the project does not reach the chat. */
-async function chatApartNotice(
-  runtime: LocalRuntimeClient,
-  threadId: string,
+function chatApartNotice(
+  thread: ThreadSummary | undefined,
   project: ActiveCloudProject | undefined,
-): Promise<string | undefined> {
-  const read = await runtime.readThread(threadId).catch(() => undefined);
-  const standing = chatStandingFor(read?.thread, project);
+): string | undefined {
+  const standing = chatStandingFor(thread, project);
   if (standing === undefined) return undefined;
   return standing.kind !== 'not_shown' && project !== undefined
     ? chatApartReason(project.name, standing)
@@ -447,10 +479,7 @@ export function createChatHandler(
     }
     const promptReferenceInputs = await buildPromptReferenceInputs(request.references ?? []);
     const sessionId = localThreadAuthorityFromHistory(context)?.id;
-    const goAhead =
-      request.command === undefined &&
-      lastReplyWasPlan(context) &&
-      isExecutionConfirmation(request.prompt);
+    const goAhead = request.command === undefined && goesAhead(context, request.prompt);
     let planOnly = plansIn(sessionId) && !goAhead;
     const announcePlanMode = (): void => {
       stream.markdown(
@@ -513,6 +542,8 @@ export function createChatHandler(
     if (boundaryChanged) threadId = undefined;
     let turnId: string | undefined;
     let servedModel: string | undefined;
+    let shortfall: UnfinishedTurn | undefined;
+    let unfinished: UnfinishedTurn | undefined;
     let terminal = false;
     let completed = false;
     let cancelled = token.isCancellationRequested;
@@ -570,8 +601,12 @@ export function createChatHandler(
         }
         return;
       }
+      if (event.type === 'thread_todos') return;
       if (turnId !== undefined && event.turnId !== turnId) return;
-      if (event.type === 'agent_event') return;
+      if (event.type === 'agent_event') {
+        if (event.envelope.event.type === 'error') shortfall = event.envelope.event;
+        return;
+      }
       if (event.type === 'output_delta') {
         stream.markdown(textJoiner.next(event.delta));
       } else if (event.type === 'progress_update') {
@@ -657,6 +692,7 @@ export function createChatHandler(
             : { managedRequestIds: event.managedRequestIds }),
         });
         conversationTreeProvider?.refresh();
+        unfinished = shortfall;
         finish();
       } else if (event.type === 'turn_interrupted') {
         finish();
@@ -773,10 +809,26 @@ export function createChatHandler(
 
     // After the answer: VS Code folds anything streamed before it into the
     // collapsed steps, where nobody reads a boundary.
+    const ending = unfinished === undefined ? undefined : presentUnfinishedTurn(unfinished);
+    if (ending !== undefined) stream.markdown(`\n\n> ${ending.headline}`);
     if (threadAuthority !== undefined) {
+      const stored =
+        unfinished !== undefined || threadAuthority.trustMode === 'managed'
+          ? await runtime.readThread(threadAuthority.id).catch(() => undefined)
+          : undefined;
+      if (unfinished !== undefined && stored !== undefined && workspaceState !== undefined) {
+        await rememberUnfinishedTurn(
+          workspaceState,
+          threadAuthority.id,
+          unfinished,
+          stored.messages,
+        ).catch((error: unknown) => {
+          console.warn(`[${PRODUCT_NAMES.code}] failed to keep why a turn ended early`, error);
+        });
+      }
       stream.markdown(`\n\n*${describeParticipantBoundary(threadAuthority)}*`);
       if (threadAuthority.trustMode === 'managed') {
-        const apart = await chatApartNotice(runtime, threadAuthority.id, activeProject);
+        const apart = chatApartNotice(stored?.thread, activeProject);
         if (apart !== undefined) stream.markdown(`\n\n*${apart}*`);
       }
     }
@@ -791,6 +843,7 @@ export function createChatHandler(
     return {
       metadata: {
         ...threadResultMetadata(request.command ?? 'chat', threadAuthority, turnId),
+        ...(ending?.continuation === undefined ? {} : { localTurnCutOff: { planOnly } }),
         ...(planOnly && completed && !cancelled ? { planShown: true } : {}),
       },
     };
@@ -837,17 +890,7 @@ export function registerChatParticipant(
   );
 
   participant.followupProvider = {
-    provideFollowups(
-      _result: vscode.ChatResult,
-      _context: vscode.ChatContext,
-      _token: vscode.CancellationToken,
-    ): vscode.ChatFollowup[] {
-      return [
-        { prompt: 'Explain the selected code', command: 'explain' },
-        { prompt: 'Fix issues in the selection', command: 'fix' },
-        { prompt: 'Generate tests', command: 'tests' },
-      ];
-    },
+    provideFollowups: participantFollowups,
   };
 
   return participant;
@@ -860,6 +903,7 @@ export {
   isExecutionConfirmation,
   localThreadAuthorityFromHistory,
   localThreadIdFromHistory,
+  participantFollowups,
   resolveParticipantModel,
 };
 export type { EditorContext, ResolvedParticipantModel };

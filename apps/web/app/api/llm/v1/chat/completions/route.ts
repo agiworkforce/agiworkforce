@@ -52,7 +52,12 @@ import {
   loadUserConnectorToolCatalog,
   makeUserConnectorExecutor,
 } from '@/lib/user-connector-tools';
-import { extractUserQuery, researchToolsOffered, runResearchLoop } from './lib/research-loop';
+import {
+  extractUserQuery,
+  researchToolsOffered,
+  runResearchLoop,
+  type ProposedResearchPlan,
+} from './lib/research-loop';
 import { searchResearchFileSources } from '@/lib/services/research-file-source-service';
 import { buildResearchRunOptions, scopeResearchConnectors } from './lib/research-run-options';
 import type { PersistedResearchReport } from '@/lib/services/research-report-service';
@@ -64,9 +69,7 @@ import {
   firstTokenDeadlineMs,
   firstTokenDeadlinesFor,
   hasFirstTokenBudgetLeft,
-  markFirstProviderChunk,
   startProviderStreamWithinTurnDeadlines,
-  withProviderDeadlines,
 } from './lib/provider-deadlines';
 import { recordFailedTurn } from './lib/failed-turn-record';
 import { isStructuredSafetyStop } from './lib/turn-completeness';
@@ -916,6 +919,7 @@ async function dispatchChatCompletions(
       // stored lets the assistant message carry the same activity rather than
       // depending on a client save that a research turn's metadata can fail.
       let storedResearchReport: PersistedResearchReport | null = null;
+      let proposedResearchPlan: ProposedResearchPlan | null = null;
       const researchGen = runResearchLoop(
         processed,
         { userId, token },
@@ -944,6 +948,9 @@ async function dispatchChatCompletions(
             onReportStored: (report) => {
               storedResearchReport = report;
             },
+            onPlanProposed: (plan) => {
+              proposedResearchPlan = plan;
+            },
           }),
         },
       );
@@ -961,6 +968,7 @@ async function dispatchChatCompletions(
         completionReason: 'research_loop_completed',
         cancellationReason: 'client_cancelled_research_loop',
         getResearchReport: () => storedResearchReport,
+        getProposedResearchPlan: () => proposedResearchPlan,
         runJournal: {
           db: runDb,
           userId,
@@ -1660,8 +1668,9 @@ async function dispatchChatCompletions(
               'First-token budget for this turn is spent; refusing to try another route',
             );
           }
+          // The start above has already asked this route as often as it may be asked.
           const nextAttempt = budgetLeft
-            ? failover.next(error, { step: FIRST_PROVIDER_STEP, sameRouteRetrySafe: true })
+            ? failover.next(error, { step: FIRST_PROVIDER_STEP })
             : null;
           const nextAdapterProvider = nextAttempt ? ADAPTER_PROVIDERS[nextAttempt.provider] : null;
           if (nextAttempt && nextAdapterProvider) {
@@ -1768,24 +1777,26 @@ async function dispatchChatCompletions(
         const adapter = attemptAdapterProvider.buildAdapter(attemptProcessed);
         const chatRequest = attemptAdapterProvider.buildChatRequest(attemptProcessed);
         const elapsedMs = Date.now() - nonStreamStartedAt;
-        llmResponse = await withProviderDeadlines(
-          (derived, markFirstToken) =>
-            drainToLlmResponse(
-              markFirstProviderChunk(adapter.stream(chatRequest, derived), markFirstToken),
-              attemptProcessed.llmRequest.model,
-              attemptAdapterProvider.mapError,
-              attemptAdapterProvider.wireMode,
-            ),
-          {
-            firstTokenMs: firstTokenDeadlineMs(elapsedMs, nonStreamFirstTokenDeadlines),
-            streamMs: nestedDeadlineMs(
-              PROVIDER_STREAM_DEADLINE_MS,
-              CHAT_TOOL_LOOP_BUDGET_MS,
-              elapsedMs,
-            ),
-            model: chatRequest.model,
-          },
-          request.signal,
+        llmResponse = await drainToLlmResponse(
+          await startProviderStreamWithinTurnDeadlines(
+            adapter,
+            chatRequest,
+            request.signal,
+            attemptAdapterProvider.mapError,
+            {
+              firstTokenMs: firstTokenDeadlineMs(elapsedMs, nonStreamFirstTokenDeadlines),
+              firstTokenDeadlines: nonStreamFirstTokenDeadlines,
+              streamMs: nestedDeadlineMs(
+                PROVIDER_STREAM_DEADLINE_MS,
+                CHAT_TOOL_LOOP_BUDGET_MS,
+                elapsedMs,
+              ),
+              model: chatRequest.model,
+            },
+          ),
+          attemptProcessed.llmRequest.model,
+          attemptAdapterProvider.mapError,
+          attemptAdapterProvider.wireMode,
         );
       } catch (error) {
         const nextAttempt = failover.next(error, { step: FIRST_PROVIDER_STEP });

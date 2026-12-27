@@ -6,6 +6,7 @@ import { FEEDBACK_REPORT_QUEUE_MAX } from '@agiworkforce/cloud-contracts';
 import { baseInitOptions } from '@agiworkforce/i18n';
 import { UNSENT_REPORT_PREFIX } from '@/lib/feedback/unsent-reports';
 import { openFeedbackReport } from '@/lib/feedback/open-report';
+import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { onAppCommand } from '@shared/lib/app-commands';
 import { CACHE_SCOPE_STORAGE_KEY } from '@shared/stores/kept-unsent-work';
 import { __resetPageAccountForTests, notePageAccount } from '@shared/stores/page-account';
@@ -90,6 +91,36 @@ describe('ComposerFeedbackDialog', () => {
       conversation_id: 'conversation-7',
     });
     expect(JSON.stringify(body)).not.toContain('prompt');
+  });
+
+  describe('sent from the Desktop window', () => {
+    afterEach(() => {
+      delete window.agiHost;
+    });
+
+    it('says it came from Desktop, with the version of the app and not of the page', async () => {
+      window.agiHost = { ...hostBridgeStub(), appVersion: '4.2.0', platform: 'electron-darwin' };
+      render(<ComposerFeedbackDialog />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Feedback' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Something is broken' }));
+      fireEvent.change(screen.getByLabelText('Details'), { target: { value: 'It froze.' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+      await waitFor(() => expect(screen.getByText(/your feedback was sent/i)).toBeDefined());
+
+      const [, request] = vi.mocked(fetch).mock.calls[0] ?? [];
+      const body = JSON.parse(String(request?.body)) as Record<string, unknown>;
+      expect(body).toMatchObject({
+        subject: 'Something is broken · Desktop app',
+        metadata: {
+          type: 'bug',
+          source: 'desktop',
+          platform: 'macos',
+          version: '4.2.0',
+        },
+        diagnostics: { surface: 'desktop', appVersion: '4.2.0' },
+      });
+    });
   });
 
   describe('a screenshot attached to the report', () => {

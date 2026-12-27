@@ -97,7 +97,10 @@ vi.mock('@/app/api/support/staff/desk-response', () => ({
 }));
 
 import { NextRequest } from 'next/server';
-import { StaleCaseVersionError } from '@/lib/support/tickets/case-service';
+import {
+  StaleCaseVersionError,
+  UnseenCustomerMessageError,
+} from '@/lib/support/tickets/case-service';
 import { GET as inboxRoute } from '../route';
 import { GET as readRoute, PATCH as patchRoute } from '../[ticketId]/route';
 import { POST as replyRoute } from '../[ticketId]/replies/route';
@@ -187,6 +190,16 @@ describe('support desk routes', () => {
     expect(mocks.recordAuditEvent).toHaveBeenCalledTimes(1);
   });
 
+  it('records each page and filter of the inbox once, however often it is polled', async () => {
+    const cursor = Buffer.from('page-two').toString('base64url');
+    for (const query of ['?view=closed', `?view=closed&cursor=${cursor}`, '?view=closed&q=ada']) {
+      mocks.recordAuditEvent.mockClear();
+      await inboxRoute(new NextRequest(`${BASE}${query}`));
+      await inboxRoute(new NextRequest(`${BASE}${query}`));
+      expect(mocks.recordAuditEvent, query).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it('refuses an unknown view or filter', async () => {
     expect((await inboxRoute(new NextRequest(`${BASE}?view=everything`))).status).toBe(400);
     expect((await inboxRoute(new NextRequest(`${BASE}?sql=1`))).status).toBe(400);
@@ -204,12 +217,18 @@ describe('support desk routes', () => {
   });
 
   it('sends a public reply with the client id, inside one transaction with its audit record', async () => {
-    mocks.replyToCase.mockResolvedValue({ ticketId: TICKET_ID, messages: [], replayed: false });
+    mocks.replyToCase.mockResolvedValue({
+      ticketId: TICKET_ID,
+      messages: [],
+      replayed: false,
+      status: 'resolved',
+    });
     const response = await replyRoute(
       post('/replies', {
         clientMessageId: 'client-id-1',
         body: 'We refunded it.',
         then: 'resolved',
+        lastSeenSeq: 4,
       }),
       context(),
     );
@@ -220,6 +239,7 @@ describe('support desk routes', () => {
       clientMessageId: 'client-id-1',
       body: 'We refunded it.',
       then: 'resolved',
+      lastSeenSeq: 4,
     });
     expect(mocks.logSecurityEvent).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -228,6 +248,19 @@ describe('support desk routes', () => {
       expect.objectContaining({ db: mocks.tx }),
     );
     expect(mocks.after).toHaveBeenCalledTimes(1);
+  });
+
+  it('resolves nothing without the last message read, and says when a newer one was there', async () => {
+    const reply = { clientMessageId: 'client-id-1', body: 'We refunded it.', then: 'resolved' };
+    expect((await replyRoute(post('/replies', reply), context())).status).toBe(400);
+    expect(mocks.replyToCase).not.toHaveBeenCalled();
+
+    mocks.replyToCase.mockRejectedValue(new UnseenCustomerMessageError(9));
+    const response = await replyRoute(post('/replies', { ...reply, lastSeenSeq: 4 }), context());
+    expect(response.status).toBe(409);
+    const body = (await response.json()) as { error: { details?: unknown } };
+    expect(body.error.details).toEqual({ reason: 'unseen_customer_message', currentVersion: 9 });
+    expect(mocks.logSecurityEvent).not.toHaveBeenCalled();
   });
 
   it('answers a retried reply with 200 and writes no second audit record', async () => {

@@ -104,6 +104,46 @@ function hasInlineScript(srcDoc: string): boolean {
   return false;
 }
 
+const TAG_OPEN = /<[a-z]/gi;
+const EVENT_ATTRIBUTE = /[\s/"']on[a-z]+\s*=/i;
+const URL_ATTRIBUTE_BEFORE_VALUE = /(?:href|src|action)\s*=\s*$/i;
+const UNQUOTED_SCRIPT_URL = /(?:href|src|action)\s*=\s*javascript:/i;
+const SCRIPT_URL = /^\s*javascript:/i;
+const SCRIPT_URL_WINDOW = 32;
+
+/** An `onclick` or a `javascript:` link is a script too, and is blocked the same way. */
+function hasScriptAttribute(srcDoc: string): boolean {
+  TAG_OPEN.lastIndex = 0;
+  for (let tag = TAG_OPEN.exec(srcDoc); tag; tag = TAG_OPEN.exec(srcDoc)) {
+    let outsideValues = '';
+    let quote = '';
+    let index = tag.index + 1;
+    for (; index < srcDoc.length; index += 1) {
+      const char = srcDoc[index]!;
+      if (quote) {
+        if (char === quote) quote = '';
+        continue;
+      }
+      if (char === '>') break;
+      if (char === '"' || char === "'") {
+        const value = srcDoc.slice(index + 1, index + 1 + SCRIPT_URL_WINDOW);
+        if (
+          SCRIPT_URL.test(value) &&
+          URL_ATTRIBUTE_BEFORE_VALUE.test(outsideValues.slice(-SCRIPT_URL_WINDOW))
+        ) {
+          return true;
+        }
+        quote = char;
+      }
+      outsideValues += char;
+    }
+    if (index >= srcDoc.length) return false;
+    if (EVENT_ATTRIBUTE.test(outsideValues) || UNQUOTED_SCRIPT_URL.test(outsideValues)) return true;
+    TAG_OPEN.lastIndex = index + 1;
+  }
+  return false;
+}
+
 /**
  * A srcdoc document inherits the embedding page's Content Security Policy, and
  * this app's CSP requires a nonce for inline script. An artifact's own scripts
@@ -115,7 +155,7 @@ function hasInlineScript(srcDoc: string): boolean {
  * because a document loaded by src carries its own CSP.
  */
 export function fallbackWillRunScripts(srcDoc: string): boolean {
-  return !hasInlineScript(srcDoc);
+  return !hasInlineScript(srcDoc) && !hasScriptAttribute(srcDoc);
 }
 
 /**
@@ -382,7 +422,10 @@ export function SandboxedIframe({
     if (!frame || !sandboxConnectedRef.current) return;
     postPickerModeToSandbox(frame, pickerActive);
   }, [pickerActive, usingFallback]);
-  const scriptsAreDead = usingFallback && !fallbackWillRunScripts(fallbackSrcDoc);
+  const scriptsAreDead = useMemo(
+    () => usingFallback && !fallbackWillRunScripts(fallbackSrcDoc),
+    [usingFallback, fallbackSrcDoc],
+  );
   useEffect(() => {
     if (!usingFallback || !onRenderError) return undefined;
     const onFallbackMessage = (event: MessageEvent) => {

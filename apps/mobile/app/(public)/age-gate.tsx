@@ -26,6 +26,7 @@ import {
   isAgeGateConfirmed,
   isMinorMode,
 } from '@/src/features/auth/services/ageGate';
+import { logOutOrReport } from '@/src/features/accounts/confirmSignOut';
 import { hasCloudAccountOwner } from '@/src/features/auth/services/cloudAccountSession';
 import { assureAgeWithOs } from '@/src/features/age-assurance';
 import { AgeRefused } from '@/src/features/auth/components/AgeRefused';
@@ -137,7 +138,7 @@ export default function AgeGateScreen() {
   }, [ageText, handleComplete]);
 
   const handleSignOut = useCallback(async () => {
-    await signOutAllAccounts().catch(() => {});
+    await logOutOrReport(signOutAllAccounts());
     clearPostAuthIntent();
     router.replace(AGE_GATE_PATH);
   }, [router, signOutAllAccounts]);

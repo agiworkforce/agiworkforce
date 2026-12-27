@@ -54,6 +54,24 @@ describe.skipIf(!live)('a client save against PostgreSQL', () => {
     ).toEqual({ outsideContent: true, toolInvocations: INVOCATIONS });
   });
 
+  it('keeps the research and sources a save leaves out, and takes the ones it names', async () => {
+    const stored = {
+      research: { phase: 'complete', sources: 4 },
+      searchResults: [{ url: 'https://example.com/a' }],
+      citations: [{ url: 'https://example.com/a' }],
+      tools: [{ name: 'web_search' }],
+    };
+    expect(await savedOnto(stored, { finishReason: 'stop' })).toEqual({
+      research: stored.research,
+      searchResults: stored.searchResults,
+      citations: stored.citations,
+      finishReason: 'stop',
+    });
+    expect(
+      await savedOnto(stored, { research: { phase: 'complete', runId: 'run-1' } }),
+    ).toMatchObject({ research: { phase: 'complete', runId: 'run-1' } });
+  });
+
   it('changes nothing else, and adds nothing to a row the server never marked', async () => {
     expect(await savedOnto({ reaction: 'thumbsUp' }, { reaction: null })).toEqual({
       reaction: null,

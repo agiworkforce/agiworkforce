@@ -1185,6 +1185,7 @@ describe('durable cloud agent workflow settlement', () => {
   });
 
   it('writes the same row under the same id when a retried step settles twice', async () => {
+    mocks.execute.mockResolvedValue(1);
     await settleWorkflowInvocation(makeInput(), 'completed');
     await settleWorkflowInvocation(makeInput(), 'completed');
 

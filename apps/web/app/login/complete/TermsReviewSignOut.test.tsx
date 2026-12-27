@@ -4,12 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 import { TERMS_GATE_STORAGE_KEY } from '@/app/signup/TermsGate';
 
-const mocks = vi.hoisted(() => ({ signOut: vi.fn(), logout: vi.fn() }));
+const mocks = vi.hoisted(() => ({ logout: vi.fn() }));
 
-vi.mock('@/lib/identity/client', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useSignOut: () => mocks.signOut,
-}));
 vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
   ...(await importOriginal()),
   useAuthStore: (select: (state: { logout: typeof mocks.logout }) => unknown) => select(mocks),
@@ -21,28 +17,31 @@ describe('leaving terms review', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     window.localStorage.setItem(TERMS_GATE_STORAGE_KEY, POLICY_LAST_UPDATED.terms);
-    mocks.logout.mockResolvedValue(undefined);
-    mocks.signOut.mockResolvedValue(undefined);
+    mocks.logout.mockImplementation(async (scope: { onEnded: () => void }) => scope.onEnded());
   });
 
-  it('clears unfinished signup consent and signs out through the identity boundary', async () => {
+  it('clears unfinished signup consent once the session is over, and goes to sign-in', async () => {
     render(<TermsReviewSignOut />);
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
 
-    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith({ redirectUrl: '/login' }));
-    expect(mocks.logout).toHaveBeenCalledOnce();
+    await waitFor(() =>
+      expect(mocks.logout).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ redirectUrl: '/login' }),
+      ),
+    );
     expect(window.localStorage.getItem(TERMS_GATE_STORAGE_KEY)).toBeNull();
     expect(screen.getByRole('button', { name: 'Signing out…' })).toBeDisabled();
   });
 
   it('shows a retryable error if signing out fails', async () => {
-    mocks.signOut.mockRejectedValueOnce(new Error('Network unavailable'));
+    mocks.logout.mockRejectedValueOnce(new Error('Network unavailable'));
     render(<TermsReviewSignOut />);
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Please try again');
+    expect(window.localStorage.getItem(TERMS_GATE_STORAGE_KEY)).not.toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
-    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(mocks.logout).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

@@ -65,6 +65,8 @@ export const BLOCK_KIND_READERS_PENDING = Object.freeze({});
 export const NOT_BLOCK_KIND_READERS = Object.freeze({
   'apps/desktop/src/runtime/CloudRuntime.ts':
     "Matches only text-delta and stop on agent events; the third match is a stop event's reason.reason === 'error'.",
+  'apps/web/features/chat/utils/research-plan.ts':
+    'Reads the phase and the steps of one Deep Research run from its journal (progress-update, lifecycle, stop) into the research card of a reply. Which block an event becomes is decided elsewhere.',
   'apps/web/lib/ads/classifier/index.ts':
     'Reads a provider StreamChunk stream (text-delta, usage, error) into one JSON reply for the topic check. It renders and stores no message block.',
   'apps/web/lib/improvement/platform-model-call.ts':

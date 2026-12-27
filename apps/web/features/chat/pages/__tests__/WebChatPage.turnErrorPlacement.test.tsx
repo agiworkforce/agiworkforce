@@ -1,6 +1,6 @@
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import type { ReactNode } from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
@@ -12,7 +12,8 @@ type ScanModule5 = typeof import('../../components/ConversationTitleMenu');
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000931';
 const USER_MESSAGE_ID = '00000000-0000-4000-8000-0000000009c1';
 const SEND_FAILURE = 'Could not start the conversation.';
-const EMPTY_RESPONSE = /returned no response for this turn/i;
+const WEEKLY_LIMIT = 'Weekly limit reached.';
+const UNANSWERED = /this message was not answered/i;
 const COMPOSER_COLUMN_CLASSES = ['mx-auto', 'w-full', 'max-w-3xl', 'px-gutter-compact'];
 
 vi.mock('next/navigation', () => ({
@@ -80,11 +81,13 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => {
   };
 });
 
+const managedUsage = vi.hoisted(() => ({ usage: null as Record<string, unknown> | null }));
+
 vi.mock('@/lib/hooks/useManagedUsageSummary', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getWorstUsagePercent: () => 0,
   readManagedUsageBuckets: () => [],
-  useManagedUsageSummary: () => ({ usage: null }),
+  useManagedUsageSummary: () => ({ usage: managedUsage.usage }),
 }));
 
 vi.mock('@/lib/hooks/useMediaGeneration', async (importOriginal) => {
@@ -324,7 +327,7 @@ describe('WebChatPage turn error notice placement', () => {
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
-    const notice = noticeFor(EMPTY_RESPONSE);
+    const notice = noticeFor(UNANSWERED);
     const composer = screen.getByTestId('chat-composer');
 
     expect(notice.parentElement).toBe(composer.parentElement);
@@ -338,7 +341,7 @@ describe('WebChatPage turn error notice placement', () => {
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
-    const column = noticeFor(EMPTY_RESPONSE).parentElement;
+    const column = noticeFor(UNANSWERED).parentElement;
     expect(column).not.toBeNull();
     for (const className of COMPOSER_COLUMN_CLASSES) {
       expect(column!.classList.contains(className)).toBe(true);
@@ -350,7 +353,62 @@ describe('WebChatPage turn error notice placement', () => {
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
-    expect(screen.getByTestId('message-list').contains(noticeFor(EMPTY_RESPONSE))).toBe(false);
+    expect(screen.getByTestId('message-list').contains(noticeFor(UNANSWERED))).toBe(false);
+  });
+
+  function openRefusedTurn() {
+    openStalledTurn(120_000);
+    const rows = useChatStore.getState().messagesByConversation[CONVERSATION_ID] ?? [];
+    useChatStore.getState().updateMessage(
+      rows.at(-1)!.id,
+      {
+        metadata: {
+          usageRefusal: {
+            feature: 'rolling_capacity',
+            requiredTier: 'max',
+            reason: WEEKLY_LIMIT,
+            showResetTime: true,
+            resetAt: '2099-01-01T00:00:00.000Z',
+          },
+        },
+      },
+      CONVERSATION_ID,
+    );
+  }
+
+  it('states the limit, not Retry, when a saved limit still stops the account', async () => {
+    openRefusedTurn();
+    managedUsage.usage = {
+      plan_tier: 'premium',
+      has_usage_remaining: false,
+      usage_allocation: 'provisioned',
+      prepaid_credits: {
+        purchased: { remaining: 0, overage_enabled: false, self_serve: true },
+        bonus: null,
+        purchase_expiry: null,
+      },
+    };
+
+    const { unmount } = render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await waitFor(() =>
+      expect(useChatStore.getState().accountUsageBlock).toMatchObject({ reason: WEEKLY_LIMIT }),
+    );
+    expect(screen.queryByText(UNANSWERED)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry this turn' })).toBeNull();
+    unmount();
+    managedUsage.usage = null;
+  });
+
+  it('gives the saved limit as the reason, with Retry, until the account is read', () => {
+    openRefusedTurn();
+
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    expect(screen.queryByText(UNANSWERED)).toBeNull();
+    expect(screen.getByText(WEEKLY_LIMIT, { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry this turn' })).toBeInTheDocument();
+    expect(useChatStore.getState().accountUsageBlock).toBeNull();
   });
 
   it('carries the retry control the founder used', () => {
@@ -358,7 +416,7 @@ describe('WebChatPage turn error notice placement', () => {
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
-    const notice = noticeFor(EMPTY_RESPONSE);
+    const notice = noticeFor(UNANSWERED);
     expect(notice.querySelector('button[aria-label="Retry this turn"]')).not.toBeNull();
   });
 
@@ -370,7 +428,7 @@ describe('WebChatPage turn error notice placement', () => {
 
     const notice = noticeFor(SEND_FAILURE);
     expect(notice.parentElement).toBe(screen.getByTestId('chat-composer').parentElement);
-    expect(screen.queryByText(EMPTY_RESPONSE)).toBeNull();
+    expect(screen.queryByText(UNANSWERED)).toBeNull();
   });
 
   it('stays quiet while a fresh turn is still running', () => {
@@ -378,7 +436,7 @@ describe('WebChatPage turn error notice placement', () => {
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
-    expect(screen.queryByText(EMPTY_RESPONSE)).toBeNull();
+    expect(screen.queryByText(UNANSWERED)).toBeNull();
   });
 
   it('names an image generation failure and links to the status page beside retry', () => {

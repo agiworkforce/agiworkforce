@@ -9,7 +9,7 @@ import { createError } from '@/lib/errors';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { readSupportMetrics } from '@/lib/support/analytics/metrics';
-import { shouldRecordListRead } from '@/lib/support/tickets/read-audit';
+import { recordListRead } from '@/lib/support/tickets/read-audit';
 
 import { NO_STORE, requireDeskActor } from '../desk-http';
 
@@ -36,10 +36,11 @@ async function handleMetrics(request: NextRequest) {
   const metrics = await readSupportMetrics(getNeonDb(), { from, to });
   // The overview quotes the customer questions the assistant could not answer, so
   // reading it is a read of customer text, recorded like the desk lists.
-  if (shouldRecordListRead(auth.userId, 'metrics:unanswered')) {
-    await recordAuditEvent({
+  await recordListRead({ userId: auth.userId, list: 'metrics:unanswered' }, () =>
+    recordAuditEvent({
       userId: auth.userId,
       eventType: 'data_accessed',
+      required: true,
       request,
       detail: {
         resourceType: 'support_conversation',
@@ -48,8 +49,8 @@ async function handleMetrics(request: NextRequest) {
         status: 'listed',
         actorRole: actorRoleOf(auth),
       },
-    });
-  }
+    }),
+  );
   return NextResponse.json(metrics, { headers: NO_STORE });
 }
 

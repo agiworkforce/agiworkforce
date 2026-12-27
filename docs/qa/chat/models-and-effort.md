@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The Models page, comparing two or three answers, the response style menu, the full list inside the model picker, free models and the notices about a model. Choosing a model, effort and Fast mode in the message box is in `chat/composer-new-chat.md`.
 
@@ -43,8 +43,8 @@ First run: to confirm
 | 3 | Clear the field | All cards are back | 2 s |
 | 4 | Click the second button after "All developers" | It is lit, only that developer's cards show and the count line drops | 2 s |
 | 5 | Click "All developers" (its number in brackets) | All cards | 2 s |
-| 6 | Click "Vision" | It is lit and only cards with "Vision" show | 2 s |
-| 7 | Click "Vision" again | All cards | 2 s |
+| 6 | Click "Audio in" | It is lit and only cards with "Audio in" show | 2 s |
+| 7 | Click "Audio in" again | All cards | 2 s |
 | 8 | Click "Needs an upgrade" | Only cards that the plan lacks, with "Upgrade to use" | 3 s |
 | 9 | Click "In your plan" | No card says "Upgrade to use" | 3 s |
 | 10 | Click "Any access" | All cards | 3 s |
@@ -72,7 +72,7 @@ A card may say "Coming soon", "Temporarily unavailable" or "Free during event"; 
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 28 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 28 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow"; the browser keeps the model list for 45 seconds, so wait a minute before the next step | 60 s |
 | 29 | Loading | Open `http://localhost:3000/models` | While it loads: a ring with "Loading models…" and no count of models anywhere. Then the cards with their counts | 60 s |
 | 30 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 31 | Repeated press | Reload | The cards, no star coloured | 15 s |
@@ -82,16 +82,16 @@ A card may say "Coming soon", "Temporarily unavailable" or "Free during event"; 
 | 35 | Input limits | Type `<b>😀 سلام` | The characters show as typed and "No models match these filters." | 3 s |
 | 36 | Empty | Clear the field | All cards | 2 s |
 | 37 | Empty | Click the coloured star | It is grey | 3 s |
-| 38 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 38 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors"; the browser keeps the model list for 45 seconds, so wait a minute before the next step | 60 s |
 | 39 | Error | Reload | "The model list could not be loaded." with "Try again" | 30 s |
 | 40 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 41 | Error | Click "Try again" | The cards | 15 s |
 | 42 | Offline | Set up BROWSER-OFFLINE | A box "Offline" | 3 s |
-| 43 | Offline | Click the first card's star | It colours, then turns grey again with a toast "Your favourite models could not be saved. Try again." | 15 s |
+| 43 | Offline | Click the first card's star | A toast "Your favourite models could not be saved. Try again." and the star ends grey; the colour may change back too fast to see | 15 s |
 | 44 | Offline | Set up BROWSER-ONLINE | The box is gone | 10 s |
-| 45 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the cards | 10 s |
-| 46 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
-| 47 | Session ends while idle | Click the first card's star | The star turns grey again with "Your favourite models could not be saved. Try again.", or a sign-in page. Write which | 15 s |
+| 45 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 46 | Session ends while idle | Wait 70 seconds | The sign-in page still stands | 75 s |
+| 47 | Session ends while idle | Look | No card and no star of the account | 3 s |
 | 48 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
 | 49 | Session ends mid-action | Open `http://localhost:3000/models` | The cards | 15 s |
 | 50 | Session ends mid-action | Click the scales button on a card | "1 of 3 selected to compare" | 3 s |
@@ -115,7 +115,7 @@ Take a screenshot with the filters in view, and write the step number, the card'
 
 Covers: `web:/models/compare`, `panel:web/compare-answers-page`
 
-First run: to confirm
+First run: confirmed 2026-12-26 (Mac, Chromium, test model)
 
 ### Preconditions and visual anchors
 
@@ -149,7 +149,7 @@ Under the form: "Each answer counts as a message on your plan. Not saved to chat
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 16 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 16 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow"; the browser keeps the model list for 45 seconds, so wait a minute before the next step | 60 s |
 | 17 | Loading | Open `http://localhost:3000/models/compare` | A ring with "Loading models…", then the form | 60 s |
 | 18 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 19 | Repeated press | Click "Prompt" | The cursor is in it | 2 s |
@@ -165,7 +165,7 @@ Under the form: "Each answer counts as a message on your plan. Not saved to chat
 | 29 | Error | Click "Prompt" | The cursor is in it | 2 s |
 | 30 | Error | Type `QA error` | The arrow is dark | 2 s |
 | 31 | Error | Press Return | A red line with a warning sign in each box; write its words. The other controls still work | 60 s |
-| 32 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 32 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors"; the browser keeps the model list for 45 seconds, so wait a minute before the next step | 60 s |
 | 33 | Error | Reload | "The model list could not be loaded." with "Try again" | 30 s |
 | 34 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 35 | Error | Click "Try again" | The form | 15 s |
@@ -175,11 +175,11 @@ Under the form: "Each answer counts as a message on your plan. Not saved to chat
 | 39 | Offline | Press Return | "You appear to be offline. Check your connection." in each box, under your words | 15 s |
 | 40 | Offline | Set up BROWSER-ONLINE | The box "Offline" is gone | 10 s |
 | 41 | Refresh | Reload | An empty form; nothing is sent again and Terminal 1 prints no new line | 15 s |
-| 42 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the form | 10 s |
-| 43 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
-| 44 | Session ends while idle | Click "Prompt" | The cursor is in it, unless the page already asked you to sign in. Write which | 3 s |
-| 45 | Session ends while idle | Type `QA short` | The words stand in the field | 2 s |
-| 46 | Session ends while idle | Press Return | An error line in each box or a sign-in page, never an answer. Write which | 20 s |
+| 42 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 43 | Session ends while idle | Wait 70 seconds | The sign-in page still stands | 75 s |
+| 44 | Session ends while idle | Look | No field "Prompt" | 3 s |
+| 45 | Session ends while idle | Wait 20 seconds | Still the sign-in page; no answer comes | 25 s |
+| 46 | Session ends while idle | Look | No answer, and Terminal 1 printed no new line | 3 s |
 | 47 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
 | 48 | Session ends mid-action | Open `http://localhost:3000/models/compare` | The form | 15 s |
 | 49 | Session ends mid-action | Click "Prompt" | The cursor is in it | 2 s |
@@ -211,18 +211,18 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: no custom style; style "Default", length "Default".
-- Anchors: the plus ("More composer options"), then "More", then "Style".
+- Anchors: the plus ("Add attachments and tools"), whose menu is read aloud "More composer options", then "More", then "Style".
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the plus | The menu of the message box | 2 s |
+| 1 | Click the plus ("Add attachments and tools") | The menu of the message box ("More composer options") | 2 s |
 | 2 | Click "More" | "Style" among the lines | 2 s |
-| 3 | Click "Style" | "Response style": "Default" ("Your style from Settings"), "Concise", "Explanatory", "Learning", "Formal", each with a line; "Response length": "Brief", "Default", "Thorough"; "Custom styles"; "Create Custom Style" | 3 s |
-| 4 | Click "Concise" | The menu closes | 2 s |
+| 3 | Click "Style" | "Response style": "Default" ("Standard response style"), "Concise", "Explanatory", "Learning", "Formal", each with a line; "Response length": "Brief", "Default", "Thorough"; "Custom styles"; "Create Custom Style" | 3 s |
+| 4 | Click "Concise" | The menu closes, and a chip "Style: Concise" stands under the message box | 2 s |
 | 5 | Click the plus | The menu | 2 s |
-| 6 | Click "More" | "Style" in the menu | 2 s |
+| 6 | Click "More" | "Style: Concise" in the menu | 2 s |
 | 7 | Click "Style" | "Concise" is lit with a dot | 3 s |
 | 8 | Click "Thorough" | It is lit and the menu stays | 2 s |
 | 9 | Hover "Brief" | "Shortest answer that works" | 3 s |
@@ -233,16 +233,16 @@ First run: to confirm
 | 14 | Type `Write like a pirate` | "Save" is dark | 2 s |
 | 15 | Click "Save" | The menu closes | 3 s |
 | 16 | Click the plus | The menu | 2 s |
-| 17 | Click "More" | "Style" in the menu | 2 s |
+| 17 | Click "More" | "Style: Pirate" in the menu | 2 s |
 | 18 | Click "Style" | "Pirate" under "Custom styles", lit, with a pencil ("Edit Pirate") and a bin ("Delete Pirate") | 3 s |
 | 19 | Click the pencil | "Edit Custom Style" with the fields filled and "Save changes" | 3 s |
 | 20 | Clear the field "Name" | "Save changes" is greyed out | 2 s |
 | 21 | Type `Sailor` | "Save changes" is dark | 2 s |
 | 22 | Click "Save changes" | The menu closes | 3 s |
 | 23 | Click the plus | The menu | 2 s |
-| 24 | Click "More" | "Style" in the menu | 2 s |
+| 24 | Click "More" | "Style: Sailor" in the menu | 2 s |
 | 25 | Click "Style" | The row reads "Sailor" | 3 s |
-| 26 | Click the bin ("Delete Sailor") | "Delete "Sailor"?", "This custom style, its instruction and writing sample are removed from your account on every device. It cannot be recovered.", "Delete style" | 3 s |
+| 26 | Click the bin ("Delete Sailor") | "Delete "Sailor"?", "This custom style, its instruction and writing sample are removed from your account on every device. It cannot be recovered.", "Delete style". All of it can be read: the style menu does not lie over the question | 3 s |
 | 27 | Click "Delete style" | "Sailor" is gone; reopened, the menu has "Default" chosen | 5 s |
 
 ### Edge cases
@@ -265,21 +265,21 @@ First run: to confirm
 | 41 | Repeated press | Rapid-click "Save" | The menu closes; one new style | 5 s |
 | 42 | Refresh | Reload | The page | 15 s |
 | 43 | Refresh | Click the plus | The menu | 2 s |
-| 44 | Refresh | Click "More" | "Style" in the menu | 2 s |
+| 44 | Refresh | Click "More" | "Style: " and the chosen name in the menu | 2 s |
 | 45 | Refresh | Click "Style" | One row with the name of step 38, shown as typed inside the menu's width, and "Thorough" still lit | 3 s |
 | 46 | Offline | Set up BROWSER-OFFLINE | A box "Offline" | 3 s |
 | 47 | Offline | Click "Formal" | The menu closes; no message: the choice is kept on this computer | 3 s |
 | 48 | Offline | Set up BROWSER-ONLINE | The box is gone | 10 s |
 | 49 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 50 | Error | Click the plus | The menu | 2 s |
-| 51 | Error | Click "More" | "Style" in the menu | 2 s |
+| 51 | Error | Click "More" | "Style: Formal" in the menu | 2 s |
 | 52 | Error | Click "Style" | "Formal" is lit; the custom style is listed | 3 s |
-| 53 | Error | Click its bin | The question of step 26 | 3 s |
+| 53 | Error | Click its bin | The question of step 26, with nothing over it | 3 s |
 | 54 | Empty | Click "Delete style" | "Custom styles" holds only "Create Custom Style"; no message about the server | 5 s |
 | 55 | Session ends while idle | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 56 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the page | 10 s |
-| 57 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
-| 58 | Session ends while idle | Click the plus | The menu, unless the page already asked you to sign in. Write which | 3 s |
+| 56 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 57 | Session ends while idle | Wait 70 seconds | The sign-in page still stands | 75 s |
+| 58 | Session ends while idle | Look | No message box and no plus of the account | 3 s |
 | 59 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
 | 60 | Session ends mid-action | Click the plus | The menu | 2 s |
 | 61 | Session ends mid-action | Click "More" | "Style" in the menu | 2 s |
@@ -307,7 +307,7 @@ Take a screenshot with the menu open, and write the step number and what you saw
 
 Covers: `panel:web/model-catalogue`
 
-First run: to confirm
+First run: confirmed 2026-12-26 (Mac, Chromium, test model)
 
 ### Preconditions and visual anchors
 
@@ -339,7 +339,7 @@ A model that cannot be used is greyed out and a press does nothing; resting on i
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 14 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 14 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow"; the browser keeps the model list for 45 seconds, so wait a minute before the next step | 60 s |
 | 15 | Loading | Press Command Shift K | The short list | 5 s |
 | 16 | Loading | Click "All models" | "Loading models…", then the models | 30 s |
 | 17 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
@@ -351,18 +351,18 @@ A model that cannot be used is greyed out and a press does nothing; resting on i
 | 23 | Input limits | Type `<b>😀 سلام` | "No models match"; the text stays text | 3 s |
 | 24 | Empty | Clear the field | The maker's models again | 3 s |
 | 25 | Offline | Set up BROWSER-OFFLINE | A box "Offline" | 3 s |
-| 26 | Offline | Click the coloured star | It turns grey, then coloured again, with "Your favourite models could not be saved. Try again." | 15 s |
+| 26 | Offline | Click the coloured star | "Your favourite models could not be saved. Try again." and the star stays coloured; the change back may be too fast to see | 15 s |
 | 27 | Offline | Set up BROWSER-ONLINE | The box is gone | 10 s |
-| 28 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the list | 10 s |
-| 29 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
-| 30 | Session ends while idle | Click a model | The list closes with that model, unless the page asks you to sign in. Write which | 10 s |
+| 28 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 29 | Session ends while idle | Wait 70 seconds | The sign-in page still stands | 75 s |
+| 30 | Session ends while idle | Look | No list of models | 3 s |
 | 31 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
 | 32 | Session ends mid-action | Press Command Shift K | The short list | 5 s |
 | 33 | Session ends mid-action | Click "All models" | The full list | 10 s |
 | 34 | Session ends mid-action | Set up SESSION-END | The first tab is in front again | 20 s |
 | 35 | Session ends mid-action | Click the coloured star | It returns with the "could not be saved" message, or a sign-in page. Write which | 15 s |
 | 36 | Error | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 37 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 37 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors"; the browser keeps the model list for 45 seconds, so wait a minute before the next step | 60 s |
 | 38 | Error | Press Command Shift K | The short list | 5 s |
 | 39 | Error | Click "All models" | "The model list could not be loaded." with "Try again" | 20 s |
 | 40 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
@@ -395,7 +395,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Press Command Shift K | A line "Free models" with "Search free models", a list "Free model category", "More free models" and, on failure, "Retry loading free models". BLOCKED: needs a free-offer provider key | 5 s |
+| 1 | Press Command Shift K | A line "Free models" that opens. On this stack the free list cannot be checked, so "Retry loading free models" shows. BLOCKED for "Search free models", the list "Free model category" and "More free models": they need a free-offer provider key | 5 s |
 | 2 | Look at a first send with a free model | A dialog "Use …" a maker "for free models?" with "Agree and continue" and "Not now", or "Use Auto instead". BLOCKED: as step 1 | 10 s |
 | 3 | Open a chat that used a model since retired | A line that the model "which this chat used, has been retired." with "Use" its successor and an x ("Dismiss model notice"). BLOCKED: needs such a chat | 10 s |
 | 4 | Look at a send from a chat of a device model to your key | A dialog with "Include" ticks, "Cancel", "Create Your key fork" ("Creating fork..."), or "Attach these files" ("Attaching..."). BLOCKED: needs AGI Desktop. On the web the confirm would answer that your own key is not available and nothing was sent | 10 s |
@@ -404,14 +404,14 @@ First run: to confirm
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 5 | Loading | Press Command Shift K | "Checking free models…" where an offer exists. BLOCKED as step 1 | 10 s |
+| 5 | Loading | Press Command Shift K | "Checking free models…" while a slow answer is awaited | 10 s |
 | 6 | Repeated press | Rapid-click "Agree and continue" | One send; the buttons grey out while it saves. BLOCKED | 10 s |
 | 7 | Session ends while idle | Set up SESSION-REVOKED | BLOCKED as above | 10 s |
 | 8 | Session ends mid-action | Set up SESSION-END | BLOCKED as above | 20 s |
 | 9 | Input limits | Look | These panels have no free text to enter | 2 s |
-| 10 | Empty | Look | With no offer there is no "Free models" line | 3 s |
-| 11 | Error | Set up GATE-FAILING | A choice that cannot be saved says "Your choice could not be saved, so nothing was sent. Try again.". BLOCKED | 5 s |
-| 12 | Offline | Set up GATE-OFFLINE | BLOCKED as above | 5 s |
+| 10 | Empty | Look | The line "Free models" shows here because the list cannot be checked; a checked list with no offer shows no line | 3 s |
+| 11 | Error | Set up GATE-FAILING | "Retry loading free models" in the model list. A choice that cannot be saved says "Your choice could not be saved, so nothing was sent. Try again.": BLOCKED | 5 s |
+| 12 | Offline | Set up GATE-OFFLINE | BLOCKED as step 1 | 5 s |
 | 13 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 
 ### Pass

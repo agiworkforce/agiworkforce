@@ -15,6 +15,7 @@ import {
   InvalidCaseTransitionError,
   PersonOnlyCaseError,
   StaleCaseVersionError,
+  UnseenCustomerMessageError,
 } from '@/lib/support/tickets/case-service';
 import type { DeskViewer } from '@/lib/support/tickets/desk-service';
 import { InvalidDeskCursorError } from '@/lib/support/tickets/desk-store';
@@ -81,6 +82,14 @@ export function translateDeskError(error: unknown): never {
       409,
       'Someone changed this case while you were looking at it. It has been reloaded; check it and try again.',
       { reason: 'stale_version', currentVersion: error.currentVersion },
+    );
+  }
+  if (error instanceof UnseenCustomerMessageError) {
+    throw supportError(
+      ErrorCode.CONFLICT,
+      409,
+      'The customer wrote again before this was sent, so the case was not resolved.',
+      { reason: 'unseen_customer_message', currentVersion: error.currentVersion },
     );
   }
   if (error instanceof InvalidCaseTransitionError) {

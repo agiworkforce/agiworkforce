@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  answerMemoryPolicyQuery,
+  isOrganizationMemoryPolicyQuery,
+  type MemoryPolicyStubOptions,
+} from '@/lib/services/__tests__/memory-policy-stub';
 
 type CsrfModule = typeof import('@/lib/csrf');
 type RateLimitModule = typeof import('@/lib/rate-limit');
@@ -16,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   readCached: vi.fn(),
   generate: vi.fn(),
   access: vi.fn(),
+  organizationId: null as string | null,
 }));
 
 vi.mock('server-only', () => ({}));
@@ -32,7 +38,7 @@ vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
   getUserScopedDb: async () => ({
     db: { query: mocks.query },
     userId: 'user-1',
-    organizationId: null,
+    organizationId: mocks.organizationId,
   }),
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
@@ -62,12 +68,22 @@ function request(method = 'GET') {
   return new NextRequest(`http://localhost${PATH}`, { method });
 }
 
+function answerQueries(rows: unknown[], policy?: MemoryPolicyStubOptions) {
+  mocks.query.mockImplementation(
+    async (sql: string) => answerMemoryPolicyQuery(sql, policy) ?? rows,
+  );
+}
+
+const memoriesRead = () =>
+  mocks.query.mock.calls.some(([sql]) => String(sql).includes('from user_memories'));
+
 describe('/api/memory/summary', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.organizationId = null;
     mocks.csrf.mockResolvedValue(null);
     mocks.rateLimit.mockResolvedValue(null);
-    mocks.query.mockResolvedValue(MEMORY_ROWS);
+    answerQueries(MEMORY_ROWS);
     mocks.planTier.mockResolvedValue('plus');
     mocks.readCached.mockResolvedValue(null);
     mocks.generate.mockResolvedValue({ summary: SUMMARY, generatedAt: '2026-10-19T00:00:00.000Z' });
@@ -97,7 +113,7 @@ describe('/api/memory/summary', () => {
   });
 
   it('GET answers an empty summary without reading the cache when there are no memories', async () => {
-    mocks.query.mockResolvedValue([]);
+    answerQueries([]);
     const response = await GET(request());
 
     expect(await response.json()).toEqual({
@@ -152,8 +168,38 @@ describe('/api/memory/summary', () => {
     expect(mocks.generate).not.toHaveBeenCalled();
   });
 
+  it('POST sends no memory to a model when the workspace has memory off', async () => {
+    mocks.organizationId = 'org-1';
+    answerQueries(MEMORY_ROWS, { allowMemory: false });
+    const response = await POST(request('POST'));
+
+    expect(response.status).toBe(409);
+    expect(memoriesRead()).toBe(false);
+    expect(mocks.generate).not.toHaveBeenCalled();
+  });
+
+  it('POST sends no memory to a model when the workspace policy could not be read', async () => {
+    mocks.organizationId = 'org-1';
+    mocks.query.mockImplementation(async (sql: string) => {
+      if (isOrganizationMemoryPolicyQuery(sql)) throw new Error('policy table unreachable');
+      return answerMemoryPolicyQuery(sql) ?? MEMORY_ROWS;
+    });
+    const response = await POST(request('POST'));
+
+    expect(response.status).toBe(409);
+    expect(mocks.generate).not.toHaveBeenCalled();
+  });
+
+  it('POST sends no memory to a model when the member has memory off', async () => {
+    answerQueries(MEMORY_ROWS, { memoryEnabled: false });
+    const response = await POST(request('POST'));
+
+    expect(response.status).toBe(409);
+    expect(mocks.generate).not.toHaveBeenCalled();
+  });
+
   it('POST skips the workspace check when there are no memories to send', async () => {
-    mocks.query.mockResolvedValue([]);
+    answerQueries([]);
     const response = await POST(request('POST'));
 
     expect(response.status).toBe(200);

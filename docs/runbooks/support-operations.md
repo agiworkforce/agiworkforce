@@ -41,14 +41,14 @@ Mail from the product is not configured either, so no alert and no reply notice 
 
 ## 1. Channels, and whether a person reads them
 
-| Channel                                   | Who can use it                      | Who reads it                                                                 | How it is built                                                                                                                                                                                                                                                                                                                                                                                  |
-| ----------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Help centre and its search                | Anyone                              | Nobody; it answers from the published articles                               | Always on; keyword retrieval with no model call                                                                                                                                                                                                                                                                                                                                                  |
-| Email, `contact@agiworkforce.com`         | Anyone                              | An owner-designated person, once monitoring is confirmed                     | The Web v1 published channel; monitoring is an external launch gate                                                                                                                                                                                                                                                                                                                              |
-| Support assistant                         | Anyone, signed in or not            | Nobody; it answers from the help corpus with citations                       | On by default; its launcher shows on the help centre and the support page only. It answers questions about the product and refuses anything else, and it stops for the day at the per-visitor, per-account and whole-service ceilings (`support-agent-*` in `apps/web/lib/rate-limit.ts`). `NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED=0` hides it and `SUPPORT_AGENT_ENABLED=0` stops automated answers |
-| Ask for a person (a support case)         | Anyone the assistant serves         | The Support role and the CEO, in the support desk (/admin/support)           | Always available from the messenger: the conversation gets its case, the customer sees the computed response commitment, and a specialist replies in the same conversation (sections 11 to 19)                                                                                                                                                                                                   |
-| Ticket form (AGI Mobile; web form routes) | Signed-in accounts                  | The Support role and the CEO, in the support desk                            | A form opens a conversation and its case on the same spine; the specialist's reply shows in the app's ticket view and the web messenger, and the customer is emailed that there is a reply (no message text)                                                                                                                                                                                     |
-| In-product feedback and bug reports       | Anyone; signed-out reports are kept | The Support role at `/admin/staff/support`, and the CEO at `/admin#feedback` | Stored with a triage status (new, read, resolved). A signed-in bug report from the web app, AGI Desktop or AGI Mobile also emails the support inbox, with diagnostics when they were attached; **Reply with a ticket** turns a report into a ticket the reporter reads in Settings, Help                                                                                                         |
+| Channel                                   | Who can use it                      | Who reads it                                                                                                                                                        | How it is built                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Help centre and its search                | Anyone                              | Nobody; it answers from the published articles                                                                                                                      | Always on; keyword retrieval with no model call                                                                                                                                                                                                                                                                                                                                                         |
+| Email, `contact@agiworkforce.com`         | Anyone                              | An owner-designated person, once monitoring is confirmed                                                                                                            | The Web v1 published channel; monitoring is an external launch gate                                                                                                                                                                                                                                                                                                                                     |
+| Support assistant                         | Anyone, signed in or not            | Nobody; it answers from the help corpus with citations                                                                                                              | On by default; its launcher shows on the help centre and the support page only. It answers questions about the product and refuses anything else, and it stops for the day at the per-visitor, per-account and whole-service ceilings (`support-agent-*` in `apps/web/lib/rate-limit.ts`). `NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED=0` hides it and `SUPPORT_AGENT_ENABLED=0` stops automated answers        |
+| Ask for a person (a support case)         | Anyone the assistant serves         | The Support role and the CEO, in the support desk (/admin/support)                                                                                                  | Always available from the messenger: the conversation gets its case, the customer sees the computed response commitment, and a specialist replies in the same conversation (sections 11 to 19)                                                                                                                                                                                                          |
+| Ticket form (AGI Mobile; web form routes) | Signed-in accounts                  | The Support role and the CEO, in the support desk                                                                                                                   | A form opens a conversation and its case on the same spine; the specialist's reply shows in the app's ticket view and the web messenger, and the customer is emailed that there is a reply (no message text)                                                                                                                                                                                            |
+| In-product feedback and bug reports       | Anyone; signed-out reports are kept | The Support role and the CEO, in the support desk's **Reports and feedback** (/admin/support?pane=feedback); the founder console's Feedback tab shows the same list | Stored with a triage status (new, read, resolved), reports apart from answer ratings. A signed-in bug report from the web app, AGI Desktop or AGI Mobile also emails the support inbox, with diagnostics when they were attached; **Reply with a ticket** turns a signed-in report into one case that keeps its screenshot, diagnostics and app, and from then on the report has the status of its case |
 
 Sources: `apps/web/app/support/page.tsx`,
 `apps/web/features/support/components/SupportWidgetMount.tsx`,
@@ -347,9 +347,10 @@ Desktop's Help menu opens the same form) attaches the bundle to a **Something
 is broken** report behind an **Attach diagnostics** switch that is on by
 default and shows what it holds. `/api/feedback` and `/api/mobile/feedback`
 validate and re-redact it with the same `normalizeDiagnostics` the ticket route
-uses, and the Feedback tab shows it under **Diagnostics**. AGI Mobile, the CLI
-and the VS Code and Chrome extensions do not yet attach a bundle to an
-in-product report; their gaps are listed in section 10.
+uses; the report shows it under **Diagnostics**, and the case opened from the
+report shows it with the picture under **Report**. What each app sends is in
+section 10. A report that waited in an app before it was sent also shows when it
+was **Written**.
 
 ## 7. Prepared answers
 
@@ -462,16 +463,17 @@ Written for one person. The published first-response target for each plan is on 
 (section 2). The targets below are about triage and fixing. They are internal, and nothing here may be
 quoted to a customer.
 
-**Intake, once each working day.** Open the feedback inbox (`/admin/staff/support` for the
-Support role, `/admin#feedback` for the CEO) and the desk, and read the support inbox. Bug
-reports from signed-in accounts and new tickets arrive in the inbox by mail;
-signed-out reports and all other feedback arrive only in the Feedback tab. A
-bug-report mail goes out after the reporter's reply, within two hourly limits
+**Intake, once each working day.** Open the support desk: its case views, then
+**Reports and feedback** (`/admin/support?pane=feedback`), which lists every
+report, 50 at a time, with counts over all of them. Ratings of answers are a
+separate list, so they never push a report out of sight. Bug reports from
+signed-in accounts also arrive in the support inbox by mail when this
+deployment can send it. A bug-report mail goes out after the reporter's reply, within two hourly limits
 that both fail closed (`apps/web/lib/rate-limit.ts`): one per account
 (`bug-report-email`) and one every reporter shares (`bug-report-email-global`),
 so many accounts together cannot flood the inbox. A report over either limit, or
-made while the rate limiter cannot be reached, is stored and not mailed, so the
-tab is the complete list. Check `/status` and the alerts in
+made while the rate limiter cannot be reached, is stored and not mailed, so
+**Reports and feedback** is the complete list. Check `/status` and the alerts in
 `docs/runbooks/incident-response.md` before treating a burst of similar
 reports as separate bugs.
 
@@ -507,8 +509,11 @@ recorded, and is reopened if a second report matches it.
 
 **Close the loop.** Mark a report resolved when its fix ships or its question
 is answered. When the reporter needs an answer, **Reply with a ticket** opens a
-case in their name; answer it in the desk, and the reporter reads the reply in
-their support conversation and is emailed that there is one. A fix a user can see
+case in their name, once however often it is pressed; answer it in the desk, and
+the reporter reads the reply in their support conversation and is emailed that
+there is one when email is configured. A report with a case has no status of its
+own: resolving the case resolves it, and a reopened case makes it read again. A
+signed-out report has nobody to answer, so it can only be marked. A fix a user can see
 gets its `CHANGELOG.md` entry. The public page `/release-notes` shows `RELEASES` in
 `apps/web/lib/changelog-entries.ts`, which release-manager fills when the change is released.
 
@@ -598,8 +603,9 @@ shows the live counts. `/operator/support` (the retired live-wait queue) redirec
   holds and re-reads the whole case only when its version or last change moved; the inbox and the
   live list poll every 15 seconds. Polling stops while the tab is in the background. Desk routes
   share the `support-desk` rate bucket (120 a minute per person, fail closed).
-- **Audit**: every full read of a case is recorded; a poll is recorded when it returns messages; a
-  list read is recorded the first time and then at most once every 5 minutes per list.
+- **Audit**: every full read of a case is recorded; a poll is recorded when it returns messages. A
+  polled list is recorded the first time each page, filter or search is read and then at most once
+  every 5 minutes; every page read under All or Finished conversations is recorded.
 
 ### Taking over and handing back
 
@@ -609,7 +615,13 @@ shows the live counts. `/operator/support` (the retired live-wait queue) redirec
   asked and nobody has answered, a question its own answer was cut off from when you took over
   included, and then their next messages. The case stays open with no response deadline until it is resolved or the customer
   asks for a person again. It asks for confirmation first. Taking the case back gives it a new
-  deadline.
+  deadline. A reply the customer writes on the ticket itself (the phone's ticket screen) asks for a
+  person: the assistant does not answer there, so the case waits on support again, with a new
+  deadline. A resolved or closed case reopens for a person wherever the customer writes, the
+  messenger included, and the support inbox is told each time.
+- A change is refused when the customer wrote after what you have on screen: the case reloads, your
+  text is kept, and nothing was sent or resolved. "Send, waiting for customer" over a newer message
+  sends the reply and keeps the case with support.
 - Access recovery and account appeals never go back to the assistant: the requester may not be the
   account holder, and the assistant acts with the account's tools.
 - Status and assignee changes ask for confirmation, because each posts a line in the customer's
@@ -645,16 +657,18 @@ each missed deadline once (`sla_breached`) for the metrics and queues one overdu
 ## 15. Emails
 
 Outbox: `support_notifications`, one row per event and dedupe key, written in the transaction of
-the change it reports, sent after the response and retried by the daily sweep (five attempts).
+the change it reports, sent after the response and retried by the background job drain (five
+attempts).
 
-| Event                   | To            | Says                                                            |
-| ----------------------- | ------------- | --------------------------------------------------------------- |
-| `staff_reply`           | customer      | you have a new reply, the reference, a link to the conversation |
-| `information_requested` | customer      | support needs more information, reference, link                 |
-| `case_resolved`         | customer      | marked resolved; replying reopens it; reference, link           |
-| `refund_update`         | customer      | there is an update on your refund; reference, link              |
-| `staff_case_opened`     | support inbox | reference, category, priority, desk link                        |
-| `staff_case_overdue`    | support inbox | reference, category, priority, desk link                        |
+| Event                    | To            | Says                                                                                                                                                                            |
+| ------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `staff_reply`            | customer      | you have a new reply, the reference, a link to the conversation                                                                                                                 |
+| `information_requested`  | customer      | support needs more information, reference, link                                                                                                                                 |
+| `case_resolved`          | customer      | marked resolved; replying reopens it; reference, link                                                                                                                           |
+| `refund_update`          | customer      | there is an update on your refund; reference, link                                                                                                                              |
+| `staff_case_opened`      | support inbox | a case opened, or a finished one the customer asked a person about again: reference, category, priority, link                                                                   |
+| `staff_customer_waiting` | support inbox | the customer wrote after support last acted, reopened a case, or asked for a person again after the assistant had it; one for each silence: reference, category, priority, link |
+| `staff_case_overdue`     | support inbox | reference, category, priority, desk link                                                                                                                                        |
 
 No email carries message text, a transcript, a note or an amount. Replies to the email are not
 read (inbound email does not reach a conversation, D-2026-12-13-10); the email says so. A signed-in
@@ -679,6 +693,13 @@ nobody to send to; `failed` after a provider refusal.
   first customer message; the mobile app reads the specialist's replies from the same thread.
 - A specialist taking over a conversation the assistant is answering (staff-initiated; the
   customer sees that a specialist joined, not a commitment).
+
+**Reading a conversation without a case.** **All conversations** in the desk lists every support
+conversation, open or finished, whoever answered it, 25 at a time. Opening one shows the whole
+thread read only: nothing is taken over, and the customer sees no change. Each read writes a
+`data_accessed` row with the staff member, the conversation and its owner; each page of
+the list is recorded too. Read one to answer a question about it or to check the
+assistant, not to browse.
 
 ## 17. Retention
 

@@ -155,8 +155,8 @@ First run: to confirm
 | 14 | Set up PHONE-LINK chats | The list of chats | 5 s |
 | 15 | Tap the chat you made | The chat with its answer | 5 s |
 | 16 | Tap "Conversation menu" at the top right | A menu with "Report a problem" | 3 s |
-| 17 | Tap "Report a problem" | "Report App Issue" with a switch "Let our team open this conversation", off, above "Attach diagnostics" | 5 s |
-| 18 | Tap the switch "Let our team open this conversation" | The switch is on | 3 s |
+| 17 | Tap "Report a problem" | "Report App Issue" with a switch "Send this conversation's ID, not its messages", off, above "Attach diagnostics" | 5 s |
+| 18 | Tap the switch "Send this conversation's ID, not its messages" | The switch is on | 3 s |
 | 19 | Tap the back arrow ("Go back") | The same chat; nothing was sent | 3 s |
 | 20 | Set up PHONE-LINK settings | "Settings" | 5 s |
 | 21 | Tap "Local" | "Profile" is the first row | 3 s |
@@ -249,22 +249,22 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-LINK support | "Support" with "Raise a ticket", "Describe the problem. Support replies here and by email.", "New ticket", and "No tickets yet" or the tickets of this account | 15 s |
+| 1 | Set up PHONE-LINK support | "Support" with "Raise a ticket", "Describe the problem. Replies appear here.", "New ticket", and "No tickets yet" or the tickets of this account | 15 s |
 | 2 | Tap "New ticket" | Fields "Subject" and "What happened", the switch "Attach diagnostics", on, with "Attach diagnostics: app version, platform, language, time zone and screen size. Nothing you were working on is sent.", "Cancel" and "Raise ticket" | 3 s |
 | 3 | Tap "Cancel" | The form is gone and "New ticket" is back | 3 s |
 | 4 | Tap "New ticket" | The form again | 3 s |
 | 5 | Tap the switch "Attach diagnostics" | The switch is off | 3 s |
 | 6 | Type `QA phone ticket` in "Subject" | The words are in the field | 3 s |
 | 7 | Type `This is a test.` in "What happened" | The words are in the field | 3 s |
-| 8 | Tap "Raise ticket" | "Ticket raised" with "The ticket is saved, but if it's urgent, also email" and the support address, because this server has no mail key | 20 s |
+| 8 | Tap "Raise ticket" | "Ticket raised" with "The support team can see it now. Replies appear here." | 20 s |
 | 9 | Tap "OK" | The form is gone; a row "QA phone ticket" with "Open ·" and today's date | 5 s |
 | 10 | Tap the row "QA phone ticket" | "Ticket" with the subject, "Open · Raised. Nobody on the support team has replied yet.", and "This is a test." under "You ·" and a time | 10 s |
 | 11 | Type `One more detail.` in the field "Write a reply" (read aloud "Reply") | "Send reply" is bright | 3 s |
 | 12 | Tap "Send reply" | "One more detail." under a second "You ·" and a time, and the field is empty | 20 s |
-| 13 | Tap "Close ticket" | "Close this ticket?" with "A closed ticket can't be reopened or replied to, but stays readable.", "Cancel" and "Close ticket" | 3 s |
+| 13 | Tap "Close ticket" | "Close this ticket?" with "You can still read it, and replying reopens it.", "Cancel" and "Close ticket" | 3 s |
 | 14 | Tap "Cancel" | The question closes and "Send reply" is still there | 3 s |
 | 15 | Tap "Close ticket" | "Close this ticket?" | 3 s |
-| 16 | Tap "Close ticket" in the question | "Closed · Finished. Raise a new ticket and reference this one to carry on." and no field for a reply | 20 s |
+| 16 | Tap "Close ticket" in the question | "Closed · Finished. Replying here reopens it.", the field for a reply, and no "Close ticket" | 20 s |
 | 17 | Tap the back arrow ("Go back") | "Support"; the row "QA phone ticket" reads "Closed ·" and today's date | 10 s |
 
 ### Edge cases

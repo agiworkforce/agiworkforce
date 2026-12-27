@@ -13,6 +13,19 @@ describe('mobile auth error messages', () => {
     );
   });
 
+  it.each(['network_error', 'clerk_offline'])(
+    'says the server could not be reached for the identity SDK error %s',
+    (code) => {
+      const lost = Object.assign(new Error('Network request failed'), { code });
+      expect(authErrorMessage(lost, 'sign-in')).toBe(
+        'Could not reach the server. Check your connection and try again.',
+      );
+      expect(authErrorMessage(lost, 'send-code')).toBe(
+        'Could not reach the server. Check your connection and try again.',
+      );
+    },
+  );
+
   it('never displays unclassified vendor diagnostics', () => {
     const error = { errors: [{ message: 'Token failed at /private/auth-route' }] };
     expect(authErrorMessage(error, 'sign-in')).toBe('Could not complete sign-in. Try again.');

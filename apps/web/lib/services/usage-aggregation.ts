@@ -37,12 +37,6 @@ export const SEARCH_QUOTA_FEATURE = 'search';
 export const SANDBOX_COMPUTE_QUOTA_FEATURE = 'sandbox_compute';
 
 /**
- * A request the caller sent. A search or a sandbox that a request starts is
- * booked as a row of its own: its cost counts, but it is not another request.
- */
-export const SENT_BY_CALLER = `coalesce(usage->>'quotaFeature', '') <> all (array['${SEARCH_QUOTA_FEATURE}', '${SANDBOX_COMPUTE_QUOTA_FEATURE}'])`;
-
-/**
  * Token counts live in the `usage` jsonb rather than in columns. Coalesced to
  * zero so a provider that reported no usage lowers nothing but the token count,
  * its cost still counts.
@@ -58,6 +52,32 @@ export const OUT_TOKENS = `
   coalesce((usage->>'outputTokens')::numeric, (usage->>'output_tokens')::numeric, (usage->>'completionTokens')::numeric, (usage->>'completion_tokens')::numeric, 0)`;
 
 export const COST_MICROUSD = `sum(coalesce(actual_cost_microusd, 0))::bigint`;
+
+/**
+ * The `usage.type` of calls a chat makes on its own beside a message the person
+ * sent. Their cost and tokens are in every sum; they are no request the person made.
+ */
+export const OWN_WORK_TYPES = [
+  'conversation_title',
+  'follow_up_suggestions',
+  'memory_extraction',
+  'context_compaction',
+] as const;
+
+export const OWN_WORK_LIST = `array[${OWN_WORK_TYPES.map((type) => `'${type}'`).join(', ')}]`;
+
+/**
+ * A request the caller sent. The product's own calls beside it, and a search or a
+ * sandbox it starts, are booked as rows of their own: their cost counts, but they are
+ * not another request.
+ */
+export const IS_REQUEST = `coalesce(usage->>'type', '') <> all (${OWN_WORK_LIST}) and coalesce(usage->>'quotaFeature', '') <> all (array['${SEARCH_QUOTA_FEATURE}', '${SANDBOX_COMPUTE_QUOTA_FEATURE}'])`;
+export const REQUESTS = `count(*) filter (where ${IS_REQUEST})::int as requests`;
+
+/** A row left with neither came from the product's own calls, at no cost to anyone. */
+export function holdsUsage(row: { requests: number; credits: number }): boolean {
+  return row.requests > 0 || row.credits > 0;
+}
 
 /** A group-by that returns more rows than this is a report nobody reads. */
 export const BREAKDOWN_LIMIT = 50;
