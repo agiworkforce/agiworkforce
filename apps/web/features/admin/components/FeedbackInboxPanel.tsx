@@ -28,10 +28,9 @@ import {
 import { FEEDBACK_TRIAGE_STATUSES, type FeedbackTriageStatus } from '../lib/feedback-triage';
 import { formatDateTime } from '../lib/operator-format';
 import { ACTION_CLASS } from '../lib/operator-styles';
+import { supportCaseHref } from '../lib/support-case-links';
 import { inPhrase } from '@shared/utils/format';
 import { toUserMessage } from '@/lib/user-error-message';
-
-const SUPPORT_CASE_PATH = '/admin/support?case=';
 
 const STATUS_LABEL: Record<FeedbackStatusFilter, string> = {
   new: 'New',
@@ -420,10 +419,7 @@ export default function FeedbackInboxPanel({
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {row.supportCase ? (
                   <>
-                    <a
-                      href={`${SUPPORT_CASE_PATH}${encodeURIComponent(row.supportCase.ticketId)}`}
-                      className={ACTION_CLASS}
-                    >
+                    <a href={supportCaseHref(row.supportCase.ticketId)} className={ACTION_CLASS}>
                       Open the case
                     </a>
                     <span className="text-sm text-muted-foreground">
