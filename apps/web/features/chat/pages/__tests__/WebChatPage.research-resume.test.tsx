@@ -592,7 +592,7 @@ describe('WebChatPage research Resume while another reply streams', () => {
     const afterReload = () => {
       __resetUnsentQuestionsForTests();
       __resetComposerDraftStorageForTests();
-      return takeUnsentQuestions(CONVERSATION_ID, () => false);
+      return takeUnsentQuestions(CONVERSATION_ID, () => false).map(({ text }) => text);
     };
 
     beforeEach(() => {

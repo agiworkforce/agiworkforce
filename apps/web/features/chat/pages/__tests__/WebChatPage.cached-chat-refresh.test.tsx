@@ -408,6 +408,8 @@ describe('WebChatPage opening a chat it already holds', () => {
       }),
     );
     nextLoad();
-    expect(takeUnsentQuestions(CONVERSATION_ID, () => false)).toEqual(['refused words']);
+    expect(takeUnsentQuestions(CONVERSATION_ID, () => false)).toMatchObject([
+      { text: 'refused words' },
+    ]);
   });
 });

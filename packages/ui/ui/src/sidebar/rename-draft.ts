@@ -43,9 +43,11 @@ let forgetFirstPress: (() => void) | null = null;
 /** The rows on the page, a chat's newest last: a drawer shows it a second time over the list. */
 const rows = new Map<string, Array<() => void>>();
 const lists = new Set<() => void>();
+/** The unseen field an input method is still at a word in: that word cannot move to another one. */
+let composingIn: HTMLInputElement | null = null;
 
 function waitingRename(): string | null {
-  return current?.unseen ? current.sessionId : null;
+  return current?.unseen && current.field !== composingIn ? current.sessionId : null;
 }
 
 function subscribeList(tellList: () => void): () => void {
@@ -55,7 +57,7 @@ function subscribeList(tellList: () => void): () => void {
   };
 }
 
-/** The chat whose name is being written while none of its rows is on the page. */
+/** The chat whose name waits for a row to go on in. */
 export function useWaitingRename(): string | null {
   return useSyncExternalStore(subscribeList, waitingRename, () => null);
 }
@@ -65,11 +67,21 @@ export function isRenameWaiting(sessionId: string): boolean {
   return waitingRename() === sessionId;
 }
 
+function offerToNewestRow(): void {
+  const sessionId = waitingRename();
+  const onPage = (sessionId !== null && rows.get(sessionId)) || [];
+  onPage[onPage.length - 1]?.();
+}
+
+function tellLists(): void {
+  for (const tellList of lists) tellList();
+}
+
 function setCurrent(next: Rename | null): void {
   const before = current;
   current = next;
   before?.stop();
-  for (const tellList of lists) tellList();
+  tellLists();
 }
 
 /**
@@ -159,10 +171,34 @@ function waitForRow(name: NewName, { value, start, end }: Written): void {
   const signal = hold(name, field, { unseen: true, close: () => {} });
   const finishWhenIdle = () => current?.field === field && current.finish();
   let timer = setTimeout(finishWhenIdle, IDLE_MS);
+  let afterWord: ReturnType<typeof setTimeout> | undefined;
   signal.addEventListener('abort', () => {
     clearTimeout(timer);
+    clearTimeout(afterWord);
+    if (composingIn === field) composingIn = null;
     field.remove();
   });
+  field.addEventListener(
+    'compositionstart',
+    () => {
+      clearTimeout(afterWord);
+      composingIn = field;
+      tellLists();
+    },
+    { signal },
+  );
+  // The key that ends a word can come after this, and so can the start of the next word.
+  field.addEventListener(
+    'compositionend',
+    () => {
+      afterWord = setTimeout(() => {
+        composingIn = null;
+        tellLists();
+        offerToNewestRow();
+      });
+    },
+    { signal },
+  );
   field.addEventListener(
     'input',
     () => {
@@ -188,14 +224,18 @@ function waitForRow(name: NewName, { value, start, end }: Written): void {
   );
   field.focus({ preventScroll: true });
   field.setSelectionRange(start, end);
-  const onPage = rows.get(name.sessionId) ?? [];
-  onPage[onPage.length - 1]?.();
+  offerToNewestRow();
+}
+
+/** The list lies over the page and closes with the press that opens a chat. */
+export function isInDrawer(row: Element): boolean {
+  return row.closest(DIALOG_SELECTOR) !== null;
 }
 
 /** Under a finger the drawer closes over the chat it opens, and that chat gets the keyboard. */
 function onlyOpens(row: Element): boolean {
   return (
-    row.closest(DIALOG_SELECTOR) !== null &&
+    isInDrawer(row) &&
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(hover: none)').matches
   );
@@ -234,7 +274,10 @@ export function takeRename(
   return true;
 }
 
-/** The row leaves the page. A name still being written in it waits for the next one. */
+/**
+ * The row leaves the page. A name still being written in it waits for the next one. A word an input
+ * method is still at stays as its letters: the browser ends it with the field.
+ */
 export function leaveRename(field: HTMLInputElement): void {
   if (current?.field !== field) return;
   const { sessionId, save } = current;

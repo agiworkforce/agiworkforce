@@ -27,6 +27,7 @@ import {
   beginRename,
   dropRename,
   expectSecondPress,
+  isInDrawer,
   leaveRename,
   offerRename,
   takeRename,
@@ -207,14 +208,19 @@ function SessionItemBase({
     save: (name: string) => latestRef.current.saveName(name),
   };
 
+  // The open chat keeps its row, unless the press on it closes the drawer the row is in.
+  const rowMayGo = (row: Element) => !isActive || isInDrawer(row);
+
   const select = (event: MouseEvent) => {
-    if (!isActive && event.detail === 1) expectSecondPress(event.currentTarget, nameToWrite);
+    if (event.detail === 1 && rowMayGo(event.currentTarget)) {
+      expectSecondPress(event.currentTarget, nameToWrite);
+    }
     onSelect(session.id);
   };
 
   const renameByDoubleClick = (event: MouseEvent) => {
-    if (isActive) startRename();
-    else beginRename(event.currentTarget, nameToWrite);
+    if (rowMayGo(event.currentTarget)) beginRename(event.currentTarget, nameToWrite);
+    else startRename();
   };
 
   const handleRowActivate = (event: MouseEvent) => {

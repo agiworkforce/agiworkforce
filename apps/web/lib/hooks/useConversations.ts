@@ -28,7 +28,7 @@ import {
 import { readPersistedSendEffort } from '@/features/chat/lib/persisted-send-effort';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { hasPendingDraftClear } from '@/features/chat/lib/pending-draft-clear';
-import { parkUnsentDraft } from '@/features/chat/lib/parked-draft';
+import { parkUnsentWords, withdrawSentWords } from '@/features/chat/lib/parked-draft';
 import { observeConversationDraftRevision } from '@/features/chat/services/conversation-draft';
 import {
   noteDraftOnServer,
@@ -877,7 +877,7 @@ export function useConversations(): UseConversationsReturn {
         if (hasPendingDraftClear(id) && !useChatStore.getState().getDraftContent(id)) {
           useChatStore.getState().clearDraftContent(id);
         } else if (serverDraft && !useChatStore.getState().getDraftContent(id)) {
-          const { draft, other } = readNewerDraft(
+          const { draft, other, otherAgeMs } = readNewerDraft(
             id,
             serverDraft,
             ageByServerClock(loadedConversationWire.draft_updated_at, serverTime),
@@ -885,7 +885,11 @@ export function useConversations(): UseConversationsReturn {
           if (draft === serverDraft) writePersistedDraft(id, serverDraft);
           noteDraftOnServer(id, serverDraft);
           useChatStore.getState().setDraftContent(draft, id);
-          parkUnsentDraft(id, other);
+          const readAt = Date.parse(serverTime ?? '');
+          const isDated = otherAgeMs !== null && !Number.isNaN(readAt);
+          parkUnsentWords(id, [
+            { text: other, ...(isDated ? { since: readAt - otherAgeMs } : {}) },
+          ]);
         }
 
         const messages: Message[] = loadedMessageWires.map((m) => {
@@ -908,6 +912,8 @@ export function useConversations(): UseConversationsReturn {
             metadata,
           };
         });
+
+        withdrawSentWords(id, messages);
 
         if (!quiet) {
           const sentEffort = readPersistedSendEffort(

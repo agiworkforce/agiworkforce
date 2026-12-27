@@ -455,7 +455,7 @@ export function Sidebar(props: SidebarProps) {
     const chat = sessions.find(({ id }) => id === waitingFor);
     if (!chat) return;
     if (!collapsed) bringIntoView(chat);
-    else if (sheetOpen === false) onToggleCollapse?.();
+    else if (!sheetOpen) onToggleCollapse?.();
   };
   const placeWaitingRenameRef = useRef(placeWaitingRename);
   useLayoutEffect(() => {

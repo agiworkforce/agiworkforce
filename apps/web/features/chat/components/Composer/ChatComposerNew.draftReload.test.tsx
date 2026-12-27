@@ -8,7 +8,7 @@ import {
 } from '@/lib/hooks/useConversations';
 import { useConversationDraftSync } from '@/features/chat/hooks/use-conversation-draft-sync';
 import { __resetSavedCopiesForTests } from '@/features/chat/lib/cached-transcript';
-import { parkUnsentDraft } from '@/features/chat/lib/parked-draft';
+import { parkUnsentDraft, parkUnsentWords } from '@/features/chat/lib/parked-draft';
 import {
   __resetUnsentQuestionsForTests,
   takeUnsentQuestions,
@@ -86,6 +86,15 @@ vi.mock('@shared/hooks/use-workspace-policy', async (importOriginal) => ({
 const CHAT = '00000000-0000-4000-8000-0000000000d1';
 const NEXT = 'next words';
 const REFUSED = 'refused words';
+const MESSAGE = {
+  parent_id: null,
+  role: 'user',
+  model: null,
+  provider: null,
+  input_tokens: 0,
+  output_tokens: 0,
+  metadata: {},
+};
 
 /** What the server holds of the draft, and whether an answer to a save still reaches the page. */
 const server = {
@@ -95,6 +104,7 @@ const server = {
   answers: true,
   /** How long ago the draft was saved, by a clock that has nothing to do with the page's. */
   draftAgeMs: 0,
+  messages: [] as object[],
   time: () => new Date(Date.parse(revision()) + server.draftAgeMs).toUTCString(),
 };
 
@@ -106,8 +116,11 @@ const changedElsewhere = (draft: string) => {
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { status: 200, headers: { date: server.time() } });
 
+let readAgain: () => Promise<boolean>;
+
 function Chat() {
-  const { loadConversation } = useConversations();
+  const { loadConversation, refreshOpenConversation } = useConversations();
+  readAgain = () => refreshOpenConversation(CHAT);
   useConversationDraftSync();
   const [read, setRead] = useState(false);
   useEffect(() => {
@@ -163,7 +176,14 @@ beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   forgetPage();
-  Object.assign(server, { draft: '', revision: 0, saves: 0, answers: true, draftAgeMs: 0 });
+  Object.assign(server, {
+    draft: '',
+    revision: 0,
+    saves: 0,
+    answers: true,
+    draftAgeMs: 0,
+    messages: [],
+  });
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -192,8 +212,8 @@ beforeEach(() => {
           draft: server.draft || null,
           draft_updated_at: server.revision > 0 ? revision() : null,
         },
-        messages: [],
-        total: 0,
+        messages: server.messages,
+        total: server.messages.length,
         hasMore: false,
       });
     }),
@@ -309,7 +329,7 @@ describe('the draft of a saved chat after a reload', () => {
     await saved('gamma');
     await reload();
     expect(await box()).toHaveValue('gamma');
-    expect(takeUnsentQuestions(CHAT, () => false)).toEqual(['beta']);
+    expect(takeUnsentQuestions(CHAT, () => false)).toMatchObject([{ text: 'beta' }]);
   });
 
   it('has the draft of the other tab when that one was written last, with its own above', async () => {
@@ -324,5 +344,137 @@ describe('the draft of a saved chat after a reload', () => {
 
     expect(await box()).toHaveValue('beta');
     expect(await screen.findByTestId('unsent-waiting')).toHaveTextContent('Not sent: gamma');
+  });
+
+  describe('that lost to another one and waits above the box', () => {
+    /** A message of the person, `seconds` after the server's draft was saved. */
+    const sentElsewhere = (content: string, seconds: number, role = 'user') => {
+      const sentAt = new Date(Date.parse(revision()) + seconds * 1_000).toISOString();
+      server.messages.push({
+        ...MESSAGE,
+        id: crypto.randomUUID(),
+        role,
+        content,
+        created_at: sentAt,
+      });
+    };
+    const withBetaWaiting = async () => {
+      await open();
+      await type(NEXT);
+      await saved(NEXT);
+      changedElsewhere('beta');
+      await type('gamma');
+      server.draftAgeMs = 60_000;
+      await reload();
+      expect(await screen.findByTestId('unsent-waiting')).toHaveTextContent('Not sent: beta');
+    };
+
+    it('is no longer called not sent once the other tab has sent it', async () => {
+      await withBetaWaiting();
+
+      sentElsewhere('beta', 30);
+      await act(async () => void (await readAgain()));
+
+      expect(screen.queryByTestId('unsent-waiting')).toBeNull();
+      expect(await box()).toHaveValue('gamma');
+      await reload();
+      expect(screen.queryByTestId('unsent-waiting')).toBeNull();
+      expect(takeUnsentQuestions(CHAT, () => false)).toEqual([]);
+    });
+
+    it('does not come back on the next page when it was sent in between', async () => {
+      await withBetaWaiting();
+      sentElsewhere('beta', 30);
+
+      await reload();
+
+      expect(await box()).toHaveValue('gamma');
+      expect(screen.queryByTestId('unsent-waiting')).toBeNull();
+      expect(takeUnsentQuestions(CHAT, () => false)).toEqual([]);
+    });
+
+    it('goes as well when it was the one written here', async () => {
+      await open();
+      await type(NEXT);
+      await saved(NEXT);
+      await type('gamma');
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+      changedElsewhere('beta');
+      await reload();
+      expect(await screen.findByTestId('unsent-waiting')).toHaveTextContent('Not sent: gamma');
+
+      sentElsewhere('gamma', 30);
+      await act(async () => void (await readAgain()));
+
+      expect(screen.queryByTestId('unsent-waiting')).toBeNull();
+      expect(await box()).toHaveValue('beta');
+    });
+
+    it('stays while the same words are only in an older message or in an answer', async () => {
+      await withBetaWaiting();
+
+      sentElsewhere('beta', -30);
+      sentElsewhere('beta', 30, 'assistant');
+      sentElsewhere('beta and more', 40);
+      await act(async () => void (await readAgain()));
+
+      expect(screen.getByTestId('unsent-waiting')).toHaveTextContent('Not sent: beta');
+      await reload();
+      expect(takeUnsentQuestions(CHAT, () => false)).toMatchObject([{ text: 'beta' }]);
+    });
+
+    it('goes for good when the person removes it', async () => {
+      await withBetaWaiting();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Remove: beta' }));
+
+      expect(screen.queryByTestId('unsent-waiting')).toBeNull();
+      expect(await box()).toHaveValue('gamma');
+      await reload();
+      expect(screen.queryByTestId('unsent-waiting')).toBeNull();
+      expect(takeUnsentQuestions(CHAT, () => false)).toEqual([]);
+    });
+  });
+
+  describe('that a message came back into, although the server turns out to hold it', () => {
+    const QUESTION = { id: '00000000-0000-4000-8000-0000000000e1', text: REFUSED };
+    const question = () => ({
+      ...MESSAGE,
+      id: QUESTION.id,
+      content: REFUSED,
+      created_at: revision(),
+    });
+
+    it.each([
+      ['empties the box that has only its words', '', '', null],
+      ['takes its row away and leaves the words of the box', NEXT, NEXT, REFUSED],
+    ])('%s', async (_name, written, left, row) => {
+      await open();
+      if (written) await type(written);
+      act(() => parkUnsentWords(CHAT, [QUESTION]));
+      if (row) expect(await screen.findByTestId('unsent-waiting')).toHaveTextContent(row);
+      else expect(await box()).toHaveValue(REFUSED);
+
+      server.messages.push(question());
+      await act(async () => void (await readAgain()));
+
+      expect(await box()).toHaveValue(left);
+      expect(screen.queryByTestId('unsent-waiting')).toBeNull();
+      expect(screen.queryByText(/Couldn't send/)).toBeNull();
+      await reload();
+      expect(await box()).toHaveValue(left);
+      expect(screen.queryByTestId('unsent-waiting')).toBeNull();
+    });
+
+    it('leaves the box alone once the person has changed its words', async () => {
+      await open();
+      act(() => parkUnsentWords(CHAT, [QUESTION]));
+      await type(`${REFUSED}, shorter`);
+
+      server.messages.push(question());
+      await act(async () => void (await readAgain()));
+
+      expect(await box()).toHaveValue(`${REFUSED}, shorter`);
+    });
   });
 });

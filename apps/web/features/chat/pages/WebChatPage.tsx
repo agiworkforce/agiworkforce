@@ -98,10 +98,11 @@ import { preloadTranscriptMarkdownWhenIdle } from '../lib/preload-transcript-mar
 import { claimUnsentOfClosedPages } from '../components/Composer/composer-draft-storage';
 import {
   forgetUnsentQuestion,
+  isQuestionSent,
   noteCorrectedQuestion,
   takeUnsentQuestions,
 } from '../lib/unsent-questions';
-import { parkUnsentDraft } from '../lib/parked-draft';
+import { parkUnsentDraft, parkUnsentWords } from '../lib/parked-draft';
 import { interactiveCardNeedsResume } from '@agiworkforce/cloud-contracts';
 import { useChatStreamRuntime } from '../components/ChatStreamRuntimeProvider';
 import {
@@ -2181,9 +2182,18 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         (state.activeConversationId === conversationId &&
           state.messagesByConversation[conversationId] !== undefined);
       if (!isRead) return false;
-      parkUnsentDraft(
+      const held =
+        conversationId === null
+          ? []
+          : (state.messagesByConversation[conversationId] ?? []).filter(({ id }) =>
+              isMessageHeld(id),
+            );
+      parkUnsentWords(
         conversationId,
-        takeUnsentQuestions(conversationId, isMessageHeld).join('\n\n'),
+        takeUnsentQuestions(
+          conversationId,
+          (question) => isMessageHeld(question.id) || isQuestionSent(question, held),
+        ),
       );
       return true;
     };
