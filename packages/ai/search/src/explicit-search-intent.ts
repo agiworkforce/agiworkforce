@@ -119,10 +119,12 @@ function buildPhrasePattern(phrases: readonly string[], notFollowedBy?: string):
  * "Answer from my notes and link to the source document" asks for the source of
  * the user's own notes. A request scoped to the user's own notes, files or
  * chats, or to a project's sources, asks for those as its sources, unless it
- * names the web itself.
+ * names the web itself. A project's sources need no word such as "from" before
+ * them; "my notes" does, because "compare my notes with the official report"
+ * wants a public source.
  */
 const OWN_CONTENT_SCOPE_PATTERN =
-  /\b(?:from|in|using|use|through|search|check|read|based\s+on|according\s+to|out\s+of|go(?:ing)?\s+through|look(?:ing)?\s+(?:in|at|through))\s+(?:(?:this|the)\s+project['’]s\s+(?:sources?|files?|notes?)|(?:my|our)\s+(?:own\s+)?(?:(?:private|personal|saved|uploaded|project|past|earlier|previous|prior)\s+)?(?:notes?|notebooks?|files?|documents?|docs|uploads?|attachments?|chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|records?|drafts?))\b/iu;
+  /\b(?:(?:this|the|my|our)\s+project['’]s\s+(?:sources|files|notes)|(?:sources|files|notes)\s+(?:(?:in|of|from)\s+(?:this|my|our)|in\s+the)\s+project|(?:from|in|of|do|summari[sz](?:e|ing)|using|use|through|search|check|read|based\s+on|according\s+to|out\s+of|go(?:ing)?\s+through|look(?:ing)?\s+(?:in|at|through))\s+(?:(?:this|the)\s+project['’]s\s+(?:sources?|files?|notes?)|(?:my|our)\s+(?:own\s+)?(?:(?:private|personal|saved|uploaded|project|past|earlier|previous|prior)\s+)?(?:notes?|notebooks?|files?|documents?|docs|uploads?|attachments?|chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|records?|drafts?)))\b/iu;
 const WEB_NOUN_PATTERN = /\b(?:web|internet|online|google)\b/iu;
 
 const SEARCH_VERB_PATTERN = buildPhrasePattern(SEARCH_VERB_PHRASES);

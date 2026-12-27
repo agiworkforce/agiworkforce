@@ -99,6 +99,19 @@ describe('detectExplicitWebSearchIntent', () => {
       "Write a briefing from this project's sources. Cite the source of each point.",
     ],
     ['the project by name', 'Go through the project’s files and cite the source of each claim.'],
+    [
+      'a summary of the open project',
+      "Write a summary of this project's sources. Cite the source of each point.",
+    ],
+    ['project files', "Summarise the project's files in two lines and cite the source."],
+    [
+      'the sources in the project',
+      'From the sources in this project, tell me who owns the budget and cite the source.',
+    ],
+    ['what the project says', 'What do the files in the project say about cost? Cite the source.'],
+    ['a project of ours', 'List our project’s notes and cite the source of each.'],
+    ['a summary of own notes', 'Summarize my notes and cite the source of each point.'],
+    ['what own files say', 'What do my files say about the budget? Cite the source.'],
   ])('reads a sources request scoped to %s as no request for web sources', (_shape, text) => {
     expect(detectExplicitWebSearchIntent(text)).toBeNull();
   });
@@ -111,6 +124,15 @@ describe('detectExplicitWebSearchIntent', () => {
     ],
     ['own notes beside a search verb', 'Check my notes, then search the web and cite sources.'],
     ['project files that name the web', "Use this project's files and cite sources from the web."],
+    [
+      'project files beside the internet',
+      "Summarise the project's files and cite sources from the internet.",
+    ],
+    ['the source of a public project', "Explain the project's source licence and cite the source."],
+    [
+      'the sources behind a named project',
+      'Name the sources of the project Gutenberg and cite the source.',
+    ],
     [
       'what a public project calls its own pages',
       "Based on the project's release notes, what changed? Cite sources.",

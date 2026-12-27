@@ -166,7 +166,7 @@ intent_pattern!(
 );
 intent_pattern!(
     OWN_CONTENT_SCOPE_PATTERN,
-    r###"(?i)\b(?:from|in|using|use|through|search|check|read|based\s+on|according\s+to|out\s+of|go(?:ing)?\s+through|look(?:ing)?\s+(?:in|at|through))\s+(?:(?:this|the)\s+project['’]s\s+(?:sources?|files?|notes?)|(?:my|our)\s+(?:own\s+)?(?:(?:private|personal|saved|uploaded|project|past|earlier|previous|prior)\s+)?(?:notes?|notebooks?|files?|documents?|docs|uploads?|attachments?|chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|records?|drafts?))\b"###
+    r###"(?i)\b(?:(?:this|the|my|our)\s+project['’]s\s+(?:sources|files|notes)|(?:sources|files|notes)\s+(?:(?:in|of|from)\s+(?:this|my|our)|in\s+the)\s+project|(?:from|in|of|do|summari[sz](?:e|ing)|using|use|through|search|check|read|based\s+on|according\s+to|out\s+of|go(?:ing)?\s+through|look(?:ing)?\s+(?:in|at|through))\s+(?:(?:this|the)\s+project['’]s\s+(?:sources?|files?|notes?)|(?:my|our)\s+(?:own\s+)?(?:(?:private|personal|saved|uploaded|project|past|earlier|previous|prior)\s+)?(?:notes?|notebooks?|files?|documents?|docs|uploads?|attachments?|chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|records?|drafts?)))\b"###
 );
 intent_pattern!(
     WEB_NOUN_PATTERN,
@@ -1237,6 +1237,13 @@ mod tests {
         assert!(!asks_for_web_sources(
             "Write a briefing from this project's sources. Cite the source of each point."
         ));
+        for own in [
+            "Write a summary of this project's sources. Cite the source of each point.",
+            "Summarise the project's files in two lines and cite the source.",
+            "From the sources in this project, tell me who owns the budget and cite the source.",
+        ] {
+            assert!(!asks_for_web_sources(own), "{own}");
+        }
         assert!(asks_for_web_sources(
             "Use this project's files and cite sources from the web."
         ));
