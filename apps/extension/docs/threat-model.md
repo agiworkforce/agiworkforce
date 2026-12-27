@@ -304,7 +304,9 @@ What the extension keeps for an account goes before the next one can use it.
    it happened here, on the website, from another device, or while no panel was
    open or the worker was not running.
 2. A read that failed, or that the sign-in service did not answer, is not a
-   sign-out. It throws, the panel offers a retry, and nothing is cleared.
+   sign-out. Neither is one with no session selected while the service's last
+   answer still lists one. It throws, the panel offers a retry, and nothing is
+   cleared.
 3. A log out ends exactly the session that was shown. The sign-in service or the
    AGI server must confirm it, within 8 seconds, before anything is stopped or
    cleared; without that nothing changes and the person can try again.

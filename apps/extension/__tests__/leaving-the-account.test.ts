@@ -338,6 +338,27 @@ describe('a sign-in that could not be read', () => {
   });
 });
 
+describe('a sign-in service that answers in part', () => {
+  it.each(['1', '0'])(
+    'is not taken for a log out while it lists the session (site cookie %s)',
+    async (cookie) => {
+      expect(await readAccount()).toEqual(FIRST);
+      harness.cookie.value = cookie;
+      harness.createClerkClient.mockResolvedValue({
+        ...(signedIn(FIRST) as object),
+        session: undefined,
+        user: undefined,
+      });
+      await startWorker();
+      expect(await dispatch({ type: 'GET_CLOUD_AUTH_TOKEN' })).toMatchObject({ success: false });
+      expect(kept()).toEqual(OWNED_KEYS);
+      harness.createClerkClient.mockResolvedValue(signedIn(FIRST));
+      expect(await readAccount()).toEqual(FIRST);
+      expect(kept()).toEqual(OWNED_KEYS);
+    },
+  );
+});
+
 describe('the message a page sends after a log out', () => {
   it('clears everything of the account, and says whether the profile went', async () => {
     await readAccount();

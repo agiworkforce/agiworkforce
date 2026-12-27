@@ -238,7 +238,10 @@ async function readClientAuthContext(
     // Without a network the SDK resolves all the same, with an empty client that has no id or with
     // what an earlier client was told. Neither is an answer, unless the site's cookie agrees.
     const answered = Boolean(clerk.client?.id) && globalThis.navigator?.onLine !== false;
-    if (!answered && (await syncHostSessionCookieState()) !== 'absent') {
+    // When the service refuses a token and then fails, the SDK deselects a session it still lists.
+    // That session has not ended, whatever the cookie says; a new client selects it again.
+    const stillListed = (clerk.client?.signedInSessions.length ?? 0) > 0;
+    if (stillListed || (!answered && (await syncHostSessionCookieState()) !== 'absent')) {
       if (nativeClient === clientRequest) nativeClient = null;
       throw new Error('The AGI Cloud session could not be read.');
     }
