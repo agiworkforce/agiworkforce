@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 Every window in which the program itself asks before a page or an agent may read a folder, run a command, use the screen, listen, or act in Chrome, and the permissions of macOS behind them. The settings with the same names are in `desktop/desktop-settings.md`.
 
@@ -312,7 +312,7 @@ First run: to confirm
 | 37 | Error | Click the switch for dictation off in Settings, "Capabilities", "Voice" | It is off | 5 s |
 | 38 | Error | Press Option Shift V over TextEdit | The bar says "Dictation is off. Turn it on in Settings > Capabilities > Voice, then press the shortcut again." | 15 s |
 | 39 | Error | Open `http://localhost:3000/quick-ask/dictate` in Chrome | "This bar opens from Desktop, over the app you dictate into." | 15 s |
-| 40 | Error | Look for the notification "Opening AGI Desktop" with "Press the dictation shortcut again once the window is open." | BLOCKED: it shows only when neither a window nor the Quick Ask panel can open; with the window closed the panel opens and listens | 5 s |
+| 40 | Error | Look for the notification "Opening AGI Desktop" with "Press the dictation shortcut again once the window is open." | BLOCKED: it shows only when neither a window nor the Quick Ask panel can open; with the window closed the panel opens and listens ; when no page there takes it within a few seconds, "Dictation did not start" with "Open a chat in AGI Desktop, then press the shortcut again." | 10 s |
 | 41 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
 | 42 | Offline | Press Option Shift V over TextEdit | No bar, or one that says it failed. Nothing is typed | 20 s |
 | 43 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |

@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 What the program itself draws before and around the web page: the start, the sign-in screen, the screens for no connection and a crash, links that open the app, and updates. Sign-in pages in the browser are in `account/device-sign-in-and-pairing.md`; menus are in `desktop/menus-tray-and-shortcuts.md`.
 
@@ -338,7 +338,7 @@ First run: to confirm
 | 4 | Wait for a newer version to be loaded | BLOCKED: a notification "AGI Desktop update ready" with "Version" and its number "is downloaded. Restart AGI Desktop to finish updating." and the button "Relaunch to update" | 600 s |
 | 5 | Look at the top of the window | BLOCKED: a bar "AGI Desktop 1.0.1 is ready to install" with "Restart to finish updating.", "Relaunch to update" and "Later". When only an installer exists it reads "is available" with "Download installer" and "Later" | 10 s |
 | 6 | Click "Later" | BLOCKED: the bar goes; in Settings the row still says "is ready. Restart Desktop to finish updating." with "Relaunch to update" | 5 s |
-| 7 | Choose "Check for Updates…" in the first menu | BLOCKED: "AGI Desktop 1.0.1 is ready to install." with "Relaunch to update" and "Later". While it loads: "An update for AGI Desktop is downloading." When that failed: "AGI Desktop 1.0.1 could not be downloaded." with "Download Installer" and "Later" | 20 s |
+| 7 | Choose "Check for Updates…" in the first menu | BLOCKED: "AGI Desktop 1.0.1 is ready to install." with "Relaunch to update" and "Later". While it loads: "An update for AGI Desktop is downloading." On a personal hotspot or in Low Data Mode: "It is not downloading, because this network is in Low Data Mode or is a personal hotspot.", and the row in Settings says "It waits for another network" When that failed: "AGI Desktop 1.0.1 could not be downloaded." with "Download Installer" and "Later" | 20 s |
 | 8 | Click "Relaunch to update" | BLOCKED: with work running, the question "Quitting stops the work running on this computer."; after yes the program restarts in the new version, at the same page | 120 s |
 | 9 | Look on Windows | BLOCKED, needs a Windows PC: the window has the system's own title bar, "Settings", "Launch at Login" and Exit are in the menu "File", "Check for Updates" is in "Help", and the program does not update itself | 10 s |
 | 10 | Look on Linux | BLOCKED, needs a Linux PC: the same places as on Windows; closing the last window keeps the program in the tray, or ends it when there is no tray | 10 s |

@@ -1477,6 +1477,7 @@
         "settings:web/local-mcp",
         "settings:web/storage",
         "file:apps/web/features/desktop-host/components/DesktopSettings*",
+        "file:apps/web/features/desktop-host/components/DesktopDownload*",
         "file:apps/web/features/desktop-host/components/ComputerUseSettings*",
         "file:apps/web/features/desktop-host/components/Storage*",
         "file:apps/web/features/desktop-host/components/BrowserPaneSettings*",
