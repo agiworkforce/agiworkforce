@@ -23,6 +23,7 @@ const ITEM: SupportReviewItem = {
   kind: 'abstention',
   reason: 'no_relevant_source',
   question: 'Can I pay by invoice?',
+  questionVia: null,
   assistantSeq: 2,
   createdAt: '2026-12-13T11:00:00.000Z',
   status: 'open',

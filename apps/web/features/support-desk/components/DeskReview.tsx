@@ -14,7 +14,7 @@ import {
 import { toUserMessage } from '@/lib/user-error-message';
 
 import { DeskRequestError, fetchReviewItems, markReviewed } from '../lib/desk-api';
-import { formatDateTime } from '../lib/desk-format';
+import { UNPROVEN_LABEL, formatDateTime } from '../lib/desk-format';
 import { ConversationPreview } from './ConversationPreview';
 import { chip } from './desk-chip';
 
@@ -76,6 +76,11 @@ function ReviewEntry({
         <span className="text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</span>
       </div>
       <p className="text-sm">
+        {item.questionVia ? (
+          <span className="font-medium text-warning-text">
+            {UNPROVEN_LABEL[item.questionVia]}:{' '}
+          </span>
+        ) : null}
         {item.question ?? (
           <span className="text-muted-foreground">No customer question recorded.</span>
         )}

@@ -201,6 +201,19 @@ describe('MessengerConversation', () => {
     ).toHaveAttribute('data-author', 'system');
   });
 
+  it.each([
+    ['access_link', 'Sent from an email link'],
+    ['signed_out', 'Sent while signed out'],
+  ] as const)('never tells the owner they said what came by %s', (via, label) => {
+    const [first] = MESSAGES;
+    renderConversation(
+      thread({ messages: [{ ...first, payload: { via } } as SupportMessageView] }),
+    );
+    const words = screen.getByText('I was charged twice').closest('li');
+    expect(words).toHaveTextContent(label);
+    expect(words).not.toHaveTextContent('You said');
+  });
+
   it('shows the case status the server gave and who has the conversation, with no person request while one does', () => {
     renderConversation(thread());
     expect(screen.getByText('In progress')).toBeVisible();

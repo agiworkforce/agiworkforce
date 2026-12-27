@@ -34,7 +34,14 @@ const ROW = {
   reference: 'AGI-20261213-ABCDEF12',
   conversationId: '5b4a4c1e-6f3b-4c0a-9f36-6b3e1f2a7c56',
   title: 'Charged twice',
-  customer: { userId: 'user_c', displayName: 'Casey', email: 'casey@example.com', plan: 'Premium' },
+  customer: {
+    userId: 'user_c',
+    displayName: 'Casey',
+    email: 'casey@example.com',
+    plan: 'Premium',
+    isSender: true,
+    senderEmail: null,
+  },
   productSurface: 'web',
   category: 'billing',
   priority: 'normal',
@@ -49,6 +56,7 @@ const ROW = {
   lastCustomerMessageAt: '2026-12-13T09:00:00.000Z',
   lastStaffMessageAt: null,
   lastCustomerMessagePreview: 'I was charged twice this month',
+  lastCustomerMessageVia: null,
   firstResponseDueAt: '2099-12-15T09:00:00.000Z',
   firstResponseAt: null,
   responseDueAt: '2099-12-15T09:00:00.000Z',
@@ -102,6 +110,7 @@ const DETAIL = {
     handler: 'human_requested',
     handlerChangedAt: null,
     resolution: null,
+    visitor: false,
     surface: 'web-app',
     createdAt: '2026-12-13T09:00:00.000Z',
     lastActivityAt: '2026-12-13T09:00:00.000Z',
@@ -342,6 +351,116 @@ describe('SupportDesk', () => {
     renderDesk();
     const thread = await screen.findByRole('log', { name: 'Conversation with the customer' });
     expect(await within(thread).findByText(/Sent from an email link/)).toBeTruthy();
+  });
+
+  describe('a recovery request somebody not signed in sent about an account', () => {
+    const words = 'Lost: the two-factor device';
+    const row = {
+      ...ROW,
+      title: 'Account recovery request',
+      escalationReason: 'recovery',
+      customer: { ...ROW.customer, isSender: false, senderEmail: 'stranger@example.com' },
+      lastCustomerMessagePreview: words,
+      lastCustomerMessageVia: 'signed_out',
+    };
+    const event = (id: string, eventType: string, detail: Record<string, unknown>) => ({
+      id,
+      actorKind: 'customer',
+      actor: null,
+      eventType,
+      detail,
+      createdAt: ROW.createdAt,
+    });
+    beforeEach(() => {
+      const served = fetchMock.getMockImplementation() as (
+        url: string,
+        init?: RequestInit,
+      ) => Promise<Response>;
+      fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+        if (url.startsWith('/api/support/staff/tickets?')) return json({ ...INBOX, cases: [row] });
+        if (url === `/api/support/staff/tickets/${TICKET}`) {
+          return json({
+            ...DETAIL,
+            case: { ...DETAIL.case, ...row },
+            conversation: { ...DETAIL.conversation, visitor: true },
+            messages: [{ ...DETAIL.messages[0], payload: { via: 'signed_out' }, body: words }],
+            nextAfter: 1,
+            events: [
+              event('e1', 'case_opened', {}),
+              event('e2', 'customer_replied', { via: 'access_link' }),
+            ],
+          });
+        }
+        return served(url, init);
+      });
+    });
+
+    it('never calls the words the customer’s, in the list, the thread or the history', async () => {
+      renderDesk();
+      const list = await screen.findByRole('region', { name: /All open cases/ });
+      expect(await within(list).findByText('About Casey')).toBeTruthy();
+      expect(within(list).getByText('stranger@example.com')).toBeTruthy();
+      expect(within(list).queryByText('casey@example.com')).toBeNull();
+      expect(within(list).getByText(/Sent while signed out, not verified/)).toBeTruthy();
+      expect(within(list).getByText(/^Someone not signed in wrote/)).toBeTruthy();
+      expect(within(list).queryByText(/Customer wrote/)).toBeNull();
+
+      const thread = await screen.findByRole('log', { name: 'Conversation with the customer' });
+      expect(within(thread).getByText(/Sent while signed out, not verified/)).toBeTruthy();
+      expect(within(thread).queryByText(/Customer,/)).toBeNull();
+
+      const history = screen.getByRole('region', { name: 'History' });
+      expect(
+        within(history)
+          .getAllByRole('listitem')
+          .map((item) => item.textContent),
+      ).toEqual([
+        expect.stringMatching(/^Case opened, Someone not signed in,/),
+        expect.stringMatching(/^Reply received, Someone not signed in,/),
+      ]);
+    });
+
+    it('keeps the sender and their address apart from the account it is about', async () => {
+      renderDesk();
+      const sender = await screen.findByRole('region', { name: 'Who sent this' });
+      expect(within(sender).getByText('Sent while signed out, not verified')).toBeTruthy();
+      expect(within(sender).getByText('stranger@example.com')).toBeTruthy();
+      const account = screen.getByRole('region', { name: 'Account this is about' });
+      expect(within(account).getByText('casey@example.com')).toBeTruthy();
+      expect(screen.queryByRole('region', { name: 'Customer' })).toBeNull();
+    });
+
+    it('does not say the customer wrote again when it was somebody else', async () => {
+      const served = fetchMock.getMockImplementation() as (
+        url: string,
+        init?: RequestInit,
+      ) => Promise<Response>;
+      fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+        url.endsWith('/replies')
+          ? json({ error: { message: 'x', details: { reason: 'unseen_customer_message' } } }, 409)
+          : served(url, init),
+      );
+      renderDesk();
+      fireEvent.change(await screen.findByLabelText('Reply to the customer'), {
+        target: { value: 'Send proof.' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+      expect((await screen.findByRole('alert')).textContent).toMatch(
+        /^Someone not signed in wrote again/,
+      );
+    });
+  });
+
+  it('calls a visitor without an account a visitor', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.startsWith('/api/support/staff/tickets?')
+        ? json({ ...INBOX, cases: [{ ...ROW, customer: { ...ROW.customer, userId: null } }] })
+        : json({ ...DETAIL, conversation: { ...DETAIL.conversation, visitor: true } }),
+    );
+    renderDesk();
+    const thread = await screen.findByRole('log', { name: 'Conversation with the customer' });
+    expect(within(thread).getByText(/^Visitor,/)).toBeTruthy();
+    expect(await screen.findByText(/^Visitor wrote/)).toBeTruthy();
   });
 
   it('shows what the report behind a case carried, with its screenshot and the way back', async () => {

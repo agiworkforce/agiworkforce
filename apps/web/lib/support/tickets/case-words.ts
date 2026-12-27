@@ -1,6 +1,7 @@
 import {
   APPEAL_TICKET_SUBJECT,
   RECOVERY_TICKET_SUBJECT,
+  SUPPORT_UNPROVEN_VIA,
 } from '@agiworkforce/cloud-contracts/support';
 
 /**
@@ -13,7 +14,47 @@ import {
 /** Cases whose requester has not shown that the account they name is theirs. */
 export const UNPROVEN_REQUESTER_REASONS: ReadonlySet<string> = new Set(['recovery', 'appeal']);
 
-const quoted = (values: Iterable<string>) => [...values].map((value) => `'${value}'`).join(', ');
+const sqlText = (value: string) => `'${value.replaceAll("'", "''")}'`;
+const quoted = (values: Iterable<string>) => [...values].map(sqlText).join(', ');
+
+/**
+ * The first line of an appeal sent signed out, which only the server writes. Anyone who knows a
+ * suspended account's address can send one, and an app that shows a ticket without the mark of
+ * its messages still shows this.
+ */
+export const SIGNED_OUT_APPEAL_NOTICE =
+  "[Sent while signed out. The sender gave this account's email address and was not verified as its owner.]";
+
+/** The same for a message through an emailed link, added where a ticket is read as plain text. */
+export const EMAIL_LINK_NOTICE =
+  '[Sent from an email link. The sender was not signed in to this account.]';
+
+/**
+ * How a row of `support_handoff_messages` arrived when nobody signed in to the account it names
+ * wrote it, else null. `message` is its alias. Recovery requests and signed-out appeals stored
+ * before their messages were marked are told by their case and by the line above.
+ */
+export function unprovenViaSql(message: string): string {
+  return `(case
+    when ${message}.author <> 'user' then null
+    when ${message}.payload ->> 'via' in (${quoted(SUPPORT_UNPROVEN_VIA)})
+      then ${message}.payload ->> 'via'
+    when starts_with(${message}.body, ${sqlText(SIGNED_OUT_APPEAL_NOTICE)}) then 'signed_out'
+    when exists (select 1 from public.support_tickets about
+                  where about.handoff_session_id = ${message}.session_id
+                    and (about.escalation_reason = 'recovery'
+                         or about.subject = ${sqlText(RECOVERY_TICKET_SUBJECT)}))
+      then 'signed_out'
+  end)`;
+}
+
+/** What opened a conversation, by `unprovenViaSql`, as a lateral join named `alias`. */
+export function openingViaJoinSql(conversationId: string, alias: string): string {
+  return `left join lateral (
+    select ${unprovenViaSql('o')} as via from public.support_handoff_messages o
+     where o.session_id = ${conversationId} and o.author = 'user'
+     order by o.seq limit 1) ${alias} on true`;
+}
 
 /** A case from before cases had a reason carries `form`, and only its subject says what it is. */
 function requesterUnproven(ticket: string): string {

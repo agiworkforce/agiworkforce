@@ -273,9 +273,13 @@ in the product.
   conversation.
 - **Emailed links.** A link reaches one conversation, reads it and sends a
   message, nothing else; it stops working when the case is resolved or closed.
-  A message sent through a link is marked "Sent from an email link" in the desk:
-  on an access recovery or an appeal, its sender has not been shown to be the
-  account holder.
+- **Words nobody signed in wrote** are never shown as the customer's. A message
+  through a link is marked "Sent from an email link", and one from the recovery
+  form or a signed-out appeal "Sent while signed out, not verified", in the
+  thread, the lists, the review list and the history. A case such a person
+  opened is headed "About" the account it names, with the address they gave
+  under "Who sent this" and the account apart under "Account this is about".
+  The account holder's messenger does not say "You" of them either.
 - **Email.** Nothing in the product verifies who sent an email. Ask for the
   **User ID**, and the **Organization ID** for a workspace question, from
   Settings, Account; they locate the account and grant nothing.

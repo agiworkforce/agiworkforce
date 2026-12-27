@@ -51,7 +51,11 @@ export function ConversationPreview({
           {toUserMessage(conversation.error, 'The conversation could not be loaded.')}
         </p>
       ) : (
-        <DeskThread messages={conversation.data.messages} viewerId={null} />
+        <DeskThread
+          messages={conversation.data.messages}
+          viewerId={null}
+          visitor={conversation.data.conversation.visitor}
+        />
       )}
     </section>
   );

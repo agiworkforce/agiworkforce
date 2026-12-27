@@ -78,7 +78,7 @@ export async function sendCustomerMessage(input: {
       ownerSessionKey: input.ownerSessionKey,
       clientMessageId: input.clientMessageId,
       body: input.body,
-      viaAccessLink: input.viaAccessLink,
+      via: input.viaAccessLink ? 'access_link' : null,
     });
     const events: SupportEventMessageView[] = [];
     if (stored.replayed) return { stored, events };
@@ -96,6 +96,7 @@ export async function sendCustomerMessage(input: {
       conversationId: input.conversationId,
       messageSeq: stored.message.seq,
       at: new Date(stored.message.createdAt),
+      via: stored.message.payload.via ?? null,
     });
     events.push(...caseResult.events);
     return { stored, events };

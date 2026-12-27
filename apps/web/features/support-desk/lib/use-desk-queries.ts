@@ -146,8 +146,13 @@ export async function applyMutation(
 }
 
 /** After a stale write: drop the cache and read the case whole. */
-export async function reloadCase(client: QueryClient, ticketId: string): Promise<void> {
+export async function reloadCase(
+  client: QueryClient,
+  ticketId: string,
+): Promise<SupportDeskCaseDetail> {
   await client.cancelQueries({ queryKey: deskKeys.case(ticketId), exact: true });
-  client.setQueryData(deskKeys.case(ticketId), await fetchCase(ticketId));
+  const detail = await fetchCase(ticketId);
+  client.setQueryData(deskKeys.case(ticketId), detail);
   void client.invalidateQueries({ queryKey: ['support-desk', 'inbox'] });
+  return detail;
 }

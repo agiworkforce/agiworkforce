@@ -84,6 +84,12 @@ export function buildCustomerEmail(input: {
   };
 }
 
+/** Whoever writes on a recovery or an appeal may not be the customer the case names. */
+const UNPROVEN_WAITING = {
+  subject: 'Reply waiting',
+  line: 'A message on an access recovery or appeal case is waiting for a reply.',
+};
+
 const STAFF_LINE: Readonly<Record<StaffNotificationEvent, string>> = {
   staff_case_opened: 'A support case is waiting for a specialist.',
   staff_customer_waiting: 'A customer is waiting for a reply on a support case.',
@@ -96,8 +102,11 @@ export function buildStaffAlertEmail(input: {
   category: SupportCaseCategory;
   priority: TicketPriority;
   deskUrl: string;
+  unprovenRequester: boolean;
 }): EmailContent {
-  const line = STAFF_LINE[input.event];
+  const unproven = input.unprovenRequester && input.event === 'staff_customer_waiting';
+  const line = unproven ? UNPROVEN_WAITING.line : STAFF_LINE[input.event];
+  const what = unproven ? UNPROVEN_WAITING.subject : STAFF_SUBJECT[input.event];
   const facts = [
     `Reference: ${input.reference}`,
     `Category: ${SUPPORT_CASE_CATEGORY_LABEL[input.category]}`,
@@ -110,7 +119,7 @@ export function buildStaffAlertEmail(input: {
     `<p style="margin:0"><a href="${escapeHtml(input.deskUrl)}">Open it in the support desk</a></p>`,
   ]);
   return {
-    subject: `[${SUPPORT_NAME}] ${STAFF_SUBJECT[input.event]} ${input.reference} · ${input.priority} · ${SUPPORT_CASE_CATEGORY_LABEL[input.category]}`,
+    subject: `[${SUPPORT_NAME}] ${what} ${input.reference} · ${input.priority} · ${SUPPORT_CASE_CATEGORY_LABEL[input.category]}`,
     text,
     html,
   };

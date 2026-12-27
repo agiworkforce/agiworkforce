@@ -25,12 +25,8 @@ vi.mock('../service', () => service);
 
 import { APPEAL_TICKET_SUBJECT } from '@agiworkforce/cloud-contracts/support';
 import { sendCustomerTicketEmail } from '@/lib/support/handoff/escalation-email';
-import {
-  SIGNED_OUT_APPEAL_NOTICE,
-  readLatestAppeal,
-  submitAccountAppeal,
-  submitSignedOutAppeal,
-} from '../appeals';
+import { SIGNED_OUT_APPEAL_NOTICE } from '../case-words';
+import { readLatestAppeal, submitAccountAppeal, submitSignedOutAppeal } from '../appeals';
 
 const APPEAL = { id: 'appeal-1', subject: APPEAL_TICKET_SUBJECT, status: 'resolved' };
 
@@ -87,6 +83,7 @@ describe('appeal authorship', () => {
     expect(service.replyToTicket).toHaveBeenCalledTimes(1);
     expect(storedMessage().split('\n')[0]).toBe(SIGNED_OUT_APPEAL_NOTICE);
     expect(storedMessage().endsWith(MESSAGE)).toBe(true);
+    expect(service.replyToTicket.mock.calls[0]?.[0]).toMatchObject({ via: 'signed_out' });
   });
 
   it('marks a signed-out appeal that opens a new ticket as unverified', async () => {
@@ -95,6 +92,7 @@ describe('appeal authorship', () => {
     await submitSignedOutAppeal({ email: 'owner@example.com', message: MESSAGE });
 
     expect(service.fileTicket).toHaveBeenCalledTimes(1);
+    expect(service.fileTicket.mock.calls[0]?.[0]).toMatchObject({ via: 'signed_out' });
     expect(storedMessage().split('\n')[0]).toBe(SIGNED_OUT_APPEAL_NOTICE);
   });
 
@@ -109,6 +107,10 @@ describe('appeal authorship', () => {
     expect(sendCustomerTicketEmail).toHaveBeenCalledWith(
       expect.objectContaining({ to: 'owner@example.com', ticketId: 'appeal-new' }),
     );
+    // The owner of the address may not be who wrote it.
+    const [receipt] = vi.mocked(sendCustomerTicketEmail).mock.calls[0] as [{ body: string }];
+    expect(receipt.body).not.toMatch(/your appeal/i);
+    expect(receipt.body).toMatch(/somebody who was not signed in/);
   });
 
   it('stores a signed-in appeal as the owner wrote it, with no unverified line', async () => {
@@ -117,6 +119,7 @@ describe('appeal authorship', () => {
     await submitAccountAppeal('user_1', MESSAGE);
 
     expect(storedMessage()).toBe(MESSAGE);
+    expect(service.replyToTicket.mock.calls[0]?.[0]).toMatchObject({ via: null });
   });
 });
 

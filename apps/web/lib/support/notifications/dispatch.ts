@@ -170,6 +170,7 @@ async function deliverOne(db: Pick<DatabaseAdapter, 'query'>, row: OutboxRow): P
       category: row.category,
       priority: row.priority,
       deskUrl: deskCaseUrl(row.ticket_id),
+      unprovenRequester: UNPROVEN_REQUESTER_REASONS.has(row.escalation_reason ?? ''),
     });
   } else {
     to = await resolveCustomerEmail(db, row.session_id);

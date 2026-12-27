@@ -23,6 +23,7 @@ import {
   type SupportDeskCase,
   type SupportDeskCaseRow,
   type SupportDeskConversationView,
+  type SupportDeskCustomer,
   type SupportDeskInboxQuery,
   type SupportDeskPerson,
   type SupportDeskView,
@@ -30,6 +31,7 @@ import {
   type SupportRefundRequestSummary,
   type SupportStaffLiveConversationEntry,
   type SupportToolRunView,
+  type SupportUnprovenVia,
   type TicketEscalation,
 } from '@agiworkforce/cloud-contracts/support';
 
@@ -46,6 +48,7 @@ import {
   RECENT_SORT_KEY,
   WORK_SORT_KEY,
 } from './desk-views';
+import { openingViaJoinSql, unprovenViaSql } from './case-words';
 import { readHandover } from './handover';
 import { entitledPlanLabels } from './customer-plans';
 
@@ -60,14 +63,37 @@ type Db = Pick<DatabaseAdapter, 'query'>;
 
 export const LAST_MESSAGE_PREVIEW_CHARS = 160;
 
-interface CaseRow {
+/** Who a case or conversation names and who opened it, as both lists select it. */
+interface CustomerRow {
+  user_id: string | null;
+  customer_display_name: string | null;
+  /** The address to write to: the one given, else the account's. */
+  email: string | null;
+  account_email: string | null;
+  is_sender: boolean;
+}
+
+function toCustomer(
+  row: CustomerRow,
+  canSeeEmail: boolean,
+  plans: ReadonlyMap<string, string | null>,
+): SupportDeskCustomer {
+  const given = row.email && row.email.toLowerCase() !== row.account_email?.toLowerCase();
+  return {
+    userId: row.user_id,
+    displayName: row.customer_display_name,
+    email: canSeeEmail ? (row.is_sender ? row.email : row.account_email) : null,
+    plan: row.user_id ? (plans.get(row.user_id) ?? null) : null,
+    isSender: row.is_sender,
+    senderEmail: canSeeEmail && !row.is_sender && given ? row.email : null,
+  };
+}
+
+interface CaseRow extends CustomerRow {
   id: string;
   reference_id: string | null;
   handoff_session_id: string;
   subject: string;
-  user_id: string | null;
-  customer_display_name: string | null;
-  email: string | null;
   product_surface: SupportDeskCaseRow['productSurface'];
   category: SupportDeskCaseRow['category'];
   priority: SupportDeskCaseRow['priority'];
@@ -83,6 +109,7 @@ interface CaseRow {
   last_customer_message_at: string | null;
   last_staff_message_at: string | null;
   last_customer_message: string | null;
+  last_customer_via: SupportUnprovenVia | null;
   first_response_due_at: string | null;
   first_response_at: string | null;
   response_due_at: string | null;
@@ -111,14 +138,16 @@ interface CaseDetailRow extends CaseRow {
 const CASE_SELECT = `
   t.id, s.reference_id, t.handoff_session_id, t.subject, t.user_id,
   p.display_name as customer_display_name,
-  coalesce(nullif(t.email, ''), s.contact_email, p.email) as email,
+  coalesce(nullif(t.email, ''), s.contact_email, p.email) as email, p.email as account_email,
+  (t.user_id is null or s.id is null or (s.owner_user_id is not null and opening.via is null))
+    as is_sender,
   coalesce(t.product_surface, s.product_surface) as product_surface, t.category, t.priority,
   t.status, t.waiting_on, s.handler,
   t.assigned_to_user_id,
   coalesce(ap.display_name, ap.email) as assignee_name,
   t.escalation_reason, t.tags, t.created_at, t.updated_at,
   t.last_customer_message_at, t.last_staff_message_at,
-  lm.body as last_customer_message,
+  lm.body as last_customer_message, lm.via as last_customer_via,
   t.first_response_due_at, t.first_response_at, t.response_due_at,
   rr.id as refund_request_id,
   coalesce(rr.assessed_refund_cents, rr.charge_amount_cents) as refund_amount_cents,
@@ -132,10 +161,11 @@ const CASE_FROM = `
   left join public.profiles p on p.id = t.user_id
   left join public.profiles ap on ap.id = t.assigned_to_user_id
   left join lateral (
-    select m.body from public.support_handoff_messages m
+    select m.body, ${unprovenViaSql('m')} as via from public.support_handoff_messages m
      where m.session_id = t.handoff_session_id and m.author = 'user'
      order by m.seq desc limit 1
   ) lm on true
+  ${openingViaJoinSql('t.handoff_session_id', 'opening')}
   left join lateral (
     select r.id, r.assessed_refund_cents, r.charge_amount_cents, r.charge_currency, r.status
       from public.billing_refund_requests r
@@ -168,12 +198,7 @@ function toCaseRow(
     reference: row.reference_id ?? row.id,
     conversationId: row.handoff_session_id,
     title: row.subject,
-    customer: {
-      userId: row.user_id,
-      displayName: row.customer_display_name,
-      email: canSeeEmail ? (row.email ?? null) : null,
-      plan: row.user_id ? (plans.get(row.user_id) ?? null) : null,
-    },
+    customer: toCustomer(row, canSeeEmail, plans),
     productSurface: row.product_surface,
     category: row.category,
     priority: row.priority,
@@ -193,6 +218,7 @@ function toCaseRow(
     lastCustomerMessageAt: iso(row.last_customer_message_at),
     lastStaffMessageAt: iso(row.last_staff_message_at),
     lastCustomerMessagePreview: preview(row.last_customer_message),
+    lastCustomerMessageVia: row.last_customer_via,
     firstResponseDueAt: iso(row.first_response_due_at),
     firstResponseAt: iso(row.first_response_at),
     responseDueAt: iso(row.response_due_at),
@@ -392,6 +418,7 @@ interface ConversationRow {
   handler: SupportDeskConversationView['handler'];
   handler_changed_at: string | null;
   resolution: SupportDeskConversationView['resolution'];
+  visitor: boolean;
   surface: string;
   created_at: string;
   last_activity_at: string;
@@ -403,8 +430,8 @@ export async function readDeskConversation(
   conversationId: string,
 ): Promise<SupportDeskConversationView | null> {
   const rows = await db.query<ConversationRow>(
-    `select id, status, handler, handler_changed_at, resolution, surface, created_at,
-            last_activity_at, message_seq
+    `select id, status, handler, handler_changed_at, resolution, owner_user_id is null as visitor,
+            surface, created_at, last_activity_at, message_seq
        from public.support_handoff_sessions
       where id = $1`,
     [conversationId],
@@ -417,6 +444,7 @@ export async function readDeskConversation(
     handler: row.handler,
     handlerChangedAt: iso(row.handler_changed_at),
     resolution: row.resolution,
+    visitor: row.visitor,
     surface: row.surface,
     createdAt: iso(row.created_at) as string,
     lastActivityAt: iso(row.last_activity_at) as string,
@@ -705,35 +733,39 @@ export async function listStaffConversations(
     cursor: KeysetCursor | null;
   },
 ): Promise<(SupportStaffLiveConversationEntry & { sortKey: string })[]> {
-  const rows = await db.query<{
-    id: string;
-    reference_id: string;
-    title: string | null;
-    handler: SupportStaffLiveConversationEntry['handler'];
-    status: SupportConversationStoredStatus;
-    owner_user_id: string | null;
-    display_name: string | null;
-    email: string | null;
-    ticket_id: string | null;
-    last_body: string | null;
-    last_author: SupportStaffLiveConversationEntry['lastMessageAuthor'];
-    last_activity_at: string;
-    sort_key: string;
-    message_seq: string | number;
-  }>(
-    `select s.id, s.reference_id, s.title, s.handler, s.status, s.owner_user_id,
-            p.display_name, coalesce(s.contact_email, p.email) as email,
-            t.id as ticket_id, lm.body as last_body, lm.author as last_author,
+  const rows = await db.query<
+    CustomerRow & {
+      id: string;
+      reference_id: string;
+      title: string | null;
+      handler: SupportStaffLiveConversationEntry['handler'];
+      status: SupportConversationStoredStatus;
+      ticket_id: string | null;
+      last_body: string | null;
+      last_author: SupportStaffLiveConversationEntry['lastMessageAuthor'];
+      last_via: SupportUnprovenVia | null;
+      last_activity_at: string;
+      sort_key: string;
+      message_seq: string | number;
+    }
+  >(
+    `select s.id, s.reference_id, s.title, s.handler, s.status, s.owner_user_id as user_id,
+            p.display_name as customer_display_name, coalesce(s.contact_email, p.email) as email,
+            p.email as account_email,
+            (s.owner_user_id is null or opening.via is null) as is_sender,
+            t.id as ticket_id, lm.body as last_body, lm.author as last_author, lm.via as last_via,
             s.last_activity_at, s.message_seq,
             to_char(s.last_activity_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as sort_key
        from public.support_handoff_sessions s
        left join public.profiles p on p.id = s.owner_user_id
        left join public.support_tickets t on t.handoff_session_id = s.id
        left join lateral (
-         select m.body, m.author from public.support_handoff_messages m
+         select m.body, m.author, ${unprovenViaSql('m')} as via
+           from public.support_handoff_messages m
           where m.session_id = s.id and m.kind = 'message'
           order by m.seq desc limit 1
        ) lm on true
+       ${openingViaJoinSql('s.id', 'opening')}
       where ${CONVERSATION_STATE_SQL[input.state]}
         and ($1::text is null or s.handler = $1)
         and ($3::timestamptz is null
@@ -742,22 +774,18 @@ export async function listStaffConversations(
       limit $2`,
     [input.handler ?? null, input.limit, input.cursor?.sortValue ?? null, input.cursor?.id ?? null],
   );
-  const plans = await entitledPlanLabels(rows.map((row) => row.owner_user_id));
+  const plans = await entitledPlanLabels(rows.map((row) => row.user_id));
   return rows.map((row) => ({
     conversationId: row.id,
     referenceId: row.reference_id,
     title: row.title,
     handler: row.handler,
     status: supportConversationStatus(row.status),
-    customer: {
-      userId: row.owner_user_id,
-      displayName: row.display_name,
-      email: input.canSeeEmail ? row.email : null,
-      plan: row.owner_user_id ? (plans.get(row.owner_user_id) ?? null) : null,
-    },
+    customer: toCustomer(row, input.canSeeEmail, plans),
     ticketId: row.ticket_id,
     lastMessagePreview: preview(row.last_body),
     lastMessageAuthor: row.last_author,
+    lastMessageVia: row.last_via,
     lastActivityAt: iso(row.last_activity_at) as string,
     lastSeq: Number(row.message_seq),
     sortKey: row.sort_key,

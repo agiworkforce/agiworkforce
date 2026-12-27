@@ -393,6 +393,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Customer text is shown to staff only when the read has been recorded.
 - The reply button can be reached on small screens.
 - An answer from a specialist always shows in the open support window, also when you write, ask for a person or close the conversation just as it arrives.
+- The words of somebody who is not signed in are never shown as the customer's. A request to recover an account and an appeal sent while signed out are marked as not verified on the support desk, in its lists, its history and its alert e-mails, with the sender's address apart from the account they name, and the account holder does not see them as their own.
 
 ## [Unreleased, new look in VS Code], 2026-12-26
 

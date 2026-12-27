@@ -15,6 +15,7 @@ import {
   type SupportProductSurface,
   type SupportResponseCommitment,
   type SupportStaffMessageView,
+  type SupportUnprovenVia,
   type SupportWaitingOn,
   type TicketPriority,
   type TicketStatus,
@@ -63,7 +64,12 @@ import { handoverIssue, readHandover } from './handover';
 export type Tx = Pick<DatabaseAdapter, 'query'>;
 
 export type CaseActor =
-  | { kind: 'customer'; userId: string | null }
+  | {
+      kind: 'customer';
+      userId: string | null;
+      /** Set when nobody signed in did it: the history then names no account as its author. */
+      via?: SupportUnprovenVia | null;
+    }
   | { kind: 'ai' }
   | { kind: 'staff'; userId: string }
   | { kind: 'system' };
@@ -222,7 +228,14 @@ function actorKind(actor: CaseActor): 'customer' | 'ai' | 'staff' | 'system' {
 }
 
 function actorUserId(actor: CaseActor): string | null {
-  return actor.kind === 'staff' ? actor.userId : actor.kind === 'customer' ? actor.userId : null;
+  switch (actor.kind) {
+    case 'staff':
+      return actor.userId;
+    case 'customer':
+      return actor.via ? null : actor.userId;
+    default:
+      return null;
+  }
 }
 
 /**
@@ -243,10 +256,17 @@ export async function recordCaseEvent(
   eventType: string,
   detail: Record<string, unknown> = {},
 ): Promise<void> {
+  const via = actor.kind === 'customer' ? actor.via : null;
   await tx.query(
     `insert into public.support_ticket_events (ticket_id, actor_kind, actor_user_id, event_type, detail)
      values ($1, $2, $3, $4, $5::jsonb)`,
-    [ticketId, actorKind(actor), actorUserId(actor), eventType, JSON.stringify(detail)],
+    [
+      ticketId,
+      actorKind(actor),
+      actorUserId(actor),
+      eventType,
+      JSON.stringify(via ? { ...detail, via } : detail),
+    ],
   );
 }
 
@@ -676,10 +696,22 @@ async function alertStaffCustomerWaiting(
  */
 export async function onCustomerMessage(
   tx: Tx,
-  input: { conversationId: string; messageSeq: number; at: Date; needsPerson?: boolean },
+  input: {
+    conversationId: string;
+    messageSeq: number;
+    at: Date;
+    needsPerson?: boolean;
+    /** Set when nobody signed in wrote it. */
+    via?: SupportUnprovenVia | null;
+  },
 ): Promise<{ reopened: boolean; events: SupportEventMessageView[] }> {
   const existing = await lockCaseByConversation(tx, input.conversationId);
   if (!existing) return { reopened: false, events: [] };
+  const writer: CaseActor = {
+    kind: 'customer',
+    userId: existing.owner_user_id,
+    via: input.via ?? null,
+  };
   const at = input.at.toISOString();
 
   if (existing.handler === 'ai') {
@@ -694,7 +726,7 @@ export async function onCustomerMessage(
     const opened = await openOrReopenCase(tx, {
       conversationId: input.conversationId,
       escalationReason: prior && prior !== 'staff_initiated' ? prior : 'user_requested',
-      actor: { kind: 'customer', userId: existing.owner_user_id },
+      actor: writer,
       now: input.at,
     });
     return { reopened: opened.reopened, events: opened.events };
@@ -731,18 +763,12 @@ export async function onCustomerMessage(
         },
       }),
     );
-    await recordCaseEvent(
-      tx,
-      existing.id,
-      { kind: 'customer', userId: existing.owner_user_id },
-      'case_reopened',
-      {
-        from: existing.status,
-        to: reopenedTo,
-        messageSeq: input.messageSeq,
-        dueAt,
-      },
-    );
+    await recordCaseEvent(tx, existing.id, writer, 'case_reopened', {
+      from: existing.status,
+      to: reopenedTo,
+      messageSeq: input.messageSeq,
+      dueAt,
+    });
     await alertStaffCustomerWaiting(tx, existing, input.conversationId, true);
     return { reopened: true, events };
   }
@@ -772,13 +798,12 @@ export async function onCustomerMessage(
       where id = $1`,
     [existing.id, nextStatus, dueAt, at],
   );
-  await recordCaseEvent(
-    tx,
-    existing.id,
-    { kind: 'customer', userId: existing.owner_user_id },
-    'customer_replied',
-    { from: existing.status, to: nextStatus, messageSeq: input.messageSeq, dueAt },
-  );
+  await recordCaseEvent(tx, existing.id, writer, 'customer_replied', {
+    from: existing.status,
+    to: nextStatus,
+    messageSeq: input.messageSeq,
+    dueAt,
+  });
   return { reopened: false, events };
 }
 

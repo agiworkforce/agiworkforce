@@ -19,7 +19,7 @@ import {
   REFUND_REQUEST_STATUS_LABELS,
 } from '@/lib/billing/refund-requests';
 
-import { caseEventLabel, formatDateTime, formatMoney } from '../lib/desk-format';
+import { UNPROVEN_LABEL, caseEventText, formatDateTime, formatMoney } from '../lib/desk-format';
 import { DeskCaseActions } from './DeskCaseActions';
 import type { DeskViewer } from './desk-viewer';
 import { inPhrase } from '@shared/utils/format';
@@ -62,9 +62,23 @@ export function DeskCasePanel({
 
   return (
     <div className="flex flex-col text-sm">
+      {deskCase.customer.isSender ? null : (
+        <section className={SECTION} aria-labelledby="desk-sender">
+          <h3 id="desk-sender" className={HEADING}>
+            Who sent this
+          </h3>
+          <p className="text-warning-text">{UNPROVEN_LABEL.signed_out}</p>
+          <dl className={DL}>
+            <Fact label="Address given">
+              {deskCase.customer.senderEmail ??
+                (deskCase.customer.email ? 'The account’s own' : 'Not shown')}
+            </Fact>
+          </dl>
+        </section>
+      )}
       <section className={SECTION} aria-labelledby="desk-customer">
         <h3 id="desk-customer" className={HEADING}>
-          Customer
+          {deskCase.customer.isSender ? 'Customer' : 'Account this is about'}
         </h3>
         <dl className={DL}>
           <Fact label="Name">{deskCase.customer.displayName ?? 'Not given'}</Fact>
@@ -292,16 +306,21 @@ export function DeskCasePanel({
           History
         </h3>
         <ol className="flex flex-col gap-1.5">
-          {detail.events.map((event) => (
-            <li key={event.id} className="text-xs">
-              <span className="text-foreground">{caseEventLabel(event.eventType)}</span>
-              <span className="text-muted-foreground">
-                {', '}
-                {event.actor?.displayName ?? actorLabel(event.actorKind)},{' '}
-                {formatDateTime(event.createdAt)}
-              </span>
-            </li>
-          ))}
+          {detail.events.map((event) => {
+            const { label, actor } = caseEventText(event, {
+              isSender: deskCase.customer.isSender,
+              visitor: detail.conversation.visitor,
+            });
+            return (
+              <li key={event.id} className="text-xs">
+                <span className="text-foreground">{label}</span>
+                <span className="text-muted-foreground">
+                  {', '}
+                  {actor}, {formatDateTime(event.createdAt)}
+                </span>
+              </li>
+            );
+          })}
         </ol>
       </section>
     </div>
@@ -355,19 +374,6 @@ function ReportSection({ report }: { report: SupportDeskCaseReport }) {
       </Link>
     </section>
   );
-}
-
-function actorLabel(kind: SupportDeskCaseDetail['events'][number]['actorKind']): string {
-  switch (kind) {
-    case 'customer':
-      return 'Customer';
-    case 'ai':
-      return 'Assistant';
-    case 'staff':
-      return 'Support';
-    case 'system':
-      return 'System';
-  }
 }
 
 function ListBlock({ title, items }: { title: string; items: readonly string[] }) {

@@ -102,6 +102,7 @@ export async function submitAccountRecoveryRequest(input: {
   const { ticketId } = await openCaseFromIntake(getNeonDb(), {
     owner: { ownerSessionKey: `recovery:${requester}`, ownerUserId: null },
     subjectUserId: profile.id,
+    via: 'signed_out',
     contactEmail: input.contactEmail,
     title: RECOVERY_TICKET_SUBJECT,
     message,
