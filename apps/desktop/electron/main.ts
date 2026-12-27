@@ -880,6 +880,8 @@ function followSignedInState(signedIn: boolean, account: string | null): void {
     }
     return;
   }
+  // The page names no other sign of an account than its email, so without one this may be another.
+  if (account === null) endWorkOfAccount();
   signInScreens.reset();
   if (resumeAfterSignIn) {
     resumeAfterSignIn.reported = account;
@@ -2041,9 +2043,13 @@ async function askGuardPrompt(prompt: GuardPrompt): Promise<boolean> {
 }
 
 interface Closing {
-  /** The app quits next, so its windows may close. Still here after a minute, it did not. */
-  quit: () => void;
+  /**
+   * The app quits next, so its windows may close. Still here after a minute, it
+   * did not. False when it was given up before, and then nothing may close.
+   */
+  quit: () => boolean;
   giveUp: () => void;
+  givenUp: Promise<void>;
 }
 
 let closingNow: Closing | null = null;
@@ -2052,13 +2058,22 @@ let closingNow: Closing | null = null;
 function beginClosing(): Closing {
   const openScreen = closeScreenToAgents();
   let timeout: ReturnType<typeof setTimeout> | undefined;
+  let over = false;
+  let markGivenUp: () => void = () => undefined;
   const closing: Closing = {
+    givenUp: new Promise((resolve) => {
+      markGivenUp = resolve;
+    }),
     quit: () => {
+      if (over) return false;
       quitConfirmed = true;
       timeout = setTimeout(closing.giveUp, QUIT_TIMEOUT_MS);
       timeout.unref?.();
+      return true;
     },
     giveUp: () => {
+      over = true;
+      markGivenUp();
       clearTimeout(timeout);
       if (closingNow === closing) closingNow = null;
       quitConfirmed = false;
@@ -2069,6 +2084,28 @@ function beginClosing(): Closing {
   };
   closingNow = closing;
   return closing;
+}
+
+/**
+ * Whether every window has closed. Electron's own restart into an update closes
+ * them too, but from then on it waits for the last one: when a page refused to
+ * close, a later ordinary quit would still install the update and open the app
+ * again. So it is asked for only once no window is left to refuse.
+ */
+async function closeEveryWindow(closing: Closing): Promise<boolean> {
+  const closed = BrowserWindow.getAllWindows().map(
+    (win) =>
+      new Promise<void>((resolve) => {
+        win.once('closed', () => resolve());
+        win.close();
+      }),
+  );
+  if (closed.length === 0) return true;
+  const allClosed = Promise.all(closed).then(() => true);
+  if (!(await Promise.race([allClosed, closing.givenUp.then(() => false)]))) return false;
+  // Electron takes a window off its own list only after telling that it has closed.
+  await new Promise((resolve) => setImmediate(resolve));
+  return closeEveryWindow(closing);
 }
 
 /**
@@ -2699,7 +2736,7 @@ async function clearCacheAndRestart(): Promise<void> {
     }).catch(() => undefined);
     return;
   }
-  closing.quit();
+  if (!closing.quit()) return;
   restartAfterQuit = true;
   app.quit();
 }
@@ -2856,10 +2893,11 @@ async function restartToUpdate(): Promise<HostRestartOutcome> {
   const closing = beginClosing();
   try {
     await stopAgiCode();
-    closing.quit();
+    if (!closing.quit() || !(await closeEveryWindow(closing))) return 'deferred';
     installDownloadedUpdate();
   } catch (error) {
     closing.giveUp();
+    if (liveWindows().length === 0) showMainWindow();
     throw error;
   }
   return 'restarting';
@@ -3183,8 +3221,7 @@ if (!hasSingleInstanceLock) {
       closing.giveUp();
       throw error;
     }
-    closing.quit();
-    return true;
+    return closing.quit();
   };
 
   const nothingToAsk = () =>

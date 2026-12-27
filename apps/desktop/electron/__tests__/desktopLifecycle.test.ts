@@ -1724,6 +1724,92 @@ describe('the update buttons', () => {
     }
   });
 
+  describe('while a window can still refuse to close', () => {
+    const allWindows = vi.mocked(electron.BrowserWindow.getAllWindows);
+    type Closable = { close: () => void; once: (event: string, tell: () => void) => void };
+    let open: Closable[] = [];
+    function openWindow(onClose: (closed: () => void) => void): void {
+      let tell: () => void = () => undefined;
+      const window: Closable = {
+        once: (_event, listener) => (tell = listener),
+        close: () =>
+          onClose(() => {
+            open = open.filter((candidate) => candidate !== window);
+            tell();
+          }),
+      };
+      open.push(window);
+    }
+    const restart = () => {
+      const handler = ipcHandlers.get(ELECTRON_IPC_CHANNELS.restartToUpdate);
+      if (!handler) throw new Error('the restart channel was never registered');
+      return handler(trustedCaller()) as Promise<unknown>;
+    };
+    beforeEach(() => {
+      open = [];
+      allWindows.mockImplementation(() => open as never);
+      showMessageBox.mockReset();
+      installDownloadedUpdate.mockClear();
+      agiCode.stop.mockClear();
+      downloadedVersion = '1.3.0';
+    });
+    afterEach(() => {
+      allWindows.mockImplementation(() => []);
+      downloadedVersion = null;
+    });
+
+    it('asks Electron to install only once every window has closed', async () => {
+      const closing: (() => void)[] = [];
+      openWindow((closed) => closing.push(closed));
+      openWindow((closed) => closing.push(closed));
+      const restarting = restart();
+      await vi.waitFor(() => expect(closing).toHaveLength(2));
+      closing[0]!();
+      await settle();
+      expect(installDownloadedUpdate).not.toHaveBeenCalled();
+      closing[1]!();
+      await expect(restarting).resolves.toBe('restarting');
+      expect(installDownloadedUpdate).toHaveBeenCalledTimes(1);
+    });
+
+    it('never asks Electron to install when a page refuses to close', async () => {
+      openWindow((closed) => closed());
+      openWindow(() => leaveUnsavedPage('stay'));
+      await expect(restart()).resolves.toBe('deferred');
+      expect(open).toHaveLength(1);
+      expect(installDownloadedUpdate).not.toHaveBeenCalled();
+    });
+
+    it('stays given up when it was given up while AGI Code was closing', async () => {
+      const close = vi.fn();
+      openWindow(close);
+      agiCode.stop.mockImplementationOnce(async () => {
+        leaveUnsavedPage('stay');
+      });
+      await expect(restart()).resolves.toBe('deferred');
+      expect(close).not.toHaveBeenCalled();
+      expect(installDownloadedUpdate).not.toHaveBeenCalled();
+    });
+  });
+
+  it('stays open when a quit is given up while AGI Code is closing', async () => {
+    showMessageBox.mockReset();
+    showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+    quit.mockClear();
+    shellRuns = 1;
+    agiCode.stop.mockImplementationOnce(async () => {
+      leaveUnsavedPage('stay');
+    });
+    try {
+      expect(beforeQuit().preventDefault).toHaveBeenCalled();
+      await settle();
+      await settle();
+      expect(quit).not.toHaveBeenCalled();
+    } finally {
+      shellRuns = 0;
+    }
+  });
+
   it('restores the live-work quit guard immediately when installation throws synchronously', async () => {
     const restart = ipcHandlers.get(ELECTRON_IPC_CHANNELS.restartToUpdate);
     if (!restart) throw new Error('the restart channel was never registered');
@@ -1853,6 +1939,23 @@ describe('Help > Troubleshooting > Clear Cache and Restart', () => {
     expect(electron.app.relaunch).toHaveBeenCalledTimes(1);
   });
 
+  it('does not restart when it was given up while the cache was being cleared', async () => {
+    showMessageBox.mockReset();
+    showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+    vi.mocked(electron.app.relaunch).mockClear();
+    quit.mockClear();
+    cloudSession().clearCache.mockImplementationOnce(async () => {
+      leaveUnsavedPage('stay');
+    });
+
+    menuActions().clearCacheAndRestart();
+    await settle();
+    await settle();
+    expect(quit).not.toHaveBeenCalled();
+    appHandlers.get('will-quit')?.();
+    expect(electron.app.relaunch).not.toHaveBeenCalled();
+  });
+
   it('does not start again at a later quit once the person stayed on an unsaved page', async () => {
     showMessageBox.mockReset();
     showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
@@ -1938,10 +2041,17 @@ describe('the account of the app changing while a chat uses this computer', () =
   it('ends them at a sign-out also when the account has no email to tell it by', async () => {
     await report(true, null);
     const step = await begin('run-3:call_1');
-    await report(true, null);
-    expect(step.ended()).toBe(false);
     await report(false, null);
     expect(step.ended()).toBe(true);
+  });
+
+  it('takes a report without an email for another account, because nothing tells them apart', async () => {
+    await report(true, null);
+    const step = await begin('run-4:call_1');
+    endShellRunsOfAccount.mockClear();
+    await report(true, null);
+    expect(step.ended()).toBe(true);
+    expect(endShellRunsOfAccount).toHaveBeenCalled();
   });
 
   it('ends the commands kept running for the account that is gone, and of no other', async () => {
