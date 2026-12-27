@@ -30,26 +30,38 @@ const CEILING_MS = 1_000;
 const BLOCKS_LENGTH = 4_000;
 const MAX_MICROSECONDS_PER_CHARACTER = 5;
 const RUNS = 5;
+/**
+ * What a growth that looks too steep is measured over again: long enough for a machine that counts
+ * CPU in whole milliseconds and shares its caches.
+ */
+const STEADY_MS = 40;
 
 type Work = (text: string) => unknown;
 type Hostile = (length: number) => string;
 
-function cpuMs(work: () => unknown): number {
+/** What the work costs once, as the mean of as many times as fill `atLeastMs`. */
+function cpuMs(work: () => unknown, atLeastMs = 0): number {
   const started = threadCpuUsage();
-  work();
-  const { user, system } = threadCpuUsage(started);
-  return (user + system) / 1_000;
+  let spentMs = 0;
+  let times = 0;
+  do {
+    work();
+    times += 1;
+    const { user, system } = threadCpuUsage(started);
+    spentMs = (user + system) / 1_000;
+  } while (spentMs < atLeastMs);
+  return spentMs / times;
 }
 
 /**
  * Other work on the machine only ever adds to a measurement, so the least of several is taken, until
  * it is under `enoughMs` or the runs have cost so much that noise no longer decides.
  */
-function leastCpuMs(work: () => unknown, enoughMs: number, spendMs: number): number {
+function leastCpuMs(work: () => unknown, enoughMs: number, spendMs: number, atLeastMs = 0): number {
   let least = Infinity;
   let spent = 0;
   for (let run = 0; run < RUNS && spent < spendMs && least >= enoughMs; run += 1) {
-    const elapsedMs = cpuMs(work);
+    const elapsedMs = cpuMs(work, atLeastMs);
     spent += elapsedMs;
     least = Math.min(least, elapsedMs);
   }
@@ -70,9 +82,15 @@ function expectLinearCpu(work: Work, hostile: Hostile): void {
   const small = hostile(LENGTH);
   const large = hostile(LENGTH * SCALE);
   work(hostile(1_000));
-  const smallMs = leastCpuMs(() => work(small), 0, CEILING_MS / 10);
-  const allowedMs = Math.min(CEILING_MS, Math.max(NEGLIGIBLE_MS, smallMs * MAX_GROWTH));
-  const largeMs = leastCpuMs(() => work(large), allowedMs, CEILING_MS);
+  const measure = (atLeastMs: number) => {
+    const smallMs = leastCpuMs(() => work(small), 0, CEILING_MS / 10, atLeastMs);
+    const allowedMs = Math.min(CEILING_MS, Math.max(NEGLIGIBLE_MS, smallMs * MAX_GROWTH));
+    const largeMs = leastCpuMs(() => work(large), allowedMs, CEILING_MS, atLeastMs);
+    return { smallMs, allowedMs, largeMs };
+  };
+  const quick = measure(0);
+  const { smallMs, allowedMs, largeMs } =
+    quick.largeMs < quick.allowedMs ? quick : measure(STEADY_MS);
   expect(
     largeMs,
     `linear CPU growth: ${smallMs}ms for ${small.length} characters, ${largeMs}ms for ${large.length}`,
