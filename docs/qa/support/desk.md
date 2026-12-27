@@ -26,6 +26,7 @@ The inbox of support cases, a case with its conversation, replies and notes, eve
 - `panel:web/desk-case-actions`
 - `panel:web/desk-review`
 - `panel:web/desk-metrics`
+- `panel:web/desk-load-error`
 - `web:/admin/support/refunds`
 - `panel:web/refund-review-desk`
 
@@ -133,7 +134,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow SUPPORT-DESK-02: Status, account actions, review and metrics
 
-Covers: `panel:web/desk-case-view`, `panel:web/desk-case-actions`, `panel:web/desk-review`, `panel:web/desk-metrics`, `panel:web/desk-view-nav`
+Covers: `panel:web/desk-case-view`, `panel:web/desk-case-actions`, `panel:web/desk-review`, `panel:web/desk-metrics`, `panel:web/desk-view-nav`, `panel:web/desk-load-error`
 
 First run: to confirm
 
@@ -192,7 +193,7 @@ First run: to confirm
 | 38 | Session ends mid-action | Set up SIGN-IN staff | Signed in | 60 s |
 | 39 | Session ends mid-action | Choose "In progress" in "Status" | The question | 5 s |
 | 40 | Session ends mid-action | Set up SESSION-END | The tab moves to sign-in | 30 s |
-| 41 | Session ends mid-action | Sign in and open the case again | The status is unchanged | 30 s |
+| 41 | Session ends mid-action | Set up SIGN-IN staff | Signed in, and the case has the status it had | 30 s |
 | 42 | Input limits | Type 2100 characters in the review note | It stops at 2000 | 30 s |
 | 43 | Empty | Click "Reviewed" when nothing was reviewed | "No reviewed items yet." | 15 s |
 | 44 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
@@ -343,7 +344,7 @@ First run: to confirm
 | 28 | Session ends mid-action | Open `http://localhost:3000/admin/support?pane=feedback` | The list | 30 s |
 | 29 | Session ends mid-action | Click "Reply with a ticket" on a report without a case | The question | 5 s |
 | 30 | Session ends mid-action | Set up SESSION-END | The tab moves to sign-in | 30 s |
-| 31 | Session ends mid-action | Sign in and look at the list | No case was opened for the report | 30 s |
+| 31 | Session ends mid-action | Set up SIGN-IN staff | Signed in, and the list shows no case for the report | 30 s |
 | 32 | Input limits | Look for a field to type in | There is none in this list; "Kind" and "Source" are lists | 5 s |
 | 33 | Empty | Choose a kind with no report | "Nothing here." | 10 s |
 | 34 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
@@ -369,7 +370,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow SUPPORT-DESK-05: Read any support conversation
 
-Covers: `web:/admin/support`, `panel:web/desk-conversations`, `panel:web/conversation-preview`
+Covers: `web:/admin/support`, `panel:web/desk-conversations`, `panel:web/conversation-preview`, `panel:web/desk-load-error`
 
 First run: to confirm
 
