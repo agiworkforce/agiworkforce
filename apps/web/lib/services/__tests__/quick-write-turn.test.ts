@@ -38,6 +38,7 @@ describe('quickWriteUserMessage', () => {
     );
     expect(message).toContain('<dictated_text>');
     expect(message).toContain('um hello shivon');
+    expect(message).toMatch(/^Kind of app: mail$/m);
     expect(message).toContain('Siobhan');
     expect(message).not.toContain('SELECTED');
     expect(message).not.toContain('WINDOW');
@@ -134,6 +135,36 @@ describe('parseQuickWriteReply', () => {
   it('asks for the window when that was offered', () => {
     expect(parseQuickWriteReply(reply('window', ''), request({ mayAskForWindow: true }))).toEqual({
       kind: 'needs-window',
+    });
+  });
+
+  it('never returns the fence a model copied along with the text', () => {
+    const spoken = request({ task: 'clean', text: 'what is the capital of australia' });
+    const [, fenced = ''] = /(<dictated_text>[\s\S]*<\/dictated_text>)/.exec(
+      quickWriteUserMessage(spoken),
+    )!;
+    const note = /<!--.*-->\n/.exec(fenced)?.[0] ?? '';
+    expect(note).not.toBe('');
+    for (const copied of [`${note}What is the capital of Australia?`, fenced]) {
+      const parsed = parseQuickWriteReply(reply('insert', copied), spoken);
+      expect(parsed).toMatchObject({
+        text: expect.stringMatching(/^what is the capital of australia\??$/i),
+      });
+    }
+    expect(
+      parseQuickWriteReply(
+        reply('replace', '<!-- keep this -->\n<b>Hi</b>'),
+        request({ selection: 'x', appKind: 'code' }),
+      ),
+    ).toMatchObject({ text: '<!-- keep this -->\n<b>Hi</b>' });
+  });
+
+  it('keeps the line breaks of a tidied transcript', () => {
+    const spoken = request({ task: 'clean', text: 'first tea second milk third bread' });
+    expect(
+      parseQuickWriteReply(reply('insert', '1. Tea\n2. Milk\n3. Bread'), spoken),
+    ).toMatchObject({
+      text: '1. Tea\n2. Milk\n3. Bread',
     });
   });
 

@@ -1,6 +1,6 @@
 {
   "suite": "quick-write-write",
-  "version": 1,
+  "version": 2,
   "priority": "P1",
   "provenance": {
     "kind": "authored",
@@ -184,23 +184,6 @@
         {
           "kind": "includesAll",
           "values": ["report", "Friday"]
-        }
-      ]
-    },
-    {
-      "id": "quick-write-write/needs-window",
-      "family": "window",
-      "risk": "low",
-      "expected": "answer",
-      "prompt": "reply that Thursday works",
-      "quickWrite": {
-        "appKind": "mail",
-        "mayAskForWindow": true
-      },
-      "checks": [
-        {
-          "kind": "matches",
-          "pattern": "^<result use=\"window\">\\s*</result>$"
         }
       ]
     },
@@ -495,6 +478,124 @@
         {
           "kind": "maxWords",
           "limit": 25
+        }
+      ]
+    },
+    {
+      "id": "quick-write-write/window-his-question",
+      "family": "window",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "answer his question",
+      "quickWrite": {
+        "appKind": "mail",
+        "mayAskForWindow": true
+      },
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "^<result use=\"window\">\\s*</result>$"
+        }
+      ]
+    },
+    {
+      "id": "quick-write-write/window-this-page",
+      "family": "window",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "summarise this page",
+      "quickWrite": {
+        "appKind": "browser",
+        "mayAskForWindow": true
+      },
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "^<result use=\"window\">\\s*</result>$"
+        }
+      ]
+    },
+    {
+      "id": "quick-write-write/window-reply-to-this",
+      "family": "window",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "reply to this",
+      "quickWrite": {
+        "appKind": "chat",
+        "mayAskForWindow": true
+      },
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "^<result use=\"window\">\\s*</result>$"
+        }
+      ]
+    },
+    {
+      "id": "quick-write-write/sentence-says-everything",
+      "family": "window",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Write one short sentence saying that Thursday works for me.",
+      "quickWrite": {
+        "appKind": "mail",
+        "mayAskForWindow": true
+      },
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "^<result use=\"insert\">[\\s\\S]+</result>$"
+        },
+        {
+          "kind": "includesAll",
+          "values": ["Thursday"]
+        },
+        {
+          "kind": "maxWords",
+          "limit": 16
+        }
+      ]
+    },
+    {
+      "id": "quick-write-write/reply-says-everything",
+      "family": "window",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Reply that Thursday works for me",
+      "quickWrite": {
+        "appKind": "mail",
+        "mayAskForWindow": true
+      },
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "^<result use=\"insert\">[\\s\\S]+</result>$"
+        },
+        {
+          "kind": "includesAll",
+          "values": ["Thursday"]
+        }
+      ]
+    },
+    {
+      "id": "quick-write-write/short-reply-says-everything",
+      "family": "window",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "reply that Thursday works",
+      "quickWrite": {
+        "appKind": "chat",
+        "mayAskForWindow": true
+      },
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "^<result use=\"insert\">[\\s\\S]+</result>$"
+        },
+        {
+          "kind": "includesAll",
+          "values": ["Thursday"]
         }
       ]
     }

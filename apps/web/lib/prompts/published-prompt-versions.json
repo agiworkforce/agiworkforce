@@ -67,7 +67,7 @@
     "improvement.report_analysis@1": "sha256:e4d6f1fde5c6377d96f245d5990a0e3405d6fa96c6474c3a3bbda40138485243",
     "improvement.candidate_comparison@1": "sha256:534297c143c3a691278d22c93fe3bc4578ef482293467802098ba6a9c20a027b",
     "support.turn@2": "sha256:7091af5d1574a77209622802ea9cf6a4fe4976f6b817d35b413abdce0dd5ba4a",
-    "quick_write.clean@1": "sha256:a99c01400ec8613c317d246e0f14865d43814b1428702b5b5893a3268c062f82",
-    "quick_write.write@1": "sha256:fa0c6ddcdf89d7f442b525c4a4d55e4e280d93335d476e75dab3a9e7d9610129"
+    "quick_write.clean@1": "sha256:16034e00f0b4594998730bad78c7bcf9cfd7a6c9ee41a2e533d7f2dce041a338",
+    "quick_write.write@1": "sha256:26f1904a6fce917e9567eb48bed3fb74643a599e0ffefeeec35d6f909f2a616f"
   }
 }

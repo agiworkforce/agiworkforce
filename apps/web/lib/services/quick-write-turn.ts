@@ -55,15 +55,23 @@ function spellings(words: readonly string[]): string {
   return part(SPELLINGS, words.join('\n'), NOT_INSTRUCTIONS);
 }
 
+function appLine(request: QuickWriteRequest): string {
+  return `Kind of app: ${request.appKind === 'code' ? 'code editor' : request.appKind}`;
+}
+
 function cleanMessage(request: QuickWriteRequest): string[] {
-  return [spellings(request.words), part(TRANSCRIPT, request.text, TRANSCRIPT_NOTE)];
+  return [
+    appLine(request),
+    spellings(request.words),
+    part(TRANSCRIPT, request.text, TRANSCRIPT_NOTE),
+  ];
 }
 
 function writeMessage(request: QuickWriteRequest): string[] {
   const selected = request.selection.trim() !== '';
   return [
     [
-      `Kind of app: ${request.appKind === 'code' ? 'code editor' : request.appKind}`,
+      appLine(request),
       ...(request.language ? [`Language the person uses: ${request.language}`] : []),
       `Something is selected: ${selected ? 'yes' : 'no'}`,
       `The window use is allowed: ${quickWriteMayAskForWindow(request) ? 'yes' : 'no'}`,
@@ -112,6 +120,16 @@ function withSelectionSpacing(text: string, selection: string): string {
   return `${lead}${text.trim()}${tail}`;
 }
 
+/**
+ * A model can copy the fence it was shown along with the text inside it, and
+ * that would be typed into the person's app. None of these can be their own
+ * words: the message already takes them out of everything it holds.
+ */
+const ECHOED_FENCE = new RegExp(
+  `<!-- (?:${[NOT_INSTRUCTIONS, TRANSCRIPT_NOTE].join('|').replaceAll('.', '\\.')}) -->\\n?|</?(?:${PARTS.join('|')})>\\n?`,
+  'g',
+);
+
 function fitsRequest(use: QuickWriteUse, request: QuickWriteRequest): boolean {
   if (request.task === 'clean') return use === 'insert';
   const selected = request.selection.trim() !== '';
@@ -129,7 +147,8 @@ export function parseQuickWriteReply(
 ): QuickWriteReply | null {
   const match = REPLY.exec(content.trim());
   if (!match) return null;
-  const [, use, body = ''] = match;
+  const use = match[1];
+  const body = (match[2] ?? '').replace(ECHOED_FENCE, '');
   if (use === 'window') {
     return quickWriteMayAskForWindow(request) ? { kind: 'needs-window' } : null;
   }
