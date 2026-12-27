@@ -13,7 +13,7 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| desktop | partial | Words show only in Quick Write, and only when the Mac recognises the speech itself. The message box shows its text after the recording, which D-2026-12-26-01 keeps. | Words show only in Quick Write, and only when the Mac recognises the speech itself. The message box shows its text after the recording, which D-2026-12-26-01 keeps. |
+| desktop | partial | Words show only in Quick Write, and only when the Mac recognises the speech itself. The message box shows its text after the recording, which D-2026-12-26-04 keeps. | Words show only in Quick Write, and only when the Mac recognises the speech itself. The message box shows its text after the recording, which D-2026-12-26-04 keeps. |
 
 Code: `apps/web/features/desktop-host/hooks/use-quick-write.ts:472-472`, `apps/web/features/desktop-host/hooks/use-quick-write.ts:474-474`, `apps/desktop/electron/quickWrite/session.ts:328-328`
 

@@ -12,6 +12,8 @@ import {
 import type { QuickWriteHelperEvents } from '../quickWrite/helper';
 import type { QuickWritePanelDeps } from '../quickWrite/panel';
 
+type OriginalModule = typeof import('../quickWrite/session');
+
 const shell = vi.hoisted(() => ({
   userData: '',
   trusted: true,
@@ -101,7 +103,7 @@ vi.mock('../quickWrite/panel', async (importOriginal) => ({
   },
 }));
 vi.mock('../quickWrite/session', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../quickWrite/session')>();
+  const real = await importOriginal<OriginalModule>();
   return {
     createQuickWriteSession: (deps: SessionDeps) => {
       session.deps = deps;

@@ -1,6 +1,6 @@
 # agiworkforce UI/UX gap tracker
 
-<!-- ui-gaps-csv-sha256: d20d7b85a27bab483b0057172e30b599e769803edffe70023a1e74fc0dd82b9f -->
+<!-- ui-gaps-csv-sha256: 715fd42c222ff40a2ad095d66cdcbf4ee924d65e8c2d462a718b539495e9f072 -->
 
 > Canonical comparison tracker normalized from the ChatGPT, Codex, and Claude UI/UX audit.
 > `audit/registers/ui-gaps.csv` is the source of truth; this document is generated with
