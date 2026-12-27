@@ -76,7 +76,7 @@ function installShell({
       cliPath: '',
       sessionCompletionAlerts: 'background',
       sessionApprovalAlerts: true,
-      dictateIntoFocusedApp: enabled,
+      quickWriteEnabled: enabled,
       quickWrite: { ...DEFAULT_QUICK_WRITE_PREFERENCES, ...quickWrite },
     },
     shortcutStatus: {},
@@ -171,7 +171,7 @@ describe('Quick Write in the desktop settings', () => {
     expect(bridge.status).not.toHaveBeenCalled();
 
     await userEvent.click(toggle);
-    expect(writePreferences).toHaveBeenCalledWith({ dictateIntoFocusedApp: true });
+    expect(writePreferences).toHaveBeenCalledWith({ quickWriteEnabled: true });
     expect(await screen.findByLabelText('Dictate key')).toBeInTheDocument();
     await waitFor(() => expect(bridge.status).toHaveBeenCalledWith('en-US'));
   });

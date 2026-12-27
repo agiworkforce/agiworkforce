@@ -14,13 +14,21 @@ import {
  */
 export const HOLD_TO_TALK_MS = 180;
 export const HOLD_TO_TYPE_MS = 300;
+/** Two taps this close together keep listening after the key came up. */
+export const DOUBLE_TAP_MS = 400;
+/**
+ * Another key or a click this soon after the start means that the hold was an
+ * ordinary shortcut. Later it is someone who has been talking, and what they
+ * said is kept.
+ */
+export const SHORTCUT_WINDOW_MS = 1_000;
 
 export interface GestureHandlers {
   /** Answers false when nothing was started, so the rest of the hold is ignored. */
-  begin(mode: QuickWriteMode): boolean;
+  begin(mode: QuickWriteMode, handsFree: boolean): boolean;
   /** A second key joined the hold and made it another mode. */
   change(mode: QuickWriteMode): void;
-  /** The key was let go. */
+  /** The key was let go, or tapped again to end a hands-free dictation. */
   finish(): void;
   /** The hold turned out to be an ordinary shortcut. */
   abandon(): void;
@@ -28,8 +36,10 @@ export interface GestureHandlers {
 
 type State =
   | { at: 'idle' }
-  | { at: 'waiting'; timer: ReturnType<typeof setTimeout> | null }
-  | { at: 'active'; mode: QuickWriteMode }
+  | { at: 'waiting'; timer: ReturnType<typeof setTimeout> | null; mode: QuickWriteMode | null }
+  | { at: 'active'; mode: QuickWriteMode; since: number }
+  /** `tap` is where the key that ends it is: still down from the start, down again, or up. */
+  | { at: 'hands-free'; since: number; tap: 'first' | 'again' | null }
   /** Every key has to come up before the next hold counts. */
   | { at: 'draining' };
 
@@ -42,12 +52,14 @@ function sameKeys(left: readonly QuickWriteKey[], right: readonly QuickWriteKey[
  * watched keys are down and that something else was pressed; which other key
  * it was never reaches this process.
  */
-export function createGestures(handlers: GestureHandlers) {
+export function createGestures(handlers: GestureHandlers, now: () => number = Date.now) {
   let chords: Record<QuickWriteMode, QuickWriteChord> = {
     dictate: QUICK_WRITE_OFF,
     speak: QUICK_WRITE_OFF,
     type: QUICK_WRITE_OFF,
   };
+  let handsFree = false;
+  let lastTap = Number.NEGATIVE_INFINITY;
   let state: State = { at: 'idle' };
 
   const modeFor = (held: readonly QuickWriteKey[]): QuickWriteMode | null =>
@@ -70,31 +82,53 @@ export function createGestures(handlers: GestureHandlers) {
     stopWaiting();
     const mode = modeFor(held);
     if (mode === null) {
-      state = couldBecomeAChord(held) ? { at: 'waiting', timer: null } : { at: 'draining' };
+      state = couldBecomeAChord(held)
+        ? { at: 'waiting', timer: null, mode: null }
+        : { at: 'draining' };
+      return;
+    }
+    if (mode === 'dictate' && handsFree && now() - lastTap <= DOUBLE_TAP_MS) {
+      lastTap = Number.NEGATIVE_INFINITY;
+      state = handlers.begin(mode, true)
+        ? { at: 'hands-free', since: now(), tap: 'first' }
+        : { at: 'draining' };
       return;
     }
     const timer = setTimeout(
       () => {
-        state = handlers.begin(mode) ? { at: 'active', mode } : { at: 'draining' };
+        state = handlers.begin(mode, false)
+          ? { at: 'active', mode, since: now() }
+          : { at: 'draining' };
       },
       mode === 'type' ? HOLD_TO_TYPE_MS : HOLD_TO_TALK_MS,
     );
-    state = { at: 'waiting', timer };
+    state = { at: 'waiting', timer, mode };
   };
 
   const release = () => {
     const before = state;
+    if (before.at === 'hands-free') {
+      state = before.tap === 'again' ? { at: 'idle' } : { ...before, tap: null };
+      if (before.tap === 'again') handlers.finish();
+      return;
+    }
     stopWaiting();
     state = { at: 'idle' };
+    if (before.at === 'waiting' && before.mode === 'dictate') lastTap = now();
     // The typing field stays open after its key comes up.
     if (before.at === 'active' && before.mode !== 'type') handlers.finish();
   };
 
   return {
-    setChords(next: Record<QuickWriteMode, QuickWriteChord>): void {
+    setChords(next: Record<QuickWriteMode, QuickWriteChord>, twoTaps = false): void {
       chords = next;
+      handsFree = twoTaps;
       stopWaiting();
+      const speaking =
+        state.at === 'hands-free' || (state.at === 'active' && state.mode !== 'type');
       state = state.at === 'active' ? { at: 'draining' } : { at: 'idle' };
+      // The key that would have ended it may not be one of the keys any more.
+      if (speaking) handlers.finish();
     },
 
     watchedKeys(): QuickWriteKey[] {
@@ -107,18 +141,24 @@ export function createGestures(handlers: GestureHandlers) {
         return;
       }
       if (state.at === 'draining') return;
+      if (state.at === 'hands-free') {
+        if (state.tap !== 'first') {
+          state = { ...state, tap: modeFor(held) === 'dictate' ? 'again' : null };
+        }
+        return;
+      }
       if (state.at !== 'active') {
         wait(held);
         return;
       }
-      const { mode } = state;
+      const { mode, since } = state;
       if (mode === 'type') return;
-      const now = modeFor(held);
-      if (now !== null && now !== 'type' && now !== mode) {
+      const next = modeFor(held);
+      if (next !== null && next !== 'type' && next !== mode) {
         const grew = quickWriteChordKeys(chords[mode]).every((key) => held.includes(key));
         if (grew) {
-          state = { at: 'active', mode: now };
-          handlers.change(now);
+          state = { at: 'active', mode: next, since };
+          handlers.change(next);
           return;
         }
       }
@@ -129,18 +169,38 @@ export function createGestures(handlers: GestureHandlers) {
     },
 
     otherKey(): void {
+      lastTap = Number.NEGATIVE_INFINITY;
       if (state.at === 'waiting') {
         stopWaiting();
         state = { at: 'draining' };
-      } else if (state.at === 'active' && state.mode !== 'type') {
-        state = { at: 'draining' };
-        handlers.abandon();
+        return;
       }
+      if (state.at === 'hands-free') {
+        // Typing and clicking are what hands-free leaves the hands for.
+        if (state.tap === 'first' && now() - state.since < SHORTCUT_WINDOW_MS) {
+          state = { at: 'draining' };
+          handlers.abandon();
+        } else state = { ...state, tap: null };
+        return;
+      }
+      if (state.at === 'active' && state.mode !== 'type') {
+        const early = now() - state.since < SHORTCUT_WINDOW_MS;
+        state = { at: 'draining' };
+        if (early) handlers.abandon();
+        else handlers.finish();
+      }
+    },
+
+    /** The press is over, whoever ended it. */
+    ended(): void {
+      if (state.at === 'hands-free') state = state.tap ? { at: 'draining' } : { at: 'idle' };
+      else if (state.at === 'active') state = { at: 'draining' };
     },
 
     /** Forgets the hold without ending the press, for a listener that restarted. */
     reset(): void {
       stopWaiting();
+      lastTap = Number.NEGATIVE_INFINITY;
       state = { at: 'idle' };
     },
   };

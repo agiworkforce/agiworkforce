@@ -40,6 +40,8 @@ export interface QuickWriteHelperEvents {
   keys(held: QuickWriteKey[]): void;
   otherKey(): void;
   escape(): void;
+  /** macOS took away what a held key needs, while the listener was running. */
+  refused(): void;
   /** Everything recognised so far, in full each time. */
   heard(text: string): void;
   /** The listener is gone; a held key does nothing until it is watched again. */
@@ -92,12 +94,15 @@ export function readFocus(raw: unknown): FocusReading | null {
   const editable = source['editable'];
   return {
     ...front,
+    browser: source['browser'] === true,
     editable: editable === 'yes' || editable === 'no' ? editable : 'unknown',
     terminal: source['terminal'] === true,
     window: text(source['window']),
     address: text(source['address']),
     selection: text(source['selection']) ?? '',
     selectionCut: source['selectionCut'] === true,
+    before: typeof source['before'] === 'string' ? source['before'] : null,
+    after: typeof source['after'] === 'string' ? source['after'] : null,
   };
 }
 
@@ -123,9 +128,13 @@ export function createQuickWriteHelper(
   let buffer = '';
   let nextId = 1;
   let watched: QuickWriteKey[] = [];
+  /** Set while Quick Write is on, also with every key off: the shortcut needs Escape. */
+  let wanted = false;
   let failures = 0;
   let startedAt = 0;
   let restart: ReturnType<typeof setTimeout> | null = null;
+  /** The output a helper muted and has not put back yet. */
+  let mutedDevice: number | null = null;
   const pending = new Map<number, Waiting>();
 
   const rejectAll = (error: Error) => {
@@ -161,19 +170,38 @@ export function createQuickWriteHelper(
     else if (message['event'] === 'keys') events.keys(readHeldKeys(message['held']));
     else if (message['event'] === 'other') events.otherKey();
     else if (message['event'] === 'escape') events.escape();
+    else if (message['event'] === 'lost-permission') events.refused();
     else if (message['event'] === 'heard') events.heard(text(message['text']) ?? '');
+  };
+
+  /** A helper that died took the knowledge of what it had muted with it. */
+  const giveSoundBack = () => {
+    if (mutedDevice === null) return;
+    const device = mutedDevice;
+    mutedDevice = null;
+    try {
+      const once = start();
+      once.on('error', () => undefined);
+      once.stdin.on('error', () => undefined);
+      once.stdout.resume();
+      once.stderr.resume();
+      once.stdin.end(`${JSON.stringify({ id: 0, action: 'unmute', device })}\n`);
+    } catch (error) {
+      console.warn('[quick-write] the sound could not be put back:', error);
+    }
   };
 
   const ended = (gone: ChildProcessWithoutNullStreams, error: Error | null) => {
     if (child !== gone) return;
     child = null;
     buffer = '';
+    giveSoundBack();
     const reason = new QuickWriteHelperError(
       'stopped',
       error?.message ?? 'The Quick Write helper stopped.',
     );
     rejectAll(reason);
-    if (watched.length === 0) return;
+    if (!wanted) return;
     events.lost(reason);
     if (Date.now() - startedAt > STABLE_AFTER_MS) failures = 0;
     const delay = RESTART_DELAYS_MS[failures];
@@ -257,9 +285,9 @@ export function createQuickWriteHelper(
   return {
     async watch(keys: QuickWriteKey[]): Promise<void> {
       watched = keys;
+      wanted = true;
       if (restart) clearTimeout(restart);
       restart = null;
-      if (keys.length === 0 && !child) return;
       await request('watch', { keys });
       failures = 0;
     },
@@ -285,12 +313,10 @@ export function createQuickWriteHelper(
       };
     },
 
-    async windowText(maximum: number): Promise<{ pid: number; text: string }> {
+    /** The words in the window in front, with what that window was while it was read. */
+    async windowText(maximum: number): Promise<{ focus: FocusReading | null; text: string }> {
       const reply = await request('windowText', { maximum });
-      return {
-        pid: typeof reply['pid'] === 'number' ? reply['pid'] : -1,
-        text: text(reply['text']) ?? '',
-      };
+      return { focus: readFocus(reply['focus']), text: text(reply['text']) ?? '' };
     },
 
     async insert(pid: number, value: string): Promise<void> {
@@ -305,7 +331,9 @@ export function createQuickWriteHelper(
 
     async deviceSpeech(language: string): Promise<QuickWriteDeviceSpeech> {
       const { status } = await request('speechStatus', { language });
-      return status === 'ready' || status === 'downloadable' ? status : 'unavailable';
+      return status === 'ready' || status === 'downloadable' || status === 'downloading'
+        ? status
+        : 'unavailable';
     },
 
     /** A language can be hundreds of megabytes, so this has no deadline. */
@@ -327,9 +355,28 @@ export function createQuickWriteHelper(
 
     stopAsking: () => tell('stopAsking'),
     wantEscape: (wanted: boolean) => tell('escape', { wanted }),
-    stripOption: (wanted: boolean) => tell('stripOption', { wanted }),
-    mute: () => tell('mute'),
-    unmute: () => tell('unmute'),
+    /** Lets a person type while the key that opened the typing field is still down. */
+    stripHeld: (wanted: boolean) => tell('stripHeld', { wanted }),
+
+    mute(): void {
+      if (!child) return;
+      request('mute').then(
+        (reply) => {
+          if (typeof reply['device'] === 'number') mutedDevice = reply['device'];
+        },
+        () => undefined,
+      );
+    },
+
+    unmute(): void {
+      if (!child) return;
+      request('unmute').then(
+        () => {
+          mutedDevice = null;
+        },
+        () => undefined,
+      );
+    },
 
     async applications(): Promise<QuickWriteApp[]> {
       const list = (await request('applications'))['applications'];
@@ -347,11 +394,13 @@ export function createQuickWriteHelper(
     /** Closing its input lets the helper put back the clipboard and the sound first. */
     stop(): void {
       watched = [];
+      wanted = false;
       if (restart) clearTimeout(restart);
       restart = null;
       const stopping = child;
       child = null;
       buffer = '';
+      mutedDevice = null;
       rejectAll(new QuickWriteHelperError('stopped', 'Quick Write was turned off.'));
       stopping?.stdin.end();
     },

@@ -3,6 +3,7 @@ import type {
   QuickWriteAppKind,
   QuickWriteContextRule,
 } from '@agiworkforce/local-runtime-contract';
+import { saysPrivate } from './privateWindows';
 
 /**
  * Apps Quick Write never types into, whatever the person's own list says. A
@@ -23,6 +24,28 @@ const TERMINALS: readonly QuickWriteApp[] = [
   { bundleId: 'com.termius-dmg.mac', name: 'Termius' },
   { bundleId: 'dev.commandline.waveterm', name: 'Wave' },
   { bundleId: 'com.raphaelamorim.rio', name: 'Rio' },
+];
+
+/**
+ * What is typed here arrives on another computer, where it can land in a shell,
+ * and some of these apps garble it. The text is copied instead.
+ */
+const REMOTE_SCREENS: readonly QuickWriteApp[] = [
+  { bundleId: 'com.apple.ScreenSharing', name: 'Screen Sharing' },
+  { bundleId: 'com.microsoft.rdc.macos', name: 'Windows App' },
+  { bundleId: 'com.citrix.receiver.', name: 'Citrix Workspace' },
+  { bundleId: 'com.omnissa.horizon.', name: 'Omnissa Horizon' },
+  { bundleId: 'com.teamviewer.TeamViewer', name: 'TeamViewer' },
+  { bundleId: 'com.philandro.anydesk', name: 'AnyDesk' },
+  { bundleId: 'com.p5sys.jump.mac.viewer.', name: 'Jump Desktop' },
+  { bundleId: 'com.realvnc.rvncconnect', name: 'RealVNC Connect' },
+  { bundleId: 'com.lemonmojo.RoyalTSX.App', name: 'Royal TSX' },
+  { bundleId: 'com.carriez.rustdesk', name: 'RustDesk' },
+  { bundleId: 'com.nomachine.nxdock', name: 'NoMachine' },
+  { bundleId: 'com.moonlight-stream.Moonlight', name: 'Moonlight' },
+  { bundleId: 'tv.parsec.www', name: 'Parsec' },
+  { bundleId: 'com.parallels.desktop.console', name: 'Parallels Desktop' },
+  { bundleId: 'com.utmapp.UTM', name: 'UTM' },
 ];
 
 const PASSWORD_APPS: readonly QuickWriteApp[] = [
@@ -60,7 +83,7 @@ function named(list: readonly QuickWriteApp[], bundleId: string | null): boolean
 
 /** The built-in list as the settings page shows it. */
 export function builtInExclusions(): QuickWriteApp[] {
-  return [...TERMINALS, ...PASSWORD_APPS];
+  return [...TERMINALS, ...REMOTE_SCREENS, ...PASSWORD_APPS];
 }
 
 const CODE_EDITORS: readonly QuickWriteApp[] = [
@@ -137,10 +160,16 @@ export interface FocusReading {
   secure: boolean;
   /** The field belongs to a terminal, in an app that is not one by name. */
   terminal: boolean;
+  /** macOS may hand this app a web address to open. */
+  browser: boolean;
   window: string | null;
+  /** The page a person sees, never a frame inside it. */
   address: string | null;
   selection: string;
   selectionCut: boolean;
+  /** One character on each side of the cursor; null when the app does not say. */
+  before: string | null;
+  after: string | null;
 }
 
 export function siteOf(address: string | null): string | null {
@@ -153,18 +182,22 @@ export function siteOf(address: string | null): string | null {
   }
 }
 
-export function isBrowser(bundleId: string | null): boolean {
-  return named(BROWSERS, bundleId);
+export function isBrowser(focus: Pick<FocusReading, 'bundleId' | 'browser'>): boolean {
+  return focus.browser || named(BROWSERS, focus.bundleId);
 }
 
-export function appKind(bundleId: string | null, address: string | null): QuickWriteAppKind {
+export function appKind(
+  bundleId: string | null,
+  focus: Pick<FocusReading, 'bundleId' | 'browser' | 'address'> | null,
+): QuickWriteAppKind {
   if (named(MAIL, bundleId)) return 'mail';
   if (named(CHAT, bundleId)) return 'chat';
   if (named(CODE_EDITORS, bundleId)) return 'code';
   if (named(DOCUMENTS, bundleId)) return 'document';
-  if (!isBrowser(bundleId)) return 'other';
-  const site = siteOf(address);
-  return SITE_KINDS.find(([pattern]) => site !== null && pattern.test(site))?.[1] ?? 'browser';
+  if (!focus) return 'other';
+  const site = siteOf(focus.address);
+  const known = SITE_KINDS.find(([pattern]) => site !== null && pattern.test(site))?.[1];
+  return known ?? (isBrowser(focus) ? 'browser' : 'other');
 }
 
 export type Standing =
@@ -181,32 +214,32 @@ export type Standing =
  */
 export function standingOf(bundleId: string | null, excluded: readonly QuickWriteApp[]): Standing {
   if (named(SIGN_IN_PROMPTS, bundleId) || named(PASSWORD_APPS, bundleId)) return 'guarded';
-  if (named(TERMINALS, bundleId)) return 'excluded';
+  if (named(TERMINALS, bundleId) || named(REMOTE_SCREENS, bundleId)) return 'excluded';
   return excluded.some((app) => app.bundleId === bundleId) ? 'excluded' : 'open';
 }
-
-const PRIVATE_WINDOW =
-  /\((?:incognito|guest)\)|\binprivate\b|private browsing|\bprivate window\b/iu;
 
 /**
  * A private window is one the person asked to leave no trace of. A browser
  * that does not say what its window is called is treated as private, because
  * the question cannot be answered.
  */
-export function isPrivateWindow(focus: Pick<FocusReading, 'bundleId' | 'window'>): boolean {
-  if (!isBrowser(focus.bundleId)) return false;
-  return focus.window === null || PRIVATE_WINDOW.test(focus.window);
+export function isPrivateWindow(
+  focus: Pick<FocusReading, 'bundleId' | 'browser' | 'window'>,
+): boolean {
+  if (!isBrowser(focus)) return false;
+  return focus.window === null || saysPrivate(focus.window);
 }
 
-/** What a saved answer about reading windows is kept under. */
+/**
+ * What a saved answer about reading windows is kept under. Anything that shows
+ * a web page is asked about page by page, so one answer never covers the web.
+ */
 export function contextSubject(
-  focus: Pick<FocusReading, 'app' | 'bundleId' | 'address'>,
+  focus: Pick<FocusReading, 'app' | 'bundleId' | 'browser' | 'address'>,
 ): Pick<QuickWriteContextRule, 'kind' | 'subject' | 'label'> | null {
-  if (isBrowser(focus.bundleId)) {
-    const site = siteOf(focus.address);
-    return site === null ? null : { kind: 'site', subject: site, label: site };
-  }
-  return focus.bundleId === null
+  const site = siteOf(focus.address);
+  if (site !== null) return { kind: 'site', subject: site, label: site };
+  return focus.bundleId === null || isBrowser(focus)
     ? null
     : { kind: 'app', subject: focus.bundleId, label: focus.app };
 }

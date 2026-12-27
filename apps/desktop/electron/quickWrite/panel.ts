@@ -19,6 +19,10 @@ const LAYOUTS: Record<QuickWriteLayout, { width: number; height: number }> = {
 };
 const BOTTOM_GAP = 96;
 const ABORTED_LOAD_ERROR = -3;
+const SIGN_IN_FIRST = [
+  'Sign in to use Quick Write',
+  'Open the app and sign in, then try again.',
+] as const;
 /** How long macOS takes to make the window under a hidden panel the key window again. */
 const KEYBOARD_RETURN_MS = 120;
 /** A page that failed is tried again at the next press, but not while it is still loading. */
@@ -137,10 +141,11 @@ export function createQuickWritePanel(deps: QuickWritePanelDeps) {
     // The server sends a signed-out person to the sign-in page, which has no
     // place in a panel this size.
     made.webContents.on('did-navigate', (_event, url) => {
-      if (!isQuickWriteUrl(url)) {
-        signedOut = true;
-        ready = false;
-      }
+      if (isQuickWriteUrl(url)) return;
+      const wasAsked = waiting.length > 0;
+      signedOut = true;
+      lost();
+      if (wasAsked) deps.notify(...SIGN_IN_FIRST);
     });
     made.webContents.on('did-fail-load', (_event, code, _description, _url, isMainFrame) => {
       if (isMainFrame && code !== ABORTED_LOAD_ERROR) lost();
@@ -188,7 +193,7 @@ export function createQuickWritePanel(deps: QuickWritePanelDeps) {
     open(mode: QuickWriteMode): boolean {
       win ??= create();
       if (signedOut) {
-        deps.notify('Sign in to use Quick Write', 'Open the app and sign in, then try again.');
+        deps.notify(...SIGN_IN_FIRST);
         load(win);
         return false;
       }
@@ -215,6 +220,10 @@ export function createQuickWritePanel(deps: QuickWritePanelDeps) {
     },
 
     setLayout,
+
+    hasKeyboard(): boolean {
+      return win !== null && layout !== 'bar' && win.isVisible();
+    },
 
     async release(): Promise<void> {
       if (!win || layout === 'bar') return;

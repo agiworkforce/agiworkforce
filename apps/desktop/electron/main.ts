@@ -253,6 +253,7 @@ import { registerQuickWriteIpc } from './quickWrite/ipc';
 import {
   createQuickWriteService,
   pageMayWriteQuickWrite,
+  quickWriteLoosening,
   type QuickWriteService,
 } from './quickWrite/service';
 import { closeLocalPreview } from './previewWindow';
@@ -1985,7 +1986,7 @@ function startQuickWrite(): void {
         `--agi-app-origin=${CLOUD_APP_ORIGIN}`,
       ],
     },
-    enabled: () => getPreferences().dictateIntoFocusedApp,
+    enabled: () => getPreferences().quickWriteEnabled,
     preferences: () => getPreferences().quickWrite,
     savePreferences: (next) => saveSettingsDurably({ quickWrite: next }),
     notify: (title, body) => createNativeNotification({ title, body }).show(),
@@ -2068,7 +2069,7 @@ function hostPreferencesState(): HostPreferencesState {
       agentNotifications: preferences.agentNotifications,
       ...(process.platform === 'darwin'
         ? {
-            dictateIntoFocusedApp: preferences.dictateIntoFocusedApp,
+            quickWriteEnabled: preferences.quickWriteEnabled,
             quickWrite: preferences.quickWrite,
           }
         : {}),
@@ -2172,6 +2173,23 @@ async function confirmQuickWrite(window: BrowserWindow | null): Promise<boolean>
       'When you ask it to clean up or write, your words, the text you selected and the kind of app are sent to AGI and the model that answers. It asks before it reads a window. It never types into password fields, password managers or terminals.',
       `macOS asks you to allow Accessibility and Microphone for ${PRODUCT_NAMES.desktop}.`,
     ].join('\n\n'),
+    noLink: true,
+  });
+}
+
+/** A page may add protection by itself; taking some away is the person's to say. */
+async function confirmLooserQuickWrite(
+  window: BrowserWindow | null,
+  opens: string,
+): Promise<boolean> {
+  return confirmPreference(window, 'quick-write', {
+    type: 'question',
+    buttons: ['Cancel', 'Allow'],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Change what Quick Write may do?',
+    message: 'Allow this again?',
+    detail: opens,
     noLink: true,
   });
 }
@@ -2369,12 +2387,12 @@ async function writeHostPreferences(
   }
 
   if (
-    typeof patch.dictateIntoFocusedApp === 'boolean' &&
-    patch.dictateIntoFocusedApp !== before.dictateIntoFocusedApp &&
-    (!patch.dictateIntoFocusedApp || (await confirmQuickWrite(window)))
+    typeof patch.quickWriteEnabled === 'boolean' &&
+    patch.quickWriteEnabled !== before.quickWriteEnabled &&
+    (!patch.quickWriteEnabled || (await confirmQuickWrite(window)))
   ) {
-    saveSettingsDurably({ dictateIntoFocusedApp: patch.dictateIntoFocusedApp });
-    if (patch.dictateIntoFocusedApp) systemPreferences.isTrustedAccessibilityClient(true);
+    saveSettingsDurably({ quickWriteEnabled: patch.quickWriteEnabled });
+    if (patch.quickWriteEnabled) systemPreferences.isTrustedAccessibilityClient(true);
     await quickWrite?.apply();
   }
 
@@ -2384,7 +2402,12 @@ async function writeHostPreferences(
     if (clashingQuickWriteModes(requested.chords).length > 0) {
       throw new SettingRefused('Two Quick Write actions cannot use the same key.');
     }
-    saveSettingsDurably({ quickWrite: pageMayWriteQuickWrite(requested, current) });
+    const next = pageMayWriteQuickWrite(requested, current);
+    const opens = quickWriteLoosening(next, current);
+    if (opens !== null && !(await confirmLooserQuickWrite(window, opens))) {
+      return hostPreferencesState();
+    }
+    saveSettingsDurably({ quickWrite: next });
     await quickWrite?.apply();
   }
 

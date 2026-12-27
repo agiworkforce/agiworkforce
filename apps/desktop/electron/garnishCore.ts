@@ -556,7 +556,7 @@ export interface GarnishPreferences {
    */
   windowFrame: WindowFrame | null;
   agentNotifications: HostAgentNotificationPreferences;
-  dictateIntoFocusedApp: boolean;
+  quickWriteEnabled: boolean;
   quickWrite: QuickWritePreferences;
   preventSleepWhileRunning: boolean;
   worktreeBranchPrefix: string;
@@ -577,7 +577,7 @@ export const DEFAULT_PREFERENCES: GarnishPreferences = {
   appearance: 'system',
   windowFrame: null,
   agentNotifications: DEFAULT_HOST_AGENT_NOTIFICATIONS,
-  dictateIntoFocusedApp: false,
+  quickWriteEnabled: false,
   quickWrite: DEFAULT_QUICK_WRITE_PREFERENCES,
   preventSleepWhileRunning: true,
   worktreeBranchPrefix: DEFAULT_WORKTREE_BRANCH_PREFIX,
@@ -636,7 +636,7 @@ export function normalizePreferences(raw: unknown): GarnishPreferences {
       : DEFAULT_PREFERENCES.appearance,
     windowFrame: normalizeWindowFrame(source['windowFrame']),
     agentNotifications: normalizeAgentNotifications(source['agentNotifications']),
-    dictateIntoFocusedApp: source['dictateIntoFocusedApp'] === true,
+    quickWriteEnabled: source['quickWriteEnabled'] === true,
     quickWrite: normalizeQuickWritePreferences(source['quickWrite']),
     preventSleepWhileRunning:
       typeof source['preventSleepWhileRunning'] === 'boolean'

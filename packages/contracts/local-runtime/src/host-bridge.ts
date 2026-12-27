@@ -359,7 +359,7 @@ export interface HostPreferences {
    * Whether Quick Write is on: a held key, or the dictation shortcut pressed
    * while another app is in front, writes into that app.
    */
-  dictateIntoFocusedApp?: boolean;
+  quickWriteEnabled?: boolean;
   /** How Quick Write behaves. Absent where the shell has no Quick Write. */
   quickWrite?: QuickWritePreferences;
   /**

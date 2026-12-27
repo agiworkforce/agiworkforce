@@ -1,5 +1,10 @@
 import type { IpcMain, IpcMainEvent, IpcMainInvokeEvent } from 'electron';
-import { type QuickWriteLayout, type QuickWriteResult } from '@agiworkforce/local-runtime-contract';
+import {
+  QUICK_WRITE_PHASES,
+  type QuickWriteLayout,
+  type QuickWritePhase,
+  type QuickWriteResult,
+} from '@agiworkforce/local-runtime-contract';
 import { ELECTRON_IPC_CHANNELS } from '../../src/lib/tauri-electron/bridgeContract';
 import type { QuickWriteService } from './service';
 
@@ -18,7 +23,6 @@ function readResult(raw: unknown): QuickWriteResult {
     text: text('text'),
     asked: text('asked'),
     source: text('source'),
-    byModel: source['byModel'] === true,
   };
 }
 
@@ -90,6 +94,9 @@ export function registerQuickWriteIpc(
     if (typeof id !== 'number') return;
     if (signal === 'close') found.session.close(id);
     if (signal === 'layout' && LAYOUTS.includes(argument)) found.setLayout(id, argument);
+    if (signal === 'phase' && (QUICK_WRITE_PHASES as readonly unknown[]).includes(argument)) {
+      found.session.setPhase(id, argument as QuickWritePhase);
+    }
     if (signal === 'audio' && argument instanceof ArrayBuffer) {
       if (argument.byteLength <= MAX_AUDIO_BYTES) {
         found.session.sendAudio(id, Buffer.from(argument));

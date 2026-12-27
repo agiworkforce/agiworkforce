@@ -7,13 +7,17 @@ import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
 import { waveformBarPercent } from '@features/chat/lib/dictation-machine';
 import { usePrefersReducedMotion } from '@features/support/hooks/usePrefersReducedMotion';
 import { useQuickWrite } from '../hooks/use-quick-write';
-import type { QuickWriteDraft, QuickWriteWork } from '../lib/quick-write-view';
+import type { QuickWriteDraft, QuickWriteWork, QuickWriteRecording } from '../lib/quick-write-view';
 
 export const QUICK_WRITE_COPY = {
   label: 'Quick Write',
   outsideShell: 'Quick Write opens from the desktop app, over the app you are writing in.',
   dictating: 'Listening',
   speaking: 'Say what to write',
+  starting: 'Starting',
+  handsFree: 'Press the key again to finish.',
+  busy: 'Still on the last one. Esc stops it.',
+  limit: '1 minute left',
   cancel: 'Cancel',
   close: 'Close',
   placeholder: 'What should AGI write?',
@@ -32,6 +36,8 @@ const WORK_LABELS: Record<QuickWriteWork, string> = {
   cleaning: 'Cleaning up. Esc keeps your words as you said them.',
   writing: 'Writing',
 };
+
+const MAIN_BUTTON_FOCUS_MS = 600;
 
 const ROUND_CONTROL_CLASS =
   'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--chat-border-strong)] text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)]';
@@ -64,6 +70,13 @@ function Bars({ levels }: { levels: readonly number[] }) {
       ))}
     </span>
   );
+}
+
+function recordingLabel(view: QuickWriteRecording): string {
+  if (!view.live) return QUICK_WRITE_COPY.starting;
+  if (view.silent !== null) return `No sound from ${view.silent}.`;
+  const label = view.mode === 'speak' ? QUICK_WRITE_COPY.speaking : QUICK_WRITE_COPY.dictating;
+  return view.handsFree ? `${label}. ${QUICK_WRITE_COPY.handsFree}` : label;
 }
 
 function CloseButton({ label, onClick }: { label: string; onClick: () => void }) {
@@ -105,6 +118,7 @@ function InstructionField({
     >
       <textarea
         ref={field}
+        dir="auto"
         rows={3}
         value={text}
         aria-label={label}
@@ -140,9 +154,16 @@ function DraftCard({
 }) {
   const heading = draft.isAnswer ? QUICK_WRITE_COPY.answer : QUICK_WRITE_COPY.draft;
   const main = useRef<HTMLButtonElement>(null);
+  const body = useRef<HTMLParagraphElement>(null);
 
+  // The card can open while someone is typing in their own app. A key meant for
+  // that app scrolls the text at most, and only later presses the main button.
   useEffect(() => {
-    main.current?.focus();
+    body.current?.focus();
+    const later = setTimeout(() => {
+      if (document.activeElement === body.current) main.current?.focus();
+    }, MAIN_BUTTON_FOCUS_MS);
+    return () => clearTimeout(later);
   }, []);
 
   return (
@@ -152,14 +173,16 @@ function DraftCard({
         <CloseButton label={QUICK_WRITE_COPY.close} onClick={onClose} />
       </div>
       <p
+        ref={body}
+        dir="auto"
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words text-sm text-foreground"
+        className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words text-sm text-foreground outline-none"
       >
         {draft.text}
       </p>
       <p className="text-xs text-muted-foreground">{draft.note ?? QUICK_WRITE_COPY.check}</p>
       <div className="flex items-center justify-end gap-2">
-        {draft.asked !== '' && (
+        {draft.canRetry && (
           <button type="button" onClick={onRetry} className={TEXT_BUTTON_CLASS}>
             {QUICK_WRITE_COPY.retry}
           </button>
@@ -202,15 +225,22 @@ export function QuickWritePanel() {
       {view.at === 'recording' && (
         <>
           <Bars levels={quickWrite.bars} />
-          {/* The newest words stay in sight: the line grows from the right. */}
-          <p className="flex min-w-0 flex-1 justify-end overflow-hidden whitespace-nowrap text-sm">
+          {/* The newest words stay in sight: the line grows from its end. */}
+          <p
+            dir="auto"
+            className="flex min-w-0 flex-1 justify-end overflow-hidden whitespace-nowrap text-sm"
+          >
             <span
-              className={view.heard === '' ? 'mr-auto text-muted-foreground' : 'text-foreground'}
+              className={view.heard === '' ? 'me-auto text-muted-foreground' : 'text-foreground'}
             >
-              {view.heard ||
-                (view.mode === 'speak' ? QUICK_WRITE_COPY.speaking : QUICK_WRITE_COPY.dictating)}
+              {view.heard || recordingLabel(view)}
             </span>
           </p>
+          {view.secondsLeft !== null && (
+            <p role="status" className="shrink-0 text-xs text-muted-foreground">
+              {QUICK_WRITE_COPY.limit}
+            </p>
+          )}
           <CloseButton label={QUICK_WRITE_COPY.cancel} onClick={quickWrite.close} />
         </>
       )}
@@ -226,7 +256,7 @@ export function QuickWritePanel() {
         <>
           <Spinner size="sm" aria-hidden="true" />
           <p role="status" className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-            {WORK_LABELS[view.doing]}
+            {view.waited ? QUICK_WRITE_COPY.busy : WORK_LABELS[view.doing]}
           </p>
           <CloseButton label={QUICK_WRITE_COPY.cancel} onClick={quickWrite.close} />
         </>

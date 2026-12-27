@@ -33,6 +33,8 @@ export interface QuickWriteServiceDeps {
 export function createQuickWriteService(deps: QuickWriteServiceDeps) {
   let state: QuickWriteStatus['state'] = 'off';
   let toldAboutLoss = false;
+  /** A held key arrived since Quick Write was turned on, so the listener works. */
+  let keySeen = false;
   let account: string | null | undefined;
 
   const cipher: HistoryCipher = {
@@ -62,19 +64,29 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
   });
 
   const helper = createQuickWriteHelper({
-    keys: (held) => gestures.keys(held),
+    keys: (held) => {
+      keySeen = true;
+      gestures.keys(held);
+    },
     otherKey: () => gestures.otherKey(),
     escape: () => session.escape(),
     heard: (text) => session.heard(text),
+    refused: () => {
+      gestures.reset();
+      session.finish();
+      state = 'no-accessibility';
+    },
     lost: (reason) => {
       gestures.reset();
-      session.closeAll();
+      // What was said until now can still become text.
+      session.finish();
       state = 'failed';
       recordDesktopEvent({ domain: 'voice_shortcut', outcome: 'failed', cause: 'crashed' });
       console.warn('[quick-write] the key listener stopped:', reason.message);
     },
     back: () => {
       state = 'listening';
+      session.listenerIsBack();
     },
   });
 
@@ -94,11 +106,12 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
     notify: deps.notify,
     dictateInOwnApp: deps.dictateInOwnApp,
     neverRead: deps.neverRead,
+    ended: () => gestures.ended(),
     now: Date.now,
   });
 
   const gestures = createGestures({
-    begin: (mode) => session.begin(mode, deps.ownWindowInFront()),
+    begin: (mode, handsFree) => session.begin(mode, deps.ownWindowInFront(), handsFree),
     change: (mode) => session.change(mode),
     finish: () => session.finish(),
     abandon: () => session.abandon(),
@@ -110,6 +123,7 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
     helper.stop();
     panel.destroy();
     state = 'off';
+    keySeen = false;
   };
 
   const apply = async (): Promise<void> => {
@@ -122,7 +136,8 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
       state = 'no-accessibility';
       return;
     }
-    gestures.setChords(deps.preferences().chords);
+    const { chords, handsFree } = deps.preferences();
+    gestures.setChords(chords, handsFree);
     try {
       await helper.watch(gestures.watchedKeys());
       state = 'listening';
@@ -155,6 +170,10 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
   // macOS can switch a listener off across sleep without telling it.
   powerMonitor.on('resume', later);
   powerMonitor.on('unlock-screen', later);
+  // Nobody is at the computer to stop a recording that goes on without a held key.
+  const whenLocked = () => session.finish();
+  powerMonitor.on('lock-screen', whenLocked);
+  powerMonitor.on('suspend', whenLocked);
   // The person comes back to the app after allowing Accessibility in System Settings.
   const whenAllowed = () => {
     if (deps.enabled() && state !== 'listening') void apply();
@@ -168,9 +187,12 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
 
     /** The shortcut that starts and stops, for people who would rather not hold a key. */
     toggle(): boolean {
+      if (session.isRecording()) {
+        session.finish();
+        return true;
+      }
       if (state !== 'listening' || deps.ownWindowInFront()) return false;
-      if (session.isOpen()) session.finish();
-      else session.begin('dictate', false);
+      session.begin('dictate', false, true);
       return true;
     },
 
@@ -188,7 +210,7 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
     },
 
     setLayout(id: number, layout: QuickWriteLayout): void {
-      if (session.isPress(id)) panel.setLayout(layout);
+      if (session.mayArrange(id)) panel.setLayout(layout);
     },
 
     async status(language: string): Promise<QuickWriteStatus> {
@@ -198,7 +220,7 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
       const deviceSpeech = await briefly(() => helper.deviceSpeech(language)).catch(
         () => 'unavailable' as const,
       );
-      return { state, deviceSpeech };
+      return { state, deviceSpeech, keySeen };
     },
 
     /** Apps a person can add: the ones the built-in list already covers are left out. */
@@ -233,6 +255,8 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
     stop(): void {
       powerMonitor.removeListener('resume', later);
       powerMonitor.removeListener('unlock-screen', later);
+      powerMonitor.removeListener('lock-screen', whenLocked);
+      powerMonitor.removeListener('suspend', whenLocked);
       app.removeListener('browser-window-focus', whenAllowed);
       stop();
     },
@@ -240,6 +264,31 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
 }
 
 export type QuickWriteService = ReturnType<typeof createQuickWriteService>;
+
+/**
+ * What a change would open up that the person closed before, in words for the
+ * shell's own question. Null when it opens nothing.
+ */
+export function quickWriteLoosening(
+  next: QuickWritePreferences,
+  current: QuickWritePreferences,
+): string | null {
+  const kept = new Set(next.excludedApps.map((app) => app.bundleId));
+  const opened = current.excludedApps.filter((app) => !kept.has(app.bundleId));
+  const readsAgain =
+    current.windowText === 'never' &&
+    next.windowText !== 'never' &&
+    next.contextRules.some((rule) => rule.allow);
+  const lines = [
+    ...(opened.length > 0
+      ? [`Quick Write may type into ${opened.map((app) => app.name).join(', ')} again.`]
+      : []),
+    ...(readsAgain
+      ? ['It may read windows again, without asking where you chose Always before.']
+      : []),
+  ];
+  return lines.length === 0 ? null : lines.join('\n\n');
+}
 
 /**
  * What a page may change. It is a website, so it may forget a saved answer or

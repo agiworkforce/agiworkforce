@@ -103,7 +103,7 @@ export const QUICK_WRITE_ENGINES = ['auto', 'device', 'cloud'] as const;
  */
 export type QuickWriteEngine = (typeof QUICK_WRITE_ENGINES)[number];
 
-export type QuickWriteDeviceSpeech = 'ready' | 'downloadable' | 'unavailable';
+export type QuickWriteDeviceSpeech = 'ready' | 'downloadable' | 'downloading' | 'unavailable';
 
 export const MAX_QUICK_WRITE_WORDS = 200;
 /** How many of the saved words go with one request, the newest first. */
@@ -114,6 +114,8 @@ export const MAX_QUICK_WRITE_CONTEXT_RULES = 200;
 
 export interface QuickWritePreferences {
   chords: Record<QuickWriteMode, QuickWriteChord>;
+  /** Whether two quick taps of the Dictate key keep listening until the next tap. */
+  handsFree: boolean;
   cleanUp: boolean;
   showWords: boolean;
   muteOthers: boolean;
@@ -135,6 +137,7 @@ export const DEFAULT_QUICK_WRITE_PREFERENCES: QuickWritePreferences = {
     speak: QUICK_WRITE_CHORD_CHOICES.speak[0] ?? QUICK_WRITE_OFF,
     type: QUICK_WRITE_CHORD_CHOICES.type[0] ?? QUICK_WRITE_OFF,
   },
+  handsFree: true,
   cleanUp: true,
   showWords: true,
   muteOthers: false,
@@ -210,7 +213,7 @@ export function normalizeQuickWritePreferences(
 ): QuickWritePreferences {
   const source = record(raw);
   const chords = record(source['chords']);
-  const flag = (key: 'cleanUp' | 'showWords' | 'muteOthers' | 'keepHistory') =>
+  const flag = (key: 'handsFree' | 'cleanUp' | 'showWords' | 'muteOthers' | 'keepHistory') =>
     typeof source[key] === 'boolean' ? (source[key] as boolean) : fallback[key];
   const chord = (mode: QuickWriteMode) =>
     isQuickWriteChord(mode, chords[mode])
@@ -219,6 +222,7 @@ export function normalizeQuickWritePreferences(
   const model = source['model'];
   return {
     chords: { dictate: chord('dictate'), speak: chord('speak'), type: chord('type') },
+    handsFree: flag('handsFree'),
     cleanUp: flag('cleanUp'),
     showWords: flag('showWords'),
     muteOthers: flag('muteOthers'),
@@ -257,6 +261,8 @@ export type QuickWritePanelRequest =
       kind: 'begin';
       id: number;
       mode: QuickWriteMode;
+      /** Listening goes on after the key came up, until the next tap. */
+      handsFree: boolean;
       appName: string;
       cleanUp: boolean;
       showWords: boolean;
@@ -274,6 +280,10 @@ export type QuickWritePanelRequest =
     }
   | { kind: 'mode'; id: number; mode: QuickWriteMode }
   | { kind: 'finish'; id: number }
+  /** Recording stops by itself after this many more seconds. */
+  | { kind: 'limit'; id: number; seconds: number }
+  /** Another press came while this one is still at work, and was not taken. */
+  | { kind: 'busy'; id: number }
   | { kind: 'escape'; id: number }
   | { kind: 'cancel'; id: number }
   /** Everything recognised on this computer so far, in full each time. */
@@ -291,12 +301,24 @@ export const QUICK_WRITE_REASONS = [
   'secure-field',
   'focus-moved',
   'selection-changed',
+  'selection-cut',
   'code-lines',
+  'unknown-lines',
   'accessibility-off',
   'failed',
 ] as const;
 
 export type QuickWriteReason = (typeof QUICK_WRITE_REASONS)[number];
+
+export const QUICK_WRITE_PHASES = ['working', 'tidying', 'draft', 'resting'] as const;
+
+/**
+ * How far the panel is with a press, which decides what another press may do.
+ * `working` cannot be overtaken. `tidying` goes on by itself behind the next
+ * press. `draft` waits for the person, and gives way only to a new request.
+ * `resting` has nothing left to do.
+ */
+export type QuickWritePhase = (typeof QUICK_WRITE_PHASES)[number];
 
 /** What goes with a writing request, as the shell gathered it. */
 export interface QuickWriteContext {
@@ -342,6 +364,8 @@ export interface QuickWriteStatus {
   /** `listening` is the only state in which a held key does anything. */
   state: 'off' | 'listening' | 'no-accessibility' | 'failed';
   deviceSpeech: QuickWriteDeviceSpeech;
+  /** A held key has arrived since Quick Write was turned on. */
+  keySeen: boolean;
 }
 
 /** The panel's own bridge. Present only in the window the shell opens for it. */
@@ -350,6 +374,7 @@ export interface HostQuickWritePanel {
   /** The page is ready to be asked. Nothing is sent before this. */
   ready(): void;
   setLayout(id: number, layout: QuickWriteLayout): void;
+  setPhase(id: number, phase: QuickWritePhase): void;
   deviceSpeech(language: string): Promise<QuickWriteDeviceSpeech>;
   startSpeech(id: number, language: string): Promise<void>;
   /** 16 kHz mono 16-bit samples for the recogniser on this computer. */
@@ -372,11 +397,11 @@ export interface QuickWriteResult {
   text: string;
   asked: string;
   source: string;
-  /** Set when a model wrote or cleaned the text; only then is it kept in the list. */
-  byModel: boolean;
 }
 
 export const MAX_QUICK_WRITE_TEXT_LENGTH = 20_000;
 
 /** How long a press may record before it finishes by itself. */
 export const QUICK_WRITE_RECORDING_LIMIT_MS = 5 * 60_000;
+/** How long before that the panel says so. */
+export const QUICK_WRITE_LIMIT_WARNING_MS = 60_000;

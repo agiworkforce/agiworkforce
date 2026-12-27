@@ -49,13 +49,16 @@ const HEADING_HINT = 'Dictate and write in the app you are using, with a held ke
 const ENABLE_LABEL = 'Write anywhere';
 const ENABLE_HINT = 'Hold a key in any app to dictate there, or to have text written for you.';
 
-const ACCESSIBILITY_LABEL = 'Accessibility is off';
-const ACCESSIBILITY_HINT = `Your keys do nothing until you allow ${PRODUCT_NAMES.desktop} under Accessibility in System Settings.`;
+const ACCESSIBILITY_LABEL = 'macOS does not allow it yet';
+const ACCESSIBILITY_HINT = `Allow ${PRODUCT_NAMES.desktop} in System Settings, Privacy & Security, under Accessibility. From macOS 27.3 it also needs System & App Protection Override, for all apps.`;
 const OPEN_SYSTEM_SETTINGS = 'Open System Settings';
 const OPEN_SYSTEM_SETTINGS_FAILED = 'System Settings could not be opened.';
 const LISTENER_LABEL = 'Quick Write is not listening';
 const LISTENER_HINT = 'The app could not start listening for your keys.';
 const RETRY_LABEL = 'Try again';
+const TEST_LABEL = 'Try it now';
+/** How often a state that changes outside this page is asked for again. */
+const WATCH_MS = 1_500;
 
 const DICTATE_HEADING = 'Dictate';
 const WRITE_HEADING = 'Write for me';
@@ -80,6 +83,13 @@ const KEY_OFF = 'Off';
 /** Wide enough for two key names, which mean nothing when the second is cut off. */
 const KEY_SELECT_CLASS = `${DESKTOP_SETTINGS_SELECT_CLASS} max-w-none`;
 
+/** macOS gives this key a job of its own, which holding it also does. */
+const GLOBE_NOTE =
+  'macOS uses this key too. In System Settings, Keyboard, set the Globe key to Do Nothing.';
+
+const HANDS_FREE_LABEL = 'Tap twice to keep listening';
+const HANDS_FREE_HINT =
+  'Tap the Dictate key twice and talk without holding it. Tap once more to finish.';
 const CLEAN_UP_LABEL = 'Clean up dictation';
 const CLEAN_UP_HINT = 'Tidies what you said before it goes in. Counts toward your usage limits.';
 const SHOW_WORDS_LABEL = 'Show words as you speak';
@@ -124,7 +134,7 @@ const GENERAL_HEADING = 'General';
 const MUTE_LABEL = 'Mute other audio while you speak';
 const MUTE_HINT = 'Nothing is muted during a call.';
 const KEEP_LABEL = 'Keep a list of requests';
-const KEEP_HINT = 'Requests and cleaned-up dictation, on this computer only.';
+const KEEP_HINT = 'What you dictate and ask, encrypted, on this computer only.';
 
 const APPS_HEADING = 'Apps Quick Write never types into';
 const APPS_HINT = 'What you say in an app you add is copied, not typed.';
@@ -172,6 +182,16 @@ function useQuickWriteStatus(quickWrite: HostQuickWriteSettings | undefined, ena
       setReading(null);
     };
   }, [enabled, refresh]);
+
+  const changing =
+    reading !== null &&
+    reading !== 'unread' &&
+    (reading.deviceSpeech === 'downloading' || (reading.state === 'listening' && !reading.keySeen));
+  useEffect(() => {
+    if (!enabled || !changing) return undefined;
+    const timer = setInterval(() => void refresh(), WATCH_MS);
+    return () => clearInterval(timer);
+  }, [changing, enabled, refresh]);
 
   return { reading, refresh, language };
 }
@@ -241,11 +261,13 @@ function KeyRow({
   onChange: (mode: QuickWriteMode, chord: QuickWriteChord) => void;
 }) {
   const { label, hint } = KEY_ROWS[mode];
+  const note = chord === 'fn' ? GLOBE_NOTE : undefined;
   return (
     <Row
       label={label}
       hint={hint}
-      note={clash === null ? undefined : <span role="alert">{clash}</span>}
+      note={clash === null ? note : <span role="alert">{clash}</span>}
+      noteIsFailure={clash !== null}
     >
       <select
         value={chord}
@@ -295,8 +317,16 @@ function useSpeechDownload(
   return { busy, failure, start };
 }
 
-function SpeechDownloadRow({ download }: { download: SpeechDownload }) {
-  const { busy, failure, start } = download;
+function SpeechDownloadRow({
+  download,
+  running,
+}: {
+  download: SpeechDownload;
+  /** Started earlier, perhaps from another visit to this page. */
+  running: boolean;
+}) {
+  const { failure, start } = download;
+  const busy = download.busy || running;
   return (
     <Row
       label={DOWNLOAD_LABEL}
@@ -396,7 +426,7 @@ export function QuickWriteSettings({
   onEdit: EditHostPreferences;
 }) {
   const quickWrite = useDesktopHost()?.quickWrite;
-  const enabled = preferences?.dictateIntoFocusedApp === true;
+  const enabled = preferences?.quickWriteEnabled === true;
   const { reading, refresh, language } = useQuickWriteStatus(quickWrite, enabled);
   const download = useSpeechDownload(quickWrite, language, refresh);
   const [failure, setFailure] = useState<string | null>(null);
@@ -431,10 +461,10 @@ export function QuickWriteSettings({
   const edit = async (change: (current: QuickWritePreferences) => QuickWritePreferences) =>
     (await save(change)) !== null;
 
-  const setEnabled = async (dictateIntoFocusedApp: boolean) => {
+  const setEnabled = async (quickWriteEnabled: boolean) => {
     setFailure(null);
     setClash(null);
-    const result = await onEdit(() => ({ dictateIntoFocusedApp }));
+    const result = await onEdit(() => ({ quickWriteEnabled }));
     setFailure(result.failure);
   };
 
@@ -467,6 +497,12 @@ export function QuickWriteSettings({
 
   const deviceSpeech = reading === null || reading === 'unread' ? null : reading.deviceSpeech;
   const wordsAvailable = deviceSpeech !== 'unavailable';
+  const untried =
+    reading !== null &&
+    reading !== 'unread' &&
+    reading.state === 'listening' &&
+    !reading.keySeen &&
+    saved?.chords.dictate !== QUICK_WRITE_OFF;
   const keyRow = (mode: QuickWriteMode, preferred: QuickWritePreferences) => (
     <KeyRow
       mode={mode}
@@ -499,6 +535,12 @@ export function QuickWriteSettings({
           {enabled && (
             <ListenerTrouble reading={reading} onRetry={refresh} onFailure={setFailure} />
           )}
+          {enabled && saved && untried && (
+            <Row
+              label={TEST_LABEL}
+              hint={`Hold ${describeQuickWriteChord(saved.chords.dictate)}. This line goes away when the key works.`}
+            />
+          )}
         </div>
       </div>
 
@@ -506,6 +548,14 @@ export function QuickWriteSettings({
         <>
           <DesktopSettingsGroup title={DICTATE_HEADING}>
             {keyRow('dictate', saved)}
+            <Row label={HANDS_FREE_LABEL} hint={HANDS_FREE_HINT}>
+              <Switch
+                checked={saved.handsFree}
+                disabled={saved.chords.dictate === QUICK_WRITE_OFF}
+                onCheckedChange={(handsFree) => set({ handsFree })}
+                aria-label={HANDS_FREE_LABEL}
+              />
+            </Row>
             <Row label={CLEAN_UP_LABEL} hint={CLEAN_UP_HINT}>
               <Switch
                 checked={saved.cleanUp}
@@ -611,7 +661,12 @@ export function QuickWriteSettings({
                       ))}
                     </select>
                   </Row>
-                  {deviceSpeech === 'downloadable' && <SpeechDownloadRow download={download} />}
+                  {(deviceSpeech === 'downloadable' || deviceSpeech === 'downloading') && (
+                    <SpeechDownloadRow
+                      download={download}
+                      running={deviceSpeech === 'downloading'}
+                    />
+                  )}
                   <Row label={VOICE_LABEL} hint={VOICE_HINT}>
                     <SettingsSectionLink
                       section="voice"

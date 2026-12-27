@@ -127,7 +127,7 @@ vi.mock('../settingsStore', () => ({
       muted: [],
       sound: true,
     },
-    dictateIntoFocusedApp: storedSettings['dictateIntoFocusedApp'] === true,
+    quickWriteEnabled: storedSettings['quickWriteEnabled'] === true,
     agiCode: storedSettings['agiCode'] === true,
     preventSleepWhileRunning: storedSettings['preventSleepWhileRunning'] !== false,
   }),
@@ -402,8 +402,8 @@ describe('the host preferences channel', () => {
 
   it('turns Quick Write on once the user says yes here, and off without asking', async () => {
     showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
-    await invoke({ dictateIntoFocusedApp: true });
-    expect(storedSettings['dictateIntoFocusedApp']).toBe(true);
+    await invoke({ quickWriteEnabled: true });
+    expect(storedSettings['quickWriteEnabled']).toBe(true);
     const options = (showMessageBox.mock.calls[0] as unknown[]).at(-1) as {
       buttons: string[];
       defaultId: number;
@@ -414,15 +414,15 @@ describe('the host preferences channel', () => {
     expect(options.cancelId).toBe(0);
 
     showMessageBox.mockClear();
-    await invoke({ dictateIntoFocusedApp: false });
-    expect(storedSettings['dictateIntoFocusedApp']).toBe(false);
+    await invoke({ quickWriteEnabled: false });
+    expect(storedSettings['quickWriteEnabled']).toBe(false);
     expect(showMessageBox).not.toHaveBeenCalled();
   });
 
   it('does not turn Quick Write on for a page alone', async () => {
     showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
-    await invoke({ dictateIntoFocusedApp: true });
-    expect(storedSettings['dictateIntoFocusedApp']).not.toBe(true);
+    await invoke({ quickWriteEnabled: true });
+    expect(storedSettings['quickWriteEnabled']).not.toBe(true);
   });
 
   describe('AGI Code', () => {

@@ -143,6 +143,7 @@ const quickWritePanel: HostQuickWritePanel = {
   },
   ready: () => signalPanel('ready'),
   setLayout: (id, layout) => signalPanel('layout', id, layout),
+  setPhase: (id, phase) => signalPanel('phase', id, phase),
   close: (id) => signalPanel('close', id),
   sendAudio: (id, samples) => signalPanel('audio', id, samples),
   deviceSpeech: (language) => askPanel('deviceSpeech', 0, language),

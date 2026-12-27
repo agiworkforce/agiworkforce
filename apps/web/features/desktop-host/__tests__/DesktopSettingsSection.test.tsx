@@ -606,7 +606,7 @@ describe('the desktop settings section search index', () => {
       preferences: {
         ...DEFAULT_STATE.preferences,
         preventSleepWhileRunning: true,
-        dictateIntoFocusedApp: false,
+        quickWriteEnabled: false,
         quickWrite: DEFAULT_QUICK_WRITE_PREFERENCES,
       },
     });
