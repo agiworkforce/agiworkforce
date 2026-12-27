@@ -31,7 +31,9 @@ const researchAfterPlanSql = (plan: string): string => `from web_messages later
  * plan's unless another question names it: a Start that replaces its plan names none for a moment.
  */
 const researchRunsForPlanSql = (plan: string): string => `select 1 from cloud_agent_runs run
-      where run.conversation_id = ${plan}.conversation_id
+      where run.user_id = $3
+        and run.organization_id is not distinct from $4::uuid
+        and run.conversation_id = ${plan}.conversation_id
         and run.work_mode = 'research'
         and run.state = any($5::text[])
         and run.cancellation_requested_at is null

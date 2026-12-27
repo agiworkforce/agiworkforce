@@ -73,6 +73,7 @@ const CONTRACT = `export const ManagedCloudConversationWireSchema = z.object({
   title: z.string().nullable(),
   work_mode: CloudAgentWorkModeSchema.nullable().optional(),
   needs_you: z.boolean().optional(),
+  answering: z.boolean().optional(),
   continued_from: ManagedCloudConversationContinuedFromSchema.nullable().optional(),
   active_leaf_message_id: z.string().uuid().nullable().optional(),
   created_at: z.string().min(1),

@@ -33,8 +33,7 @@ const READ_CONVERSATION_AGENT = `select agent_id from public.web_conversations
 // the executor stopped touching for longer than the reaper allows is an orphan
 // waiting to be reaped and does not hold a turn. Code sessions and Slack tasks
 // also keep their runs here and are not chat turns.
-const IS_LIVE_CHAT_RUN = `runs.user_id = $1
-   and runs.state = any($2::text[])
+const IS_LIVE_CHAT_RUN = `runs.state = any($2::text[])
    and runs.cancellation_requested_at is null
    and runs.updated_at >= now() - make_interval(secs => $3)
    and not exists (
@@ -46,13 +45,15 @@ const IS_LIVE_CHAT_RUN = `runs.user_id = $1
    )`;
 const LIVE_CHAT_RUNS = `select count(*)::int as active
   from public.cloud_agent_runs runs
- where ${IS_LIVE_CHAT_RUN}`;
+ where runs.user_id = $1
+   and ${IS_LIVE_CHAT_RUN}`;
 // Only a chat that can be opened from here is named: not one in another workspace, in Recently
 // deleted, or temporary.
 const FIND_RUNNING_CHAT = `select c.id, c.title
   from public.cloud_agent_runs runs
   join public.web_conversations c on c.id = runs.conversation_id
- where ${IS_LIVE_CHAT_RUN}
+ where runs.user_id = $1
+   and ${IS_LIVE_CHAT_RUN}
    and c.user_id = runs.user_id
    and c.organization_id is not distinct from public.current_app_org_id()
    and c.deleted_at is null
