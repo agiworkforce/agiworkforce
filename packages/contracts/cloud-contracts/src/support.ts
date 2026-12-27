@@ -1278,6 +1278,8 @@ export interface SupportEscalateResponse {
   conversation: SupportConversationView;
   case: SupportCaseView;
   commitment: SupportResponseCommitment | null;
+  /** `details` as the message they became, or null when the customer added none. */
+  message: SupportCustomerMessageView | null;
   /** The events this request posted (case_opened or case_reopened, handler_changed). */
   events: SupportEventMessageView[];
   nextAfter: number;
@@ -1354,6 +1356,8 @@ export const SupportEscalateRequestSchema = z
   .object({
     reason: z.enum(SUPPORT_CUSTOMER_ESCALATION_REASONS),
     details: z.string().trim().min(1).max(SUPPORT_ESCALATION_DETAILS_MAX_CHARS).optional(),
+    /** Names `details` as a message, so a retried request says them once. */
+    clientMessageId: SupportClientIdSchema.optional(),
     /** Required by the server for a signed-out customer; ignored when signed in. */
     contactEmail: z.string().trim().email().max(254).optional(),
     category: z.enum(SUPPORT_CASE_CATEGORIES).optional(),

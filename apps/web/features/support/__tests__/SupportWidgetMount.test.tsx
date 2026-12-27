@@ -386,6 +386,23 @@ describe('SupportWidgetMount', () => {
       contactEmail: 'visitor@example.invalid',
     });
     expect(escalations[0]).not.toHaveProperty('priority');
+    expect(escalations[0]).not.toHaveProperty('clientMessageId');
+
+    // Sent again after a failure the same words keep their id, and other words get their own.
+    const details = screen.getByLabelText('Anything the specialist should know (optional)');
+    const ask = async (words: string) => {
+      fireEvent.change(details, { target: { value: words } });
+      const before = escalations.length;
+      await user.click(await screen.findByRole('button', { name: 'Request a person' }));
+      await waitFor(() => {
+        expect(escalations).toHaveLength(before + 1);
+      });
+      return (escalations[before] as { clientMessageId?: string }).clientMessageId;
+    };
+    const first = await ask('The menu cannot be reached.');
+    expect(first).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+    expect(await ask('The menu cannot be reached. ')).toBe(first);
+    expect(await ask('The menu and the search.')).not.toBe(first);
   });
 
   it('opens straight on the accessibility report when another page asks for it', async () => {

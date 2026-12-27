@@ -48,6 +48,7 @@ async function handleEscalate(request: NextRequest, context: ConversationRouteCo
       userId: requester.userId,
       reason: parsed.data.reason,
       details: parsed.data.details ?? null,
+      clientMessageId: parsed.data.clientMessageId ?? null,
       contactEmail: parsed.data.contactEmail ?? null,
       category: parsed.data.category ?? null,
       // Validated and re-redacted rather than trusted; a bundle that fails
@@ -64,8 +65,9 @@ async function handleEscalate(request: NextRequest, context: ConversationRouteCo
       conversation: toConversationView(result.conversation),
       case: caseView,
       commitment: result.commitment,
+      message: result.message,
       events: result.events,
-      nextAfter: Math.max(0, ...result.events.map((event) => event.seq)),
+      nextAfter: Math.max(0, result.message?.seq ?? 0, ...result.events.map((event) => event.seq)),
       alreadyOpen: result.alreadyOpen,
     };
     // The case service queued staff and customer notifications in the transaction.

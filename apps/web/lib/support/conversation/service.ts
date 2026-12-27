@@ -6,6 +6,7 @@ import {
   SupportCaseHandoverSchema,
   type SupportCaseCategory,
   type SupportCustomerEscalationReason,
+  type SupportCustomerMessageView,
   type SupportDiagnostics,
   type SupportEventMessageView,
   type SupportProductSurface,
@@ -124,6 +125,8 @@ export async function sendCustomerMessage(input: {
 export interface EscalateResult {
   conversation: ConversationRow;
   commitment: SupportResponseCommitment | null;
+  /** What the customer added, as the message it became. */
+  message: SupportCustomerMessageView | null;
   events: SupportEventMessageView[];
   alreadyOpen: boolean;
 }
@@ -139,6 +142,8 @@ export async function escalateConversation(input: {
   userId: string | null;
   reason: SupportCustomerEscalationReason;
   details: string | null;
+  /** The app's own name for `details`: a request retried with it says them once, however late. */
+  clientMessageId?: string | null;
   contactEmail: string | null;
   category: SupportCaseCategory | null;
   diagnostics: SupportDiagnostics | null;
@@ -153,7 +158,7 @@ export async function escalateConversation(input: {
 
   const learned = await storedHandover(getNeonDb(), input.conversationId);
   const category = input.category ?? learned.category;
-  const opened = await getNeonDb().transaction(async (tx) => {
+  const { opened, message } = await getNeonDb().transaction(async (tx) => {
     await lockConversation(tx, input.conversationId);
     // What they add for the specialist is a message of theirs like any other, so both sides
     // read it in the conversation. A request sent twice says it once.
@@ -162,10 +167,12 @@ export async function escalateConversation(input: {
           conversationId: input.conversationId,
           ownerSessionKey: input.ownerSessionKey,
           clientMessageId:
+            input.clientMessageId ??
             (await findRepeatedCustomerSend(tx, {
               conversationId: input.conversationId,
               body: input.details,
-            })) ?? randomUUID(),
+            })) ??
+            randomUUID(),
           body: input.details,
         })
       : null;
@@ -197,12 +204,13 @@ export async function escalateConversation(input: {
         await noteCustomerMessage(tx, { conversationId, at });
       }
     }
-    return result;
+    return { opened: result, message: said?.message ?? null };
   });
 
   return {
     conversation: await requireOwned(input.ownerSessionKey, input.conversationId),
     commitment: opened.commitment,
+    message,
     events: opened.events,
     alreadyOpen: opened.alreadyOpen,
   };

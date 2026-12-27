@@ -26,7 +26,7 @@ import {
   type SupportResult,
 } from '../lib/conversation-client';
 import { isDesktopHost } from '@/features/desktop-host/lib/host';
-import { markConversationSeen } from '../lib/last-seen';
+import { markConversationSeen, markOwnRowsSeen } from '../lib/last-seen';
 
 export type OutgoingStatus = 'sending' | 'failed';
 
@@ -373,6 +373,7 @@ export function useSupportThread({
       const id = ensured.data;
 
       const sent = await sendSupportMessage(id, { clientMessageId, body }, accessToken);
+      if (sent.ok) markOwnRowsSeen(id, [sent.data.message, ...sent.data.replies]);
       if (conversationIdRef.current !== id) return;
       if (!sent.ok) {
         markFailed(sent.failure);
@@ -431,8 +432,11 @@ export function useSupportThread({
       if (!ensured.ok) return ensured;
       const result = await escalateSupportConversation(ensured.data, request);
       if (!result.ok) return result;
+      const { message, events } = result.data;
+      const written = message ? [message, ...events] : events;
+      markOwnRowsSeen(ensured.data, written);
       applyConversation(result.data.conversation);
-      applyMessages(result.data.events);
+      applyMessages(written);
       setPollNonce((nonce) => nonce + 1);
       return {
         ok: true as const,
@@ -454,6 +458,7 @@ export function useSupportThread({
       if (!id) return { ok: false as const, failure: { kind: 'not_found' as const } };
       const result = await closeSupportConversation(id, { outcome });
       if (!result.ok) return result;
+      markOwnRowsSeen(id, result.data.events);
       applyConversation(result.data.conversation);
       applyMessages(result.data.events);
       setPollNonce((nonce) => nonce + 1);

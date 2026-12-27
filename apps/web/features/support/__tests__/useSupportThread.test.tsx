@@ -507,6 +507,115 @@ describe('useSupportThread', () => {
     });
   });
 
+  describe('what the customer did themselves is no news to them', () => {
+    /** Seq 1 is read; no read answers after that. Their words get seq 2, and the event the next. */
+    async function openThread() {
+      let reads = 0;
+      let answer: (() => void) | null = null;
+      const eventAt = (seq: number): SupportMessageView => ({
+        seq,
+        author: 'system',
+        kind: 'event',
+        eventType: 'case_opened',
+        authorDisplayName: null,
+        body: 'Your request is with the support team.',
+        createdAt: new Date().toISOString(),
+        clientMessageId: null,
+        payload: {},
+      });
+      installFetch(async (_url, init) => {
+        if (init?.method === 'POST') {
+          const sent = JSON.parse(String(init.body)) as Record<string, string>;
+          const words = sent['body'] ?? sent['details'];
+          const last = words ? 3 : 2;
+          await new Promise<void>((resolve) => {
+            answer = resolve;
+          });
+          const message = words ? userMessage(2, words, sent['clientMessageId'] ?? 'x') : null;
+          return json({
+            conversation: conversation({ lastSeq: last }),
+            message,
+            replies: [eventAt(last)],
+            events: [eventAt(last)],
+            case: null,
+            commitment: null,
+            nextAfter: last,
+            alreadyOpen: false,
+            assistantPending: false,
+            replayed: false,
+          });
+        }
+        reads += 1;
+        if (reads > 1) return new Promise<Response>(() => undefined);
+        return json({
+          conversation: conversation({ lastSeq: 1 }),
+          messages: [aiMessage(1, 'What is wrong?')],
+          nextAfter: 1,
+          hasMore: false,
+          pollIntervalMs: 60_000,
+        });
+      });
+      const view = renderHook(
+        ({ id }: { id: string | null }) =>
+          useSupportThread({
+            conversationId: id,
+            active: true,
+            surface: 'app',
+            onConversationCreated: vi.fn(),
+          }),
+        { initialProps: { id: 'conv-1' as string | null } },
+      );
+      await waitFor(() => {
+        expect(hasUnseenActivity('conv-1', 1)).toBe(false);
+      });
+      const answered = async () => {
+        await waitFor(() => {
+          expect(answer).not.toBeNull();
+        });
+        await act(async () => {
+          answer?.();
+          await vi.advanceTimersByTimeAsync(0);
+        });
+      };
+      return { ...view, answered };
+    }
+
+    it.each([
+      ['a message', 3, (thread: ReturnType<typeof useSupportThread>) => thread.send('It broke.')],
+      [
+        'a request for a person with words',
+        3,
+        (thread: ReturnType<typeof useSupportThread>) =>
+          void thread.escalate({ reason: 'user_requested', details: 'It broke.' }),
+      ],
+      [
+        'closing',
+        2,
+        (thread: ReturnType<typeof useSupportThread>) => void thread.close('resolved'),
+      ],
+    ])('counts %s as seen before the next read answers', async (_what, last, customerDoes) => {
+      const { result, answered } = await openThread();
+      act(() => customerDoes(result.current));
+      await answered();
+      await waitFor(() => {
+        expect(result.current.messages.at(-1)?.seq).toBe(last);
+      });
+      expect(result.current.messages).toHaveLength(last);
+      expect(hasUnseenActivity('conv-1', last)).toBe(false);
+      expect(hasUnseenActivity('conv-1', last + 1)).toBe(true);
+    });
+
+    it('counts it as seen when the customer left before it was answered', async () => {
+      const { result, rerender, answered } = await openThread();
+      act(() => result.current.send('It broke.'));
+      rerender({ id: null });
+      await answered();
+      await waitFor(() => {
+        expect(hasUnseenActivity('conv-1', 3)).toBe(false);
+      });
+    });
+  });
+
   describe('poll schedule', () => {
     const hint = 3_000;
     const at = (
