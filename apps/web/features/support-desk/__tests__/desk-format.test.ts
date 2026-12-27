@@ -51,4 +51,13 @@ describe('formatDuration', () => {
     expect(formatDuration(45 * 60_000)).toBe('45 min');
     expect(formatDuration(26 * 3_600_000)).toBe('1 d 2 h');
   });
+
+  it.each([
+    [3_600_000 - 1_000, '1 h'],
+    [2 * 3_600_000 - 1_000, '2 h'],
+    [24 * 3_600_000 - 1_000, '1 d'],
+    [48 * 3_600_000 - 1_000, '2 d'],
+  ])('carries a rounded-up %i ms into the next unit', (ms, text) => {
+    expect(formatDuration(ms)).toBe(text);
+  });
 });

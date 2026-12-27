@@ -37,24 +37,26 @@ jest.mock('@/src/features/auth/services/rememberedAccount', () => ({
 }));
 
 import {
-  CLERK_CLIENT_TOKEN_KEY,
-  CLERK_RESOURCE_CACHE_NAMES,
-  clerkResourceCacheBase,
-} from '@/src/features/auth/services/clerkCredential';
-import {
-  isLoggedOutClerkSession,
-  rememberClerkSessions,
-} from '@/src/features/auth/services/clerkSessionRecord';
-import {
   INSTALL_MARKER_KEY,
   forgetKeychainAfterReinstall,
 } from '@/src/features/auth/services/reinstallReset';
+import {
+  __resetClerkSessionRecordForTests,
+  isLoggedOutClerkSession,
+  loadClerkSessionRecord,
+} from '@/src/features/auth/services/clerkSessionRecord';
+import {
+  CLERK_CLIENT_TOKEN_KEY,
+  CLERK_RESOURCE_CACHE_NAMES,
+  clerkResourceCacheBase,
+} from '@/src/features/auth/services/storedSignIn';
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockStorage.clear();
   mockStoreWasEmpty = true;
   mockKeychain.clear();
+  __resetClerkSessionRecordForTests();
   mockKeychain.set(CLERK_CLIENT_TOKEN_KEY, 'previous-install-session');
 });
 
@@ -68,12 +70,6 @@ describe('the first launch after an install', () => {
     expect(mockForgetAskFromSiri).toHaveBeenCalledTimes(1);
     expect(mockClearDeviceId).toHaveBeenCalledTimes(1);
     expect(mockStorage.has(INSTALL_MARKER_KEY)).toBe(true);
-  });
-
-  it('refuses the session of the previous install, which Clerk keeps a second copy of', async () => {
-    rememberClerkSessions(['sess_previous_install']);
-    await forgetKeychainAfterReinstall();
-    expect(isLoggedOutClerkSession('sess_previous_install')).toBe(true);
   });
 
   it('clears nothing on later launches of the same install', async () => {
@@ -127,5 +123,27 @@ describe('the first launch after an install', () => {
     await forgetKeychainAfterReinstall();
 
     expect([...mockKeychain.keys()].filter((key) => key.startsWith('__clerk_cache_'))).toEqual([]);
+  });
+
+  it('writes down the sessions of the previous install, which the native SDK can bring back', async () => {
+    const client = clerkResourceCacheBase('__clerk_cache_client', 'pk_test_abc=');
+    const copy = JSON.stringify({ sessions: [{ id: 'sess_a' }, { id: 'sess_b' }] });
+    mockKeychain.set(`${client}-latest`, 'A');
+    mockKeychain.set(`${client}-A-complete`, 'true');
+    mockKeychain.set(`${client}-A-metadata`, JSON.stringify({ totalChunks: 1 }));
+    mockKeychain.set(`${client}-A-chunk-0`, copy);
+
+    await forgetKeychainAfterReinstall();
+
+    expect(isLoggedOutClerkSession('sess_a') && isLoggedOutClerkSession('sess_b')).toBe(true);
+  });
+
+  it('still refuses a session the previous install left, although nothing else names it any more', async () => {
+    mockKeychain.set('agi.clerk-sessions.v1', JSON.stringify({ loggedOut: ['sess_erased'] }));
+
+    await forgetKeychainAfterReinstall();
+    await loadClerkSessionRecord();
+
+    expect(isLoggedOutClerkSession('sess_erased')).toBe(true);
   });
 });

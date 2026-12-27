@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { MICROUSD_PER_CREDIT } from '@agiworkforce/types';
 import { readAccountUsageHistory, readAccountUsageRecords } from '../account-usage-history-service';
+import { OWN_WORK_TYPES } from '../usage-aggregation';
+import { CONVERSATION_TITLE_QUOTA_FEATURE } from '@/app/api/chat/conversations/[id]/messages/lib/generate-title';
+import { FOLLOW_UP_QUOTA_FEATURE } from '@/app/api/chat/conversations/[id]/messages/lib/generate-follow-ups';
+import { MEMORY_EXTRACTION_QUOTA_FEATURE } from '../model-memory-extraction';
 import { readOrganizationUsage } from '../organization-usage-service';
 
 const USER = 'user_2abcDEF';
@@ -98,6 +102,71 @@ describe('what the plan paid is never stated in credits', () => {
       ['plan', 0],
       ['credits', 2],
     ]);
+  });
+});
+
+describe('the work the product does beside a message', () => {
+  const NOT_OWN_WORK = `count(*) filter (where coalesce(usage->>'type', '') <> all (array[`;
+
+  it('names the calls that a chat makes on its own', () => {
+    expect(OWN_WORK_TYPES).toEqual([
+      CONVERSATION_TITLE_QUOTA_FEATURE,
+      FOLLOW_UP_QUOTA_FEATURE,
+      MEMORY_EXTRACTION_QUOTA_FEATURE,
+      'context_compaction',
+    ]);
+  });
+
+  it('counts only what the person sent as a request, and still sums what the rest cost', async () => {
+    const h = harness();
+    await readAccountUsageHistory(h.db, USER, WINDOW);
+
+    const counting = h.query.mock.calls
+      .map(([sql]) => String(sql))
+      .filter((sql) => /as requests/.test(sql));
+    expect(counting).toHaveLength(5);
+    for (const sql of counting) {
+      expect(sql).not.toContain('count(*)::int as requests');
+      expect(sql).toMatch(/count\(\*\) filter \(where (own\.is_request|coalesce).*as requests/u);
+    }
+    expect(counting[0]).toContain(NOT_OWN_WORK);
+    expect(counting[0]).toContain(
+      `coalesce(usage->>'quotaFeature', '') <> all (array['search', 'sandbox_compute'])`,
+    );
+    expect(counting[0]).toContain('as cost_microusd');
+  });
+
+  it('drops a breakdown row that holds neither a request nor credits', async () => {
+    const h = harness({
+      model: [
+        agg({ key: 'answer-model', requests: 1, cost_microusd: '0' }),
+        agg({ key: 'naming-model', requests: 0, cost_microusd: '0' }),
+        agg({ key: 'paid-naming-model', requests: 0, cost_microusd: credits(1) }),
+      ],
+      workload: [agg({ key: 'chat', requests: 0, cost_microusd: '0' })],
+      project: [agg({ key: 'project-1', requests: 0, cost_microusd: '0' })],
+      periods: [{ period: '2026-08-21T00:00:00.000Z', requests: 0, cost_microusd: '0' }],
+    });
+    const history = await readAccountUsageHistory(h.db, USER, WINDOW);
+
+    expect(history.byModel.map((row) => row.requests)).toEqual([1]);
+    expect(history.byModel[0]?.credits).toBe(1);
+    expect(history.byWorkload).toEqual([]);
+    expect(history.byProject).toEqual([]);
+    expect(history.periods).toEqual([]);
+  });
+
+  it('gives each of those calls its name in the exported rows', async () => {
+    const query = vi.fn(async (_sql: string) => []);
+    await readAccountUsageRecords(
+      { query, execute: vi.fn() } as unknown as DatabaseAdapter,
+      USER,
+      WINDOW,
+    );
+
+    expect(String(query.mock.calls[0]?.[0])).toMatch(
+      /coalesce\(usage->>'operation', case when .*'conversation_title'.* then usage->>'type' end\) as operation/u,
+    );
   });
 });
 
@@ -259,7 +328,8 @@ describe('readAccountUsageHistory', () => {
     const h = harness();
     await readAccountUsageHistory(h.db, USER, WINDOW);
     for (const [sql] of h.query.mock.calls) {
-      expect(String(sql)).not.toMatch(/prompt\b|completion\b|content|title|messages/i);
+      const columns = String(sql).replaceAll(`'${CONVERSATION_TITLE_QUOTA_FEATURE}'`, '');
+      expect(columns).not.toMatch(/prompt\b|completion\b|content|title|messages/i);
     }
   });
 });

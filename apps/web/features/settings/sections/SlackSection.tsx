@@ -30,6 +30,7 @@ import {
   isSlackInstallStatus,
   type SlackInstallStatus,
 } from '@/lib/slack/slack-contract';
+import { readableToolName } from '@/lib/tool-copy';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useDesktopHost } from '@/features/desktop-host/lib/host';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
@@ -220,9 +221,13 @@ function ApprovalItem({
           {approval.toolCalls.map((call) => (
             <li key={call.id} style={{ marginTop: 'var(--space-2)' }}>
               <p style={{ margin: 0, fontSize: 13, color: 'var(--text-1)' }}>
-                {call.summary || call.name}
+                {call.summary || readableToolName(call.name)}
               </p>
-              <p style={{ margin: 0, fontSize: 12, color: 'var(--text-3)' }}>{call.name}</p>
+              {call.summary ? (
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--text-3)' }}>
+                  {readableToolName(call.name)}
+                </p>
+              ) : null}
               {call.input ? (
                 <pre
                   style={{

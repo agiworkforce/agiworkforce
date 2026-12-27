@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { IDEMPOTENCY_KEY_HEADER } from '@agiworkforce/cloud-contracts';
+import { IDEMPOTENCY_KEY_HEADER, SURFACE_REQUEST_HEADER } from '@agiworkforce/cloud-contracts';
 import {
   Progress,
   SegmentedControl,
@@ -53,6 +53,7 @@ import { formatUsageResetMoment } from '@/lib/usage-reset-moment';
 import { SettingsPageLink, SettingsSectionLink } from '../components/SettingsSectionLink';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
+import { readHostApp } from '@/features/desktop-host/lib/host';
 import { openUpgrade } from '@shared/lib/app-commands';
 import { PaneTitle } from '@shared/components/PaneTitle';
 
@@ -229,6 +230,7 @@ interface Loadable<T> {
   loading: boolean;
   error: string | null;
   reload: () => void;
+  replace: (data: T) => void;
 }
 
 function useUsageResource<T>(
@@ -236,7 +238,7 @@ function useUsageResource<T>(
   parse: (value: unknown) => T | null,
   failure: string,
 ): Loadable<T> {
-  const [state, setState] = useState<Omit<Loadable<T>, 'reload'>>({
+  const [state, setState] = useState<Omit<Loadable<T>, 'reload' | 'replace'>>({
     data: null,
     loading: false,
     error: null,
@@ -262,7 +264,11 @@ function useUsageResource<T>(
     return () => controller.abort();
   }, [url, parse, failure, reloadToken]);
 
-  return { ...state, reload: () => setReloadToken((token) => token + 1) };
+  return {
+    ...state,
+    reload: () => setReloadToken((token) => token + 1),
+    replace: (data) => setState({ data, loading: false, error: null }),
+  };
 }
 
 function RetryNotice({ message, onRetry }: { message: string; onRetry: () => void }) {
@@ -589,7 +595,7 @@ function SpendLimitEditor({
   onCancel,
 }: {
   state: PersonalSpendState;
-  onSaved: () => void;
+  onSaved: (saved: PersonalSpendState | null) => void;
   onCancel: () => void;
 }) {
   const [value, setValue] = useState(
@@ -617,7 +623,7 @@ function SpendLimitEditor({
           isRecord(payload) && isRecord(payload['error']) ? payload['error']['message'] : null;
         throw new Error(typeof reason === 'string' ? reason : 'Your limit was not saved.');
       }
-      onSaved();
+      onSaved(parsePersonalSpendState(payload));
     } catch (sendError) {
       setError(toUserMessage(sendError, 'Your limit was not saved.'));
       setPending(null);
@@ -724,7 +730,7 @@ function MonthlySpendLimitCard() {
           <h2 id="usage-spend-limit-heading" style={CARD_TITLE}>
             Monthly spend limit
           </h2>
-          {state && !editing && (
+          {state && !editing && !limit.loading && (
             <button
               type="button"
               onClick={() => setEditing(true)}
@@ -740,14 +746,15 @@ function MonthlySpendLimitCard() {
       <div style={CARD_BODY}>
         {limit.error ? (
           <RetryNotice message={limit.error} onRetry={limit.reload} />
-        ) : !state ? (
+        ) : !state || limit.loading ? (
           <LoadingNotice label="Loading spend limit…" />
         ) : editing ? (
           <SpendLimitEditor
             state={state}
-            onSaved={() => {
+            onSaved={(saved) => {
               setEditing(false);
-              limit.reload();
+              if (saved) limit.replace(saved);
+              else limit.reload();
             }}
             onCancel={() => setEditing(false)}
           />
@@ -863,8 +870,10 @@ function MonthlyAllowancesCard({ resource }: { resource: Loadable<AccountUsageLi
  * says nothing of cost for requests the plan covered.
  */
 function requestsAndCredits(requests: number, credits: number): string {
+  const paid = credits > 0 ? `${formatCreditAmount(credits)} from your credits` : '';
+  if (paid && requests === 0) return paid;
   const count = formatCount(requests, 'counts.usageRequests', 'request', 'requests');
-  return credits > 0 ? `${count}, ${formatCreditAmount(credits)} from your credits` : count;
+  return paid ? `${count}, ${paid}` : count;
 }
 
 function HistoryRows({
@@ -910,7 +919,7 @@ function DiscrepancyReportForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refusedField, setRefusedField] = useState<UsageDiscrepancyField | null>(null);
-  const [filed, setFiled] = useState<{ subject: string; staffNotified: boolean } | null>(null);
+  const [filed, setFiled] = useState<{ subject: string } | null>(null);
 
   const periods = [...history.periods].reverse();
   const errorId = 'usage-discrepancy-error';
@@ -942,7 +951,10 @@ function DiscrepancyReportForm({
       const response = await fetch('/api/usage/discrepancy', {
         method: 'POST',
         credentials: 'include',
-        headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
+        headers: await addCsrfHeaders({
+          'Content-Type': 'application/json',
+          [SURFACE_REQUEST_HEADER]: readHostApp().surface,
+        }),
         body: JSON.stringify({ ...window, ...note.data }),
       });
       const payload: unknown = await response.json().catch(() => null);
@@ -955,7 +967,6 @@ function DiscrepancyReportForm({
         isRecord(payload) && isRecord(payload['ticket']) ? payload['ticket']['subject'] : null;
       setFiled({
         subject: typeof subject === 'string' ? subject : 'Billing report',
-        staffNotified: isRecord(payload) && payload['staffNotified'] === true,
       });
     } catch (submitError) {
       setError(toUserMessage(submitError, 'That report was not filed.'));
@@ -974,9 +985,7 @@ function DiscrepancyReportForm({
           {`Report filed as “${filed.subject}”, with the usage record for that period attached.`}
         </span>
         <span style={DETAIL}>
-          {filed.staffNotified
-            ? 'Support has been notified. Replies and status updates appear under Help.'
-            : 'It is saved, but the notification to support did not send. Follow it under Help.'}
+          Support can see it now. Replies and status updates appear under Help.
         </span>
         <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
           <SettingsSectionLink

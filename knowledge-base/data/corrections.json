@@ -1878,7 +1878,7 @@
    ]
   },
   "40-systems/execution-boundaries.md": {
-   "why": "statements corrected against the code on 2026-12-26",
+   "why": "statements corrected against the code on 2026-12-26; joined on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -1896,11 +1896,20 @@
      "to": [
       "| remote_control, deep_research, image_generation | PAID_TIERS: plan:premium and every higher plan (premium, max, ultra, team, team_premium, enterprise) |"
      ]
+    },
+    {
+     "from": [
+      "10. The declared tier policy lists which provider surfaces a tier may use, and Free lists only managed cloud. No code reads that field. So the rule \"own key is a paid feature\" is not enforced from it. [code] (model-catalog.ts:1088, 1245, 1401; grep found no reader)"
+     ],
+     "to": [
+      "10. The declared tier policy lists which provider surfaces a tier may use, and Free lists only managed cloud. No code reads that field. So the rule \"own key is a paid feature\" is not enforced from it. [code] (model-catalog.ts:1088, 1245, 1401; grep found no reader)",
+      "11. The coding agent's automatic check in Edit and run is a second model request on the session's own provider and trust boundary. A Local session makes none and asks the person. [code] (apps/cli/src/safety/auto_review.rs; docs/security/security.md section 1.6c)"
+     ]
     }
    ]
   },
   "40-systems/voice-and-media.md": {
-   "why": "statements corrected against the code on 2026-12-26",
+   "why": "statements corrected against the code on 2026-12-26; joined on 2026-12-26; statements corrected against the code on 2026-12-26; joined with main on 2026-12-26; statements corrected against the code on 2026-12-26; joined with the page as main changed it on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -1913,56 +1922,10 @@
     },
     {
      "from": [
-      "Plan names in the code are `free`, `pro`, `max`, `max_15x`, `team`, `team_premium`, `enterprise`. Display labels: Free, Premium (`pro`), Max, Ultra (`max_15x`), Team, Team Premium, Enterprise. [code] (packages/contracts/types/src/billing-catalog.ts:5-14, :176-230) The tier policy used for voice limits folds several plans together: `pro`, `team` become product tier pro; `max`, `max_15x`, `team_premium` become product tier max; `enterprise` stays; anything else is free. [code] (packages/contracts/types/src/model-catalog.ts:1691-1710)"
+      "Voice, images and video are managed-cloud features served by the web app's API routes. Live voice, dictation and read-aloud use the voice routes. Images use durable jobs polled by id. Video uses a durable workflow polled by id. Free gets 10 voice minutes a month and a capped daily offer of 10 images and 5 videos from a separate free-quota route. Paid image generation starts at Premium; video is Ultra and Enterprise only. Mobile dictation runs on the device. No run is recorded."
      ],
      "to": [
-      "Plan names in the code are `free`, `premium`, `max`, `ultra`, `team`, `team_premium`, `enterprise`; each is the name the plan is sold under. [code] (`BillingPlanTier` in packages/contracts/types/src/billing-catalog.ts) The tier policy used for voice limits folds several plans together: `premium` and `team` become product tier premium; `max`, `ultra` and `team_premium` become product tier max; `enterprise` stays; Free, Local Mode and own key are free. [code] (`PRODUCT_TIER_BY_PLAN` in packages/contracts/types/src/model-catalog.ts)"
-     ]
-    },
-    {
-     "from": [
-      "| Capability | plan:free | plan:basic | plan:pro (Premium) | plan:max | plan:max_15x (Ultra) | plan:enterprise |",
-      "| --- | --- | --- | --- | --- | --- | --- |",
-      "| Live voice and dictation | Yes, 10 min per calendar month shared pool | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget |",
-      "| Image generation (normal route) | No | No | Yes | Yes | Yes | Yes |",
-      "| Video generation (normal route) | No | No | No | No | Yes | Yes |",
-      "| Video seconds per month | not applicable | not applicable | not applicable | not applicable | 300 | no cap in policy (null) |",
-      "| Free daily offer via free-quota route | 10 images, 5 videos per UTC day when an offering is ready | same offer shape (managed-chat plans without the paid capability) | not needed for images; videos: offer shape | offer shape for video | not needed | not needed |"
-     ],
-     "to": [
-      "| Capability | plan:free | plan:premium | plan:max | plan:ultra | plan:enterprise |",
-      "| --- | --- | --- | --- | --- | --- |",
-      "| Live voice and dictation | Yes, a shared monthly pool (`voiceMinutesPerMonth`) | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget |",
-      "| Image generation (normal route) | No | Yes | Yes | Yes | Yes |",
-      "| Video generation (normal route) | No | No | No | Yes | Yes |",
-      "| Video seconds per month | not applicable | not applicable | not applicable | `videoSecondsPerMonth` of the max tier | no cap in policy (null) |",
-      "| Free daily offer via free-quota route | `limitedMediaOffer` in `apps/web/config/free-pools.json`, when an offering is ready | not needed for images; videos: offer shape | offer shape for video | not needed | not needed |"
-     ]
-    },
-    {
-     "from": [
-      "Sources: voice flags and minutes [code] (model-catalog.ts:1252-1256 free; :1288-1290 pro; :1336-1343 max; :1387-1392 enterprise); capability tiers [code] (billing-catalog.ts:356-357: image `PRO_TIERS` = pro, max, max_15x, team, team_premium, enterprise; video = max_15x, enterprise); video seconds [code] (model-catalog.ts:1343, tier-unit-quota-service.ts:57-58). The `team` and `team_premium` plans pass the image capability; only `team_premium` folds to product tier max for voice and video seconds, and neither passes the video capability. The Free-plan voice allowance applies to any plan for which `isFreeBillingPlanTier` is true, which is `free` only. [code] (free-voice-allowance.ts:47; billing-catalog.ts:260)"
-     ],
-     "to": [
-      "Sources: voice flags and minutes [code] (`TIER_POLICIES` in model-catalog.ts); capability tiers [code] (`BILLING_PLAN_CAPABILITY_TIERS` in billing-catalog.ts: image is every paid plan; video is ultra and enterprise); video seconds [code] (`videoSecondsPerMonth` in model-catalog.ts; tier-unit-quota-service.ts:57-58). The `team` and `team_premium` plans pass the image capability; only `team_premium` folds to product tier max for voice and video seconds, and neither passes the video capability. The Free-plan voice allowance applies to any plan for which `isFreeBillingPlanTier` is true, which is `free` only. [code] (free-voice-allowance.ts:47; billing-catalog.ts:260)"
-     ]
-    },
-    {
-     "from": [
-      "- Free media terms: read `limitedMediaOffer` in `apps/web/config/free-pools.json` and the section 'Free image and video' in `docs/runbooks/free-quota-models.md`; check `/operator#quota` for what is serving."
-     ],
-     "to": [
-      "- Free media terms: read `limitedMediaOffer` in `apps/web/config/free-pools.json` and the section 'Free image and video' in `docs/runbooks/free-quota-models.md`; check the founder console at `/admin` for what is serving."
-     ]
-    },
-    {
-     "from": [
-      "| Image generation on the managed route needs a subscription and the image_generation capability: pro (Premium), max, max_15x (Ultra), team, team_premium, enterprise. Free get 403 plan_upgrade_required. | read in the code | `packages/contracts/types/src/billing-catalog.ts:356`; `apps/web/app/api/media/image/lib/managed-image-generation.ts` |",
-      "| Video generation capability is limited to max_15x (Ultra) and enterprise; Max does not pass it even though the Max tier policy has video slots and a 300 second monthly cap. | read in the code | `packages/contracts/types/src/billing-catalog.ts:357`; `packages/contracts/types/src/model-catalog.ts:1336-1343`; `apps/web/app/api/media/video/generate/route.ts:982` |"
-     ],
-     "to": [
-      "| Image generation on the managed route needs a subscription and the image_generation capability: premium, max, ultra, team, team_premium, enterprise. Free get 403 plan_upgrade_required. | read in the code | `packages/contracts/types/src/billing-catalog.ts:356`; `apps/web/app/api/media/image/lib/managed-image-generation.ts` |",
-      "| Video generation capability is limited to ultra and enterprise; Max does not pass it even though the Max tier policy has video slots and a 300 second monthly cap. | read in the code | `packages/contracts/types/src/billing-catalog.ts:357`; `packages/contracts/types/src/model-catalog.ts:1336-1343`; `apps/web/app/api/media/video/generate/route.ts:982` |"
+      "Voice, images and video are managed-cloud features served by the web app's API routes. Live voice, dictation and read-aloud use the voice routes. Images use durable jobs polled by id. Video uses a durable workflow polled by id. Free gets a monthly pool of voice minutes and a capped daily offer of images and videos from a separate free-quota route. Paid image generation starts at Premium. Video belongs to Ultra and Enterprise, and is off since 2026-12-22 because no video model is served. Mobile dictation runs on the device. No run is recorded."
      ]
     },
     {
@@ -1971,46 +1934,6 @@
      ],
      "to": [
       "Provider choice is not hard-coded in the routes. Voice and media models are resolved from routing slots (`voice_live`, `voice_transcription`, `voice_speech`, `image_generation`, `video_generation`) and the model catalog. Since 2026-12-22 no model serves `voice_speech` or `video_generation`: read-aloud uses the device's own voice and video is off. Each slot carries the reason as `unavailable` in `packages/ai/model-registry/catalog/routing-policies.json`. Model identifiers live in `packages/ai/model-registry/catalog/models.curation.json` and `packages/ai/model-registry/catalog/model-families.json`, not in this page. [code] (packages/contracts/types/src/model-catalog.ts:1252-1392 lists the slots each plan may use)"
-     ]
-    },
-    {
-     "from": [
-      "Execution boundary in one sentence: live voice, image and video generation always need AGI servers and an outside provider (mode:cloud); read-aloud does only while a cloud voice is served. The one fully on-device voice path is mobile dictation. [code] (apps/mobile/src/features/voice/services/voiceInput.ts:438, :493 set `requiresOnDeviceRecognition: true`; apps/mobile/src/features/voice/services/liveVoiceAvailability.ts, LIVE_VOICE_LOCAL_MODE_REASON)"
-     ],
-     "to": [
-      "Execution boundary in one sentence: live voice, image and video generation always need AGI servers and an outside provider (mode:cloud); read-aloud does only while a cloud voice is served. The one fully on-device voice path is mobile dictation. [code] (apps/mobile/src/features/voice/services/voiceInput.ts:438, :493 set `requiresOnDeviceRecognition: true`; apps/mobile/src/features/voice/services/liveVoiceAvailability.ts, LIVE_VOICE_LOCAL_MODE_REASON)"
-     ]
-    },
-    {
-     "from": [
-      "- mode:cloud: live voice, read-aloud (server voice, when one is served), dictation through the server, all image and video generation."
-     ],
-     "to": [
-      "- mode:cloud: live voice, read-aloud (server voice, when one is served), dictation through the server, all image and video generation."
-     ]
-    },
-    {
-     "from": [
-      "| Free users get limited image and video through a separate route: 10 images and 5 videos per user per UTC day, only when a free quota offering of that kind is ready. | read in the code | `apps/web/config/free-pools.json:3501-3503`; `apps/web/lib/server/free-quota-catalogue.ts:81-93`; `apps/web/lib/server/free-quota-turn.ts:858-900` |"
-     ],
-     "to": [
-      "| Free users get limited image and video through a separate route: a number per user per UTC day set by `limitedMediaOffer`, only when a free quota offering of that kind is ready. | read in the code | `apps/web/config/free-pools.json`; `apps/web/lib/server/free-quota-catalogue.ts:81-93`; `apps/web/lib/server/free-quota-turn.ts:858-900` |"
-     ]
-    },
-    {
-     "from": [
-      "- **Image and video through the free-quota route**: a separate, limited offer. `limitedMediaOffer.dailyCapPerUser` is 10 images and 5 videos per user per UTC day, admitted only for plans that have managed chat but not the paid capability. The turn is served by `serveFreeQuotaTurn` on `/api/models/free-quota/completions`, only when a free quota offering of that kind is ready (terms review current, console check, allowance left). [code] (apps/web/config/free-pools.json:3501-3503; apps/web/lib/server/free-quota-catalogue.ts:81-93; apps/web/features/models/lib/free-media.ts:49-57)"
-     ],
-     "to": [
-      "- **Image and video through the free-quota route**: a separate, limited offer. `limitedMediaOffer.dailyCapPerUser` sets the number of images and of videos per user per UTC day, admitted only for plans that have managed chat but not the paid capability. The turn is served by `serveFreeQuotaTurn` on `/api/models/free-quota/completions`, only when a free quota offering of that kind is ready (terms review current, console check, allowance left). [code] (apps/web/config/free-pools.json:3501-3503; apps/web/lib/server/free-quota-catalogue.ts:81-93; apps/web/features/models/lib/free-media.ts:49-57)"
-     ]
-    },
-    {
-     "from": [
-      "Voice, images and video are managed-cloud features served by the web app's API routes. Live voice, dictation and read-aloud use the voice routes. Images use durable jobs polled by id. Video uses a durable workflow polled by id. Free gets 10 voice minutes a month and a capped daily offer of 10 images and 5 videos from a separate free-quota route. Paid image generation starts at Premium; video is Ultra and Enterprise only. Mobile dictation runs on the device. No run is recorded."
-     ],
-     "to": [
-      "Voice, images and video are managed-cloud features served by the web app's API routes. Live voice, dictation and read-aloud use the voice routes. Images use durable jobs polled by id. Video uses a durable workflow polled by id. Free gets a monthly pool of voice minutes and a capped daily offer of images and videos from a separate free-quota route. Paid image generation starts at Premium. Video belongs to Ultra and Enterprise, and is off since 2026-12-22 because no video model is served. Mobile dictation runs on the device. No run is recorded."
      ]
     },
     {
@@ -2059,6 +1982,14 @@
      ],
      "to": [
       "Client polling cadence: web image every 3 s for up to 5 min, only when its own request ended without an answer; web video every 5 s for up to 5 min; mobile image every 2 s for up to 85 checks; mobile video every 5 s for up to 60 checks; Chrome video every 5 s for up to 5 min. The phone counts checks and not time, because a locked phone makes none. [code] (apps/web/lib/hooks/useMediaGeneration.ts; apps/mobile/src/features/image/services/imagegen.ts; apps/mobile/src/features/video/services/videogen.ts; apps/mobile/src/features/media/watchMediaJob.ts; apps/extension/src/features/cloud-bridge/videoGenerationClient.ts:11-12)"
+     ]
+    },
+    {
+     "from": [
+      "- **Image and video through the free-quota route**: a separate, limited offer. `limitedMediaOffer.dailyCapPerUser` is 10 images and 5 videos per user per UTC day, admitted only for plans that have managed chat but not the paid capability. The turn is served by `serveFreeQuotaTurn` on `/api/models/free-quota/completions`, only when a free quota offering of that kind is ready (terms review current, console check, allowance left). [code] (apps/web/config/free-pools.json:3501-3503; apps/web/lib/server/free-quota-catalogue.ts:81-93; apps/web/features/models/lib/free-media.ts:49-57)"
+     ],
+     "to": [
+      "- **Image and video through the free-quota route**: a separate, limited offer. `limitedMediaOffer.dailyCapPerUser` sets the number of images and of videos per user per UTC day, admitted only for plans that have managed chat but not the paid capability. The turn is served by `serveFreeQuotaTurn` on `/api/models/free-quota/completions`, only when a free quota offering of that kind is ready (terms review current, console check, allowance left). [code] (apps/web/config/free-pools.json:3501-3503; apps/web/lib/server/free-quota-catalogue.ts:81-93; apps/web/features/models/lib/free-media.ts:49-57)"
      ]
     },
     {
@@ -2147,6 +2078,42 @@
     },
     {
      "from": [
+      "Plan names in the code are `free`, `pro`, `max`, `max_15x`, `team`, `team_premium`, `enterprise`. Display labels: Free, Premium (`pro`), Max, Ultra (`max_15x`), Team, Team Premium, Enterprise. [code] (packages/contracts/types/src/billing-catalog.ts:5-14, :176-230) The tier policy used for voice limits folds several plans together: `pro`, `team` become product tier pro; `max`, `max_15x`, `team_premium` become product tier max; `enterprise` stays; anything else is free. [code] (packages/contracts/types/src/model-catalog.ts:1691-1710)"
+     ],
+     "to": [
+      "Plan names in the code are `free`, `premium`, `max`, `ultra`, `team`, `team_premium`, `enterprise`; each is the name the plan is sold under. [code] (`BillingPlanTier` in packages/contracts/types/src/billing-catalog.ts) The tier policy used for voice limits folds several plans together: `premium` and `team` become product tier premium; `max`, `ultra` and `team_premium` become product tier max; `enterprise` stays; Free, Local Mode and own key are free. [code] (`PRODUCT_TIER_BY_PLAN` in packages/contracts/types/src/model-catalog.ts)"
+     ]
+    },
+    {
+     "from": [
+      "| Capability | plan:free | plan:basic | plan:pro (Premium) | plan:max | plan:max_15x (Ultra) | plan:enterprise |",
+      "| --- | --- | --- | --- | --- | --- | --- |",
+      "| Live voice and dictation | Yes, 10 min per calendar month shared pool | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget |",
+      "| Image generation (normal route) | No | No | Yes | Yes | Yes | Yes |",
+      "| Video generation (normal route) | No | No | No | No | Yes | Yes |",
+      "| Video seconds per month | not applicable | not applicable | not applicable | not applicable | 300 | no cap in policy (null) |",
+      "| Free daily offer via free-quota route | 10 images, 5 videos per UTC day when an offering is ready | same offer shape (managed-chat plans without the paid capability) | not needed for images; videos: offer shape | offer shape for video | not needed | not needed |"
+     ],
+     "to": [
+      "| Capability | plan:free | plan:premium | plan:max | plan:ultra | plan:enterprise |",
+      "| --- | --- | --- | --- | --- | --- |",
+      "| Live voice and dictation | Yes, a shared monthly pool (`voiceMinutesPerMonth`) | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget |",
+      "| Image generation (normal route) | No | Yes | Yes | Yes | Yes |",
+      "| Video generation (normal route) | No | No | No | Yes | Yes |",
+      "| Video seconds per month | not applicable | not applicable | not applicable | `videoSecondsPerMonth` of the max tier | no cap in policy (null) |",
+      "| Free daily offer via free-quota route | `limitedMediaOffer` in `apps/web/config/free-pools.json`, when an offering is ready | not needed for images; videos: offer shape | offer shape for video | not needed | not needed |"
+     ]
+    },
+    {
+     "from": [
+      "Sources: voice flags and minutes [code] (model-catalog.ts:1252-1256 free; :1288-1290 pro; :1336-1343 max; :1387-1392 enterprise); capability tiers [code] (billing-catalog.ts:356-357: image `PRO_TIERS` = pro, max, max_15x, team, team_premium, enterprise; video = max_15x, enterprise); video seconds [code] (model-catalog.ts:1343, tier-unit-quota-service.ts:57-58). The `team` and `team_premium` plans pass the image capability; only `team_premium` folds to product tier max for voice and video seconds, and neither passes the video capability. The Free-plan voice allowance applies to any plan for which `isFreeBillingPlanTier` is true, which is `free` only. [code] (free-voice-allowance.ts:47; billing-catalog.ts:260)"
+     ],
+     "to": [
+      "Sources: voice flags and minutes [code] (`TIER_POLICIES` in model-catalog.ts); capability tiers [code] (`BILLING_PLAN_CAPABILITY_TIERS` in billing-catalog.ts: image is every paid plan; video is ultra and enterprise); video seconds [code] (`videoSecondsPerMonth` in model-catalog.ts; tier-unit-quota-service.ts:57-58). The `team` and `team_premium` plans pass the image capability; only `team_premium` folds to product tier max for voice and video seconds, and neither passes the video capability. The Free-plan voice allowance applies to any plan for which `isFreeBillingPlanTier` is true, which is `free` only. [code] (free-voice-allowance.ts:47; billing-catalog.ts:260)"
+     ]
+    },
+    {
+     "from": [
       "| surface:web | WebRTC to `/api/voice/live/sessions` (`features/chat/lib/live-voice-session.ts`) | Server transcription (`voice-input-store.ts`) | Server speech (`useTTS.ts`) | Generate and edit through the hook; sync request with 60 s deadline, then status and retry to resume | Start, then poll every 5 s for up to 5 min |"
      ],
      "to": [
@@ -2225,6 +2192,14 @@
     },
     {
      "from": [
+      "- Free media terms: read `limitedMediaOffer` in `apps/web/config/free-pools.json` and the section 'Free image and video' in `docs/runbooks/free-quota-models.md`; check `/operator#quota` for what is serving."
+     ],
+     "to": [
+      "- Free media terms: read `limitedMediaOffer` in `apps/web/config/free-pools.json` and the section 'Free image and video' in `docs/runbooks/free-quota-models.md`; check the founder console at `/admin` for what is serving."
+     ]
+    },
+    {
+     "from": [
       "5. Watch the image status poll from the phone for HTTP 429 (Gap 1)."
      ],
      "to": [
@@ -2245,6 +2220,24 @@
      ],
      "to": [
       "| Dictation endpoint /api/voice/transcribe wraps /api/llm/v1/audio/transcriptions behind the dictation kill switch; max 25 MiB, MIME allow-list, 20 requests per minute base. | read in the code | `apps/web/app/api/voice/transcribe/route.ts`; `apps/web/app/api/llm/v1/audio/transcriptions/route.ts:398`; `apps/web/lib/rate-limit.ts` |"
+     ]
+    },
+    {
+     "from": [
+      "| Image generation on the managed route needs a subscription and the image_generation capability: pro (Premium), max, max_15x (Ultra), team, team_premium, enterprise. Free get 403 plan_upgrade_required. | read in the code | `packages/contracts/types/src/billing-catalog.ts:356`; `apps/web/app/api/media/image/lib/managed-image-generation.ts` |",
+      "| Video generation capability is limited to max_15x (Ultra) and enterprise; Max does not pass it even though the Max tier policy has video slots and a 300 second monthly cap. | read in the code | `packages/contracts/types/src/billing-catalog.ts:357`; `packages/contracts/types/src/model-catalog.ts:1336-1343`; `apps/web/app/api/media/video/generate/route.ts:982` |"
+     ],
+     "to": [
+      "| Image generation on the managed route needs a subscription and the image_generation capability: premium, max, ultra, team, team_premium, enterprise. Free get 403 plan_upgrade_required. | read in the code | `packages/contracts/types/src/billing-catalog.ts:356`; `apps/web/app/api/media/image/lib/managed-image-generation.ts` |",
+      "| Video generation capability is limited to ultra and enterprise; Max does not pass it even though the Max tier policy has video slots and a 300 second monthly cap. | read in the code | `packages/contracts/types/src/billing-catalog.ts:357`; `packages/contracts/types/src/model-catalog.ts:1336-1343`; `apps/web/app/api/media/video/generate/route.ts:982` |"
+     ]
+    },
+    {
+     "from": [
+      "| Free users get limited image and video through a separate route: 10 images and 5 videos per user per UTC day, only when a free quota offering of that kind is ready. | read in the code | `apps/web/config/free-pools.json:3501-3503`; `apps/web/lib/server/free-quota-catalogue.ts:81-93`; `apps/web/lib/server/free-quota-turn.ts:858-900` |"
+     ],
+     "to": [
+      "| Free users get limited image and video through a separate route: a number per user per UTC day set by `limitedMediaOffer`, only when a free quota offering of that kind is ready. | read in the code | `apps/web/config/free-pools.json`; `apps/web/lib/server/free-quota-catalogue.ts:81-93`; `apps/web/lib/server/free-quota-turn.ts:858-900` |"
      ]
     },
     {
@@ -2302,7 +2295,7 @@
    ]
   },
   "40-systems/memory-projects-and-context.md": {
-   "why": "statements corrected against the code on 2026-12-26",
+   "why": "statements corrected against the code on 2026-12-26; joined on 2026-12-26; statements corrected against the code on 2026-12-26; joined with main on 2026-12-26; statements corrected against the code on 2026-12-26; joined with the page as main changed it on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -2311,6 +2304,15 @@
      "to": [
       "revision: \"f51d16e747\"",
       "corrected_on: \"2026-12-26\""
+     ]
+    },
+    {
+     "from": [
+      "- **Project file search tool:** `applyFileSearchToolCapability` (line 1154) offers a file-search tool when the project has knowledge files, except in temporary chats."
+     ],
+     "to": [
+      "- **Project file search tool:** `applyFileSearchToolCapability` (line 1154) offers a file-search tool when the project has knowledge files, except in temporary chats.",
+      "- **Which files a chat may search:** the scope is the chat's project, found from the conversation on the server, and sits inside the search query (`fileScopeDocuments` in retrieval-search-service.ts). A file sent in a project's chat stays with that project, also after the chat is purged (`media_assets.removed_chat_project_ids`, migration 0494), unless a live chat outside any project uses it too. Deep Research uses the same scope."
      ]
     },
     {
@@ -2330,15 +2332,6 @@
       "- How do plan tiers max and team_premium limit projects and knowledge storage? Only free, pro, max_15x and team were read."
      ],
      "to": []
-    },
-    {
-     "from": [
-      "- **Project file search tool:** `applyFileSearchToolCapability` (line 1154) offers a file-search tool when the project has knowledge files, except in temporary chats."
-     ],
-     "to": [
-      "- **Project file search tool:** `applyFileSearchToolCapability` (line 1154) offers a file-search tool when the project has knowledge files, except in temporary chats.",
-      "- **Which files a chat may search:** the scope is the chat's project, found from the conversation on the server, and sits inside the search query (`fileScopeDocuments` in retrieval-search-service.ts). A file sent in a project's chat stays with that project, also after the chat is purged (`media_assets.removed_chat_project_ids`, migration 0494), unless a live chat outside any project uses it too. Deep Research uses the same scope."
-     ]
     }
    ]
   },
@@ -2643,7 +2636,7 @@
    ]
   },
   "40-systems/inference-providers.md": {
-   "why": "statements corrected against the code on 2026-12-26",
+   "why": "statements corrected against the code on 2026-12-26; the repeats of a provider call, corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -2656,12 +2649,12 @@
     },
     {
      "from": [
-      "## What it is and why it exists"
+      "The product reaches models through one adapter contract (ProviderAdapter in @agiworkforce/types). Shared helper packages (provider-protocol, provider-runtime) and 17 provider packages plus a factory implement it. Web owns retry, failover and deadlines for managed cloud. The Rust CLI and desktop use their own engine (agiworkforce-llm). Gateways are declared as data in the model registry. Images, speech and search mostly bypass the provider packages. Local mobile inference uses a separate package. Mobile cloud models are gated by a cloud-unlocked flag and plan tier, and mobile also lists provider-funded Free quota chat models that run in the cloud."
      ],
      "to": [
-      "How the registry records a developer, a provider, a host and a route: [model-registry.md](../../docs/architecture/model-registry.md). What to do when a provider fails: [provider-outage.md](../../docs/runbooks/provider-outage.md). This page keeps the adapters and their behaviour.",
+      "The product reaches models through one adapter contract (ProviderAdapter in @agiworkforce/types). Shared helper packages (provider-protocol, provider-runtime) and 17 provider packages plus a factory implement it. Web owns retry, failover and deadlines for managed cloud. The Rust CLI and desktop use their own engine (agiworkforce-llm). Gateways are declared as data in the model registry. Images, speech and search mostly bypass the provider packages. Local mobile inference uses a separate package. Mobile cloud models are gated by a cloud-unlocked flag and plan tier, and mobile also lists provider-funded Free quota chat models that run in the cloud.",
       "",
-      "## What it is and why it exists"
+      "How the registry records a developer, a provider, a host and a route: [model-registry.md](../../docs/architecture/model-registry.md). What to do when a provider fails: [provider-outage.md](../../docs/runbooks/provider-outage.md). This page keeps the adapters and their behaviour."
      ]
     },
     {
@@ -2674,12 +2667,22 @@
     },
     {
      "from": [
+      "- **Same-route retry** happens only before any chunk reaches the client: the first chunk is peeked, and a failure there is retried on the same route. Max attempts are 2 for most retryable classes, `MAX_OVERLOAD_RETRIES` (3) for `server_overload`. Never retried on the same route: `auth`, `context_overflow`. [code] (provider-deadlines.ts:27,184-228,241-250; provider-runtime/src/retry.ts:10-14)",
       "- **Rotation** to another route happens above that, in `managed-failover.ts`. Eligible classes: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input; plus credential rejection (`auth`), which blocks that provider's remaining routes. Never rotated: billing_exhausted, safety, content_blocked. [code] (managed-failover.ts:102-150,234-248)",
       "- **Auto vs named model.** Across models only for Auto. A named model may rotate to other routes of the same model; it is never answered by a different model. An unfunded account may rotate once, for Auto only. [code] (managed-failover.ts:1-60,171-180)"
      ],
      "to": [
+      "- **Same-route retry** happens only before any chunk reaches the client: the first chunk is peeked, and a failure there is retried on the same route. Max attempts are 2 for most retryable classes, `MAX_OVERLOAD_RETRIES` (3) for `server_overload`. Never retried on the same route: `auth`, `context_overflow`, and a failure marked `sameRouteSpent`. The non-streaming route starts the same way. Inside a tool turn or a research turn, a step no other route can take is asked again by the same rule; a Free turn has its own single retry. [code] (same-route-retry.ts, provider-deadlines.ts, tool-loop.ts, research-loop.ts)",
       "- **Rotation** to another route happens above that, in `managed-failover.ts`. Eligible classes: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input; plus credential rejection (`auth`), which blocks that provider's remaining routes. Never rotated: safety, content_blocked. An unfunded provider account (billing_exhausted) rotates only as the next point says. [code] (`NEVER_ROTATE_CATEGORIES` and `billingRotationScope` in managed-failover.ts)",
       "- **Auto vs named model.** Across models only for Auto. A named model may rotate to other routes of the same model; it is never answered by a different model. When our account at a provider is out of funds, a turn whose provider the person did not pin may move to another route of the same model, and Auto may also cross to another model once. [code] (`billingRotationScope` in managed-failover.ts)"
+     ]
+    },
+    {
+     "from": [
+      "| Deadlines and same-route retry | apps/web/app/api/llm/v1/chat/completions/lib/provider-deadlines.ts; apps/web/lib/deadline-policy.ts | [code] |"
+     ],
+     "to": [
+      "| Deadlines and same-route retry | apps/web/app/api/llm/v1/chat/completions/lib/provider-deadlines.ts, same-route-retry.ts; apps/web/lib/deadline-policy.ts | [code] |"
      ]
     },
     {
@@ -2692,10 +2695,46 @@
     },
     {
      "from": [
+      "- **Plans on web.** Plan-based access to models is checked by `canAccessModel` (`apps/web/lib/model-tiers`) during rotation; a tier-restricted refusal rotates. [code] (managed-failover.ts:60-75, 'model_tier_restricted'). The plan names and quotas live in the subscription system (see SYS-subscription-entitlements, id not verified)."
+     ],
+     "to": [
+      "- **Plans on web.** Plan-based access to models is checked by `canAccessModel` (apps/web/lib/model-tiers (not found)) during rotation; a tier-restricted refusal rotates. [code] (managed-failover.ts:60-75, 'model_tier_restricted'). The plan names and quotas live in the subscription system (see SYS-subscription-entitlements, id not verified)."
+     ]
+    },
+    {
+     "from": [
+      "- **Retry-After.** A provider-requested wait longer than the ceiling, or longer than the turn's remaining first-token room, ends the retry. [code] (provider-deadlines.ts:198-228)"
+     ],
+     "to": [
+      "- **Retry-After.** A provider-requested wait longer than the ceiling, or one that would leave too little of the remaining first-token room for the answer (5 s after a long wait, as much as was waited after a shorter one), ends the retry at once with the provider's own refusal. In a tool step and a research turn the room is what is left of that route's 25 s first-token limit, and a repeat gets the rest of it, not a fresh one. [code] (same-route-retry.ts; tool-loop.ts; research-loop.ts)",
+      "- **One step is one observation.** However often a step asks one route again, it tells the shared route and credential health of each kind of failure once, so one person's repeats cannot open a breaker for everybody. [code] (`countFailuresOncePerStep` in managed-failover.ts)"
+     ]
+    },
+    {
+     "from": [
+      "- **Stream idle.** TS adapters raise `StreamIdleTimeoutError` after the idle window; Rust has `IdleWatchdog` and the CLI sets 300 s. [code] (watchdog.ts; crates/agiworkforce-llm/src/watchdog.rs; apps/cli/src/models/mod.rs:31)"
+     ],
+     "to": [
+      "- **Stream idle.** TS adapters raise `StreamIdleTimeoutError` after the idle window and end the request to the provider (`endableRequest`). The route counts as spent, so no layer sends it there again; Rust has `IdleWatchdog` and the CLI sets 300 s. [code] (watchdog.ts; crates/agiworkforce-llm/src/watchdog.rs; apps/cli/src/models/mod.rs:31)"
+     ]
+    },
+    {
+     "from": [
+      "- **Adapter retries by SDK.** Adapters pass no retry setting to the OpenAI or Anthropic SDK constructors, so any default SDK retry applies underneath web's own retry. Not verified in the SDK source. [inferred]",
       "- **Worked example.** A managed Auto turn gets a 529 on the first route: it retries the same route up to the overload limit within the 40 s first-token budget, then rotates to the next admitted route, even to another model. A pinned model rotates only to another route of the same model. If the error was billing_exhausted it does not rotate (except one Auto exception). [code] (provider-deadlines.ts; managed-failover.ts)"
      ],
      "to": [
+      "- **Adapter retries by SDK.** None. Every OpenAI and Anthropic SDK client is built with `PROVIDER_SDK_MAX_RETRIES` (0), so a 429 or an overload reaches web's rules on the first answer with the wait it named. The shared fetch (`withReconnect`) opens a connection that dropped before any answer once more and never repeats a refusal. When that second try fails too, or the provider took the request and never sent headers or went quiet for the whole idle window, the failure is marked `sameRouteSpent`: another route may serve the request, and no layer sends it to the same route again. Ollama uses a bare fetch and has neither. [code] (provider-runtime/src/retry.ts, provider-runtime/src/reconnect.ts, providers/factory/src/provider-refusal-passthrough.test.ts)",
+      "- **Work with no turn above it.** Coding turns, scheduled completions, code review and the security scan wrap their adapter in `withSameRouteRetry`, the same rule as the chat's same-route retry without a first-token budget. Short calls that something waits on (the image checks, titles, follow-ups, history and memory summaries, memory extraction, scanned pages, support, guest chat, artifact completions, embeddings on both routes) use the same rule and wait 10 s in all, or their own time limit. The ad classifier and shadow measurements are not repeated. [code] (same-route-retry.ts)",
       "- **Worked example.** A managed Auto turn gets a 529 on the first route: it retries the same route up to the overload limit within the 40 s first-token budget, then rotates to the next admitted route, even to another model. A pinned model rotates only to another route of the same model. If the error was billing_exhausted, an unpinned turn moves to another route of the same model, and Auto may change model once. [code] (provider-deadlines.ts; managed-failover.ts)"
+     ]
+    },
+    {
+     "from": [
+      "- Stale docs should be fixed: the code comment pointing at `services/api-gateway` and the provider-runtime header claim about mobile and the Chrome extension (see outdated_documents)."
+     ],
+     "to": [
+      "- Stale docs should be fixed: the code comment pointing at services/api-gateway (not found) and the provider-runtime header claim about mobile and the Chrome extension (see outdated_documents)."
      ]
     },
     {
@@ -2705,6 +2744,12 @@
      "to": [
       "| Rotation categories: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input. Never rotated: safety, content_blocked. billing_exhausted moves an unpinned turn to another route of the same model, and Auto to another model once. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts` |"
      ]
+    },
+    {
+     "from": [
+      "- Do the OpenAI and Anthropic SDK constructors apply their own default retries under web's retry? Not verified in SDK source."
+     ],
+     "to": []
     }
    ]
   },
@@ -3099,6 +3144,573 @@
     }
    ]
   },
+  "20-features/010-modal-and-dialog-inventory/F010-06-sources-uploads-and-screen-share.md": {
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Mobile: research plan options 'Sources' with a switch for 'My files, chats and reports', fields 'Only these sites', 'Never these sites', and 'Connected apps' (apps/mobile/src/features/chat/components/research/ResearchPlanOptions.tsx:258-340)."
+     ],
+     "to": [
+      "- Mobile: research plan options 'Sources' with a switch for 'My files', fields 'Only these sites', 'Never these sites', and 'Connected apps' (apps/mobile/src/features/chat/components/research/ResearchPlanOptions.tsx:258-340)."
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/features/projects/components/__tests__/AddSourcesModal.test.tsx` (not found): Project sources modal (not research sources; inferred)"
+     ],
+     "to": [
+      "- apps/web/features/projects/components/__tests__/AddSourcesModal.test.tsx (not found) (not found): Project sources modal (not research sources; inferred)"
+     ]
+    }
+   ]
+  },
+  "20-features/017-assistant-message-components/F017-05-copy-read-aloud-share-export-and-save.md": {
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Project knowledge file named Answer from <title>.md | Project knowledge via uploadProjectKnowledgeFile | Server | Project rules |"
+     ],
+     "to": [
+      "| Project knowledge file named Answer from <title> (<message id end>).md | Project knowledge via uploadProjectKnowledgeFile | Server | Project rules |"
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Toast Saved to <project>; file Answer from <title>.md is in knowledge."
+     ],
+     "to": [
+      "  - Expected: Toast Saved to <project>; file Answer from <title> (<message id end>).md is in knowledge."
+     ]
+    }
+   ]
+  },
+  "20-features/037-notebook-and-knowledge-workspace-product/F037-09-notebook-notes.md": {
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Save a briefing answer to the notebook as 'Answer from <chat title>.md'."
+     ],
+     "to": [
+      "- Save a briefing answer to the notebook as 'Answer from <chat title> (<message id end>).md'."
+     ]
+    },
+    {
+     "from": [
+      "- A source file named Notes.md, or 'Answer from <title>.md', or 'Saved answer.md' (project-answer-save.ts:21-29)."
+     ],
+     "to": [
+      "- A source file named Notes.md, or 'Answer from <title> (<message id end>).md', or 'Saved answer (<message id end>).md' (project-answer-save.ts:21-29)."
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Toast 'Saved to <name>'; file 'Answer from <title>.md' in Sources."
+     ],
+     "to": [
+      "  - Expected: Toast 'Saved to <name>'; file 'Answer from <title> (<message id end>).md' in Sources."
+     ]
+    }
+   ]
+  },
+  "20-features/046-video-generation-studio/F046-03-progress-and-stop.md": {
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Cancel messages from the server: 'Cancelled. This provider cannot stop a video it has started, so the result will not be delivered and you will not be charged for it.' (cancel/route.ts:57); for Runway acknowledgements: 'Runway acknowledged the task-management request...' (cancel route:59-60); for a terminal job: 'This video job is already terminal and cannot be cancelled.' (cancel route:62)."
+     ],
+     "to": [
+      "- Cancel messages from the server: 'Cancelled. You are not charged and the video will not be delivered. The provider had already started it, so its seconds still count toward your monthly video limit.' for a video its provider had started (without the sentence about seconds on a plan that has no monthly video limit, or when the plan cannot be read), and 'Cancelled before the video was started. You are not charged and no video seconds were used.' for one it had not (cancel/route.ts); for Runway acknowledgements: 'Runway acknowledged the task-management request...' (cancel route:59-60); for a terminal job: 'This video job is already terminal and cannot be cancelled.' (cancel route:62)."
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Message says the provider cannot stop it and it will not be delivered or charged; the job ends failed with the cancelled text; no charge in the ledger."
+     ],
+     "to": [
+      "  - Expected: Message says it will not be delivered or charged and that its seconds still count toward the month; the job ends failed with the cancelled text; no charge in the ledger; the monthly video seconds in Settings, Usage keep the clip's length."
+     ]
+    }
+   ]
+  },
+  "20-features/063-routines-schedules-and-triggers/F063-05-event-triggers-and-webhooks.md": {
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Job queue: up to 4 concurrent, lease 60 s so a triggered run is limited to 45 s, up to 10 attempts (job-queues.ts:73-80; trigger-fire.ts:23)."
+     ],
+     "to": [
+      "- Job queue: up to 4 concurrent, lease 240 s so a triggered run gets up to 225 s. One event starts one run; the attempts are only for errors before the run starts (job-queues.ts; trigger-fire.ts)."
+     ]
+    },
+    {
+     "from": [
+      "| Triggered run fails | Job retried; last attempt marked dead | trigger-fire.ts:171-181; trigger-fire.test.ts:226 |"
+     ],
+     "to": [
+      "| Triggered run fails | Delivery marked dead with the reason. The run is not repeated, because it may already have acted | trigger-fire.ts; trigger-fire.test.ts |",
+      "| A run waits for approval | New events still start runs until the request expires. They stop when its triggers are turned off, its chat is deleted or archived, or its plan or credit cap refuses it | schedule-service.ts (pausedOnlyForRunApproval); migration 0504 |"
+     ]
+    }
+   ]
+  },
+  "20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md": {
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Local routine suspended (sleep) | Section says 'Local runs are suspended until this computer wakes.' | LocalRoutinesSection.tsx:218-222 |"
+     ],
+     "to": [
+      "| Local routine suspended (sleep) | Section says 'Local runs are suspended until this computer wakes.' | LocalRoutinesSection.tsx:218-222 |",
+      "| Local routine after the app restarts | The folder's permission ended with the app, so the routine stays on, says 'Waiting for permission' and offers 'Allow agent'. One notification asks for the folder, and one more when a run is due. Resume asks for the folder first | LocalRoutinesSection.tsx; localRoutineEngine.ts (askForGrant) |"
+     ]
+    }
+   ]
+  },
+  "20-features/066-coding-workspace-frontend/F066-03-files-search-editor-diagnostics-and-selected-code.md": {
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- [inferred] The Delete file button removes the file permanently via file_delete; whether it goes to Trash first, as AGENTS.md section 9 requires, was not verified (deleteRegularFile in the desktop host not read)."
+     ],
+     "to": [
+      "- The Delete file button moves the file to the Trash (deleteRegularFile, apps/desktop/electron/runtime/filesystemService.ts). When the Trash refuses it, the file stays and the app says so."
+     ]
+    },
+    {
+     "from": [
+      "- **File delete may not use the Trash as AGENTS.md section 9 requires.** Affects: Desktop. Evidence: LocalFilesPanel.tsx:147-160; deleteRegularFile not read. Work needed: Read host implementation and route through Trash."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- Whether file delete uses Trash."
+     ],
+     "to": []
+    }
+   ]
+  },
+  "20-features/066-coding-workspace-frontend/F066-12-continue-share-and-move-sessions.md": {
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- 'This session works on <repo>. Connect a GitHub account that can open <repo> to view it.' (cloud-code-session-sharing.ts:38-40)."
+     ],
+     "to": [
+      "- 'This session works on <repo>. ' and then why the teammate cannot open it: 'Connect a GitHub account that can open <repo>.', or that their GitHub account can no longer open it, or that GitHub must be reconnected (cloud-code-session-sharing.ts, CloudCodeSharedRepositoryError). GitHub is asked at each opening; while it does not answer, the page says to try again."
+     ]
+    }
+   ]
+  },
+  "20-features/082-usage-dashboard-and-limit-ui/F082-02-usage-meters-and-reset-times.md": {
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Server reads rolling session and weekly usage, applies uplifts, computes percentages and reset times from the oldest usage in each window. | our servers | apps/web/lib/services/managed-usage-summary-service.ts:118-156 |"
+     ],
+     "to": [
+      "| Server reads rolling session and weekly usage, applies uplifts, computes percentages and reset times as the moment half of each window's usage has left it. | our servers | apps/web/lib/services/managed-usage-summary-service.ts:118-156 |"
+     ]
+    }
+   ]
+  },
+  "20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-06-projects-saved-sources-and-answers.md": {
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "**What it does.** Attach a chat to a Project; the server loads the Project's instructions, knowledge files and sibling chat excerpts into each turn (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3853-3892; apps/web/lib/services/project-context-service.ts:188-366). 'Save to project' uploads one answer as a file called 'Answer from <chat title>.md' (apps/web/features/projects/components/project-answer-save.ts:21-28; WebChatPage.tsx:6156-6172)."
+     ],
+     "to": [
+      "**What it does.** Attach a chat to a Project; the server loads the Project's instructions, knowledge files and sibling chat excerpts into each turn (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3853-3892; apps/web/lib/services/project-context-service.ts:188-366). 'Save to project' uploads one answer as a file called 'Answer from <chat title> (<message id end>).md' (apps/web/features/projects/components/project-answer-save.ts:21-28; WebChatPage.tsx:6156-6172)."
+     ]
+    },
+    {
+     "from": [
+      "5. 'Save to project' appears only in a Project chat and adds 'Answer from <title>.md' to the knowledge list."
+     ],
+     "to": [
+      "5. 'Save to project' appears only in a Project chat and adds 'Answer from <title> (<message id end>).md' to the knowledge list."
+     ]
+    },
+    {
+     "from": [
+      "| service | project-answer-save | `apps/web/features/projects/components/project-answer-save.ts` | Context and file name 'Answer from <title>.md' |"
+     ],
+     "to": [
+      "| service | project-answer-save | `apps/web/features/projects/components/project-answer-save.ts` | Context and file name 'Answer from <title> (<message id end>).md' |"
+     ]
+    },
+    {
+     "from": [
+      "| Saved answer file | Same as a knowledge file; name 'Answer from <title>.md', type text/markdown | Server data | Removable from the knowledge panel |"
+     ],
+     "to": [
+      "| Saved answer file | Same as a knowledge file; name 'Answer from <title> (<message id end>).md', type text/markdown | Server data | Removable from the knowledge panel |"
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: File 'Answer from <title>.md' listed; new chat uses it."
+     ],
+     "to": [
+      "  - Expected: File 'Answer from <title> (<message id end>).md' listed; new chat uses it."
+     ]
+    }
+   ]
+  },
+  "20-features/059-approvals-and-human-in-the-loop-ui/F059-05-permission-modes.md": {
+   "why": "a second model checks steps in Auto, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- CLI: Shift+Tab cycles Default, Plan, Auto, Bypass permissions, Full auto; the last two appear only if the session allows them (apps/cli/src/tui/tui_app.rs:56-130)."
+     ],
+     "to": [
+      "- CLI: Shift+Tab cycles Default, Plan, Auto, Bypass permissions, Full auto; the last two appear only if the session allows them (apps/cli/src/tui/tui_app.rs:56-130). In Auto a second model checks the steps that would ask and are on a closed list of ordinary ones, and lets them run, stops them with a reason, or leaves them to the person; every other step asks; a Local session has no second model and asks (apps/cli/src/safety/auto_review.rs, docs/security/security.md section 1.6c). VS Code and Desktop local sessions share it."
+     ]
+    }
+   ]
+  },
+  "20-features/066-coding-workspace-frontend/F066-07-plan-mode-edit-mode-and-permission-control.md": {
+   "why": "a second model checks steps in Auto, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- On the desktop, run a local session in Auto so edits apply without prompts while commands still ask."
+     ],
+     "to": [
+      "- On the desktop, run a local session in Auto so edits apply without prompts while a second model checks other ordinary commands; the rest ask, and with a Local model all of them do."
+     ]
+    }
+   ]
+  },
+  "20-features/005-application-shell-and-navigation-components/F005-07-breadcrumbs-back-and-forward-and-links.md": {
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Desktop: menu 'History' with items 'Back' and 'Forward' (apps/desktop/electron/appMenu.ts:417-422); on macOS, back, forward and new-chat buttons in the title strip (apps/web/features/desktop-host/components/DesktopHistoryControls.tsx:62-80)."
+     ],
+     "to": [
+      "- Desktop: menu 'History' with items 'Back' and 'Forward' (apps/desktop/electron/appMenu.ts:417-422); on macOS, back and forward buttons in the title strip (apps/web/features/desktop-host/components/DesktopHistoryControls.tsx:62-80)."
+     ]
+    },
+    {
+     "from": [
+      "| component | DesktopHistoryControls | `apps/web/features/desktop-host/components/DesktopHistoryControls.tsx` | Back, forward and new chat buttons in the desktop title strip |"
+     ],
+     "to": [
+      "| component | DesktopHistoryControls | `apps/web/features/desktop-host/components/DesktopHistoryControls.tsx` | Back and forward buttons in the desktop title strip |"
+     ]
+    }
+   ]
+  },
+  "20-features/005-application-shell-and-navigation-components/F005-09-notification-center.md": {
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web and Desktop: bell button in the sidebar brand row, label 'Notifications' or 'Notifications, N unread' (apps/web/features/notifications/components/NotificationBell.tsx:36-39; apps/web/shared/components/layout/SidebarBrandRow.tsx)."
+     ],
+     "to": [
+      "- Web and Desktop: bell button in the row of the account at the foot of the sidebar, label 'Notifications' or 'Notifications, N unread' (apps/web/features/notifications/components/NotificationBell.tsx:36-39; apps/web/shared/components/layout/SidebarBrandRow.tsx)."
+     ]
+    },
+    {
+     "from": [
+      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Hosts the bell |"
+     ],
+     "to": [
+      "| component | AccountFooter | `apps/web/shared/components/layout/AccountFooter.tsx` | Hosts the bell |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx` (not found): Brand row with bell"
+     ],
+     "to": [
+      "- `apps/web/shared/components/layout/AccountFooter.test.tsx`: Foot of the sidebar with the bell"
+     ]
+    }
+   ]
+  },
+  "20-features/006-visual-foundations-and-spacing-conventions/F006-12-brand-marks-and-app-icons.md": {
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web: sidebar wordmark with the AGI mark, browser tab icon, install-to-home-screen icon. (apps/web/shared/components/layout/SidebarBrandRow.tsx:6-17; apps/web/app/manifest.ts)"
+     ],
+     "to": [
+      "- Web: sidebar wordmark with the AGI mark, browser tab icon, install-to-home-screen icon. (apps/web/shared/components/agi/SidebarWordmark.tsx; apps/web/app/manifest.ts)"
+     ]
+    },
+    {
+     "from": [
+      "- Web sidebar shows AgiMark with the wordmark. (SidebarBrandRow.tsx:5-17; shared/components/agi/SidebarWordmark.tsx:5,14)"
+     ],
+     "to": [
+      "- Web sidebar shows AgiMark with the wordmark. (shared/components/agi/SidebarWordmark.tsx:5,14)"
+     ]
+    },
+    {
+     "from": [
+      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Sidebar wordmark and bell. |"
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "| Narrow sidebar (web) | Brand row is the container the wordmark measures so the name steps aside before the bell. | SidebarBrandRow.test.tsx:11 |"
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- `apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx` (not found): Wordmark container measuring."
+     ],
+     "to": []
+    }
+   ]
+  },
+  "20-features/009-compound-interface-components/F009-11-activity-feed-notification-inbox-command-palette-a.md": {
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web bell: top of the sidebar beside the wordmark (apps/web/shared/components/layout/SidebarBrandRow.tsx:4-10)."
+     ],
+     "to": [
+      "- Web bell: foot of the sidebar beside the account (apps/web/shared/components/layout/AccountFooter.tsx)."
+     ]
+    },
+    {
+     "from": [
+      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Places the bell. |"
+     ],
+     "to": [
+      "| component | AccountFooter | `apps/web/shared/components/layout/AccountFooter.tsx` | Places the bell. |"
+     ]
+    }
+   ]
+  },
+  "20-features/035-research-workspace/F035-10-schedule-and-notify.md": {
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web: notification bell in the sidebar header (apps/web/shared/components/layout/SidebarBrandRow.tsx:10; apps/web/features/notifications/components/NotificationBell.tsx)."
+     ],
+     "to": [
+      "- Web: notification bell at the foot of the sidebar (apps/web/shared/components/layout/AccountFooter.tsx; apps/web/features/notifications/components/NotificationBell.tsx)."
+     ]
+    },
+    {
+     "from": [
+      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Places the bell |"
+     ],
+     "to": [
+      "| component | AccountFooter | `apps/web/shared/components/layout/AccountFooter.tsx` | Places the bell |"
+     ]
+    }
+   ]
+  },
+  "20-features/069-web-application/F069-02-responsive-layout.md": {
+   "why": "joined on 2026-12-26; joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Brand row inside the sidebar. |"
+     ],
+     "to": [
+      "| component | SidebarWordmark | `apps/web/shared/components/agi/SidebarWordmark.tsx` | Brand mark in the top row of the sidebar. |"
+     ]
+    }
+   ]
+  },
+  "20-features/064-browser-assistant-experience/F064-07-open-pages-and-manage-tabs.md": {
+   "why": "browser tasks in Chrome, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Chrome: back and forward are verified by reversing the history lookup and comparing entry ids and URL (apps/extension/src/features/computer-use/agentLoop.ts:480-494)."
+     ],
+     "to": [
+      "- Chrome: back and forward are verified by reversing the history lookup and comparing entry ids and URL (apps/extension/src/features/computer-use/agentLoop.ts:480-494).",
+      "- Chrome extension: a tab that a click, key press or form step of the task opened joins the task: the step's result names it and its address, list_tabs lists it, and switch_tab goes there on the same site approval as navigate, asking the same questions for a sensitive or local site. open_tab and a close_tab that returns to another tab ask the same way, and another task's 'Allow for this task' never answers for this one. The addresses reach the model as untrusted text, shortened; one action names at most three. A tab the person opens never joins, and a separate window is only named (apps/extension/src/features/browser-tools/openedTabs.ts; taskTabs.ts, joinOpened)."
+     ]
+    },
+    {
+     "from": [
+      "| Limits and metering | Chrome: a step cap per run (DEFAULT_MAX_AGENT_STEPS, apps/extension/src/features/computer-use/agentLoop.ts:55, 1294-1296); managed quota errors are classified (apps/extension/src/features/computer-use/cloudAgentClient.ts:370). Desktop: 45 s command timeout (packages/contracts/types/src/browser-bridge.ts:178); CLI 60 s (apps/cli/src/browser_bridge.rs:25). Pane site lists capped at 200 (packages/contracts/local-runtime/src/browser-pane.ts:20). |"
+     ],
+     "to": [
+      "| Limits and metering | Chrome: the task pauses to ask after 100 steps (BROWSER_TASK_STEPS_BEFORE_PAUSE, packages/contracts/cloud-contracts/src/tool-call-limits.ts); managed quota errors are classified (apps/extension/src/features/computer-use/cloudAgentClient.ts:370). Desktop: 45 s command timeout (packages/contracts/types/src/browser-bridge.ts:178); CLI 60 s (apps/cli/src/browser_bridge.rs:25). Pane site lists capped at 200 (packages/contracts/local-runtime/src/browser-pane.ts:20). |"
+     ]
+    }
+   ]
+  },
+  "20-features/064-browser-assistant-experience/F064-08-act-on-a-website.md": {
+   "why": "browser tasks in Chrome, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Chrome: click, type, hover, press_key, scroll, drag, swipe, select_option, find, read_dom, screenshot, discover_site_tools and call_site_tool are defined (apps/extension/src/features/computer-use/browserToolDefinitions.ts)."
+     ],
+     "to": [
+      "- Chrome: click, type, hover, press_key, scroll, drag, swipe, select_option, find, wait, read_dom, screenshot, discover_site_tools and call_site_tool are defined (apps/extension/src/features/computer-use/browserToolDefinitions.ts).",
+      "- Chrome: read_dom lists what is in and near the view first and says how much more the page holds; the model reads on with start or element, or looks words up in the whole page with find (apps/extension/src/features/content/domPageRead.ts).",
+      "- Chrome: wait holds one step until a text appears, a named control can be used, or either goes away, for 15 seconds by default and at most 60; its answer tells a met wait, a time-out and an interruption by the person apart (agentLoop.ts, case 'wait').",
+      "- Chrome: an action is followed as soon as the page has settled: its own changes and the requests the action started, not a fixed time; when the page is still changing at the limit the result says so (apps/extension/src/features/computer-use/pageSettling.ts). A press whose request is still unanswered holds the later actions of that turn, except reads and wait (agentLoop.ts, skippedWhileSending); in a later turn the task waits up to 10 seconds for that answer before it leaves the page (pageSettling.ts, waitForAnswer).",
+      "- Chrome: a field that only formats the typed text (brackets, dashes, slashes, capitals, thousands commas) counts as filled and the result says what it shows; a changed amount or a lost character does not (cdpDriver.ts, holdsFormatted)."
+     ]
+    },
+    {
+     "from": [
+      "| The tool result goes back to the model to decide the next step, until it reports or hits the step cap. | our servers | apps/extension/src/features/computer-use/agentLoop.ts:1149-1180, 1294-1296 |"
+     ],
+     "to": [
+      "| The tool result goes back to the model to decide the next step, until it reports or pauses at its step limit. | our servers | apps/extension/src/features/computer-use/agentLoop.ts:1149-1180, 1294-1296 |"
+     ]
+    }
+   ]
+  },
+  "20-features/064-browser-assistant-experience/F064-09-see-and-control-a-run.md": {
+   "why": "browser tasks in Chrome, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Limits and metering | Desktop activity list 200 entries; Chrome step cap per run; approval cards time out (computerUsePanel.ts:949). |"
+     ],
+     "to": [
+      "| Limits and metering | Desktop activity list 200 entries; a Chrome task pauses to ask after 100 steps; it ends when its page answers nothing for 30 seconds (debuggerSession.ts) or it reports no step for 15 minutes (runOwnership.ts); approval cards time out (computerUsePanel.ts:949). |"
+     ]
+    }
+   ]
+  },
+  "20-features/074-browser-extension/F074-06-site-access-and-site-permissions.md": {
+   "why": "browser tasks in Chrome, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Limits and metering | none found in the code. |"
+     ],
+     "to": [
+      "| Limits and metering | An 'Allow for this task' grant belongs to the reply it was given for and counts for that reply's own tasks only, whichever chat is open. It ends with the reply, when its panel closes, or by itself after 30 minutes when none of its tasks runs; a task that is paused, waits in line or reported a step in the last 15 minutes keeps it (taskSiteGrants.ts). The card says how long it lasts. |"
+     ]
+    }
+   ]
+  },
+  "20-features/074-browser-extension/F074-07-browser-control-the-assistant-acts-on-a-page.md": {
+   "why": "browser tasks in Chrome, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Step log, approval cards (Allow / Allow for task / Skip) and a usage meter 'Steps: 0/20' (computerUsePanel.ts:1660-1700; apps/extension/src/features/computer-use/agentLoop.ts:55)."
+     ],
+     "to": [
+      "- Step log, approval cards (Allow / Allow for task / Skip) and a usage meter 'Steps: 0/100' (computerUsePanel.ts:1660-1700; apps/extension/src/features/computer-use/agentLoop.ts:55)."
+     ]
+    },
+    {
+     "from": [
+      "- Step-by-step log and usage meter (steps used of 20, tokens)."
+     ],
+     "to": [
+      "- Step-by-step log and usage meter (steps used of the steps before the next pause, 100 at first, tokens)."
+     ]
+    },
+    {
+     "from": [
+      "| service | runAgentLoop | `apps/extension/src/features/computer-use/agentLoop.ts` | The step loop: asks the model, runs tools, hand-off tool, approvals, unattended rules, step cap (20). |"
+     ],
+     "to": [
+      "| service | runAgentLoop | `apps/extension/src/features/computer-use/agentLoop.ts` | The step loop: asks the model, runs tools, hand-off tool, approvals, unattended rules, the pause after 100 steps. |"
+     ]
+    },
+    {
+     "from": [
+      "| Limits and metering | Goal 4096 characters; 20 steps (DEFAULT_CALLER_TOOL_MAX_STEPS, packages/contracts/cloud-contracts/src/tool-call-limits.ts:5); take over 15 minutes; approval wait 5 minutes; panel silence check 90 seconds; max_tokens 2048 per turn (cloudAgentClient.ts:326). Usage is metered on the server through the gateway; the panel shows steps and tokens. |"
+     ],
+     "to": [
+      "| Limits and metering | Goal 4096 characters; 100 steps before the task pauses and asks to continue (BROWSER_TASK_STEPS_BEFORE_PAUSE, packages/contracts/cloud-contracts/src/tool-call-limits.ts); take over 15 minutes; approval wait 5 minutes; panel silence check 90 seconds; 2,048 answer tokens per turn, raised to 8,192 and then 32,768 when a turn is cut (BROWSER_TASK_TURN_OUTPUT_TOKENS, same file). Usage is metered on the server through the gateway; the panel shows steps and tokens. |"
+     ]
+    },
+    {
+     "from": [
+      "| Offline | Not handled in a dedicated way; a failed gateway call ends the run as an error with a generic message 'AGI Cloud is temporarily unavailable. Try again later.' | cloudAgentClient.ts:362-372 |"
+     ],
+     "to": [
+      "| Offline, busy or failing server | The same model request is asked again up to 5 times with growing waits, or after the time the server names; no browser action is repeated, the step log says it is waiting, and Stop ends the wait. A refusal that waiting cannot change (sign-in, plan, usage) ends the run at once. | apps/extension/src/features/computer-use/modelRequestRetry.ts |",
+      "| Steps used up | The task keeps everything it did and pauses with 'Continue on <site>?'. Continue gives it 100 more steps; no answer for 15 minutes ends it with its report. | agentLoop.ts (onStepLimit); background.ts |",
+      "| An action fails or is refused | The later actions of that turn are not run and are reported as not run; the page is read again and the model decides. | agentLoop.ts (leavesStepUnfinished) |",
+      "| The same step fails five times in a row | The task ends with the reason and what it did so far; it does not use up its steps on it. Going back and forth between pages counts as no progress only while nothing is typed, chosen or sent on them. | agentLoop.ts (NO_PROGRESS_STOP_FAILURES); readingMemory.ts |",
+      "| An answer cut at the output limit | The turn is asked again with more room, or a long final answer is continued. Three cut turns in a row at the widest room end the run. | agentLoop.ts (turnOutputTokens) |"
+     ]
+    }
+   ]
+  },
+  "20-features/017-assistant-message-components/F017-06-regenerate-retry-continue-branch-and-answer-versio.md": {
+   "why": "the page describes the log out and the provider repeats of 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Variant siblings (parent message id) and branch conversations | Server message and conversation rows; branch groups read from the branches endpoint (use-conversation-branches.ts). Table names not opened. | Yes for cloud chats | Delete this response and what follows is a menu item with confirmation (MessageBubble.tsx:4096-4103). |"
+     ],
+     "to": [
+      "| Variant siblings (parent message id) and branch conversations | Server message and conversation rows; branch groups read from the branches endpoint (use-conversation-branches.ts). Table names not opened. | Yes for cloud chats | A version of an answer or of a question is deleted with what follows it, after a confirmation that says so; a message with one version is deleted alone (MessageBubble.tsx, variantDeleteConfirm.ts). |"
+     ]
+    },
+    {
+     "from": [
+      "| Variant delete | Confirmation before removing a response and what follows. | MessageBubble.tsx:4096-4103 |"
+     ],
+     "to": [
+      "| Variant delete | Confirmation before removing a version of an answer or a question and what follows. | variantDeleteConfirm.ts |"
+     ]
+    }
+   ]
+  },
+  "40-systems/authentication-and-identity.md": {
+   "why": "the page describes the log out and the provider repeats of 2026-12-26; the phone's log out and inactivity limit, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- User-selectable idle sign-out: Security settings hold a `session_timeout` value (minutes). A browser-side timer, `useSessionTimeout`, signs the person out after that much inactivity, with a warning 2 minutes before. It is a browser timer only; the server never reads it, and the mobile app does not enforce it [code] (apps/web/shared/hooks/useSessionTimeout.ts; apps/web/features/settings/sections/SecuritySection.tsx). The page 70-qa/start-here/where-things-stand.md records the fixed behaviour as off unless the person picks a limit (15 minutes is one choice; one person stayed signed in for 62 minutes). The checked-in hook I read still falls back to 60 minutes when no value is stored, so the shipped default is [unknown] until that fix lands; confirm against the build you test."
+     ],
+     "to": [
+      "- User-selectable idle sign-out: Security settings hold a `session_timeout` value (minutes). A browser-side timer, `useSessionTimeout`, signs the person out after that much inactivity, with a warning 2 minutes before. The server reads the setting as well and refuses a request once its own record of activity is past the limit (`assertSessionWithinPickedIdleLimit`). Speaking in a voice call counts as activity. While the log out has not gone through the account is covered: the page is taken out of sight, a voice call, dictation and read aloud stop, and the page raises no system notification. The cover and its retry are mounted by the product runtime and, for every other page that names or acts for a signed-in account, by `AccountPageProviders`; a test walks the import graph for pages without it [code] (apps/web/shared/hooks/useSessionTimeout.ts; apps/web/shared/lib/account-cover.ts; apps/web/app/AccountPageProviders.tsx; apps/web/app/__tests__/account-pages-are-covered.test.ts; apps/web/lib/api-auth.ts; apps/web/features/settings/sections/SecuritySection.tsx). The phone keeps the limit for itself and covers the account from the moment it is up until it is logged out, also without a connection and after a restart; Local stays open [code] (apps/mobile/src/features/auth/hooks/useSessionIdleLimit.ts; apps/mobile/src/features/auth/components/IdleAccountCover.tsx). The page 70-qa/start-here/where-things-stand.md records the fixed behaviour as off unless the person picks a limit (15 minutes is one choice; one person stayed signed in for 62 minutes). The checked-in hook I read still falls back to 60 minutes when no value is stored, so the shipped default is [unknown] until that fix lands; confirm against the build you test.",
+      "- Phone log out: the sign-in service ends the session first, and only then does the phone clear the account. A log out that fails changes nothing; when nobody can say, the phone takes itself off the account's notifications and asks again until it knows. Our own server is told afterwards and nothing waits for it. Other accounts on the phone stay signed in. A log out cut short by closing the app is looked up at the next start [code] (apps/mobile/services/endClerkSession.ts; apps/mobile/src/features/auth/store.ts; apps/mobile/src/features/auth/services/pendingSignOut.ts)."
+     ]
+    },
+    {
+     "from": [
+      "**Notable asymmetries.** Mobile \"sign out of all accounts\" ends sessions on this phone, not on every device; the account-wide action is in Settings, Account security (`DELETE /api/settings/sessions`) [code] (store.ts:277-281; mobile account-security/service.ts:171-186). CLI and VS Code never hold a provider session cookie; they hold a signed developer token the server can revoke by family. Chrome and Mobile tokens are provider tokens, so revocation is by provider session id."
+     ],
+     "to": [
+      "**Notable asymmetries.** Mobile \"sign out of all accounts\" ends sessions on this phone, not on every device; the account-wide action is in Settings, Account security (`DELETE /api/settings/sessions`) [code] (apps/mobile/src/features/auth/store.ts, `signOutAllAccounts`; mobile account-security/service.ts, `revokeAllAccountSessions`). CLI and VS Code never hold a provider session cookie; they hold a signed developer token the server can revoke by family. Chrome and Mobile tokens are provider tokens, so revocation is by provider session id."
+     ]
+    },
+    {
+     "from": [
+      "| A user-selectable idle sign-out (session_timeout in Security settings) is a browser-side timer in useSessionTimeout that the server never reads and mobile does not enforce. The checked-in hook falls back to 60 minutes when no value is stored; 70-qa/start-here/where-things-stand.md records the fixed behaviour as off unless the person picks a limit, so the shipped default is not established. | read in the code | `apps/web/shared/hooks/useSessionTimeout.ts:10`; `apps/web/shared/hooks/useSessionTimeout.ts:93`; `apps/web/features/settings/sections/SecuritySection.tsx:192`; `70-qa/start-here/where-things-stand.md:43` (not found) |"
+     ],
+     "to": [
+      "| A user-selectable idle sign-out (session_timeout in Security settings) is a browser-side timer in useSessionTimeout that the server never reads; the phone enforces it itself. The checked-in hook falls back to 60 minutes when no value is stored; 70-qa/start-here/where-things-stand.md records the fixed behaviour as off unless the person picks a limit, so the shipped default is not established. | read in the code | `apps/web/shared/hooks/useSessionTimeout.ts:10`; `apps/web/shared/hooks/useSessionTimeout.ts:93`; `apps/web/features/settings/sections/SecuritySection.tsx:192`; `70-qa/start-here/where-things-stand.md:43` (not found) |"
+     ]
+    }
+   ]
+  },
   "20-features/002-public-website-and-acquisition-screens/F002-07-pricing-plans-and-usage-explanations.md": {
    "why": "statements corrected against the code on 2026-12-26",
    "hunks": [
@@ -3198,246 +3810,10 @@
    "hunks": [
     {
      "from": [
-      "- Who is allowed to run a production apply, and how is the production connection string supplied? Not stated in the repo."
-     ],
-     "to": [
-      "- Who is allowed to run a production apply? Not stated in the repo."
-     ]
-    },
-    {
-     "from": [
-      "- Which Neon history retention window does production use? The runbook says the repo does not record it."
-     ],
-     "to": []
-    },
-    {
-     "from": [
-      "- What is the Neon history_retention_seconds of the production project today? (One drill saw 21,600 seconds on 2026-09-19.)"
-     ],
-     "to": []
-    },
-    {
-     "from": [
       "- Does the mobile image status poll (every 2 s) hit the 10 per minute image rate bucket in production? The identifier used by the limiter and the production rate-limit scale were not checked."
      ],
      "to": [
       "- Answered on 2026-12-26: the mobile image status poll does not use the image rate bucket. It has its own, `image-status` (`rateLimitConfigs` in apps/web/lib/rate-limit.ts; apps/web/app/api/media/image/status/route.ts)."
-     ]
-    }
-   ]
-  },
-  "20-features/010-modal-and-dialog-inventory/F010-06-sources-uploads-and-screen-share.md": {
-   "why": "statements corrected against the code on 2026-12-26",
-   "hunks": [
-    {
-     "from": [
-      "- Mobile: research plan options 'Sources' with a switch for 'My files, chats and reports', fields 'Only these sites', 'Never these sites', and 'Connected apps' (apps/mobile/src/features/chat/components/research/ResearchPlanOptions.tsx:258-340)."
-     ],
-     "to": [
-      "- Mobile: research plan options 'Sources' with a switch for 'My files', fields 'Only these sites', 'Never these sites', and 'Connected apps' (apps/mobile/src/features/chat/components/research/ResearchPlanOptions.tsx:258-340)."
-     ]
-    }
-   ]
-  },
-  "20-features/017-assistant-message-components/F017-05-copy-read-aloud-share-export-and-save.md": {
-   "why": "statements corrected against the code on 2026-12-26",
-   "hunks": [
-    {
-     "from": [
-      "| Project knowledge file named Answer from <title>.md | Project knowledge via uploadProjectKnowledgeFile | Server | Project rules |"
-     ],
-     "to": [
-      "| Project knowledge file named Answer from <title> (<message id end>).md | Project knowledge via uploadProjectKnowledgeFile | Server | Project rules |"
-     ]
-    },
-    {
-     "from": [
-      "  - Expected: Toast Saved to <project>; file Answer from <title>.md is in knowledge."
-     ],
-     "to": [
-      "  - Expected: Toast Saved to <project>; file Answer from <title> (<message id end>).md is in knowledge."
-     ]
-    }
-   ]
-  },
-  "20-features/037-notebook-and-knowledge-workspace-product/F037-09-notebook-notes.md": {
-   "why": "statements corrected against the code on 2026-12-26",
-   "hunks": [
-    {
-     "from": [
-      "- Save a briefing answer to the notebook as 'Answer from <chat title>.md'."
-     ],
-     "to": [
-      "- Save a briefing answer to the notebook as 'Answer from <chat title> (<message id end>).md'."
-     ]
-    },
-    {
-     "from": [
-      "- A source file named Notes.md, or 'Answer from <title>.md', or 'Saved answer.md' (project-answer-save.ts:21-29)."
-     ],
-     "to": [
-      "- A source file named Notes.md, or 'Answer from <title> (<message id end>).md', or 'Saved answer (<message id end>).md' (project-answer-save.ts:21-29)."
-     ]
-    },
-    {
-     "from": [
-      "  - Expected: Toast 'Saved to <name>'; file 'Answer from <title>.md' in Sources."
-     ],
-     "to": [
-      "  - Expected: Toast 'Saved to <name>'; file 'Answer from <title> (<message id end>).md' in Sources."
-     ]
-    }
-   ]
-  },
-  "20-features/046-video-generation-studio/F046-03-progress-and-stop.md": {
-   "why": "statements corrected against the code on 2026-12-26",
-   "hunks": [
-    {
-     "from": [
-      "- Cancel messages from the server: 'Cancelled. This provider cannot stop a video it has started, so the result will not be delivered and you will not be charged for it.' (cancel/route.ts:57); for Runway acknowledgements: 'Runway acknowledged the task-management request...' (cancel route:59-60); for a terminal job: 'This video job is already terminal and cannot be cancelled.' (cancel route:62)."
-     ],
-     "to": [
-      "- Cancel messages from the server: 'Cancelled. You are not charged and the video will not be delivered. The provider had already started it, so its seconds still count toward your monthly video limit.' for a video its provider had started (without the sentence about seconds on a plan that has no monthly video limit, or when the plan cannot be read), and 'Cancelled before the video was started. You are not charged and no video seconds were used.' for one it had not (cancel/route.ts); for Runway acknowledgements: 'Runway acknowledged the task-management request...' (cancel route:59-60); for a terminal job: 'This video job is already terminal and cannot be cancelled.' (cancel route:62)."
-     ]
-    },
-    {
-     "from": [
-      "  - Expected: Message says the provider cannot stop it and it will not be delivered or charged; the job ends failed with the cancelled text; no charge in the ledger."
-     ],
-     "to": [
-      "  - Expected: Message says it will not be delivered or charged and that its seconds still count toward the month; the job ends failed with the cancelled text; no charge in the ledger; the monthly video seconds in Settings, Usage keep the clip's length."
-     ]
-    }
-   ]
-  },
-  "20-features/063-routines-schedules-and-triggers/F063-05-event-triggers-and-webhooks.md": {
-   "why": "statements corrected against the code on 2026-12-26",
-   "hunks": [
-    {
-     "from": [
-      "- Job queue: up to 4 concurrent, lease 60 s so a triggered run is limited to 45 s, up to 10 attempts (job-queues.ts:73-80; trigger-fire.ts:23)."
-     ],
-     "to": [
-      "- Job queue: up to 4 concurrent, lease 240 s so a triggered run gets up to 225 s. One event starts one run; the attempts are only for errors before the run starts (job-queues.ts; trigger-fire.ts)."
-     ]
-    },
-    {
-     "from": [
-      "| Triggered run fails | Job retried; last attempt marked dead | trigger-fire.ts:171-181; trigger-fire.test.ts:226 |"
-     ],
-     "to": [
-      "| Triggered run fails | Delivery marked dead with the reason. The run is not repeated, because it may already have acted | trigger-fire.ts; trigger-fire.test.ts |",
-      "| A run waits for approval | New events still start runs until the request expires. They stop when its triggers are turned off, its chat is deleted or archived, or its plan or credit cap refuses it | schedule-service.ts (pausedOnlyForRunApproval); migration 0504 |"
-     ]
-    }
-   ]
-  },
-  "20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md": {
-   "why": "statements corrected against the code on 2026-12-26",
-   "hunks": [
-    {
-     "from": [
-      "| Local routine suspended (sleep) | Section says 'Local runs are suspended until this computer wakes.' | LocalRoutinesSection.tsx:218-222 |"
-     ],
-     "to": [
-      "| Local routine suspended (sleep) | Section says 'Local runs are suspended until this computer wakes.' | LocalRoutinesSection.tsx:218-222 |",
-      "| Local routine after the app restarts | The folder's permission ended with the app, so the routine stays on, says 'Waiting for permission' and offers 'Allow agent'. One notification asks for the folder, and one more when a run is due. Resume asks for the folder first | LocalRoutinesSection.tsx; localRoutineEngine.ts (askForGrant) |"
-     ]
-    }
-   ]
-  },
-  "20-features/066-coding-workspace-frontend/F066-03-files-search-editor-diagnostics-and-selected-code.md": {
-   "why": "statements corrected against the code on 2026-12-26",
-   "hunks": [
-    {
-     "from": [
-      "- [inferred] The Delete file button removes the file permanently via file_delete; whether it goes to Trash first, as AGENTS.md section 9 requires, was not verified (deleteRegularFile in the desktop host not read)."
-     ],
-     "to": [
-      "- The Delete file button moves the file to the Trash (deleteRegularFile, apps/desktop/electron/runtime/filesystemService.ts). When the Trash refuses it, the file stays and the app says so."
-     ]
-    },
-    {
-     "from": [
-      "- **File delete may not use the Trash as AGENTS.md section 9 requires.** Affects: Desktop. Evidence: LocalFilesPanel.tsx:147-160; deleteRegularFile not read. Work needed: Read host implementation and route through Trash."
-     ],
-     "to": []
-    },
-    {
-     "from": [
-      "- Whether file delete uses Trash."
-     ],
-     "to": []
-    }
-   ]
-  },
-  "20-features/066-coding-workspace-frontend/F066-12-continue-share-and-move-sessions.md": {
-   "why": "statements corrected against the code on 2026-12-26",
-   "hunks": [
-    {
-     "from": [
-      "- 'This session works on <repo>. Connect a GitHub account that can open <repo> to view it.' (cloud-code-session-sharing.ts:38-40)."
-     ],
-     "to": [
-      "- 'This session works on <repo>. ' and then why the teammate cannot open it: 'Connect a GitHub account that can open <repo>.', or that their GitHub account can no longer open it, or that GitHub must be reconnected (cloud-code-session-sharing.ts, CloudCodeSharedRepositoryError). GitHub is asked at each opening; while it does not answer, the page says to try again."
-     ]
-    }
-   ]
-  },
-  "20-features/082-usage-dashboard-and-limit-ui/F082-02-usage-meters-and-reset-times.md": {
-   "why": "statements corrected against the code on 2026-12-26",
-   "hunks": [
-    {
-     "from": [
-      "| Server reads rolling session and weekly usage, applies uplifts, computes percentages and reset times from the oldest usage in each window. | our servers | apps/web/lib/services/managed-usage-summary-service.ts:118-156 |"
-     ],
-     "to": [
-      "| Server reads rolling session and weekly usage, applies uplifts, computes percentages and reset times as the moment half of each window's usage has left it. | our servers | apps/web/lib/services/managed-usage-summary-service.ts:118-156 |"
-     ]
-    }
-   ]
-  },
-  "20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-06-projects-saved-sources-and-answers.md": {
-   "why": "statements corrected against the code on 2026-12-26",
-   "hunks": [
-    {
-     "from": [
-      "**What it does.** Attach a chat to a Project; the server loads the Project's instructions, knowledge files and sibling chat excerpts into each turn (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3853-3892; apps/web/lib/services/project-context-service.ts:188-366). 'Save to project' uploads one answer as a file called 'Answer from <chat title>.md' (apps/web/features/projects/components/project-answer-save.ts:21-28; WebChatPage.tsx:6156-6172)."
-     ],
-     "to": [
-      "**What it does.** Attach a chat to a Project; the server loads the Project's instructions, knowledge files and sibling chat excerpts into each turn (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3853-3892; apps/web/lib/services/project-context-service.ts:188-366). 'Save to project' uploads one answer as a file called 'Answer from <chat title> (<message id end>).md' (apps/web/features/projects/components/project-answer-save.ts:21-28; WebChatPage.tsx:6156-6172)."
-     ]
-    },
-    {
-     "from": [
-      "5. 'Save to project' appears only in a Project chat and adds 'Answer from <title>.md' to the knowledge list."
-     ],
-     "to": [
-      "5. 'Save to project' appears only in a Project chat and adds 'Answer from <title> (<message id end>).md' to the knowledge list."
-     ]
-    },
-    {
-     "from": [
-      "| service | project-answer-save | `apps/web/features/projects/components/project-answer-save.ts` | Context and file name 'Answer from <title>.md' |"
-     ],
-     "to": [
-      "| service | project-answer-save | `apps/web/features/projects/components/project-answer-save.ts` | Context and file name 'Answer from <title> (<message id end>).md' |"
-     ]
-    },
-    {
-     "from": [
-      "| Saved answer file | Same as a knowledge file; name 'Answer from <title>.md', type text/markdown | Server data | Removable from the knowledge panel |"
-     ],
-     "to": [
-      "| Saved answer file | Same as a knowledge file; name 'Answer from <title> (<message id end>).md', type text/markdown | Server data | Removable from the knowledge panel |"
-     ]
-    },
-    {
-     "from": [
-      "  - Expected: File 'Answer from <title>.md' listed; new chat uses it."
-     ],
-     "to": [
-      "  - Expected: File 'Answer from <title> (<message id end>).md' listed; new chat uses it."
      ]
     }
    ]
@@ -3451,150 +3827,6 @@
      ],
      "to": [
       "- API refusal for a capped key: HTTP 429, error code project_spend_limit_reached with project_id and reset_at, or project_spend_limit_held with Retry-After while running requests hold the rest of the limit (project-spend.ts)."
-     ]
-    }
-   ]
-  },
-  "20-features/005-application-shell-and-navigation-components/F005-07-breadcrumbs-back-and-forward-and-links.md": {
-   "why": "statements corrected against the code on 2026-12-26",
-   "hunks": [
-    {
-     "from": [
-      "- Desktop: menu 'History' with items 'Back' and 'Forward' (apps/desktop/electron/appMenu.ts:417-422); on macOS, back, forward and new-chat buttons in the title strip (apps/web/features/desktop-host/components/DesktopHistoryControls.tsx:62-80)."
-     ],
-     "to": [
-      "- Desktop: menu 'History' with items 'Back' and 'Forward' (apps/desktop/electron/appMenu.ts:417-422); on macOS, back and forward buttons in the title strip (apps/web/features/desktop-host/components/DesktopHistoryControls.tsx:62-80)."
-     ]
-    },
-    {
-     "from": [
-      "| component | DesktopHistoryControls | `apps/web/features/desktop-host/components/DesktopHistoryControls.tsx` | Back, forward and new chat buttons in the desktop title strip |"
-     ],
-     "to": [
-      "| component | DesktopHistoryControls | `apps/web/features/desktop-host/components/DesktopHistoryControls.tsx` | Back and forward buttons in the desktop title strip |"
-     ]
-    }
-   ]
-  },
-  "20-features/005-application-shell-and-navigation-components/F005-09-notification-center.md": {
-   "why": "statements corrected against the code on 2026-12-26",
-   "hunks": [
-    {
-     "from": [
-      "- Web and Desktop: bell button in the sidebar brand row, label 'Notifications' or 'Notifications, N unread' (apps/web/features/notifications/components/NotificationBell.tsx:36-39; apps/web/shared/components/layout/SidebarBrandRow.tsx)."
-     ],
-     "to": [
-      "- Web and Desktop: bell button in the row of the account at the foot of the sidebar, label 'Notifications' or 'Notifications, N unread' (apps/web/features/notifications/components/NotificationBell.tsx:36-39; apps/web/shared/components/layout/SidebarBrandRow.tsx)."
-     ]
-    },
-    {
-     "from": [
-      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Hosts the bell |"
-     ],
-     "to": [
-      "| component | AccountFooter | `apps/web/shared/components/layout/AccountFooter.tsx` | Hosts the bell |"
-     ]
-    },
-    {
-     "from": [
-      "- `apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx` (not found): Brand row with bell"
-     ],
-     "to": [
-      "- `apps/web/shared/components/layout/AccountFooter.test.tsx`: Foot of the sidebar with the bell"
-     ]
-    }
-   ]
-  },
-  "20-features/006-visual-foundations-and-spacing-conventions/F006-12-brand-marks-and-app-icons.md": {
-   "why": "statements corrected against the code on 2026-12-26",
-   "hunks": [
-    {
-     "from": [
-      "- Web: sidebar wordmark with the AGI mark, browser tab icon, install-to-home-screen icon. (apps/web/shared/components/layout/SidebarBrandRow.tsx:6-17; apps/web/app/manifest.ts)"
-     ],
-     "to": [
-      "- Web: sidebar wordmark with the AGI mark, browser tab icon, install-to-home-screen icon. (apps/web/shared/components/agi/SidebarWordmark.tsx; apps/web/app/manifest.ts)"
-     ]
-    },
-    {
-     "from": [
-      "- Web sidebar shows AgiMark with the wordmark. (SidebarBrandRow.tsx:5-17; shared/components/agi/SidebarWordmark.tsx:5,14)"
-     ],
-     "to": [
-      "- Web sidebar shows AgiMark with the wordmark. (shared/components/agi/SidebarWordmark.tsx:5,14)"
-     ]
-    },
-    {
-     "from": [
-      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Sidebar wordmark and bell. |"
-     ],
-     "to": []
-    },
-    {
-     "from": [
-      "| Narrow sidebar (web) | Brand row is the container the wordmark measures so the name steps aside before the bell. | SidebarBrandRow.test.tsx:11 |"
-     ],
-     "to": []
-    },
-    {
-     "from": [
-      "- `apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx` (not found): Wordmark container measuring."
-     ],
-     "to": []
-    }
-   ]
-  },
-  "20-features/009-compound-interface-components/F009-11-activity-feed-notification-inbox-command-palette-a.md": {
-   "why": "statements corrected against the code on 2026-12-26",
-   "hunks": [
-    {
-     "from": [
-      "- Web bell: top of the sidebar beside the wordmark (apps/web/shared/components/layout/SidebarBrandRow.tsx:4-10)."
-     ],
-     "to": [
-      "- Web bell: foot of the sidebar beside the account (apps/web/shared/components/layout/AccountFooter.tsx)."
-     ]
-    },
-    {
-     "from": [
-      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Places the bell. |"
-     ],
-     "to": [
-      "| component | AccountFooter | `apps/web/shared/components/layout/AccountFooter.tsx` | Places the bell. |"
-     ]
-    }
-   ]
-  },
-  "20-features/035-research-workspace/F035-10-schedule-and-notify.md": {
-   "why": "statements corrected against the code on 2026-12-26",
-   "hunks": [
-    {
-     "from": [
-      "- Web: notification bell in the sidebar header (apps/web/shared/components/layout/SidebarBrandRow.tsx:10; apps/web/features/notifications/components/NotificationBell.tsx)."
-     ],
-     "to": [
-      "- Web: notification bell at the foot of the sidebar (apps/web/shared/components/layout/AccountFooter.tsx; apps/web/features/notifications/components/NotificationBell.tsx)."
-     ]
-    },
-    {
-     "from": [
-      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Places the bell |"
-     ],
-     "to": [
-      "| component | AccountFooter | `apps/web/shared/components/layout/AccountFooter.tsx` | Places the bell |"
-     ]
-    }
-   ]
-  },
-  "20-features/069-web-application/F069-02-responsive-layout.md": {
-   "why": "statements corrected against the code on 2026-12-26",
-   "hunks": [
-    {
-     "from": [
-      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Brand row inside the sidebar. |"
-     ],
-     "to": [
-      "| component | SidebarWordmark | `apps/web/shared/components/agi/SidebarWordmark.tsx` | Brand mark in the top row of the sidebar. |"
      ]
     }
    ]

@@ -5,6 +5,7 @@ import * as SheetPrimitive from '@radix-ui/react-dialog';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { X } from 'lucide-react';
 import { cn } from '../cn';
+import { useFocusReturn } from './focusReturn';
 
 const Sheet = SheetPrimitive.Root;
 
@@ -69,8 +70,11 @@ function SheetContent({
   children,
   ref,
   hideCloseButton = false,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: SheetContentProps) {
+  const focusReturn = useFocusReturn({ onOpenAutoFocus, onCloseAutoFocus });
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -82,6 +86,7 @@ function SheetContent({
         // still drop it.
         aria-modal="true"
         className={cn(sheetVariants({ side }), className)}
+        {...focusReturn}
         {...props}
       >
         {children}

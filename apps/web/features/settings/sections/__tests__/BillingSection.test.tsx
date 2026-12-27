@@ -21,12 +21,14 @@ const upgradeWaitlist = vi.hoisted(() => ({
     upgradeGateEnabled: boolean;
     accessGranted: boolean;
   },
+  checking: false,
 }));
 
 vi.mock('@/features/billing/hooks/use-upgrade-waitlist', () => ({
   resolveUpgradeWaitlistStatus: vi.fn(),
   useUpgradeWaitlistStatus: () => ({
     status: upgradeWaitlist.status,
+    checking: upgradeWaitlist.checking,
     recordJoined: vi.fn(),
     recordAccessGranted: vi.fn(),
   }),
@@ -89,6 +91,7 @@ beforeEach(() => {
   mockBillingLoading = false;
   mockBillingError = null;
   upgradeWaitlist.status = { joinedPlans: [], upgradeGateEnabled: true, accessGranted: false };
+  upgradeWaitlist.checking = false;
 });
 
 afterEach(() => {
@@ -147,6 +150,25 @@ describe('BillingSection', () => {
 
     render(<BillingSection />);
 
+    expect(screen.getByTestId('service-notices')).toHaveAttribute('data-scope', 'billing');
+  });
+
+  it('shows billing trouble to a Free account whose upgrade access was never read, once the read is over', () => {
+    mockSubscription = {
+      tier: 'free',
+      display_name: 'Free',
+      status: 'active',
+      current_period_end: null,
+    };
+    upgradeWaitlist.status = null;
+    upgradeWaitlist.checking = true;
+    global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }) as Response);
+
+    const view = render(<BillingSection />);
+    expect(screen.queryByTestId('service-notices')).toBeNull();
+
+    upgradeWaitlist.checking = false;
+    view.rerender(<BillingSection />);
     expect(screen.getByTestId('service-notices')).toHaveAttribute('data-scope', 'billing');
   });
 

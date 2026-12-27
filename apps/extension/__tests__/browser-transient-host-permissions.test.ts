@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ONE_TIME_SITE_GRANT_MAX_MS } from '../src/features/computer-use/oneTimeSiteGrants';
+import { TASK_SITE_GRANT_MAX_MS } from '../src/features/computer-use/taskSiteGrants';
 import {
   forgetTransientHostPermissions,
   listTransientHostPermissions,
@@ -26,7 +26,7 @@ describe('transient host permission ledger', () => {
     const storage = memoryStorage();
     await recordTransientHostPermission('site_once_a', `${ACME}/path`, storage, 1_000);
     expect(await listTransientHostPermissions(storage)).toEqual([
-      { id: 'site_once_a', origin: ACME, expiresAtMs: 1_000 + ONE_TIME_SITE_GRANT_MAX_MS },
+      { id: 'site_once_a', origin: ACME, expiresAtMs: 1_000 + TASK_SITE_GRANT_MAX_MS },
     ]);
     expect(await forgetTransientHostPermissions(['site_once_a'], storage)).toHaveLength(1);
     expect(await listTransientHostPermissions(storage)).toEqual([]);

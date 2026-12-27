@@ -4,7 +4,6 @@ import {
   forgetPreferencesAccount,
   invalidatePreferencesSnapshot,
   readAutonomousToolApprovalsAllowed,
-  readOrganizationMemoryAllowed,
   readPreferencesVersion,
   savePreferenceNamespace,
 } from './preferences-client';
@@ -76,7 +75,6 @@ describe('cookie-authenticated preference reads across an account change', () =>
     await previousVersionRejected;
 
     await expect(readAutonomousToolApprovalsAllowed()).resolves.toBe(false);
-    await expect(readOrganizationMemoryAllowed()).resolves.toBe(true);
     await expect(readPreferencesVersion()).resolves.toBe('version-b');
     await expect(fetchStoredPreferenceNamespace('general')).resolves.toEqual({
       aboutYou: 'about b',

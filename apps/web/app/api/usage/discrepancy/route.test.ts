@@ -155,6 +155,16 @@ beforeEach(() => {
 });
 
 describe('POST /api/usage/discrepancy', () => {
+  it.each(['web', 'desktop'])('files a report from %s under that app', async (surface) => {
+    const filed = report({ from: FROM, to: TO, message: 'Charged twice' });
+    filed.headers.set('x-agi-surface', surface);
+    await POST(filed);
+
+    expect(mocks.openTicket).toHaveBeenCalledWith(
+      expect.objectContaining({ productSurface: surface }),
+    );
+  });
+
   it('files the report with the usage record attached, the plan as shares and only paid credits in credits', async () => {
     const response = await POST(
       report({ from: FROM, to: TO, message: '  Charged twice for one turn  ' }),
@@ -179,6 +189,7 @@ describe('POST /api/usage/discrepancy', () => {
         name: 'reader@example.com',
         email: 'reader@example.com',
         subject: 'Billing discrepancy: usage from 2026-08-01 to 2026-08-31',
+        category: 'billing',
       }),
     );
     const message = filedMessage();

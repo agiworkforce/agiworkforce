@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import { useBillingStore } from '@shared/stores/web-auth-store';
 import {
   HomeActiveTasks,
   HOME_ACTIVE_POLL_INTERVAL_MS,
@@ -15,7 +16,10 @@ const mocks = vi.hoisted(() => ({
   setArchived: vi.fn<(runId: string, archived: boolean) => Promise<unknown>>(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  requestMe: vi.fn(),
 }));
+
+vi.mock('@shared/services/me-request', () => ({ requestMe: mocks.requestMe }));
 
 vi.mock('react-i18next', async (importOriginal) => {
   const { createInstance } = await import('i18next');
@@ -96,6 +100,86 @@ describe('HomeActiveTasks', () => {
     const { container } = render(<HomeActiveTasks />);
     expect(mocks.listRuns).not.toHaveBeenCalled();
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('says the tasks could not load when the account could not be read, and lists them after Retry', async () => {
+    useAuthStore.setState({ user: null });
+    useBillingStore.setState({
+      user: null,
+      error: '/api/me returned 503',
+      isLoading: false,
+      initialized: true,
+    });
+    const reread = vi.fn(async () => {
+      useBillingStore.setState({ user: { id: 'user-1' }, error: null });
+      useAuthStore.setState({ user: { id: 'user-1' } as never });
+    });
+    const { refreshUser } = useBillingStore.getState();
+    const { fetchUser } = useAuthStore.getState();
+    useBillingStore.setState({ refreshUser: reread });
+    useAuthStore.setState({ fetchUser: async () => undefined });
+    serve([run({ conversationTitle: 'Compile vendor list' })]);
+    render(<HomeActiveTasks />);
+
+    expect(screen.getByText('Could not load your active tasks.')).toBeInTheDocument();
+    expect(mocks.listRuns).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Compile vendor list')).toBeInTheDocument();
+    expect(reread).toHaveBeenCalledTimes(1);
+
+    useBillingStore.setState({ refreshUser, user: null });
+    useAuthStore.setState({ fetchUser });
+  });
+
+  it('keeps the line and the focus on Retry while the account is read again', async () => {
+    useAuthStore.setState({ user: null });
+    const { fetchUser } = useAuthStore.getState();
+    useAuthStore.setState({ fetchUser: async () => undefined });
+    mocks.requestMe.mockResolvedValue(new Response('{}', { status: 503 }));
+    await useBillingStore.getState().refreshUser();
+    render(<HomeActiveTasks />);
+    const retry = screen.getByRole('button', { name: 'Retry' });
+    retry.focus();
+
+    let answer: (response: Response) => void = () => undefined;
+    mocks.requestMe.mockReturnValue(
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      }),
+    );
+    fireEvent.click(retry);
+    expect(retry).toBeInTheDocument();
+    expect(retry).toHaveFocus();
+    expect(retry).toHaveAttribute('aria-busy', 'true');
+    const asked = mocks.requestMe.mock.calls.length;
+    fireEvent.click(retry);
+    expect(mocks.requestMe).toHaveBeenCalledTimes(asked);
+
+    await act(async () => answer(new Response('{}', { status: 503 })));
+    expect(retry).toHaveFocus();
+    expect(retry).not.toHaveAttribute('aria-busy');
+
+    useBillingStore.getState()._reset();
+    useAuthStore.setState({ fetchUser });
+  });
+
+  it('shows Retry as busy while the tasks are asked for again', async () => {
+    mocks.listRuns.mockRejectedValueOnce(new Error('503'));
+    render(<HomeActiveTasks />);
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    let fail: (reason: Error) => void = () => undefined;
+    mocks.listRuns.mockReturnValue(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    );
+    retry.focus();
+    fireEvent.click(retry);
+    await waitFor(() => expect(retry).toHaveAttribute('aria-busy', 'true'));
+    await act(async () => fail(new Error('503')));
+    expect(retry).not.toHaveAttribute('aria-busy');
+    expect(retry).toHaveFocus();
   });
 
   it('lists active tasks with their state and a live marker on running ones', async () => {

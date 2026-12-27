@@ -9,7 +9,14 @@ vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
   buildChatSyncGateResponse: vi.fn(async () => null),
 }));
 vi.mock('@/lib/server/rls-db', () => ({
-  getUserScopedDb: vi.fn(async () => ({ db: { query: queryMock }, userId: 'u1' })),
+  getUserScopedDb: vi.fn(async () => {
+    const db = {
+      query: queryMock,
+      execute: vi.fn(async () => 0),
+      transaction: <T>(run: (tx: unknown) => Promise<T>) => run(db),
+    };
+    return { db, userId: 'u1' };
+  }),
 }));
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => undefined) }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => undefined) }));

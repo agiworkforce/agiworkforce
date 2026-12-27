@@ -1,5 +1,6 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
+import { noticeText } from '../../platform/noticeText';
 import {
   describePathReference,
   findPathReferences,
@@ -57,7 +58,9 @@ export async function openPathReference(raw: unknown): Promise<boolean> {
   const uri = await resolvePathReferenceUri(target);
   if (uri === undefined) {
     void vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: ${target.path} is not a readable file inside this workspace.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: ${target.path} is not a readable file inside this workspace.`,
+      ),
     );
     return false;
   }
@@ -87,7 +90,7 @@ export async function openWorkspaceFileDiff(rawPath: unknown): Promise<boolean> 
   const uri = await resolvePathReferenceUri({ path: rawPath });
   if (uri === undefined) {
     void vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: ${rawPath} is not a readable file inside this workspace.`,
+      noticeText(`${PRODUCT_NAMES.code}: ${rawPath} is not a readable file inside this workspace.`),
     );
     return false;
   }

@@ -496,6 +496,57 @@ pub struct AgentEventProgressUpdate {
     #[ts(optional)]
     pub detail: Option<String>,
     pub status: AgentEventProgressStatus,
+    /// Set when the entry warns about a local model's context. `summary` and
+    /// `detail` say the same in English, for a client that has no words of its
+    /// own for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub local_context: Option<LocalContextStatus>,
+}
+
+/// How the context a server on the person's machine loaded a model with
+/// stands, and what they can do about it.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct LocalContextStatus {
+    /// The server's id, such as `lmstudio` or `ollama`.
+    pub provider: String,
+    pub model: String,
+    pub state: LocalContextState,
+    /// Absent when the server did not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub loaded_tokens: Option<u32>,
+    /// What the chat came to, when that is more than `loaded_tokens`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub needed_tokens: Option<u32>,
+    pub remedy: LocalContextRemedy,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "kebab-case")]
+#[ts(rename_all = "kebab-case")]
+pub enum LocalContextState {
+    /// The model was loaded with little for this chat.
+    Small,
+    /// An answer was cut because the context was full.
+    Full,
+    /// The chat is longer than the model was loaded for.
+    Exceeded,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "kebab-case")]
+#[ts(rename_all = "kebab-case")]
+pub enum LocalContextRemedy {
+    /// Raise the context length on the server and load the model again.
+    RaiseContext,
+    /// The same, up to at least what coding needs.
+    RaiseContextForCoding,
+    /// The server already loaded the most this model holds.
+    ChooseAnotherModel,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
@@ -1034,6 +1085,7 @@ mod tests {
                         .to_string(),
                 ),
                 status: AgentEventProgressStatus::Running,
+                local_context: None,
             },
         )));
         assert_round_trips(&sample_envelope(AgentEvent::ProgressUpdate(
@@ -1042,6 +1094,14 @@ mod tests {
                 summary: "Planned an exhaustive report".to_string(),
                 detail: None,
                 status: AgentEventProgressStatus::Completed,
+                local_context: Some(LocalContextStatus {
+                    provider: "lmstudio".to_string(),
+                    model: "fixture-local-model".to_string(),
+                    state: LocalContextState::Small,
+                    loaded_tokens: Some(8_192),
+                    needed_tokens: None,
+                    remedy: LocalContextRemedy::RaiseContextForCoding,
+                }),
             },
         )));
     }

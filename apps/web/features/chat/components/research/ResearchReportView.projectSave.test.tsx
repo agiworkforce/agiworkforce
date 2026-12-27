@@ -92,7 +92,7 @@ describe('saving a research report into a project', () => {
 describe('ResearchReportView save to library', () => {
   it('is its own action, separate from the artifact hand-off and from a project', async () => {
     setProjects([{ id: 'proj-1', name: 'Runway model' }]);
-    const onSaveToLibrary = vi.fn(async (_file: File) => {});
+    const onSaveToLibrary = vi.fn(async (_file: File, _reportId: string) => {});
     const onCreateArtifact = vi.fn();
 
     render(
@@ -109,10 +109,22 @@ describe('ResearchReportView save to library', () => {
     const file = onSaveToLibrary.mock.calls[0]?.[0] as File;
     expect(file.name.endsWith('.md')).toBe(true);
     expect(await readFile(file)).toContain('# Node.js release status');
+    expect(onSaveToLibrary.mock.calls[0]?.[1]).toBe(makeReport().id);
     expect(onCreateArtifact).not.toHaveBeenCalled();
     expect(await screen.findByTestId('research-report-saved-to-library')).toHaveTextContent(
       /Saved to your library/,
     );
+  });
+
+  it('says a report the library already holds is there', () => {
+    render(
+      <ResearchReportView
+        report={{ ...makeReport(), inLibrary: true }}
+        onSaveToLibrary={vi.fn(async () => {})}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'In your library' })).toBeInTheDocument();
+    expect(screen.queryByTestId('research-report-saved-to-library')).toBeNull();
   });
 
   it('is not offered by a host that cannot write to the library', () => {

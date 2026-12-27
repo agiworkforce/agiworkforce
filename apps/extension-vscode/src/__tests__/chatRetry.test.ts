@@ -24,7 +24,10 @@ describe('retry the last message', () => {
       streaming: false,
     });
 
-    expect(decision).toEqual({ ok: true, target: { text: 'rename the module', references: [] } });
+    expect(decision).toEqual({
+      ok: true,
+      target: { text: 'rename the module', added: [], references: [] },
+    });
   });
 
   it('refuses while an answer is still streaming, and says what to do', () => {
@@ -72,7 +75,7 @@ describe('retry the last message', () => {
     expect(context.subscriptions).toHaveLength(1);
 
     await handlers.get(RETRY_LAST_MESSAGE_COMMAND)?.();
-    expect(resend).toHaveBeenCalledWith('rename the module', []);
+    expect(resend).toHaveBeenCalledWith('rename the module', [], []);
     expect(info).not.toHaveBeenCalled();
   });
 
@@ -118,7 +121,7 @@ describe('the sidebar chat is the retry source', () => {
         transcript: manager.chatTranscript(),
         streaming: manager.turnInFlight(),
       }),
-    ).toEqual({ ok: true, target: { text: 'rename the module', references: [] } });
+    ).toEqual({ ok: true, target: { text: 'rename the module', added: [], references: [] } });
   });
 
   it('has nothing to retry in a conversation that was just reset', async () => {

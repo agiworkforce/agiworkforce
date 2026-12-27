@@ -595,6 +595,7 @@ fn managed_cloud_spec_with_memory(
     memory_enabled: bool,
 ) -> Result<ProviderSpec> {
     let endpoint = managed_chat_endpoint(raw_base)?;
+    let bare = crate::cloud::account_context_withheld();
 
     Ok(ProviderSpec {
         id: "managed_cloud".to_string(),
@@ -622,19 +623,40 @@ fn managed_cloud_spec_with_memory(
             })
             .into_iter()
             .chain(
-                (search_turn() || search_offered())
+                (!bare && (search_turn() || search_offered()))
                     .then(|| ("web_search".to_string(), serde_json::Value::Bool(true))),
             )
-            .chain(search_turn().then(|| {
+            .chain((!bare && search_turn()).then(|| {
                 (
                     "search_requested".to_string(),
                     serde_json::Value::Bool(true),
                 )
             }))
             .chain(
-                (!memory_enabled)
+                (bare || !memory_enabled)
                     .then(|| ("memory_enabled".to_string(), serde_json::Value::Bool(false))),
             )
+            .chain(
+                // A tool left out is one the gateway may add when the text
+                // reads like a search or a file to make.
+                [
+                    "personalization",
+                    "connector_tools_enabled",
+                    "web_search",
+                    "web_fetch",
+                    "code_execution",
+                    "office_creation",
+                ]
+                .into_iter()
+                .filter(|_| bare)
+                .map(|field| (field.to_string(), serde_json::Value::Bool(false))),
+            )
+            .chain(bare.then(|| {
+                (
+                    "tool_choice".to_string(),
+                    serde_json::Value::String("none".to_string()),
+                )
+            }))
             .chain(routing_profile().map(|profile| {
                 (
                     "routing_profile".to_string(),
@@ -3236,6 +3258,52 @@ mod tests {
             None,
             "a session with memory on leaves the gateway's own default"
         );
+    }
+
+    #[tokio::test]
+    async fn a_request_without_account_context_asks_the_gateway_to_add_nothing() {
+        let build = || {
+            let spec = managed_cloud_spec_with_memory("test-jwt", "https://agiworkforce.com", true)
+                .expect("a trusted host resolves");
+            serde_json::Value::Object(spec.extra_body.into_iter().collect())
+        };
+        let project = crate::cloud::TurnProject {
+            conversation_id: Some("conversation-1".to_string()),
+            instructions: Some("Use tabs.".to_string()),
+            is_required: false,
+        };
+        let ((ordinary, bare, messages), _) = crate::cloud::bound_to(
+            Some(project),
+            searching(async {
+                (
+                    build(),
+                    crate::cloud::without_account_context(async { build() }).await,
+                    crate::cloud::without_account_context(async {
+                        crate::cloud::with_project_instructions(&[Message::text("user", "hi")])
+                            .len()
+                    })
+                    .await,
+                )
+            }),
+        )
+        .await;
+        assert_eq!(ordinary["conversation_id"], "conversation-1");
+        assert_eq!(ordinary["search_requested"], true);
+        assert!(ordinary.get("personalization").is_none());
+        assert_eq!(
+            bare,
+            serde_json::json!({
+                "memory_enabled": false,
+                "personalization": false,
+                "connector_tools_enabled": false,
+                "web_search": false,
+                "web_fetch": false,
+                "code_execution": false,
+                "office_creation": false,
+                "tool_choice": "none",
+            })
+        );
+        assert_eq!(messages, 1);
     }
 
     #[test]

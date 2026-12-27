@@ -4,9 +4,9 @@ import type { ChatRequest, ProviderAdapter, StreamChunk } from '@agiworkforce/ty
 import { MIN_CHILD_DEADLINE_MS } from '@/lib/deadline-policy';
 import {
   ProviderFirstTokenDeadlineError,
-  MAX_SAME_ROUTE_RETRY_ATTEMPTS,
   startProviderStreamWithinTurnDeadlines,
 } from '../provider-deadlines';
+import { MAX_SAME_ROUTE_RETRY_ATTEMPTS, withSameRouteRetry } from '../same-route-retry';
 
 vi.mock('server-only', () => ({}));
 
@@ -322,5 +322,62 @@ describe('a failed attempt leaves no timer behind', () => {
 
     expect(attempts.count).toBe(3);
     expect([...live]).toEqual([]);
+  });
+});
+
+describe('work with no turn above it', () => {
+  async function run(adapter: ProviderAdapter, signal = new AbortController().signal) {
+    vi.useFakeTimers();
+    return settleOnFakeClock(drain(withSameRouteRetry(adapter).stream(chatRequest, signal)));
+  }
+
+  it('waits out an overload and answers', async () => {
+    const attempts = { count: 0 };
+    const seen = await run(failingAdapter([overload('busy'), overload('busy')], attempts));
+
+    expect(attempts.count).toBe(3);
+    expect(seen.map((chunk) => chunk.type)).toEqual(['text-delta', 'text-delta']);
+  });
+
+  it('hands over an overload that does not end', async () => {
+    const attempts = { count: 0 };
+    const seen = await run(failingAdapter(Array(9).fill(overload('busy')), attempts));
+
+    expect(attempts.count).toBe(MAX_OVERLOAD_RETRIES);
+    expect(seen).toMatchObject([{ type: 'error', message: 'busy' }]);
+  });
+
+  it('hands over a wait no request can afford, and a refusal waiting cannot mend', async () => {
+    const attempts = { count: 0 };
+    await run(failingAdapter([overload('busy', 3_600)], attempts));
+    expect(attempts.count).toBe(1);
+
+    attempts.count = 0;
+    await run(failingAdapter([{ status: 401, message: 'bad key' }], attempts));
+    expect(attempts.count).toBe(1);
+  });
+
+  it('never repeats a request that had started to answer', async () => {
+    let calls = 0;
+    const seen = await run(
+      makeAdapter(async function* () {
+        calls += 1;
+        yield { type: 'text-delta', delta: 'half' } as StreamChunk;
+        yield { type: 'error', code: '529', message: 'busy' } as StreamChunk;
+      }),
+    );
+
+    expect(calls).toBe(1);
+    expect(seen.map((chunk) => chunk.type)).toEqual(['text-delta', 'error']);
+  });
+
+  it('stops waiting when the work is cancelled', async () => {
+    const attempts = { count: 0 };
+    const stop = new AbortController();
+    const pending = run(failingAdapter([overload('busy', 20)], attempts), stop.signal);
+    stop.abort();
+
+    expect(await pending).toMatchObject([{ type: 'error' }]);
+    expect(attempts.count).toBe(1);
   });
 });

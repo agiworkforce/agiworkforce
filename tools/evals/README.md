@@ -87,6 +87,10 @@ per case, the provider layer's metered usage, cost (provider-reported, else
 priced from the route's registry pricing, and labelled which), total latency
 and time to first token; per suite, total and mean cost and p50/p95 latency.
 
+A row's `turns` come before its `prompt`. Its optional `steps` come after it: the assistant and
+tool turns already taken on that prompt, ending in a tool result. The request then ends there, as
+each step does from a client that runs its own tools, and a rendered turn context follows on its own.
+
 `passThreshold` on these suites is 1 and only says the reference responses must
 all pass. What a model has to hold is its measured baseline (below), never a
 declared number.

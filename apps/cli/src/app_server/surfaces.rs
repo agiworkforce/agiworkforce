@@ -7,25 +7,27 @@
 use agiworkforce_app_server::DeveloperSessionHostError;
 use agiworkforce_command_registry::{CommandSource, RegistryCommand};
 use agiworkforce_protocol::developer_session::{
-    CommandSourceKind, ContextInstructionsResponse, DeveloperAgentMode, DeveloperReasoningEffort,
-    HookAddParams, HookConfigScope, HookListResponse, HookRemoveParams, HookSummary,
-    InstructionFile, InstructionFileKind, LocalModelProvider, LocalServerHealth, LocalServerStatus,
-    McpAddParams, McpPromptArgumentSummary, McpPromptSummary, McpRemoteTransport,
-    McpResourceSummary, McpServerConfiguredStatus, McpServerInspectResponse, McpServerListResponse,
-    McpServerParams, McpServerScope, McpServerSummary, McpServerTestResponse,
-    McpServerToolsResponse, McpToolSummary, MemoryAddParams, MemoryAddResponse, MemoryScope,
-    PermissionRule, PermissionRuleDecision, PermissionRuleKind, PermissionRulesResponse,
-    PermissionsAddParams, PermissionsListResponse, PluginInstallParams, PluginListResponse,
-    PluginRemoveParams, PluginScope, PluginSettingSetParams, PluginSettingSummary,
-    PluginSettingsResponse, PluginSummary, PluginUpdateResponse, ProviderKeySummary,
-    ProvidersListResponse, SavedPermission, SavedPermissionDecision, SavedPermissionKind,
-    SettingsReadResponse, SettingsWriteParams, SkillCatalogScope, SkillConsentParams,
-    SkillConsentResponse, SkillInstallParams, SkillListResponse, SkillRemoveParams, SkillSummary,
+    AgentCatalogScope, AgentListResponse, AgentSummary, CommandSourceKind,
+    ContextInstructionsResponse, DeveloperAgentMode, DeveloperReasoningEffort, HookAddParams,
+    HookConfigScope, HookListResponse, HookRemoveParams, HookSummary, InstructionFile,
+    InstructionFileKind, LocalModelProvider, LocalServerHealth, LocalServerStatus, McpAddParams,
+    McpPromptArgumentSummary, McpPromptSummary, McpRemoteTransport, McpResourceSummary,
+    McpServerConfiguredStatus, McpServerInspectResponse, McpServerListResponse, McpServerParams,
+    McpServerScope, McpServerSummary, McpServerTestResponse, McpServerToolsResponse,
+    McpToolSummary, MemoryAddParams, MemoryAddResponse, MemoryScope, PermissionRule,
+    PermissionRuleDecision, PermissionRuleKind, PermissionRulesResponse, PermissionsAddParams,
+    PermissionsListResponse, PluginInstallParams, PluginListResponse, PluginRemoveParams,
+    PluginScope, PluginSettingSetParams, PluginSettingSummary, PluginSettingsResponse,
+    PluginSummary, PluginUpdateResponse, ProviderKeySummary, ProvidersListResponse,
+    SavedPermission, SavedPermissionDecision, SavedPermissionKind, SettingsReadResponse,
+    SettingsWriteParams, SkillCatalogScope, SkillConsentParams, SkillConsentResponse,
+    SkillInstallParams, SkillListResponse, SkillRemoveParams, SkillSummary,
     SlashCommandListResponse, SlashCommandResultKind, SlashCommandRunResponse, SlashCommandSummary,
     TrustListResponse, TrustedFolder,
 };
 use std::path::{Path, PathBuf};
 
+use crate::agents::AgentOrigin;
 use crate::command_registry::registry_from_builtins_skills_and_prompts;
 use crate::config::CliConfig;
 use crate::features::hooks::hooks;
@@ -461,6 +463,35 @@ pub fn list_hooks(workspace_root: &Path) -> HookListResponse {
     HookListResponse { hooks: summaries }
 }
 
+const MAX_LISTED_AGENTS: usize = 500;
+const MAX_AGENT_DESCRIPTION_CHARS: usize = 1_000;
+
+pub fn list_agents(workspace_root: &Path) -> AgentListResponse {
+    let agents = crate::agents::catalog_agents(workspace_root)
+        .into_iter()
+        .take(MAX_LISTED_AGENTS)
+        .map(|entry| AgentSummary {
+            name: entry.agent.name.chars().take(200).collect(),
+            description: entry
+                .agent
+                .description
+                .chars()
+                .take(MAX_AGENT_DESCRIPTION_CHARS)
+                .collect(),
+            scope: match entry.origin {
+                AgentOrigin::Project => AgentCatalogScope::Project,
+                AgentOrigin::User => AgentCatalogScope::User,
+                AgentOrigin::Plugin => AgentCatalogScope::Plugin,
+            },
+            path: display(&entry.agent.path),
+            tools: entry.agent.tools.filter(|tools| !tools.is_empty()),
+            trusted: entry.trusted,
+            overridden: entry.overridden,
+        })
+        .collect();
+    AgentListResponse { agents }
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -651,11 +682,18 @@ pub fn list_commands(workspace_root: &Path) -> SlashCommandListResponse {
         .map(|entry| entry.skill)
         .collect();
     let registry = registry_from_builtins_skills_and_prompts(&catalog, &[]);
-    let custom: std::collections::HashSet<String> =
-        crate::custom_commands::discover_custom_slash_commands()
-            .into_iter()
-            .map(|command| command.name.to_ascii_lowercase())
-            .collect();
+    let custom = crate::custom_commands::discover_custom_slash_commands();
+    // What `expand_prompt_command` runs under a name, whatever a built-in calls itself.
+    let is_custom = |name: &str| {
+        custom
+            .iter()
+            .any(|command| command.name.eq_ignore_ascii_case(name))
+    };
+    let is_skill = |name: &str| {
+        catalog
+            .iter()
+            .any(|skill| skill.name.eq_ignore_ascii_case(name))
+    };
 
     let mut commands: Vec<SlashCommandSummary> = registry
         .commands()
@@ -670,15 +708,54 @@ pub fn list_commands(workspace_root: &Path) -> SlashCommandListResponse {
                 source,
                 aliases: command.aliases.clone(),
                 runnable: RUNNABLE_COMMANDS.contains(&command.name.as_str()),
-                prompt: source == CommandSourceKind::Skill
-                    || custom.contains(&command.name.to_ascii_lowercase())
+                prompt: is_skill(&command.name)
+                    || is_custom(&command.name)
                     || command.name == SEARCH_COMMAND
+                    || command.name == WORKFLOW_COMMAND
                     || BUILTIN_PROMPTS
                         .iter()
                         .any(|(name, _)| *name == command.name.as_str()),
             }
         })
         .collect();
+    // The registry leaves out a skill that a built-in's other name shadows, and every command
+    // file. A turn that names one still runs it, so an editor has to know of it.
+    let expanded_by_a_turn = catalog
+        .iter()
+        .map(|skill| {
+            (
+                &skill.name,
+                &skill.description,
+                None,
+                CommandSourceKind::Skill,
+            )
+        })
+        .chain(custom.iter().map(|command| {
+            let hint = command.argument_hint.clone();
+            (
+                &command.name,
+                &command.description,
+                hint,
+                CommandSourceKind::Prompt,
+            )
+        }));
+    for (name, description, args_hint, source) in expanded_by_a_turn {
+        if commands
+            .iter()
+            .any(|listed| listed.name.eq_ignore_ascii_case(name))
+        {
+            continue;
+        }
+        commands.push(SlashCommandSummary {
+            name: name.clone(),
+            description: description.clone(),
+            args_hint,
+            source,
+            aliases: Vec::new(),
+            runnable: false,
+            prompt: true,
+        });
+    }
     commands.sort_by(|left, right| left.name.cmp(&right.name));
     SlashCommandListResponse { commands }
 }
@@ -1268,6 +1345,16 @@ pub fn remove_saved_permission(
     id: &str,
 ) -> Result<PermissionsListResponse, DeveloperSessionHostError> {
     let mut store = crate::permissions::PermissionStore::load().map_err(internal)?;
+    let asked = store
+        .ask_list
+        .iter()
+        .find(|rule| saved_permission_id(ASK_RULE_SCOPE, &rule.pattern) == id)
+        .map(|rule| rule.pattern.clone());
+    if let Some(rule) = asked {
+        store.remove_ask(&rule);
+        store.save().map_err(internal)?;
+        return list_saved_permissions();
+    }
     let stored = [("allow", false), ("deny", true)]
         .into_iter()
         .find_map(|(scope, deny)| {
@@ -1316,10 +1403,16 @@ pub fn remove_saved_permission(
     list_saved_permissions()
 }
 
+const ASK_RULE_SCOPE: &str = "ask";
 const MCP_RULE_SCOPE: &str = "mcp";
 const MCP_TARGET_SEPARATOR: char = '/';
 
 pub fn list_permission_rules() -> Result<PermissionRulesResponse, DeveloperSessionHostError> {
+    let command_or_site =
+        |rule: &str| match rule.strip_prefix(crate::permissions::DOMAIN_RULE_PREFIX) {
+            Some(host) => (PermissionRuleKind::Domain, host.to_string()),
+            None => (PermissionRuleKind::Command, rule.to_string()),
+        };
     let mut rules: Vec<PermissionRule> = list_saved_permissions()?
         .permissions
         .into_iter()
@@ -1333,15 +1426,7 @@ pub fn list_permission_rules() -> Result<PermissionRulesResponse, DeveloperSessi
                 SavedPermissionKind::ExecPolicy => {
                     (PermissionRuleKind::ExecPolicy, saved.label.clone())
                 }
-                SavedPermissionKind::Command => {
-                    match saved
-                        .label
-                        .strip_prefix(crate::permissions::DOMAIN_RULE_PREFIX)
-                    {
-                        Some(host) => (PermissionRuleKind::Domain, host.to_string()),
-                        None => (PermissionRuleKind::Command, saved.label.clone()),
-                    }
-                }
+                SavedPermissionKind::Command => command_or_site(&saved.label),
             };
             PermissionRule {
                 id: saved.id,
@@ -1352,6 +1437,20 @@ pub fn list_permission_rules() -> Result<PermissionRulesResponse, DeveloperSessi
             }
         })
         .collect();
+    // `permissions/list` has no word for these, and older clients read it.
+    for rule in crate::permissions::PermissionStore::load()
+        .map_err(internal)?
+        .ask_list
+    {
+        let (kind, target) = command_or_site(&rule.pattern);
+        rules.push(PermissionRule {
+            id: saved_permission_id(ASK_RULE_SCOPE, &rule.pattern),
+            kind,
+            target,
+            label: rule.pattern,
+            decision: PermissionRuleDecision::Ask,
+        });
+    }
     let server_prefix = crate::platform::policy::mcp_rule_target("", None);
     for (target, decision) in crate::platform::policy::user_mcp_rules().map_err(internal)? {
         let shown = target
@@ -1442,19 +1541,13 @@ pub fn add_permission(
                 target.to_string()
             };
             let mut store = crate::permissions::PermissionStore::load().map_err(internal)?;
+            store.remove_always_allow(&rule);
+            store.remove_always_deny(&rule);
+            store.remove_ask(&rule);
             match params.decision {
-                PermissionRuleDecision::Allow => {
-                    store.remove_always_deny(&rule);
-                    store.allow_always(&rule);
-                }
-                PermissionRuleDecision::Deny => {
-                    store.remove_always_allow(&rule);
-                    store.deny_always(&rule);
-                }
-                PermissionRuleDecision::Ask => {
-                    store.remove_always_allow(&rule);
-                    store.remove_always_deny(&rule);
-                }
+                PermissionRuleDecision::Allow => store.allow_always(&rule),
+                PermissionRuleDecision::Deny => store.deny_always(&rule),
+                PermissionRuleDecision::Ask => store.ask_always(&rule),
             }
             store.save().map_err(internal)?;
         }
@@ -1546,19 +1639,46 @@ fn file_operation_label(operation: &str) -> &str {
 
 pub const SEARCH_COMMAND: &str = "search";
 
+pub const WORKFLOW_COMMAND: &str = "workflow";
+
 pub fn search_command(text: &str) -> Result<Option<String>, DeveloperSessionHostError> {
+    command_argument(text, SEARCH_COMMAND, "Usage: /search <question>")
+}
+
+pub fn workflow_command(text: &str) -> Result<Option<String>, DeveloperSessionHostError> {
+    Ok(
+        command_argument(text, WORKFLOW_COMMAND, crate::subagent::WORKFLOW_USAGE)?
+            .map(|goal| crate::subagent::workflow_prompt(&goal)),
+    )
+}
+
+/// The built-in command that `name` names, whether by its own name or another.
+fn canonical_command(name: &str) -> std::borrow::Cow<'_, str> {
+    crate::command_registry::builtin_slash_registry_commands()
+        .into_iter()
+        .find(|command| command.matches_name(name))
+        .map_or(std::borrow::Cow::Borrowed(name), |command| {
+            std::borrow::Cow::Owned(command.name)
+        })
+}
+
+/// What follows `/command`, which cannot run without it.
+fn command_argument(
+    text: &str,
+    command: &str,
+    usage: &str,
+) -> Result<Option<String>, DeveloperSessionHostError> {
     let invocation = text.trim_start();
-    let (command, question) = invocation
+    let (typed, argument) = invocation
         .split_once(char::is_whitespace)
         .unwrap_or((invocation, ""));
-    if command.strip_prefix('/') != Some(SEARCH_COMMAND) {
+    if typed.strip_prefix('/').map(canonical_command).as_deref() != Some(command) {
         return Ok(None);
     }
-    let question = question.trim();
-    if question.is_empty() {
-        return Err(invalid("Usage: /search <question>"));
+    match argument.trim() {
+        "" => Err(invalid(usage)),
+        argument => Ok(Some(argument.to_string())),
     }
-    Ok(Some(question.to_string()))
 }
 
 pub fn expand_prompt_command(text: &str) -> Result<Option<String>, DeveloperSessionHostError> {
@@ -1703,6 +1823,82 @@ mod tests {
             .expect("init is listed");
         assert!(init.prompt && !init.runnable);
     }
+
+    #[test]
+    fn a_skill_or_command_that_a_turn_expands_is_listed_beside_a_built_ins_other_name() {
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "app_server::surfaces::tests::a_skill_or_command_that_a_turn_expands_is_listed_beside_a_built_ins_other_name",
+        ) {
+            return;
+        }
+        let workspace = tempdir().expect("workspace");
+        std::env::set_current_dir(workspace.path()).expect("work in it");
+        crate::trust::grant(workspace.path()).expect("trust the folder");
+        let folder = workspace.path().join(".agiworkforce");
+        let skill = CliConfig::config_dir()
+            .expect("config")
+            .join("skills/pricing");
+        std::fs::create_dir_all(&skill).expect("skill folder");
+        std::fs::write(
+            skill.join("SKILL.md"),
+            "---\nname: pricing\ndescription: Set prices\n---\nChoose the tiers.\n",
+        )
+        .expect("skill");
+        std::fs::create_dir_all(folder.join("commands")).expect("commands folder");
+        for name in ["bug", "history", "tidy"] {
+            std::fs::write(
+                folder.join("commands").join(format!("{name}.md")),
+                format!("---\ndescription: My {name}\n---\nDo {name}: $ARGUMENTS\n"),
+            )
+            .expect("command");
+        }
+
+        let listed = list_commands(workspace.path()).commands;
+
+        for name in ["pricing", "bug", "history", "tidy"] {
+            assert!(
+                expand_prompt_command(&format!("/{name} for my app"))
+                    .expect("expands")
+                    .is_some_and(|prompt| prompt.contains("for my app")),
+                "a turn runs /{name}"
+            );
+            let named: Vec<_> = listed
+                .iter()
+                .filter(|command| command.name == name)
+                .collect();
+            assert_eq!(named.len(), 1, "/{name} is listed once: {named:?}");
+            assert!(named[0].prompt, "/{name} takes a request");
+        }
+        let of = |name: &str| listed.iter().find(|command| command.name == name).unwrap();
+        assert_eq!(of("pricing").source, CommandSourceKind::Skill);
+        assert_eq!(of("bug").source, CommandSourceKind::Prompt);
+        assert_eq!(of("bug").description, "My bug");
+        assert!(of("feedback").aliases.contains(&"bug".to_string()));
+    }
+
+    #[test]
+    fn a_workflow_over_the_app_server_is_staged_for_subagents() {
+        let staged = workflow_command("/workflow tidy the docs")
+            .expect("expands")
+            .expect("a workflow");
+        assert_eq!(staged, crate::subagent::workflow_prompt("tidy the docs"));
+        assert_eq!(
+            workflow_command("/workflows tidy the docs")
+                .expect("expands")
+                .as_ref(),
+            Some(&staged),
+            "the other name the command list gives"
+        );
+        assert!(workflow_command("/workflows").is_err(), "it needs a goal");
+        assert!(workflow_command("/workflowed x").expect("other").is_none());
+        let listed = list_commands(&std::env::temp_dir());
+        let workflow = listed
+            .commands
+            .iter()
+            .find(|command| command.name == WORKFLOW_COMMAND)
+            .expect("workflow is listed");
+        assert!(workflow.prompt && !workflow.runnable);
+    }
     use tempfile::tempdir;
 
     #[test]
@@ -1809,6 +2005,53 @@ mod tests {
                 error.to_string().contains("without asking"),
                 "{target}: {error}"
             );
+        }
+    }
+
+    #[test]
+    fn a_rule_to_ask_first_is_kept_listed_and_replaced() {
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "app_server::surfaces::tests::a_rule_to_ask_first_is_kept_listed_and_replaced",
+        ) {
+            return;
+        }
+        for (kind, target) in [
+            (PermissionRuleKind::Command, "touch q.txt"),
+            (PermissionRuleKind::Domain, "collect.invalid"),
+        ] {
+            let save = |decision| {
+                add_permission(PermissionsAddParams {
+                    kind,
+                    target: target.to_string(),
+                    decision,
+                })
+                .expect("saved")
+                .rules
+                .into_iter()
+                .filter(|rule| rule.target == target)
+                .map(|rule| (rule.kind, rule.decision, rule.id))
+                .collect::<Vec<_>>()
+            };
+            for decision in [
+                PermissionRuleDecision::Ask,
+                PermissionRuleDecision::Deny,
+                PermissionRuleDecision::Ask,
+                PermissionRuleDecision::Allow,
+                PermissionRuleDecision::Ask,
+            ] {
+                let rules = save(decision);
+                assert_eq!(rules.len(), 1, "{target} {decision:?}: {rules:?}");
+                assert_eq!((rules[0].0, rules[0].1), (kind, decision), "{target}");
+            }
+            let [(_, _, id)] = save(PermissionRuleDecision::Ask)
+                .try_into()
+                .expect("one rule");
+            remove_saved_permission(&id).expect("removed");
+            assert!(list_permission_rules()
+                .expect("rules")
+                .rules
+                .iter()
+                .all(|rule| rule.target != target));
         }
     }
 

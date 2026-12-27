@@ -99,6 +99,7 @@ fn initialize_is_typed_and_does_not_claim_experimental_capabilities() {
             },
             experimental_api: false,
             user_input: false,
+            editor_context: false,
             protocol_version: None,
         },
     )

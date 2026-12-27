@@ -1,4 +1,10 @@
-export { isDesktopHost, isLocalModeHost, useDesktopHost, useLocalModeHost } from './lib/host';
+export {
+  isDesktopHost,
+  isLocalModeHost,
+  readHostApp,
+  useDesktopHost,
+  useLocalModeHost,
+} from './lib/host';
 export {
   PRODUCT_HOME_PATH,
   codeDeepLink,

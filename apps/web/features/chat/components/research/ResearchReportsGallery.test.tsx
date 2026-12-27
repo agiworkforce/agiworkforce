@@ -10,6 +10,12 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ResearchReport } from '@agiworkforce/types';
 
+type CsrfModule = typeof import('@/lib/client/csrf');
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
+  addCsrfHeaders: async (headers: Record<string, string>) => ({ ...headers, 'x-csrf': 'token' }),
+}));
+
 import { ResearchReportsGallery } from './ResearchReportsGallery';
 import { httpStatusMessage } from '@/lib/user-error-message';
 
@@ -202,5 +208,51 @@ describe('ResearchReportsGallery', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(httpStatusMessage(500)!);
     expect(screen.queryByText('No reports yet')).not.toBeInTheDocument();
+  });
+
+  it('loads the library again when Retry is pressed after a failed read', async () => {
+    fetchMock
+      .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ reports: [makeReport()] }),
+      });
+    render(<ResearchReportsGallery />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText('Node.js release status')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps an opened report in the library as a file', async () => {
+    respondWith([makeReport()]);
+    render(<ResearchReportsGallery />);
+    await userEvent.click(await screen.findByText('Node.js release status'));
+
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 201,
+      json: async () => ({ id: 'file-1' }),
+    });
+    await userEvent.click(screen.getByTitle('Save to library'));
+
+    expect(await screen.findByTitle('In your library')).toBeInTheDocument();
+    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(url).toBe('/api/library');
+    expect(init.method).toBe('POST');
+    const body = JSON.parse(init.body as string) as {
+      fileName: string;
+      content: string;
+      researchReportId: string;
+    };
+    expect(body.researchReportId).toBe(makeReport().id);
+    expect(body.fileName).toBe('node-js-release-status.md');
+    expect(body.content).toContain('Node 24 is LTS');
+
+    await userEvent.click(screen.getByRole('button', { name: 'All reports' }));
+    await userEvent.click(await screen.findByText('Node.js release status'));
+    expect(screen.getByTitle('In your library')).toBeInTheDocument();
   });
 });

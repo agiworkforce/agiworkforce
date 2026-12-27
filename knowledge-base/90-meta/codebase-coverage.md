@@ -47,7 +47,7 @@ Every app, package, service and crate in the project (79 folders), with how many
 | `packages/platform/local-llm` | 8 | 8 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [mobile](../30-surfaces/mobile.md), [execution-boundaries](../40-systems/execution-boundaries.md) |
 | `packages/platform/object-storage` | 3 | 4 | [system-architecture](../00-start/system-architecture.md), [data-model-and-migrations](../40-systems/data-model-and-migrations.md), [files-artifacts-and-storage](../40-systems/files-artifacts-and-storage.md), [configuration](../60-engineering/configuration.md) |
 | `packages/platform/observability` | 0 | 1 | [system-architecture](../00-start/system-architecture.md) |
-| `packages/platform/utils` | 36 | 3 | [system-architecture](../00-start/system-architecture.md), [execution-boundaries](../40-systems/execution-boundaries.md), [sync-and-continuity](../40-systems/sync-and-continuity.md) |
+| `packages/platform/utils` | 36 | 4 | [system-architecture](../00-start/system-architecture.md), [vscode](../30-surfaces/vscode.md), [execution-boundaries](../40-systems/execution-boundaries.md), [sync-and-continuity](../40-systems/sync-and-continuity.md) |
 | `packages/tools/apply-patch` | 0 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |
 | `packages/tools/browser-tool` | 0 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |
 | `packages/tools/mcp` | 3 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |
@@ -79,7 +79,7 @@ Every app, package, service and crate in the project (79 folders), with how many
 | `services/upload-scanner` | 1 | 5 | [system-architecture](../00-start/system-architecture.md), [web](../30-surfaces/web.md), [files-artifacts-and-storage](../40-systems/files-artifacts-and-storage.md), [security-and-privacy](../40-systems/security-and-privacy.md) |
 | `infrastructure/sandbox` | 10 | 6 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md), [files-artifacts-and-storage](../40-systems/files-artifacts-and-storage.md) |
 | `infrastructure/self-host` | 0 | 7 | [system-architecture](../00-start/system-architecture.md), [web](../30-surfaces/web.md), [observability-and-operations](../40-systems/observability-and-operations.md), [deployment](../60-engineering/deployment.md) |
-| `crates/agiworkforce-agent-core` | 11 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |
+| `crates/agiworkforce-agent-core` | 11 | 3 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [cli](../30-surfaces/cli.md) |
 | `crates/agiworkforce-app-server` | 1 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |
 | `crates/agiworkforce-command-registry` | 3 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `crates/agiworkforce-execpolicy` | 0 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |

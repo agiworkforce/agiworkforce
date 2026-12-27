@@ -1,12 +1,25 @@
 import React from 'react';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { act, render } from '@testing-library/react-native';
 
 const mockRemove = jest.fn();
 const mockAddRevokeListener = jest.fn();
+const mockCredentialState = jest.fn();
 jest.mock('expo-apple-authentication', () => ({
+  AppleAuthenticationCredentialState: { REVOKED: 0, AUTHORIZED: 1, NOT_FOUND: 2 },
   addRevokeListener: (...args: unknown[]) => mockAddRevokeListener(...args),
+  getCredentialStateAsync: (user: string) => mockCredentialState(user),
 }));
+
+interface FakeSession {
+  id: string;
+  user: { externalAccounts: { provider: string; providerUserId: string }[] };
+}
+const mockClerk: { session: FakeSession | null; client: { signedInSessions: FakeSession[] } } = {
+  session: null,
+  client: { signedInSessions: [] },
+};
+jest.mock('@clerk/expo', () => ({ getClerkInstance: () => mockClerk }));
 
 import { AppleRevokeListener } from '@/src/features/auth/components/AppleRevokeListener';
 import { useAuthStore } from '@/src/features/auth/store';
@@ -16,6 +29,23 @@ const signOut = jest.fn();
 
 function runOn(os: 'ios' | 'android') {
   Object.defineProperty(Platform, 'OS', { get: () => os, configurable: true });
+}
+
+const session = (id: string, provider: 'apple' | 'google'): FakeSession => ({
+  id,
+  user: { externalAccounts: [{ provider, providerUserId: `${provider}-of-${id}` }] },
+});
+
+function signedInOnThisPhone(...sessions: FakeSession[]) {
+  mockClerk.client.signedInSessions = sessions;
+  mockClerk.session = sessions[0] ?? null;
+}
+
+async function revokeAndSettle() {
+  revoke();
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 }
 
 function revoke() {
@@ -30,20 +60,42 @@ describe('AppleRevokeListener', () => {
     signOut.mockResolvedValue(undefined);
     useAuthStore.setState({ isClerkSignedIn: true, signOut });
     runOn('ios');
+    signedInOnThisPhone(session('sess_a', 'apple'));
   });
 
   afterEach(() => {
     Object.defineProperty(Platform, 'OS', { get: () => originalOS, configurable: true });
   });
 
-  it('signs the person out when Apple reports the credential revoked', () => {
+  it('signs the person out when Apple reports the credential revoked', async () => {
     render(<AppleRevokeListener />);
 
     expect(mockAddRevokeListener).toHaveBeenCalledTimes(1);
     expect(signOut).not.toHaveBeenCalled();
-    revoke();
+    await revokeAndSettle();
 
-    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(signOut.mock.calls).toEqual([[{ sessionId: 'sess_a' }]]);
+  });
+
+  it('leaves an account that does not use Sign in with Apple, and ends the one that does', async () => {
+    signedInOnThisPhone(session('sess_google', 'google'), session('sess_apple', 'apple'));
+    render(<AppleRevokeListener />);
+
+    await revokeAndSettle();
+
+    expect(signOut.mock.calls).toEqual([[{ sessionId: 'sess_apple' }]]);
+  });
+
+  it('asks Apple which of several accounts was revoked', async () => {
+    signedInOnThisPhone(session('sess_a', 'apple'), session('sess_b', 'apple'));
+    mockCredentialState.mockImplementation(async (user: string) =>
+      user === 'apple-of-sess_b' ? 0 : 1,
+    );
+    render(<AppleRevokeListener />);
+
+    await revokeAndSettle();
+
+    expect(signOut.mock.calls).toEqual([[{ sessionId: 'sess_b' }]]);
   });
 
   it('removes the subscription when it unmounts', () => {
@@ -100,15 +152,18 @@ describe('AppleRevokeListener', () => {
     warn.mockRestore();
   });
 
-  it('reports a failed sign-out without crashing the app', async () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  it('says so, with another try, when the sign-out fails', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     signOut.mockRejectedValue(new Error('network'));
     render(<AppleRevokeListener />);
 
-    revoke();
-    await act(async () => undefined);
+    await revokeAndSettle();
 
-    expect(warn).toHaveBeenCalled();
-    warn.mockRestore();
+    expect(alert).toHaveBeenCalledWith(
+      'Log out failed',
+      expect.any(String),
+      expect.arrayContaining([expect.objectContaining({ text: 'Try again' })]),
+    );
+    alert.mockRestore();
   });
 });

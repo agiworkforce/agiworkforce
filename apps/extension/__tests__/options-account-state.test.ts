@@ -1,27 +1,29 @@
 import { describe, expect, it, vi } from 'vitest';
 import { beginOptionsAccountRefresh } from '../src/features/options/account-state';
 
+const OWNER = { accountId: 'account-a', authIncarnation: 'session-a' };
+
 describe('options account state', () => {
   it('renders browser-local settings before a remote account lookup settles', async () => {
-    let resolveToken!: (token: string | null) => void;
-    const token = new Promise<string | null>((resolve) => {
-      resolveToken = resolve;
+    let resolveOwner!: (owner: typeof OWNER) => void;
+    const owner = new Promise<typeof OWNER>((resolve) => {
+      resolveOwner = resolve;
     });
     const render = vi.fn();
 
-    const refresh = beginOptionsAccountRefresh(() => token, render);
+    const refresh = beginOptionsAccountRefresh(() => owner, render);
 
     expect(render).toHaveBeenCalledOnce();
     expect(render).toHaveBeenLastCalledWith({
-      signedIn: false,
+      owner: null,
       unavailable: false,
       loading: true,
     });
 
-    resolveToken('account-token');
+    resolveOwner(OWNER);
     await refresh;
     expect(render).toHaveBeenLastCalledWith({
-      signedIn: true,
+      owner: OWNER,
       unavailable: false,
       loading: false,
     });
@@ -39,7 +41,7 @@ describe('options account state', () => {
 
     expect(onUnavailable).toHaveBeenCalledOnce();
     expect(render).toHaveBeenLastCalledWith({
-      signedIn: false,
+      owner: null,
       unavailable: true,
       loading: false,
     });
@@ -50,7 +52,7 @@ describe('options account state', () => {
     const onUnavailable = vi.fn();
 
     await beginOptionsAccountRefresh(
-      () => new Promise<string | null>(() => {}), // never resolves, never rejects
+      () => new Promise<null>(() => {}), // never resolves, never rejects
       render,
       onUnavailable,
       10,
@@ -58,7 +60,7 @@ describe('options account state', () => {
 
     expect(onUnavailable).toHaveBeenCalledOnce();
     expect(render).toHaveBeenLastCalledWith({
-      signedIn: false,
+      owner: null,
       unavailable: true,
       loading: false,
     });
@@ -69,7 +71,7 @@ describe('options account state', () => {
     const onUnavailable = vi.fn();
 
     await beginOptionsAccountRefresh(
-      () => new Promise<string | null>((resolve) => setTimeout(() => resolve('token'), 5)),
+      () => new Promise<typeof OWNER>((resolve) => setTimeout(() => resolve(OWNER), 5)),
       render,
       onUnavailable,
       200,
@@ -77,7 +79,7 @@ describe('options account state', () => {
 
     expect(onUnavailable).not.toHaveBeenCalled();
     expect(render).toHaveBeenLastCalledWith({
-      signedIn: true,
+      owner: OWNER,
       unavailable: false,
       loading: false,
     });

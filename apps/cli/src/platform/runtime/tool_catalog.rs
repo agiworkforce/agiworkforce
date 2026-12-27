@@ -229,6 +229,7 @@ pub fn tool_status_line(
         "web_search" => value("query"),
         "web_fetch" => value("url"),
         "generate_image" => value("prompt"),
+        "editor_problems" => value("path"),
         "agent" | "spawn_teammate" => value("name"),
         _ => None,
     }
@@ -305,6 +306,9 @@ pub fn tool_activity(tool_name: &str) -> String {
         "git_push" => "Pushing to the remote",
         "git_reset" => "Moving the branch to another commit",
         "git_clean" => "Deleting files git does not track",
+        "editor_problems" => "Reading the editor's problems",
+        "editor_tabs" => "Reading the open tabs",
+        "editor_terminal" => "Reading the editor's terminals",
         "browser_read_page" => "Reading the active tab",
         "browser_screenshot" => "Taking a screenshot of the active tab",
         "browser_click" => "Clicking on the page",
@@ -627,6 +631,7 @@ pub fn reads_a_private_surface(tool_name: &str) -> bool {
             | "browser_screenshot"
             | "browser_console"
             | "browser_network"
+            | "editor_terminal"
     )
 }
 
@@ -1562,6 +1567,55 @@ pub fn offered_ask_user_definition(allowed_tools: Option<&[String]>) -> Option<T
             should_defer: false,
             ..definition
         })
+}
+
+/// The tools that ask the connected editor. They go into a session's schema
+/// list only while an editor can answer, so the catalogs every surface shares
+/// leave them out.
+pub fn editor_tool_definitions(allowed_tools: Option<&[String]>) -> Vec<ToolDefinition> {
+    let definitions = [
+        def(
+            crate::editor_context::PROBLEMS_TOOL,
+            "Read the errors and warnings the person's editor shows, from its language servers and linters, for the whole workspace or one file. Use it after changing code and before running a slower check. The editor only knows about files its language tools have looked at, so an empty answer does not prove the code builds.",
+            serde_json::json!({
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "One file of the workspace. Omit for the whole workspace."}
+                }
+            }),
+        ),
+        def(
+            crate::editor_context::TABS_TOOL,
+            "See which files are open in the person's editor, which one is active and what is selected there. Use it when the person says \"this file\", \"this function\" or \"what I have open\".",
+            serde_json::json!({"type": "object", "properties": {}}),
+        ),
+        def(
+            crate::editor_context::TERMINAL_TOOL,
+            "Read the last commands the person ran in their editor's terminals, with exit code and output. Use it when they mention something they ran or an error in their terminal. Commands you ran yourself are not here. The person is asked first.",
+            serde_json::json!({
+                "type": "object",
+                "properties": {
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 10, "description": "How many of the newest commands. 3 by default."}
+                }
+            }),
+        ),
+    ];
+    definitions
+        .into_iter()
+        .map(|definition| ToolDefinition {
+            // Each one asks the editor, and one may ask the person, so they
+            // take their turn instead of joining the parallel reads.
+            is_concurrency_safe: false,
+            ..definition.read_only()
+        })
+        .filter(|definition| {
+            allowed_tools.is_none_or(|specs| {
+                specs
+                    .iter()
+                    .any(|spec| tool_spec_matches_schema(spec, &definition.name))
+            })
+        })
+        .collect()
 }
 
 /// Name the deferred MCP tools on `tool_search` itself.

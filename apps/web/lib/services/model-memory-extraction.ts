@@ -26,6 +26,7 @@ import {
   buildServerProviderAdapter,
   toGenericUpstreamError,
 } from '@/lib/services/provider-adapter-service';
+import { withShortCallRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import { fingerprintManagedUsageRequest } from '@/lib/services/managed-usage-request-service';
 import {
   reserveBackgroundUsage,
@@ -212,7 +213,7 @@ export async function extractAutoMemoryFactsWithModel(
           stream: false,
         });
         disableUtilityCallThinking(chatRequest, route.modelKey);
-        const adapter = buildServerProviderAdapter(dispatchProvider);
+        const adapter = withShortCallRetry(buildServerProviderAdapter(dispatchProvider));
         const response = await drainToLlmResponse(
           adapter.stream(chatRequest, signal),
           route.modelKey,

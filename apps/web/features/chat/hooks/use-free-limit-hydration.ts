@@ -17,14 +17,24 @@ const FREE_LIMIT_CODE = 'free_trial_token_budget_reached';
  * limit lifts. Several windows can be spent at once; the account is held until
  * the last of them reopens, so the latest reset among the spent ones is the
  * time to wait for (the refusal's `resets_at` is chosen the same way). Null
- * while the account can still send, and for any plan but Free.
+ * while the account can still send, and for any plan but Free. A Free program
+ * stop, such as the shared daily limit, is not the account's own: it carries its
+ * own reset and sentence, and the account's windows say nothing about it.
  */
 export function freeLimitFromUsageSummary(
   usage: ManagedUsageSummaryResponse | null,
   nowMs: number = Date.now(),
-): { resetAt?: string } | null {
+): { resetAt?: string; programStop?: string } | null {
   if (!usage || usage.has_usage_remaining !== false || !isFreeBillingPlanTier(usage.plan_tier)) {
     return null;
+  }
+  const stop = usage.program_stop;
+  if (stop) {
+    const stopResetMs = stop.resets_at ? Date.parse(stop.resets_at) : Number.NaN;
+    return {
+      programStop: stop.message,
+      ...(stopResetMs > nowMs ? { resetAt: new Date(stopResetMs).toISOString() } : {}),
+    };
   }
   let resetAt: string | undefined;
   let latestMs = nowMs;
@@ -60,7 +70,7 @@ export function useFreeLimitHydration(
     if (!enabled) return;
     const limit = freeLimitFromUsageSummary(usage);
     if (!limit) return;
-    const key = limit.resetAt ?? '';
+    const key = `${limit.programStop ?? ''}|${limit.resetAt ?? ''}`;
     if (hydratedFor.current === key) return;
     hydratedFor.current = key;
     const chat = useChatStore.getState();
@@ -68,13 +78,13 @@ export function useFreeLimitHydration(
     const billing = useBillingStore.getState().subscription;
     const block = resolveQuotaPaywallSlot({
       code: FREE_LIMIT_CODE,
-      message: '',
+      message: limit.programStop ?? '',
       planTier: usage?.plan_tier,
       subscriptionSource: billing?.subscription_source,
       ...(limit.resetAt ? { resetAt: limit.resetAt } : {}),
     });
     if (!block || !isAccountWideUsageBlock(block)) return;
     chat.setAccountUsageBlock(block);
-    useFreeTrialStore.getState().markLimitReached();
+    if (!limit.programStop) useFreeTrialStore.getState().markLimitReached();
   }, [usage, enabled]);
 }

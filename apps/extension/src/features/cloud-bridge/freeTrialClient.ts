@@ -61,18 +61,14 @@ import {
   type CloudWorkModeRequest,
 } from '@agiworkforce/types';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
-import {
-  getFreshClerkAuthContext,
-  getFreshClerkToken,
-  revokeSyncedWebSession,
-  signOutClerk,
-} from './clerkAuth';
-import { clearAutofillProfile } from '../content/autofill/profile-storage';
+import { endSession, getFreshClerkAuthContext, getFreshClerkToken } from './clerkAuth';
 import { eraseReportsOfAccount } from '../feedback/outbox-store';
-import type { ManagedCloudOwner } from './managedCloudAuthority';
+import { sameManagedCloudOwner, type ManagedCloudOwner } from './managedCloudAuthority';
 import { configuredAgiWebOrigin, DEFAULT_AGI_WEB_ORIGIN } from '../../lib/webOrigin';
 import { platformRequestHeaders } from '../../platformHeaders';
 import { UUID_PATTERN } from '../../lib/uuid';
+import type { ManagedCloudAuthChangedResponse } from '../../types';
+import { withTimeout } from '../../utils';
 import { logger } from '../../utils';
 import { readAnsweredModel } from './answeredModel';
 import {
@@ -394,6 +390,8 @@ export async function getAuthToken(forceRefresh = false): Promise<string | null>
   return null;
 }
 
+const DEVELOPMENT_ACCOUNT_PREFIX = 'development-';
+
 async function developmentTokenOwner(token: string): Promise<ManagedCloudOwner> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   const fingerprint = Array.from(new Uint8Array(digest))
@@ -401,8 +399,8 @@ async function developmentTokenOwner(token: string): Promise<ManagedCloudOwner> 
     .join('')
     .slice(0, 32);
   return {
-    accountId: `development-${fingerprint}`,
-    authIncarnation: `development-${fingerprint}`,
+    accountId: `${DEVELOPMENT_ACCOUNT_PREFIX}${fingerprint}`,
+    authIncarnation: `${DEVELOPMENT_ACCOUNT_PREFIX}${fingerprint}`,
   };
 }
 
@@ -474,94 +472,58 @@ function isDevBuild(): boolean {
   return Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
 }
 
+/** Forgets the stored tokens. Who left, and what goes with them, is the caller's to tell the worker. */
 export async function clearAuthToken(): Promise<void> {
-  await clearLocalAuth(false);
+  await Promise.allSettled([
+    chrome.storage.session?.remove([SESSION_TOKEN_KEY]),
+    chrome.storage.local.remove([DEV_TOKEN_KEY]),
+  ]);
 }
 
-export interface LocalAuthClearResult {
-  webSessionEnded: boolean;
+const LOG_OUT_READ_TIMEOUT_MS = 8_000;
+const LEGACY_ACCOUNT_STORAGE_KEYS = ['agi_api_key', 'agi_user_id', 'agi_user_tier', 'agi_session'];
+
+/** The account on screen is no longer the one that is signed in, so nothing was ended. */
+export class ShownAccountChangedError extends Error {
+  constructor() {
+    super('The signed-in account changed.');
+    this.name = 'ShownAccountChangedError';
+  }
+}
+
+export interface SignOutResult {
+  /** False when the saved autofill profile is still on this device. */
   profileCleared: boolean;
 }
 
-async function clearLocalAuth(endClerkSession: boolean): Promise<LocalAuthClearResult> {
-  let previousContext: ManagedCloudAuthContext | null = null;
-  try {
-    previousContext = await getManagedCloudAuthContext();
-  } catch {
-    // Fall through to the ownerless computer-use cancellation below.
-  }
-  const previousOwner = previousContext?.owner;
-  try {
-    if (typeof document !== 'undefined' && chrome.runtime?.sendMessage) {
-      await chrome.runtime.sendMessage(
-        previousOwner
-          ? { type: 'MANAGED_CLOUD_AUTH_CHANGED', previousOwner }
-          : { type: 'CANCEL_COMPUTER_USE', reason: 'account_changed' },
-      );
-    }
-  } catch {
-    // A restarting worker has no surviving in-memory computer-use run.
-  }
-  let webSessionEnded = true;
-  if (endClerkSession) {
-    try {
-      await revokeSyncedWebSession(previousContext);
-    } catch (error) {
-      console.warn('[AGI] Ending the web session failed:', error);
-      webSessionEnded = false;
-    }
-    try {
-      await signOutClerk();
-    } catch {
-      // Continue removing local remnants even when the network sign-out fails.
-    }
-  }
-  try {
-    if (
-      typeof chrome !== 'undefined' &&
-      chrome.storage &&
-      'session' in chrome.storage &&
-      chrome.storage.session
-    ) {
-      await (
-        chrome.storage.session as unknown as {
-          remove: (keys: string[]) => Promise<void>;
-        }
-      ).remove([SESSION_TOKEN_KEY]);
-    }
-  } catch {
-    // ignore
-  }
-  try {
-    if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-      await chrome.storage.local.remove([DEV_TOKEN_KEY]);
-    }
-  } catch {
-    // ignore
-  }
-  let profileCleared = true;
-  if (endClerkSession) {
-    try {
-      await clearAutofillProfile();
-    } catch (error) {
-      console.warn('[AGI] Removing the saved autofill profile failed:', error);
-      profileCleared = false;
-    }
-    try {
-      await eraseReportsOfAccount(previousOwner?.accountId ?? null);
-    } catch (error) {
-      console.warn('[AGI] Removing the unsent reports failed:', error);
-    }
-  }
-  return { webSessionEnded, profileCleared };
-}
-
-const LEGACY_ACCOUNT_STORAGE_KEYS = ['agi_api_key', 'agi_user_id', 'agi_user_tier', 'agi_session'];
-
-export async function signOutOfAccount(): Promise<LocalAuthClearResult> {
-  const result = await clearLocalAuth(true);
-  await chrome.storage.local.remove(LEGACY_ACCOUNT_STORAGE_KEYS);
-  return result;
+/**
+ * Logs out the account that was shown. Its session is ended first; when that cannot be confirmed
+ * this throws and nothing has been cleared. `onEnded` runs between the two, while the worker still
+ * holds what the account was doing. The worker clears, because only it knows whether another
+ * account has signed in by then.
+ */
+export async function signOutOfAccount(
+  shown: ManagedCloudOwner,
+  onEnded: () => Promise<void> = async () => undefined,
+): Promise<SignOutResult> {
+  const context = await withTimeout(getManagedCloudAuthContextOrThrow(), LOG_OUT_READ_TIMEOUT_MS);
+  if (context && !sameManagedCloudOwner(context.owner, shown)) throw new ShownAccountChangedError();
+  if (context && !context.owner.accountId.startsWith(DEVELOPMENT_ACCOUNT_PREFIX))
+    await endSession(context);
+  await onEnded().catch((error: unknown) =>
+    console.warn('[AGI] Stopping the work of the account failed:', error),
+  );
+  const cleared = (await chrome.runtime
+    .sendMessage({ type: 'MANAGED_CLOUD_AUTH_CHANGED', previousOwner: shown })
+    .catch(() => undefined)) as ManagedCloudAuthChangedResponse | undefined;
+  await clearAuthToken();
+  await Promise.allSettled([
+    chrome.storage.local.remove(LEGACY_ACCOUNT_STORAGE_KEYS),
+    eraseReportsOfAccount(shown.accountId).catch((error: unknown) =>
+      console.warn('[AGI] Removing the unsent reports failed:', error),
+    ),
+  ]);
+  return { profileCleared: cleared?.profileCleared === true };
 }
 
 export type FreeTrialContentPart =

@@ -514,6 +514,25 @@ describe('a session borrowed from the CLI follows the CLI', () => {
     expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
   });
 
+  it('shows the account the CLI signed in as, not the one its session was borrowed from', async () => {
+    const secrets = secretsHolding({
+      [SHARED_KEY]: JSON.stringify({ ownerId: 'user-1', email: 'a@example.com', token: 'a-token' }),
+    });
+    const adapter = new CliCapabilityAdapter(
+      poolWith({
+        accountStatus: async () => ({ signedIn: true, email: 'b@example.com', tier: 'premium' }),
+      }),
+    );
+
+    await expect(resolveAccountPresence(secrets, adapter)).resolves.toMatchObject({
+      signedIn: true,
+      source: 'cli',
+      cli: { email: 'b@example.com', tier: 'premium' },
+    });
+    expect(secrets.peek(SHARED_KEY)).toBeUndefined();
+    expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
+  });
+
   it('keeps the editor its own session whatever the CLI says', async () => {
     const secrets = secretsHolding({ 'agiWorkforce.accountToken': 'editor-token' });
     const accountStatus = vi.fn(async () => ({ signedIn: false }));

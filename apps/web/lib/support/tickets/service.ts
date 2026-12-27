@@ -1,19 +1,18 @@
 import 'server-only';
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { redactTranscriptText } from '@/lib/support/handoff/transcript';
 import {
   type SupportCaseCategory,
   type SupportDiagnostics,
   type SupportEscalationReason,
+  type SupportProductSurface,
   MAX_ESCALATION_SUMMARY_CHARS,
   MAX_TICKETS_LISTED,
   MAX_TICKET_MESSAGE_CHARS,
   MAX_TICKET_SUBJECT_CHARS,
-  OPEN_TICKET_STATUSES,
   pagesOnCall,
   severityForPriority,
   type EscalationTracker,
@@ -27,6 +26,7 @@ import {
 import { notifyIncident } from '@/lib/server/incident/dispatch';
 import {
   appendCustomerMessage,
+  findRepeatedCustomerSend,
   listConversationMessages,
   lockConversation,
 } from '@/lib/support/conversation';
@@ -34,7 +34,7 @@ import { generateReferenceId } from '@/lib/support/handoff/reference-id';
 
 import { closeCaseForCustomer, onCustomerMessage } from './case-service';
 import { announceEscalation } from './escalations';
-import { openCaseFromIntake } from './intake';
+import { clampCaseText, openCaseFromIntake } from './intake';
 import { alertStaffOfCase } from './staff-alert';
 import {
   findLatestTicketBySubject,
@@ -81,11 +81,6 @@ export class EmptyEscalationSummaryError extends Error {
   }
 }
 
-function clamp(value: string, limit: number): string {
-  const redacted = redactTranscriptText(value.trim());
-  return redacted.length <= limit ? redacted : `${redacted.slice(0, limit)}… [truncated]`;
-}
-
 function contentKey(...parts: string[]): string {
   return createHash('sha256').update(parts.join('\u0000')).digest('hex');
 }
@@ -99,6 +94,8 @@ export interface OpenTicketInput {
   category?: SupportCaseCategory;
   escalationReason?: SupportEscalationReason;
   diagnostics?: SupportDiagnostics | null;
+  /** The app it was written in, as the request states it; read from the diagnostics when absent. */
+  productSurface?: SupportProductSurface | null;
 }
 
 /**
@@ -108,8 +105,8 @@ export interface OpenTicketInput {
  * contracted support tier, as for every case.
  */
 export async function fileTicket(input: OpenTicketInput): Promise<SupportTicket> {
-  const subject = clamp(input.subject, MAX_TICKET_SUBJECT_CHARS);
-  const message = clamp(input.message, MAX_TICKET_MESSAGE_CHARS);
+  const subject = clampCaseText(input.subject, MAX_TICKET_SUBJECT_CHARS);
+  const message = clampCaseText(input.message, MAX_TICKET_MESSAGE_CHARS);
   const opened = await openCaseFromIntake(getNeonDb(), {
     owner: { ownerSessionKey: input.userId, ownerUserId: input.userId },
     contactEmail: input.email,
@@ -118,6 +115,7 @@ export async function fileTicket(input: OpenTicketInput): Promise<SupportTicket>
     escalationReason: input.escalationReason ?? 'form',
     category: input.category ?? 'other',
     diagnostics: input.diagnostics ?? null,
+    productSurface: input.productSurface ?? null,
     idempotencyKey: contentKey(subject, message),
   });
   const ticket = await getTicketForUser(opened.ticketId, input.userId);
@@ -186,34 +184,39 @@ export async function readTicket(
 
 /**
  * The customer answers on their case: a message in its conversation. A finished case
- * reopens (the case service decides, from the message).
+ * reopens, and support owes the answer even when the assistant held the conversation:
+ * nothing here starts an assistant turn, and the ticket view does not show one. An app that
+ * names its message with an id sends it once however often it retries.
  */
 export async function replyToTicket(input: {
   ticketId: string;
   userId: string;
   message: string;
+  clientMessageId?: string;
 }): Promise<SupportTicketThread> {
   const ticket = await getTicketForUser(input.ticketId, input.userId);
   if (!ticket || !ticket.handoffSessionId) throw new TicketNotFoundError();
-  if (!OPEN_TICKET_STATUSES.includes(ticket.status) && ticket.status !== 'closed') {
-    throw new TicketClosedError();
-  }
   const conversationId = ticket.handoffSessionId;
-  const body = clamp(input.message, MAX_TICKET_MESSAGE_CHARS);
+  const body = clampCaseText(input.message, MAX_TICKET_MESSAGE_CHARS);
   await getNeonDb().transaction(async (tx) => {
+    await lockConversation(tx, conversationId);
+    const clientMessageId =
+      input.clientMessageId ??
+      (await findRepeatedCustomerSend(tx, { conversationId, body })) ??
+      randomUUID();
     const sent = await appendCustomerMessage(tx, {
       conversationId,
       ownerSessionKey: input.userId,
-      clientMessageId: contentKey(
-        'reply',
-        ticket.id,
-        body,
-        new Date().toISOString().slice(0, 16),
-      ).slice(0, 40),
+      clientMessageId,
       body,
     });
     if (!sent.replayed) {
-      await onCustomerMessage(tx, { conversationId, messageSeq: sent.message.seq, at: new Date() });
+      await onCustomerMessage(tx, {
+        conversationId,
+        messageSeq: sent.message.seq,
+        at: new Date(),
+        needsPerson: true,
+      });
     }
   });
   return readTicket(input.ticketId, input.userId);
@@ -235,7 +238,7 @@ export async function escalateTicket(input: EscalateTicketInput): Promise<Ticket
   if (!ticket) throw new TicketNotFoundError();
   if (ticket.status === 'closed') throw new TicketClosedError();
 
-  const summary = clamp(input.summary, MAX_ESCALATION_SUMMARY_CHARS);
+  const summary = clampCaseText(input.summary, MAX_ESCALATION_SUMMARY_CHARS);
   if (summary.length === 0) throw new EmptyEscalationSummaryError();
 
   const severity = severityForPriority(ticket.priority);

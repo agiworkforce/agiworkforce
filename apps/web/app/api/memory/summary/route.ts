@@ -11,6 +11,7 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import {
   activeMemoryPredicate,
+  loadManagedMemoryPolicy,
   workspaceMemoryPredicate,
 } from '@/lib/services/managed-memory-context-service';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
@@ -27,6 +28,7 @@ import {
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 const MAX_SUMMARISED_MEMORIES = 200;
+const MEMORY_OFF_MESSAGE = 'Memory is off, so the summary was not written.';
 
 async function readMemories(
   db: DatabaseAdapter,
@@ -75,6 +77,9 @@ async function handleCreateSummary(request: NextRequest) {
   if (rateLimitResponse) return rateLimitResponse;
 
   const { db, userId, organizationId } = await getUserScopedDb(request);
+  // An unread policy comes back off, so no memory leaves on a policy nobody could read.
+  const policy = await loadManagedMemoryPolicy(db, { userId, organizationId });
+  if (!policy.enabled) throw createError.conflict(MEMORY_OFF_MESSAGE).asUserSafe();
   const memories = await readMemories(db, userId, organizationId ?? null);
   if (memories.length > 0) {
     const access = await evaluateManagedComputeWorkspaceAccess(db, userId, 'web', {

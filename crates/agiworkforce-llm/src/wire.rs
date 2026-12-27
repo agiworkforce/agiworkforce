@@ -156,6 +156,10 @@ pub enum MessageContent {
 pub struct Message {
     pub role: String,
     pub content: MessageContent,
+    /// A message the program wrote in the user's place. It is kept with a
+    /// saved chat; no request body carries it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub host_note: bool,
 }
 
 impl Message {
@@ -164,6 +168,7 @@ impl Message {
         Self {
             role: role.to_string(),
             content: MessageContent::Text(text.into()),
+            host_note: false,
         }
     }
 
@@ -172,6 +177,7 @@ impl Message {
         Self {
             role: role.to_string(),
             content: MessageContent::Blocks(blocks),
+            host_note: false,
         }
     }
 
@@ -208,6 +214,24 @@ mod tests {
         };
         assert!(matches!(blocks[0], ContentBlock::Unknown));
         assert_eq!(message.text_content(), "hi");
+    }
+
+    #[test]
+    fn only_a_message_the_program_wrote_is_saved_as_one() {
+        let typed = Message::text("user", "hi");
+        let note = Message {
+            host_note: true,
+            ..typed.clone()
+        };
+        assert_eq!(
+            serde_json::to_string(&typed).expect("serialize"),
+            r#"{"role":"user","content":"hi"}"#
+        );
+        for message in [typed, note] {
+            let saved = serde_json::to_string(&message).expect("serialize");
+            let loaded: Message = serde_json::from_str(&saved).expect("loads");
+            assert_eq!(loaded.host_note, message.host_note);
+        }
     }
 
     #[test]

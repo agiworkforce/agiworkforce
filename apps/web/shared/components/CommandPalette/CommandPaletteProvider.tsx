@@ -1,13 +1,10 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import dynamic from 'next/dynamic';
+import { onDemand } from '../OnDemand';
 import { matchesCommandPaletteShortcut } from './command-palette-shortcut';
 
-const CommandPalette = dynamic(
-  () => import('./CommandPalette').then((m) => ({ default: m.CommandPalette })),
-  { ssr: false },
-);
+const CommandPalette = onDemand(() => import('./CommandPalette').then((m) => m.CommandPalette));
 
 export function CommandPaletteProvider() {
   const [open, setOpen] = useState(false);
@@ -33,6 +30,11 @@ export function CommandPaletteProvider() {
     return () => document.removeEventListener('keydown', handleKeyDown, true);
   }, [handleKeyDown]);
 
+  const abandon = useCallback(() => {
+    setOpen(false);
+    setRequested(false);
+  }, []);
+
   if (!requested) return null;
-  return <CommandPalette open={open} onOpenChange={setOpen} />;
+  return <CommandPalette open={open} onOpenChange={setOpen} onPartFailed={abandon} />;
 }

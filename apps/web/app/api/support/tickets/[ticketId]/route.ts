@@ -9,9 +9,9 @@ import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { readJsonBody } from '@/lib/read-json-body';
+import { rethrowSupportError } from '@/lib/support/conversation/errors';
 import { dispatchSupportNotificationsAfterResponse } from '@/lib/support/notifications/after-response';
 import {
-  TicketClosedError,
   TicketNotFoundError,
   closeTicket,
   readTicket,
@@ -31,12 +31,7 @@ function translate(error: unknown): never {
   if (error instanceof TicketNotFoundError) {
     throw createError.notFound('No such ticket');
   }
-  if (error instanceof TicketClosedError) {
-    throw createError.validation(
-      'This ticket is closed. Raise a new one and reference this ticket in it.',
-    );
-  }
-  throw error;
+  rethrowSupportError(error);
 }
 
 async function handleRead(request: NextRequest, context: RouteContext) {
@@ -79,6 +74,7 @@ async function handlePatch(request: NextRequest, context: RouteContext) {
         ticketId,
         userId,
         message: parsed.data.reply,
+        ...(parsed.data.clientMessageId ? { clientMessageId: parsed.data.clientMessageId } : {}),
       });
       dispatchSupportNotificationsAfterResponse();
       return NextResponse.json(thread, { headers: { 'cache-control': 'no-store' } });

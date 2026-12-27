@@ -9,6 +9,7 @@ import { decodeKeysetCursor, isTimestampUuidCursor } from '@/lib/identity/pagina
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { withFundedResearchCost } from '@/lib/services/research-report-funding';
+import { withLibraryState } from '@/lib/services/research-report-library';
 import {
   getResearchReportByRequestId,
   listResearchReports,
@@ -51,8 +52,12 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
       requestId: parsed.data.requestId,
     });
     if (!report) throw createError.notFound('Research report not found');
-    const [funded] = await withFundedResearchCost(db, userId, [report]);
-    return NextResponse.json({ report: funded });
+    const [shown] = await withLibraryState(
+      db,
+      { userId, organizationId },
+      await withFundedResearchCost(db, userId, [report]),
+    );
+    return NextResponse.json({ report: shown });
   }
 
   const page = await listResearchReports(db, {
@@ -63,7 +68,11 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     cursor,
   });
   return NextResponse.json({
-    reports: await withFundedResearchCost(db, userId, page.reports),
+    reports: await withLibraryState(
+      db,
+      { userId, organizationId },
+      await withFundedResearchCost(db, userId, page.reports),
+    ),
     nextCursor: page.nextCursor,
   });
 }

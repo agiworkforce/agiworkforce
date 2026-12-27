@@ -12,6 +12,7 @@ export {
   createConversation,
   type CreateConversationInput,
   closeConversation,
+  findRepeatedCustomerSend,
   getConversationById,
   listConversationMessages,
   lockConversation,

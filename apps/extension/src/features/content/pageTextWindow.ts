@@ -67,12 +67,16 @@ export function parsePageTextWindowRequest(value: {
  * Cuts one part out of the page's full text. `fullText` must already be collapsed and sanitized
  * (offsets are into that form). A phrase is matched as plain text, ignoring case, never as a pattern.
  */
-export function windowPageText(fullText: string, request: PageTextWindowRequest): PageTextWindow {
+export function windowPageText(
+  fullText: string,
+  request: PageTextWindowRequest,
+  maxCharacters = PAGE_WINDOW_CHARACTERS,
+): PageTextWindow {
   const text = fullText.slice(0, MAX_FULL_PAGE_TEXT_CHARACTERS);
   const totalLength = text.length;
-  if (request.find !== undefined) return findInPageText(text, request.find);
+  if (request.find !== undefined) return findInPageText(text, request.find, maxCharacters);
   const start = Math.min(request.start ?? 0, totalLength);
-  const end = Math.min(start + PAGE_WINDOW_CHARACTERS, totalLength);
+  const end = Math.min(start + maxCharacters, totalLength);
   return {
     text: text.slice(start, end),
     totalLength,
@@ -80,7 +84,7 @@ export function windowPageText(fullText: string, request: PageTextWindowRequest)
   };
 }
 
-function findInPageText(text: string, phrase: string): PageTextWindow {
+function findInPageText(text: string, phrase: string, maxCharacters: number): PageTextWindow {
   const totalLength = text.length;
   // Lower-casing can change a string's length for a few scripts; then offsets would drift, so the
   // search falls back to matching case exactly.
@@ -90,7 +94,7 @@ function findInPageText(text: string, phrase: string): PageTextWindow {
   const needle = caseless ? phrase.toLowerCase() : phrase;
   const parts: string[] = [];
   let matchCount = 0;
-  let budget = PAGE_WINDOW_CHARACTERS;
+  let budget = maxCharacters;
   let shownUntil = -1;
   for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + 1)) {
     matchCount += 1;

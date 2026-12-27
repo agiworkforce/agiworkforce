@@ -24,6 +24,7 @@ import {
   readDeskCase,
   readDeskConversation,
 } from './desk-store';
+import { readCaseReport } from './case-report';
 import { CaseNotFoundError } from './case-service';
 import type { DeskCasePoll } from './desk-poll';
 
@@ -114,6 +115,7 @@ export async function readDeskCaseDetail(
     refundRequests,
     escalations,
     staff,
+    report,
     customer,
   ] = await Promise.all([
     readDeskConversation(db, conversationId),
@@ -124,6 +126,7 @@ export async function readDeskCaseDetail(
     listDeskRefundRequests(db, { ticketId, conversationId }),
     listDeskEngineeringEscalations(db, ticketId),
     listAssignableStaff(db),
+    readCaseReport(db, ticketId),
     customerContext(
       db,
       {
@@ -140,6 +143,7 @@ export async function readDeskCaseDetail(
 
   return {
     case: deskCase,
+    report,
     conversation,
     messages: thread,
     nextAfter: thread.reduce((max, message) => Math.max(max, message.seq), after),

@@ -129,7 +129,6 @@ const account = vi.hoisted(() => ({
   modelIds: [] as string[],
   onChange: undefined as (() => void) | undefined,
   owner: { accountId: 'account-fixture', authIncarnation: 'session-fixture' },
-  revoke: vi.fn(async (): Promise<void> => undefined),
   signOut: vi.fn(async (): Promise<void> => {
     account.signedIn = false;
   }),
@@ -145,8 +144,7 @@ vi.mock('../src/features/cloud-bridge/clerkAuth', async (importOriginal) => ({
     account.onChange = onChange;
     return () => undefined;
   },
-  revokeSyncedWebSession: () => account.revoke(),
-  signOutClerk: () => account.signOut(),
+  endSession: () => account.signOut(),
 }));
 
 vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) => {
@@ -342,7 +340,6 @@ beforeEach(async () => {
   chromeMock.runtime.lastError = undefined;
   chromeMock.tasks = [];
   chromeMock.taskCallback = undefined;
-  account.revoke.mockReset().mockResolvedValue(undefined);
   account.signOut.mockReset().mockImplementation(async () => {
     account.signedIn = false;
   });

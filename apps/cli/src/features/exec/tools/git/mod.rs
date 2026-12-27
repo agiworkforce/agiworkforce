@@ -77,7 +77,7 @@ async fn worktree_approval_denial(
                     return Some(ToolResult {
                         tool_name: tool_name.to_string(),
                         success: false,
-                        output: "User denied worktree action".to_string(),
+                        output: super::refusal("User denied worktree action"),
                     });
                 }
 

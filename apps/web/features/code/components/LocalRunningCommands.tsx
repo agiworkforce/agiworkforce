@@ -13,7 +13,11 @@ import {
   readPreviewConsoleErrors,
 } from '@/features/desktop-host';
 import { toUserMessage } from '@/lib/user-error-message';
-import { LOCAL_CODE_COPY, localPreviewErrorsMessage } from '../local-code';
+import {
+  LOCAL_CODE_COPY,
+  localPreviewErrorsMessage,
+  type LocalComposedMessage,
+} from '../local-code';
 import styles from '../CloudCodePage.module.css';
 
 const GLYPH_SIZE = 15;
@@ -43,7 +47,7 @@ export interface LocalRunningCommandsProps {
   rootId: string;
   refreshKey: number;
   /** Absent where the session cannot take a turn, which leaves preview errors unsent. */
-  onSendToAgent?: (message: string) => void;
+  onSendToAgent?: (message: LocalComposedMessage) => void;
   /** Present when the session has a browser pane to show the page in. */
   onOpenPreview?: (url: string) => void;
   now?: () => number;

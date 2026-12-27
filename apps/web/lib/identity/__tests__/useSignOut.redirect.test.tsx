@@ -1,0 +1,92 @@
+import { renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { signOutSdk } from './sign-out-sdk-fixture';
+
+const identity = vi.hoisted(() => ({ clerk: null as unknown }));
+
+vi.mock('@clerk/nextjs', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useClerk: () => identity.clerk,
+}));
+type WebPushClientModule = typeof import('@/features/notifications/lib/web-push-client');
+vi.mock('@/features/notifications/lib/web-push-client', async (importOriginal) => ({
+  ...(await importOriginal<WebPushClientModule>()),
+  disableWebPush: vi.fn(async () => true),
+}));
+
+import { useSignOut } from '../client';
+
+const replace = vi.fn();
+const listeners = new Set<(status: string) => void>();
+
+function page(sessionIds: string[], loaded = true) {
+  const sdk = signOutSdk(sessionIds);
+  sdk.clerk.loaded = loaded;
+  sdk.clerk.on = (_event, listener) => void listeners.add(listener);
+  sdk.clerk.off = (_event, listener) => void listeners.delete(listener);
+  identity.clerk = sdk.clerk;
+  return { ...sdk, signOut: renderHook(useSignOut).result.current };
+}
+
+function settle(status: string) {
+  for (const listener of [...listeners]) listener(status);
+}
+
+beforeEach(() => {
+  replace.mockClear();
+  listeners.clear();
+  vi.stubGlobal('location', { ...window.location, replace });
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('where a sign-out sends the page', () => {
+  it('goes to the redirect itself when asked to and there is no session to end', async () => {
+    const { signOut, move } = page([]);
+    await signOut({ redirectUrl: '/login?authRetry=1', redirectWithoutSession: true });
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/login?authRetry=1');
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('stays where it is when nobody asked to go on without a session', async () => {
+    const { signOut, move } = page([]);
+    await signOut({ redirectUrl: '/login' });
+    expect(replace).not.toHaveBeenCalled();
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('leaves the move to the sign-out that ends a session', async () => {
+    const { signOut, move } = page(['session-1']);
+    await signOut({ redirectUrl: '/login', redirectWithoutSession: true });
+    expect(move).toHaveBeenCalledExactlyOnceWith('/login');
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('waits for the identity client, so a stale session is ended before the page moves', async () => {
+    const { signOut, clerk, state, move } = page(['stale'], false);
+    const signedOut = signOut({ redirectUrl: '/login', redirectWithoutSession: true });
+    await vi.waitFor(() => expect(listeners.size).toBe(1));
+
+    settle('loading');
+    expect(state.alive).toEqual(['stale']);
+    clerk.loaded = true;
+    settle('ready');
+    await signedOut;
+
+    expect(state.alive).toEqual([]);
+    expect(move).toHaveBeenCalledExactlyOnceWith('/login');
+    expect(replace).not.toHaveBeenCalled();
+    expect(listeners.size).toBe(0);
+  });
+
+  it('fails, and goes nowhere, when the identity client cannot load', async () => {
+    const { signOut, state, move } = page(['session-1'], false);
+    const signedOut = expect(signOut({ redirectUrl: '/login' })).rejects.toThrow();
+    await vi.waitFor(() => expect(listeners.size).toBe(1));
+    settle('error');
+    await signedOut;
+    expect(state.alive).toEqual(['session-1']);
+    expect(move).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+  });
+});

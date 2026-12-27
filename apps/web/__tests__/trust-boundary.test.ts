@@ -236,6 +236,19 @@ describe('local models on the desktop shell', () => {
       { role: 'assistant', content: 'answered here' },
     ]);
   });
+
+  it('gives a local model the report a question is about, without putting it in the question', () => {
+    const question = {
+      id: 'q1',
+      role: 'user',
+      content: 'Which line is current?',
+      createdAt: '2026-09-13T00:00:03.000Z',
+      metadata: { localReference: 'Node 24 is LTS.' },
+    } as Message;
+    expect(toLocalChatMessages([question], 'pending')).toEqual([
+      { role: 'user', content: 'Node 24 is LTS.\n\nWhich line is current?' },
+    ]);
+  });
 });
 
 describe('semantic decisions stay inside managed cloud', () => {

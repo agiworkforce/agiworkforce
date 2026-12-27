@@ -79,6 +79,7 @@ describe('cloud to local handoff', () => {
 
     expect(parseCloudTaskHandoffQuery(uri.query)).toEqual(HANDOFF);
     const draft = target.prefillComposer.mock.calls[0]?.[0] as string;
+    expect(target.prefillComposer.mock.calls[0]?.[1]).toEqual([draft]);
     expect(draft).toContain('run_12345678');
     expect(draft).toContain('fix the flaky clock test');
     expect(draft).toContain('agi/fix-the-flaky-test');

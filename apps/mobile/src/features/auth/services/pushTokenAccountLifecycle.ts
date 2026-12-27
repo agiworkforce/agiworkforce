@@ -1,6 +1,8 @@
 import { create } from 'zustand';
+import { TIMEOUTS } from '@/lib/constants';
 import { storage } from '@/lib/mmkv';
 import type { PushNotificationAccountContext } from '@/services/notifications';
+import { readPendingSignOut } from '@/src/features/auth/services/pendingSignOut';
 import { pushRegistrationPostsSettled } from '@/services/pushRegistrationPosts';
 import {
   PushTokenCleanupCredentialRejectedError,
@@ -100,6 +102,10 @@ function markReleased(ownerId: string): void {
 async function stopDeliveryWhileReleasePending(): Promise<void> {
   if (readPendingReleases().length === 0) return;
   if (activeBinding && mayHaveRegistered(activeBinding)) return;
+  await stopDeliveryToThisPhone();
+}
+
+async function stopDeliveryToThisPhone(): Promise<void> {
   try {
     // Loaded here: the notification service pulls in its own stores, and every
     // screen that reads device accounts imports this module.
@@ -108,6 +114,11 @@ async function stopDeliveryWhileReleasePending(): Promise<void> {
   } catch (error) {
     console.warn('[push] could not retire this phone push token:', error);
   }
+}
+
+/** An account left this phone while nothing could be released, so the next launch retires the token. */
+export function owePushDeviceRelease(ownerId: string): void {
+  markReleasePending(ownerId);
 }
 
 export function pendingPushDeviceReleases(): readonly string[] {
@@ -192,6 +203,10 @@ function enqueueCleanup(binding: PushTokenOwnerBinding | null): Promise<void> {
   return drain;
 }
 
+/**
+ * Null while a log out of the account has no answer yet: this phone stays off its notifications,
+ * whatever asks for them, until the account is known to be signed in.
+ */
 export async function beginPushTokenAccountSession(
   ownerId: string,
   getToken: ClerkTokenResolver,
@@ -200,6 +215,8 @@ export async function beginPushTokenAccountSession(
   if (!normalizedOwnerId) {
     throw new Error('Push-token registration requires a non-empty Clerk user id');
   }
+
+  if (readPendingSignOut()?.ownerId === normalizedOwnerId) return null;
 
   const previousBinding = activeBinding;
   previousBinding?.controller.abort();
@@ -256,6 +273,7 @@ async function releaseBinding(
   binding: PushTokenOwnerBinding | null,
   authToken: string | null,
   release: PushDeviceRelease,
+  surfaceProof?: string | null,
 ): Promise<void> {
   if (binding) {
     binding.suspended = true;
@@ -266,7 +284,9 @@ async function releaseBinding(
     if (!authToken) {
       throw new Error('The push registration cannot be released without the account credential');
     }
-    await releasePushDeviceRegistration(authToken, release);
+    await (surfaceProof
+      ? releasePushDeviceRegistration(authToken, release, surfaceProof)
+      : releasePushDeviceRegistration(authToken, release));
   } catch (error) {
     // A sign-out whose release did not reach the server is owed: the queue
     // retries it as a session release when this account leaves the phone,
@@ -309,12 +329,65 @@ export function markPushSessionEnding(): { readonly binding: PushTokenOwnerBindi
 
 export type PushSessionEnding = ReturnType<typeof markPushSessionEnding>;
 
+/** What the leaving account proves itself with, read while its session is still alive. */
+export interface SignOutCredential {
+  token: string | null;
+  surfaceProof: string | null;
+}
+
+/**
+ * Takes this phone off the account's notifications while its log out is under way. The phone's own
+ * push token is retired first, which needs no server of ours, and the release is written down, so an
+ * app closed in the middle finishes it. The server is told as well, but only that the account left
+ * the phone: once told that the session ended it refuses every later registration of that session,
+ * which may turn out to be alive.
+ */
+export async function holdPushForSignOut(
+  ending: PushSessionEnding,
+  credential: Promise<SignOutCredential>,
+): Promise<void> {
+  const { binding } = ending;
+  if (!binding || !mayHaveRegistered(binding)) return;
+  markReleasePending(binding.ownerId);
+  const tellServer = async () => {
+    const { token, surfaceProof } = await credential;
+    if (!token) return;
+    await pushRegistrationPostsSettled();
+    await releasePushDeviceRegistration(token, 'device', surfaceProof);
+  };
+  await Promise.all([
+    stopDeliveryToThisPhone(),
+    tellServer().catch((error: unknown) => {
+      console.warn('[push] the server still holds this phone for the leaving account:', error);
+    }),
+  ]);
+}
+
+/**
+ * The session is alive after all: this phone registers for its account again, also when the log out
+ * was started before a restart and nothing here is bound to the account yet.
+ */
+export async function resumePushAfterSignOut(
+  held: Promise<void>,
+  isStillOnScreen: () => boolean,
+): Promise<void> {
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    held,
+    new Promise<void>((resolve) => {
+      deadline = setTimeout(resolve, TIMEOUTS.SIGN_OUT_CLEANUP);
+    }),
+  ]);
+  clearTimeout(deadline);
+  if (isStillOnScreen()) requestPushReregistration();
+}
+
 /** The release a sign-out makes: it also ends the session's registration on the server. */
 export function releasePushDeviceForSignOut(
-  authToken: string | null,
+  { token, surfaceProof }: SignOutCredential,
   ending: PushSessionEnding,
 ): Promise<void> {
-  return releaseBinding(ending.binding, authToken, 'session');
+  return releaseBinding(ending.binding, token, 'session', surfaceProof);
 }
 
 export async function clearPushTokenAccountSession(): Promise<void> {

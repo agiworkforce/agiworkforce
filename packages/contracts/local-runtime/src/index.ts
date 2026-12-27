@@ -689,6 +689,8 @@ export {
   TERMINAL_WRITE_LIMIT,
 } from './developer-sessions';
 
+export { messageTextInputs, type MessageTextInput } from './typed-message';
+
 export {
   SIMULATOR_APPEARANCES,
   SIMULATOR_CAPTURE_KINDS,

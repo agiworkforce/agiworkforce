@@ -80,17 +80,6 @@ describe('mobile Cloud credential', () => {
     }
   });
 
-  it('still gives a log-out the last token it asked for before it refused the session', async () => {
-    mockSession = { id: 'sess_ending', getToken: minter() };
-    try {
-      const last = getClerkToken();
-      void markClerkSessionsLoggedOut(['sess_ending']);
-      await expect(last).resolves.toBe('session-token');
-    } finally {
-      mockSession = null;
-    }
-  });
-
   it('serves the bearer and the proof from the signed-in session', async () => {
     setClerkTokenMinter(minter(), () => 'user-1');
 

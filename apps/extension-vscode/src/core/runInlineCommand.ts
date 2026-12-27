@@ -1,5 +1,6 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
+import { noticeText } from '../platform/noticeText';
 import { Config } from '../platform/config';
 import { chatCompletion, type LlmChatMessage } from '../utils/api';
 import { applyLlmEdit, showLlmResultInNewTab } from '../platform/applyEdit';
@@ -10,7 +11,7 @@ import {
 } from './cloudUtilityErrorActions';
 import { describeOutboundRefusal } from './outboundContentGuard';
 import { cloudUtilityModel } from './cloudModelBoundary';
-import { runEditorUtility } from '../features/editor-utilities';
+import { promptAbout, runEditorUtility } from '../features/editor-utilities';
 
 export type InlineCommand = 'fix' | 'refactor' | 'tests' | 'docs';
 
@@ -84,7 +85,7 @@ async function runInlineCommandOnTarget(
 
   const refusal = describeOutboundRefusal(editor.document);
   if (refusal !== null) {
-    vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${refusal}`);
+    vscode.window.showWarningMessage(noticeText(`${PRODUCT_NAMES.code}: ${refusal}`));
     return;
   }
 
@@ -99,12 +100,13 @@ async function runInlineCommandOnTarget(
   const lang = editor.document.languageId;
   if (cloudUtilityModel().route === 'local') {
     const path = vscode.workspace.asRelativePath(editor.document.uri);
-    await runEditorUtility({
-      ok: true,
-      prompt:
-        `${LOCAL_CHAT_INSTRUCTIONS[command]}\n\n${path}, lines ${explicitRange.start.line + 1}-${explicitRange.end.line + 1}:\n` +
-        `\`\`\`${lang}\n${selectedText}\n\`\`\``,
-    });
+    await runEditorUtility(
+      promptAbout(
+        LOCAL_CHAT_INSTRUCTIONS[command],
+        `${path}, lines ${explicitRange.start.line + 1}-${explicitRange.end.line + 1}:\n` +
+          `\`\`\`${lang}\n${selectedText}\n\`\`\``,
+      ),
+    );
     return;
   }
   const planModeEnabled = Config.planModeActive();
@@ -112,7 +114,9 @@ async function runInlineCommandOnTarget(
 
   if (planModeEnabled) {
     const choice = await vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code} plan mode is enabled. Proceed with ${commandLabel(command)}?`,
+      noticeText(
+        `${PRODUCT_NAMES.code} plan mode is enabled. Proceed with ${commandLabel(command)}?`,
+      ),
       'Proceed',
       'Cancel',
     );
@@ -141,7 +145,7 @@ async function runInlineCommandOnTarget(
   const failure = await vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
-      title: `${PRODUCT_NAMES.code}: ${commandLabel(command)}…`,
+      title: noticeText(`${PRODUCT_NAMES.code}: ${commandLabel(command)}…`),
       cancellable: true,
     },
     async (progress, progressToken): Promise<unknown> => {
@@ -153,7 +157,7 @@ async function runInlineCommandOnTarget(
         if (cancelSource.token.isCancellationRequested) return undefined;
         const refusal = describeOutboundRefusal(editor.document);
         if (refusal !== null) {
-          vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${refusal}`);
+          vscode.window.showWarningMessage(noticeText(`${PRODUCT_NAMES.code}: ${refusal}`));
           return undefined;
         }
         progress.report({ increment: 0 });
@@ -202,7 +206,9 @@ async function runInlineCommandOnTarget(
     retry: async () => {
       if (!targetStillCurrent(target)) {
         vscode.window.showWarningMessage(
-          `${PRODUCT_NAMES.code}: The file changed or closed since ${commandLabel(command)} started. Select the code and run it again.`,
+          noticeText(
+            `${PRODUCT_NAMES.code}: The file changed or closed since ${commandLabel(command)} started. Select the code and run it again.`,
+          ),
         );
         return;
       }

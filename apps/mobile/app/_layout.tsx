@@ -55,18 +55,18 @@ import {
   oweSignInForEndedSession,
   settleSignInForEndedSession,
 } from '@/src/features/auth/services/endedSession';
+import {
+  readPendingSignOut,
+  settlePendingSignOutOf,
+} from '@/src/features/auth/services/pendingSignOut';
+import { owePushDeviceRelease } from '@/src/features/auth/services/pushTokenAccountLifecycle';
 import { usePushTokenAccountRegistration } from '@/src/features/auth/hooks/usePushTokenAccountRegistration';
 import { storage, initMmkvEncryption } from '@/lib/mmkv';
 import { clearBiometricFlag, hydrateBiometricFlag } from '@/lib/biometricFlagStore';
 import {
-  endLoggedOutClerkSessions,
-  finishInterruptedSignOut,
-} from '@/src/features/auth/services/clerkCredential';
-import {
   isLoggedOutClerkSession,
-  rememberClerkSessions,
+  loadClerkSessionRecord,
 } from '@/src/features/auth/services/clerkSessionRecord';
-import { getDeviceAccountsClerk } from '@/src/features/accounts/deviceAccounts';
 import { forgetKeychainAfterReinstall } from '@/src/features/auth/services/reinstallReset';
 import { useBiometricGate } from '@/src/features/auth/hooks/useBiometricGate';
 import { AppLockOverlay } from '@/src/features/auth/components/AppLockOverlay';
@@ -90,6 +90,11 @@ import * as Crypto from 'expo-crypto';
 import { setUuidV7RandomSource } from '@agiworkforce/utils/uuidv7';
 import { startCloudSyncLoop, stopCloudSyncLoop, syncNow } from '@/services/cloudSyncEngine';
 import { clearAuthSession } from '@/services/authSession';
+import { isClerkLoaded } from '@/services/endClerkSession';
+import {
+  deviceAccountErrorMessage,
+  getDeviceAccountsClerk,
+} from '@/src/features/accounts/deviceAccounts';
 import { isAgiWorkforceUniversalLinkHost } from '@/src/integrations/universalLinks';
 import { restoreStoredLanguage } from '@/src/i18n';
 import { subscribeToIOSShareInbox } from '@/src/features/share-preview/iosShareInbox';
@@ -394,14 +399,7 @@ function ClerkTokenBridge() {
   }, [isLoaded, setClerkLoaded, setClerkSignedIn, setClerkUserId, setCloudAccess]);
 
   useEffect(() => {
-    if (!isLoaded) return;
-    const clerk = getDeviceAccountsClerk();
-    rememberClerkSessions(clerk?.client?.signedInSessions.map((session) => session.id) ?? []);
-    void endLoggedOutClerkSessions(clerk);
-    const subscription = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'active') void endLoggedOutClerkSessions(getDeviceAccountsClerk());
-    });
-    return () => subscription.remove();
+    if (isLoaded) void useAuthStore.getState().endLoggedOutSessions();
   }, [isLoaded, sessionId]);
 
   useEffect(() => {
@@ -414,6 +412,7 @@ function ClerkTokenBridge() {
       dropUnsentWorkKeptForOthers(userId);
       setClerkTokenMinter(getToken, () => userId ?? null);
       setClerkUserId(userId);
+      if (readPendingSignOut()) useAuthStore.getState().settleInterruptedSignOut();
       if (termsUserId !== userId) {
         void useTermsAcceptanceStore.getState().verify(userId);
       }
@@ -483,10 +482,14 @@ function ClerkTokenBridge() {
       void refreshRolloutRings();
       void registerAppTransactionForAccount(userId);
     } else {
-      // Every sign-out the person chooses retires the Cloud owner before Clerk
-      // answers, so an owner still recorded here means the session ended under them.
+      // A log out retires the Cloud owner before the SDK forgets the session, so an owner still
+      // recorded here means the session ended under them, unless a log out the person asked for
+      // was cut short, by the app being closed for example.
       const endedOwnerId = recordedCloudAccountOwnerId();
-      if (endedOwnerId !== null) oweSignInForEndedSession();
+      // Without a connection and without its stored copy the SDK shows nobody and knows nothing.
+      const clerk = getDeviceAccountsClerk();
+      const askedFor = (!clerk || isClerkLoaded(clerk)) && settlePendingSignOutOf(endedOwnerId);
+      if (endedOwnerId !== null && !askedFor) oweSignInForEndedSession();
       useRolloutStore.getState().clear();
       clearPostAuthIntent();
       if (wasSignedIn.current) {
@@ -502,9 +505,11 @@ function ClerkTokenBridge() {
       setCloudAccess(false);
       // Unsent work no record says who and how long for would stay on the phone for good.
       clearLocalCloudAccountState(
-        endedOwnerId !== null || hasKeptUnsentWork()
-          ? { keepUnsentWork: true, sessionEndedFor: endedOwnerId }
-          : {},
+        askedFor
+          ? { unsentWorkOwnerId: endedOwnerId }
+          : endedOwnerId !== null || hasKeptUnsentWork()
+            ? { keepUnsentWork: true, sessionEndedFor: endedOwnerId }
+            : {},
       );
       answerCloudSession(null);
       setClerkLoaded(true);
@@ -512,6 +517,7 @@ function ClerkTokenBridge() {
   }, [
     getToken,
     userId,
+    sessionId,
     isLoaded,
     isSignedIn,
     setClerkLoaded,
@@ -654,18 +660,26 @@ export default function RootLayout() {
           style: 'destructive',
           onPress: () => {
             void (async () => {
-              invalidateCloudAccount();
+              // Retired before the SDK shows it, so the sign-out reads as chosen and not as a
+              // session that ended.
+              const signedOut = await clearAuthSession(() => {
+                const ownerId = recordedCloudAccountOwnerId();
+                if (ownerId !== null) owePushDeviceRelease(ownerId);
+                invalidateCloudAccount();
+              });
               clearUnsentCloudWork();
-              await clearAuthSession();
               await clearBiometricFlag();
+              if (signedOut.restartNeeded)
+                restartStartup('Open the app signed out after App Lock reset');
             })().catch((err) => {
               console.warn('[RootLayout] App lock reset failed:', err);
+              Alert.alert('App lock was not reset', deviceAccountErrorMessage(err, 'sign-out'));
             });
           },
         },
       ],
     );
-  }, []);
+  }, [restartStartup]);
 
   const appLockEraseRunning = useRef(false);
   const eraseLocalDataToResetAppLock = useCallback(() => {
@@ -737,7 +751,7 @@ export default function RootLayout() {
         // Clear what the keychain kept from a previous install before anything
         // reads it: the App Lock flag below, the Clerk session, routing.
         await forgetKeychainAfterReinstall();
-        await finishInterruptedSignOut();
+        await loadClerkSessionRecord();
         hydrateBiometricFlag().catch((err) => {
           console.warn('[RootLayout] biometric flag hydrate failed:', err);
         });

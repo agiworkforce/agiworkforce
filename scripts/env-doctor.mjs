@@ -456,6 +456,8 @@ const internalKeys = new Map([
   ['AGI_CMEK_DATA_KEY', 'name of a key-ring entry cmek.ts builds; never read from the environment'],
   ['AGI_DESKTOP_WDIO_DATABASE_KEY', 'set by the WebdriverIO desktop harness'],
   ['AGI_DESKTOP_WDIO_INSTALL_SECRET', 'set by the WebdriverIO desktop harness'],
+  ['AGI_TEST_ROOM_ROUTE_KEY', 'set by a test of the CLI for its own local server'],
+  ['AGI_TEST_SHELLS', 'names more shells to one test of the CLI; no shipped code reads it'],
   ['AGIWORKFORCE_BROWSER_PROFILE_ROOT', 'packages/tools/browser-tool, which no shipped app loads'],
 ]);
 

@@ -2057,8 +2057,9 @@ async fn execute_sandboxed_in_environment(
             if let Some(dir) = cwd {
                 scmd.current_dir(dir);
             }
-            crate::process_tree::output_ending_group(scmd, stdin, timeout)
-                .await
+            let result = crate::process_tree::output_ending_group(scmd, stdin, timeout).await;
+            crate::process_tree::keep_scratch_of_detached(scratch_dir);
+            result
                 .map_err(anyhow::Error::new)
                 .context("Seatbelt exec failed")
         }

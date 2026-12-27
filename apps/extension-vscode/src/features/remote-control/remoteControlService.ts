@@ -13,6 +13,7 @@ import {
   type LocalDeveloperSession,
   type RemoteControlStartRequest,
   type RemoteControlState,
+  messageTextInputs,
 } from '@agiworkforce/local-runtime-contract';
 import {
   LOCAL_CODE_SESSION_ACTIVITY_PATH,
@@ -29,6 +30,7 @@ import {
 } from '@agiworkforce/utils/remote-control';
 import { REMOTE_CODE_LIMITS, type ThreadSummary, PRODUCT_NAMES } from '@agiworkforce/types';
 import { accountRequestHeaders } from '../../platform/accountHeaders';
+import { openedFromNotice } from '../../platform/selfOpenedQuestion';
 import { getExtensionVersion } from '../../platform/version';
 import { getAccountToken, getCloudWebOrigin } from '../../utils/api';
 import { boundedRefusalText } from '../../utils/accountRefusal';
@@ -85,8 +87,10 @@ function shownPhoneName(name: string | null): string {
 }
 
 async function confirmPhone({ name, pairingCode }: RemotePhoneToConfirm): Promise<boolean> {
+  const question = `Allow ${shownPhoneName(name)} to control coding sessions on this computer?`;
+  if (!(await openedFromNotice(question))) return false;
   const choice = await vscode.window.showWarningMessage(
-    `Allow ${shownPhoneName(name)} to control coding sessions on this computer?`,
+    question,
     {
       modal: true,
       detail: `Pairing code ${pairingCode}\n\nThat phone will be able to read and steer coding sessions on this computer, see their output and file changes, and answer the agent's approval requests, until you stop Remote Control.\n\nAllow it only if this is the phone you just used to scan the code.`,
@@ -414,7 +418,7 @@ export class VscodeRemoteControl implements vscode.Disposable {
           .startTurn({
             threadId: request.threadId,
             cwd: root.path,
-            input: [{ type: 'text', text: request.text, text_elements: [] }],
+            input: messageTextInputs(request.text, request.added),
             agentMode: shown.mode,
             ...(shown.editAutomatically ? { requireShellApproval: true } : {}),
           })
@@ -462,6 +466,8 @@ export class VscodeRemoteControl implements vscode.Disposable {
               'diff',
               '--no-color',
               '--no-ext-diff',
+              '--no-textconv',
+              '--submodule=short',
               'HEAD',
               '--',
               ...paths,

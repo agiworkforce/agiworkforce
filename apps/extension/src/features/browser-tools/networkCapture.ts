@@ -201,7 +201,8 @@ export function clearNetworkEntries(tabId: number): void {
 }
 
 export function formatNetworkEntries(entries: readonly NetworkEntry[]): string {
-  if (entries.length === 0) return 'No network requests captured for this tab.';
+  if (entries.length === 0)
+    return 'No network requests captured for this tab since the page opened or the task began. The request for the page itself and its very first ones are not listed.';
   return entries
     .map((entry) => {
       const outcome =

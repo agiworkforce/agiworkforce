@@ -3,8 +3,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
+import { noticeText } from '../platform/noticeText';
 import { SidebarProvider } from '../features/sidebar-webview/sidebarProvider';
 import { focusedChat } from '../features/sidebar-webview/chatFocus';
+import { copyTypedMessages } from '../features/sidebar-webview/typedMessages';
 import {
   EDIT_AUTOMATICALLY_DETAIL,
   EDIT_AUTOMATICALLY_HINT,
@@ -149,6 +151,7 @@ import {
   CliCapabilityAdapter,
   openArtifactsSurface,
   openInstructionsSurface,
+  manageAgents,
   manageHooks,
   manageSavedApprovals,
   manageProviderKeys,
@@ -338,7 +341,9 @@ function buildSidebarReferenceDraft(target: vscode.Uri): {
 
 function warnNoDiffUnderCursor(verb: 'accept' | 'dismiss'): void {
   vscode.window.showWarningMessage(
-    `${PRODUCT_NAMES.code}: no suggestion to ${verb} in the active editor. Open the file that has the pending change, or use Accept/Reject All.`,
+    noticeText(
+      `${PRODUCT_NAMES.code}: no suggestion to ${verb} in the active editor. Open the file that has the pending change, or use Accept/Reject All.`,
+    ),
   );
 }
 
@@ -476,7 +481,7 @@ function announceRejected(
 ): void {
   const restore = t('diff.restoreDiscarded');
   void vscode.window
-    .showInformationMessage(describeDiffScope(sessions, 'discarded'), restore)
+    .showInformationMessage(noticeText(describeDiffScope(sessions, 'discarded')), restore)
     .then((choice) => {
       if (choice === restore) {
         void vscode.commands.executeCommand('agi-workforce.restoreRejectedDiffs');
@@ -505,7 +510,7 @@ async function runGitToOutputChannel(args: string[], cwd: string, title: string)
     const msg = err instanceof Error ? err.message : String(err);
     channel.appendLine(`[error] ${msg}`);
     channel.show(true);
-    vscode.window.showErrorMessage(`${PRODUCT_NAMES.code}: ${title} failed, ${msg}`);
+    vscode.window.showErrorMessage(noticeText(`${PRODUCT_NAMES.code}: ${title} failed, ${msg}`));
     return false;
   }
 }
@@ -591,7 +596,9 @@ async function continueThisSessionInTheTerminal(sidebarProvider: SidebarProvider
     await sidebarProvider.releaseForTerminal();
   } catch (error) {
     await vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: ${error instanceof Error ? error.message : String(error)}`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: ${error instanceof Error ? error.message : String(error)}`,
+      ),
     );
     return;
   }
@@ -609,7 +616,7 @@ async function ensureCliForTerminal(): Promise<string | undefined> {
   const probe = await probeResolvedCli(resolveConfiguredCli(), runCliVersion);
   if (probe.ok) return probe.cliPath;
   const choice = await vscode.window.showWarningMessage(
-    cliProbeMessage(probe, environment),
+    noticeText(cliProbeMessage(probe, environment)),
     INSTALL_CLI_ACTION,
   );
   if (choice !== INSTALL_CLI_ACTION) return undefined;
@@ -644,7 +651,7 @@ const CONTINUE_HANDOFF_HERE = 'Continue here';
 async function offerWorkspaceTrust(error: WorkspaceNotTrustedError): Promise<void> {
   const manageTrust = t('webview.manageTrust');
   const choice = await vscode.window.showWarningMessage(
-    `${PRODUCT_NAMES.code}: ${error.message}`,
+    noticeText(`${PRODUCT_NAMES.code}: ${error.message}`),
     manageTrust,
   );
   if (choice === manageTrust) await vscode.commands.executeCommand(MANAGE_WORKSPACE_TRUST_COMMAND);
@@ -674,7 +681,9 @@ async function continueCliSessionHere(
       return;
     }
     await vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: could not reach the AGI CLI. ${error instanceof Error ? error.message : String(error)}`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: could not reach the AGI CLI. ${error instanceof Error ? error.message : String(error)}`,
+      ),
     );
     return;
   }
@@ -700,7 +709,7 @@ async function continueCliSessionHere(
   });
   if (outcome.status === 'refused') {
     await vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: ${describeHandoffRefusal(outcome.refusal)}`,
+      noticeText(`${PRODUCT_NAMES.code}: ${describeHandoffRefusal(outcome.refusal)}`),
     );
     return;
   }
@@ -716,7 +725,9 @@ async function continueCliSessionHere(
     await openHere(newest.id);
   } catch (error) {
     await vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: could not continue that session here. ${error instanceof Error ? error.message : String(error)}`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: could not continue that session here. ${error instanceof Error ? error.message : String(error)}`,
+      ),
     );
     return;
   }
@@ -1017,7 +1028,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       if (reason === undefined) return false;
       const message = `${PRODUCT_NAMES.code}: ${reason}`;
       const accounts = turn.withheldFor?.accounts;
-      if (accounts === undefined) void vscode.window.showWarningMessage(message);
+      if (accounts === undefined) void vscode.window.showWarningMessage(noticeText(message));
       else presentAccountChoice(context.secrets, cliCapabilities, accounts, message);
       return true;
     },
@@ -1025,7 +1036,9 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
   /** Asks before a signed-out person is sent to sign in, as personalization and the marketplace do. */
   const offerSignInFor = async (what: 'projects' | 'artifacts'): Promise<void> => {
     const choice = await vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: ${what} belong to your AGI Cloud account. Sign in to use them.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: ${what} belong to your AGI Cloud account. Sign in to use them.`,
+      ),
       'Sign in',
     );
     if (choice === 'Sign in') await vscode.commands.executeCommand('agi-workforce.signIn');
@@ -1062,7 +1075,9 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         artifact = artifacts.find((entry) => entry.id === artifactId);
       } catch (error) {
         void vscode.window.showErrorMessage(
-          `${PRODUCT_NAMES.code}: the artifact index could not be read, ${describeArtifactFailure(error)}`,
+          noticeText(
+            `${PRODUCT_NAMES.code}: the artifact index could not be read, ${describeArtifactFailure(error)}`,
+          ),
         );
         return;
       }
@@ -1116,7 +1131,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     if (facts.length === 0) {
       if (status === 'unreachable') {
         vscode.window.showWarningMessage(
-          `${PRODUCT_NAMES.code}: ${t('memory.notRead', { reason: detail ?? '' })}.`,
+          noticeText(`${PRODUCT_NAMES.code}: ${t('memory.notRead', { reason: detail ?? '' })}.`),
         );
       } else {
         vscode.window.showInformationMessage(`${PRODUCT_NAMES.code}: no memories are saved yet.`);
@@ -1143,7 +1158,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
   const offerModelUnlock = async (modelLabel: string, lock: ModelLock): Promise<void> => {
     const action = modelLockHeading(lock);
     const choice = await vscode.window.showInformationMessage(
-      modelLockReason(modelLabel, lock),
+      noticeText(modelLockReason(modelLabel, lock)),
       action,
       'Cancel',
     );
@@ -1162,11 +1177,11 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
   const prefillFirstPartyReference = async (target: vscode.Uri): Promise<void> => {
     const validated = await validateWorkspaceContextFile(target);
     if (!validated.ok) {
-      vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${validated.message}`);
+      vscode.window.showWarningMessage(noticeText(`${PRODUCT_NAMES.code}: ${validated.message}`));
       return;
     }
     const draft = buildSidebarReferenceDraft(validated.uri);
-    sidebarProvider.prefillComposer(draft.text, [draft.reference]);
+    sidebarProvider.prefillComposer(draft.text, [draft.reference], [draft.text]);
     await revealFirstPartyChat();
   };
 
@@ -1191,7 +1206,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     }
     const draft = buildSidebarReferenceDraft(editor.document.uri);
     sidebarProvider.resetConversation();
-    sidebarProvider.prefillComposer(draft.text, [draft.reference]);
+    sidebarProvider.prefillComposer(draft.text, [draft.reference], [draft.text]);
     await revealFirstPartyChat();
   };
 
@@ -1215,7 +1230,9 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       try {
         const configPath = await openAgentConfig();
         const action = await vscode.window.showInformationMessage(
-          `${PRODUCT_NAMES.code}: Opened ${configPath}. Restart the local runtime after changing this file.`,
+          noticeText(
+            `${PRODUCT_NAMES.code}: Opened ${configPath}. Restart the local runtime after changing this file.`,
+          ),
           'Restart local runtime',
         );
         if (action === 'Restart local runtime') {
@@ -1224,7 +1241,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       } catch (error) {
         const message =
           error instanceof Error ? error.message : 'The agent configuration could not be opened.';
-        vscode.window.showErrorMessage(`${PRODUCT_NAMES.code}: ${message}`);
+        vscode.window.showErrorMessage(noticeText(`${PRODUCT_NAMES.code}: ${message}`));
       }
     }),
     register('agi-workforce.restartLocalRuntime', async () => {
@@ -1236,12 +1253,12 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           result.restartedWorkspaces === 0
             ? t('runtime.reloaded')
             : tPlural('runtime.restarted', result.restartedWorkspaces);
-        vscode.window.showInformationMessage(message);
+        vscode.window.showInformationMessage(noticeText(message));
         return { ok: true as const, restartedWorkspaces: result.restartedWorkspaces };
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         vscode.window.showErrorMessage(
-          `${PRODUCT_NAMES.code}: Local runtime restart failed, ${message}`,
+          noticeText(`${PRODUCT_NAMES.code}: Local runtime restart failed, ${message}`),
         );
         return { ok: false as const, error: message };
       } finally {
@@ -1254,8 +1271,8 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       const environment = describeRemoteEnvironment(vscode.env.remoteName);
       const result = await probeResolvedCli(resolveConfiguredCli(), runCliVersion);
       const message = cliProbeMessage(result, environment);
-      if (result.ok) vscode.window.showInformationMessage(message);
-      else vscode.window.showErrorMessage(message);
+      if (result.ok) vscode.window.showInformationMessage(noticeText(message));
+      else vscode.window.showErrorMessage(noticeText(message));
       return { ...result, environment: environment.kind };
     }),
 
@@ -1264,16 +1281,18 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       const environment = describeRemoteEnvironment(vscode.env.remoteName);
       const result = await probeResolvedCli(resolveConfiguredCli(), runCliVersion);
       if (!result.ok) {
-        vscode.window.showErrorMessage(cliProbeMessage(result, environment));
+        vscode.window.showErrorMessage(noticeText(cliProbeMessage(result, environment)));
         return { ok: false as const };
       }
       try {
         await applyRuntimeChange(localRuntimes, 'wait');
-        vscode.window.showInformationMessage(cliProbeMessage(result, environment));
+        vscode.window.showInformationMessage(noticeText(cliProbeMessage(result, environment)));
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         vscode.window.showErrorMessage(
-          `${PRODUCT_NAMES.code}: The AGI CLI is installed, but the local runtime did not restart, ${message}`,
+          noticeText(
+            `${PRODUCT_NAMES.code}: The AGI CLI is installed, but the local runtime did not restart, ${message}`,
+          ),
         );
       } finally {
         conversationTreeProvider.refresh();
@@ -1291,7 +1310,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       }
       const result = await validateWorkspaceContextFile(target);
       if (!result.ok) {
-        vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${result.message}`);
+        vscode.window.showWarningMessage(noticeText(`${PRODUCT_NAMES.code}: ${result.message}`));
         return;
       }
       contextPanelProvider.addFile(result.uri);
@@ -1440,7 +1459,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         );
         return;
       }
-      vscode.window.showInformationMessage(describeDiffScope(restored, 'restored'));
+      vscode.window.showInformationMessage(noticeText(describeDiffScope(restored, 'restored')));
     }),
     register('agi-workforce.chat', async () => {
       if (Config.useTerminal()) {
@@ -1529,7 +1548,9 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
             cancelSource.dispose();
 
             if (result.status === 'not-reviewed') {
-              vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${result.reason}`);
+              vscode.window.showWarningMessage(
+                noticeText(`${PRODUCT_NAMES.code}: ${result.reason}`),
+              );
               return undefined;
             }
 
@@ -1593,7 +1614,9 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       // (VSCODE-SIGNOUT-CLI-FAILURE-FEEDBACK-01).
       if (cliSignOut.status === 'failed') {
         vscode.window.showWarningMessage(
-          `${PRODUCT_NAMES.code}: The AGI CLI on this machine is still signed in: ${cliSignOut.reason}`,
+          noticeText(
+            `${PRODUCT_NAMES.code}: The AGI CLI on this machine is still signed in: ${cliSignOut.reason}`,
+          ),
         );
       } else if (cliSignOut.status !== 'ok') {
         vscode.window.showWarningMessage(
@@ -1731,9 +1754,11 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       const scope = await sidebarProvider.selectModel(picked.modelId);
 
       vscode.window.showInformationMessage(
-        scope === 'conversation'
-          ? `${PRODUCT_NAMES.code}: this chat now uses ${modelDisplayLabel(picked.modelId)}. New chats still start with ${modelDisplayLabel(normalizeConfiguredModelId(Config.model()))}.`
-          : `${PRODUCT_NAMES.code}: new chats now use ${modelDisplayLabel(picked.modelId)}.`,
+        noticeText(
+          scope === 'conversation'
+            ? `${PRODUCT_NAMES.code}: this chat now uses ${modelDisplayLabel(picked.modelId)}. New chats still start with ${modelDisplayLabel(normalizeConfiguredModelId(Config.model()))}.`
+            : `${PRODUCT_NAMES.code}: new chats now use ${modelDisplayLabel(picked.modelId)}.`,
+        ),
       );
     }),
 
@@ -1776,7 +1801,9 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           }
         } catch (error) {
           void vscode.window.showWarningMessage(
-            error instanceof Error ? error.message : 'Could not archive the conversation.',
+            noticeText(
+              error instanceof Error ? error.message : 'Could not archive the conversation.',
+            ),
           );
         }
       }
@@ -1803,7 +1830,9 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         }
       } catch (error) {
         vscode.window.showErrorMessage(
-          `${PRODUCT_NAMES.code}: ${error instanceof Error ? error.message : String(error)}`,
+          noticeText(
+            `${PRODUCT_NAMES.code}: ${error instanceof Error ? error.message : String(error)}`,
+          ),
         );
       }
     }),
@@ -1826,6 +1855,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: Developer session not found.`);
         return;
       }
+      await copyTypedMessages(context.workspaceState, thread.id, forkedId);
       await carryChatMode(context, thread.id, forkedId);
       if (requestingChat !== undefined && requestingChat !== sidebarProvider) {
         await requestingChat.resumeConversation(forkedId);
@@ -1891,10 +1921,14 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           target,
           Buffer.from(JSON.stringify(result.diagnostics, null, 2), 'utf8'),
         );
-        vscode.window.showInformationMessage(`${PRODUCT_NAMES.code}: ${result.summary}`);
+        vscode.window.showInformationMessage(
+          noticeText(`${PRODUCT_NAMES.code}: ${result.summary}`),
+        );
       } catch (cause) {
         vscode.window.showErrorMessage(
-          `${PRODUCT_NAMES.code}: ${cause instanceof Error ? cause.message : 'Diagnostics export failed.'}`,
+          noticeText(
+            `${PRODUCT_NAMES.code}: ${cause instanceof Error ? cause.message : 'Diagnostics export failed.'}`,
+          ),
         );
       }
     }),
@@ -1997,7 +2031,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           if (repo !== undefined) {
             await repo.commit(msg, { all: 'tracked' });
             vscode.window.showInformationMessage(
-              `${PRODUCT_NAMES.code}: committed "${msg.slice(0, 60)}"`,
+              noticeText(`${PRODUCT_NAMES.code}: committed "${msg.slice(0, 60)}"`),
             );
             return;
           }
@@ -2014,7 +2048,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         return;
       }
       vscode.window.showInformationMessage(
-        `${PRODUCT_NAMES.code}: committed "${msg.slice(0, 60)}"`,
+        noticeText(`${PRODUCT_NAMES.code}: committed "${msg.slice(0, 60)}"`),
       );
     }),
 
@@ -2049,14 +2083,13 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       terminal.sendText(testCmd);
     }),
 
-    register('agi-workforce.newConversation', () => {
+    register('agi-workforce.newConversation', async () => {
       const chat = focusedChat();
       if (chat !== undefined && chat !== sidebarProvider) {
-        chat.resetConversation();
+        await chat.startNewConversation();
         return;
       }
-      sidebarProvider.resetConversation();
-      sidebarProvider.reveal();
+      if (await sidebarProvider.startNewConversation()) sidebarProvider.reveal();
     }),
 
     register('agi-workforce.modelDashboard', () => {
@@ -2165,8 +2198,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           break;
         }
         case 'clear':
-          sidebarProvider.resetConversation();
-          sidebarProvider.reveal();
+          if (await sidebarProvider.startNewConversation()) sidebarProvider.reveal();
           break;
         case 'history':
           await vscode.commands.executeCommand('agi-workforce.showSessionsHistory');
@@ -2262,7 +2294,9 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         const applied = target.sessionAgentMode();
         if (applied === modePick.mode) {
           vscode.window.showInformationMessage(
-            `${PRODUCT_NAMES.code} agent mode set to: ${modeLabel(applied, target.editsAutomatically())}`,
+            noticeText(
+              `${PRODUCT_NAMES.code} agent mode set to: ${modeLabel(applied, target.editsAutomatically())}`,
+            ),
           );
         }
       }
@@ -2372,9 +2406,11 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         if (confirm === forgetEverything) {
           const cleared = await store.clear();
           vscode.window.showInformationMessage(
-            cleared.applied
-              ? t('memory.allForgotten')
-              : t('memory.someKept', { reasons: cleared.refusals.join(' ') }),
+            noticeText(
+              cleared.applied
+                ? t('memory.allForgotten')
+                : t('memory.someKept', { reasons: cleared.refusals.join(' ') }),
+            ),
           );
         }
       }
@@ -2453,9 +2489,11 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       }
       const saved = await store.add(trimmed);
       vscode.window.showInformationMessage(
-        saved.applied
-          ? 'Saved to your account, on every client.'
-          : `Not saved. ${saved.refusals.join(' ')}`,
+        noticeText(
+          saved.applied
+            ? 'Saved to your account, on every client.'
+            : `Not saved. ${saved.refusals.join(' ')}`,
+        ),
       );
     }),
 
@@ -2483,7 +2521,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         vscode.window.showInformationMessage('Updated in your account, on every client.');
       } else {
         vscode.window.showWarningMessage(
-          `${PRODUCT_NAMES.code}: not updated. ${updated.refusals.join(' ')}`,
+          noticeText(`${PRODUCT_NAMES.code}: not updated. ${updated.refusals.join(' ')}`),
         );
       }
     }),
@@ -2504,9 +2542,11 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         }
         const removed = await store.remove(fact.id);
         vscode.window.showInformationMessage(
-          removed.applied
-            ? 'Deleted from your account, on every client.'
-            : `Not deleted. ${removed.refusals.join(' ')}`,
+          noticeText(
+            removed.applied
+              ? 'Deleted from your account, on every client.'
+              : `Not deleted. ${removed.refusals.join(' ')}`,
+          ),
         );
       }
     }),
@@ -3010,7 +3050,9 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       }
       await clearActiveProject(context.workspaceState);
       vscode.window.showInformationMessage(
-        `${PRODUCT_NAMES.code}: turns in this workspace no longer use "${active.name}".`,
+        noticeText(
+          `${PRODUCT_NAMES.code}: turns in this workspace no longer use "${active.name}".`,
+        ),
       );
       projectsTreeProvider.refresh();
       sidebarProvider.pushActiveProject();
@@ -3058,6 +3100,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     register('agi-workforce.showMcpServers', () =>
       manageMcpServers(cliCapabilities, mcpServerDetails),
     ),
+    register('agi-workforce.showAgents', () => manageAgents(cliCapabilities)),
     register('agi-workforce.showHooks', () => manageHooks(cliCapabilities)),
     register('agi-workforce.showSavedApprovals', () =>
       manageSavedApprovals(cliCapabilities, sessionPermissions),
@@ -3118,7 +3161,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       if (uris === undefined || uris.length === 0 || uris[0] === undefined) return;
       const result = await validateWorkspaceContextFile(uris[0]);
       if (!result.ok) {
-        vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${result.message}`);
+        vscode.window.showWarningMessage(noticeText(`${PRODUCT_NAMES.code}: ${result.message}`));
         return;
       }
       await prefillFirstPartyReference(result.uri);
@@ -3128,7 +3171,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
   registerChatRetryCommand(context, {
     transcript: () => sidebarProvider.chatTranscript(),
     isStreaming: () => sidebarProvider.chatTurnInFlight(),
-    resend: (text, references) => sidebarProvider.resendInChat(text, references),
+    resend: (text, references, added) => sidebarProvider.resendInChat(text, references, added),
   });
 
   if (failedCommandIds.length > 0) {
@@ -3136,9 +3179,11 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       `[${PRODUCT_NAMES.code}] ${failedCommandIds.length} command registration(s) failed: ${failedCommandIds.join(', ')}`,
     );
     vscode.window.showErrorMessage(
-      tPlural('commands.registrationFailed', failedCommandIds.length, {
-        commands: failedCommandIds.join(', '),
-      }),
+      noticeText(
+        tPlural('commands.registrationFailed', failedCommandIds.length, {
+          commands: failedCommandIds.join(', '),
+        }),
+      ),
     );
   }
 }

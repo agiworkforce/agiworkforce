@@ -7,8 +7,9 @@ import type { AuthProviderId } from '@agiworkforce/client-runtime';
 import { getHostBridge } from '@agiworkforce/local-runtime-contract';
 import { isAuthPath } from '@agiworkforce/types/product-routes';
 import { AUTH_LOGIN_PATH } from '@/features/auth/authRoutes';
-import type { RequestAuthority, SessionAuthority } from './request-authority';
-import { bindNativeSession, nativeSessionFor } from './native-session-authority';
+import type { RequestAuthority } from './request-authority';
+import { endSession, sessionHasEnded } from './end-session';
+import { nativeSessionFor } from './native-session-authority';
 import { browserSupportsPasskeys } from '@/lib/identity/passkey-support';
 
 /**
@@ -49,6 +50,8 @@ export interface IdentityCurrentUserState {
 export interface IdentitySignOutOptions {
   redirectUrl?: string;
   sessionId?: string;
+  /** Goes to `redirectUrl` even when the session has already ended and the SDK would stay put. */
+  redirectWithoutSession?: boolean;
 }
 
 export type IdentitySignOut = (options?: IdentitySignOutOptions) => Promise<void>;
@@ -123,22 +126,47 @@ export function signedOutRedirectUrl(
   return isAuthPath(redirectUrl) ? redirectUrl : AUTH_LOGIN_PATH;
 }
 
+/**
+ * Ends the session and goes to `redirectUrl`. It rejects, with the person still signed in and the
+ * page where it was, when the session could not be ended, so a caller has to say so. With no session
+ * to end it stays put; a page that only waits to be sent on asks for `redirectWithoutSession`.
+ */
 export function useSignOut(): IdentitySignOut {
-  const { signOut } = useClerk();
+  const clerk = useClerk();
   return useCallback(
-    async (options?: IdentitySignOutOptions) => {
-      const redirectUrl = signedOutRedirectUrl(options?.redirectUrl, getHostBridge() !== null);
-      if (options?.sessionId === undefined) {
-        try {
-          const { disableWebPush } = await import('@/features/notifications/lib/web-push-client');
-          await disableWebPush();
-        } catch {
-          // Leaving the browser registered must not keep the person signed in.
-        }
-      }
-      await signOut(redirectUrl === undefined ? options : { ...options, redirectUrl });
+    async (options: IdentitySignOutOptions = {}) => {
+      const redirectUrl = signedOutRedirectUrl(options.redirectUrl, getHostBridge() !== null);
+      await endSession(clerk, {
+        ...options,
+        ...(redirectUrl === undefined ? {} : { redirectUrl }),
+        releasesNotifications: options.sessionId === undefined,
+      });
     },
-    [signOut],
+    [clerk],
+  );
+}
+
+/** Asks the sign-in service whether a session is over, for a request to end it that got no answer. */
+export function useSessionEndCheck(): (sessionId: string) => Promise<boolean> {
+  const clerk = useClerk();
+  return useCallback((sessionId) => sessionHasEnded(clerk, sessionId), [clerk]);
+}
+
+const REVERIFICATION_REQUIRED_CODE = 'session_reverification_required';
+
+/** The sign-in service changed nothing: it first wants the person to confirm it is them. */
+export class IdentityConfirmationRequiredError extends Error {
+  constructor() {
+    super('Confirm it is you, then try again.');
+    this.name = 'IdentityConfirmationRequiredError';
+  }
+}
+
+function wantsConfirmation(cause: unknown): boolean {
+  const errors = (cause as { errors?: unknown } | null)?.errors;
+  return (
+    Array.isArray(errors) &&
+    errors.some((error: { code?: unknown }) => error?.code === REVERIFICATION_REQUIRED_CODE)
   );
 }
 
@@ -159,6 +187,8 @@ export interface IdentityPasskeyOperation {
 export interface IdentityPasskeyScope {
   authority: RequestAuthority;
   onDispatch: () => void;
+  /** The service refused the change until the person confirms it is them; it can be sent again. */
+  onRefused?: () => void;
 }
 
 export interface IdentityPasskeysState {
@@ -189,14 +219,14 @@ export function usePasskeys(): IdentityPasskeysState {
     : [];
   const capture = useCallback<IdentityPasskeysState['capture']>(
     (kind, submitted, passkeyId) => {
-      const { authority, onDispatch } = submitted;
+      const { authority, onDispatch, onRefused } = submitted;
       authority.assertCurrent();
       const session = nativeClerkSession(authority);
       const capturedUser = session.user;
       if (
         !isLoaded ||
         !capturedUser ||
-        capturedUser !== user ||
+        capturedUser.id !== user?.id ||
         capturedUser.id !== authority.session.userId
       ) {
         throw new Error('The account changed. Open passkey settings again.');
@@ -207,8 +237,8 @@ export function usePasskeys(): IdentityPasskeysState {
         throw new Error('That passkey is no longer on this account.');
       const assertCurrent = () => {
         if (
-          session.user !== capturedUser ||
-          clerk.user !== capturedUser ||
+          session.user?.id !== capturedUser.id ||
+          clerk.user?.id !== capturedUser.id ||
           capturedUser.id !== authority.session.userId
         )
           authority.retire();
@@ -223,8 +253,8 @@ export function usePasskeys(): IdentityPasskeysState {
       const observe = () => {
         if (
           !authority.isCurrent() ||
-          session.user !== capturedUser ||
-          clerk.user !== capturedUser ||
+          session.user?.id !== capturedUser.id ||
+          clerk.user?.id !== capturedUser.id ||
           (!dispatched &&
             target &&
             !capturedUser.passkeys.some((key) => key === target && key.id === passkeyId))
@@ -272,7 +302,10 @@ export function usePasskeys(): IdentityPasskeysState {
             }
           } catch (cause) {
             assertCurrent();
-            throw cause;
+            if (!wantsConfirmation(cause)) throw cause;
+            dispatched = false;
+            onRefused?.();
+            throw new IdentityConfirmationRequiredError();
           }
         },
       };
@@ -310,6 +343,8 @@ export type IdentityReverificationStep =
   | { kind: 'unavailable' };
 
 export interface IdentityReverification {
+  /** What the sign-in service asks of this account: the second factor when it has one. */
+  requiredLevel: () => IdentityVerificationLevel;
   start: (level: IdentityVerificationLevel) => Promise<IdentityReverificationStep>;
   sendEmailCode: (factor: IdentityEmailCodeFactor) => Promise<void>;
   verifyPassword: (password: string) => Promise<IdentityReverificationStep>;
@@ -407,15 +442,15 @@ export function useConnectedAccounts(): IdentityConnectedAccountsState {
     }),
   );
   const capture = useCallback<IdentityConnectedAccountsState['capture']>(
-    (selection, { authority, onDispatch }) => {
+    (selection, { authority, onDispatch, onRefused }) => {
       authority.assertCurrent();
       const native = nativeClerkSession(authority);
       const capturedUser = native.user;
       if (
         !isLoaded ||
         !capturedUser ||
-        capturedUser !== user ||
-        clerk.user !== user ||
+        capturedUser.id !== user?.id ||
+        clerk.user?.id !== user.id ||
         capturedUser.id !== authority.session.userId
       ) {
         throw new Error('The account changed. Open sign-in settings again.');
@@ -431,8 +466,8 @@ export function useConnectedAccounts(): IdentityConnectedAccountsState {
       let dispatched = false;
       const observe = () => {
         if (
-          native.user !== capturedUser ||
-          clerk.user !== capturedUser ||
+          native.user?.id !== capturedUser.id ||
+          clerk.user?.id !== capturedUser.id ||
           capturedUser.id !== authority.session.userId ||
           (!dispatched &&
             target &&
@@ -493,7 +528,10 @@ export function useConnectedAccounts(): IdentityConnectedAccountsState {
             }
           } catch (cause) {
             assertCurrent();
-            throw cause;
+            if (!wantsConfirmation(cause)) throw cause;
+            dispatched = false;
+            onRefused?.();
+            throw new IdentityConfirmationRequiredError();
           }
         },
       };
@@ -586,6 +624,12 @@ export function useSessionReverification(authority?: RequestAuthority): Identity
     [authority],
   );
 
+  const requiredLevel = useCallback(
+    (): IdentityVerificationLevel =>
+      activeSession().user?.twoFactorEnabled ? 'second_factor' : 'first_factor',
+    [activeSession],
+  );
+
   const start = useCallback(
     async (level: IdentityVerificationLevel) =>
       reverificationStep(await activeSession().startVerification({ level })),
@@ -641,6 +685,7 @@ export function useSessionReverification(authority?: RequestAuthority): Identity
 
   return useMemo(
     () => ({
+      requiredLevel,
       start: (level: IdentityVerificationLevel) => checked(() => start(level)),
       sendEmailCode: (factor: IdentityEmailCodeFactor) => checked(() => sendEmailCode(factor)),
       verifyPassword: (password: string) => checked(() => verifyPassword(password)),
@@ -652,6 +697,7 @@ export function useSessionReverification(authority?: RequestAuthority): Identity
     }),
     [
       checked,
+      requiredLevel,
       start,
       sendEmailCode,
       verifyPassword,
@@ -698,7 +744,7 @@ export function useEmailAddressVerification(): IdentityEmailAddressVerification 
       const observe = () => {
         if (
           !authority.isCurrent() ||
-          session.user !== user ||
+          session.user?.id !== user.id ||
           user.id !== authority.session.userId
         ) {
           authority.retire();
@@ -800,119 +846,4 @@ export function useEmailAddressVerification(): IdentityEmailAddressVerification 
         }),
     };
   }, []);
-}
-
-export type IdentitySessionSnapshot = SessionAuthority;
-
-function useIdentityObservation() {
-  const clerk = useClerk();
-  const { isLoaded, isSignedIn, userId, sessionId } = useAuth();
-  const current = useRef({ clerk, isLoaded, isSignedIn, userId, sessionId });
-  const generation = useRef(0);
-  const renderedIdentity = `${isLoaded}:${isSignedIn}:${userId}:${sessionId}`;
-  const observed = useRef({
-    clerk,
-    loaded: clerk.loaded,
-    session: clerk.session,
-    sessionId: clerk.session?.id,
-    sessionUserId: clerk.session?.user?.id,
-    userId: clerk.user?.id,
-    renderedIdentity,
-  });
-  const observe = useCallback(() => {
-    const sdk = current.current.clerk;
-    const previous = observed.current;
-    const rendered = current.current;
-    const identity = `${rendered.isLoaded}:${rendered.isSignedIn}:${rendered.userId}:${rendered.sessionId}`;
-    if (
-      previous.clerk !== sdk ||
-      previous.loaded !== sdk.loaded ||
-      previous.session !== sdk.session ||
-      previous.sessionId !== sdk.session?.id ||
-      previous.sessionUserId !== sdk.session?.user?.id ||
-      previous.userId !== sdk.user?.id ||
-      previous.renderedIdentity !== identity
-    ) {
-      generation.current += 1;
-      observed.current = {
-        clerk: sdk,
-        loaded: sdk.loaded,
-        session: sdk.session,
-        sessionId: sdk.session?.id,
-        sessionUserId: sdk.session?.user?.id,
-        userId: sdk.user?.id,
-        renderedIdentity: identity,
-      };
-    }
-  }, []);
-  current.current = { clerk, isLoaded, isSignedIn, userId, sessionId };
-  observe();
-  return { current, generation, observe };
-}
-
-export function useReadonlyIdentityLifetime(): () => { isCurrent: () => boolean } {
-  const { generation, observe } = useIdentityObservation();
-  return useCallback(() => {
-    observe();
-    const capturedGeneration = generation.current;
-    let retired = false;
-    return {
-      isCurrent: () => {
-        observe();
-        if (generation.current !== capturedGeneration) retired = true;
-        return !retired;
-      },
-    };
-  }, [generation, observe]);
-}
-
-export function useSessionSnapshot(): () => IdentitySessionSnapshot | null {
-  const { current, generation, observe } = useIdentityObservation();
-  return useCallback(() => {
-    const rendered = current.current;
-    const sdk = rendered.clerk;
-    const session = sdk.session;
-    const ownerId = rendered.userId;
-    const incarnation = rendered.sessionId;
-    const capturedGeneration = generation.current;
-    let retired = false;
-    const isCurrent = () => {
-      observe();
-      const latest = current.current;
-      const matches = Boolean(
-        capturedGeneration === generation.current &&
-        ownerId &&
-        incarnation &&
-        session &&
-        latest.clerk === sdk &&
-        latest.isLoaded &&
-        latest.isSignedIn === true &&
-        latest.userId === ownerId &&
-        latest.sessionId === incarnation &&
-        sdk.loaded &&
-        sdk.session === session &&
-        session.id === incarnation &&
-        sdk.user?.id === ownerId &&
-        session.user?.id === ownerId,
-      );
-      if (!matches) retired = true;
-      return !retired;
-    };
-    if (!isCurrent() || !ownerId || !incarnation || !session) return null;
-    const snapshot: SessionAuthority = {
-      userId: ownerId,
-      sessionId: incarnation,
-      isCurrent,
-      subscribe: (listener) => sdk.addListener(() => listener()),
-      getToken: async (options) => {
-        if (!isCurrent()) return null;
-        const token = await (options === undefined
-          ? session.getToken()
-          : session.getToken(options));
-        return isCurrent() ? token : null;
-      },
-    };
-    bindNativeSession(snapshot, session);
-    return snapshot;
-  }, [current, generation, observe]);
 }

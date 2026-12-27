@@ -19,7 +19,7 @@ import { useHealthSpaceAvailable } from '@/features/health/hooks/use-health-spac
 import { usePathname } from 'next/navigation';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { useTranslation } from 'react-i18next';
-import { useCurrentUser, useSignOut } from '@/lib/identity/client';
+import { useCurrentUser } from '@/lib/identity/client';
 import { Menu } from '@agiworkforce/icons';
 import {
   Sheet,
@@ -36,11 +36,13 @@ import {
 } from '@agiworkforce/ui';
 import { useConversations } from '@/lib/hooks/useConversations';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import { useLogOut } from '@shared/hooks/useLogOut';
 import { useUIStore } from '@shared/stores/layout-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useManagedCloudProjects, useProjectStore } from '@/features/projects';
 import { projectSourceAccess } from '@/features/projects/lib/project-source-access';
+import { unarchivedProjects } from '@/features/projects/lib/unarchived-projects';
 import { SidebarWordmark } from '@shared/components/agi/SidebarWordmark';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import { buildAppNavItems } from '@shared/components/layout/app-nav-items';
@@ -125,7 +127,6 @@ export function WebAppShell({
   const router = useGuardedRouter();
   const pathname = usePathname();
   const { openSettings } = useSettingsModal();
-  const identitySignOut = useSignOut();
   const { user: identityUser } = useCurrentUser();
   const { user, logout, isLoading: isAuthLoading, initialized: isAuthInitialized } = useAuthStore();
   const isWorkspaceAdmin = useIsWorkspaceAdmin();
@@ -293,7 +294,7 @@ export function WebAppShell({
 
   const sidebarProjects = useMemo<SidebarProject[]>(
     () =>
-      storeProjects.map((p) => ({
+      unarchivedProjects(storeProjects).map((p) => ({
         id: p.id,
         name: p.name,
         color: p.color,
@@ -517,10 +518,7 @@ export function WebAppShell({
   const isFreeTier = isFreeBillingPlanTier(currentTier);
   const tierLabel = currentTier ? getBillingPlanPricing(currentTier).label : null;
 
-  const handleLogout = useCallback(async () => {
-    await logout();
-    await identitySignOut({ redirectUrl: '/login' });
-  }, [identitySignOut, logout]);
+  const handleLogout = useLogOut(logout);
 
   const isAccountLoading =
     !isAuthInitialized || isAuthLoading || !isBillingInitialized || isBillingLoading;

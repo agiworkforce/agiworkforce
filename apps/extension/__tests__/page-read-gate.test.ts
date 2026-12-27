@@ -309,7 +309,8 @@ describe('the panel reads a page only through the gate', () => {
         body.indexOf('captureVisibleTab('),
       );
       // The capture-page shortcut: the stricter acting gate.
-      const shortcut = worker.slice(worker.lastIndexOf('authorizeBrowserToolTab(tab.id)'));
+      const shortcut = worker.slice(worker.lastIndexOf('authorizeBrowserToolTab(tab.id,'));
+      expect(shortcut.indexOf('authorizeBrowserToolTab(')).toBe(0);
       expect(shortcut.indexOf('authorizeBrowserToolTab(')).toBeLessThan(
         shortcut.indexOf('captureVisibleTab('),
       );

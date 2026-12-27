@@ -127,11 +127,14 @@ describe('rating an assistant response', () => {
     }
 
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(JSON.parse(String(init.body)).metadata).toMatchObject({
-      source: 'desktop',
-      platform: 'macos',
-      version: '0.9.1',
-      client: { appVersion: '0.9.1', os: 'macos', shell: 'electron' },
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      message: 'An answer in the Desktop app. The answer text is not attached.',
+      metadata: {
+        source: 'desktop',
+        platform: 'macos',
+        version: '0.9.1',
+        client: { appVersion: '0.9.1', os: 'macos', shell: 'electron' },
+      },
     });
   });
 

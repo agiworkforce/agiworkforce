@@ -125,12 +125,8 @@ function currentMinter(): TokenMinter | null {
 async function mintWith(
   read: (mint: TokenMinter) => Promise<string | null>,
 ): Promise<string | null> {
-  // Read before the first wait: a log-out asks for its last token and refuses its session at once.
-  let mint = unansweredSession ? null : currentMinter();
-  if (!mint) {
-    await clerkAnswer();
-    mint = currentMinter();
-  }
+  await clerkAnswer();
+  const mint = currentMinter();
   if (!mint) return null;
   try {
     return await read(mint);

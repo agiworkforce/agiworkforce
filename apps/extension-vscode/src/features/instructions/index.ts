@@ -2,7 +2,7 @@ export {
   HOST_CUSTOM_INSTRUCTIONS_KEY,
   WORKSPACE_CUSTOM_INSTRUCTIONS_KEY,
   MAX_CUSTOM_INSTRUCTION_CHARS,
-  buildCustomInstructionInput,
+  buildCustomInstructionInputs,
   buildInstructionContextSnapshot,
   buildTurnPrelude,
   formatCustomInstructionPrelude,

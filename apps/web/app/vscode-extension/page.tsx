@@ -71,7 +71,7 @@ const MODES: readonly { name: string; does: string; asks: number }[] = [
   { name: 'Edit automatically', does: 'Edits files, asks before every command.', asks: 0.55 },
   {
     name: DEVELOPER_AGENT_MODE_LABELS.auto,
-    does: 'The default. Edits workspace files and runs safe commands without asking.',
+    does: 'The default. Edits workspace files, runs safe commands without asking and has a second model check other ordinary commands.',
     asks: 0.35,
   },
   {

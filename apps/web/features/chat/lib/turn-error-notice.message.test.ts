@@ -54,9 +54,11 @@ describe('incompleteTurnNoticeMessage', () => {
     expect(incompleteTurnNoticeMessage(message)).toMatch(/could not complete this request/i);
   });
 
-  it('treats a trailing user message with no reply as an empty response', () => {
+  it('blames no model for a trailing user message with no reply', () => {
     const message: ChatMessage = { id: 'user-1', role: 'user', content: 'hello' };
-    expect(incompleteTurnNoticeMessage(message)).toMatch(/no response/i);
+    const text = incompleteTurnNoticeMessage(message);
+    expect(text).toMatch(/this message was not answered/i);
+    expect(text).not.toMatch(/model|rephrase/i);
   });
 
   it('treats an empty truncated assistant row as an empty response', () => {

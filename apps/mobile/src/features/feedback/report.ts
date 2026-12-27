@@ -56,7 +56,7 @@ export interface FeedbackDraftInput {
   message: string;
   includeDiagnostics: boolean;
   component?: string;
-  /** Set only when the person let the team open this conversation. */
+  /** Set only when the person chose to send the ID of this conversation. */
   conversationId?: string;
   refusal?: { messageId: string; finishReason?: string; conversationId?: string };
   picture?: QueuedFeedback['picture'];
