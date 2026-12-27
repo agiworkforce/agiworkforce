@@ -22,8 +22,8 @@ AGI Mobile is the Expo and React Native phone app. Its Local mode runs a model o
 - apps/mobile/.env.local present with APP_ENV=development, EXPO_PUBLIC_APP_ENV=development, EXPO_PUBLIC_API_URL=http://localhost:3000 (apps/mobile/.env.local:1-3; template at apps/mobile/.env.local.example:1-9).
 - apps/web/.env.local present: the dev-accounts commands read it, and the local web server reads it (docs/development/local-test-accounts.md:20-22).
 - The local web server running on localhost:3000 (docs/development/local-test-accounts.md:61; apps/mobile/.env.local.example:9). The docs do not state a port setting for next dev.
-- For the iOS Simulator: Xcode. The store runbook says the local simulator builds were made with Xcode 27.1 (docs/runbooks/mobile-store-first-release.md:85). The docs do not give an install or minimum version.
-- For the Android emulator: the Android SDK and an emulator image. No document says how to install them; the baseline only says adb is on PATH (scripts/mobile.md Fixtures section).
+- For the iOS Simulator: Xcode 27 or newer, installed as docs/MAC_STUDIO_SETUP.md, section 2, says. Expo SDK 58 and the store image in apps/mobile/eas.json use it.
+- For the Android emulator: the Android SDK 37 and an emulator image, installed as docs/MAC_STUDIO_SETUP.md, section 2, says.
 - Every heavy job (dev server, Metro, simulator, emulator, build) goes through scripts/dev/heavy-job.sh, one at a time, because the machine has 16 GB (CLAUDE.md, Delegation section; scripts/dev/heavy-job.sh lines 2-4).
 
 ## Steps

@@ -3,8 +3,8 @@
  * signed-in shell, router and drawer, with a chat of the account and a Local one.
  */
 import React from 'react';
-import { BackHandler, Modal, Text } from 'react-native';
-import { Slot, Tabs, router } from 'expo-router';
+import { Alert, BackHandler, Modal, Text } from 'react-native';
+import { Slot, router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { create } from 'zustand';
 
@@ -39,13 +39,20 @@ jest.mock('@/src/features/service-notices/ServiceNoticesBanner', () => ({
 jest.mock('@/src/features/edge-cases/components/LocalDataResetNotice', () => ({
   LocalDataResetNotice: () => null,
 }));
+jest.mock('@/src/features/settings/notifications/TimeFocusReminder', () => ({
+  TimeFocusReminder: () => null,
+}));
 
 import '@/src/i18n';
 import AppLayout from '@/app/(app)/_layout';
+import AppHome from '@/app/(app)/index';
+import TabsLayout from '@/app/(app)/(tabs)/_layout';
+import TabsHome from '@/app/(app)/(tabs)/index';
 import SettingsLayout from '@/app/(app)/settings/_layout';
 import { AppLockOverlay } from '@/src/features/auth/components/AppLockOverlay';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { ActionMenuHost, showActionMenu } from '@/src/shared/components/ActionMenuHost';
+import { useUnsavedChangesGuard } from '@/src/shared/hooks/useUnsavedChangesGuard';
 import { useChatCloudMessageStore } from '@/stores/chat/chatCloudMessageStore';
 import { useChatMessageStore } from '@/stores/chat/chatMessageStore';
 
@@ -80,6 +87,11 @@ function PageWithSheet() {
   );
 }
 
+function PageWithUnsavedWords() {
+  useUnsavedChangesGuard(true);
+  return <Text>Words of the account not saved yet</Text>;
+}
+
 function Root() {
   const locked = appLock((state) => state.locked);
   return (
@@ -96,13 +108,17 @@ function openApp(initialUrl: string) {
     {
       _layout: Root,
       '(app)/_layout': AppLayout,
-      '(app)/(tabs)/_layout': () => <Tabs tabBar={() => null} />,
+      '(app)/index': AppHome,
+      '(app)/(tabs)/_layout': TabsLayout,
+      '(app)/(tabs)/index': TabsHome,
       '(app)/(tabs)/chat': page(HOME),
+      '(app)/(tabs)/projects': page('Projects'),
       '(app)/chat/[id]': page('The words of the chat'),
       '(app)/chats/index': page('Chats'),
       '(app)/notifications/index': page('Your schedule has run'),
       '(app)/library/index': PageWithSheet,
       '(app)/plugins/index': page('A page no one has checked'),
+      '(app)/schedules/create': PageWithUnsavedWords,
       '(app)/settings/_layout': SettingsLayout,
       '(app)/settings/index': page('Settings or the account list'),
       '(app)/settings/general': page('General'),
@@ -230,6 +246,21 @@ it.each([
   await act(async () => appLock.setState({ locked: false }));
   expect(screen.getByTestId(COVER)).toBeOnTheScreen();
   expect(openWindows()).toBe(0);
+});
+
+it('takes a page with unsaved changes away without asking, and leads out of it', async () => {
+  const ask = jest.spyOn(Alert, 'alert');
+  openApp('/chats');
+  await act(async () => router.push('/schedules/create'));
+  expect(screen.getByText('Words of the account not saved yet')).toBeOnTheScreen();
+
+  await limitIsUp('leaving');
+  expect(screen.queryByText(/not saved yet/, { includeHiddenElements: true })).toBeNull();
+  await limitIsUp(null);
+
+  expect(screen.getByText(HOME)).toBeOnTheScreen();
+  expect(ask).not.toHaveBeenCalled();
+  ask.mockRestore();
 });
 
 it('keeps the Back button of the phone from leaving the cover', async () => {

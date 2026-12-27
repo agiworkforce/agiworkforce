@@ -256,7 +256,7 @@ export default function ScheduledRunsScreen() {
                   {error}
                 </Text>
               </PressableBox>
-            ) : null
+            ) : undefined
           }
         />
       )}

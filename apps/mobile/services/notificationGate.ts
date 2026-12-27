@@ -18,7 +18,7 @@ export function notificationAllowed(type: NotificationEventType): boolean {
   }
 }
 
-function preferencesReady(): Promise<boolean> {
+function preferencesReady(waitMs: number): Promise<boolean> {
   try {
     const { persist } = prefs().useNotificationPrefsStore;
     if (persist.hasHydrated()) return Promise.resolve(true);
@@ -27,7 +27,7 @@ function preferencesReady(): Promise<boolean> {
       const timer = setTimeout(() => {
         unsubscribe();
         resolve(false);
-      }, PREFERENCES_READY_WAIT_MS);
+      }, waitMs);
       unsubscribe = persist.onFinishHydration(() => {
         clearTimeout(timer);
         unsubscribe();
@@ -41,8 +41,9 @@ function preferencesReady(): Promise<boolean> {
 
 export async function notificationAllowedOnceReadable(
   type: NotificationEventType,
+  waitMs = PREFERENCES_READY_WAIT_MS,
 ): Promise<boolean> {
-  if (!QUIET_HOURS_EXEMPT_EVENT_TYPES.includes(type)) await preferencesReady();
+  if (!QUIET_HOURS_EXEMPT_EVENT_TYPES.includes(type)) await preferencesReady(waitMs);
   return notificationAllowed(type);
 }
 

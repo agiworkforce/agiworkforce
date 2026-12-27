@@ -173,8 +173,9 @@ jobs:
   device-matrix-e2e:
     name: Device matrix E2E (${{ matrix.device }})
     needs: validate
-    # Same Xcode floor as CI's Mobile E2E: clerk-ios needs Swift tools 6.2.
-    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-macos' || 'macos-26' }}
+    # Same image as CI's Mobile E2E: the App Store takes only iOS 27 SDK builds
+    # from April 2027.
+    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-macos' || 'xcode-27' }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -224,7 +225,10 @@ jobs:
               const devices = Object.values(JSON.parse(input).devices)
                 .flat()
                 .filter((candidate) => candidate.isAvailable);
-              const iphones = devices.filter((candidate) => candidate.name.startsWith("iPhone"));
+              const iphones = devices.filter(
+                (candidate) =>
+                  candidate.name.startsWith("iPhone") && candidate.name !== "iPhone Duo",
+              );
               const ipads = devices.filter((candidate) => candidate.name.startsWith("iPad"));
               const pick = {
                 "newest-iphone": iphones.at(-1),

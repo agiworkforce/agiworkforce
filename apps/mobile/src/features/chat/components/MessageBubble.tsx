@@ -6,6 +6,7 @@ import {
   Modal,
   Platform,
   ScrollView,
+  type ViewInstance,
 } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import {
@@ -2104,7 +2105,7 @@ export const MessageBubble = memo(function MessageBubble({
   const revealInChat = useRevealInChat();
   const reportComplete = research?.phase === 'complete' && !isStreamingRow;
   const canJumpToSection = reportComplete && revealInChat !== null;
-  const answerBodyRef = useRef<View>(null);
+  const answerBodyRef = useRef<ViewInstance>(null);
   const headingTops = useRef<{ messageId: string; tops: Map<string, number> }>({
     messageId: message.id,
     tops: new Map(),

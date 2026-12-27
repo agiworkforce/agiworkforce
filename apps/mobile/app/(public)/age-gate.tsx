@@ -6,6 +6,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  type TextInputInstance,
 } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
@@ -64,7 +65,7 @@ export default function AgeGateScreen() {
   const userId = useAuthStore((s) => s.clerkUserId);
   const accountAgeConfirmed = useAccountAgeConfirmed(userId);
   const signOutAllAccounts = useAuthStore((s) => s.signOutAllAccounts);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const threshold = getAgeThreshold();
   const canContinue = ageText.trim().length > 0;

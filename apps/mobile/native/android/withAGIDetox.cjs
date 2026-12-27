@@ -1,4 +1,3 @@
-
 const {
   AndroidConfig,
   createRunOncePlugin,
@@ -69,7 +68,7 @@ function patchAppBuildGradle(contents, { skipProguard = false } = {}) {
 
   if (!skipProguard && !output.includes('detox/proguard-rules-app.pro')) {
     const proguardLine =
-      /proguardFiles getDefaultProguardFile\("proguard-android\.txt"\),\s*"proguard-rules\.pro"/;
+      /proguardFiles getDefaultProguardFile\("proguard-android(?:-optimize)?\.txt"\),\s*"proguard-rules\.pro"/;
     const match = output.match(proguardLine);
     if (!match) {
       throw new Error(

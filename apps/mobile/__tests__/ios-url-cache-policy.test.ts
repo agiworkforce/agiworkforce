@@ -87,12 +87,12 @@ describe('hooks in the installed libraries', () => {
   });
 
   it('Expo fetch accepts a session configuration provider under the selector the policy calls', () => {
-    const extension = readPackageFile('expo', 'ios/Fetch/ExpoFetchCustomExtension.swift');
+    const extension = readPackageFile('expo', 'ios/Expo/Fetch/ExpoFetchCustomExtension.swift');
     expect(extension).toContain('@objc(EXFetchCustomExtension)');
     expect(extension).toMatch(
       /@objc\s+public static func setCustomURLSessionConfigurationProvider\(_ provider: URLSessionConfigurationProvider\?\)/,
     );
-    const fetchModule = readPackageFile('expo', 'ios/Fetch/ExpoFetchModule.swift');
+    const fetchModule = readPackageFile('expo', 'ios/Expo/Fetch/ExpoFetchModule.swift');
     expect(fetchModule).toContain('let concreteConfig = urlSessionConfigurationProvider()');
   });
 });

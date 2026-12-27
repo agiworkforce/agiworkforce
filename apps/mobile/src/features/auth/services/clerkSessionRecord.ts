@@ -10,11 +10,11 @@ const LOGGED_OUT_LIMIT = 20;
 
 /**
  * The sessions this phone left without anybody seeing them end: an erase without a connection, an
- * App Lock reset before Clerk has loaded, a reinstall. Clerk's iOS and Android SDK keeps its own
- * copy of the client token, which no JS call removes and which signs the phone in again. Such a
- * session is refused and ended when it comes back (`endLoggedOutSessions`). The record sits in the
- * keychain because it must last as long as that copy: through an erase of app storage and, on iOS,
- * a reinstall. Like that copy, it does not move to another phone with a backup.
+ * App Lock reset before Clerk has loaded, a reinstall. The client token belongs to Clerk's iOS and
+ * Android SDK, which keeps it through all of these, and it signs the phone in again. Such a session
+ * is refused and ended when it comes back (`endLoggedOutSessions`). The record sits in the keychain
+ * because it must last as long as that token: through an erase of app storage and, on iOS, a
+ * reinstall. Like that token, it does not move to another phone with a backup.
  */
 const loggedOut = new Set<string>();
 let loading: Promise<void> | null = null;

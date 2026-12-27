@@ -95,7 +95,7 @@ describe('signing in happens in the system browser, not in our own', () => {
   it('hands the sign-in screen to the platform auth view rather than a form of ours', () => {
     const login = readFileSync(join(MOBILE_ROOT, 'app', '(auth)', 'login.tsx'), 'utf8');
 
-    expect(login).toContain("from '@clerk/expo/native'");
+    expect(login).toContain("from '@clerk/expo/native-components'");
     expect(login).toContain('<AuthView');
     expect(login).not.toMatch(/secureTextEntry|<TextInput/);
   });

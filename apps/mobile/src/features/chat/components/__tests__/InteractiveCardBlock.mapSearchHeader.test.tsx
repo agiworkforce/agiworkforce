@@ -203,7 +203,7 @@ describe('map search card header', () => {
   describe('map buttons', () => {
     beforeEach(() => {
       useLocalSettingsStore.setState({ mapProvider: 'google' });
-      jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+      jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     });
 
     afterEach(() => {

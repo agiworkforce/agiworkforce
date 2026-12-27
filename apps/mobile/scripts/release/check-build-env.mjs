@@ -13,10 +13,10 @@ const REPO_ROOT = join(MOBILE_ROOT, '..', '..');
 // "sdk-NN" aliases to whatever it ships today, which silently moves Xcode, the
 // NDK and the JDK under a signed release.
 export const PINNED_BUILD_ENV = Object.freeze({
-  iosImage: 'macos-tahoe-26.5-xcode-26.6',
-  androidImage: 'ubuntu-26.04-jdk-17-ndk-r27b-sdk-57',
+  iosImage: 'macos-tahoe-26.6-xcode-27.1',
+  androidImage: 'ubuntu-26.04-jdk-17-ndk-r27b-sdk-58',
   androidNdk: '27.1.12297006',
-  cocoapods: '1.16.2',
+  cocoapods: '1.17.0',
 });
 
 const FLOATING_IMAGES = /^(?:latest|default|stable|sdk-\d+)$/u;

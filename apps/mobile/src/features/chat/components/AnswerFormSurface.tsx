@@ -1,5 +1,12 @@
 import { createRef, useEffect, useRef, useState, type RefObject } from 'react';
-import { AccessibilityInfo, Platform, TextInput, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Platform,
+  TextInput,
+  View,
+  type ViewInstance,
+  type TextInputInstance,
+} from 'react-native';
 import DateTimePicker, {
   DateTimePickerAndroid,
   type DateTimePickerChangeEvent,
@@ -159,8 +166,8 @@ function FieldInput({
   invalid: boolean;
   disabled: boolean;
   colors: ColorScheme;
-  inputRef: (input: TextInput | null) => void;
-  containerRef: RefObject<View | null>;
+  inputRef: (input: TextInputInstance | null) => void;
+  containerRef: RefObject<ViewInstance | null>;
 }) {
   const text = typeof value === 'string' ? value : '';
   const revealOnFocus = useRevealFocusedField(
@@ -325,9 +332,9 @@ export function AnswerFormSurface({
     values.some((value, index) => JSON.stringify(value) !== JSON.stringify(baseline[index])),
   );
   const reveal = useRevealInChat();
-  const fieldViews = useRef<RefObject<View | null>[]>([]);
-  const errorTexts = useRef<(View | null)[]>([]);
-  const inputs = useRef<(TextInput | null)[]>([]);
+  const fieldViews = useRef<RefObject<ViewInstance | null>[]>([]);
+  const errorTexts = useRef<(ViewInstance | null)[]>([]);
+  const inputs = useRef<(TextInputInstance | null)[]>([]);
   const focusRequest = useRef<number | null>(null);
   const sendUnavailable = spec.send === true && !onFollowUp;
 
@@ -380,7 +387,7 @@ export function AnswerFormSurface({
       </Text>
       {spec.fields.map((field, index) => {
         const error = invalid.includes(index);
-        const fieldView = (fieldViews.current[index] ??= createRef<View>());
+        const fieldView = (fieldViews.current[index] ??= createRef<ViewInstance>());
         return (
           <View
             key={field.label}

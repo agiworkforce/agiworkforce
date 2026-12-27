@@ -101,7 +101,7 @@ function play(bytes: Uint8Array): { done: Promise<boolean>; stop: () => void } {
   };
   try {
     file.create({ overwrite: true });
-    file.write(bytes);
+    file.writeSync(bytes);
     player = createAudioPlayer(file.uri);
     subscription = player.addListener('playbackStatusUpdate', (status) => {
       if (status.error) finish(false, new Error(status.error));

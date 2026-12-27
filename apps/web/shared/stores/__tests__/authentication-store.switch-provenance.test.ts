@@ -78,12 +78,17 @@ function account(id: string): AuthUser {
   return { id, email: `${id}@example.com`, name: `Account ${id}`, plan: 'max' };
 }
 
+/** A step of the switch loads modules, which a busy machine does not do within the usual second. */
+const eventually = (check: () => void) => vi.waitFor(check, { timeout: 30_000 });
+
+vi.setConfig({ testTimeout: 60_000 });
+
 async function loadSignedInAs(subject: string) {
   signInAs(subject, 100);
   const { useAuthStore } = await import('../authentication-store');
-  await vi.waitFor(() => expect(pendingLookups).toHaveLength(1));
+  await eventually(() => expect(pendingLookups).toHaveLength(1));
   pendingLookups[0]?.({ user: account(subject), error: null });
-  await vi.waitFor(() => expect(useAuthStore.getState().user?.id).toBe(subject));
+  await eventually(() => expect(useAuthStore.getState().user?.id).toBe(subject));
   return useAuthStore;
 }
 
@@ -154,9 +159,9 @@ describe('a tab still on the previous account that writes after another tab swit
 
     signInAs('user_b', 200);
     void store.getState().resyncSession();
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
     pendingLookups[1]?.({ user: account('user_b'), error: null });
-    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+    await eventually(() => expect(store.getState().user?.id).toBe('user_b'));
     await settle();
 
     expect(useChatStore.getState().parkedSendsByFingerprint).toEqual({
@@ -181,9 +186,9 @@ describe('a tab still on the previous account that writes after another tab swit
 
     signInAs('user_b', 200);
     void store.getState().resyncSession();
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
     pendingLookups[1]?.({ user: account('user_b'), error: null });
-    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+    await eventually(() => expect(store.getState().user?.id).toBe('user_b'));
     await settle();
 
     expect(useChatStore.getState().parkedSendsByFingerprint).toEqual({});
@@ -205,9 +210,9 @@ describe('a tab still on the previous account that writes after another tab swit
 
     signInAs('user_b', 200);
     void store.getState().resyncSession();
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
     pendingLookups[1]?.({ user: account('user_b'), error: null });
-    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+    await eventually(() => expect(store.getState().user?.id).toBe('user_b'));
     await settle();
 
     expect(useChatStore.getState().parkedSendsByFingerprint).toEqual({});
@@ -237,9 +242,9 @@ describe('a tab still on the previous account that writes after another tab swit
     });
     writeFromOtherTab(SETTINGS_KEY, newest);
 
-    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    await eventually(() => expect(pendingLookups).toHaveLength(2));
     pendingLookups[1]?.({ user: account('user_b'), error: null });
-    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+    await eventually(() => expect(store.getState().user?.id).toBe('user_b'));
     await settle();
 
     expect(localStorage.getItem(SETTINGS_KEY)).toBe(newest);
@@ -294,7 +299,7 @@ describe('a switch whose next session ends while the previous account is still b
     signInAs('user_b', 200);
     const switching = store.getState().resyncSession();
     if (order === 'sequential') {
-      await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+      await eventually(() => expect(pendingLookups).toHaveLength(2));
       await settle();
     }
     signOutCookies();

@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -28,6 +30,22 @@ describe('the internal secret strength', () => {
     await expect(startServer({ SIGNALING_INTERNAL_SECRET: WEAK })).rejects.toThrow(
       /exited early \(1\)[\s\S]*SIGNALING_INTERNAL_SECRET must be at least/,
     );
+  }, 40000);
+
+  it('is not taken for another server that already answers on its port', async () => {
+    const other = createServer((_request, response) => response.end('ok'));
+    await new Promise<void>((ready) => other.listen(0, '127.0.0.1', ready));
+    const { port } = other.address() as AddressInfo;
+    try {
+      await expect(startServer({ SIGNALING_INTERNAL_SECRET: WEAK }, port)).rejects.toThrow(
+        /exited early \(1\)[\s\S]*SIGNALING_INTERNAL_SECRET must be at least/,
+      );
+      const server = await startServer({}, port);
+      expect(server.port).not.toBe(port);
+      server.stop();
+    } finally {
+      other.close();
+    }
   }, 40000);
 
   it('production without an internal secret does not start', async () => {

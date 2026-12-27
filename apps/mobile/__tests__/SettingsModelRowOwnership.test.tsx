@@ -1,5 +1,6 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 const mockPush = jest.fn();
 const mockSelectedModel = { id: '' };
@@ -272,7 +273,9 @@ describe('General settings default effort', () => {
         : steps[0]!;
     const next = steps.find((effort) => effort !== shown)!;
 
-    const { getByTestId, getByText, getByLabelText } = render(<GeneralSettingsScreen />);
+    const { getByTestId, getByText, getByLabelText } = render(<GeneralSettingsScreen />, {
+      wrapper: GestureHandlerRootView,
+    });
 
     expect(getByText('Default effort')).toBeTruthy();
     for (const effort of steps) {

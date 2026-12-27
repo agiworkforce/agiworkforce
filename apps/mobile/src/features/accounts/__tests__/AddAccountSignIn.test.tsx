@@ -56,7 +56,7 @@ jest.mock('expo-apple-authentication', () => ({
   AppleAuthenticationButton: () => null,
 }));
 
-jest.mock('@clerk/expo/native', () => {
+jest.mock('@clerk/expo/native-components', () => {
   const { Text } = require('react-native');
   return { AuthView: ({ mode }: { mode?: string }) => <Text>AuthView:{mode}</Text> };
 });

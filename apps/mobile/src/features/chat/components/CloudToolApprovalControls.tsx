@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Alert, TextInput, View } from 'react-native';
+import { Alert, TextInput, View, type ViewInstance } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { useRecyclingState } from '@shopify/flash-list';
 import { ChevronDown, ChevronRight, ShieldAlert } from 'lucide-react-native';
@@ -132,7 +132,7 @@ export function CloudToolApprovalControls({
   const initialGuidance = unsentGuidance ?? savedGuidance ?? '';
   const [guidance, setGuidance] = useRecyclingState(initialGuidance, [toolCallId]);
   const [guidanceOpen, setGuidanceOpen] = useRecyclingState(Boolean(initialGuidance), [toolCallId]);
-  const guidanceArea = useRef<View>(null);
+  const guidanceArea = useRef<ViewInstance>(null);
   const guidanceFocus = useRevealFocusedField(guidanceArea);
   const editGuidance = (text: string) => {
     setToolApprovalGuidanceDraft(toolCallId, text);

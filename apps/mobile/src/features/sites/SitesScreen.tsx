@@ -339,7 +339,7 @@ export function SitesScreen() {
                 <LoadingRows />
               ) : emptyCopy ? (
                 <EmptyState Icon={Globe} title={emptyCopy.title} body={emptyCopy.body} />
-              ) : null
+              ) : undefined
             }
             refreshControl={
               <RefreshControl

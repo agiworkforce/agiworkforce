@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import { Keyboard, View } from 'react-native';
+import { Keyboard, View, type ViewInstance } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 
 jest.mock('@clerk/expo', () => ({ getClerkInstance: jest.fn() }));
@@ -59,7 +59,7 @@ function formDocument(): Artifact {
 }
 
 function Thread({ list, children }: { list: ScrollableChatList; children: ReactNode }) {
-  const viewport = useRef<View>(null);
+  const viewport = useRef<ViewInstance>(null);
   const listRef = useRef<ScrollableChatList>(list);
   return (
     <View ref={viewport} testID="chat-viewport">

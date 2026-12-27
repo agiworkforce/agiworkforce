@@ -3,7 +3,9 @@
  * ours: they are why a log out here never calls it, and a new SDK version that changes them shows
  * up here first.
  */
+import { act } from '@testing-library/react-native';
 import { fakeSignInService, loadInstalledClerk } from '@/test-utils/installedClerk';
+import { openAppWithInstalledClerk } from '@/test-utils/installedExpoClerk';
 
 const A = { id: 'sess_a', userId: 'user_a' };
 const B = { id: 'sess_b', userId: 'user_b' };
@@ -50,5 +52,20 @@ describe('signOut of the installed Clerk SDK', () => {
       code: 'network_error',
     });
     expect(two.clerk.session).toBeUndefined();
+  });
+
+  it('throws the token of the phone away without a connection, so the session can never be ended from here', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const service = fakeSignInService();
+    service.signIn(A);
+    const { clerk, phoneToken } = await openAppWithInstalledClerk(service);
+    expect(phoneToken()).toEqual(expect.any(String));
+    service.be('offline');
+
+    await act(() => clerk.signOut());
+
+    expect(clerk.session).toBeNull();
+    expect(phoneToken()).toBeNull();
+    expect(service.alive()).toEqual([A.id]);
   });
 });
