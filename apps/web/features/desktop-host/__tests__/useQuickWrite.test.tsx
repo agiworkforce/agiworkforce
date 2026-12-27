@@ -11,7 +11,6 @@ import {
   microphone,
   removePanel,
   server,
-  setMicrophonePermission,
   sound,
   type FakePanel,
 } from './quick-write-harness';
@@ -132,12 +131,40 @@ describe('while it listens', () => {
   });
 });
 
+describe.each(ENGINES)('a microphone unplugged before the key comes up, on %s', (engine) => {
+  it('finishes once', async () => {
+    let write: () => void = () => undefined;
+    const written = new Promise<void>((resolve) => (write = resolve));
+    server.transcribe.mockImplementation(async () => {
+      await written;
+      return server.answer({ text: SPOKEN });
+    });
+    const recognise = panel.finishSpeech.getMockImplementation();
+    panel.finishSpeech.mockImplementation(async (id) => {
+      const words = await recognise!(id);
+      await written;
+      return words;
+    });
+    await open();
+    await panel.begin({ engine, cleanUp: false });
+    await sound();
+    await act(async () => microphone.tracks[0]?.unplug());
+    await screen.findByText('Writing down what you said');
+
+    await panel.ask({ kind: 'finish', id: 1 });
+    await pass(1_000);
+    expect(screen.getByText('Writing down what you said')).toBeInTheDocument();
+    await act(async () => write());
+    expect(await inserted()).toMatchObject({ text: SPOKEN });
+    expect(panel.insert).toHaveBeenCalledOnce();
+  });
+});
+
 describe('a microphone that cannot be used', () => {
   const refuse = (name: string) => microphone.open.mockRejectedValue(new DOMException('no', name));
 
   it.each(ENGINES)('says where to allow it, on %s', async (engine) => {
     refuse('NotAllowedError');
-    setMicrophonePermission('denied');
     await open();
     await panel.begin({ engine });
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -151,7 +178,6 @@ describe('a microphone that cannot be used', () => {
     ['cloud', /^Your microphone is busy or unavailable\./u],
   ] as const)('does not blame a permission for one that is busy, on %s', async (engine, words) => {
     refuse('NotReadableError');
-    setMicrophonePermission('granted');
     await open();
     await panel.begin({ engine });
     expect(await screen.findByRole('alert')).toHaveTextContent(words);
@@ -433,6 +459,28 @@ describe('a second press', () => {
     expect(await inserted(2)).toMatchObject({ text: CLEANED });
   });
 
+  it('leaves the clean-up of the first running when the server hears both', async () => {
+    let land: (response: Response) => void = () => undefined;
+    server.write.mockImplementationOnce(
+      (_body, signal) =>
+        new Promise((resolve, reject) => {
+          land = resolve;
+          signal.addEventListener('abort', () => reject(signal.reason));
+        }),
+    );
+    await open();
+    await speak({ engine: 'cloud' });
+    await screen.findByText(/^Cleaning up/u);
+    await panel.begin({ id: 2, engine: 'cloud' });
+    await sound(undefined, 2);
+    expect(server.write.mock.lastCall?.[1].aborted).toBe(false);
+    await act(async () =>
+      land(server.answer({ outcome: 'text', use: 'insert', text: CLEANED, model: 'm' })),
+    );
+    expect(await inserted(1)).toMatchObject({ text: CLEANED });
+    expect(screen.getByText(QUICK_WRITE_COPY.dictating)).toBeInTheDocument();
+  });
+
   it('hears nothing of the first when its clean-up fails', async () => {
     panel.insert.mockResolvedValueOnce({ where: 'copied', reason: 'no-field' });
     let fail: (reason: Error) => void = () => undefined;
@@ -474,6 +522,20 @@ describe('a second press', () => {
     await pass(2_100);
     expect(screen.getByRole('status')).toHaveTextContent('Writing');
   });
+});
+
+it('keeps a failure that still holds the recording, and says so to the next press', async () => {
+  server.transcribe.mockResolvedValueOnce(server.answer({}, 503));
+  await open();
+  await speak({ engine: 'cloud', cleanUp: false });
+  const failure = await screen.findByRole('alert');
+  expect(panel.setPhase).toHaveBeenLastCalledWith(1, 'working');
+  await panel.ask({ kind: 'busy', id: 1 });
+  expect(failure).toHaveTextContent(QUICK_WRITE_COPY.open);
+  await pass(2_100);
+  expect(failure).toHaveTextContent(/Transcription is unavailable/u);
+  await retry();
+  expect(await inserted()).toMatchObject({ text: SPOKEN });
 });
 
 describe('without a sign-in', () => {
@@ -520,6 +582,18 @@ describe('what another window of the app chose', () => {
       audio: expect.objectContaining({ deviceId: { ideal: 'usb-1' } }),
     });
   });
+});
+
+it('does not take the old language being ready for the new one', async () => {
+  await open();
+  panel.deviceSpeech.mockImplementation(never);
+  await act(async () => useVoiceInputStore.getState().setLanguage('ja-JP'));
+  await panel.begin({ engine: 'auto', cleanUp: false });
+  await sound();
+  expect(panel.startSpeech).not.toHaveBeenCalled();
+  await panel.ask({ kind: 'finish', id: 1 });
+  expect(await inserted()).toMatchObject({ text: SPOKEN });
+  expect(server.transcribe).toHaveBeenCalledOnce();
 });
 
 describe.each(ENGINES)('the microphone is let go, on %s', (engine) => {

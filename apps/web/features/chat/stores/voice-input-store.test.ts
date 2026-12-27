@@ -210,6 +210,27 @@ describe('voiceInputStore', () => {
     });
   });
 
+  describe('a choice made in another window', () => {
+    it('reaches this one, and is not written back over', async () => {
+      const { name, version } = useVoiceInputStore.persist.getOptions();
+      const chosen = JSON.stringify({
+        state: { language: 'ja-JP', microphoneId: 'usb-1' },
+        version,
+      });
+      localStorage.setItem(String(name), chosen);
+      window.dispatchEvent(new StorageEvent('storage', { key: 'other' }));
+      expect(useVoiceInputStore.getState().language).toBe('en-US');
+
+      window.dispatchEvent(new StorageEvent('storage', { key: name }));
+      expect(useVoiceInputStore.getState()).toMatchObject({
+        language: 'ja-JP',
+        microphoneId: 'usb-1',
+      });
+      useVoiceInputStore.getState().clearError();
+      expect(JSON.parse(localStorage.getItem(String(name)) ?? '')).toEqual(JSON.parse(chosen));
+    });
+  });
+
   describe('startListening', () => {
     beforeEach(() => {
       installCapture();
@@ -344,6 +365,17 @@ describe('voiceInputStore', () => {
       expect(request.credentials).toBe('omit');
       expect(useVoiceInputStore.getState().transcript).toBe('hello');
       expect(useVoiceInputStore.getState().captureStream).toBeNull();
+    });
+
+    it('sends what a recorder kept that ended by itself, and does not wait for it', async () => {
+      installCapture();
+      stubFetch(() => ({ ok: true, json: async () => ({ text: 'hello' }) }));
+      await useVoiceInputStore.getState().startListening(owner);
+      Object.assign(currentMockRecorder, { state: 'inactive', stop: vi.fn() });
+
+      void useVoiceInputStore.getState().stopListening(owner);
+      await vi.waitFor(() => expect(useVoiceInputStore.getState().transcript).toBe('hello'));
+      expect(useVoiceInputStore.getState().mode).toBe('idle');
     });
 
     it('sends the primary subtag the provider accepts, not the stored locale', async () => {
