@@ -37,6 +37,7 @@ import { useDesktopHost } from '../lib/host';
 import { readDeveloperRuntimeStatus } from '../lib/runtime-client';
 import { BackgroundActivitySection } from './BackgroundActivitySection';
 import { DesktopPermissionsSection } from './DesktopPermissionsSection';
+import { DesktopDownloadRows } from './DesktopDownloadRows';
 import {
   DESKTOP_SETTINGS_BUTTON_CLASS,
   DesktopSettingsHeading,
@@ -112,6 +113,10 @@ const SHORTCUT_ROWS: Record<HostShortcutKey, { label: string; hint: string }> = 
   voice: {
     label: 'Voice shortcut',
     hint: 'Press it to start speaking to AGI from anywhere on your desktop, and again to stop.',
+  },
+  voiceNewChat: {
+    label: 'Dictate new chat shortcut',
+    hint: 'Open a new chat and speak your message, from anywhere on your desktop.',
   },
   stop: {
     label: 'Stop agents shortcut',
@@ -455,6 +460,8 @@ export function DesktopSettingsSection() {
               />
             </Row>
           )}
+
+          {preferences && <DesktopDownloadRows preferences={preferences} write={write} />}
 
           <DesktopUpdateRow />
         </div>

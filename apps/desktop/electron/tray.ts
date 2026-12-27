@@ -1,16 +1,23 @@
 import { Menu, Notification, Tray, app, nativeImage } from 'electron';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { NO_HOST_SHORTCUT } from '@agiworkforce/local-runtime-contract';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { agiCodeWorkLine } from './quitGuard';
-import { getShortcuts } from './settingsStore';
 import { createNativeNotification } from './runtime/nativeSurface';
-import { changeGarnishShortcuts, shortcutRegistrations, shortcutStatusDetail } from './shortcuts';
+import {
+  changeGarnishShortcuts,
+  shortcutRegistrations,
+  shortcutsInForce,
+  shortcutStatusDetail,
+} from './shortcuts';
 import {
   SHORTCUT_KEYS,
   SHORTCUT_LABELS,
   describeAccelerator,
+  isShortcutOff,
   shortcutChoices,
+  shortcutMayBeOff,
   type ShortcutKey,
 } from './garnishCore';
 
@@ -37,6 +44,7 @@ export interface TrayHandlers {
   onScreenshot: () => void;
   onWindowShot: () => void;
   onVoice: () => void;
+  onVoiceNewChat: () => void;
   onStopAgents: () => void;
   onStopAll: () => void;
   onHandBackScreen: () => void;
@@ -49,6 +57,7 @@ export interface TrayHandlers {
 
 const MENU_LABEL_LIMIT = 60;
 const SHORTCUT_REFUSED_TITLE = 'Shortcut not changed';
+const NO_SHORTCUT_LABEL = 'No Shortcut';
 
 let tray: Tray | null = null;
 
@@ -83,6 +92,7 @@ function applyShortcut(key: ShortcutKey, value: string, handlers: TrayHandlers):
       onScreenshot: handlers.onScreenshot,
       onWindowShot: handlers.onWindowShot,
       onVoice: handlers.onVoice,
+      onVoiceNewChat: handlers.onVoiceNewChat,
       onStop: handlers.onStopAgents,
     },
   );
@@ -97,8 +107,10 @@ function shortcutChoiceItems(
   current: string,
   handlers: TrayHandlers,
 ): Electron.MenuItemConstructorOptions[] {
-  return shortcutChoices(key, current).map((value) => ({
-    label: describeAccelerator(value, process.platform),
+  const choices = shortcutChoices(key, current);
+  if (shortcutMayBeOff(key)) choices.push(NO_HOST_SHORTCUT);
+  return choices.map((value) => ({
+    label: isShortcutOff(value) ? NO_SHORTCUT_LABEL : describeAccelerator(value, process.platform),
     type: 'radio',
     checked: value === current,
     click: () => applyShortcut(key, value, handlers),
@@ -175,7 +187,7 @@ function activityItems(handlers: TrayHandlers): Electron.MenuItemConstructorOpti
 }
 
 function buildMenu(handlers: TrayHandlers): Electron.Menu {
-  const shortcuts = getShortcuts();
+  const shortcuts = shortcutsInForce();
   return Menu.buildFromTemplate([
     { label: `Open ${PRODUCT_NAMES.desktop}`, click: handlers.onOpen },
     { label: 'New Chat', click: handlers.onNewChat },
@@ -204,6 +216,12 @@ function buildMenu(handlers: TrayHandlers): Electron.Menu {
       accelerator: shortcuts.voiceShortcut,
       registerAccelerator: false,
       click: handlers.onVoice,
+    },
+    {
+      label: SHORTCUT_LABELS.voiceNewChatShortcut,
+      accelerator: shortcuts.voiceNewChatShortcut,
+      registerAccelerator: false,
+      click: handlers.onVoiceNewChat,
     },
     { type: 'separator' },
     {

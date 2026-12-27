@@ -1,6 +1,6 @@
 import { SettingRefused } from '../settingRefused';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,8 +16,9 @@ type Handler = (event: unknown, payload: unknown) => Promise<unknown>;
 
 const handlers = new Map<string, Handler>();
 let systemOpensAtLogin = false;
+let systemHoldsLoginItem: 'requires-approval' | 'not-found' | null = null;
 const loginItem = vi.fn((settings: { openAtLogin: boolean }) => {
-  systemOpensAtLogin = settings.openAtLogin;
+  if (systemHoldsLoginItem === null) systemOpensAtLogin = settings.openAtLogin;
 });
 const trayCalls: string[] = [];
 let registeredAccelerators: string[] = [];
@@ -72,7 +73,10 @@ vi.mock('electron', () => {
       setPath: vi.fn(),
       setAsDefaultProtocolClient: vi.fn(),
       setLoginItemSettings: loginItem,
-      getLoginItemSettings: () => ({ openAtLogin: systemOpensAtLogin }),
+      getLoginItemSettings: () => ({
+        openAtLogin: systemOpensAtLogin,
+        status: systemHoldsLoginItem ?? (systemOpensAtLogin ? 'enabled' : 'not-registered'),
+      }),
       on: vi.fn(),
       whenReady: () => Promise.resolve(),
       isReady: () => true,
@@ -89,7 +93,7 @@ vi.mock('electron', () => {
     protocol: { handle: vi.fn(), registerSchemesAsPrivileged: vi.fn() },
     session: { defaultSession: {}, fromPartition: vi.fn(() => ({})) },
     shell: { openExternal: vi.fn(), openPath: vi.fn() },
-    dialog: { showMessageBox: vi.fn() },
+    dialog: { showMessageBox: vi.fn(), showOpenDialog: vi.fn() },
     desktopCapturer: { getSources: vi.fn() },
     globalShortcut: {
       register: vi.fn((accelerator: string) => {
@@ -115,6 +119,7 @@ vi.mock('../settingsStore', () => ({
     screenshotShortcut: storedSettings['screenshotShortcut'] ?? HOST_SHORTCUT_CHOICES.screenshot[0],
     windowShotShortcut: storedSettings['windowShotShortcut'] ?? HOST_SHORTCUT_CHOICES.windowShot[0],
     voiceShortcut: storedSettings['voiceShortcut'] ?? HOST_SHORTCUT_CHOICES.voice[0],
+    voiceNewChatShortcut: storedSettings['voiceNewChatShortcut'] ?? NO_HOST_SHORTCUT,
     stopShortcut: storedSettings['stopShortcut'] ?? HOST_SHORTCUT_CHOICES.stop[0],
   }),
   getPreferences: () => ({
@@ -130,6 +135,9 @@ vi.mock('../settingsStore', () => ({
     quickWriteEnabled: storedSettings['quickWriteEnabled'] === true,
     agiCode: storedSettings['agiCode'] === true,
     preventSleepWhileRunning: storedSettings['preventSleepWhileRunning'] !== false,
+    askWhereToSave: storedSettings['askWhereToSave'] !== false,
+    pauseUpdatesOnLowData: storedSettings['pauseUpdatesOnLowData'] !== false,
+    downloadFolder: storedSettings['downloadFolder'] ?? '',
   }),
   saveSettings: vi.fn((patch: Record<string, unknown>) => {
     storedSettings = { ...storedSettings, ...patch };
@@ -161,6 +169,12 @@ vi.mock('../agiCode', async (importOriginal) => ({
   agiCodeRunningTurns: async () => agiCode.turns,
   stopAgiCode: agiCode.stop,
 }));
+const updates = vi.hoisted(() => ({ supported: true, check: vi.fn(async () => undefined) }));
+vi.mock('../desktopAutoUpdate', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  autoUpdateSupported: () => updates.supported,
+  checkForAutoUpdate: updates.check,
+}));
 vi.mock('../browser/bridgeServer', () => ({
   startBrowserBridge: vi.fn(),
   stopBrowserBridge: vi.fn(),
@@ -187,6 +201,7 @@ vi.mock('../windowPolicy', async (importOriginal) => ({
 await import('../main');
 const { dialog } = await import('electron');
 const showMessageBox = vi.mocked(dialog.showMessageBox);
+const showOpenDialog = vi.mocked(dialog.showOpenDialog);
 const { resetNativeQuestions } = await import('../runtime/nativeQuestions');
 // The IPC handlers register inside app.whenReady(); give that microtask chain a
 // turn before any test reaches for the channel.
@@ -219,6 +234,7 @@ async function refusalOf(patch: Record<string, unknown>): Promise<string> {
 beforeEach(() => {
   storedSettings = {};
   systemOpensAtLogin = false;
+  systemHoldsLoginItem = null;
   diskRefusesWrites = false;
   trayCalls.length = 0;
   registeredAccelerators = [];
@@ -341,8 +357,11 @@ describe('the host preferences channel', () => {
       'screenshot',
       'stop',
       'voice',
+      'voiceNewChat',
       'windowShot',
     ]);
+    expect(state.preferences['voiceNewChatShortcut']).toBe(NO_HOST_SHORTCUT);
+    expect(state.shortcutStatus['voiceNewChat']).toBe('off');
   });
 
   it('applies launch at login rather than only recording it, once the user says yes here', async () => {
@@ -376,6 +395,29 @@ describe('the host preferences channel', () => {
     expect(off.preferences['launchAtLogin']).toBe(false);
     expect(loginItem).toHaveBeenCalledWith({ openAtLogin: false });
     expect(showMessageBox).not.toHaveBeenCalled();
+  });
+
+  // Regression: the switch went back by itself and nothing said why.
+  it.each([
+    ['requires-approval', /turn on AGI Desktop in System Settings, General, Login Items/u],
+    ['not-found', /did not add AGI Desktop/u],
+  ] as const)('says what to do when the system answers %s', async (status, reason) => {
+    systemHoldsLoginItem = status;
+    showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+
+    const answer = (await invoke({ launchAtLogin: true })) as State;
+
+    expect(answer.preferences['launchAtLogin']).toBe(false);
+    expect(answer.refusal).toMatch(reason);
+    expect(storedSettings['launchAtLogin']).toBe(false);
+  });
+
+  it('says so when the system keeps a login item the person turned off', async () => {
+    systemOpensAtLogin = true;
+    systemHoldsLoginItem = 'not-found';
+
+    expect(await refusalOf({ launchAtLogin: false })).toMatch(/still opens AGI Desktop/u);
+    expect(storedSettings['launchAtLogin']).toBe(true);
   });
 
   it('reports the login item the system holds after the person removed it in System Settings', async () => {
@@ -598,6 +640,7 @@ describe('the host preferences channel', () => {
       ['quickAskShortcut', HOST_SHORTCUT_CHOICES.quickAsk],
       ['screenshotShortcut', HOST_SHORTCUT_CHOICES.screenshot],
       ['voiceShortcut', HOST_SHORTCUT_CHOICES.voice],
+      ['voiceNewChatShortcut', HOST_SHORTCUT_CHOICES.voiceNewChat],
     ] as const) {
       for (const chord of [...choices, NO_HOST_SHORTCUT]) {
         const state = (await invoke({ [key]: chord })) as State;
@@ -628,6 +671,19 @@ describe('the host preferences channel', () => {
     expect(state.shortcutStatus['stop']).toBe('registered');
     expect(registeredAccelerators).toContain(working);
     expect(loginItem).not.toHaveBeenCalled();
+  });
+
+  // Regression: at launch nothing had tried another chord, so the row showed one that did nothing.
+  it('shows the chord Stop Agents really answers to when another app holds the chosen one', async () => {
+    const [chosen, second] = HOST_SHORTCUT_CHOICES.stop as readonly [string, string];
+    heldByAnotherApp = [chosen];
+
+    const state = (await invoke({ voiceShortcut: HOST_SHORTCUT_CHOICES.voice[1] })) as State;
+
+    expect(state.refusal).toBeUndefined();
+    expect(state.preferences['stopShortcut']).toBe(second);
+    expect(state.shortcutStatus['stop']).toBe('registered');
+    expect(registeredAccelerators).toContain(second);
   });
 
   it('lets a shortcut that may be off report taken, as before, since nothing rests on it', async () => {
@@ -680,6 +736,60 @@ describe('the host preferences channel', () => {
 
     expect(storedSettings['preventSleepWhileRunning']).toBe(false);
     expect(state.preferences['preventSleepWhileRunning']).toBe(false);
+  });
+
+  it('pauses updates on low-data networks until that is turned off, then checks at once', async () => {
+    expect(((await invoke(null)) as State).preferences['pauseUpdatesOnLowData']).toBe(true);
+    updates.check.mockClear();
+
+    const off = (await invoke({ pauseUpdatesOnLowData: false })) as State;
+    expect(off.preferences['pauseUpdatesOnLowData']).toBe(false);
+    expect(updates.check).toHaveBeenCalledTimes(1);
+
+    await invoke({ pauseUpdatesOnLowData: true });
+    expect(updates.check).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no choice about updates in an app that does not update itself', async () => {
+    updates.supported = false;
+    try {
+      expect(((await invoke(null)) as State).preferences).not.toHaveProperty(
+        'pauseUpdatesOnLowData',
+      );
+    } finally {
+      updates.supported = true;
+    }
+  });
+
+  it('asks where to save downloads until that is turned off', async () => {
+    expect(((await invoke(null)) as State).preferences['askWhereToSave']).toBe(true);
+
+    const state = (await invoke({ askWhereToSave: false })) as State;
+
+    expect(state.preferences).toMatchObject({ askWhereToSave: false, downloadFolder: '' });
+  });
+
+  // The page is a website: it may ask for the folder window, never name a folder.
+  it('takes the download folder only from the system window, and the default back without it', async () => {
+    const chosen = mkdtempSync(path.join(realpathSync(os.tmpdir()), 'agi-chosen-'));
+    showOpenDialog.mockResolvedValueOnce({ canceled: true, filePaths: [] });
+    expect(
+      ((await invoke({ downloadFolder: '/etc' })) as State).preferences['downloadFolder'],
+    ).toBe('');
+
+    showOpenDialog.mockResolvedValueOnce({ canceled: false, filePaths: [chosen] });
+    expect(
+      ((await invoke({ downloadFolder: '/etc' })) as State).preferences['downloadFolder'],
+    ).toBe(chosen);
+    expect(showOpenDialog.mock.calls.at(-1)?.at(-1)).toMatchObject({
+      title: 'Choose where downloads go',
+    });
+
+    showOpenDialog.mockClear();
+    expect(((await invoke({ downloadFolder: '' })) as State).preferences['downloadFolder']).toBe(
+      '',
+    );
+    expect(showOpenDialog).not.toHaveBeenCalled();
   });
 
   it('stores the attention preference with the other agent notification settings', async () => {

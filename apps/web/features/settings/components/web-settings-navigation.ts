@@ -162,8 +162,11 @@ export const HOSTED_SETTINGS_NAV_FIELDS: Partial<Record<SettingsNavKey, Settings
         'mute other audio while you speak',
         'apps quick write never types into',
         'keep a list of requests',
+        'hands-free',
+        'tap twice to keep listening',
       ],
     },
+    { label: 'Ask where to save downloads', keywords: ['download folder', 'save location'] },
   ],
   'computer-use': [
     { label: 'Any app', keywords: ['control apps', 'mouse', 'keyboard'] },

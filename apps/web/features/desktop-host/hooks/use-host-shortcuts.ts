@@ -23,6 +23,7 @@ const CONFIGURABLE_DESCRIPTIONS: Record<(typeof HOST_SHORTCUT_KEYS)[number], str
   screenshot: 'Screenshot to chat',
   windowShot: 'Window to chat',
   voice: 'Dictate',
+  voiceNewChat: 'Dictate a new chat message',
   stop: 'Stop agents',
 };
 
@@ -33,8 +34,9 @@ const CONFIGURABLE_DESCRIPTIONS: Record<(typeof HOST_SHORTCUT_KEYS)[number], str
  * cannot find these by listening the way it finds its own bindings: without
  * them it describes a browser tab to someone looking at a desktop window. The
  * fixed chords come from the contract the shell builds its menu from, and the
- * two configurable ones from the preferences the user set, so nothing here can
- * promise a key the shell does not actually press.
+ * configurable ones from the preferences the user set, less those the shell
+ * reports it could not register, so nothing here can promise a key the shell
+ * does not actually press. A shell that reports no status for a key predates it.
  *
  * Empty in a browser, which is what keeps the sheet unchanged on the web.
  */
@@ -56,27 +58,37 @@ export function useHostShortcuts(): readonly HostShortcutRow[] {
     }));
     setRows(fixed);
 
-    void host
-      .readPreferences()
-      .then((state) => {
-        if (!live) return;
-        const configurable = HOST_SHORTCUT_KEYS.flatMap((key) => {
-          const accelerator = state.preferences[HOST_SHORTCUT_PREFERENCE_KEYS[key]];
-          if (typeof accelerator !== 'string' || accelerator === NO_HOST_SHORTCUT) return [];
-          return [
-            {
-              id: `host-${key}`,
-              description: CONFIGURABLE_DESCRIPTIONS[key],
-              chord: describeAccelerator(accelerator, host.platform),
-            },
-          ];
-        });
-        setRows([...fixed, ...configurable]);
-      })
-      .catch(() => undefined);
+    let reads = 0;
+    const readConfigurable = () => {
+      reads += 1;
+      const read = reads;
+      host
+        .readPreferences()
+        .then((state) => {
+          if (!live || read !== reads) return;
+          const configurable = HOST_SHORTCUT_KEYS.flatMap((key) => {
+            const accelerator = state.preferences[HOST_SHORTCUT_PREFERENCE_KEYS[key]];
+            if (typeof accelerator !== 'string' || accelerator === NO_HOST_SHORTCUT) return [];
+            const status = state.shortcutStatus[key];
+            if (status !== undefined && status !== 'registered') return [];
+            return [
+              {
+                id: `host-${key}`,
+                description: CONFIGURABLE_DESCRIPTIONS[key],
+                chord: describeAccelerator(accelerator, host.platform),
+              },
+            ];
+          });
+          setRows([...fixed, ...configurable]);
+        })
+        .catch(() => undefined);
+    };
+    readConfigurable();
+    window.addEventListener('focus', readConfigurable);
 
     return () => {
       live = false;
+      window.removeEventListener('focus', readConfigurable);
     };
   }, [host]);
 

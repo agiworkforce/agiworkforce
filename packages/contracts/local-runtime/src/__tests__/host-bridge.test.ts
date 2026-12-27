@@ -11,6 +11,8 @@ import {
   HOST_SHORTCUT_KEYS,
   HOST_SHORTCUT_PREFERENCE_KEYS,
   NO_HOST_SHORTCUT,
+  OFF_BY_DEFAULT_HOST_SHORTCUTS,
+  hostShortcutMayBeOff,
   defaultHostShortcut,
   describeAccelerator,
   describeHostPlatform,
@@ -25,8 +27,17 @@ describe('host shortcuts', () => {
   it('offers a default and alternatives for every shortcut it names', () => {
     for (const key of HOST_SHORTCUT_KEYS) {
       expect(HOST_SHORTCUT_CHOICES[key].length, key).toBeGreaterThan(1);
+      if (OFF_BY_DEFAULT_HOST_SHORTCUTS.includes(key)) continue;
       expect(defaultHostShortcut(key)).toBe(HOST_SHORTCUT_CHOICES[key][0]);
       expect(defaultHostShortcut(key)).not.toBe(NO_HOST_SHORTCUT);
+    }
+  });
+
+  it('leaves only shortcuts that may be off without a key until the person chooses one', () => {
+    expect(OFF_BY_DEFAULT_HOST_SHORTCUTS).toEqual(['voiceNewChat']);
+    for (const key of OFF_BY_DEFAULT_HOST_SHORTCUTS) {
+      expect(defaultHostShortcut(key)).toBe(NO_HOST_SHORTCUT);
+      expect(hostShortcutMayBeOff(key)).toBe(true);
     }
   });
 
@@ -40,6 +51,7 @@ describe('host shortcuts', () => {
       'screenshotShortcut',
       'windowShotShortcut',
       'voiceShortcut',
+      'voiceNewChatShortcut',
       'stopShortcut',
     ]);
   });

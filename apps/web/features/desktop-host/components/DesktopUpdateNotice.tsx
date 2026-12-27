@@ -74,6 +74,7 @@ export function DesktopUpdateNotice({ host }: { host: HostBridge }) {
         } else if (
           result.available &&
           !result.downloading &&
+          !result.waitingForNetwork &&
           getItem<string | null>(DISMISSED_VERSION_KEY, null) !== result.version
         ) {
           setUpdate(result);

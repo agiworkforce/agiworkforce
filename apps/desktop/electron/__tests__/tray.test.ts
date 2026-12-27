@@ -65,12 +65,14 @@ const changeGarnishShortcuts = vi.fn((patch: Partial<GarnishShortcuts>, _handler
   return refusal;
 });
 let statuses: { key: keyof GarnishShortcuts; accelerator: string; status: string }[] = [];
+let inForce: Partial<GarnishShortcuts> = {};
 
 vi.mock('../shortcuts', async (importOriginal) => ({
   ...(await importOriginal<ShortcutsModule>()),
   changeGarnishShortcuts: (patch: Partial<GarnishShortcuts>, handlers: unknown) =>
     changeGarnishShortcuts(patch, handlers),
   shortcutRegistrations: () => statuses,
+  shortcutsInForce: () => ({ ...stored, ...inForce }),
   shortcutStatusDetail: (status: string) =>
     status === 'taken' ? 'is already in use by another app' : null,
 }));
@@ -95,6 +97,7 @@ function makeHandlers() {
     onScreenshot: vi.fn(),
     onWindowShot: vi.fn(),
     onVoice: vi.fn(),
+    onVoiceNewChat: vi.fn(),
     onStopAgents: vi.fn(),
     onStopAll: vi.fn(),
     onHandBackScreen: vi.fn(),
@@ -164,6 +167,7 @@ describe('tray shortcut customization', () => {
         onScreenshot: handlers.onScreenshot,
         onWindowShot: handlers.onWindowShot,
         onVoice: handlers.onVoice,
+        onVoiceNewChat: handlers.onVoiceNewChat,
         onStop: handlers.onStopAgents,
       },
     );
@@ -202,6 +206,19 @@ describe('tray shortcut customization', () => {
         describeAccelerator(working, process.platform),
       ).checked,
     ).toBe(true);
+  });
+
+  it('marks the chord Stop Agents answers to while another app holds the chosen one', () => {
+    const second = shortcutChoices('stopShortcut', stored.stopShortcut)[1] as string;
+    inForce = { stopShortcut: second };
+    createTray(makeHandlers());
+    inForce = {};
+
+    const choices = submenuOf(latestMenu(), 'Shortcuts');
+    expect(itemLabelled(choices, describeAccelerator(second, process.platform)).checked).toBe(true);
+    expect(
+      itemLabelled(choices, describeAccelerator(stored.stopShortcut, process.platform)).checked,
+    ).toBe(false);
   });
 
   it('leaves the other shortcut untouched when one is changed', () => {
@@ -259,6 +276,32 @@ describe('tray dictation shortcut', () => {
 
     expect(saveSettings).toHaveBeenCalledWith({ voiceShortcut: target });
     expect(itemLabelled(latestMenu(), 'Dictation').accelerator).toBe(target);
+  });
+
+  // Electron marks the first choice of a radio group in which none is marked.
+  it('marks No Shortcut for one that is off, and offers it for all but Stop Agents', () => {
+    createTray(makeHandlers());
+
+    const choices = submenuOf(latestMenu(), 'Shortcuts');
+    const heading = choices.findIndex((entry) => entry.label === 'Dictate New Chat');
+    const group = choices.slice(heading + 1, heading + 5);
+    expect(group.map((entry) => entry.checked)).toEqual([false, false, false, true]);
+    expect(group.at(-1)?.label).toBe('No Shortcut');
+    expect(choices.filter((entry) => entry.label === 'No Shortcut')).toHaveLength(6);
+    expect(choices.at(-1)?.label).not.toBe('No Shortcut');
+  });
+
+  it('dictates a new chat from the menu', () => {
+    const handlers = makeHandlers();
+    createTray(handlers);
+
+    itemLabelled(latestMenu(), 'Dictate New Chat').click?.(
+      {} as Electron.MenuItem,
+      undefined as unknown as Electron.BrowserWindow,
+      {} as Electron.KeyboardEvent,
+    );
+
+    expect(handlers.onVoiceNewChat).toHaveBeenCalledTimes(1);
   });
 
   it('names the reason a chord could not be claimed in its heading', () => {

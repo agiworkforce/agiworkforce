@@ -1,5 +1,5 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ELECTRON_IPC_CHANNELS } from '../../src/lib/tauri-electron/bridgeContract';
 
 const notifications: { title: string; body: string }[] = [];
@@ -17,7 +17,7 @@ vi.mock('electron', () => ({
   ),
 }));
 
-const focusPageComposer = vi.fn(async () => true);
+const focusPageComposer = vi.fn(async (_win: unknown) => true);
 vi.mock('../composerFocus', () => ({
   focusPageComposer: (win: unknown) => focusPageComposer(win),
 }));
@@ -34,16 +34,33 @@ vi.mock('../quickAsk', () => ({
   surfaceQuickAsk: () => surfaceQuickAsk(),
 }));
 
-const { dictationTarget, toggleGlobalDictation } = await import('../voiceDictation');
+const { dictateNewChat, dictationTarget, toggleGlobalDictation } =
+  await import('../voiceDictation');
 
 class FakeWindow {
   sent: string[] = [];
   focused = 0;
   destroyed = false;
+  /** Whether the page has a composer listening for the press. */
+  listens = true;
+  dictating = false;
+  private heard: (() => void) | null = null;
   webContents = {
     focus: vi.fn(),
+    executeJavaScript: async () => this.dictating,
+    ipc: {
+      once: (_channel: string, listener: () => void) => {
+        this.heard = listener;
+      },
+      removeListener: () => {
+        this.heard = null;
+      },
+    },
     send: (channel: string) => {
+      if (!this.listens) return;
       this.sent.push(channel);
+      this.dictating = !this.dictating;
+      this.heard?.();
     },
   };
 
@@ -80,8 +97,120 @@ describe('global dictation press', () => {
     quickAsk.panel = null;
     quickAsk.surfaced = null;
     surfaceQuickAsk.mockClear();
-    focusPageComposer.mockClear();
+    focusPageComposer.mockReset();
+    focusPageComposer.mockResolvedValue(true);
     notifications.length = 0;
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // Regression: a page without a message box, such as Library or Settings, took
+  // the press and did nothing, and the log said it had worked.
+  it('dictates in Quick Ask when the page in front has no message box', async () => {
+    const main = new FakeWindow(true);
+    const panel = new FakeWindow(true);
+    quickAsk.surfaced = panel;
+    focusPageComposer.mockImplementation(async (win) => win === panel);
+
+    await toggleGlobalDictation(asWindow(main), openMainWindow);
+
+    expect(main.sent).toEqual([]);
+    expect(panel.sent).toEqual([ELECTRON_IPC_CHANNELS.voiceHotkey]);
+    expect(notifications).toEqual([]);
+  });
+
+  it('dictates in Quick Ask when what took the focus does not listen for dictation', async () => {
+    vi.useFakeTimers();
+    const main = new FakeWindow(true);
+    main.listens = false;
+    const panel = new FakeWindow(true);
+    quickAsk.surfaced = panel;
+
+    const press = toggleGlobalDictation(asWindow(main), openMainWindow);
+    await vi.advanceTimersByTimeAsync(3_000);
+    await press;
+
+    expect(panel.sent).toEqual([ELECTRON_IPC_CHANNELS.voiceHotkey]);
+  });
+
+  it('waits for a Quick Ask page that is still loading', async () => {
+    vi.useFakeTimers();
+    const panel = new FakeWindow(true);
+    quickAsk.surfaced = panel;
+    focusPageComposer.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
+
+    const press = toggleGlobalDictation(asWindow(new FakeWindow(false)), openMainWindow);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await press;
+
+    expect(panel.sent).toEqual([ELECTRON_IPC_CHANNELS.voiceHotkey]);
+    expect(notifications).toEqual([]);
+  });
+
+  it('says so when Quick Ask cannot take it either', async () => {
+    vi.useFakeTimers();
+    quickAsk.surfaced = new FakeWindow(true);
+    focusPageComposer.mockResolvedValue(false);
+
+    const press = toggleGlobalDictation(asWindow(new FakeWindow(true)), openMainWindow);
+    await vi.advanceTimersByTimeAsync(20_000);
+    await press;
+
+    expect(quickAsk.surfaced.sent).toEqual([]);
+    expect(notifications.map((entry) => entry.title)).toEqual(['Dictation did not start']);
+  });
+
+  // The message box is hidden while a dictation runs, so it cannot take the focus then.
+  it('ends a running dictation where it runs, though the message box is hidden', async () => {
+    const main = new FakeWindow(true);
+    await toggleGlobalDictation(asWindow(main), openMainWindow);
+    focusPageComposer.mockResolvedValue(false);
+
+    await toggleGlobalDictation(asWindow(main), openMainWindow);
+
+    expect(main.sent).toHaveLength(2);
+    expect(surfaceQuickAsk).not.toHaveBeenCalled();
+  });
+
+  describe('for a new chat', () => {
+    it('opens one and starts dictating there once its message box is ready', async () => {
+      vi.useFakeTimers();
+      const main = new FakeWindow(true);
+      const openNewChat = vi.fn(async () => asWindow(main));
+      focusPageComposer.mockResolvedValueOnce(false);
+
+      const press = dictateNewChat(asWindow(main), openNewChat);
+      await vi.advanceTimersByTimeAsync(2_000);
+      await press;
+
+      expect(openNewChat).toHaveBeenCalledTimes(1);
+      expect(main.sent).toEqual([ELECTRON_IPC_CHANNELS.voiceHotkey]);
+    });
+
+    it('ends a running dictation instead of opening another chat over it', async () => {
+      const main = new FakeWindow(true);
+      main.dictating = true;
+      const openNewChat = vi.fn(async () => asWindow(main));
+
+      await dictateNewChat(asWindow(main), openNewChat);
+
+      expect(openNewChat).not.toHaveBeenCalled();
+      expect(main.sent).toEqual([ELECTRON_IPC_CHANNELS.voiceHotkey]);
+    });
+
+    it('says so when the new chat never shows a message box', async () => {
+      vi.useFakeTimers();
+      const main = new FakeWindow(true);
+      focusPageComposer.mockResolvedValue(false);
+
+      const press = dictateNewChat(null, async () => asWindow(main));
+      await vi.advanceTimersByTimeAsync(20_000);
+      await press;
+
+      expect(main.sent).toEqual([]);
+      expect(notifications.map((entry) => entry.title)).toEqual(['Dictation did not start']);
+    });
   });
 
   it('toggles capture in the visible main window without raising quick ask', async () => {

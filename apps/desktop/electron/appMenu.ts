@@ -1,4 +1,4 @@
-import { Menu, app, type MenuItem, type MenuItemConstructorOptions } from 'electron';
+import { Menu, Notification, app, type MenuItem, type MenuItemConstructorOptions } from 'electron';
 import {
   COMPUTER_USE_STOP_SHORTCUT,
   HOST_MENU_SHORTCUTS,
@@ -9,6 +9,8 @@ import {
 } from '@agiworkforce/local-runtime-contract';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { isLaunchAtLoginEnabled, setLaunchAtLogin } from './launchAtLogin';
+import { createNativeNotification } from './runtime/nativeSurface';
+import { SettingRefused } from './settingRefused';
 import type { WindowArrangement, WindowTile } from './garnishCore';
 
 /**
@@ -32,7 +34,12 @@ function changeLaunchAtLogin(item: MenuItem): void {
     setLaunchAtLogin(item.checked);
   } catch (error) {
     item.checked = isLaunchAtLoginEnabled();
-    console.warn('[launch-at-login] the change was not saved:', error);
+    console.warn('[launch-at-login] the change was not made:', error);
+    if (!Notification.isSupported()) return;
+    createNativeNotification({
+      title: 'Launch at Login not changed',
+      body: error instanceof SettingRefused ? error.message : 'Try again.',
+    }).show();
   }
 }
 

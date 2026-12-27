@@ -162,6 +162,7 @@ export const HOST_SHORTCUT_KEYS = [
   'screenshot',
   'windowShot',
   'voice',
+  'voiceNewChat',
   'stop',
 ] as const;
 
@@ -183,10 +184,21 @@ export const HOST_SHORTCUT_CHOICES: Record<HostShortcutKey, readonly string[]> =
   screenshot: ['CommandOrControl+Shift+2', 'CommandOrControl+Shift+4', 'CommandOrControl+Alt+S'],
   windowShot: ['CommandOrControl+Shift+1', 'CommandOrControl+Alt+W', 'Alt+Shift+W'],
   voice: ['Alt+Shift+V', 'CommandOrControl+Alt+V', 'CommandOrControl+Alt+D'],
+  voiceNewChat: ['Alt+Shift+D', 'CommandOrControl+Alt+Y', 'Alt+Shift+J'],
   stop: ['CommandOrControl+Alt+.', 'Alt+Shift+.', 'CommandOrControl+Alt+K'],
 };
 
+/**
+ * On the page while it takes a dictation. The message box is hidden then, so
+ * the shell reads this to know that the next press ends the dictation.
+ */
+export const DICTATION_ACTIVE_ATTRIBUTE = 'data-agi-dictating';
+
+/** These claim no key for the whole computer until the person chooses one. */
+export const OFF_BY_DEFAULT_HOST_SHORTCUTS: readonly HostShortcutKey[] = ['voiceNewChat'];
+
 export function defaultHostShortcut(key: HostShortcutKey): string {
+  if (OFF_BY_DEFAULT_HOST_SHORTCUTS.includes(key)) return NO_HOST_SHORTCUT;
   return HOST_SHORTCUT_CHOICES[key][0] ?? NO_HOST_SHORTCUT;
 }
 
@@ -354,6 +366,7 @@ export interface HostPreferences {
    */
   stopShortcut?: string;
   newChatShortcut?: string;
+  voiceNewChatShortcut?: string;
   agentNotifications?: HostAgentNotificationPreferences;
   /**
    * Whether Quick Write is on: a held key, or the dictation shortcut pressed
@@ -380,6 +393,19 @@ export interface HostPreferences {
    * path is always one the user chose there.
    */
   worktreeLocation?: string;
+  /** Whether the system asks for a place for each file downloaded from the app's own windows. */
+  askWhereToSave?: boolean;
+  /**
+   * The folder those files go to while it does not ask. Empty means the
+   * system's Downloads folder. Written like `worktreeLocation`: a page never
+   * names the folder, it only opens the system folder picker.
+   */
+  downloadFolder?: string;
+  /**
+   * Whether automatic update downloads wait while macOS reports the network as
+   * constrained or expensive. Absent where the shell does not update itself.
+   */
+  pauseUpdatesOnLowData?: boolean;
   /** Days without activity after which a local session is archived; 0 is off. */
   autoArchiveIdleDays?: AutoArchiveIdleDays;
   /** How the terminal in coding sessions draws its cursor, copies and keeps history. */
@@ -466,6 +492,7 @@ export const HOST_SHORTCUT_PREFERENCE_KEYS: Record<HostShortcutKey, keyof HostPr
   screenshot: 'screenshotShortcut',
   windowShot: 'windowShotShortcut',
   voice: 'voiceShortcut',
+  voiceNewChat: 'voiceNewChatShortcut',
   stop: 'stopShortcut',
 };
 
@@ -559,6 +586,8 @@ export interface HostUpdateAvailability {
   metadataError?: string;
   readyToInstall?: boolean;
   downloading?: boolean;
+  /** The shell downloads this version later, because macOS says to spare the network it is on. */
+  waitingForNetwork?: boolean;
   /** ISO timestamp of the shell's most recent check, scheduled or asked for. */
   checkedAt?: string;
   /**

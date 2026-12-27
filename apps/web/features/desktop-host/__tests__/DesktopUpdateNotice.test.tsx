@@ -191,6 +191,21 @@ describe('DesktopUpdateNotice', () => {
     expect(openUpdateInstaller).toHaveBeenCalledTimes(1);
   });
 
+  it('stays hidden while the update waits for a network that is not low on data', async () => {
+    const checkForUpdate = vi.fn(async () => ({
+      available: true,
+      currentVersion: '1.2.0',
+      version: '1.3.0',
+      downloadUrl: 'https://agiworkforce.com/download',
+      waitingForNetwork: true,
+    }));
+    render(<DesktopUpdateNotice host={host({ checkForUpdate })} />);
+
+    await waitFor(() => expect(checkForUpdate).toHaveBeenCalledTimes(1));
+    await act(async () => undefined);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it('stays hidden while the update is still downloading', async () => {
     const checkForUpdate = vi.fn(async () => ({
       available: true,

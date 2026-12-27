@@ -41,6 +41,7 @@ import {
   autoUpdateDownloadFailed,
   autoUpdateState,
   autoUpdateSupported,
+  autoUpdateWaiting,
   checkForAutoUpdate,
   downloadedUpdate,
   installDownloadedUpdate,
@@ -171,6 +172,7 @@ import {
   type GuardPrompt,
   type LiveWork,
 } from './quitGuard';
+import { followDownloadChoice } from './appDownloads';
 import { installAppMenu, installDockMenu } from './appMenu';
 import {
   browserSignInState,
@@ -203,6 +205,7 @@ import { applicationsFolderStore, offerMoveToApplications } from './applications
 import { guardFirstLoad } from './firstLoadGuard';
 import { showLoadingOverlay } from './loadingOverlay';
 import { createScreenRetry } from './screenRetry';
+import { networkIsLowData } from './networkCost';
 import { hideWindow, shouldHideOnClose } from './windowLifecycle';
 import { isLaunchAtLoginEnabled, setLaunchAtLogin, syncLaunchAtLogin } from './launchAtLogin';
 import { CLOUD_APP_ORIGIN, DEEP_LINK_SCHEME, REMOTE_SESSION_PARTITION } from './config';
@@ -262,12 +265,14 @@ import { getPreferences, getShortcuts, saveSettings, saveSettingsDurably } from 
 import {
   changeGarnishShortcuts,
   registerGarnishShortcuts,
+  retryTakenShortcuts,
   shortcutRegistrations,
+  shortcutsInForce,
   unregisterGarnishShortcuts,
   type GarnishShortcutHandlers,
 } from './shortcuts';
 import { createTray, destroyTray, hasTray, refreshTrayMenu, type TrayActivity } from './tray';
-import { toggleGlobalDictation } from './voiceDictation';
+import { dictateNewChat, toggleGlobalDictation } from './voiceDictation';
 import {
   NO_PUBLIC_PAGE_BOUNCE,
   applyRemoteWindowPolicy,
@@ -940,6 +945,11 @@ function configureSession(targetSession: Electron.Session): void {
     },
     { useSystemPicker: true },
   );
+
+  followDownloadChoice(targetSession, () => {
+    const { askWhereToSave, downloadFolder } = getPreferences();
+    return { ask: askWhereToSave, folder: downloadFolder };
+  });
 }
 
 /**
@@ -1466,14 +1476,13 @@ function openNewChat(): void {
 const NEW_CHAT_COMPOSER_WAIT_MS = 5000;
 
 /**
- * The global New Chat Window shortcut: the main window, in front, on a new
- * chat with the cursor in the composer. A window already on an untouched new
- * chat is only raised, so a draft typed there survives a second press.
+ * The main window, in front, on a new chat. A window already on an untouched
+ * new chat is only raised, so a draft typed there survives a second press.
  */
-async function newChatFromShortcut(): Promise<void> {
+async function showNewChat(): Promise<BrowserWindow | null> {
   showMainWindow();
   const win = mainWindow;
-  if (!win || win.isDestroyed()) return;
+  if (!win || win.isDestroyed()) return null;
   const entry = shellWindows.get(win.id);
   const onNewChat =
     entry?.route === NEW_CHAT_ROUTE &&
@@ -1483,9 +1492,15 @@ async function newChatFromShortcut(): Promise<void> {
     if (entry) entry.route = NEW_CHAT_ROUTE;
     await win.loadURL(windowUrlFor(null)).catch(() => undefined);
   }
-  if (win.isDestroyed()) return;
+  if (win.isDestroyed()) return null;
   win.webContents.focus();
-  await focusComposerWhenReady(win, NEW_CHAT_COMPOSER_WAIT_MS);
+  return win;
+}
+
+/** The global New Chat Window shortcut: a new chat with the cursor in the composer. */
+async function newChatFromShortcut(): Promise<void> {
+  const win = await showNewChat();
+  if (win) await focusComposerWhenReady(win, NEW_CHAT_COMPOSER_WAIT_MS);
 }
 
 function closeAllShellWindows(): void {
@@ -2017,6 +2032,7 @@ const garnishHandlers = {
   onScreenshot: () => void captureToChat(mainWindow),
   onWindowShot: () => void captureWindowToChat(mainWindow, () => frontWindowIdOutside(process.pid)),
   onVoice: () => void dictateFromShortcut(),
+  onVoiceNewChat: () => void dictateNewChat(mainWindow, showNewChat),
   onStopAgents: () => void stopAgentsFromShortcut(),
   onStopAll: () => void confirmStopAll(),
   onHandBackScreen: handBackScreen,
@@ -2033,12 +2049,17 @@ const garnishShortcutHandlers: GarnishShortcutHandlers = {
   onScreenshot: garnishHandlers.onScreenshot,
   onWindowShot: garnishHandlers.onWindowShot,
   onVoice: garnishHandlers.onVoice,
+  onVoiceNewChat: garnishHandlers.onVoiceNewChat,
   onStop: garnishHandlers.onStopAgents,
 };
 
 function applyGarnishShortcuts(): void {
   unregisterGarnishShortcuts();
   registerGarnishShortcuts(garnishShortcutHandlers);
+}
+
+function retryHeldShortcuts(): void {
+  if (retryTakenShortcuts()) refreshTrayMenu(garnishHandlers);
 }
 
 /**
@@ -2050,7 +2071,7 @@ function applyGarnishShortcuts(): void {
  */
 function hostPreferencesState(): HostPreferencesState {
   const preferences = getPreferences();
-  const shortcuts = getShortcuts();
+  const shortcuts = shortcutsInForce();
   const registrations = shortcutRegistrations();
 
   return {
@@ -2065,6 +2086,7 @@ function hostPreferencesState(): HostPreferencesState {
       screenshotShortcut: shortcuts.screenshotShortcut,
       windowShotShortcut: shortcuts.windowShotShortcut,
       voiceShortcut: shortcuts.voiceShortcut,
+      voiceNewChatShortcut: shortcuts.voiceNewChatShortcut,
       stopShortcut: shortcuts.stopShortcut,
       agentNotifications: preferences.agentNotifications,
       ...(process.platform === 'darwin'
@@ -2076,6 +2098,11 @@ function hostPreferencesState(): HostPreferencesState {
       preventSleepWhileRunning: preferences.preventSleepWhileRunning,
       worktreeBranchPrefix: preferences.worktreeBranchPrefix,
       worktreeLocation: preferences.worktreeLocation,
+      askWhereToSave: preferences.askWhereToSave,
+      downloadFolder: preferences.downloadFolder,
+      ...(autoUpdateSupported()
+        ? { pauseUpdatesOnLowData: preferences.pauseUpdatesOnLowData }
+        : {}),
       autoArchiveIdleDays: preferences.autoArchiveIdleDays,
       terminal: preferences.terminal,
       ...(agiCodeAvailable() ? { agiCode: preferences.agiCode } : {}),
@@ -2264,12 +2291,13 @@ async function confirmCliPath(
   return (await confirmPreference(window, `cli-path ${resolved}`, options)) ? resolved : null;
 }
 
-async function chooseWorktreeLocation(
+async function chooseFolder(
   window: BrowserWindow | null,
+  title: string,
   current: string,
 ): Promise<string | null> {
   const options = {
-    title: 'Choose where new worktrees go',
+    title,
     buttonLabel: 'Use This Folder',
     properties: ['openDirectory' as const, 'createDirectory' as const],
     ...(current === '' ? {} : { defaultPath: current }),
@@ -2365,10 +2393,31 @@ async function writeHostPreferences(
   if (typeof patch.worktreeLocation === 'string') {
     if (patch.worktreeLocation === '') saveSettingsDurably({ worktreeLocation: '' });
     else {
-      const chosen = await chooseWorktreeLocation(window, before.worktreeLocation);
+      const chosen = await chooseFolder(
+        window,
+        'Choose where new worktrees go',
+        before.worktreeLocation,
+      );
       if (chosen !== null) saveSettingsDurably({ worktreeLocation: chosen });
     }
     if (getPreferences().worktreeLocation !== before.worktreeLocation) applyWorktreesRootChange();
+  }
+
+  if (typeof patch.askWhereToSave === 'boolean') {
+    saveSettingsDurably({ askWhereToSave: patch.askWhereToSave });
+  }
+
+  if (typeof patch.downloadFolder === 'string') {
+    const chosen =
+      patch.downloadFolder === ''
+        ? ''
+        : await chooseFolder(window, 'Choose where downloads go', before.downloadFolder);
+    if (chosen !== null) saveSettingsDurably({ downloadFolder: chosen });
+  }
+
+  if (typeof patch.pauseUpdatesOnLowData === 'boolean') {
+    saveSettingsDurably({ pauseUpdatesOnLowData: patch.pauseUpdatesOnLowData });
+    if (!patch.pauseUpdatesOnLowData) void checkForAutoUpdate();
   }
 
   if (isAutoArchiveIdleDays(patch.autoArchiveIdleDays)) {
@@ -2580,7 +2629,7 @@ async function cloudUpdateAvailability(): Promise<DesktopCloudUpdateAvailability
     };
   }
   const staged = downloadedUpdate();
-  if (update.available && staged === null) checkForAutoUpdate();
+  if (update.available && staged === null) await checkForAutoUpdate();
   const nativeUpdateState = autoUpdateState();
   const readyVersion = downloadedUpdate();
   return {
@@ -2592,6 +2641,9 @@ async function cloudUpdateAvailability(): Promise<DesktopCloudUpdateAvailability
     installsAutomatically: nativeUpdateState === 'downloading' || readyVersion !== null,
     downloading: nativeUpdateState === 'downloading',
     readyToInstall: readyVersion !== null,
+    ...(update.available && readyVersion === null && autoUpdateWaiting()
+      ? { waitingForNetwork: true }
+      : {}),
     checkedAt: new Date().toISOString(),
   };
 }
@@ -2803,10 +2855,15 @@ if (!hasSingleInstanceLock) {
     });
     // The Window menu says whether the front window is on a conversation, so it
     // is rebuilt when the front window changes rather than once at launch.
-    app.on('browser-window-focus', installMenu);
+    app.on('browser-window-focus', () => {
+      installMenu();
+      retryHeldShortcuts();
+    });
     app.on('browser-window-blur', installMenu);
     syncLaunchAtLogin();
     applyGarnishShortcuts();
+    powerMonitor.on('resume', retryHeldShortcuts);
+    powerMonitor.on('unlock-screen', retryHeldShortcuts);
 
     configureSimulator({
       onChange: (status) => sendRuntimeEvent({ kind: 'simulator-changed', status }),
@@ -2898,7 +2955,13 @@ if (!hasSingleInstanceLock) {
     configureQuickAskHandoff(openRouteFromQuickAsk);
     startQuickWrite();
     setTimeout(warmUpQuickAsk, QUICK_ASK_WARMUP_MS).unref?.();
-    if (autoUpdateSupported()) startAutoUpdate(installedMacArchitecture(), announceUpdateReady);
+    if (autoUpdateSupported()) {
+      startAutoUpdate(
+        installedMacArchitecture(),
+        announceUpdateReady,
+        async () => getPreferences().pauseUpdatesOnLowData && (await networkIsLowData()),
+      );
+    }
     void startPairingBridge();
     recordDesktopEvent({ domain: 'launch', outcome: 'ok' });
 

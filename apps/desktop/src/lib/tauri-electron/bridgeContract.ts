@@ -32,6 +32,7 @@ export const ELECTRON_IPC_CHANNELS = {
   notify: 'agi:notify',
   deepLink: 'agi:deep-link',
   voiceHotkey: 'agi:voice-hotkey',
+  voiceHeard: 'agi:voice-heard',
   hostCommand: 'agi:host-command',
   terminalState: 'agi:terminal-state',
   sideChatState: 'agi:side-chat-state',

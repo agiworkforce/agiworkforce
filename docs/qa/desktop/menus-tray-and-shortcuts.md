@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 Every line of the menus at the top of the screen, of the AGI symbol in the menu bar and of the Dock icon, and every key they show. What a line opens is tested in its own file; here it must open.
 
@@ -48,6 +48,8 @@ Every line of the menus at the top of the screen, of the AGI symbol in the menu 
 - `tray:desktop/build-menu`
 - `tray:desktop/under-heading`
 - `notification:desktop/shortcuts-warn-once`
+- `notification:desktop/shortcuts-notify`
+- `notification:desktop/app-menu-change-launch-at-login`
 - `notification:desktop/tray-apply-shortcut`
 - `notification:desktop/main-stop-agents-from-shortcut`
 - `shortcut:desktop/global-quick-ask`
@@ -55,6 +57,7 @@ Every line of the menus at the top of the screen, of the AGI symbol in the menu 
 - `shortcut:desktop/global-screenshot`
 - `shortcut:desktop/global-window-shot`
 - `shortcut:desktop/global-voice`
+- `shortcut:desktop/global-voice-new-chat`
 - `shortcut:desktop/global-stop`
 
 ## Set up for this file
@@ -68,7 +71,7 @@ In a run from the repository the first menu after the Apple symbol is named "Ele
 
 ## Flow DESK-MENU-01: The first menu, File and Edit
 
-Covers: `app-menu:desktop/settings-item`, `app-menu:desktop/apple-menu`, `app-menu:desktop/file-menu`, `app-menu:desktop/edit-menu`, `app-menu:desktop/find-menu`, `shortcut:desktop/new-chat`, `shortcut:desktop/new-window`, `shortcut:desktop/settings`, `shortcut:desktop/close-window`, `shortcut:desktop/open-folder`, `shortcut:desktop/find`, `shortcut:desktop/find-next`, `shortcut:desktop/find-previous`
+Covers: `app-menu:desktop/settings-item`, `app-menu:desktop/apple-menu`, `app-menu:desktop/file-menu`, `app-menu:desktop/edit-menu`, `app-menu:desktop/find-menu`, `shortcut:desktop/new-chat`, `shortcut:desktop/new-window`, `shortcut:desktop/settings`, `shortcut:desktop/close-window`, `shortcut:desktop/open-folder`, `shortcut:desktop/find`, `shortcut:desktop/find-next`, `shortcut:desktop/find-previous`, `notification:desktop/app-menu-change-launch-at-login`
 
 First run: to confirm
 
@@ -141,10 +144,11 @@ First run: to confirm
 | 52 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 53 | Error | Press Command , (comma) | The Settings window opens; parts that need the server say so | 20 s |
 | 54 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 55 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 56 | Offline | Press Command N | "Can't reach AGI" with "Try again" | 15 s |
-| 57 | Offline | Set up GATE-NORMAL | The page comes back by itself | 70 s |
-| 58 | Refresh | Choose "Reload" in the menu "View" | The same page and the same menus | 15 s |
+| 55 | Error | Choose "Launch at Login" in the first menu when macOS does not take it | BLOCKED unless macOS refuses: the tick goes back, and a notification "Launch at Login not changed" says to turn on or add AGI Desktop in System Settings, General, Login Items | 5 s |
+| 56 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 57 | Offline | Press Command N | "Can't reach AGI" with "Try again" | 15 s |
+| 58 | Offline | Set up GATE-NORMAL | The page comes back by itself | 70 s |
+| 59 | Refresh | Choose "Reload" in the menu "View" | The same page and the same menus | 15 s |
 
 ### Pass
 
@@ -298,7 +302,7 @@ First run: to confirm
 | 27 | Choose "What's New" in the menu "Help" | The browser opens the page with the changes | 15 s |
 | 28 | Choose "AGI Desktop Support" in the menu "Help" | The browser opens the support page. Send nothing | 15 s |
 | 29 | Switch to AGI Desktop | The chat page | 3 s |
-| 30 | Press Command / | "Keyboard Shortcuts" with the keys of the program, such as "Quick Ask" and "New window" | 5 s |
+| 30 | Press Command / | "Keyboard Shortcuts" with the keys of the program, such as "Quick Ask" and "New window". A key that another app holds is not in the list | 5 s |
 | 31 | Press Escape | It closes | 2 s |
 | 32 | Choose "Send Feedback" in the menu "Help" | The feedback window. Send nothing | 5 s |
 | 33 | Press Escape | It closes | 2 s |
@@ -351,7 +355,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow DESK-TRAY-01: The AGI symbol and the keys that work everywhere
 
-Covers: `tray:desktop/under-heading`, `tray:desktop/shortcut-choice-items`, `tray:desktop/shortcut-submenu`, `tray:desktop/session-items`, `tray:desktop/activity-items`, `tray:desktop/build-menu`, `notification:desktop/shortcuts-warn-once`, `notification:desktop/tray-apply-shortcut`, `notification:desktop/main-stop-agents-from-shortcut`, `shortcut:desktop/global-quick-ask`, `shortcut:desktop/global-new-chat`, `shortcut:desktop/global-screenshot`, `shortcut:desktop/global-window-shot`, `shortcut:desktop/global-voice`, `shortcut:desktop/global-stop`
+Covers: `tray:desktop/under-heading`, `tray:desktop/shortcut-choice-items`, `tray:desktop/shortcut-submenu`, `tray:desktop/session-items`, `tray:desktop/activity-items`, `tray:desktop/build-menu`, `notification:desktop/shortcuts-warn-once`, `notification:desktop/shortcuts-notify`, `notification:desktop/tray-apply-shortcut`, `notification:desktop/main-stop-agents-from-shortcut`, `shortcut:desktop/global-quick-ask`, `shortcut:desktop/global-new-chat`, `shortcut:desktop/global-screenshot`, `shortcut:desktop/global-window-shot`, `shortcut:desktop/global-voice`, `shortcut:desktop/global-voice-new-chat`, `shortcut:desktop/global-stop`
 
 First run: to confirm
 
@@ -365,7 +369,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the AGI symbol at the top right of the screen | "Open AGI Desktop", "New Chat", "Stop All Agents…" greyed out, "Quick Ask" ⌥⇧Space, "Screenshot to Chat" ⌘⇧2, "Window to Chat" ⌘⇧1, "Dictation" ⌥⇧V, "Shortcuts", "Check for Updates…" and "Quit AGI Desktop" | 3 s |
+| 1 | Click the AGI symbol at the top right of the screen | "Open AGI Desktop", "New Chat", "Stop All Agents…" greyed out, "Quick Ask" ⌥⇧Space, "Screenshot to Chat" ⌘⇧2, "Window to Chat" ⌘⇧1, "Dictation" ⌥⇧V, "Dictate New Chat" without keys, "Shortcuts", "Check for Updates…" and "Quit AGI Desktop" | 3 s |
 | 2 | Press Escape | The list closes | 2 s |
 | 3 | Close the window | No window | 3 s |
 | 4 | Choose "Open AGI Desktop" in the AGI symbol | The window with its chat | 5 s |
@@ -381,50 +385,60 @@ First run: to confirm
 | 14 | Press Command V in the message box | What you had copied before as text, not the picture of the screen | 3 s |
 | 15 | Press Option Shift V | Dictation starts in the message box, or macOS asks for the microphone | 5 s |
 | 16 | Press Option Shift V | Dictation ends | 10 s |
-| 17 | Press Command Option . | A notification "Nothing to stop" with "No agent turn was running." | 5 s |
-| 18 | Hover "Shortcuts" in the AGI symbol | Six headings, "Quick Ask", "New Chat Window", "Screenshot to Chat", "Window to Chat", "Dictation", "Stop Agents", with three choices each and a mark at the chosen one | 3 s |
-| 19 | Choose ⌥⌘A under "Quick Ask" in "Shortcuts" | The list closes and "Quick Ask" shows ⌥⌘A | 3 s |
-| 20 | Press Command Option A | The small panel | 5 s |
-| 21 | Press Option Shift Space | Nothing: the old keys are free again. The panel stays or closes only by losing the keyboard | 3 s |
-| 22 | Choose ⌥⇧Space under "Quick Ask" in "Shortcuts" | The first choice is back | 3 s |
-| 23 | Set up OPEN-CODE and start `QA long` in a local session of `agi-qa-code` | Lines appear | 60 s |
-| 24 | Click the AGI symbol at the top right of the screen | A heading "Running" with "Coding in agi-qa-code", and "Stop All Agents…" is dark | 3 s |
-| 25 | Click "Coding in agi-qa-code" in that list | The session is in front | 5 s |
-| 26 | Choose "Stop All Agents…" in the AGI symbol | "This stops every agent working on this computer." with "Cancel" and "Stop All" | 5 s |
-| 27 | Click "Cancel" | The lines go on | 3 s |
-| 28 | Press Command Option . | The lines stop at once without a question, and a notification "Agents stopped" with "Stopped 1 running turn." | 10 s |
-| 29 | Type `QA tool shell {"command":"npm test"}` in the session | The words are in the box | 2 s |
-| 30 | Press Return | The session asks for approval, or says that the tool was not offered. Write which | 40 s |
-| 31 | Look at the AGI symbol's list while a session asks | A heading "Waiting for Approval" with what it asks and the folder in brackets, and a number on the Dock icon | 5 s |
-| 32 | Look at the list after computer use was allowed or taken over | "Hand Back Screen Control" and "Stop Computer Use and Revoke Access…". Steps are in `desktop/permissions-computer-use-and-dialogs.md` | 3 s |
-| 33 | Press Command Option . while the screen is taken over | The notification "Screen control is yours", with "Agents cannot control the screen until you choose Hand Back Screen Control." BLOCKED unless a screen task is open | 5 s |
+| 17 | Choose ⌥⇧D under "Dictate New Chat" in "Shortcuts" of the AGI symbol | The list closes and "Dictate New Chat" shows ⌥⇧D | 3 s |
+| 18 | Click a Finder window | Finder is in front | 2 s |
+| 19 | Press Option Shift D | The window of AGI Desktop on a new chat, and dictation starts there | 15 s |
+| 20 | Press Option Shift D | Dictation ends in the same chat | 10 s |
+| 21 | Choose "No Shortcut" under "Dictate New Chat" in "Shortcuts" | "Dictate New Chat" has no keys again | 3 s |
+| 22 | Press Command , (comma) | The Settings window, which has no message box | 10 s |
+| 23 | Press Option Shift V | The small Quick Ask panel, and dictation starts there | 10 s |
+| 24 | Press Option Shift V | Dictation ends in the panel | 10 s |
+| 25 | Press Escape | The panel is gone | 3 s |
+| 26 | Press Command Option . | A notification "Nothing to stop" with "No agent turn was running." | 5 s |
+| 27 | Hover "Shortcuts" in the AGI symbol | Seven headings, "Quick Ask", "New Chat Window", "Screenshot to Chat", "Window to Chat", "Dictation", "Dictate New Chat", "Stop Agents", with three choices each, "No Shortcut" under all but the last, and a mark at the chosen one | 3 s |
+| 28 | Choose ⌥⌘A under "Quick Ask" in "Shortcuts" | The list closes and "Quick Ask" shows ⌥⌘A | 3 s |
+| 29 | Press Command Option A | The small panel | 5 s |
+| 30 | Press Option Shift Space | Nothing: the old keys are free again. The panel stays or closes only by losing the keyboard | 3 s |
+| 31 | Choose ⌥⇧Space under "Quick Ask" in "Shortcuts" | The first choice is back | 3 s |
+| 32 | Set up OPEN-CODE and start `QA long` in a local session of `agi-qa-code` | Lines appear | 60 s |
+| 33 | Click the AGI symbol at the top right of the screen | A heading "Running" with "Coding in agi-qa-code", and "Stop All Agents…" is dark | 3 s |
+| 34 | Click "Coding in agi-qa-code" in that list | The session is in front | 5 s |
+| 35 | Choose "Stop All Agents…" in the AGI symbol | "This stops every agent working on this computer." with "Cancel" and "Stop All" | 5 s |
+| 36 | Click "Cancel" | The lines go on | 3 s |
+| 37 | Press Command Option . | The lines stop at once without a question, and a notification "Agents stopped" with "Stopped 1 running turn." | 10 s |
+| 38 | Type `QA tool shell {"command":"npm test"}` in the session | The words are in the box | 2 s |
+| 39 | Press Return | The session asks for approval, or says that the tool was not offered. Write which | 40 s |
+| 40 | Look at the AGI symbol's list while a session asks | A heading "Waiting for Approval" with what it asks and the folder in brackets, and a number on the Dock icon | 5 s |
+| 41 | Look at the list after computer use was allowed or taken over | "Hand Back Screen Control" and "Stop Computer Use and Revoke Access…". Steps are in `desktop/permissions-computer-use-and-dialogs.md` | 3 s |
+| 42 | Press Command Option . while the screen is taken over | The notification "Screen control is yours", with "Agents cannot control the screen until you choose Hand Back Screen Control." BLOCKED unless a screen task is open | 5 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 34 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 35 | Loading | Choose "New Chat" in the AGI symbol | The window at once, the new chat after at least 5 seconds | 30 s |
-| 36 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 37 | Repeated press | Press Command Shift 2 five times quickly | One or two pictures at most, never five; the window comes back | 15 s |
-| 38 | Repeated press | Press Option Shift Space four times quickly | The panel is closed at the end, or open once | 5 s |
-| 39 | Session ends while idle | Set up SESSION-REVOKED | The window shows the page or "Sign in to AGI" | 75 s |
-| 40 | Session ends while idle | Press Option Shift Space | The panel, or the main window with "Sign in to AGI". Never an empty panel | 15 s |
-| 41 | Session ends mid-action | Press Command Shift 2 on "Sign in to AGI" | A notification "Screenshot copied to clipboard" with words that the image was not attached | 10 s |
-| 42 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
-| 43 | Input limits | Look at "Stop Agents" under "Shortcuts" | It has three choices and none that turns it off | 3 s |
-| 44 | Empty | Look | With nothing running the list has no headings "Running" or "Waiting for Approval" | 3 s |
-| 45 | Error | Run the start line with `$HOME/agi-qa-desktop-2` in place of `$HOME/agi-qa-desktop` | A second program and a second AGI symbol. When macOS refuses it the keys: a notification "Shortcut unavailable" with the keys, "is already in use by another app." and "Use the AGI Desktop menu bar instead.". Write which | 40 s |
-| 46 | Error | Choose another keys line under "Stop Agents" in "Shortcuts" of the second copy, one the first copy uses | The mark moves, or a notification "Shortcut not changed" that says "The shortcut it had is kept." | 5 s |
-| 47 | Error | Quit the second copy | One AGI symbol is left | 10 s |
-| 48 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 49 | Offline | Choose "Check for Updates…" in the AGI symbol | "AGI Desktop update information is currently unavailable." with "OK" | 20 s |
-| 50 | Offline | Click "OK" | It is gone | 2 s |
-| 51 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 52 | Refresh | Choose "Quit AGI Desktop" in the AGI symbol | The program and the symbol are gone | 10 s |
-| 53 | Refresh | Set up DESK-START | The symbol is back with the shortcuts as you left them | 30 s |
-| 54 | Refresh | Look on Windows | BLOCKED, needs a Windows PC: the symbol is in the tray at the bottom right, one click opens the window, the menus have "Settings" without dots, "Launch at Login" in "File", and the keys use Ctrl and Alt | 5 s |
-| 55 | Refresh | Look on Linux | BLOCKED, needs a Linux PC: the symbol is where the desktop shows tray icons; without a tray the program ends with its last window | 5 s |
+| 43 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 44 | Loading | Choose "New Chat" in the AGI symbol | The window at once, the new chat after at least 5 seconds | 30 s |
+| 45 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 46 | Repeated press | Press Command Shift 2 five times quickly | One or two pictures at most, never five; the window comes back | 15 s |
+| 47 | Repeated press | Press Option Shift Space four times quickly | The panel is closed at the end, or open once | 5 s |
+| 48 | Session ends while idle | Set up SESSION-REVOKED | The window shows the page or "Sign in to AGI" | 75 s |
+| 49 | Session ends while idle | Press Option Shift Space | The panel, or the main window with "Sign in to AGI". Never an empty panel | 15 s |
+| 50 | Session ends mid-action | Press Command Shift 2 on "Sign in to AGI" | A notification "Screenshot copied to clipboard" with words that the image was not attached | 10 s |
+| 51 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
+| 52 | Input limits | Look at "Stop Agents" under "Shortcuts" | It has three choices and none that turns it off | 3 s |
+| 53 | Empty | Look | With nothing running the list has no headings "Running" or "Waiting for Approval" | 3 s |
+| 54 | Error | Run the start line with `$HOME/agi-qa-desktop-2` in place of `$HOME/agi-qa-desktop` | A second program and a second AGI symbol. When macOS refuses it the keys: a notification "Shortcut unavailable" with the keys, "is already in use by another app." and "Use the AGI Desktop menu bar instead.". For Stop Agents it says "Stop Agents shortcut changed" with the keys it has now, or "Stop Agents has no shortcut". Write which | 40 s |
+| 55 | Error | Choose another keys line under "Stop Agents" in "Shortcuts" of the second copy, one the first copy uses | The mark moves, or a notification "Shortcut not changed" that says "The shortcut it had is kept." | 5 s |
+| 56 | Error | Quit the second copy | One AGI symbol is left | 10 s |
+| 57 | Error | Click the window of the copy that is left | When a key was refused before, it works now, and "Stop Agents shortcut is back" tells that Stop Agents has its own keys again | 5 s |
+| 58 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 59 | Offline | Choose "Check for Updates…" in the AGI symbol | "AGI Desktop update information is currently unavailable." with "OK" | 20 s |
+| 60 | Offline | Click "OK" | It is gone | 2 s |
+| 61 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 62 | Refresh | Choose "Quit AGI Desktop" in the AGI symbol | The program and the symbol are gone | 10 s |
+| 63 | Refresh | Set up DESK-START | The symbol is back with the shortcuts as you left them | 30 s |
+| 64 | Refresh | Look on Windows | BLOCKED, needs a Windows PC: the symbol is in the tray at the bottom right, one click opens the window, the menus have "Settings" without dots, "Launch at Login" in "File", and the keys use Ctrl and Alt | 5 s |
+| 65 | Refresh | Look on Linux | BLOCKED, needs a Linux PC: the symbol is where the desktop shows tray icons; without a tray the program ends with its last window | 5 s |
 
 ### Pass
 
