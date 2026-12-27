@@ -19,7 +19,7 @@ import {
 import type { KeysetCursor } from '@/lib/identity/pagination';
 import { generateReferenceId } from '@/lib/support/handoff/reference-id';
 import { redactReportText } from '@/lib/support/handoff/transcript';
-import { unprovenViaSql } from '@/lib/support/tickets/case-words';
+import { deskViaSql, unprovenViaSql } from '@/lib/support/tickets/case-words';
 import { storableText } from '@/lib/storable-text';
 
 import { SUPPORT_ASSISTANT_TURN_BOUND_SECONDS } from './config';
@@ -136,13 +136,14 @@ export async function listOwnedConversations(
   );
 }
 
-export async function listMessageRows(
+function threadRows(
   db: Tx,
   conversationId: string,
   options: { after: number; limit: number },
+  viaSql: (message: string) => string,
 ): Promise<MessageRow[]> {
   return db.query<MessageRow>(
-    `select ${MESSAGE_COLUMNS}, ${unprovenViaSql('m')} as via
+    `select ${MESSAGE_COLUMNS}, ${viaSql('m')} as via
        from public.support_handoff_messages m
       where session_id = $1 and seq > $2
       order by seq asc
@@ -151,13 +152,31 @@ export async function listMessageRows(
   );
 }
 
-/** The staff view of the thread (with the specialist's user id). */
+/** The thread as the account holder reads it. */
+export async function listMessageRows(
+  db: Tx,
+  conversationId: string,
+  options: { after: number; limit: number },
+): Promise<MessageRow[]> {
+  return threadRows(db, conversationId, options, unprovenViaSql);
+}
+
+/** The same, with the specialist's user id. */
 export async function listConversationMessages(
   db: Tx,
   conversationId: string,
   options: { after: number; limit: number },
 ): Promise<SupportStaffMessageView[]> {
   return (await listMessageRows(db, conversationId, options)).map(toStaffMessageView);
+}
+
+/** The thread as the desk shows it, with what a visitor wrote marked also after a claim. */
+export async function listDeskMessages(
+  db: Tx,
+  conversationId: string,
+  options: { after: number; limit: number },
+): Promise<SupportStaffMessageView[]> {
+  return (await threadRows(db, conversationId, options, deskViaSql)).map(toStaffMessageView);
 }
 
 // --- Create -------------------------------------------------------------------

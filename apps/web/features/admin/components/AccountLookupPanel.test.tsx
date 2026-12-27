@@ -30,6 +30,7 @@ import {
   usageResetResource,
   spendBankedResetResource,
 } from '../lib/step-up-resources';
+import { formatDateTime } from '../lib/operator-format';
 import AccountLookupPanel from './AccountLookupPanel';
 
 type CsrfModule = typeof import('@/lib/client/csrf');
@@ -470,6 +471,7 @@ describe('what the second operator sees before approving', () => {
     id: 'grant-1',
     organization_id: 'org-a',
     requested_by: 'user_operator_1',
+    requested_at: new Date().toISOString(),
     reason: 'The member asked us to look at a failed import.',
     ticket_ref: CASE_ID,
     status: 'pending',
@@ -494,7 +496,7 @@ describe('what the second operator sees before approving', () => {
       ),
     );
     await openAccount();
-    const row = (await screen.findByRole('button', { name: 'Approve' })).closest('li');
+    const row = (await screen.findByRole('button', { name: 'Deny' })).closest('li');
     return within(row as HTMLElement);
   }
 
@@ -508,6 +510,35 @@ describe('what the second operator sees before approving', () => {
     expect(row.getByRole('link', { name: 'Open the case' })).toHaveAttribute(
       'href',
       `/admin/support?case=${CASE_ID}`,
+    );
+  });
+
+  const askedAgo = (minutes: number) => ({
+    ...GRANT,
+    requested_at: new Date(Date.now() - minutes * 60_000 + 30_000).toISOString(),
+  });
+
+  it('shows when it was asked for', async () => {
+    const row = await openGrant({ ...GRANT, requested_at: '2026-12-27T09:30:00.000Z' });
+    expect(row.getByText(/Asked/)).toHaveTextContent(
+      `Asked ${formatDateTime('2026-12-27T09:30:00.000Z')} by user_operator_1`,
+    );
+  });
+
+  it.each([
+    ['the whole hour', 60, 'for the next hour.'],
+    ['what is left of the eight hours', 7 * 60 + 40, 'for the next 20 min.'],
+  ])('promises %s before approving', async (_what, minutes, promised) => {
+    const row = await openGrant(askedAgo(minutes));
+    fireEvent.click(row.getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(promised);
+  });
+
+  it('offers no approval after eight hours, and says why', async () => {
+    const row = await openGrant(askedAgo(8 * 60 + 1));
+    expect(row.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+    expect(row.getByText(/Asked for more than 8 hours ago/)).toHaveTextContent(
+      'can no longer be approved',
     );
   });
 
@@ -541,6 +572,7 @@ describe('support access grants of another workspace', () => {
                   id: 'grant-1',
                   organization_id: 'org-a',
                   requested_by: 'user_operator_1',
+                  requested_at: new Date().toISOString(),
                   reason: 'Reported missing messages.',
                   ticket_ref: 'SUP-4821',
                   status: 'pending',

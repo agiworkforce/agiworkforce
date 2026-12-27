@@ -200,10 +200,16 @@ function harness(
     return grant;
   }
 
-  function approve(params: unknown[]): GrantRecord[] {
+  function approve(sql: string, params: unknown[]): GrantRecord[] {
     const [id, approver, ttlMs, ceilingMs] = params as [string, string, number, number];
     const grant = grants.find((row) => row.id === id && row.status === 'pending');
     if (!grant) return [];
+    if (
+      sql.includes('requested_at + make_interval(secs => $4::double precision / 1000) > now()') &&
+      Date.parse(grant.requested_at) + ceilingMs <= clock
+    ) {
+      return [];
+    }
     if (grant.requested_by_user_id === approver) {
       throw new Error('support_access_grants_needs_a_second_approver');
     }
@@ -232,7 +238,7 @@ function harness(
       const last = own.at(-1);
       return (last ? [{ entry_hash: last.entry_hash }] : []) as never[];
     }
-    if (sql.includes("set status = 'approved'")) return approve(params) as never[];
+    if (sql.includes("set status = 'approved'")) return approve(sql, params) as never[];
     if (sql.includes("set status = 'denied'")) {
       const grant = grants.find((row) => row.id === params[0] && row.status === 'pending');
       if (!grant) return [] as never[];
@@ -471,6 +477,43 @@ describe('approval needs a second operator', () => {
       ttlMs: MAX_SUPPORT_ACCESS_TTL_MS,
     });
     expect(Date.parse(grant.expiresAt ?? '') - Date.parse(grant.requestedAt)).toBeLessThanOrEqual(
+      MAX_SUPPORT_ACCESS_TTL_MS,
+    );
+  });
+});
+
+describe('a request that has run out', () => {
+  async function waited(ms: number) {
+    const h = harness();
+    const { id } = await requestSupportAccess({
+      db: h.db,
+      organizationId: ORG,
+      requestedByUserId: REQUESTER,
+      reason: REASON,
+      ticketRef: TICKET,
+      purpose: 'support',
+      scopes: ['conversations'],
+    });
+    h.advance(ms);
+    return {
+      h,
+      approve: () => approveSupportAccess({ db: h.db, grantId: id, actorUserId: APPROVER }),
+    };
+  }
+
+  it('is not approved once eight hours have passed, and says why', async () => {
+    const { h, approve } = await waited(MAX_SUPPORT_ACCESS_TTL_MS);
+    await expect(approve()).rejects.toThrow(
+      'This access was asked for more than 8 hours ago, and access always ends 8 hours after it was asked for. Deny this request and make a new one.',
+    );
+    expect(h.grants[0]?.status).toBe('pending');
+    expect(h.events.map((event) => event.event)).toEqual(['requested']);
+  });
+
+  it('is approved just before, until the eight hours end', async () => {
+    const { h, approve } = await waited(MAX_SUPPORT_ACCESS_TTL_MS - 60_000);
+    const grant = await approve();
+    expect(Date.parse(grant.expiresAt ?? '') - Date.parse(h.grants[0]!.requested_at)).toBe(
       MAX_SUPPORT_ACCESS_TTL_MS,
     );
   });

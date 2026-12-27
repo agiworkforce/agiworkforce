@@ -100,8 +100,9 @@ Mac's password. No code can stop that person, so these make it visible instead:
    is a constraint rather than a code path. Access ends at `expires_at` whether
    or not anything has run; the daily `/api/cron/expire-support-access-grants`
    sweep then marks the grant `expired` and appends its `expired` trail entry,
-   keeping the approval. It needs migration 0403 applied first, and answers 500
-   (with the counts) when a grant could not be closed.
+   keeping the approval. The eight hours count from the request, so a request older
+   than that can no longer be approved: deny it and make a new one. The sweep needs migration
+   0403 applied first, and answers 500 (with the counts) when a grant could not be closed.
 4. `action: "revoke"` ends a grant early, and `action: "deny"` closes a request
    that should not have been made. Both are recorded.
 
