@@ -204,6 +204,7 @@ const durable = vi.hoisted(() => {
 const persistQuestion = vi.hoisted(() => vi.fn());
 vi.mock('@/app/api/chat/conversations/[id]/messages/lib/persist-message', () => ({
   persistConversationMessage: persistQuestion,
+  withdrawConversationQuestion: vi.fn(async () => true),
 }));
 const workflowMocks = vi.hoisted(() => ({
   start: vi.fn(),

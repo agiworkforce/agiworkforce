@@ -9,6 +9,8 @@ type ScanModule3 = typeof import('@/lib/user-connector-tools');
 type ScanModule4 = typeof import('@/app/api/llm/v1/chat/completions/lib/tool-loop');
 type ScanModule5 = typeof import('@/lib/services/managed-usage-request-service');
 type ScanModule6 = typeof import('@/lib/services/provider-adapter-service');
+type PersistMessageModule =
+  typeof import('@/app/api/chat/conversations/[id]/messages/lib/persist-message');
 type ScanModule7 = typeof import('@/lib/server/adult-eligibility');
 
 const ZHIPU_MODEL_ID = requireProviderDefaultModel('zhipu');
@@ -159,6 +161,18 @@ vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
   createCloudAgentRun: runServiceMocks.createRun,
   findActiveCloudAgentRunForConversation: runServiceMocks.findActive,
 }));
+const questionMocks = vi.hoisted(() => ({
+  save: vi.fn(async () => ({ inserted: true })),
+  withdraw: vi.fn(async (_input: { messageId: string }) => true),
+}));
+vi.mock(
+  '@/app/api/chat/conversations/[id]/messages/lib/persist-message',
+  async (importOriginal) => ({
+    ...(await importOriginal<PersistMessageModule>()),
+    persistConversationMessage: questionMocks.save,
+    withdrawConversationQuestion: questionMocks.withdraw,
+  }),
+);
 vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
   ...(await importOriginal<ScanModule3>()),
   loadUserConnectorToolCatalog: workflowMocks.loadConnectorTools,
@@ -253,7 +267,7 @@ function delay(ms: number): Promise<void> {
   });
 }
 
-function makeAgiWorkRequest(idempotencyKey: string): NextRequest {
+function makeAgiWorkRequest(idempotencyKey: string, questionId?: string): NextRequest {
   return new NextRequest('http://localhost/api/llm/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -268,6 +282,7 @@ function makeAgiWorkRequest(idempotencyKey: string): NextRequest {
       stream: true,
       work_mode: 'agiwork',
       conversation_id: CONVERSATION_ID,
+      ...(questionId ? { user_message: { id: questionId } } : {}),
     }),
   });
 }
@@ -426,9 +441,13 @@ describe('WEB-ROUTE-NEAR-SIMULTANEOUS-TURNS-SAME-01', () => {
       },
     );
 
+    const questions = [
+      '0190a000-0000-7000-8000-0000000000c1',
+      '0190a000-0000-7000-8000-0000000000c2',
+    ];
     const responses = await Promise.all([
-      POST(makeAgiWorkRequest('race-turn-a')),
-      POST(makeAgiWorkRequest('race-turn-b')),
+      POST(makeAgiWorkRequest('race-turn-a', questions[0])),
+      POST(makeAgiWorkRequest('race-turn-b', questions[1])),
     ]);
     const statuses = responses.map((response) => response.status).sort((a, b) => a - b);
 
@@ -438,7 +457,13 @@ describe('WEB-ROUTE-NEAR-SIMULTANEOUS-TURNS-SAME-01', () => {
 
     const conflict = responses.find((response) => response.status === CONFLICT_STATUS);
     await expect(conflict?.json()).resolves.toMatchObject({
-      error: { code: 'conversation_run_in_progress' },
+      error: { code: 'conversation_run_in_progress', question_saved: false },
+    });
+    // Both questions were saved before either turn was admitted; the refused one is taken back.
+    expect(questionMocks.save).toHaveBeenCalledTimes(2);
+    expect(questionMocks.withdraw).toHaveBeenCalledTimes(1);
+    expect(questionMocks.withdraw.mock.calls[0]?.[0]).toMatchObject({
+      messageId: questions[responses.indexOf(conflict!)],
     });
     expect(managedUsageMocks.finalize).toHaveBeenCalledWith(
       expect.objectContaining({ outcome: 'failed' }),

@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   scopedQuery: vi.fn(),
   reserveManagedUsage: vi.fn(),
   persistMessage: vi.fn(),
+  withdrawQuestion: vi.fn(async () => true),
 }));
 
 vi.mock('@/lib/server/rls-db', () => ({
@@ -55,6 +56,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 
 vi.mock('@/app/api/chat/conversations/[id]/messages/lib/persist-message', () => ({
   persistConversationMessage: mocks.persistMessage,
+  withdrawConversationQuestion: mocks.withdrawQuestion,
 }));
 
 vi.mock('@/lib/services/free-trial-service', async (importOriginal) => {
@@ -372,6 +374,98 @@ describe('durable user-turn admission', () => {
         },
       });
     }
+  });
+
+  describe('while the chat is being answered', () => {
+    const runId = '00000000-0000-4000-8000-0000000000b1';
+    const now = '2026-12-26T10:00:00.000Z';
+    const activeRun = {
+      id: runId,
+      user_id: 'user-free',
+      request_id: 'agi.chat.web.send.other-tab',
+      conversation_id: conversationId,
+      origin_surface: 'web',
+      work_mode: 'chat',
+      state: 'running',
+      provider: 'fixture',
+      model: 'fixture-model',
+      last_event_sequence: 0,
+      cancellation_requested_at: null,
+      completed_at: null,
+      created_at: now,
+      updated_at: now,
+    };
+    const asked = (key: string, stored: boolean) => {
+      mocks.scopedQuery.mockImplementation(async (sql: string) => {
+        if (sql.includes('from public.cloud_agent_runs')) return [activeRun];
+        if (sql.includes('as deleted')) return stored ? [{ deleted: false }] : [];
+        if (sql.includes('from web_conversations')) {
+          return [{ id: conversationId, project_id: null, is_temporary: false }];
+        }
+        return [];
+      });
+      return processRequest(
+        chatRequest(key, {
+          conversation_id: conversationId,
+          user_message: { id: userMessageId, metadata: {} },
+        }),
+        {
+          ok: true,
+          userId: 'user-free',
+          token: 'session-token',
+          subscription: freeSubscription,
+        },
+      );
+    };
+
+    it.each([
+      ['a new question', false],
+      ['a question the chat holds already', true],
+    ])('refuses %s and saves nothing between the two', async (_name, stored) => {
+      const result = await asked(`busy-${stored}`, stored);
+
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.response.status).toBe(409);
+      expect(result.response.headers.get('X-AGI-Agent-Run-Id')).toBe(runId);
+      await expect(result.response.json()).resolves.toMatchObject({
+        error: {
+          code: 'conversation_run_in_progress',
+          run_id: runId,
+          question_saved: stored,
+        },
+      });
+      expect(mocks.persistMessage).not.toHaveBeenCalled();
+      expect(mocks.reserveManagedUsage).not.toHaveBeenCalled();
+    });
+  });
+
+  it('can take back only a question that this request added', async () => {
+    const send = (key: string) =>
+      processRequest(
+        chatRequest(key, {
+          conversation_id: conversationId,
+          user_message: { id: userMessageId, metadata: {} },
+        }),
+        {
+          ok: true,
+          userId: 'user-free',
+          token: 'session-token',
+          subscription: freeSubscription,
+        },
+      );
+    mocks.persistMessage.mockResolvedValueOnce({ id: userMessageId, inserted: true });
+    const added = await send('question-added-1');
+    if (!added.ok) throw new Error('the turn was refused');
+    await expect(added.withdrawQuestion?.()).resolves.toBe(true);
+    expect(mocks.withdrawQuestion).toHaveBeenCalledWith(
+      expect.objectContaining({ messageId: userMessageId }),
+    );
+
+    mocks.persistMessage.mockResolvedValueOnce({ id: userMessageId, inserted: false });
+    const held = await send('question-held-1');
+    expect(held).toMatchObject({ ok: true });
+    expect(held).not.toHaveProperty('withdrawQuestion');
   });
 
   describe('a turn that replaces an earlier one', () => {

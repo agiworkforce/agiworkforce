@@ -45,7 +45,8 @@ const SAVED_AGAIN_SQL = `
         model = excluded.model
     where web_messages.conversation_id = excluded.conversation_id
       and ${CLIENT_ASSISTANT_CONTENT_WRITE_ALLOWED_SQL}
-  returning id, parent_id, role, content, model, provider, input_tokens, output_tokens, created_at, metadata
+  returning id, parent_id, role, content, model, provider, input_tokens, output_tokens, created_at, metadata,
+            (web_messages.xmax = 0) as inserted
 `;
 
 export const INSERT_MESSAGE_SQL = `
@@ -637,6 +638,73 @@ export async function resolveShownEnd(
 ): Promise<string | null> {
   const endId = await resolveThreadEnd(tx, conversationId, activeLeafMessageId);
   return endId === null ? null : newestDescendant(tx, conversationId, endId);
+}
+
+/**
+ * Where a question goes that continues from `parentId`, the last message its page shows. The
+ * page can be behind: another tab may have added turns below that message, and the question
+ * follows those, or it would be stored as a version beside them and hide them. Undefined when
+ * the message is gone, or the chat stands in a line, so the question follows the shown end.
+ */
+export async function resolveContinuedParent(
+  tx: DatabaseAdapter,
+  conversationId: string,
+  activeLeafMessageId: string | null,
+  parentId: string,
+): Promise<string | undefined> {
+  if (activeLeafMessageId === null && (await conversationReadsInLine(tx, conversationId))) {
+    return undefined;
+  }
+  if (!(await messageExists(tx, conversationId, parentId))) return undefined;
+  return newestDescendant(tx, conversationId, parentId);
+}
+
+/**
+ * Whether an answer to `questionId` may be stored without a parent in a chat that never
+ * branched. Time alone orders such a chat, so the answer has to come right after its question:
+ * with another message in between, it would be read as the answer to that one. A copy of an
+ * answer that is already there changes no place. True as well for a question nobody stored.
+ *
+ * The arguments are SQL expressions; the question may be null.
+ */
+export function answerStaysInLineSql(
+  conversationId: string,
+  questionId: string,
+  answerId: string,
+): string {
+  return `(
+         exists (
+           select 1
+             from public.web_messages as answered
+            where answered.id = ${answerId}
+              and answered.conversation_id = ${conversationId}
+              and answered.deleted_at is null
+         )
+         or not exists (
+           select 1
+             from public.web_messages as asked
+             join public.web_messages as later
+               on later.conversation_id = asked.conversation_id
+              and later.deleted_at is null
+              and (later.created_at, later.id) > (asked.created_at, asked.id)
+            where asked.id = ${questionId}
+              and asked.conversation_id = ${conversationId}
+              and asked.deleted_at is null
+         )
+       )`;
+}
+
+export async function answerStaysInLine(
+  tx: DatabaseAdapter,
+  conversationId: string,
+  questionId: string,
+  answerId: string,
+): Promise<boolean> {
+  const [row] = await tx.query<{ stays: boolean }>(
+    `select ${answerStaysInLineSql('$1::uuid', '$2::uuid', '$3::uuid')} as stays`,
+    [conversationId, questionId, answerId],
+  );
+  return row?.stays ?? false;
 }
 
 /** The last resort for a tree whose every message hangs from one that is gone. */

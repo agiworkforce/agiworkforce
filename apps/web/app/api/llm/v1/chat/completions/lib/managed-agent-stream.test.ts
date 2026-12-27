@@ -117,6 +117,7 @@ vi.mock('@/lib/services/cloud-agent-run-service', () => ({
     recordCloudAgentRunSettledUsage(db, input),
   readCloudAgentRunAssistantText: (db: unknown, input: unknown) =>
     readCloudAgentRunAssistantText(db, input),
+  findActiveCloudAgentRunForConversation: async () => null,
 }));
 
 vi.mock('@/lib/logger', () => ({
