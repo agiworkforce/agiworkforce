@@ -72,10 +72,10 @@ function CouncilStatus({ run }: { run: CouncilRun }) {
               ? t('council.panel.paused', 'Paused')
               : say(t, STAGE_ACTIVITY[run.stage]);
   return (
-    <span className="flex min-w-0 gap-1 text-sm text-[var(--chat-text-secondary)]">
+    <span className="flex min-w-0 gap-2 text-sm text-[var(--chat-text-secondary)]">
       <span className="truncate">{word}</span>
       <span className="shrink-0 tabular-nums">
-        {`· ${run.outcome === null && !run.hold ? formatClock(seconds) : formatDuration(t, seconds)}`}
+        {run.outcome === null && !run.hold ? formatClock(seconds) : formatDuration(t, seconds)}
       </span>
     </span>
   );
