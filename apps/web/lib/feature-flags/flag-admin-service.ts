@@ -11,6 +11,7 @@ import { advisoryTargetingRefusal } from './advisory-flag-scope';
 import { BILLING_UPGRADES_OPEN_FLAG_KEY, billingUpgradesOpenDefinition } from './billing-upgrades';
 import { USAGE_PROMOTIONS_FLAG_KEY, usagePromotionsDefinition } from './usage-promotions';
 import { CLOUD_COMPUTER_FLAG_KEY, cloudComputerFlagDefinition } from './cloud-computer';
+import { COUNCIL_RELEASE_FLAG_KEY, councilReleaseDefinition } from './council';
 import {
   STORE_TEST_PURCHASES_FLAG_KEY,
   storeTestPurchasesDefinition,
@@ -389,11 +390,13 @@ async function auditOverride(
 // otherwise report the account allowed while every purchase was still refused.
 // Switches an operator opens for one account before anyone flipped them for
 // everyone; each is created in its closed state, so the override is the only
-// thing it admits.
+// thing it admits. Council is the exception: it ships open, so its flag is
+// created on and the override narrows or keeps one subject.
 const STANDING_OVERRIDE_DEFINITIONS: Readonly<Record<string, () => FlagDefinitionInput>> = {
   [STORE_TEST_PURCHASES_FLAG_KEY]: storeTestPurchasesDefinition,
   [BILLING_UPGRADES_OPEN_FLAG_KEY]: () => billingUpgradesOpenDefinition(false),
   [CLOUD_COMPUTER_FLAG_KEY]: cloudComputerFlagDefinition,
+  [COUNCIL_RELEASE_FLAG_KEY]: councilReleaseDefinition,
   // The ads pilot: every switch opens for one test account while it stays closed for everyone.
   ...Object.fromEntries(
     ADS_STANDING_OVERRIDE_KEYS.map((key) => [key, () => adsFlagDefinition(key)]),

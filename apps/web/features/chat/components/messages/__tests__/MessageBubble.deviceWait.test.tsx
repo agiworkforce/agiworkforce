@@ -108,7 +108,9 @@ describe('a reply whose step is with a device', () => {
       />,
     );
     expect(
-      screen.getByText('Waiting for Mac Studio · Read notes.txt in folder'),
+      screen.getByText('Waiting for Mac Studio: Read notes.txt in folder', {
+        selector: '[data-activity-label]',
+      }),
     ).toBeInTheDocument();
     expectNothingToJudge();
   });
@@ -159,11 +161,15 @@ describe('a reply whose step is with a device', () => {
     });
     act(() => emit({ kind: 'device-prompt-changed', open: true, stepIds: ['run-1:call_1'] }));
     expect(
-      screen.getByText('Waiting for your answer on this computer · Read notes.txt in folder'),
+      screen.getByText('Waiting for your answer on this computer: Read notes.txt in folder', {
+        selector: '[data-activity-label]',
+      }),
     ).toBeInTheDocument();
     act(() => emit({ kind: 'device-prompt-changed', open: false, stepIds: [] }));
     expect(
-      screen.getByText('Working on this computer · Read notes.txt in folder'),
+      screen.getByText('Working on this computer: Read notes.txt in folder', {
+        selector: '[data-activity-label]',
+      }),
     ).toBeInTheDocument();
     act(() => page.abort());
   });

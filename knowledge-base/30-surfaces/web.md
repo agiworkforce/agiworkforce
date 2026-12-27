@@ -67,6 +67,7 @@ On 2026-12-26 the release state, plan rules, free pools, sign-in screens, suppor
 | `app/chat/[sessionId]/page.tsx` | Chat route; renders `features/chat/components/WebChatRoot.tsx`, which mounts `features/chat/pages/WebChatPage.tsx` |
 | `proxy.ts` | Request middleware: identity session, CSP nonce, region gate, API-host rewrite, CORS and security headers; rewrites the home, `agi-work` and `agi-code` paths onto the chat and Code roots for a signed-in browser |
 | `features/` | Product features by area (chat, projects, settings, billing, admin, agents, connectors, code, media, memory, study, workspaces, marketing, desktop-host, remote-dispatch, schedules, sites, support, ...). `features/site` is the public website |
+| `features/council/`, `lib/council/`, `app/api/council/` | Council: the setup and panel, the engine, and the routes every app calls |
 | `shared/` | Web-wide components, stores, hooks, services, config |
 | `lib/` | Server and client helpers: auth, billing, guest-chat, managed-compute-gate, free-chat-surface-policy, surface-status, connectors, moderation, rate-limit, `lib/server/*`, `lib/services/*` |
 | `db/neon/` | Append-only, checksummed SQL migration chain (never edit an applied file) |

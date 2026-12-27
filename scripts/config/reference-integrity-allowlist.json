@@ -88,7 +88,6 @@
   ],
   "knownContradictions": [],
   "debt": [
-    "md-path::docs/decisions/wire-or-cut.md::apps/desktop/src/api/council.ts",
     "md-path::docs/decisions/wire-or-cut.md::apps/desktop/src/api/planning.ts",
     "md-path::docs/product/definition.md::apps/web/lib/modelRouter.ts",
     "md-path::docs/research/autonomous-company-roadmap.md::packages/contracts/types/src/feedback.ts",

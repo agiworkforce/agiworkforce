@@ -1,7 +1,7 @@
 import { PRODUCT_ANALYTICS_SURFACES, type ProductAnalyticsSurface } from '@agiworkforce/types';
 import { z } from 'zod';
 
-export const USAGE_WORKLOADS = ['chat', 'work', 'research', 'code', 'browser'] as const;
+export const USAGE_WORKLOADS = ['chat', 'work', 'research', 'code', 'browser', 'council'] as const;
 export type UsageWorkload = (typeof USAGE_WORKLOADS)[number];
 
 export interface UsageAttribution {

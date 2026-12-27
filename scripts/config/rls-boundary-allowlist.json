@@ -70,6 +70,10 @@
       "reason": "cron route gated by verifyCronRequest against CRON_SECRET, tells every waitlisted account once paid upgrades open and runs with no request user"
     },
     {
+      "path": "apps/web/app/api/cron/reap-agent-runs/route.ts",
+      "reason": "cron route gated by verifyCronRequest against CRON_SECRET; it ends runs whose worker went away and lists the ids of councils that ended without being closed, across accounts by design, and each council is then closed on a connection claimed for its own account and workspace"
+    },
+    {
       "path": "apps/web/app/api/cron/purge-deleted-media/route.ts",
       "reason": "cron route gated by verifyCronRequest against CRON_SECRET, platform-scoped by design"
     },
@@ -200,6 +204,10 @@
     {
       "path": "apps/web/lib/server/object-backup.ts",
       "reason": "platform sweep reached only from api/cron/replicate-object-backups behind verifyCronRequest: before a backup copy is deleted it asks whether anybody at all still lists that stored object, and returns only the object keys it was given"
+    },
+    {
+      "path": "apps/web/lib/feature-flags/council-gate.ts",
+      "reason": "asks to_regclass whether the councils table exists, so Council stays closed until its migration is applied; it reads no row of any table"
     },
     {
       "path": "apps/web/lib/feature-flags/flag-store.ts",
@@ -368,6 +376,10 @@
     {
       "path": "apps/web/features/admin/services/usage-breakdown.ts",
       "reason": "reached only through the staff overview route behind requireStaffCapability('overview.view') and the role's capability plan; deliberately platform-wide aggregates (distinct accounts and request counts by plan, model, provider and surface, the free and paid split, retention by plan) that return counts and rates, never a row or a user id"
+    },
+    {
+      "path": "apps/web/features/admin/services/council-metrics.ts",
+      "reason": "reached only through the staff council route behind requireStaffCapability('health.read'); deliberately platform-wide aggregates over cloud_agent_runs, councils, council_agents and council_tasks (outcomes, percentiles, averages, failure counts, stalled councils) that return counts, rates and amounts, never a row, a user id or anything a person or an agent wrote"
     },
     {
       "path": "apps/web/features/admin/services/broken-rollup.ts",

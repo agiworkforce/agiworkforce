@@ -1,6 +1,6 @@
 # CLI Command Surface
 
-Last reviewed: 2026-12-25.
+Last reviewed: 2026-12-26.
 
 This document records the AGI Workforce CLI command/help surface from existing source files. It is a drift artifact, not a product spec. If behavior changes, update the source first, then update this document and the focused drift tests.
 
@@ -55,6 +55,7 @@ Top-level subcommands currently declared in `apps/cli/src/lib.rs`:
 | `library`        | -             | Browse generated images and videos, uploaded and generated files.                       |
 | `shares`         | -             | List shared conversation links, or revoke one.                                          |
 | `connectors`     | -             | List the account's connectors, or disconnect one.                                       |
+| `council`        | -             | Ask a council of models one question; `follow`, `approve`, `resume`, `finish`, `stop`.  |
 | `export-data`    | -             | Request an account data export, or download the ready one.                              |
 | `doctor`         | -             | Run local preflight diagnostics.                                                        |
 | `marketplace`    | -             | Browse and install marketplace plugins.                                                 |
@@ -73,6 +74,18 @@ Top-level subcommands currently declared in `apps/cli/src/lib.rs`:
 | `image`          | -             | Generate an image with the account and save it to a file.                               |
 
 Nested subcommand groups are owned by their modules. This artifact only tracks the top-level process shape.
+
+### `agi council`
+
+The server plans, runs, prices and limits a council; the command asks, shows and follows
+(`apps/cli/src/cloud/council/`).
+
+- `agi council "question"` shows who takes part, the usual and the most usage in the unit the server gives, and that a council is very high cost, then asks. `--yes` answers the question; a run that cannot ask refuses to start without it. `--saved <name>` and `--starter <id>` choose another council than the default one. The question is read from standard input when it is left out or `-`. With a question given, standard input is left alone; `--stdin` sends what it holds along with the question, as text to work on and never as the person's words.
+- Who takes part, the usage and the progress go to standard error. The answer and its report go to standard output, and with `--json` one object: `ok`, `url` and `run`, the council as the server sent it.
+- Ctrl-C stops the following, never the council, and prints how to follow or stop it.
+- A council that waits for the person prints what it waits for and the commands that let it go on: `approve` for a plan, `resume` after a pause or a usage window, `resume --limit <amount>` or `finish` at its own limit. `resume` also goes on from a council that ended early, as a new one.
+- Exit codes: 0 with an answer, 1 without one, 75 when it waits for the person, 130 after Ctrl-C.
+- There is no `/council` in the REPL or the TUI. A shared slash command has to work in both, and the TUI has no surface yet for a run that lasts minutes, asks first and can wait for an approval.
 
 ## Shared Slash Registry
 

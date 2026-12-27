@@ -297,6 +297,7 @@ export type BillingPlanCapability =
   | 'cloud_sync'
   | 'agi_work'
   | 'deep_research'
+  | 'council'
   | 'image_generation'
   | 'video_generation'
   | 'managed_api'
@@ -330,6 +331,7 @@ export const BILLING_PLAN_CAPABILITY_TIERS: Readonly<
   cloud_sync: CLOUD_CHAT_TIERS,
   agi_work: PAID_TIERS,
   deep_research: PAID_TIERS,
+  council: PAID_TIERS,
   image_generation: PAID_TIERS,
   video_generation: ['ultra', 'enterprise'],
   managed_api: PAID_TIERS,
@@ -438,6 +440,7 @@ export const BILLING_PLAN_CAPABILITY_LABELS: Readonly<Record<BillingPlanCapabili
     cloud_sync: 'Sync across devices',
     agi_work: 'Multi-step tasks',
     deep_research: 'Deep Research',
+    council: 'Council',
     image_generation: 'Image generation',
     video_generation: 'Video generation',
     managed_api: 'Cloud API access',
@@ -537,6 +540,7 @@ export const USAGE_WORKLOAD_LABELS: Readonly<Record<string, string>> = Object.fr
   research: 'Deep Research',
   code: 'AGI Code',
   browser: 'Browser',
+  council: 'Council',
   unknown: 'Other',
 });
 

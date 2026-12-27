@@ -146,6 +146,7 @@ jest.mock('@/src/features/chat/components/FileMentionPalette', () => ({
 jest.mock('@/src/features/auth/services/cloudAccountSession', () => ({
   captureCloudAccountEpoch: () => ({ ownerId: 'user-1', epoch: 1 }),
   isCloudAccountEpochCurrent: () => true,
+  subscribeCloudAccountEpochChange: () => () => undefined,
 }));
 
 import { fireEvent, waitFor } from '@testing-library/react-native';

@@ -15,6 +15,8 @@ export interface QueuedFollowUp {
   toolsLabel: string | null;
   steerId?: string;
   invertFollowUp: boolean;
+  /** The message of the council it was written behind. It waits until that council has settled. */
+  awaits?: string;
   /**
    * Only the person sends it: it is being edited, it lost its files to a
    * reload, or another tab may hold the same message.
@@ -38,6 +40,7 @@ export function toStoredQueuedMessage(queued: QueuedFollowUp): StoredQueuedMessa
     ...(queued.toolsLabel ? { toolsLabel: queued.toolsLabel } : {}),
     ...(queued.steerId ? { steerId: queued.steerId } : {}),
     ...(queued.invertFollowUp ? { invertFollowUp: true } : {}),
+    ...(queued.awaits ? { awaits: queued.awaits } : {}),
     ...(queued.held ? { held: true } : {}),
   };
 }
@@ -50,6 +53,7 @@ export function restoreQueuedFollowUp(stored: StoredQueuedMessage): QueuedFollow
     toolsLabel: stored.toolsLabel ?? null,
     ...(stored.steerId ? { steerId: stored.steerId } : {}),
     invertFollowUp: stored.invertFollowUp ?? false,
+    ...(stored.awaits ? { awaits: stored.awaits } : {}),
     ...(stored.held || lostFiles.length > 0 ? { held: true } : {}),
     ...(lostFiles.length > 0 ? { lostFiles } : {}),
     restored: true,

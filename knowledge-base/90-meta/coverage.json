@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-26",
- "built_at_commit": "1300c5d4d6",
+ "built_on": "2026-12-27",
+ "built_at_commit": "742674f215",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "areas": [
@@ -788,14 +788,14 @@
    "area": "62",
    "title": "Multi-agent and multi-model interfaces",
    "requirement_items": 28,
-   "features": 11,
+   "features": 12,
    "area_page": true,
-   "feature_pages_written": 11,
+   "feature_pages_written": 12,
    "test_items": 43,
    "test_items_with_confirmed_path": 40,
-   "cells_built_in_code": 43,
+   "cells_built_in_code": 81,
    "cells_seen_working": 0,
-   "open_gaps": 80
+   "open_gaps": 88
   },
   {
    "area": "63",

@@ -363,6 +363,15 @@ import { useUploadLifecycleStore } from '../src/features/chat/upload/uploadLifec
 import { runComposerAttachmentPick } from '../src/features/chat/utils/runComposerAttachmentPick';
 import { confirmCloudUpload } from '../src/features/chat/utils/cloudUploadConsent';
 import type { Attachment } from '../src/features/chat/components/AttachmentPreview';
+import {
+  clearCouncilComposers,
+  councilDraft,
+  rememberUnansweredStart,
+  useCouncilComposerStore,
+} from '../src/features/council/composerStore';
+import { councilReferenceFrom } from '../src/features/council/presentation';
+import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
+import { armedCouncil, finishedRun, MESSAGE_ID } from '../test-utils/councilFixtures';
 import { useComposerPrefillStore } from '../src/features/chat/store/composerPrefillStore';
 import {
   applyServerMessageLimits,
@@ -4278,6 +4287,157 @@ describe('ChatInput', () => {
       });
 
       expect(onSend).toHaveBeenCalledWith('by button only', undefined);
+    });
+  });
+
+  describe('an armed Council', () => {
+    const council = armedCouncil();
+    let alertSpy: jest.SpyInstance;
+
+    beforeEach(() => {
+      alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      mockAppMode = 'cloud';
+      mockIsClerkSignedIn = true;
+      mockTierState = { ...mockTierState, grantedCapabilities: ['canUseCouncil'] };
+      useCouncilComposerStore.setState({ armed: { 'thread-1': council }, settingUp: null });
+    });
+
+    afterEach(() => {
+      alertSpy.mockRestore();
+      clearCouncilComposers();
+    });
+
+    async function send(view: ReturnType<typeof renderInput>, text: string) {
+      fireEvent.changeText(view.getByLabelText('Message input'), text);
+      await act(async () => {
+        fireEvent.press(view.queryByLabelText('Queue message') ?? view.getByTestId('send-button'));
+      });
+    }
+
+    it('shows on the composer it was chosen for and goes with its next message', async () => {
+      const onSend = jest.fn().mockResolvedValue(true);
+      const view = renderInput({ onSend, draftKey: 'thread-1', conversationId: 'thread-1' });
+      expect(view.getByTestId('chat.composer.council')).toBeTruthy();
+      await send(view, 'Rewrite it?');
+      expect(onSend).toHaveBeenCalledWith('Rewrite it?', undefined, council);
+
+      view.unmount();
+      const other = renderInput({ draftKey: 'thread-2', conversationId: 'thread-2' });
+      expect(other.queryByTestId('chat.composer.council')).toBeNull();
+    });
+
+    it('waits for the reply that is still being written instead of joining its queue', async () => {
+      const onSend = jest.fn().mockResolvedValue(true);
+      const view = renderInput({ onSend, isStreaming: true, draftKey: 'thread-1' });
+      await send(view, 'Rewrite it?');
+      expect(alertSpy).toHaveBeenCalledTimes(1);
+      expect(onSend).not.toHaveBeenCalled();
+      expect(view.getByLabelText('Message input').props.value).toBe('Rewrite it?');
+      expect(view.queryByTestId('chat.composer.queued-followup')).toBeNull();
+    });
+
+    it('does not send files a council cannot read', async () => {
+      const onSend = jest.fn().mockResolvedValue(true);
+      const attachRef: React.RefObject<ChatInputHandle | null> = { current: null };
+      const view = renderInput({ onSend, attachRef, draftKey: 'thread-1' });
+      act(() =>
+        attachRef.current!.addAttachments([
+          {
+            id: 'file-1',
+            uri: 'file:///plan.pdf',
+            mimeType: 'application/pdf',
+            fileName: 'plan.pdf',
+            assetId: 'asset-1',
+          },
+        ]),
+      );
+      await send(view, 'Read this');
+      expect(onSend).not.toHaveBeenCalled();
+      const buttons = alertSpy.mock.lastCall![2] as Array<{ onPress?: () => void }>;
+      act(() => buttons[1]!.onPress?.());
+      expect(view.queryByTestId('chat.composer.council')).toBeNull();
+    });
+
+    it('gives its question back whole, pasted text too, to the chat it may be at work in', async () => {
+      const attachRef = React.createRef<ChatInputHandle>();
+      const onSend = jest.fn(async () => {
+        attachRef.current?.handOverTypingTo?.('thread-9');
+        return false;
+      });
+      const view = renderInput({ onSend, attachRef, draftKey: 'thread-1' });
+      act(() => attachRef.current!.addAttachments([pasted]));
+      await send(view, 'Rewrite it?');
+
+      expect(onSend.mock.lastCall).toEqual(['The old plan\n\nRewrite it?', undefined, council]);
+      expect(useComposerPrefillStore.getState().pending['thread-9']).toBe(
+        'The old plan\n\nRewrite it?',
+      );
+      expect(view.getByLabelText('Message input').props.value).toBe('');
+      expect(capturedAttachmentPreviewProps?.attachments ?? []).toEqual([]);
+    });
+
+    const pasted = {
+      id: 'paste-1',
+      uri: 'pasted-text://1',
+      mimeType: 'text/plain',
+      fileName: pastedTextFileName(1),
+      pastedText: 'The old plan',
+    };
+
+    it('counts pasted text in what the estimate reads', () => {
+      const attachRef = React.createRef<ChatInputHandle>();
+      const view = renderInput({ attachRef, draftKey: 'thread-1' });
+      act(() => attachRef.current!.addAttachments([pasted]));
+      fireEvent.changeText(view.getByLabelText('Message input'), 'Rewrite it?');
+      expect(councilDraft('thread-1')).toBe('The old plan\n\nRewrite it?');
+    });
+
+    it.each([
+      ['takes its words away', 'Rewrite it?', ''],
+      ['leaves other words alone', 'And the tests?', 'And the tests?'],
+    ])('%s once the council they asked for reaches the chat', (_what, written, left) => {
+      const attachRef = React.createRef<ChatInputHandle>();
+      const view = renderInput({ attachRef, draftKey: 'thread-1', conversationId: 'thread-1' });
+      act(() => attachRef.current!.addAttachments([pasted]));
+      fireEvent.changeText(view.getByLabelText('Message input'), written);
+      act(() => {
+        rememberUnansweredStart('thread-1', {
+          userMessageId: MESSAGE_ID,
+          assistantMessageId: MESSAGE_ID,
+          objective: 'The old plan\n\nRewrite it?',
+          council,
+        });
+        useChatCloudMessageStore.setState({
+          messages: {
+            'thread-1': [
+              {
+                id: MESSAGE_ID,
+                conversationId: 'thread-1',
+                role: 'assistant',
+                content: 'Keep it.',
+                createdAt: '2026-12-26T10:00:00.000Z',
+                metadata: { council: councilReferenceFrom(finishedRun()) },
+              },
+            ],
+          },
+        });
+      });
+      expect(view.getByLabelText('Message input').props.value).toBe(left);
+      expect(view.queryByTestId('chat.composer.council')).toBeNull();
+      expect(councilDraft('thread-1')).toBe(left && `The old plan\n\n${left}`);
+    });
+
+    it('makes way for a later choice for one model and for a chat on this phone', () => {
+      const view = renderInput({ draftKey: 'thread-1' });
+      view.rerender(
+        <ChatInput {...defaultProps} draftKey="thread-1" selectedSkillName="Spreadsheets" />,
+      );
+      expect(useCouncilComposerStore.getState().armed).toEqual({});
+
+      act(() => useCouncilComposerStore.setState({ armed: { 'thread-1': council } }));
+      mockAppMode = 'local';
+      view.rerender(<ChatInput {...defaultProps} draftKey="thread-1" />);
+      expect(useCouncilComposerStore.getState().armed).toEqual({});
     });
   });
 });

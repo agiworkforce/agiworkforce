@@ -28,7 +28,12 @@ export type PolicySurface = SourceSurface | 'api' | 'automation' | 'unknown';
 export type RequestOriginRules = 'enforce' | 'skip';
 
 export type PolicyAsk =
-  | { resource: 'managed_compute'; surface: PolicySurface; country?: string | null }
+  | {
+      resource: 'managed_compute';
+      surface: PolicySurface;
+      country?: string | null;
+      originRules?: RequestOriginRules;
+    }
   | {
       resource: 'feature';
       feature: WorkspaceFeature;
@@ -303,7 +308,13 @@ export function evaluateOrganizationPolicy(
           obligations,
         };
       }
-      const restriction = accessRestriction(policy, ask.surface, ask.country, obligations);
+      const restriction = accessRestriction(
+        policy,
+        ask.surface,
+        ask.country,
+        obligations,
+        ask.originRules,
+      );
       if (restriction) return restriction;
       return {
         allowed: true,

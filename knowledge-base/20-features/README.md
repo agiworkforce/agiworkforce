@@ -7,11 +7,11 @@ revision: "f51d16e747"
 ---
 # Feature catalog
 
-1158 features in 106 product areas. Each has a stable identifier that never changes. Columns give the state of the code per app: built, partly, no (not built), n/a. Whether a person has seen it work is on each feature's page.
+1159 features in 106 product areas. Each has a stable identifier that never changes. Columns give the state of the code per app: built, partly, no (not built), n/a. Whether a person has seen it work is on each feature's page.
 
 Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [registry.json](registry.json).
 
-**Catalog and capability ledger, reconciled on 2026-12-05.** Against the ledger as it stands now, the catalog and the ledger differ on whether a feature exists on an app in 472 cells; on 2026-12-12 the ledger moved to agree with the page in 204 of them (re-trace of the leader study and an existence review), which left 268; on 2026-12-25 one more settled (F060-02 on mobile, both now say partly built), which leaves 267 (473 was reported on 2026-11-24; the catalog file held 474). Each cell carries a class in `existence_resolution` in [catalog.json](catalog.json), and `existence_review` there holds the totals. The code is the owner of what exists (AGENTS.md section 2), so each class names the evidence used. Nothing here was run in an app; the highest level reached is statically checked, and a string found in a file is not a read of the feature.
+**Catalog and capability ledger, reconciled on 2026-12-05.** Against the ledger as it stands now, the catalog and the ledger differ on whether a feature exists on an app in 472 cells; on 2026-12-12 the ledger moved to agree with the page in 204 of them (re-trace of the leader study and an existence review), which left 268; on 2026-12-25 one more settled (F060-02 on mobile, both now say partly built) and on 2026-12-26 another (F062-09 on web: the ledger now says partly built, because of Council), which leaves 266 (473 was reported on 2026-11-24; the catalog file held 474). Each cell carries a class in `existence_resolution` in [catalog.json](catalog.json), and `existence_review` there holds the totals. The code is the owner of what exists (AGENTS.md section 2), so each class names the evidence used. Nothing here was run in an app; the highest level reached is statically checked, and a string found in a file is not a read of the feature.
 
 | Class | Cells | State | What it means | Catalog shows |
 |---|---:|---|---|---|
@@ -26,9 +26,9 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | ledger-states-no-reason | 1 | open | The ledger says not built, records no reason, and the page reads partly built from other items. | the page's value. Open |
 | unresolved-evidence-partly-found | 28 | open | Some of the ledger's cited strings are present and some are gone. | the page's value. Open: no side declared wrong |
 | ledger-strings-present-unread | 39 | open | The ledger cites code strings and they are present, but a string match does not show the feature exists on that app: some cite only web code for a non-web app. Not read per item. | the page's value. Open: no side declared wrong |
-| page-cites-existing-code | 135 | open | The page names code that exists today and the ledger cell is a bare "missing" with no evidence. The check was a file and string match, not a per-item read. | the page's value. Open: ledger fix proposed after a per-item read |
+| page-cites-existing-code | 134 | open | The page names code that exists today and the ledger cell is a bare "missing" with no evidence. The check was a file and string match, not a per-item read. | the page's value. Open: ledger fix proposed after a per-item read |
 
-60 cells are closed (the side that is right is known); 207 stay open. Only the classes that rest on a separate reader, on a ledger reason checked against the code, or on a page's own text are closed; the classes that rest on a string match are not. The status table on each feature page marks the open ones. The ledger fixes proposed by the closed classes are the 14 spot-check cells where the page was right and S38.08, S38.09, S38.14, S38.19 and S38.20, whose recorded reason the code contradicts.
+60 cells are closed (the side that is right is known); 206 stay open. Only the classes that rest on a separate reader, on a ledger reason checked against the code, or on a page's own text are closed; the classes that rest on a string match are not. The status table on each feature page marks the open ones. The ledger fixes proposed by the closed classes are the 14 spot-check cells where the page was right and S38.08, S38.09, S38.14, S38.19 and S38.20, whose recorded reason the code contradicts.
 
 The ledger column reads "not verified" in 87 cells whose ledger items are only "not verified" or "not built" with at least one "not verified". Of these, 33 are cells in the table above, 47 are cells where the page reads built or partly built (the catalog follows the page) and 7 are cells where the page says nothing (the catalog shows not built and the cell is open; they are listed in `existence_review.unverified_without_page_reading`).
 
@@ -1132,9 +1132,10 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F062-06](062-multi-agent-and-multi-model-interfaces/F062-06-agent-handoff-with-summary.md) | Agent handoff with summary | no | no | no | no | partly | no |
 | [F062-07](062-multi-agent-and-multi-model-interfaces/F062-07-background-fork-and-conversation-branch.md) | Background fork and conversation branch | partly | partly | partly | built | partly | no |
 | [F062-08](062-multi-agent-and-multi-model-interfaces/F062-08-advisor-consultation.md) | Advisor consultation | no | no | no | built | no | no |
-| [F062-09](062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md) | Side-by-side model comparison | built | no | built | no | no | no |
-| [F062-10](062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md) | Synthesis, agreement and unique findings | no | no | no | no | no | no |
-| [F062-11](062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md) | Comparison sources, cost, rerun and save | no | no | no | no | no | no |
+| [F062-09](062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md) | Side-by-side model comparison | built | built | built | partly | partly | partly |
+| [F062-10](062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md) | Synthesis, agreement and unique findings | partly | partly | partly | partly | partly | partly |
+| [F062-11](062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md) | Comparison sources, cost, rerun and save | partly | partly | partly | partly | partly | partly |
+| [F062-12](062-multi-agent-and-multi-model-interfaces/F062-12-council.md) | Council | built | built | partly | partly | partly | partly |
 
 ## 63. Routines, schedules, and triggers
 

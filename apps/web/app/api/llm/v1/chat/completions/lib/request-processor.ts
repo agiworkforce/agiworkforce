@@ -746,6 +746,7 @@ import { offeredConnectorIds } from '@/lib/connectors/offered-connectors';
 import { moderateManagedPrompt } from '@/lib/moderation';
 import { timePhase } from '@/lib/observability/phase-timer';
 import { assertCapabilityAvailable, readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
+import { closedCouncilCapabilities } from '@/lib/feature-flags/council-gate';
 import { upgradeOfferOpenFor } from '@/lib/server/billing-waitlist-access';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
 import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';
@@ -3176,26 +3177,29 @@ async function productCapabilityExclusions(input: {
   scoped: UserScopedDb;
   workspaceControls: ResolvedWorkspaceControls | null;
 }): Promise<CapabilityExclusions> {
-  const [gate, codeExecution] = await Promise.all([
-    readKillSwitchGate(
-      buildFlagSubject(input.request, {
-        userId: input.userId,
-        workspaceId: input.scoped.organizationId,
-        role: null,
-        plan: input.planTier,
-        surface: input.surface,
-      }),
-    ).catch((error: unknown) => {
+  const flagSubject = buildFlagSubject(input.request, {
+    userId: input.userId,
+    workspaceId: input.scoped.organizationId,
+    role: null,
+    plan: input.planTier,
+    surface: input.surface,
+  });
+  const [gate, councilClosed, codeExecution] = await Promise.all([
+    readKillSwitchGate(flagSubject).catch((error: unknown) => {
       logger.warn(
         { error, userId: input.userId },
         'Kill-switch gate unreadable; the product overview lists capabilities as shipped',
       );
       return null;
     }),
+    closedCouncilCapabilities(flagSubject),
     resolveCloudCodeExecutionPolicy(input.scoped.db, input.userId),
   ]);
   return {
-    closedCapabilities: platformCapabilitiesOf(gate?.closedCapabilities ?? []),
+    closedCapabilities: [
+      ...platformCapabilitiesOf(gate?.closedCapabilities ?? []),
+      ...councilClosed,
+    ],
     userDisabledCapabilities: userDisabledCapabilities(codeExecution),
     workspaceDisabledCapabilities: workspaceDisabledCapabilities(
       input.workspaceControls?.featureAccess,

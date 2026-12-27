@@ -39,6 +39,9 @@ function waiting(entries = [step()]): AgentActivityState {
   } as AgentActivityState;
 }
 
+/** The line a person sees; the same words are also announced to a screen reader. */
+const shownLabel = (text: string) => screen.getByText(text, { selector: '[data-activity-label]' });
+
 describe('a turn whose step is with a device', () => {
   it('waits for the device, whatever the pause after the request says', () => {
     expect(settledActivityStatus(waiting())).toBe('awaiting-device');
@@ -47,11 +50,11 @@ describe('a turn whose step is with a device', () => {
 
   it('names the other device it waits for', () => {
     render(<AgentActivityTimeline activity={waiting()} />);
-    expect(screen.getAllByText('Waiting for Mac Studio · Read notes.txt in folder')).toHaveLength(
-      1,
-    );
+    expect(shownLabel('Waiting for Mac Studio: Read notes.txt in folder')).toBeTruthy();
     expect(screen.queryByText('Paused')).toBeNull();
-    const spoken = screen.getByText('Waiting for Mac Studio: Read notes.txt in folder');
+    const spoken = screen.getByText('Waiting for Mac Studio: Read notes.txt in folder', {
+      selector: '[aria-live]',
+    });
     expect(spoken.getAttribute('aria-live')).toBe('polite');
   });
 
@@ -63,8 +66,8 @@ describe('a turn whose step is with a device', () => {
       />,
     );
     expect(
-      screen.getAllByText('Waiting for your answer on this computer · Read notes.txt in folder'),
-    ).toHaveLength(1);
+      shownLabel('Waiting for your answer on this computer: Read notes.txt in folder'),
+    ).toBeTruthy();
   });
 
   it('names the step this computer is on, of several', () => {
@@ -77,7 +80,7 @@ describe('a turn whose step is with a device', () => {
         deviceStepHere={{ toolCallId: 'call_2', asking: false }}
       />,
     );
-    const label = screen.getByText('Working on this computer · Run make in folder');
+    const label = shownLabel('Working on this computer: Run make in folder');
     expect(label.className).toContain('chat-activity-shimmer');
     fireEvent.click(screen.getByRole('button', { name: /^Show agent activity/ }));
     expect(screen.queryByText(/Open the desktop app to continue/)).toBeNull();

@@ -60,8 +60,13 @@ describe('the product capabilities the chat prompt describes', () => {
     expect(facts(tier)).toEqual(evalFacts[tier]);
   });
 
-  it('gives Free no image generation, Deep Research or AGI Work, and Premium all three', () => {
-    for (const capability of ['canUseImages', 'canUseDeepResearch', 'canUseAgiWork'] as const) {
+  it('gives Free no image generation, Deep Research, Council or AGI Work, and Premium all four', () => {
+    for (const capability of [
+      'canUseImages',
+      'canUseDeepResearch',
+      'canUseCouncil',
+      'canUseAgiWork',
+    ] as const) {
       expect(facts('free')).not.toContain(capability);
       expect(facts('premium')).toContain(capability);
     }

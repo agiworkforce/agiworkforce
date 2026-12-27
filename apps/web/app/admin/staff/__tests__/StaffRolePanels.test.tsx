@@ -15,6 +15,11 @@ vi.mock('@/features/admin/components/AccountLookupPanel', () => ({
 vi.mock('@/features/admin/components/CostOperationsPanel', () => ({
   default: stubs.stub('costOperations'),
 }));
+vi.mock('@/features/admin/components/CouncilOperationsPanel', () => ({
+  default: ({ links }: { links?: Record<string, string | undefined> }) => (
+    <div data-stub="councilOperations" data-links={JSON.stringify(links)} />
+  ),
+}));
 vi.mock('@/features/admin/components/EconomicsSummaryPanel', () => ({
   default: stubs.stub('economics'),
 }));
@@ -116,6 +121,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'serviceHealth',
     'serviceDashboards',
     'routingHealth',
+    'councilOperations',
     'killSwitches',
     'platformLevers',
     'settingsRegistry',
@@ -132,6 +138,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'platformLevers',
     'testAccounts',
     'costOperations',
+    'councilOperations',
     'serviceHealth',
     'settingsRegistry',
   ],
@@ -156,6 +163,28 @@ describe('a role page draws exactly the panels its role holds', () => {
     expect(html).toContain('data-stub="freeProgram" data-read-only="true"');
     expect(html).toContain('data-stub="usagePromotions" data-read-only="true"');
     expect(html).toContain('data-stub="upgradeAccess" data-switch-read-only="true"');
+  });
+
+  it('links the council panel only to controls the same page draws', () => {
+    const linksOf = (role: StaffRole) => {
+      const page = new DOMParser().parseFromString(
+        renderToStaticMarkup(<StaffRoleShell role={role} />),
+        'text/html',
+      );
+      const links = page
+        .querySelector('[data-stub="councilOperations"]')
+        ?.getAttribute('data-links');
+      for (const href of Object.values(JSON.parse(links ?? '{}') as Record<string, string>)) {
+        expect(page.querySelector(href), `${role} ${href}`).not.toBeNull();
+      }
+      return JSON.parse(links ?? '{}') as Record<string, string>;
+    };
+    expect(Object.keys(linksOf('engineering'))).toEqual([
+      'killSwitches',
+      'featureFlags',
+      'settings',
+    ]);
+    expect(Object.keys(linksOf('operations'))).toEqual(['killSwitches', 'settings']);
   });
 
   it('links Finance to the refunds page', () => {

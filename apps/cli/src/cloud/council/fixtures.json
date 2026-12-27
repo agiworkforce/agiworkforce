@@ -1,0 +1,808 @@
+{
+  "overview": {
+    "available": true,
+    "unavailable": null,
+    "roles": [
+      {
+        "id": "architect",
+        "label": "Architect",
+        "description": "Plans the council.",
+        "functions": ["architect"],
+        "usesWeb": false,
+        "usesCode": false
+      }
+    ],
+    "bounds": {
+      "maxResponders": 8,
+      "maxAgents": 32,
+      "maxReviewRounds": 3,
+      "maxParallel": 8,
+      "maxMinutes": 240,
+      "webResearch": true,
+      "codeExecution": false
+    },
+    "defaultCouncil": {
+      "config": {
+        "version": 1,
+        "seats": [
+          {
+            "id": "architect",
+            "function": "architect",
+            "role": "architect",
+            "model": null
+          },
+          {
+            "id": "responder-1",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "responder-2",
+            "function": "responder",
+            "role": "responder",
+            "model": null
+          },
+          {
+            "id": "critic",
+            "function": "reviewer",
+            "role": "critic",
+            "model": null
+          },
+          {
+            "id": "adjudicator",
+            "function": "adjudicator",
+            "role": "adjudicator",
+            "model": null
+          }
+        ],
+        "priority": "balanced",
+        "diversity": "different_makers",
+        "webResearch": true,
+        "codeExecution": false,
+        "delegation": true,
+        "approvePlan": false,
+        "limits": {
+          "reviewRounds": 1,
+          "maxAgents": 12,
+          "maxParallel": 4,
+          "maxMinutes": 60,
+          "maxInputTokens": null,
+          "maxOutputTokens": null,
+          "spend": null,
+          "agentSharePercent": null
+        }
+      },
+      "seats": [
+        {
+          "seatId": "architect",
+          "function": "architect",
+          "role": "architect",
+          "roleLabel": "Architect",
+          "name": "Architect",
+          "model": "model-one",
+          "modelName": "Model one",
+          "maker": "maker-one",
+          "makerName": "Maker one",
+          "chosenByCouncil": true,
+          "issue": null
+        },
+        {
+          "seatId": "responder-1",
+          "function": "responder",
+          "role": "responder",
+          "roleLabel": "Responder",
+          "name": "Responder",
+          "model": "model-one",
+          "modelName": "Model one",
+          "maker": "maker-one",
+          "makerName": "Maker one",
+          "chosenByCouncil": true,
+          "issue": null
+        },
+        {
+          "seatId": "responder-2",
+          "function": "responder",
+          "role": "responder",
+          "roleLabel": "Responder",
+          "name": "Responder",
+          "model": "model-two",
+          "modelName": "Model two",
+          "maker": "maker-two",
+          "makerName": "Maker two",
+          "chosenByCouncil": true,
+          "issue": null
+        },
+        {
+          "seatId": "critic",
+          "function": "reviewer",
+          "role": "critic",
+          "roleLabel": "Critic",
+          "name": "Critic",
+          "model": "model-three",
+          "modelName": "Model three",
+          "maker": "maker-three",
+          "makerName": "Maker three",
+          "chosenByCouncil": true,
+          "issue": null
+        },
+        {
+          "seatId": "adjudicator",
+          "function": "adjudicator",
+          "role": "adjudicator",
+          "roleLabel": "Adjudicator",
+          "name": "Adjudicator",
+          "model": "model-two",
+          "modelName": "Model two",
+          "maker": "maker-two",
+          "makerName": "Maker two",
+          "chosenByCouncil": true,
+          "issue": null
+        }
+      ]
+    },
+    "starters": [
+      {
+        "id": "research",
+        "name": "Research",
+        "description": "Reads sources before it answers.",
+        "config": {
+          "version": 1,
+          "seats": [
+            {
+              "id": "architect",
+              "function": "architect",
+              "role": "architect",
+              "model": null
+            },
+            {
+              "id": "responder-1",
+              "function": "responder",
+              "role": "responder",
+              "model": null
+            },
+            {
+              "id": "responder-2",
+              "function": "responder",
+              "role": "responder",
+              "model": null
+            },
+            {
+              "id": "critic",
+              "function": "reviewer",
+              "role": "critic",
+              "model": null
+            },
+            {
+              "id": "adjudicator",
+              "function": "adjudicator",
+              "role": "adjudicator",
+              "model": null
+            }
+          ],
+          "priority": "balanced",
+          "diversity": "different_makers",
+          "webResearch": true,
+          "codeExecution": false,
+          "delegation": true,
+          "approvePlan": false,
+          "limits": {
+            "reviewRounds": 1,
+            "maxAgents": 12,
+            "maxParallel": 4,
+            "maxMinutes": 60,
+            "maxInputTokens": null,
+            "maxOutputTokens": null,
+            "spend": null,
+            "agentSharePercent": null
+          }
+        }
+      }
+    ],
+    "presets": [
+      {
+        "id": "6a1f0c62-6a4f-4d59-9d5e-0d3a5c1f7a01",
+        "name": "Contracts",
+        "config": {
+          "version": 1,
+          "seats": [
+            {
+              "id": "architect",
+              "function": "architect",
+              "role": "architect",
+              "model": null
+            },
+            {
+              "id": "responder-1",
+              "function": "responder",
+              "role": "responder",
+              "model": null
+            },
+            {
+              "id": "responder-2",
+              "function": "responder",
+              "role": "responder",
+              "model": null
+            },
+            {
+              "id": "critic",
+              "function": "reviewer",
+              "role": "critic",
+              "model": null
+            },
+            {
+              "id": "adjudicator",
+              "function": "adjudicator",
+              "role": "adjudicator",
+              "model": null
+            }
+          ],
+          "priority": "balanced",
+          "diversity": "different_makers",
+          "webResearch": true,
+          "codeExecution": false,
+          "delegation": true,
+          "approvePlan": true,
+          "limits": {
+            "reviewRounds": 1,
+            "maxAgents": 12,
+            "maxParallel": 4,
+            "maxMinutes": 60,
+            "maxInputTokens": null,
+            "maxOutputTokens": null,
+            "spend": {
+              "unit": "plan_percent",
+              "value": 20
+            },
+            "agentSharePercent": null
+          }
+        },
+        "createdAt": "2026-12-20T10:00:00.000Z",
+        "updatedAt": "2026-12-20T10:00:00.000Z"
+      }
+    ]
+  },
+  "estimate": {
+    "config": {
+      "version": 1,
+      "seats": [
+        {
+          "id": "architect",
+          "function": "architect",
+          "role": "architect",
+          "model": null
+        },
+        {
+          "id": "responder-1",
+          "function": "responder",
+          "role": "responder",
+          "model": null
+        },
+        {
+          "id": "responder-2",
+          "function": "responder",
+          "role": "responder",
+          "model": null
+        },
+        {
+          "id": "critic",
+          "function": "reviewer",
+          "role": "critic",
+          "model": null
+        },
+        {
+          "id": "adjudicator",
+          "function": "adjudicator",
+          "role": "adjudicator",
+          "model": null
+        }
+      ],
+      "priority": "balanced",
+      "diversity": "different_makers",
+      "webResearch": true,
+      "codeExecution": false,
+      "delegation": true,
+      "approvePlan": false,
+      "limits": {
+        "reviewRounds": 1,
+        "maxAgents": 12,
+        "maxParallel": 4,
+        "maxMinutes": 60,
+        "maxInputTokens": null,
+        "maxOutputTokens": null,
+        "spend": null,
+        "agentSharePercent": null
+      }
+    },
+    "seats": [
+      {
+        "seatId": "architect",
+        "function": "architect",
+        "role": "architect",
+        "roleLabel": "Architect",
+        "name": "Architect",
+        "model": "model-one",
+        "modelName": "Model one",
+        "maker": "maker-one",
+        "makerName": "Maker one",
+        "chosenByCouncil": true,
+        "issue": null
+      },
+      {
+        "seatId": "responder-1",
+        "function": "responder",
+        "role": "responder",
+        "roleLabel": "Responder",
+        "name": "Responder",
+        "model": "model-one",
+        "modelName": "Model one",
+        "maker": "maker-one",
+        "makerName": "Maker one",
+        "chosenByCouncil": true,
+        "issue": null
+      },
+      {
+        "seatId": "responder-2",
+        "function": "responder",
+        "role": "responder",
+        "roleLabel": "Responder",
+        "name": "Responder",
+        "model": "model-two",
+        "modelName": "Model two",
+        "maker": "maker-two",
+        "makerName": "Maker two",
+        "chosenByCouncil": true,
+        "issue": null
+      },
+      {
+        "seatId": "critic",
+        "function": "reviewer",
+        "role": "critic",
+        "roleLabel": "Critic",
+        "name": "Critic",
+        "model": "model-three",
+        "modelName": "Model three",
+        "maker": "maker-three",
+        "makerName": "Maker three",
+        "chosenByCouncil": true,
+        "issue": null
+      },
+      {
+        "seatId": "adjudicator",
+        "function": "adjudicator",
+        "role": "adjudicator",
+        "roleLabel": "Adjudicator",
+        "name": "Adjudicator",
+        "model": "model-two",
+        "modelName": "Model two",
+        "maker": "maker-two",
+        "makerName": "Maker two",
+        "chosenByCouncil": true,
+        "issue": null
+      }
+    ],
+    "estimate": {
+      "priced": true,
+      "unpricedModels": [],
+      "funding": "plan",
+      "typical": {
+        "planPercent": 12,
+        "credits": null
+      },
+      "ceiling": {
+        "planPercent": 30,
+        "credits": null
+      },
+      "typicalTokens": {
+        "input": 90000,
+        "output": 24000,
+        "cachedInput": 0
+      },
+      "ceilingTokens": {
+        "input": 260000,
+        "output": 70000,
+        "cachedInput": 0
+      },
+      "agents": 5,
+      "typicalCalls": 9,
+      "ceilingCalls": 21,
+      "seats": [
+        {
+          "seatId": "architect",
+          "sharePercent": 20,
+          "typicalTokens": {
+            "input": 8000,
+            "output": 2000,
+            "cachedInput": 0
+          }
+        }
+      ],
+      "models": [
+        {
+          "model": "model-one",
+          "modelName": "Model one",
+          "makerName": "Maker one",
+          "sharePercent": 40
+        }
+      ],
+      "suggestedLimit": {
+        "unit": "plan_percent",
+        "value": 30
+      },
+      "minimumLimit": {
+        "unit": "plan_percent",
+        "value": 6
+      },
+      "shortfall": null
+    },
+    "ready": true
+  },
+  "run": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "conversationId": "00000000-0000-4000-8000-000000000002",
+    "messageId": "00000000-0000-4000-8000-000000000003",
+    "revision": 9,
+    "state": "completed",
+    "outcome": "partial",
+    "stage": "done",
+    "hold": null,
+    "objective": "Which database should we use?",
+    "config": {
+      "version": 1,
+      "seats": [
+        {
+          "id": "architect",
+          "function": "architect",
+          "role": "architect",
+          "model": null
+        },
+        {
+          "id": "responder-1",
+          "function": "responder",
+          "role": "responder",
+          "model": null
+        },
+        {
+          "id": "responder-2",
+          "function": "responder",
+          "role": "responder",
+          "model": null
+        },
+        {
+          "id": "critic",
+          "function": "reviewer",
+          "role": "critic",
+          "model": null
+        },
+        {
+          "id": "adjudicator",
+          "function": "adjudicator",
+          "role": "adjudicator",
+          "model": null
+        }
+      ],
+      "priority": "balanced",
+      "diversity": "different_makers",
+      "webResearch": true,
+      "codeExecution": false,
+      "delegation": true,
+      "approvePlan": false,
+      "limits": {
+        "reviewRounds": 1,
+        "maxAgents": 12,
+        "maxParallel": 4,
+        "maxMinutes": 60,
+        "maxInputTokens": null,
+        "maxOutputTokens": null,
+        "spend": null,
+        "agentSharePercent": null
+      }
+    },
+    "createdAt": "2026-12-26T09:00:00.000Z",
+    "completedAt": "2026-12-26T09:12:30.000Z",
+    "activeSeconds": 750,
+    "estimate": {
+      "priced": true,
+      "unpricedModels": [],
+      "funding": "plan",
+      "typical": {
+        "planPercent": 12,
+        "credits": null
+      },
+      "ceiling": {
+        "planPercent": 30,
+        "credits": null
+      },
+      "typicalTokens": {
+        "input": 90000,
+        "output": 24000,
+        "cachedInput": 0
+      },
+      "ceilingTokens": {
+        "input": 260000,
+        "output": 70000,
+        "cachedInput": 0
+      },
+      "agents": 5,
+      "typicalCalls": 9,
+      "ceilingCalls": 21,
+      "seats": [
+        {
+          "seatId": "architect",
+          "sharePercent": 20,
+          "typicalTokens": {
+            "input": 8000,
+            "output": 2000,
+            "cachedInput": 0
+          }
+        }
+      ],
+      "models": [
+        {
+          "model": "model-one",
+          "modelName": "Model one",
+          "makerName": "Maker one",
+          "sharePercent": 40
+        }
+      ],
+      "suggestedLimit": {
+        "unit": "plan_percent",
+        "value": 30
+      },
+      "minimumLimit": {
+        "unit": "plan_percent",
+        "value": 6
+      },
+      "shortfall": null
+    },
+    "spent": {
+      "planPercent": 14.6,
+      "credits": null
+    },
+    "limitUsedPercent": 48.7,
+    "limit": {
+      "planPercent": 30,
+      "credits": null
+    },
+    "tokens": {
+      "input": 90000,
+      "output": 24000,
+      "cachedInput": 0
+    },
+    "models": [
+      {
+        "model": "model-one",
+        "modelName": "Model one",
+        "makerName": "Maker one",
+        "calls": 3,
+        "tokens": {
+          "input": 30000,
+          "output": 8000,
+          "cachedInput": 0
+        },
+        "sharePercent": 40
+      }
+    ],
+    "agents": [
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "seatId": "architect",
+        "function": "architect",
+        "role": "architect",
+        "roleLabel": "Architect",
+        "name": "Architect",
+        "answerLabel": null,
+        "model": "model-one",
+        "modelName": "Model one",
+        "makerName": "Maker one",
+        "replacedModelName": null,
+        "team": null,
+        "isLead": false,
+        "parentId": null,
+        "depth": 0,
+        "responsibility": "Does its part.",
+        "status": "done",
+        "tokens": {
+          "input": 1000,
+          "output": 200,
+          "cachedInput": 0
+        },
+        "sharePercent": 20
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "seatId": "responder-1",
+        "function": "responder",
+        "role": "responder",
+        "roleLabel": "Responder",
+        "name": "Responder 1",
+        "answerLabel": "A",
+        "model": "model-one",
+        "modelName": "Model one",
+        "makerName": "Maker one",
+        "replacedModelName": null,
+        "team": null,
+        "isLead": false,
+        "parentId": null,
+        "depth": 0,
+        "responsibility": "Does its part.",
+        "status": "done",
+        "tokens": {
+          "input": 1000,
+          "output": 200,
+          "cachedInput": 0
+        },
+        "sharePercent": 20
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000012",
+        "seatId": "responder-2",
+        "function": "responder",
+        "role": "responder",
+        "roleLabel": "Responder",
+        "name": "Responder 2",
+        "answerLabel": "B",
+        "model": "model-two",
+        "modelName": "Model two",
+        "makerName": "Maker two",
+        "replacedModelName": null,
+        "team": null,
+        "isLead": false,
+        "parentId": null,
+        "depth": 0,
+        "responsibility": "Does its part.",
+        "status": "done",
+        "tokens": {
+          "input": 1000,
+          "output": 200,
+          "cachedInput": 0
+        },
+        "sharePercent": 20
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "seatId": "critic",
+        "function": "reviewer",
+        "role": "critic",
+        "roleLabel": "Critic",
+        "name": "Critic",
+        "answerLabel": null,
+        "model": "model-three",
+        "modelName": "Model three",
+        "makerName": "Maker three",
+        "replacedModelName": null,
+        "team": null,
+        "isLead": false,
+        "parentId": null,
+        "depth": 0,
+        "responsibility": "Does its part.",
+        "status": "done",
+        "tokens": {
+          "input": 1000,
+          "output": 200,
+          "cachedInput": 0
+        },
+        "sharePercent": 20
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "seatId": "adjudicator",
+        "function": "adjudicator",
+        "role": "adjudicator",
+        "roleLabel": "Adjudicator",
+        "name": "Adjudicator",
+        "answerLabel": null,
+        "model": "model-two",
+        "modelName": "Model two",
+        "makerName": "Maker two",
+        "replacedModelName": null,
+        "team": null,
+        "isLead": false,
+        "parentId": null,
+        "depth": 0,
+        "responsibility": "Does its part.",
+        "status": "done",
+        "tokens": {
+          "input": 1000,
+          "output": 200,
+          "cachedInput": 0
+        },
+        "sharePercent": 20
+      }
+    ],
+    "tasks": [
+      {
+        "id": "00000000-0000-4000-8000-000000000030",
+        "agentId": "00000000-0000-4000-8000-000000000010",
+        "kind": "plan",
+        "stage": "plan",
+        "round": 0,
+        "title": "Plan the council",
+        "team": null,
+        "status": "completed",
+        "attempt": 1,
+        "dependsOn": [],
+        "preview": "Compare the two.",
+        "outputChars": 120,
+        "note": null,
+        "reused": false,
+        "toolsUsed": [],
+        "startedAt": "2026-12-26T09:00:01.000Z",
+        "completedAt": "2026-12-26T09:00:20.000Z"
+      }
+    ],
+    "messages": [],
+    "artifacts": [],
+    "sources": [
+      {
+        "url": "https://example.com/report",
+        "title": "A report"
+      }
+    ],
+    "plan": {
+      "objective": "Choose a database.",
+      "approach": "Compare the two on the person's own load.",
+      "workstreams": [
+        {
+          "title": "Read the load report",
+          "role": "researcher",
+          "team": null
+        }
+      ],
+      "completionCriteria": ["One is named."],
+      "standard": false
+    },
+    "disagreements": [
+      {
+        "topic": "How much the load will grow",
+        "positions": [
+          {
+            "label": "A",
+            "position": "It doubles in a year."
+          },
+          {
+            "label": "B",
+            "position": "It stays flat."
+          }
+        ],
+        "resolution": null,
+        "basis": "unresolved",
+        "minority": false
+      },
+      {
+        "topic": "Whether joins matter",
+        "positions": [
+          {
+            "label": "A",
+            "position": "Yes."
+          },
+          {
+            "label": "B",
+            "position": "No."
+          }
+        ],
+        "resolution": "They do, the report shows three.",
+        "basis": "evidence",
+        "minority": false
+      }
+    ],
+    "checks": [
+      {
+        "claim": "The report covers 90 days",
+        "method": "source",
+        "result": "failed",
+        "detail": "It covers 30."
+      },
+      {
+        "claim": "4 x 250 is 1000",
+        "method": "calculation",
+        "result": "passed",
+        "detail": ""
+      }
+    ],
+    "limitations": ["One critic could not answer."],
+    "answer": "Use the **relational** one.",
+    "continuedFromRunId": null,
+    "canContinue": true
+  }
+}

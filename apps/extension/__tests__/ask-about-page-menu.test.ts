@@ -146,6 +146,7 @@ describe('right-click Ask AGI about this page', () => {
         pendingDocuments: images,
         composerAttachmentIntakes: new Set(),
         composerVideoMode: false,
+        composerCouncil: null,
         composerSkill: null,
         pendingAttachmentCount: () => images.length,
         canAdmitComposerMessage,
@@ -401,6 +402,7 @@ describe('selected-text Ask in the browser', () => {
         pendingDocuments: [],
         composerAttachmentIntakes: new Set(),
         composerVideoMode: false,
+        composerCouncil: null,
         composerSkill: null,
         editableRewrites: { cancel: vi.fn() },
         chrome: {

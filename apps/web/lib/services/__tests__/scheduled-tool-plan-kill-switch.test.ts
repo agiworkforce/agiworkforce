@@ -55,9 +55,11 @@ function gate(closed: readonly KillSwitchCapability[], tenantLockedDown = false)
   };
 }
 
-function plan() {
+type Settings = () => Promise<Array<{ settings: unknown }>>;
+
+function plan(settings: Settings = async () => []) {
   return buildScheduledToolPlan({
-    db: {} as never,
+    db: { query: settings } as never,
     userId: 'user-owner',
     organizationId: null,
     planTier: 'premium',
@@ -71,6 +73,20 @@ function plan() {
 
 beforeEach(() => {
   mocks.readKillSwitchGate.mockReset().mockResolvedValue(gate([]));
+});
+
+describe('Lockdown mode of the account', () => {
+  it('takes every tool away from a run nobody watches', async () => {
+    const locked = await plan(async () => [{ settings: { lockdown: { enabled: true } } }]);
+    expect(locked).toMatchObject({ tools: [], mcpTools: [] });
+  });
+
+  it('counts as on when it cannot be read', async () => {
+    const unknown = await plan(async () => {
+      throw new Error('The database is away');
+    });
+    expect(unknown.tools).toEqual([]);
+  });
 });
 
 describe('the operator switches on a scheduled run’s provider-hosted tools (S-F57)', () => {

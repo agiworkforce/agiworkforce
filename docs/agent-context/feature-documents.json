@@ -472,6 +472,24 @@
       "runbooks": ["docs/runbooks/provider-outage.md#web-search"],
       "events": ["research_started", "research_run_finished", "citation_rendered"]
     },
+    "council": {
+      "objective": "paid",
+      "requirements": ["docs/specs/council/README.md"],
+      "architecture": ["docs/specs/council/README.md", "docs/decisions/2026-12-26-council.md"],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/council.ts",
+        "apps/web/db/neon/0507_council.sql"
+      ],
+      "security": ["docs/specs/council/README.md"],
+      "qa": [
+        "docs/qa/chat/council-setup.md",
+        "docs/qa/chat/council-run.md",
+        "docs/qa/mobile/council.md",
+        "docs/qa/vscode/council.md"
+      ],
+      "runbooks": ["docs/runbooks/admin-surfaces.md#watching-and-controlling-council"],
+      "events": []
+    },
     "study": {
       "objective": "free",
       "requirements": ["docs/product/requirements.md#172-study"],

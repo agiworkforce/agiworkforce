@@ -50,7 +50,7 @@ const MODEL = requireProviderDefaultModel('openai');
 
 function plan(agentWebDomains?: { name: string; allow: string[]; deny: string[] } | null) {
   return buildScheduledToolPlan({
-    db: {} as never,
+    db: { query: async () => [] } as never,
     userId: 'user-owner',
     organizationId: null,
     planTier: 'premium',
