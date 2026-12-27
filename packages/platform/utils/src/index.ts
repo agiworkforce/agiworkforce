@@ -40,9 +40,9 @@ export {
   REDACTION_POLICIES,
   SECRET_DETECTION_RULES,
   SECRET_PATTERN_RULES,
-  globalRulePattern,
   redactWithPolicy,
   redactWithSteps,
+  ruleMatches,
 } from './secretRedaction';
 export type {
   RedactionPolicy,

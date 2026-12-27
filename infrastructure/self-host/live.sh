@@ -279,7 +279,8 @@ check_mac() {
     *) warn "Time Machine would copy customers' data to its disk. System Settings, General, Time Machine, Options: add the folder $ROOT." ;;
   esac
   for name in $(dscl . -read /Groups/admin GroupMembership 2>/dev/null | sed 's/^[^:]*://'); do
-    case "$name" in root | "$(id -un)") ;;
+    case "$name" in
+      root | "$(id -un)") ;;
       *) warn "$name is an administrator too, so a program in that account can reach the product. System Settings, Users & Groups: make it Standard." ;;
     esac
   done
@@ -362,7 +363,9 @@ replace_backup_key() {
   local key kept
   say "New backups get a new key. The backups there are still need the old one."
   confirm "" replace
-  if ! key=$(saved_key) && security find-generic-password -a agi-live -s "$KEY_NAME" >/dev/null 2>&1; then
+  if key=$(saved_key); then
+    :
+  elif security find-generic-password -a agi-live -s "$KEY_NAME" >/dev/null 2>&1; then
     fail "the keychain has the old key and does not show it, so it would be lost. Unlock the keychain and try again."
   fi
   if [ -n "$key" ]; then
