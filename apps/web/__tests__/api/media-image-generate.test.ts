@@ -439,6 +439,7 @@ const mockFetch = vi.fn();
 global.fetch = mockFetch;
 
 import { POST, OPTIONS } from '@/app/api/media/image/generate/route';
+import { generateManagedImage } from '@/app/api/media/image/lib/managed-image-generation';
 import { bindAuthenticatedSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import {
   estimateImageCostMicrousd,
@@ -1400,6 +1401,29 @@ describe('POST /api/media/image/generate', () => {
       expect(queued).toContain(`image-job:${DURABLE_IMAGE_JOB.id}:0`);
     });
 
+    it('gives the job only the attempts its caller can offer', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: [{ url: 'https://example.com/generated-image.png' }] }),
+      });
+
+      await generateManagedImage({
+        userId: TEST_USER.userId,
+        startTime: Date.now(),
+        headers: {},
+        scope: () => rlsMocks.getUserScopedDb(),
+        readBody: async () => ({ prompt: 'a cat on a throne', provider: 'openai' }),
+        idempotencyKey: 'agi.media.web.image.operation-123',
+        surface: 'web',
+        modelPolicyRefusal: async () => null,
+        maxAttempts: 1,
+      });
+
+      expect(imageJobMocks.create).toHaveBeenCalledWith(
+        expect.objectContaining({ maxAttempts: 1 }),
+      );
+    });
+
     it('should return 200 with hd quality model', async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
@@ -1746,6 +1770,13 @@ describe('POST /api/media/image/generate', () => {
       expect(imageJobMocks.defer).toHaveBeenCalledOnce();
       expect(imageJobMocks.fail).not.toHaveBeenCalled();
       expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
+      // Only the drive that rescues a dead process: a failure already reported
+      // to the person is never retried and charged behind their back.
+      expect(
+        jobQueueMocks.enqueue.mock.calls.map(
+          (call) => (call[1] as Record<string, unknown>)['idempotencyKey'],
+        ),
+      ).toEqual([expect.stringMatching(/:0$/)]);
     });
 
     it('does not replay an ambiguous 5xx response even when provider selection is automatic', async () => {
@@ -2064,6 +2095,9 @@ describe('POST /api/media/image/generate', () => {
 
       expect(response.status).toBe(200);
       expect(mockFetch).toHaveBeenCalledOnce();
+      // An edit whose photo is not stored cannot be replayed, but something still
+      // has to close its job if this process dies.
+      expect(jobQueueMocks.enqueue).toHaveBeenCalledOnce();
     });
 
     it('still generates non-sexual images of children', async () => {

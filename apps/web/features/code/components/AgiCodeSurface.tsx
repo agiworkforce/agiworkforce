@@ -1,7 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import {
@@ -14,25 +13,47 @@ import {
   type BrowserPaneBounds,
 } from '@agiworkforce/local-runtime-contract';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import { Spinner } from '@agiworkforce/ui';
+import { SIDEBAR_EXPANDED_WIDTH, Spinner, SurfaceSwitch } from '@agiworkforce/ui';
 import { WebAppShell } from '@shared/components/layout/WebAppShell';
 import {
   actOnAgiCode,
   hideAgiCode,
+  onAgiCodeAsk,
   onAgiCodeState,
+  openAgiCodeSettings,
   openAgiCodeThread,
   placeOf,
   showAgiCode,
   useNativeViewPlace,
 } from '@/features/desktop-host';
 import { toUserMessage } from '@/lib/user-error-message';
-import { AGI_CODE_THREAD_PARAM, EARLIER_CODE_SESSIONS_PATH } from '../agi-code-tab';
+import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
+import { AGI_CODE_SETTINGS_PARAM, AGI_CODE_THREAD_PARAM } from '../agi-code-tab';
 import { CODE_ROUTES } from '../code-surface';
 import pageStyles from '../CloudCodePage.module.css';
 import { cn } from '@shared/lib/utils';
 import styles from './AgiCodeSurface.module.css';
 
 const COPIED_MS = 2_000;
+const SHOWN_ATTRIBUTE = 'data-agi-code-shown';
+const APP_SETTINGS_SECTION = 'desktop';
+
+type Target = { thread: string } | 'settings';
+
+// A zoomed window has a fractional size, and `innerWidth` rounds it.
+const ROUNDING_PX = 1;
+
+const fillsWindow = ({ x, y, width, height }: BrowserPaneBounds): boolean =>
+  x < ROUNDING_PX &&
+  y < ROUNDING_PX &&
+  x + width > window.innerWidth - ROUNDING_PX &&
+  y + height > window.innerHeight - ROUNDING_PX;
+
+function targetIn(params: URLSearchParams): Target | null {
+  const thread = params.get(AGI_CODE_THREAD_PARAM);
+  if (isAgiCodeThreadId(thread)) return { thread };
+  return params.has(AGI_CODE_SETTINGS_PARAM) ? 'settings' : null;
+}
 
 type Screen =
   | 'starting'
@@ -78,18 +99,20 @@ function screenFor(state: AgiCodeState, tooSmall: boolean): Screen {
 
 /**
  * The Code tab in an app that carries AGI Code. The app draws AGI Code itself,
- * over the place this page keeps for it; what is drawn here shows only while
+ * over the place this page keeps for it, which is the whole window; what is drawn here shows only while
  * AGI Code is not there.
  */
 export function AgiCodeSurface() {
   const { t } = useTranslation('settings');
   const router = useRouter();
-  const asked = useSearchParams().get(AGI_CODE_THREAD_PARAM);
+  const { openSettings } = useSettingsModal();
+  const search = useSearchParams().toString();
   const place = useRef<HTMLDivElement>(null);
-  const thread = useRef<string | null>(null);
+  const target = useRef<Target | null>(null);
   const focusNext = useRef(true);
   const [state, setState] = useState<AgiCodeState>(STOPPED_AGI_CODE);
   const [tooSmall, setTooSmall] = useState(false);
+  const [alone, setAlone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -109,20 +132,23 @@ export function AgiCodeSurface() {
 
   const handlers = useMemo(
     () => ({
-      place: (bounds: BrowserPaneBounds) => {
+      place: (bounds: BrowserPaneBounds, returning = false) => {
+        setAlone(fillsWindow(bounds));
         const small = Math.min(bounds.width, bounds.height) < AGI_CODE_MIN_SIZE;
         setTooSmall(small);
         if (small) {
           void hideAgiCode().catch(() => undefined);
           return;
         }
-        const threadId = thread.current;
-        const focus = focusNext.current;
-        thread.current = null;
+        const next = target.current;
+        const focus = focusNext.current || returning;
+        target.current = null;
         focusNext.current = false;
-        void run(() =>
-          threadId === null ? showAgiCode(bounds, focus) : openAgiCodeThread(bounds, threadId),
-        );
+        void run(() => {
+          if (next === null) return showAgiCode(bounds, focus);
+          if (next === 'settings') return openAgiCodeSettings(bounds);
+          return openAgiCodeThread(bounds, next.thread);
+        });
       },
       conceal: () => void hideAgiCode().catch(() => undefined),
     }),
@@ -131,12 +157,29 @@ export function AgiCodeSurface() {
 
   useEffect(() => onAgiCodeState(setState), []);
 
+  useEffect(
+    () =>
+      onAgiCodeAsk((asked) => {
+        if (asked === 'home') router.push(CODE_ROUTES.chat);
+        else openSettings(APP_SETTINGS_SECTION);
+      }),
+    [openSettings, router],
+  );
+
+  useLayoutEffect(() => {
+    if (!state.visible) return undefined;
+    const root = document.documentElement;
+    root.setAttribute(SHOWN_ATTRIBUTE, '');
+    return () => root.removeAttribute(SHOWN_ATTRIBUTE);
+  }, [state.visible]);
+
   useEffect(() => {
-    if (!isAgiCodeThreadId(asked) || !place.current) return;
-    thread.current = asked;
+    const next = targetIn(new URLSearchParams(search));
+    if (next === null || !place.current) return;
+    target.current = next;
     handlers.place(placeOf(place.current));
     router.replace(CODE_ROUTES.root);
-  }, [asked, handlers, router]);
+  }, [handlers, router, search]);
 
   useNativeViewPlace(place, true, handlers);
 
@@ -155,17 +198,21 @@ export function AgiCodeSurface() {
   const names = { code: PRODUCT_NAMES.code, desktop: PRODUCT_NAMES.desktop };
 
   return (
-    <WebAppShell>
+    <WebAppShell rail={false}>
       <section
         className={cn('flex flex-col', styles['surface'])}
         aria-label={PRODUCT_NAMES.code}
-        aria-keyshortcuts={AGI_CODE_SWITCH_KEY}
+        aria-keyshortcuts={alone ? undefined : AGI_CODE_SWITCH_KEY}
       >
-        <div className="flex h-12 shrink-0 items-center justify-end px-2" data-app-header="">
-          <Link className={styles['earlier']} href={EARLIER_CODE_SESSIONS_PATH}>
-            {t('agiCode.earlier')}
-          </Link>
-        </div>
+        {!state.visible && (
+          <div className={styles['switch']} style={{ width: SIDEBAR_EXPANDED_WIDTH }}>
+            <SurfaceSwitch
+              current="code"
+              onHome={() => router.push(CODE_ROUTES.chat)}
+              onCode={() => router.push(CODE_ROUTES.root)}
+            />
+          </div>
+        )}
         <div ref={place} className={styles['place']}>
           {!state.visible && (
             <div className={styles['panel']}>
@@ -192,7 +239,7 @@ export function AgiCodeSurface() {
               </div>
             </div>
           )}
-          {state.visible && (
+          {state.visible && !alone && (
             <p className="sr-only">
               {t('agiCode.switchHint', { ...names, key: AGI_CODE_SWITCH_KEY })}
             </p>

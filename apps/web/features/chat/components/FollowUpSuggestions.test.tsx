@@ -117,7 +117,7 @@ describe('deriveFollowUps() · topic patterns', () => {
       0,
     );
     const texts = result.map((f) => f.text);
-    expect(texts).toContain('What is the risk level of this approach?');
+    expect(texts).toContain('What could go wrong with this approach?');
   });
 
   it('matches writing pattern', () => {
@@ -219,7 +219,7 @@ describe('deriveFollowUps() · scoring against the user question', () => {
   it('does not offer finance follow-ups because a phone answer said "budget" once', () => {
     const texts = deriveFollowUps(PHONE_ANSWER, 4, PHONE_QUESTION).map((f) => f.text);
 
-    expect(texts).not.toContain('What is the risk level of this approach?');
+    expect(texts).not.toContain('What could go wrong with this approach?');
     expect(texts).not.toContain('How should I adjust this based on my income?');
     expect(texts).not.toContain('Are there any tax implications?');
   });
@@ -231,13 +231,13 @@ describe('deriveFollowUps() · scoring against the user question', () => {
       'How should I invest my savings this year?',
     ).map((f) => f.text);
 
-    expect(texts).toContain('What is the risk level of this approach?');
+    expect(texts).toContain('What could go wrong with this approach?');
   });
 
   it('lets a single incidental keyword through when there is no user question to check', () => {
     const texts = deriveFollowUps(PHONE_ANSWER, 4).map((f) => f.text);
 
-    expect(texts).toContain('What is the risk level of this approach?');
+    expect(texts).toContain('What could go wrong with this approach?');
   });
 
   it('prefers the topic with the most distinct hits over the first one in the list', () => {

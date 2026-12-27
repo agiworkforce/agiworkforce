@@ -24,7 +24,7 @@ export const SEND_EMPTY_REASON = 'Send is off until you type a message or attach
 
 const QUEUED_CHIP_LABEL = 'Queued';
 const QUEUED_CHIP_CLASS =
-  'shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium leading-none text-muted-foreground';
+  'shrink-0 rounded-compact bg-muted px-1.5 py-0.5 text-xs font-medium leading-none text-muted-foreground';
 
 function SendControl({
   mode,
@@ -43,7 +43,7 @@ function SendControl({
         type="button"
         onClick={onClick}
         className={cn(
-          'flex h-8 min-h-0 w-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-colors duration-quick hover:bg-foreground/90 sm:h-9 sm:w-9 pointer-coarse:h-11 pointer-coarse:w-11',
+          'flex h-8 min-h-0 w-8 shrink-0 items-center justify-center rounded-md bg-foreground text-background transition-colors duration-quick hover:bg-foreground/90 sm:h-9 sm:w-9 pointer-coarse:h-11 pointer-coarse:w-11',
           className,
         )}
         title="Stop generation"
@@ -63,10 +63,10 @@ function SendControl({
         onClick={onClick}
         disabled={disabled}
         className={cn(
-          'flex h-8 min-h-0 shrink-0 items-center justify-center gap-1.5 rounded-full ps-2.5 pe-3.5 text-sm font-medium transition-[background-color,color,opacity] duration-quick sm:h-9 pointer-coarse:h-11',
+          'flex h-8 min-h-0 shrink-0 items-center justify-center gap-1.5 rounded-md ps-2.5 pe-3.5 text-sm font-medium transition-[background-color,color,filter] duration-quick sm:h-9 pointer-coarse:h-11',
           disabled
             ? 'bg-muted text-muted-foreground cursor-not-allowed'
-            : 'bg-[var(--chat-text-primary)] text-[var(--chat-bg)] hover:opacity-80',
+            : 'bg-[var(--chat-accent-primary)] text-[var(--chat-accent-on-primary)] hover:brightness-110',
           className,
         )}
         title="Delivered when the current reply finishes"
@@ -88,9 +88,9 @@ function SendControl({
         disabled={!canSend}
         aria-describedby={reason ? reasonId : undefined}
         className={cn(
-          'flex h-8 min-h-0 w-8 shrink-0 items-center justify-center rounded-full transition-[background-color,color,opacity] duration-quick sm:h-9 sm:w-9 pointer-coarse:h-11 pointer-coarse:w-11',
+          'flex h-8 min-h-0 w-8 shrink-0 items-center justify-center rounded-md transition-[background-color,color,filter] duration-quick sm:h-9 sm:w-9 pointer-coarse:h-11 pointer-coarse:w-11',
           canSend
-            ? 'bg-[var(--chat-text-primary)] text-[var(--chat-bg)] hover:opacity-80'
+            ? 'bg-[var(--chat-accent-primary)] text-[var(--chat-accent-on-primary)] hover:brightness-110'
             : 'bg-muted text-muted-foreground cursor-not-allowed',
           className,
         )}

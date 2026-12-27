@@ -165,7 +165,7 @@ export function AgentSkillSelection({
         {inherited ? (
           <>
             Inherited
-            {!list.loading && !list.error ? ` · ${list.options.length} available to you` : ''}
+            {!list.loading && !list.error ? `, ${list.options.length} available to you` : ''}
           </>
         ) : (
           `${selectedIds.size} selected`

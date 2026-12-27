@@ -13,6 +13,7 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { refuseProjectCreation } from '@/app/api/projects/project-creation-gate';
 import {
   releaseDeletedProjectContents,
+  DELETED_PROJECT_NAME,
   ProjectContentHeldError,
   assertProjectContentUnheld,
 } from '@/lib/server/project-deletion';
@@ -45,7 +46,12 @@ async function handlePull(request: NextRequest, url: URL) {
   try {
     const projects = await db.query<ProjectDelta>(
       `
-        select id, name, description, instructions, color, is_archived, metadata,
+        select id,
+               case when deleted_at is null then name else '${DELETED_PROJECT_NAME}' end as name,
+               case when deleted_at is null then description end as description,
+               case when deleted_at is null then instructions end as instructions,
+               color, is_archived,
+               case when deleted_at is null then metadata end as metadata,
                created_at, updated_at, deleted_at, server_version
         from user_projects
         where user_id = $1
@@ -199,12 +205,13 @@ async function handlePost(request: NextRequest) {
           select incoming.id,
                  case when current.id is null then null else jsonb_build_object(
                    'id', current.id::text,
-                   'name', current.name,
-                   'description', current.description,
-                   'instructions', current.instructions,
+                   'name', case when current.deleted_at is null then current.name
+                                else '${DELETED_PROJECT_NAME}' end,
+                   'description', case when current.deleted_at is null then current.description end,
+                   'instructions', case when current.deleted_at is null then current.instructions end,
                    'color', current.color,
                    'is_archived', current.is_archived,
-                   'metadata', current.metadata,
+                   'metadata', case when current.deleted_at is null then current.metadata end,
                    'created_at', current.created_at,
                    'updated_at', current.updated_at,
                    'deleted_at', current.deleted_at,

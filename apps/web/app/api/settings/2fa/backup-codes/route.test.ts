@@ -38,6 +38,7 @@ vi.mock('@/lib/server/identity', () => ({
 }));
 vi.mock('@/lib/server/two-factor-security-events', () => ({
   announceTwoFactorChange: (event: Record<string, unknown>) => mocks.identityEvent(event),
+  emailChangeHeldUntil: vi.fn(),
 }));
 vi.mock('@/lib/security-audit', () => ({
   recordAuditEvent: (event: Record<string, unknown>) => mocks.recordAuditEvent(event),

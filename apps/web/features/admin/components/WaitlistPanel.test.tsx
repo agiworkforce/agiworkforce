@@ -127,7 +127,7 @@ describe('WaitlistPanel', () => {
     expect(within(ada).getByText('product_updates').closest('li')).toHaveTextContent('not granted');
     const grace = screen.getByText(GRACE.email).closest('tr')!;
     expect(within(grace).getByText('no decision on record for this list')).toBeInTheDocument();
-    expect(screen.getByText(/by source, mobile: 1 · website: 1/)).toBeInTheDocument();
+    expect(screen.getByText(/by source, mobile: 1, website: 1/)).toBeInTheDocument();
   });
 
   it('reads both lists uncached from the operator waitlist service', async () => {

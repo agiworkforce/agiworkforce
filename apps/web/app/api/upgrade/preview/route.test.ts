@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { getBillingPlanPricing } from '@agiworkforce/types';
+import openapi from '@/public/openapi.json';
+import { PLAN_ENDING_CODE, SCHEDULED_CHANGE_PENDING_CODE } from '@/lib/validations/checkout';
 
 const stripeMocks = vi.hoisted(() => ({
   retrieveSubscription: vi.fn(),
   listSubscriptions: vi.fn(),
   createInvoicePreview: vi.fn(),
+  retrieveSchedule: vi.fn(),
 }));
 
 const pricingMocks = vi.hoisted(() => ({
@@ -72,6 +75,7 @@ vi.mock('stripe', () => ({
       retrieve: stripeMocks.retrieveSubscription,
       list: stripeMocks.listSubscriptions,
     };
+    subscriptionSchedules = { retrieve: stripeMocks.retrieveSchedule };
     invoices = {
       createPreview: stripeMocks.createInvoicePreview,
     };
@@ -258,6 +262,67 @@ describe('POST /api/upgrade/preview', () => {
     // Stripe rejects proration_date alongside an anchor reset.
     expect(subscriptionDetails).not.toHaveProperty('proration_date');
   });
+
+  it('quotes no price for a plan the customer cancelled in the Stripe portal', async () => {
+    stripeMocks.retrieveSubscription.mockResolvedValue({
+      ...makeStripeSubscription(),
+      cancel_at_period_end: false,
+      cancel_at: 1_788_000_000,
+    });
+
+    const response = await POST(makeRequest());
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toMatchObject({
+      code: 'subscription_pending_cancellation',
+      ends_at: 1_788_000_000,
+    });
+    expect(stripeMocks.createInvoicePreview).not.toHaveBeenCalled();
+  });
+
+  it('quotes no price while a plan change is scheduled, and says how to remove it', async () => {
+    stripeMocks.retrieveSubscription.mockResolvedValue({
+      ...makeStripeSubscription(),
+      schedule: 'sub_sched_1',
+    });
+    stripeMocks.retrieveSchedule.mockResolvedValue({
+      id: 'sub_sched_1',
+      status: 'active',
+      end_behavior: 'release',
+      current_phase: { start_date: 100, end_date: 200 },
+      phases: [
+        { start_date: 100, end_date: 200, items: [] },
+        { start_date: 200, end_date: 300, items: [] },
+      ],
+    });
+
+    const response = await POST(makeRequest());
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toMatchObject({
+      code: 'scheduled_change_pending',
+      message: expect.stringContaining('Keep your current plan in Settings > Billing'),
+    });
+    expect(stripeMocks.createInvoicePreview).not.toHaveBeenCalled();
+  });
+
+  it('answers with the fields the public API description lists', async () => {
+    const response = await POST(makeRequest());
+
+    expect(Object.keys(await response.json()).sort()).toEqual(
+      Object.keys(openapi.components.schemas.UpgradePreview.properties).sort(),
+    );
+  });
+
+  it.each(['/upgrade/preview', '/upgrade'] as const)(
+    'names the 409 refusals of %s in the public API description',
+    (path) => {
+      const { description } = openapi.paths[path].post.responses['409'];
+
+      expect(description).toContain(PLAN_ENDING_CODE);
+      expect(description).toContain(SCHEDULED_CHANGE_PENDING_CODE);
+    },
+  );
 
   it('quotes the renewal at the USD catalog price, tax-exclusive', async () => {
     pricingMocks.getPriceSelectionForCurrency.mockResolvedValue({

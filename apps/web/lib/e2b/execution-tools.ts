@@ -24,6 +24,7 @@ import {
   renderWorkspacePages,
   type RenderPageBudget,
 } from './page-render';
+import { storableText } from '@/lib/storable-text';
 import { codeExecutionUnavailableMessage, type E2BUnavailableCause } from './unavailability';
 import {
   CREATE_FOLDER_TOOL,
@@ -44,13 +45,18 @@ export {
   RUN_TOOL_SCRIPT_TOOL,
   WRITE_FILE_TOOL,
 };
-import { MAX_EXECUTION_OUTPUT_BYTES, MAX_KEPT_TOOL_OUTPUT_CHARS } from './types';
+import {
+  MAX_ATTACHED_SANDBOX_FILES,
+  MAX_EXECUTION_OUTPUT_BYTES,
+  MAX_KEPT_TOOL_OUTPUT_CHARS,
+} from './types';
 
 // New files in the workspace are harvested and attached when the turn ends, so
 // a model that did not know re-made them with create_office_file and the reply
 // carried two copies of the same file.
 const SANDBOX_FILES_ATTACHED_NOTE =
-  'Files saved in the workspace are attached to your reply automatically; do not re-create them with another tool.';
+  'Files saved in the workspace are attached to your reply automatically; do not re-create them with another tool. ' +
+  `One reply carries at most ${MAX_ATTACHED_SANDBOX_FILES} files, so put a larger set in one zip file.`;
 
 const EXECUTION_TOOLS = new Set<string>([
   EXECUTE_CODE_TOOL,
@@ -524,7 +530,7 @@ export async function routeExecutionTool(
         const path = requiredStringArgument(args, 'path');
         const read = await readWorkspaceText(executor, path);
         if (!read.ok) return settleFailure(executor, read.failure);
-        result = { ok: true, output: read.text };
+        result = { ok: true, output: storableText(read.text) };
         break;
       }
       case EDIT_FILE_TOOL: {

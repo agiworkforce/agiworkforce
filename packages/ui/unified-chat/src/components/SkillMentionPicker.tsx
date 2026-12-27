@@ -102,7 +102,7 @@ export const SkillMentionPicker: React.FC<SkillMentionPickerProps> = ({
           className={cn(
             'w-full text-start px-3 py-2 flex items-center justify-between gap-2 transition-colors text-sm',
             i === selectedIndex
-              ? 'bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-foreground'
+              ? 'bg-muted text-primary dark:bg-muted dark:text-primary-foreground'
               : 'text-foreground hover:bg-accent',
           )}
           onClick={() => onSelect(skill)}

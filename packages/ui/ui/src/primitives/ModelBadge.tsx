@@ -13,7 +13,7 @@ function ModelBadge({ label, className, ...props }: ModelBadgeProps) {
       data-model-badge=""
       title={label}
       className={cn(
-        'inline-flex max-w-full min-w-0 items-center rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground',
+        'inline-flex max-w-full min-w-0 items-center rounded-compact bg-muted px-2 py-0.5 text-xs text-muted-foreground',
         className,
       )}
       {...props}

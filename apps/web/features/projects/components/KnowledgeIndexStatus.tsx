@@ -66,7 +66,7 @@ export function KnowledgeIndexStatus({
             border: 0,
             padding: 0,
             minHeight: 24,
-            color: 'var(--agi-ink)',
+            color: 'var(--chat-accent-primary-text)',
             fontSize: 12,
             cursor: 'pointer',
             textDecoration: 'underline',

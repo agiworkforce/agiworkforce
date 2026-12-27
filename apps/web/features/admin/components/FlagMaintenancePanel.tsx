@@ -16,7 +16,7 @@ import { sendWithStepUp } from './staff-admin-request';
 
 const ENDPOINT = OPERATOR_STALE_FLAGS_PATH;
 const STALE_FLAGS_TARGET = 'stale-flags';
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 
 type StaleList = OperatorStaleFlagsList;
 
@@ -104,8 +104,8 @@ export default function FlagMaintenancePanel() {
                 <li key={flag.key} className="text-sm">
                   {flag.key}{' '}
                   <span className="text-muted-foreground">
-                    · {flag.reason} · {flag.ageDays} days
-                    {flag.killSwitch ? ' · kill switch, kept' : ''}
+                    {flag.reason}, {flag.ageDays} days
+                    {flag.killSwitch ? ', kill switch, kept' : ''}
                   </span>
                 </li>
               ))}

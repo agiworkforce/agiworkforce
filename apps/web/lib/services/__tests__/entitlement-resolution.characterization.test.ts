@@ -229,6 +229,20 @@ describe('entitlement resolution characterization', () => {
     expect(sql).toMatch(/owner_subscription\.plan_tier as funding_plan_tier/);
   });
 
+  it('leaves out of the seat lookup the person who pays, not the owner, so a new owner keeps a seat', async () => {
+    mocks.getSubscription.mockResolvedValue(null);
+    mocks.privilegedQuery.mockResolvedValue([
+      seatCandidate({ owner_user_id: 'member-1', seat_rank: 1 }),
+    ]);
+
+    const bundle = await resolveEntitlementBundle(scopedDb, 'member-1');
+
+    const [sql] = mocks.privilegedQuery.mock.calls[0] as [string];
+    expect(sql).toContain('owner_subscription.user_id <> membership.user_id');
+    expect(sql).not.toContain('organization.owner_user_id <> membership.user_id');
+    expect(bundle).toMatchObject({ plan: 'team', source: 'seat' });
+  });
+
   it('seats a contracted organization through the same resolver as a self-serve one', async () => {
     mocks.getSubscription.mockResolvedValue(null);
     mocks.privilegedQuery.mockResolvedValue([

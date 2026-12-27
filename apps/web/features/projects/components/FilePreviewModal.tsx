@@ -9,6 +9,7 @@ import {
   PptxFilePreview,
   isPptxFile,
 } from '@features/chat/components/artifacts/presentation/PptxFilePreview';
+import { readChatMutationError } from '@features/chat/lib/chatMutationError';
 import { formatFileSize } from '../lib/format-file-size';
 
 interface Props {
@@ -87,22 +88,34 @@ function resolveRenderMode(fileName: string, mimeType: string): RenderMode {
   return 'plain';
 }
 
+const PREVIEW_FAILED = 'Failed to load file contents.';
+const DOWNLOAD_FAILED = "Couldn't download this file. Try again.";
+
+/** A used-up download allowance says so and when it returns; a retry would not fix it. */
+function refusedReadMessage(response: Response, fallback: string): Promise<string> {
+  return response.status === 429
+    ? readChatMutationError(response, fallback)
+    : Promise.resolve(fallback);
+}
+
 function TextPreview({ storageUri, fileName, mimeType }: TextPreviewProps) {
   const [text, setText] = useState<string | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     fetch(storageUri)
-      .then((r) => {
-        if (!r.ok) throw new Error('fetch failed');
-        return r.text();
-      })
-      .then((t) => {
-        if (!cancelled) setText(t);
+      .then(async (r) => {
+        if (r.ok) {
+          const loaded = await r.text();
+          if (!cancelled) setText(loaded);
+          return;
+        }
+        const reason = await refusedReadMessage(r, PREVIEW_FAILED);
+        if (!cancelled) setError(reason);
       })
       .catch(() => {
-        if (!cancelled) setError(true);
+        if (!cancelled) setError(PREVIEW_FAILED);
       });
     return () => {
       cancelled = true;
@@ -112,9 +125,7 @@ function TextPreview({ storageUri, fileName, mimeType }: TextPreviewProps) {
   if (error) {
     return (
       <div style={{ padding: 'var(--space-6)', textAlign: 'center', width: '100%' }}>
-        <p style={{ fontSize: 12, color: 'var(--agi-ink-2)', margin: 0 }}>
-          Failed to load file contents.
-        </p>
+        <p style={{ fontSize: 12, color: 'var(--agi-ink-2)', margin: 0 }}>{error}</p>
       </div>
     );
   }
@@ -195,9 +206,7 @@ function ExtractedTextPreview({ storageUri }: { storageUri: string }) {
   if (preview.status === 'failed') {
     return (
       <div style={{ padding: 'var(--space-6)', textAlign: 'center', width: '100%' }}>
-        <p style={{ fontSize: 12, color: 'var(--agi-ink-2)', margin: 0 }}>
-          Failed to load file contents.
-        </p>
+        <p style={{ fontSize: 12, color: 'var(--agi-ink-2)', margin: 0 }}>{PREVIEW_FAILED}</p>
       </div>
     );
   }
@@ -244,7 +253,10 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
   async function handleDownload() {
     try {
       const r = await fetch(file!.storageUri);
-      if (!r.ok) throw new Error('Source download failed');
+      if (!r.ok) {
+        toast.error(await refusedReadMessage(r, DOWNLOAD_FAILED));
+        return;
+      }
       const blob = await r.blob();
       const objectUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -255,7 +267,7 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
       document.body.removeChild(a);
       URL.revokeObjectURL(objectUrl);
     } catch {
-      toast.error("Couldn't download this file. Try again.");
+      toast.error(DOWNLOAD_FAILED);
     }
   }
 
@@ -264,16 +276,13 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
       <DialogContent
         data-design="agi"
         data-testid="file-preview-modal"
-        className="agi-modal-scope flex flex-col gap-0 overflow-hidden p-0 shadow-none"
+        className="agi-modal-scope flex flex-col gap-0 overflow-hidden p-0"
         disableAnimation
         hideCloseButton
         style={{
           width: 'calc(100% - 2 * var(--space-4))',
           maxWidth: 800,
           maxHeight: 'min(90dvh, calc(100dvh - 2 * var(--space-4)))',
-          background: 'var(--agi-bg-3)',
-          border: '1px solid var(--agi-rule-strong)',
-          borderRadius: 'var(--corner-panel)',
         }}
       >
         {/* Header */}
@@ -306,7 +315,7 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
             <DialogDescription
               style={{ fontSize: 12, color: 'var(--agi-ink-2)', margin: 'var(--space-1) 0 0' }}
             >
-              {file.mimeType} &middot; {formatSize(file.byteCount)}
+              {file.mimeType}, {formatSize(file.byteCount)}
             </DialogDescription>
           </div>
           <div
@@ -414,7 +423,7 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
               <p
                 style={{
                   fontSize: 12,
-                  color: 'color-mix(in srgb, var(--agi-ink) 58%, transparent)',
+                  color: 'var(--agi-ink-2)',
                   margin: 'var(--space-2) 0 0',
                 }}
               >

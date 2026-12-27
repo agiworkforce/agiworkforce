@@ -3,7 +3,7 @@ id: known-limitations
 title: What AGI does not do yet
 path: /get-started
 category: getting-started
-tags: known limitations, limitations, not available, missing feature, not supported, coming soon, roadmap, difference between apps, which app, compare apps, remote control, single sign-on
+tags: known limitations, limitations, not available, missing feature, not supported, coming soon, roadmap, difference between apps, which app, compare apps, remote control, workspace sign-in, identity provider
 updated: 2026-12-26
 description: What is coming soon, what works in one app and not in another, and what AGI does not offer.
 scope: public
@@ -21,8 +21,7 @@ These appear in the product with a **Coming soon** label.
 
 - **Remote Control.** Pairing a phone to follow and steer your computer is
   coming soon.
-- **Single sign-on for a workspace.** It is coming soon. Members keep signing in
-  as they do today.
+- **Workspace sign-in:** {{AVAILABILITY.single_sign_on}}
 - **More connectors.** {{AVAILABILITY.connectors}} The
   [connectors page](https://agiworkforce.com/connectors) shows which ones.
 

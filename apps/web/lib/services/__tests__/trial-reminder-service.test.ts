@@ -104,7 +104,7 @@ describe('remindConvertingTrials', () => {
     expect(sql).toContain('trial_reminder_settled_for');
     expect(sql).toMatch(/is distinct from\s+subscription_row\.stripe_subscription_id/);
     expect(sql).not.toContain('public.notifications');
-    expect(params).toEqual([TRIAL_REMINDER_DAYS, 101]);
+    expect(params).toEqual([TRIAL_REMINDER_DAYS + 1, 101]);
   });
 
   it('marks the subscription settled once its reminder email is sent', async () => {
@@ -185,8 +185,18 @@ describe('remindConvertingTrials', () => {
     });
   });
 
+  it('reminds before the promised lead time when the next daily run would be too late', async () => {
+    mocks.sendBillingNotice.mockResolvedValue({ recorded: true, emailed: true, settled: true });
+    retrieveSubscription.mockResolvedValue(trialEndingIn(TRIAL_REMINDER_DAYS + 0.5));
+
+    expect(await remindConvertingTrials(db, stripe, 100)).toMatchObject({
+      reminded: 1,
+      skipped: 0,
+    });
+  });
+
   it('skips a trial that ends later than the reminder window without sending anything', async () => {
-    retrieveSubscription.mockResolvedValue(trialEndingIn(TRIAL_REMINDER_DAYS + 1));
+    retrieveSubscription.mockResolvedValue(trialEndingIn(TRIAL_REMINDER_DAYS + 2));
 
     expect(await remindConvertingTrials(db, stripe, 100)).toEqual({
       reminded: 0,

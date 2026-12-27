@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as KnowledgeStorageModule from '@/lib/server/project-knowledge-object-storage';
 
 type ObjectBackupModule = typeof import('../object-backup');
 type IdentityModule = typeof import('../identity');
@@ -107,6 +108,12 @@ vi.mock('@/lib/server/object-storage', () => ({
   createPrivateObjectWriter: vi.fn(),
   deleteObject: vi.fn(async () => undefined),
   deletePrivateObject: vi.fn(async () => undefined),
+  deletePublicObjectsUnderPrefix: vi.fn(async () => ({
+    supported: true,
+    listed: 0,
+    deleted: 0,
+    failed: 0,
+  })),
   isObjectStorageConfigured: () => true,
   isPrivateObjectStorageConfigured: () => true,
   objectKeyFromPublicUrl: () => null,
@@ -120,7 +127,8 @@ vi.mock('@/lib/server/object-storage', () => ({
   getPrivateObjectStream: vi.fn(),
   putPrivateObject: vi.fn(),
 }));
-vi.mock('@/lib/server/project-knowledge-object-storage', () => ({
+vi.mock('@/lib/server/project-knowledge-object-storage', async (importOriginal) => ({
+  ...(await importOriginal<typeof KnowledgeStorageModule>()),
   deleteProjectKnowledgeObject: vi.fn(async () => undefined),
   isProjectKnowledgeObjectStorageConfigured: () => true,
   getProjectKnowledgeObject: vi.fn(),

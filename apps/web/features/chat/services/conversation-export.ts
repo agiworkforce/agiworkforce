@@ -202,7 +202,7 @@ function markdownCard(card: ExportedCard): string {
     card.source ? `Source: ${card.source}` : null,
     card.time ? `As of ${card.time}` : null,
   ].filter((part): part is string => part !== null);
-  if (provenance.length > 0) block += `*${provenance.join(' · ')}*\n\n`;
+  if (provenance.length > 0) block += `*${provenance.join(', ')}*\n\n`;
   return block;
 }
 
@@ -426,7 +426,7 @@ ${card.title ? `      <div class="card-title">${this.escapeHtml(card.title)}</di
       card.text ? `      <div class="content">${this.escapeHtml(card.text)}</div>\n` : ''
     }${
       provenance.length > 0
-        ? `      <div class="timestamp">${this.escapeHtml(provenance.join(' · '))}</div>\n`
+        ? `      <div class="timestamp">${this.escapeHtml(provenance.join(', '))}</div>\n`
         : ''
     }    </div>
 `;

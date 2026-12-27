@@ -28,21 +28,14 @@ function renderSidebar() {
   );
 }
 
-// Both leaders mark a task inline in the one shared recents list rather than
-// filing it elsewhere; ours marked nothing, so a task and a chat were identical.
 describe('Sidebar task marker', () => {
-  it('marks a chat that ran a task with a dot', () => {
+  it('draws a chat that ran a task like every other chat', () => {
     renderSidebar();
 
-    expect(screen.getByTestId('session-agi-work-task')).not.toBeNull();
+    const drawn = (title: string) =>
+      screen.getByText(title).closest('button')!.innerHTML.replace(title, '');
+    expect(drawn('Pricing research')).toBe(drawn('Weekend plans'));
   });
-
-  it('leaves an ordinary chat unmarked', () => {
-    renderSidebar();
-
-    expect(screen.queryByTestId('session-agi-work-chat')).toBeNull();
-  });
-
   it('names the mode in the row accessible name, not by colour alone', () => {
     renderSidebar();
 

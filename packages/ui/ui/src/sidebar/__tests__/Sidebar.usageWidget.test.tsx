@@ -29,13 +29,10 @@ function renderSidebar(
 }
 
 describe('Sidebar usage widget', () => {
-  it('says in words what the percentage measures, beside the bar', () => {
+  it('says in words what the ring measures', () => {
     renderSidebar(54.4);
-
-    expect(screen.getByTestId('sidebar-usage-label').textContent).toBe(
-      '54% of your usage limit used',
-    );
     expect(screen.getByRole('button', { name: '54% of your usage limit used' })).not.toBeNull();
+    expect(screen.getByTestId('sidebar-usage-ring').getAttribute('aria-hidden')).toBe('true');
   });
 
   it('names the plan window and its reset when the host knows them', () => {
@@ -44,11 +41,9 @@ describe('Sidebar usage widget', () => {
       budgetResetLabel: { unit: 'hoursMinutes', hours: 3, minutes: 5 },
     });
 
-    expect(screen.getByTestId('sidebar-usage-label').textContent).toBe('Current session: 30% used');
-    const button = screen.getByRole('button', {
-      name: 'Current session: 30% used. Resets in 3 hr 5 min',
-    });
-    expect(button.getAttribute('title')).toBe('Current session: 30% used. Resets in 3 hr 5 min');
+    expect(
+      screen.getByRole('button', { name: 'Current session: 30% used. Resets in 3 hr 5 min' }),
+    ).not.toBeNull();
   });
 
   it('words each reset unit in English when no catalogue is loaded', () => {
@@ -71,6 +66,6 @@ describe('Sidebar usage widget', () => {
   it('falls back to the host wording for a window it was not told the kind of', () => {
     renderSidebar(10, { budgetWindowLabel: 'Team window' });
 
-    expect(screen.getByTestId('sidebar-usage-label').textContent).toBe('Team window: 10% used');
+    expect(screen.getByRole('button', { name: 'Team window: 10% used' })).not.toBeNull();
   });
 });

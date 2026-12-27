@@ -64,6 +64,8 @@ export interface ResumableUploadSession {
   checksumSha256: string;
   projectId: string | null;
   sourceSurface: (typeof SESSION_SURFACES)[number] | null;
+  /** What a `knowledge-file` was made from, when its client said so. */
+  replacesFileId?: string | null;
   /** The intake row a `chat-large-file` session feeds; absent on every other kind. */
   intakeId?: string;
   expiresAt: number;
@@ -227,6 +229,8 @@ function parseSession(value: unknown): ResumableUploadSession | null {
     !SHA256_HEX.test(claims['checksumSha256']) ||
     (claims['projectId'] !== null && typeof claims['projectId'] !== 'string') ||
     (sourceSurface !== null && !(SESSION_SURFACES as readonly unknown[]).includes(sourceSurface)) ||
+    (claims['replacesFileId'] != null &&
+      (typeof claims['replacesFileId'] !== 'string' || !UUID.test(claims['replacesFileId']))) ||
     typeof claims['expiresAt'] !== 'number' ||
     !Number.isSafeInteger(claims['expiresAt'])
   ) {

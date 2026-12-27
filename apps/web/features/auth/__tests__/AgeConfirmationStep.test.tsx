@@ -117,6 +117,20 @@ describe('AgeConfirmationStep', () => {
     expect(mocks.csrf).toHaveBeenCalledWith({ 'Content-Type': 'application/json' });
   });
 
+  it.each([
+    ['Arabic', '٢٥'],
+    ['full-width', '２５'],
+  ])('posts an age typed in %s digits as the number it is', async (_script, typed) => {
+    render(<AgeConfirmationStep />);
+    await enterAge(typed);
+
+    await userEvent.click(submit());
+
+    await waitFor(() => expect(fetchMock()).toHaveBeenCalledTimes(1));
+    const [, init] = fetchMock().mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string).evidence).toEqual({ kind: 'declared_age', age: 25 });
+  });
+
   it('posts the minimum age itself, and submits from the keyboard', async () => {
     render(<AgeConfirmationStep />);
 

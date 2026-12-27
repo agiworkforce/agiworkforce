@@ -129,24 +129,36 @@ function managedProviderBaseUrl(providerId: string): string | undefined {
   return undefined;
 }
 
+const THIS_MACHINE = ['localhost', '127.0.0.1'] as const;
+
+/**
+ * Where a provider's configured address may point. A provider pinned to a region may only stay on
+ * that region's host, or on this machine, where a stand-in for it runs: the shared list also holds
+ * its mainland China and Singapore addresses, which are for a person's own key.
+ */
+function allowedManagedHosts(providerId: string): ReadonlySet<string> {
+  const pinned = managedProviderBaseUrl(providerId);
+  return pinned
+    ? new Set([new URL(pinned).hostname, ...THIS_MACHINE])
+    : ALLOWED_MANAGED_PROVIDER_HOSTS;
+}
+
+function configuredProviderUrl(providerId: string, envKey: string): string | undefined {
+  const candidate = getOptionalEnv(envKey);
+  if (!candidate) return undefined;
+  const validated = validateBaseUrl(candidate, { allowedHosts: allowedManagedHosts(providerId) });
+  if (validated.ok) return validated.url;
+  logger.warn(
+    { providerId, envKey, reason: validated.reason, host: validated.hostname },
+    'Ignoring a provider address that managed traffic may not use',
+  );
+  return undefined;
+}
+
 function resolveServerProviderBaseUrl(providerId: string, envPrefix: string): string | undefined {
-  const candidateBaseUrl = getOptionalEnv(`${envPrefix}_BASE_URL`);
-  if (candidateBaseUrl) {
-    const validated = validateBaseUrl(candidateBaseUrl, {
-      allowedHosts: ALLOWED_MANAGED_PROVIDER_HOSTS,
-    });
-    if (validated.ok) return validated.url;
-    logger.warn(
-      {
-        providerId,
-        envKey: `${envPrefix}_BASE_URL`,
-        reason: validated.reason,
-        host: validated.hostname,
-      },
-      'Refusing *_BASE_URL override pointing to a non-allowlisted host (potential SSRF)',
-    );
-  }
-  return managedProviderBaseUrl(providerId);
+  return (
+    configuredProviderUrl(providerId, `${envPrefix}_BASE_URL`) ?? managedProviderBaseUrl(providerId)
+  );
 }
 
 export interface ServerProviderCredentials {
@@ -366,29 +378,15 @@ export function buildServerProviderAdapter(
     });
   }
   if (providerId === 'qwen') {
-    const fallbackRaw = getOptionalEnv('QWEN_FALLBACK_BASE_URL');
-    if (fallbackRaw) {
-      const validatedFallback = validateBaseUrl(fallbackRaw, {
-        allowedHosts: ALLOWED_MANAGED_PROVIDER_HOSTS,
+    const fallbackUrl = configuredProviderUrl(providerId, 'QWEN_FALLBACK_BASE_URL');
+    if (fallbackUrl) {
+      const fallbackKey = getOptionalEnv('QWEN_FALLBACK_API_KEY');
+      return createProviderAdapter('qwen', {
+        ...baseConfig,
+        fallbackEndpoints: [
+          { baseUrl: fallbackUrl, ...(fallbackKey ? { apiKey: fallbackKey } : {}) },
+        ],
       });
-      if (validatedFallback.ok) {
-        const fallbackKey = getOptionalEnv('QWEN_FALLBACK_API_KEY');
-        return createProviderAdapter('qwen', {
-          ...baseConfig,
-          fallbackEndpoints: [
-            { baseUrl: validatedFallback.url, ...(fallbackKey ? { apiKey: fallbackKey } : {}) },
-          ],
-        });
-      }
-      logger.warn(
-        {
-          providerId,
-          envKey: 'QWEN_FALLBACK_BASE_URL',
-          reason: validatedFallback.reason,
-          host: validatedFallback.hostname,
-        },
-        'Refusing QWEN_FALLBACK_BASE_URL override pointing to a non-allowlisted host (potential SSRF)',
-      );
     }
   }
   return createProviderAdapter(adapterId, baseConfig);

@@ -1149,6 +1149,84 @@ describe('conversation cloud sync', () => {
     expect(_store[CLOUD_SYNC_TOMBSTONE_KEY]).toEqual([]);
   });
 
+  const LEFT_WORKSPACE_ID = '33333333-3333-4333-8333-333333333333';
+  const REFUSED_DELETION = {
+    accountId: OWNER.accountId,
+    cloudConversationId: '55555555-5555-4555-8555-555555555555',
+    organizationId: LEFT_WORKSPACE_ID,
+    queuedAt: 1,
+  };
+  const PERSONAL_DELETION = {
+    accountId: OWNER.accountId,
+    cloudConversationId: '88888888-8888-4888-8888-888888888888',
+    organizationId: null,
+    queuedAt: 2,
+  };
+  const answerDeletions = (status: number) => {
+    respond = (request) =>
+      request.headers['x-agi-organization-id'] === LEFT_WORKSPACE_ID
+        ? jsonResponse({ error: 'You are not a member of that workspace' }, status)
+        : jsonResponse({ success: true });
+  };
+
+  it.each([400, 403, 409, 422])(
+    'sends the deletions queued behind one the account refuses with %i',
+    async (status) => {
+      _store[CLOUD_SYNC_TOMBSTONE_KEY] = [REFUSED_DELETION, PERSONAL_DELETION];
+      answerDeletions(status);
+
+      await drainCloudDeletionTombstones(OWNER);
+
+      expect(requests.map((request) => request.url.split('/').at(-1))).toEqual([
+        REFUSED_DELETION.cloudConversationId,
+        PERSONAL_DELETION.cloudConversationId,
+      ]);
+      expect(_store[CLOUD_SYNC_TOMBSTONE_KEY]).toEqual([
+        { ...REFUSED_DELETION, refusedSince: expect.any(Number) },
+      ]);
+    },
+  );
+
+  it.each([401, 429, 500])(
+    'leaves the rest of the queue for later when the account answers %i',
+    async (status) => {
+      _store[CLOUD_SYNC_TOMBSTONE_KEY] = [REFUSED_DELETION, PERSONAL_DELETION];
+      answerDeletions(status);
+
+      await drainCloudDeletionTombstones(OWNER);
+
+      expect(requests.some((request) => request.url.endsWith('88888888'))).toBe(false);
+      expect(_store[CLOUD_SYNC_TOMBSTONE_KEY]).toEqual([REFUSED_DELETION, PERSONAL_DELETION]);
+    },
+  );
+
+  it('says so once and stops asking when the account has refused a deletion for a day', async () => {
+    const create = vi.fn();
+    const { runtime } = chromeMock;
+    Object.assign(chromeMock, {
+      notifications: { create },
+      i18n: { getMessage: (key: string) => key, getUILanguage: () => 'en' },
+      runtime: { ...runtime, getURL: (path: string) => path },
+    });
+    try {
+      const refusedSince = Date.now() - 25 * 60 * 60_000;
+      _store[CLOUD_SYNC_TOMBSTONE_KEY] = [{ ...REFUSED_DELETION, refusedSince }];
+      answerDeletions(403);
+
+      await expect(sweepConversationSync()).resolves.toBe(false);
+
+      expect(_store[CLOUD_SYNC_TOMBSTONE_KEY]).toEqual([]);
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(create.mock.calls[0]?.[0]).toMatchObject({
+        title: 'cloudDeleteRefusedTitle',
+        message: 'cloudDeleteRefusedBody_one',
+      });
+    } finally {
+      Object.assign(chromeMock, { runtime });
+      for (const key of ['notifications', 'i18n']) Reflect.deleteProperty(chromeMock, key);
+    }
+  });
+
   it('settles valid legacy rows without a generation', async () => {
     _store[CLOUD_SYNC_TOMBSTONE_KEY] = [
       {

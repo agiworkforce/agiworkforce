@@ -11,6 +11,7 @@ import {
 } from '@agiworkforce/cloud-contracts/improvement';
 import { cn, useTablistKeyboard } from '@agiworkforce/ui';
 
+import { PageTitle } from '@shared/components/PaneTitle';
 import { useNow } from '@/features/support-desk/lib/use-now';
 import { ISSUE_GROUPS, REPORT_GROUPS, TASK_GROUPS } from '@/lib/improvement/console/contract';
 import {
@@ -116,7 +117,7 @@ export default function ImprovementConsole({ viewer }: { viewer: ImprovementView
         <a href={viewer.homeHref} className={LONE_LINK_CLASS}>
           Back to the console
         </a>
-        <h1 className="text-display">Product improvement</h1>
+        <PageTitle>Product improvement</PageTitle>
         <EngineState engine={overview.data?.engine ?? null} viewer={viewer} now={now} />
       </header>
       <div

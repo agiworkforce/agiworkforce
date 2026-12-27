@@ -60,6 +60,7 @@ vi.mock('@/lib/api-auth', () => ({
   getSuspendedAccountUser: vi.fn(),
   isAccountUnavailableError: vi.fn(),
   assertAccountActive: (...args: unknown[]) => mockAssertAccountActive(...args),
+  getSessionHolder: vi.fn(),
 }));
 vi.mock('@/lib/server/require-current-terms', () => ({
   requireCurrentTermsAcceptance: (...args: unknown[]) => mockRequireCurrentTerms(...args),
@@ -69,6 +70,7 @@ vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
   readAdultEligibilityState: (...args: unknown[]) => mockAdultEligibility(...args),
 }));
 
+import { BackToChatRow } from '@shared/components/BackToChatRow';
 import AdminLayout from '../layout';
 import { createError } from '@/lib/errors';
 
@@ -124,12 +126,12 @@ describe('admin layout account-status gate', () => {
     expect(redirectedTo).toBe('/');
   });
 
-  it('checks the status of the signed-in id and renders for an active admin', async () => {
+  it('checks the status of the signed-in id and renders for an active admin, under a way back to the chats', async () => {
     const { redirectedTo, rendered } = await renderLayout();
 
     expect(mockAssertAccountActive).toHaveBeenCalledWith(ADMIN_ID);
     expect(redirectedTo).toBeNull();
-    expect(rendered).toMatchObject({ props: { children: CHILDREN } });
+    expect(rendered).toMatchObject({ props: { children: [{ type: BackToChatRow }, CHILDREN] } });
   });
 
   it('still sends a lapsed session to the recovery page before any status read', async () => {

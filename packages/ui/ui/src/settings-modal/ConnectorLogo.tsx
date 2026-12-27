@@ -249,7 +249,7 @@ export interface ConnectorLogoProps {
 
 export function ConnectorLogo({
   connectorId,
-  fallbackGradient = 'bg-primary/10 text-primary',
+  fallbackGradient = 'bg-muted text-primary',
   fallbackText,
   size = 'md',
   className,
@@ -265,7 +265,7 @@ export function ConnectorLogo({
     return (
       <div
         className={cn(
-          'flex shrink-0 items-center justify-center border border-border/60 bg-muted/30 text-foreground',
+          'flex shrink-0 items-center justify-center border border-border bg-card text-foreground',
           wrapper,
           className,
         )}
@@ -289,7 +289,7 @@ export function ConnectorLogo({
     return (
       <div
         className={cn(
-          'flex shrink-0 items-center justify-center overflow-hidden border border-border/60 bg-white/10',
+          'flex shrink-0 items-center justify-center overflow-hidden border border-border bg-white/10',
           wrapper,
           className,
         )}

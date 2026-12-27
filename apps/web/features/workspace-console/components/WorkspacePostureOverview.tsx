@@ -2,7 +2,7 @@
 
 import { translateUiPlural } from '@agiworkforce/ui';
 import Link from 'next/link';
-import { AlertTriangle, ArrowRight, Check, Minus } from 'lucide-react';
+import { AlertTriangle, Check, Minus } from 'lucide-react';
 
 import {
   useWorkspacePosture,
@@ -11,6 +11,8 @@ import {
   type PostureState,
 } from '../hooks/use-workspace-posture';
 import { toUserMessage } from '@/lib/user-error-message';
+import { PageTitle } from '@shared/components/PaneTitle';
+import { shortDateTime } from '@shared/utils/format';
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -18,43 +20,22 @@ const cardStyle = {
   background: 'var(--bg-elev)',
 } as const;
 
+const STATE_MARKS = {
+  ok: { icon: Check, label: 'Configured', ink: 'var(--text-1)' },
+  attention: { icon: AlertTriangle, label: 'Needs attention', ink: 'var(--text-1)' },
+  off: { icon: Minus, label: 'Not configured', ink: 'var(--text-3)' },
+} as const;
+
 function StateMark({ state }: { state: PostureState }) {
-  const shared = 'flex h-5 w-5 shrink-0 items-center justify-center rounded-full';
-
-  if (state === 'ok') {
-    return (
-      <span
-        className={shared}
-        style={{ background: 'var(--bg-hover)', color: 'var(--text-1)' }}
-        role="img"
-        aria-label="Configured"
-      >
-        <Check aria-hidden className="h-3 w-3" />
-      </span>
-    );
-  }
-
-  if (state === 'attention') {
-    return (
-      <span
-        className={shared}
-        style={{ background: 'var(--bg-hover)', color: 'var(--settings-destructive-text)' }}
-        role="img"
-        aria-label="Needs attention"
-      >
-        <AlertTriangle aria-hidden className="h-3 w-3" />
-      </span>
-    );
-  }
-
+  const { icon: Icon, label, ink } = STATE_MARKS[state];
   return (
     <span
-      className={shared}
-      style={{ background: 'var(--bg-hover)', color: 'var(--text-3)' }}
+      className="flex h-5 w-4 shrink-0 items-center justify-center"
+      style={{ color: ink }}
       role="img"
-      aria-label="Not configured"
+      aria-label={label}
     >
-      <Minus aria-hidden className="h-3 w-3" />
+      <Icon aria-hidden className="h-4 w-4" />
     </span>
   );
 }
@@ -98,11 +79,9 @@ function EnforcementBadge({ enforcement }: { enforcement: PostureEnforcement }) 
         //
         // The distinction lives in the WORDS, which is what a screen reader and
         // a colour-blind reader both get: "Enforced" against "Stated position".
-        // The border keeps a colour cue for everyone else without making colour
-        // the only carrier, and the text stays at full contrast.
+        // The text stays at full contrast.
         color: 'var(--text-1)',
-        borderColor:
-          enforcement === 'stated' ? 'var(--settings-destructive)' : 'var(--settings-border)',
+        borderColor: 'var(--settings-border)',
       }}
     >
       {text}
@@ -120,7 +99,7 @@ function SignalRow({ signal }: { signal: PostureSignal }) {
             {signal.label}
           </span>
           <span className="text-sm" style={{ color: 'var(--text-2)' }}>
-            - {signal.value}
+            {signal.value}
           </span>
           <EnforcementBadge enforcement={signal.enforcement} />
         </span>
@@ -128,13 +107,6 @@ function SignalRow({ signal }: { signal: PostureSignal }) {
           {signal.detail}
         </span>
       </span>
-      {signal.href ? (
-        <ArrowRight
-          aria-hidden
-          className="mt-0.5 h-4 w-4 shrink-0"
-          style={{ color: 'var(--text-3)' }}
-        />
-      ) : null}
     </>
   );
 
@@ -205,11 +177,10 @@ export function WorkspacePostureOverview() {
     return (
       <div style={cardStyle} className="p-6">
         <h2 className="text-h4" style={{ color: 'var(--text-1)' }}>
-          You do not administer this workspace
+          Your role does not include the security overview
         </h2>
         <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          The security posture is limited to owners and admins because it enumerates how this
-          workspace authenticates, provisions, and shares. Ask an owner if you need it.
+          Ask an owner or admin if you need it.
         </p>
       </div>
     );
@@ -223,12 +194,10 @@ export function WorkspacePostureOverview() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-h2" style={{ color: 'var(--text-1)' }}>
-          {posture.organizationName ?? 'Workspace'}
-        </h1>
+        <PageTitle>{posture.organizationName ?? 'Workspace'}</PageTitle>
         <p className="mt-1 text-sm" style={{ color: 'var(--text-3)' }}>
           Read live from this workspace&rsquo;s configuration on{' '}
-          {new Date(posture.generatedAt).toLocaleString()}.{' '}
+          {shortDateTime(new Date(posture.generatedAt))}.{' '}
           {attentionCount > 0
             ? translateUiPlural('settings', 'counts.itemsNeedAttention', attentionCount, {
                 one: '{{count}} item needs attention.',

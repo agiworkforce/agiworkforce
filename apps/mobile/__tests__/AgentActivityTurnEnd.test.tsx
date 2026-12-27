@@ -165,6 +165,6 @@ describe('a request asked again under an id the person already declined', () => 
     expect(view.queryByText('print(37 * 91)')).toBeNull();
     expect(view.queryByText('Tool use denied')).toBeNull();
     expect(view.queryByText(DENIAL)).toBeNull();
-    expect(view.getByTestId('tool-approval.risk').props.children).toBe('Low risk');
+    expect(view.getByTestId('tool-approval.risk').props.children).toBe('Minor action');
   });
 });

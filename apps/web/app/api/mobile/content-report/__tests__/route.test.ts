@@ -17,6 +17,7 @@ vi.mock('@/lib/api-auth', () => ({
 }));
 
 vi.mock('@/lib/rate-limit', () => ({
+  checkRateLimit: vi.fn(),
   withRateLimit: vi.fn().mockResolvedValue(null),
 }));
 
@@ -36,6 +37,13 @@ vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: vi.fn(() => ({
     query: (...args: unknown[]) => mockNeonQuery(...args),
   })),
+}));
+
+const alertNewContentReport = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => undefined));
+type ContentReportAlertsModule = typeof import('@/lib/server/content-report-alerts');
+vi.mock('@/lib/server/content-report-alerts', async (importOriginal) => ({
+  ...(await importOriginal<ContentReportAlertsModule>()),
+  alertNewContentReport,
 }));
 
 import {
@@ -110,6 +118,26 @@ describe('POST /api/mobile/content-report', () => {
       expect.stringMatching(/on conflict \(client_report_id\) do nothing/i),
       expect.any(Array),
     );
+  });
+
+  it('alerts the team once for a stored report, without the reported text', async () => {
+    mockNeonQuery.mockResolvedValueOnce([{ id: 'row-1' }]);
+    await POST(makeRequest(validBody));
+
+    expect(alertNewContentReport).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.objectContaining({ query: expect.any(Function) }),
+      {
+        id: 'row-1',
+        category: 'harmful',
+        source: 'mobile',
+        about: 'message',
+      },
+    );
+
+    mockNeonQuery.mockResolvedValueOnce([]);
+    expect((await POST(makeRequest(validBody))).status).toBe(200);
+    expect(alertNewContentReport).toHaveBeenCalledTimes(1);
   });
 
   it('accepts an anonymous report with a null user_id when not signed in', async () => {

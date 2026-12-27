@@ -184,6 +184,50 @@ describe('conversation active-organization isolation', () => {
     });
   });
 
+  it.each([
+    ['a page that shows Personal', ORGANIZATION_ID, 'personal'],
+    ['a page that shows the organization', null, ORGANIZATION_ID],
+  ])(
+    'starts no chat from %s after the person switched workspace elsewhere',
+    async (_name, activeOrganizationId, shownWorkspace) => {
+      mocks.activeOrganizationId = activeOrganizationId;
+      mocks.query.mockClear();
+
+      const response = await POST(
+        new NextRequest('https://agiworkforce.com/api/chat/conversations', {
+          method: 'POST',
+          body: JSON.stringify({ title: 'Private question', shownWorkspace }),
+        }),
+      );
+
+      expect(response.status).toBe(409);
+      const body = (await response.json()) as { error: { code: string; message: string } };
+      expect(body.error.code).toBe('workspace_changed');
+      expect(body.error.message).toContain('Reload this page');
+      expect(
+        mocks.query.mock.calls.some(([sql]) =>
+          String(sql).includes('insert into web_conversations'),
+        ),
+      ).toBe(false);
+    },
+  );
+
+  it('starts the chat when the page shows the workspace the person is in', async () => {
+    for (const [activeOrganizationId, shownWorkspace] of [
+      [null, 'personal'],
+      [ORGANIZATION_ID, ORGANIZATION_ID],
+    ] as const) {
+      mocks.activeOrganizationId = activeOrganizationId;
+      const response = await POST(
+        new NextRequest('https://agiworkforce.com/api/chat/conversations', {
+          method: 'POST',
+          body: JSON.stringify({ title: 'Question', shownWorkspace }),
+        }),
+      );
+      expect(response.status).toBe(201);
+    }
+  });
+
   it('keeps Personal reads and mutations out of the active organization', async () => {
     const listResponse = await GET(listRequest());
     const listBody = (await listResponse.json()) as { conversations: Array<{ id: string }> };

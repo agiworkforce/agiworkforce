@@ -103,20 +103,22 @@ describe('SendPreview', () => {
     expect(details.querySelector('dl')).toBeNull();
   });
 
-  it('applies different accent classes per provider mode', () => {
+  it('says in words where a message goes, in the same plain box for every provider', () => {
     const { rerender } = render(<SendPreview presentation={localPresentation()} />);
-    let root = screen.getByTestId('send-preview');
-    expect(root.className).toMatch(/success-fill/);
+    const modes = ['DirectByok', 'ManagedGateway'] as const;
+    const box = screen.getByTestId('send-preview').className;
+    const destinations = [localPresentation().destinationLabel];
+    expect(screen.getByText(localPresentation().destinationLabel)).toBeDefined();
+    expect(box.split(' ')).toEqual(expect.arrayContaining(['border-border', 'bg-card']));
 
-    rerender(<SendPreview presentation={summarizeSendPreview({ providerMode: 'DirectByok' })} />);
-    root = screen.getByTestId('send-preview');
-    expect(root.className).toMatch(/warning-fill/);
-
-    rerender(
-      <SendPreview presentation={summarizeSendPreview({ providerMode: 'ManagedGateway' })} />,
-    );
-    root = screen.getByTestId('send-preview');
-    expect(root.className).toMatch(/info-fill/);
+    for (const providerMode of modes) {
+      const presentation = summarizeSendPreview({ providerMode });
+      rerender(<SendPreview presentation={presentation} />);
+      expect(screen.getByText(presentation.destinationLabel)).toBeDefined();
+      expect(screen.getByTestId('send-preview').className).toBe(box);
+      destinations.push(presentation.destinationLabel);
+    }
+    expect(new Set(destinations).size).toBe(3);
   });
 
   it('surfaces the source-session label in details when supplied', () => {

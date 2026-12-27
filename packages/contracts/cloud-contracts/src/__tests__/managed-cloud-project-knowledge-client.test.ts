@@ -203,6 +203,40 @@ describe('createManagedCloudProjectKnowledgeClient', () => {
     expect(onNotice).toHaveBeenCalledWith('Some pages were not read.');
   });
 
+  it.each([
+    ['the source it was made from', '2b1f7e0a-0000-4000-8000-000000000001'],
+    ['that none should hold its name', null],
+    ['nothing', undefined],
+  ])('registers a source that says %s', async (_label, replacesFileId) => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          uploadUrl: 'https://storage.example.test/object',
+          uploadMethod: 'PUT',
+          uploadHeaders: { 'Content-Type': 'text/plain' },
+          storageKey: STORAGE_KEY,
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ file: REGISTERED_FILE }, 201));
+    const client = createManagedCloudProjectKnowledgeClient({
+      sourceSurface: 'desktop',
+      fetchImpl,
+      uploadFetchImpl: vi.fn(async () => new Response(null, { status: 200 })),
+    });
+
+    await client.upload(
+      'project-1',
+      new File(['hello'], 'notes.txt', { type: 'text/plain' }),
+      replacesFileId === undefined ? undefined : { replacesFileId },
+    );
+
+    const [, init] = fetchImpl.mock.calls[1] as [string, RequestInit];
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    expect(body['replacesFileId']).toBe(replacesFileId);
+    expect('replacesFileId' in body).toBe(replacesFileId !== undefined);
+  });
+
   it('deletes the uploaded object when registration fails', async () => {
     const fetchImpl = vi
       .fn()

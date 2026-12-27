@@ -109,13 +109,11 @@
     "chats": "对话",
     "closeSearch": "关闭搜索",
     "cloud": "云端",
-    "collapseProject": "折叠项目 {{name}}",
     "collapseProjects": "折叠项目",
     "collapseSidebar": "收起侧边栏",
     "conversationActions": "对话操作",
     "delete": "删除",
     "deleteProject": "删除项目",
-    "expandProject": "展开项目 {{name}}",
     "expandProjects": "展开项目",
     "expandSidebar": "展开侧边栏",
     "inProject": "在 {{name}} 中",
@@ -127,7 +125,9 @@
     "moreOptionsFor": "{{name}} 的更多选项",
     "moveToProject": "移动到项目",
     "removeFromProject": "从项目中移除",
-    "codeAction": "AGI 代码",
+    "codeAction": "Code",
+    "home": "主页",
+    "surfaceSwitch": "在主页和 Code 之间切换",
     "newChatAction": "新对话",
     "newChatInProject": "在项目中新建对话",
     "newChatInProjectNamed": "在 {{name}} 中新建对话",
@@ -151,6 +151,7 @@
     "rename": "重命名",
     "renameProject": "重命名项目",
     "restore": "恢复",
+    "resize": "列表宽度",
     "running": "运行中",
     "unread": "未读",
     "noPinnedChats": "还没有置顶的聊天",
@@ -670,7 +671,12 @@
     "leftWaiting": "你离开的聊天中仍有一条排队的消息。重新打开该聊天之前不会发送。"
   },
   "question": {
-    "sendFailed": "你的回答未发送。请重试。"
+    "sendFailed": "你的回答未发送。请重试。",
+    "position": "第 {{position}} 个问题，共 {{count}} 个",
+    "writeInstead": "改为写消息",
+    "writeInsteadHint": "发送后，此问题将关闭。",
+    "answer": "回答",
+    "waiting": "等待你的回答"
   },
   "editMessageTooLong": "超出 {{over}} 个字符。一条消息最多 {{limit}} 个字符。请缩短后再保存。",
   "reportResponse": {
@@ -699,6 +705,13 @@
   "answerShare": {
     "shareText": "分享回复文本",
     "failed": "无法分享此回复"
+  },
+  "messageActions": {
+    "notDeleted": "消息未删除",
+    "notRated": "您的评分未保存",
+    "notPinned": "消息未置顶",
+    "notUnpinned": "消息未取消置顶",
+    "tryAgain": "请重试。"
   },
   "composerPaste": {
     "tooLong": "粘贴的内容有 {{count}} 个字符，超过一条消息可容纳的 {{limit}} 个字符，因此未放入消息。",

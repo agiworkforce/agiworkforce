@@ -2,6 +2,7 @@
 import type { DeveloperSessionSource } from './DeveloperSessionSource';
 import type { DeveloperSessionTrustMode } from './DeveloperSessionTrustMode';
 import type { DeveloperSessionWriter } from './DeveloperSessionWriter';
+import type { ThreadAccountStanding } from './ThreadAccountStanding';
 import type { ThreadLocation } from './ThreadLocation';
 import type { ThreadStatus } from './ThreadStatus';
 
@@ -52,4 +53,10 @@ export type ThreadSummary = {
    * for a cloud Code session listed beside the local ones.
    */
   location?: ThreadLocation;
+  /**
+   * What keeps the thread, or its project, apart from the signed-in account.
+   * Absent when nothing does, when the account was not asked yet, and in
+   * `thread/list`.
+   */
+  accountStanding?: ThreadAccountStanding;
 };

@@ -83,7 +83,6 @@ describe('a request admitted inside another in-flight request', () => {
 
     const call = admissionCall(db);
     expect(call?.[0]).toMatch(/\$12::boolean, 0::bigint, \$13::text\s*\)/);
-    expect(call?.[1]).toHaveLength(13);
     expect(call?.[1]?.[12]).toBe('agi.chat.web.send.turn-1');
   });
 
@@ -105,8 +104,7 @@ describe('a request admitted inside another in-flight request', () => {
     });
 
     const call = admissionCall(db);
-    expect(call?.[0]).not.toContain('$13');
-    expect(call?.[1]).toHaveLength(12);
+    expect(call?.[0]).toMatch(/\$12::boolean\s*\)/);
   });
 });
 

@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   adultEligibility: vi.fn(),
   latestConsent: vi.fn(),
   headers: vi.fn(),
+  endDevices: vi.fn(),
 }));
 
 vi.mock('@clerk/nextjs/server', () => ({ auth: () => mocks.auth() }));
@@ -28,7 +29,19 @@ vi.mock('@/lib/auth/account-lifecycle', () => ({
 }));
 vi.mock('@/lib/auth/email-confirmation', async (importOriginal) => ({
   ...(await importOriginal()),
-  readPrimaryEmailState: (userId: string) => mocks.email(userId),
+  readAccountForEmailCheck: async (userId: string) => {
+    const { confirmed, email, passwordUpdatedAt = null } = await mocks.email(userId);
+    return {
+      primaryEmailVerification: confirmed ? 'verified' : 'unverified',
+      primaryEmail: email,
+      passwordUpdatedAt,
+    };
+  },
+}));
+vi.mock('@/lib/server/device-password-change', () => ({
+  endDeviceSignInsOlderThanPassword: (userId: string, account: unknown) =>
+    mocks.endDevices(userId, account),
+  requireDeviceSignInsNewerThanPassword: vi.fn(),
 }));
 vi.mock('@/features/auth/ConfirmEmailStep', () => ({
   ConfirmEmailStep: ({ footer }: { footer: ReactNode }) => (
@@ -138,6 +151,31 @@ describe('/login/complete', () => {
 
     expect(mocks.recorder).not.toHaveBeenCalled();
     expect(mocks.continue).toHaveBeenCalledWith({ redirectTo: '/chat' });
+  });
+
+  it('ends the device sign-ins from before a new password, however the person signed in', async () => {
+    mocks.must.mockResolvedValue(false);
+    mocks.email.mockResolvedValue({
+      confirmed: true,
+      email: 'person@example.com',
+      passwordUpdatedAt: 1_800_000_000_000,
+    });
+
+    render(await LoginCompletePage({ searchParams: Promise.resolve({ redirectTo: '/chat' }) }));
+
+    expect(mocks.endDevices).toHaveBeenCalledExactlyOnceWith(
+      'user-1',
+      expect.objectContaining({ passwordUpdatedAt: 1_800_000_000_000 }),
+    );
+    expect(mocks.continue).toHaveBeenCalled();
+  });
+
+  it('does not finish the sign-in while those device sign-ins could not be ended', async () => {
+    mocks.endDevices.mockRejectedValueOnce(new Error('database unavailable'));
+
+    await expect(
+      LoginCompletePage({ searchParams: Promise.resolve({ redirectTo: '/chat' }) }),
+    ).rejects.toThrow('database unavailable');
   });
 
   it('offers the published revision to an account that asked to review it', async () => {

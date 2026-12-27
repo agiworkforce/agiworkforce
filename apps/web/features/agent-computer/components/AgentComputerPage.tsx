@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Skeleton } from '@agiworkforce/ui';
+import { Button, Skeleton } from '@agiworkforce/ui';
 import type { ManagedCloudAgent } from '@agiworkforce/cloud-contracts';
 
 import { AGENTS_HREF } from '@/features/agents/lib/agent-display';
 import { agentsApi, type AgentsApi } from '@/features/agents/services/agents-client';
 import { toUserMessage } from '@/lib/user-error-message';
+import { PageTitle } from '@shared/components/PaneTitle';
 
 import { agentComputerTab } from '../lib/AgentComputerTab';
 import type { AgentComputerViewProps } from './AgentComputerView';
@@ -58,22 +59,28 @@ export function AgentComputerPage({
             <Skeleton className="aspect-[8/5] w-full rounded-xl" />
           </div>
         ) : state.status === 'error' ? (
-          <p role="alert" className="text-sm text-danger">
-            {state.message}
-          </p>
+          <div className="flex flex-col items-start gap-2">
+            <PageTitle>This computer cannot be opened</PageTitle>
+            <p role="alert" className="text-sm text-muted-foreground">
+              {state.message}
+            </p>
+            <Button asChild variant="outline" className="mt-2 pointer-coarse:min-h-11">
+              <Link href={AGENTS_HREF}>Back to agents</Link>
+            </Button>
+          </div>
         ) : !computer ? (
           <div className="flex flex-col gap-2">
-            <h1 className="text-[28px] font-medium">{state.agent.name}</h1>
+            <PageTitle>{state.agent.name}</PageTitle>
             <p className="text-sm text-muted-foreground">
               This agent does not have a cloud computer.
             </p>
-            <Link href={AGENTS_HREF} className="w-fit text-sm underline underline-offset-4">
-              Back to agents
-            </Link>
+            <Button asChild variant="outline" className="mt-2 w-fit pointer-coarse:min-h-11">
+              <Link href={AGENTS_HREF}>Back to agents</Link>
+            </Button>
           </div>
         ) : (
           <>
-            <h1 className="text-[28px] font-medium">{`${state.agent.name}'s computer`}</h1>
+            <PageTitle>{`${state.agent.name}'s computer`}</PageTitle>
             {computer}
           </>
         )}

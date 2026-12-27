@@ -55,12 +55,6 @@ export function SendPreview({
     presentation.sourceSessionLabel,
   );
 
-  const accentClass = presentation.staysLocal
-    ? 'border-success-fill/30 bg-success-fill/5'
-    : presentation.providerMode === 'DirectByok'
-      ? 'border-warning-fill/30 bg-warning-fill/5'
-      : 'border-info-fill/30 bg-info-fill/5';
-
   if (variant === 'compact') {
     return (
       <span
@@ -76,7 +70,7 @@ export function SendPreview({
           aria-controls={detailsId}
           aria-label={`${presentation.destinationLabel}. ${expanded ? 'Hide' : 'Show'} send details`}
           title={presentation.destinationLabel}
-          className="inline-flex h-6 items-center gap-1 rounded-full px-1.5 text-caption font-medium text-[var(--chat-text-muted)] transition-colors hover:bg-[var(--chat-surface-overlay)] hover:text-[var(--chat-text-secondary)]"
+          className="inline-flex h-6 items-center gap-1 rounded-compact px-1.5 text-caption font-medium text-[var(--chat-text-muted)] transition-colors hover:bg-[var(--chat-surface-overlay)] hover:text-[var(--chat-text-secondary)]"
         >
           <DestinationIcon presentation={presentation} compact />
           {/* Icon-only on a phone. The strip below the composer has to fit one
@@ -100,7 +94,7 @@ export function SendPreview({
               'absolute bottom-full left-1/2 z-[var(--z-dropdown)] mb-2 w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2',
               'rounded-md border p-3 text-start shadow-e4',
               'bg-[var(--chat-surface-overlay)]',
-              accentClass,
+              'border-border',
             )}
           >
             <div className="flex items-center gap-2">
@@ -151,7 +145,7 @@ export function SendPreview({
       data-stays-local={presentation.staysLocal ? 'true' : 'false'}
       className={cn(
         'flex flex-col gap-0.5 rounded-md border px-3 py-1 text-xs',
-        accentClass,
+        'border-border bg-card',
         className,
       )}
     >
@@ -160,7 +154,7 @@ export function SendPreview({
         <span className="min-w-0 flex-1 truncate font-medium text-[var(--chat-text-primary)]">
           {presentation.destinationLabel}
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-compact border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]">
           <Lock className="h-3 w-3" aria-hidden />
           {presentation.privacyShortLabel}
         </span>

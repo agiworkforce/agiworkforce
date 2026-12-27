@@ -213,7 +213,7 @@ function recurrenceLabelFor(recurrence: ProductRecurrence): string {
     daily: 'Daily',
     weekly: 'Weekly',
     monthly: 'Monthly',
-    custom: 'Custom cron',
+    custom: 'Custom',
     interval: 'Interval',
     rrule: 'Recurrence rule',
     event: 'On an event',

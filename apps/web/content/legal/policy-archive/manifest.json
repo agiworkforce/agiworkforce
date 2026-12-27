@@ -965,13 +965,19 @@
     "agentPermissions": {
       "route": "/agent-permissions",
       "slug": "agent-permissions",
-      "current": "2026-12-21",
+      "current": "2026-12-26",
       "versions": [
+        {
+          "date": "2026-12-26",
+          "summary": "The Chrome extension row about purchases no longer says a purchase is never completed. It says the extension is built to stop before one and hand the page back, that it can miss an unusual checkout page, and that you should watch it on any page with your card.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-21",
           "summary": "Corrects the Create a document file row: the assistant can also make plain text (.txt) and Markdown (.md) files, can edit a Word document or Excel workbook it made earlier in the conversation as well as one you attached, and changes a file of another format it made earlier by writing a new version while keeping the earlier one. Approval rules and the rest of the page are unchanged.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-12-04",

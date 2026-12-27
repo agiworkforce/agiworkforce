@@ -121,6 +121,10 @@ interface SeatCandidateRow extends SeatAssignmentColumns {
 // it resolves on the privileged connection, scoped explicitly by the membership
 // predicate below, exactly as `resolveOrganizationEntitlementPlan` does.
 //
+// The person left out is the funding subscriber, whose own row entitles them.
+// It is not the owner: after a transfer the workspace can still be paid by the
+// previous owner, and the new one then holds a seat like any other member.
+//
 /**
  * A member's place in the organization's seat order: the owner first, then
  * members by join time and user id. A member holds a seat while this is at most
@@ -137,7 +141,10 @@ export function seatRankSql(organization: string, membership: string): string {
        where peer.organization_id = ${organization}.id
          and (
            peer.user_id = ${organization}.owner_user_id
-           or (peer.joined_at, peer.user_id) <= (${membership}.joined_at, ${membership}.user_id)
+           or (
+             ${membership}.user_id <> ${organization}.owner_user_id
+             and (peer.joined_at, peer.user_id) <= (${membership}.joined_at, ${membership}.user_id)
+           )
          )
     )`;
 }
@@ -169,7 +176,7 @@ const SEAT_CANDIDATES_SQL = `
   where membership.user_id = $1
     and membership.status = 'active'
     and organization.owner_user_id is not null
-    and organization.owner_user_id <> membership.user_id
+    and owner_subscription.user_id <> membership.user_id
   order by membership.joined_at asc, organization.id asc`;
 
 function toCount(value: number | string | null | undefined, fallback: number): number {
@@ -292,7 +299,8 @@ const SEATED_MEMBERS_FUNDED_BY_SQL = `
   join public.organization_members membership
     on membership.organization_id = organization.id
   where funding.id = $1
-    and membership.user_id <> organization.owner_user_id
+    and organization.owner_user_id is not null
+    and membership.user_id <> funding.user_id
     and ${seatRankSql('organization', 'membership')} <= organization.licensed_seats
     and not exists (
       select 1

@@ -123,7 +123,7 @@ describe('InlineArtifactCards: the compact artifact card', () => {
 
     const card = screen.getByTestId('artifact-card');
     expect(within(card).getByText('monthly_budget.xlsx')).toBeVisible();
-    expect(within(card).getByText('Spreadsheet · XLSX')).toBeVisible();
+    expect(within(card).getByText('Spreadsheet, XLSX')).toBeVisible();
     expect(card.textContent).not.toContain('KB');
     expect(card.textContent).not.toContain(MANAGED_MODE);
   });
@@ -137,7 +137,7 @@ describe('InlineArtifactCards: the compact artifact card', () => {
       ...local,
       generatedFile: { ...local.generatedFile!, privacyMode: 'local', providerMode: 'Local' },
     });
-    expect(label).toMatch(/^Document · PDF · .+/u);
+    expect(label).toMatch(/^Document, PDF, .+/u);
     expect(label).not.toContain(MANAGED_MODE);
   });
 
@@ -157,7 +157,7 @@ describe('InlineArtifactCards: the compact artifact card', () => {
     render(<InlineArtifactCards artifacts={[BRIEF]} />);
 
     const open = screen.getByRole('button', { name: 'Open artifact: Launch brief' });
-    expect(open).toHaveAccessibleDescription('Document · MD');
+    expect(open).toHaveAccessibleDescription('Document, MD');
     fireEvent.click(open);
     expect(useArtifactsStore.getState().selectedArtifactId).toBe(BRIEF.id);
   });
@@ -180,8 +180,8 @@ describe('InlineArtifactCards: the compact artifact card', () => {
       },
     );
 
-    expect(cardDescription(workbook)).toBe(`Spreadsheet · XLSX`);
-    expect(cardDescription(deck)).toBe(`Slides · PPTX`);
+    expect(cardDescription(workbook)).toBe(`Spreadsheet, XLSX`);
+    expect(cardDescription(deck)).toBe(`Slides, PPTX`);
   });
 
   it.each([
@@ -189,19 +189,19 @@ describe('InlineArtifactCards: the compact artifact card', () => {
       'CSV',
       { type: 'csv', language: 'csv' },
       { kind: 'csv', fileName: 'shop.csv', mimeType: 'text/csv' },
-      `Spreadsheet · CSV`,
+      `Spreadsheet, CSV`,
     ],
     [
       'Markdown',
       { type: 'document', language: 'markdown' },
       { kind: 'markdown', fileName: 'brief.md', mimeType: 'text/markdown' },
-      `Document · MD`,
+      `Document, MD`,
     ],
     [
       'PDF',
       { type: 'document', language: 'pdf' },
       { kind: 'pdf', fileName: 'report.pdf', mimeType: 'application/pdf' },
-      `Document · PDF`,
+      `Document, PDF`,
     ],
     [
       'Word',
@@ -211,19 +211,19 @@ describe('InlineArtifactCards: the compact artifact card', () => {
         fileName: 'letter.docx',
         mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       },
-      `Document · DOCX`,
+      `Document, DOCX`,
     ],
     [
       'image',
       { type: 'image', language: 'png' },
       { kind: 'image', fileName: 'chart.png', mimeType: 'image/png' },
-      `Image · PNG`,
+      `Image, PNG`,
     ],
     [
       'source code',
       { type: 'code', language: 'py' },
       { kind: 'other', fileName: 'totals.py', mimeType: 'text/x-python' },
-      `Code · PY`,
+      `Code, PY`,
     ],
   ] as const)('keeps the badge of a generated %s file', (_format, preview, file, badge) => {
     expect(cardDescription(generatedFileArtifact(preview, file))).toBe(badge);
@@ -236,7 +236,7 @@ describe('InlineArtifactCards: the compact artifact card', () => {
     );
     expect(
       cardDescription({ ...empty, generatedFile: { ...empty.generatedFile!, byteCount: 0 } }),
-    ).toBe(`Document · PDF`);
+    ).toBe(`Document, PDF`);
   });
 
   it('names an unrecognised generated file by what is known about it, never by its preview', () => {
@@ -249,8 +249,8 @@ describe('InlineArtifactCards: the compact artifact card', () => {
       { kind: 'other', fileName: 'export', mimeType: '' },
     );
 
-    expect(cardDescription(unknownExtension)).toBe(`Code · SQLITE`);
-    expect(cardDescription(nothingKnown)).toBe(`Code · FILE`);
+    expect(cardDescription(unknownExtension)).toBe(`Code, SQLITE`);
+    expect(cardDescription(nothingKnown)).toBe(`Code, FILE`);
   });
 
   it('says a published artifact is published, to whom, and links to its site page', () => {
@@ -264,7 +264,7 @@ describe('InlineArtifactCards: the compact artifact card', () => {
     );
     render(<InlineArtifactCards artifacts={[CALCULATOR]} />);
 
-    expect(screen.getByText('Artifact · Published · Public')).toBeVisible();
+    expect(screen.getByText('Artifact, Published, Public')).toBeVisible();
     expect(
       screen.getByRole('link', { name: 'Open the published site for Desk Calculator' }),
     ).toHaveAttribute('href', '/chat/sites/aaaaaaaaaaaaaaaaaaaaaaaa');

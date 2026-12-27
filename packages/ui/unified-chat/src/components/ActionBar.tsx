@@ -124,7 +124,7 @@ export function ActionBar({ messageId, content, model, details, onRetry, slots }
         size="icon"
         aria-label={copied ? 'Copied' : 'Copy message'}
         onClick={handleCopy}
-        className={cn(ICON_BUTTON_CLASS, copied && 'text-[var(--chat-accent-secondary)]')}
+        className={cn(ICON_BUTTON_CLASS, copied && 'text-[var(--chat-accent-primary-text)]')}
       >
         <Copy size={14} />
       </Button>

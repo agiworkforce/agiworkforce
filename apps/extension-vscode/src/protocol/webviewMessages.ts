@@ -16,6 +16,7 @@ const sendMessage = z.object({
     model: z.string().min(1).max(200).optional(),
     browseWeb: z.boolean().optional(),
     standalone: z.boolean().optional(),
+    retryOf: z.string().min(1).max(200).optional(),
     followUpBehavior: z.enum(['queue', 'steer']).optional(),
     clientMessageId: z
       .string()

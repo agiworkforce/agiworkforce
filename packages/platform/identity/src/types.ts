@@ -88,6 +88,12 @@ export interface IdentityEmailAddress {
   verified: boolean;
 }
 
+/** A sign-in through another provider, such as Google. `id` is the one `removeLinkedAccount` takes. */
+export interface IdentityLinkedAccount {
+  id: string;
+  emailAddress: string | null;
+}
+
 export interface IdentitySecondFactorRegistration {
   totpSecret?: string;
   backupCodes?: readonly string[];
@@ -116,6 +122,9 @@ export interface IdentityUser {
   createdAt: number | null;
   lastSignInAt: number | null;
   enterpriseAccounts: readonly IdentityEnterpriseAccount[];
+  linkedAccounts: readonly IdentityLinkedAccount[];
+  /** Epoch milliseconds. Null when the account has no password or the provider does not say. */
+  passwordUpdatedAt: number | null;
 }
 
 export interface IdentitySessionActivity {
@@ -247,5 +256,6 @@ export interface IdentityProvider<Request = unknown> {
   addEmailAddress(userId: string, emailAddress: string): Promise<IdentityEmailAddress>;
   setPrimaryEmailAddress(userId: string, emailAddressId: string): Promise<void>;
   removeEmailAddress(emailAddressId: string): Promise<void>;
+  removeLinkedAccount(userId: string, linkedAccountId: string): Promise<void>;
   readonly middleware: IdentityMiddlewareSupport<Request>;
 }

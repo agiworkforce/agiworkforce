@@ -748,10 +748,11 @@ function validateScope(scope, mode, env) {
   }
 
   if (scope === 'web') {
-    const checkoutServer = env.STRIPE_CHECKOUT_ENABLED === 'true';
-    const checkoutClient = env.NEXT_PUBLIC_CHECKOUT_ENABLED === 'true';
-    if (checkoutServer !== checkoutClient) {
-      errors.push('STRIPE_CHECKOUT_ENABLED and NEXT_PUBLIC_CHECKOUT_ENABLED must match');
+    const heldClosed = (value) => /^(0|false|off|no)$/iu.test(value?.trim() ?? '');
+    if (heldClosed(env.NEXT_PUBLIC_CHECKOUT_ENABLED) && !heldClosed(env.STRIPE_CHECKOUT_ENABLED)) {
+      errors.push(
+        'NEXT_PUBLIC_CHECKOUT_ENABLED keeps the pages saying checkout is closed while STRIPE_CHECKOUT_ENABLED lets the server open it. Close both, or remove both',
+      );
     }
     const redisUrlSet = isSet(env, 'UPSTASH_REDIS_REST_URL') || isSet(env, 'KV_REST_API_URL');
     const redisTokenSet = isSet(env, 'UPSTASH_REDIS_REST_TOKEN') || isSet(env, 'KV_REST_API_TOKEN');

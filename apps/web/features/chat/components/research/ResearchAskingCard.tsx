@@ -16,11 +16,11 @@ const SKIP_LABEL = 'Skip';
 export const RESEARCH_CARD_CLASS =
   'rounded-[var(--chat-radius-2xl)] border border-[var(--chat-border-subtle)] bg-[var(--chat-surface-elevated)] px-5 py-4';
 export const RESEARCH_FILLED_PILL_CLASS =
-  'inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-[var(--chat-text-primary)] px-3.5 text-sm font-medium text-[var(--chat-bg)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] disabled:opacity-40 pointer-coarse:min-h-11';
+  'inline-flex h-9 shrink-0 items-center gap-2 rounded-md bg-[var(--chat-text-primary)] px-3.5 text-sm font-medium text-[var(--chat-bg)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] disabled:opacity-40 pointer-coarse:min-h-11';
 export const RESEARCH_OUTLINE_PILL_CLASS =
-  'inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-[var(--chat-border-subtle)] px-3.5 text-sm font-medium text-[var(--chat-text-primary)] transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] disabled:opacity-40 pointer-coarse:min-h-11';
+  'inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-[var(--chat-border-subtle)] px-3.5 text-sm font-medium text-[var(--chat-text-primary)] transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] disabled:opacity-40 pointer-coarse:min-h-11';
 const CHOICE_PILL_CLASS =
-  'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11';
+  'inline-flex min-h-9 items-center gap-1.5 rounded-md border px-3.5 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11';
 
 export interface ResearchAskingCardProps {
   questions: readonly ClarifyQuestion[];

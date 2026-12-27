@@ -113,21 +113,20 @@ describe('/enterprise, control claims stay accurate: shipped controls say so, un
     ).toBe(false);
   });
 
-  it('labels single sign-on Coming soon wherever the section names it, never as built', () => {
+  it('prints the release state of single sign-on, never typed as built', () => {
     const section = contractSection();
     const identity = controlBlock('Identity');
-    expect(/single sign-on/u.test(identity), 'Identity block does not name SSO').toBe(true);
     expect(
-      identity.includes('enterprise_sso_coming_soon_label'),
-      'Identity block does not carry the Coming soon label for single sign-on',
+      identity.includes('enterprisessoavailabilitynote()'),
+      'Identity block does not print the release state of single sign-on',
     ).toBe(true);
     expect(
       /every control below is built into the product/iu.test(section),
       'the contract section calls every control built, single sign-on included',
     ).toBe(false);
     expect(
-      /except single sign-on/iu.test(section),
-      'the contract section does not except single sign-on from the built controls',
+      /not marked coming soon is built/iu.test(section),
+      'the contract section does not except what is coming soon from the built controls',
     ).toBe(true);
     expect(
       /configures single sign-on/iu.test(section),

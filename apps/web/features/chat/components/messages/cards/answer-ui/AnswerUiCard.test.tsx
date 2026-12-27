@@ -178,7 +178,7 @@ describe('AnswerUiCard checklist', () => {
     const progress = screen.getByRole('progressbar', { name: 'Website QA progress' });
     expect(progress).toHaveAttribute('aria-valuenow', '25');
     expect(screen.getByTestId('answer-ui-checklist-progress')).toHaveTextContent(
-      '1 of 4 done · 25%',
+      '1 of 4 done, 25%',
     );
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Test forms' }));
@@ -190,7 +190,7 @@ describe('AnswerUiCard checklist', () => {
     expect(writeText).toHaveBeenCalledWith(
       'Website QA\n- [x] Check links\n- [x] Test forms\n- [ ] Check mobile layout\n- [ ] Measure speed',
     );
-    expect(toastMocks.success).toHaveBeenCalledWith('Copied');
+    expect(toastMocks.success).toHaveBeenCalledWith('Copied', { id: 'copied:Copied' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(progress).toHaveAttribute('aria-valuenow', '25');

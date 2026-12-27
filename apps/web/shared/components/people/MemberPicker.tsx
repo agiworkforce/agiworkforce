@@ -48,7 +48,7 @@ export function MemberIdentity({ member, detail }: { member: PickerMember; detai
   const name = memberDisplayName(member);
   const secondary = [member.email && member.email !== name ? member.email : null, detail]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   return (
     <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', minWidth: 0 }}>
       <MemberAvatar member={member} />
@@ -248,7 +248,7 @@ export function MemberPicker({
                 gap: 'var(--space-1)',
                 padding:
                   'calc(var(--space-1) / 2) calc(var(--space-1) / 2) calc(var(--space-1) / 2) var(--space-1)',
-                borderRadius: 'var(--radius-pill)',
+                borderRadius: 'var(--corner-control)',
                 background: 'var(--bg-hover)',
                 color: 'var(--text-1)',
                 fontSize: 12,
@@ -269,7 +269,7 @@ export function MemberPicker({
                   width: 24,
                   height: 24,
                   border: 0,
-                  borderRadius: 'var(--radius-pill)',
+                  borderRadius: 'var(--corner-control)',
                   background: 'transparent',
                   color: 'var(--text-2)',
                   cursor: 'pointer',

@@ -10,7 +10,9 @@ import { applySecretHandlingToTexts } from '@/app/api/llm/v1/chat/completions/li
 import { randomUUID } from 'node:crypto';
 import { ARTIFACT_AI_OFF_CODE, ARTIFACT_AI_OFF_MESSAGE } from '@/lib/artifact-ai';
 import { acquireManagedTurnSlot, type ManagedTurnSlotResult } from '@/lib/rate-limit';
+import { buildAdultEligibilityGateResponse } from '@/lib/server/adult-eligibility-gate';
 import { artifactAiEnabled } from '@/lib/server/artifact-ai-switch';
+import { checkTermsStanding } from '@/lib/server/terms-gate';
 import { logger } from '@/lib/logger';
 import {
   buildModelPolicyGateResponse,
@@ -117,6 +119,19 @@ export async function respondToArtifactCompletion(
   const { request, scoped, subject } = input;
   if (!artifactAiEnabled()) {
     return artifactRuntimeRefusal(403, ARTIFACT_AI_OFF_CODE, ARTIFACT_AI_OFF_MESSAGE);
+  }
+  // A shared app opens without the age and terms steps every product page has, so they are here.
+  const ageGate = await buildAdultEligibilityGateResponse({
+    userId: scoped.userId,
+    request,
+    gate: 'artifact-runtime',
+    headers: ARTIFACT_RUNTIME_NO_STORE,
+  });
+  if (ageGate) return ageGate;
+  const terms = await checkTermsStanding(request, scoped.userId);
+  if ('refusal' in terms) {
+    terms.refusal.headers.set('Cache-Control', ARTIFACT_RUNTIME_NO_STORE['Cache-Control']);
+    return terms.refusal;
   }
   const wording = WORDING[subject.kind];
   const connectors = [...new Set(input.connectors)];

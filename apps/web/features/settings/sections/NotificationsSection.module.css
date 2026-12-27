@@ -38,19 +38,19 @@
 
 .helper {
   margin-top: var(--space-1);
-  font-size: 14px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
 .details {
   margin-top: var(--space-2);
-  font-size: 14px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
 .summary {
   cursor: pointer;
-  color: var(--text-1);
+  color: var(--chat-accent-primary-text);
   list-style: none;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -104,14 +104,6 @@
 }
 
 @media (max-width: 767px) {
-  .helper {
-    font-size: 14px;
-  }
-
-  .details {
-    font-size: 14px;
-  }
-
   .summary {
     padding-block: var(--space-2);
     font-size: 14px;

@@ -13,6 +13,7 @@ function shell(props: Partial<Parameters<typeof WorkspaceConsoleShell>[0]> = {})
   return render(
     <WorkspaceConsoleShell
       role="owner"
+      permissions={[]}
       organizationId={ORG}
       membershipUnavailable={false}
       {...props}
@@ -47,6 +48,30 @@ describe('WorkspaceConsoleShell', () => {
     expect(screen.queryByText('console body')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /do not administer/i })).toBeInTheDocument();
     expect(screen.getByText(/"member"/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['an auditor', ['audit.read'], ['Overview', 'Audit', 'Data']],
+    ['a billing viewer', ['admin.billing.view'], ['Usage', 'Billing']],
+  ] as const)(
+    'opens the console for %s who holds a custom role, with only their pages',
+    (_who, permissions, pages) => {
+      shell({ role: 'member', permissions: ['content.read', 'content.share', ...permissions] });
+
+      expect(screen.getByText('console body')).toBeInTheDocument();
+      const [navigation] = screen.getAllByRole('navigation', { name: /workspace administration/i });
+      expect(
+        within(navigation!)
+          .getAllByRole('link')
+          .map((link) => link.querySelector('.font-medium')?.textContent),
+      ).toEqual(pages);
+      expect(within(navigation!).queryByText('Controls')).toBeNull();
+    },
+  );
+
+  it('keeps the console closed to a member whose permissions reach no page of it', () => {
+    shell({ role: 'member', permissions: ['content.read', 'content.share'] });
+    expect(screen.queryByText('console body')).not.toBeInTheDocument();
   });
 
   it('denies a viewer the same way', () => {
@@ -116,7 +141,12 @@ describe('WorkspaceConsoleShell', () => {
 
     navigationState.pathname = '/workspace/billing';
     rerender(
-      <WorkspaceConsoleShell role="owner" organizationId={ORG} membershipUnavailable={false}>
+      <WorkspaceConsoleShell
+        role="owner"
+        permissions={[]}
+        organizationId={ORG}
+        membershipUnavailable={false}
+      >
         <p>console body</p>
       </WorkspaceConsoleShell>,
     );
@@ -128,7 +158,7 @@ describe('WorkspaceConsoleShell', () => {
     expect(document.activeElement).toBe(updatedDisclosure);
   });
 
-  it('gives every console state a phone-only row that leads back to chat', () => {
+  it('gives every console state a row that leads back to chat, at every width', () => {
     const states = [
       { role: 'owner' as const },
       { role: 'member' as const },
@@ -137,12 +167,12 @@ describe('WorkspaceConsoleShell', () => {
     ];
     for (const state of states) {
       const { unmount } = shell(state);
-      const row = screen.getByTestId('workspace-phone-top-row');
+      const row = screen.getByTestId('back-to-chat-row');
       expect(row.className).toContain('h-12');
-      expect(row.className).toContain('md:hidden');
+      expect(row.className).not.toContain('hidden');
       const back = within(row).getByRole('link', { name: 'Back to chat' });
       expect(back).toHaveAttribute('href', '/chat');
-      expect(back.className).toContain('h-11');
+      expect(back.className).toContain('pointer-coarse:h-11');
       unmount();
     }
   });

@@ -6,6 +6,8 @@ import type { IdentityProvider } from '@agiworkforce/identity';
 import { assertActiveSessionPage } from '@/lib/server/active-session-page';
 import { SESSION_STATUS_ACTIVE } from '@/lib/server/session-status';
 import { logger } from '@/lib/logger';
+import { getNeonDb } from '@/lib/server/neon-db';
+import { handOverSharedAgents } from '@/lib/server/shared-content-handover';
 import { readRecordedActiveWorkspaceId } from '@/lib/services/active-workspace-service';
 import { unshareConnector } from '@/lib/services/org-shared-connector-service';
 import { evictOrgSharedConnectorCaches } from '@/lib/connectors/org-shared-catalog-cache';
@@ -286,6 +288,13 @@ export async function deprovisionMember(
         error instanceof Error ? error.message : String(error)
       }`,
     );
+  }
+
+  // An agent the leaver shared here is what their colleagues work in, and row-level
+  // security puts it out of the leaver's reach with the membership, so it needs a new
+  // owner. On the service handle for the reason the memory switches are.
+  if (!(await handOverSharedAgents(getNeonDb(), userId, organizationId))) {
+    errors.push('Agents shared with the workspace were not all moved to its owner.');
   }
 
   const result: DeprovisionResult = {

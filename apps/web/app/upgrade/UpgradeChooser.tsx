@@ -27,6 +27,7 @@ import {
   planPeriodEndKind,
   type PlanPeriodEndKind,
 } from '@features/billing/lib/subscription-owner-presentation';
+import { PageTitle } from '@shared/components/PaneTitle';
 
 function priceLabel(usd: number | null): string {
   if (usd === null) return 'Custom';
@@ -113,7 +114,7 @@ export function UpgradeChooser() {
         Back
       </Link>
 
-      <h1 className="mt-6 text-display">Upgrade</h1>
+      <PageTitle className="mt-6">Upgrade</PageTitle>
       {showProrationNote ? (
         <p className="mt-2 text-sm text-muted-foreground">
           Upgrading starts a new billing period today, with credit for unused time on your plan.
@@ -133,7 +134,7 @@ export function UpgradeChooser() {
         <div className="mt-10 flex flex-col gap-6">
           <section
             data-testid="upgrade-current-plan"
-            className="rounded-2xl border border-border bg-muted/30 p-5"
+            className="rounded-xl border border-border bg-card p-5"
           >
             <p className="text-xs font-medium text-muted-foreground">Your plan</p>
             <div className="mt-2 flex items-baseline justify-between gap-4">
@@ -181,7 +182,7 @@ export function UpgradeChooser() {
           </section>
 
           {ownerBlocked ? (
-            <section className="rounded-2xl border border-border bg-card p-5">
+            <section className="rounded-xl border border-border bg-card p-5">
               <p className="text-sm text-foreground">
                 {billingOwnerPlanChangeMessage(subscription)}
               </p>
@@ -193,7 +194,7 @@ export function UpgradeChooser() {
               </Link>
             </section>
           ) : paymentOverdue ? (
-            <section className="rounded-2xl border border-border bg-card p-5">
+            <section className="rounded-xl border border-border bg-card p-5">
               <p className="text-sm text-foreground">
                 Your last {currentDisplay.pricing.label} payment didn&rsquo;t go through. Settle it
                 in Billing, then upgrade.
@@ -203,7 +204,7 @@ export function UpgradeChooser() {
               </Link>
             </section>
           ) : !nextTier || !nextDisplay ? (
-            <section className="rounded-2xl border border-border bg-card p-5">
+            <section className="rounded-xl border border-border bg-card p-5">
               <p className="text-sm text-foreground">
                 You&rsquo;re on our top self-serve plan. Change or cancel it any time in Billing.
               </p>
@@ -216,7 +217,7 @@ export function UpgradeChooser() {
               <section
                 data-testid={`upgrade-recommended-${nextTier}`}
                 aria-labelledby="upgrade-recommended-title"
-                className="flex flex-col rounded-2xl border border-primary/40 bg-card p-6"
+                className="flex flex-col rounded-xl border border-border bg-card p-6"
               >
                 <div className="flex items-start justify-between gap-4">
                   <h2 id="upgrade-recommended-title" className="text-h2">
@@ -263,7 +264,7 @@ export function UpgradeChooser() {
                     const display = getBillingPlanDisplay(plan);
                     return (
                       <Link key={plan} href={`/upgrade/${plan}`} className={secondaryLinkClassName}>
-                        {display.pricing.label} · {priceLabel(display.monthlyPriceUsd)}
+                        {display.pricing.label}, {priceLabel(display.monthlyPriceUsd)}
                       </Link>
                     );
                   })}

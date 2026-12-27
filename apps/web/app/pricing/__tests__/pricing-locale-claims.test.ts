@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { SUPPORTED_LANGUAGES } from '@agiworkforce/i18n';
+import { SELECTABLE_LANGUAGE_CODES, SUPPORTED_LANGUAGES } from '@agiworkforce/i18n/languages';
 import { SURFACE_NAMES } from '@/lib/surface-status';
 import { individualPlanFeatures } from '@/features/billing/lib/plan-card-copy';
 
@@ -309,6 +309,21 @@ describe('pricing locale bundles, enterprise capacity claims', () => {
       }
     }
   });
+});
+
+describe('pricing locale bundles, what the price is', () => {
+  // The amounts carry a bare "$", which is the local peso sign in much of Latin America.
+  const CURRENCY = /US dollars|USD|dólares estadounidenses/iu;
+  const CHECKOUT_TOTAL = /\btotal\b/iu;
+
+  it.each(SELECTABLE_LANGUAGE_CODES)(
+    'names the currency and the total shown at checkout in %s',
+    (locale) => {
+      const footnote = new Map(pricingBundles()).get(locale)?.['pricingFootnote'] ?? '';
+      expect(footnote).toMatch(CURRENCY);
+      expect(footnote).toMatch(CHECKOUT_TOTAL);
+    },
+  );
 });
 
 describe('pricing locale bundles, accessible names', () => {

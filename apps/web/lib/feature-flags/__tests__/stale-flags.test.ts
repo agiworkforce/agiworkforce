@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { BILLING_UPGRADES_OPEN_FLAG_KEY, billingUpgradesOpenDefinition } from '../billing-upgrades';
+import { ADS_FLAG_KEYS, adsFlagDefinition } from '@/lib/ads/flags';
+import { GUEST_CHAT_FLAG_KEY } from '@/lib/guest-chat/config';
+
+import { billingUpgradesOpenDefinition } from '../billing-upgrades';
 import type { FlagDefinition } from '../flag-definition';
 import { FeatureFlagConfigSchema, readFeatureFlagConfig } from '../flag-config';
 import {
@@ -10,6 +13,7 @@ import {
 } from '../kill-switches';
 import { rolloutRingKey } from '../rollout-rings';
 import { archivableStaleFlags, findStaleFlags } from '../stale-flags';
+import { usagePromotionsDefinition } from '../usage-promotions';
 
 const NOW = Date.parse('2026-09-17T12:00:00.000Z');
 const DAY_MS = 86_400_000;
@@ -55,9 +59,17 @@ describe('stale flag detection', () => {
     expect(stale[0]).toMatchObject({ reason: 'fully_rolled_out', ageDays: 120 });
   });
 
-  it('leaves the paid upgrade switch alone however long it has been open to everyone', () => {
+  it.each([
+    billingUpgradesOpenDefinition(true),
+    usagePromotionsDefinition(true),
+    ...Object.values(ADS_FLAG_KEYS).map((key) => ({
+      ...adsFlagDefinition(key),
+      defaultVariant: 'on',
+    })),
+    killSwitchDefinition(GUEST_CHAT_FLAG_KEY, 'Chat without an account'),
+  ])('leaves $key alone however long it has been on, since archiving it turns it off', (input) => {
     const open: FlagDefinition = {
-      ...billingUpgradesOpenDefinition(true),
+      ...input,
       version: 4,
       archivedAt: null,
       createdAt: daysAgo(400),
@@ -65,7 +77,6 @@ describe('stale flag detection', () => {
     };
 
     expect(findStaleFlags([open], NOW, CONFIG)).toEqual([]);
-    expect(open.key).toBe(BILLING_UPGRADES_OPEN_FLAG_KEY);
   });
 
   it('names a kill switch nobody has revisited, and never archives it automatically', () => {

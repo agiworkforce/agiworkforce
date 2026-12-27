@@ -32,13 +32,35 @@ Every billable action is charged `credits = provider cost ÷ 5,000 microUSD`,
 rounded up to 0.01 credit and never below cost (`chargeCreditsForMicrousd`).
 Model tokens are priced from the model registry at list price; tools, media,
 voice, sandbox and search are priced from the rate card. There is no separate
-price per action for the customer. What a plan's allowance may cost us against its price is checked by
+price per action for the customer.
+
+A live voice call is charged for its minutes and for the model that thinks behind it: what that model used, and never less
+than a set allowance for each minute. The server reads the use from the provider while the call runs. The browser's own report
+only adds what the server did not hear, never past what was held
+(`apps/web/app/api/voice/live/sessions/lib/voice-session-settlement.ts`, needs 0496). A cancelled video costs nothing, but
+when its provider had started it and did not stop, its seconds still count toward the plan's monthly video limit
+(`VIDEO_USES_ITS_SECONDS` in `apps/web/lib/services/tier-unit-quota-service.ts`).
+
+What a plan's allowance may cost us against its price is checked by
 `channelSellability` (`docs/architecture/billing-and-pricing.md`, section 3); the figures are in the
 private business archive.
 
 ## Plan allowances
 
 The 5-hour and weekly figures are rolling sums over the trailing 5 and 168 hours, not fixed periods.
+A window is said to reset when half of what counts against it has left (`halfUsedAt` in
+`apps/web/lib/server/rolling-usage.ts`): the first small message of the week leaving frees almost
+nothing, and waiting until all of it has left would keep people away from usage they already have.
+
+A seat keeps its allowance when it changes hands. A new member starts with a full one until everyone
+the Team subscription funds in the period, people who left included, has used twice what its seats
+include; from then on people who joined in that period wait for the next one or use credits of their
+own (`managed_usage_organization_admission_microusd`, 0500). A plan that ends early, by a refund, a
+lost dispute or a cancellation, closes its usage period at once, and bought and given credits move to
+the period open next, or to one without a plan when there is none (`end_plan_credit_period`, 0500). Open:
+the new member's Settings still show usage left (BILLING-SEAT-ALLOWANCE-METER-01), a dispute on a
+person's own plan can hide their seat's allowance (BILLING-DISPUTE-HOLD-HIDES-SEAT-01), and somebody
+with seats in two Teams draws from one of them only (BILLING-TWO-TEAM-SEATS-ONE-LEDGER-01).
 
 The numbers are `MANAGED_USAGE_LIMITS` in `packages/contracts/types/src/managed-usage-limits.ts`, one row
 for each plan, and are not copied here. The rules behind them:
@@ -49,7 +71,9 @@ for each plan, and are not copied here. The rules behind them:
   ceiling for everyone together (`docs/runbooks/enterprise-billing.md`, section 5.1).
 - Free's short window is 24 hours, not five. From 2027-01-01 (`FREE_ALLOWANCE_CHANGES_AT`) Free is a
   fifth of Premium in every window (D-2026-12-24-06). Until then, while people are testing, it has a
-  larger allowance, and a month that began before the date keeps it.
+  larger allowance, and a month that began before the date keeps it. The first month after such a month
+  counts its day and its week from its own start (`FREE_USAGE_SNAPSHOT_SQL` in
+  `apps/web/lib/services/free-trial-service.ts`).
 - A limit of zero means no managed usage. A missing limit (`null`) means that window does not apply.
 
 On every paid plan, proprietary models (closed
@@ -90,7 +114,9 @@ plan left behind.
 ## Credits without a plan
 
 A person on Free may buy credits and spend them without subscribing
-(D-2026-12-24-06). It is implemented on main, switched off and awaiting migration 0488. It stays off
+(D-2026-12-24-06). It is implemented on main, switched off and awaiting migration 0488. 0506 corrects
+0488, so that what is left of a purchase stays on record through a renewal; both are applied in one run
+(`docs/runbooks/release-rollback.md`). It stays off
 until the release: the founder console's "Credits
 without a plan" switch (`platform.pay_per_use`, `PAY_PER_USE_ENABLED`) opens it,
 the staged access that gates plans gates it too, and an unreadable switch is off.
@@ -132,7 +158,8 @@ the staged access that gates plans gates it too, and an unreadable switch is off
 - On credits a call runs while the balance covers what it is expected to cost, and a round
   of research keeps room for the report. On a plan a call runs while there is room for
   what admission estimated, and research that was admitted is finished with its report
-  although a window or the month fills up on the way.
+  although a window fills up on the way. When the month runs out, research stops searching
+  and still writes its report from what it found; with no source at all it stops at the limit.
 - What a call really cost is settled in full. A plan's windows count all of it, so one call
   may pass a limit, and the next waits. A call on a plan is paid by the plan's own room:
   bought and granted credits are taken only while extra usage is on, and as far as the
@@ -199,7 +226,9 @@ discount. Auto-reload takes a further 5% off. A purchase is at most $1,000 and a
 user's top-ups at most $2,000 a day. The ledger is funded with the provider-cost
 value of the credits sold. Every plan gives
 more for the money than every pack, and `billing-topups.test.ts` fails when a
-price change turns that round. A checkout opened at the earlier 50 credits per $1
+price change turns that round. Auto-reload buys only while a usage period is open:
+between two periods it waits, and it checks the balance again once the next one opens
+(`planReload` in `apps/web/lib/services/auto-reload-service.ts`). A checkout opened at the earlier 50 credits per $1
 is still credited at the rate it was sold at.
 
 ## Ownership

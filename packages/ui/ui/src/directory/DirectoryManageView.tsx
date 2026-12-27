@@ -17,7 +17,6 @@ import {
   DIRECTORY_MANAGE_EMPTY_ACTION_LABELS,
   DIRECTORY_MANAGE_EMPTY_BODIES,
   DIRECTORY_MANAGE_EMPTY_TITLES,
-  DIRECTORY_MANAGE_META_SEPARATOR,
   DIRECTORY_MANAGE_NAME_HEADINGS,
   DIRECTORY_MANAGE_NO_MATCH_COPY,
   DIRECTORY_MANAGE_ROW_ACTION_PREFIX,
@@ -85,7 +84,7 @@ function metaLine(
   return columns
     .map((column) => metaValue(row, column))
     .filter((value) => value.length > 0)
-    .join(` ${DIRECTORY_MANAGE_META_SEPARATOR} `);
+    .join(', ');
 }
 
 interface RowGroup {

@@ -17,6 +17,7 @@ import {
 import { MemberPicker, memberDisplayName } from '@shared/components/people/MemberPicker';
 import { useTeamMembers } from '@/features/settings/hooks/use-settings-queries';
 import { toUserMessage } from '@/lib/user-error-message';
+import { shortDateTime } from '@shared/utils/format';
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -36,7 +37,7 @@ const controlStyle = {
 
 function when(iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? iso : shortDateTime(date);
 }
 
 /**
@@ -57,7 +58,7 @@ function OutcomeChip({ sweep }: { sweep: RetentionSweepRecord }) {
         fontSize: 12,
         whiteSpace: 'nowrap',
         color: alarming ? 'var(--settings-destructive-text)' : 'var(--text-2)',
-        border: `1px solid ${alarming ? 'currentColor' : 'var(--settings-border)'}`,
+        border: '1px solid var(--settings-border)',
         borderRadius: 'var(--radius-sm)',
         padding: 'var(--space-1) var(--space-2)',
       }}
@@ -186,9 +187,9 @@ function HoldRow({
         </p>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
           {hold.scope === 'organization' ? 'Whole workspace' : `Member ${subject}`}
-          {' · '}
+          {', '}
           Placed {when(hold.createdAt)}
-          {released ? ` · Released ${when(hold.releasedAt as string)}` : ''}
+          {released ? `, released ${when(hold.releasedAt as string)}` : ''}
         </p>
         {hold.reason ? (
           <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-2)' }}>
@@ -211,7 +212,10 @@ function HoldRow({
             disabled={releasing}
             onClick={() => onRelease(hold)}
             className="rounded-md border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-            style={{ borderColor: 'currentColor', color: 'var(--settings-destructive-text)' }}
+            style={{
+              borderColor: 'var(--settings-border)',
+              color: 'var(--settings-destructive-text)',
+            }}
           >
             {releasing ? 'Releasing…' : 'Release hold'}
           </button>
@@ -303,10 +307,10 @@ export function WorkspaceDataControls() {
     return (
       <div style={{ ...cardStyle, padding: 'var(--space-5)' }}>
         <p className="text-sm font-medium" style={{ color: 'var(--text-1)' }}>
-          You do not administer this workspace
+          Your role does not include legal holds
         </p>
         <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          Placing and releasing legal holds is limited to owners and admins.
+          Ask an owner or admin if you need them.
         </p>
       </div>
     );
@@ -487,7 +491,10 @@ export function WorkspaceDataControls() {
               <p className="max-w-sm text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
                 Retention is not enforced for this workspace, so nothing is being deleted. Turn it
                 on in{' '}
-                <Link href="/workspace/policy" style={{ textDecoration: 'underline' }}>
+                <Link
+                  href="/workspace/policy"
+                  style={{ color: 'var(--chat-accent-primary-text)', textDecoration: 'underline' }}
+                >
                   policy
                 </Link>{' '}
                 once you are ready for permanent deletion.
@@ -495,7 +502,7 @@ export function WorkspaceDataControls() {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-start text-xs" style={{ borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ color: 'var(--text-3)' }}>

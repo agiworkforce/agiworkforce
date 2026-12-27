@@ -4,7 +4,7 @@ title: Artifacts: documents and code AGI writes for you
 path: /chat/artifacts
 category: chat
 tags: artifact, artifacts, canvas, document, code, preview, publish artifact, unpublish, duplicate, fullscreen, save to project, version conflict
-updated: 2026-10-22
+updated: 2026-12-26
 description: What an artifact is, how to edit, copy out and publish one, and what to do when a preview will not render.
 scope: public
 ---
@@ -23,7 +23,9 @@ under **More**, which works with the arrow keys and closes with Escape.
 ## Editing one
 
 Edits you make in the panel are saved as new versions, and earlier versions can
-be restored. **Request edits** on a rendered page lets you click an element in
+be restored. Your account keeps the latest text. The history of your
+own edits is kept only in this browser: you will not find it on another device
+or after you sign out. **Request edits** on a rendered page lets you click an element in
 the preview and describe the change; it is sent as a normal message that names
 the element, and the reply becomes the next version. **Duplicate** makes an
 independent copy, confirmed with

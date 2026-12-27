@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, StyleSheet, TextInput, View } from 'react-native';
+import { toAsciiDigits } from '@agiworkforce/types';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
@@ -189,7 +190,7 @@ export function StepUpModal(props: StepUpModalProps) {
       current() && lifecycle.current.operation === renderedOperation && !lifecycle.current.locked,
     [current, renderedOperation],
   );
-  const entered = value.trim();
+  const entered = toAsciiDigits(value.trim());
   const submit = useCallback(() => {
     if (!interactionCurrent() || !entered) return;
     if (prompt.kind === 'second_factor') {

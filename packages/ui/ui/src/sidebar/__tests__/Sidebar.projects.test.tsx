@@ -47,15 +47,16 @@ function revealContract(el: HTMLElement, group: string) {
 }
 
 describe('Sidebar projects section (hover pattern)', () => {
-  it('hides the header "+" at rest, revealing on hover/focus-within', () => {
+  it('offers New project in words at the end of the projects', () => {
     renderSidebar();
 
     const newProject = screen.getByRole('button', { name: 'New project' });
-    const container = newProject.parentElement as HTMLElement;
-    revealContract(container, 'projhdr');
-
-    const headerRow = container.closest('.group\\/projhdr');
-    expect(headerRow).not.toBeNull();
+    expect(newProject.textContent).toBe('New project');
+    expect(newProject.className).not.toContain('opacity-0');
+    const last = screen.getByRole('button', { name: 'Mobile App', expanded: false });
+    expect(
+      last.compareDocumentPosition(newProject) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('keeps the Organize chats control on the Recents header, revealed on hover/focus-within', () => {
@@ -81,7 +82,7 @@ describe('Sidebar projects section (hover pattern)', () => {
     expect(row).not.toBeNull();
   });
 
-  it('keeps header actions functional: "+" creates a project', () => {
+  it('creates a project from it', () => {
     const onProjectCreate = vi.fn();
     renderSidebar({ onProjectCreate });
     fireEvent.click(screen.getByRole('button', { name: 'New project' }));
@@ -91,18 +92,18 @@ describe('Sidebar projects section (hover pattern)', () => {
   it('gives the project expand control a 44 px target on coarse pointers', () => {
     renderSidebar();
 
-    const expand = screen.getByRole('button', { name: 'Expand project Website Redesign' });
+    const expand = screen.getByRole('button', { name: 'Website Redesign', expanded: false });
     expect(expand.className).toContain('pointer-coarse:min-h-11');
   });
 
-  it('expands a project inline on click: indented chats + Show more, collapses on second click', () => {
+  it('expands a project inline on click: its chats + Show more, collapses on second click', () => {
     renderSidebar();
 
-    const expand = screen.getByRole('button', { name: 'Expand project Website Redesign' });
+    const expand = screen.getByRole('button', { name: 'Website Redesign', expanded: false });
     expect(expand.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(expand);
 
-    const collapse = screen.getByRole('button', { name: 'Collapse project Website Redesign' });
+    const collapse = screen.getByRole('button', { name: 'Website Redesign', expanded: true });
     expect(collapse.getAttribute('aria-expanded')).toBe('true');
 
     expect(screen.getByText('Chat 4')).toBeTruthy();
@@ -114,10 +115,10 @@ describe('Sidebar projects section (hover pattern)', () => {
     expect(screen.getByText('Chat 0')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Show less' })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse project Website Redesign' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Website Redesign', expanded: true }));
     expect(
       screen
-        .getByRole('button', { name: 'Expand project Website Redesign' })
+        .getByRole('button', { name: 'Website Redesign', expanded: false })
         .getAttribute('aria-expanded'),
     ).toBe('false');
     expect(screen.queryByText('Chat 0')).toBeNull();
@@ -126,7 +127,7 @@ describe('Sidebar projects section (hover pattern)', () => {
   it('opens a chat from the expanded project list', () => {
     const onSelect = vi.fn();
     renderSidebar({ onSelect });
-    fireEvent.click(screen.getByRole('button', { name: 'Expand project Website Redesign' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Website Redesign', expanded: false }));
     fireEvent.click(screen.getByText('Chat 4'));
     expect(onSelect).toHaveBeenCalledWith('s4');
   });
@@ -140,30 +141,62 @@ describe('Sidebar projects section (hover pattern)', () => {
   });
 });
 
-describe('Sidebar project row icon tint (slice E item 7)', () => {
-  it('tints a recognized custom icon with the chosen accent colour', () => {
+describe('Sidebar project heading', () => {
+  const working: SidebarSession = {
+    id: 'w1',
+    title: 'Round the prices',
+    projectId: 'p1',
+    updatedAt: new Date().toISOString(),
+    needsYou: true,
+  };
+  const expand = () => screen.getByRole('button', { name: 'Website Redesign', expanded: false });
+  const row = () =>
+    screen.getByRole('button', { name: 'Website Redesign' }).closest('.group\\/projrow')!;
+
+  it('is a quiet word without an icon of its own, whatever the project carries', () => {
     renderSidebar({
       projects: [{ id: 'p1', name: 'Website Redesign', iconEmoji: 'terminal', accentColor: 'sky' }],
     });
-    const row = screen.getByRole('button', { name: 'Expand project Website Redesign' });
-    const icon = row.querySelector('svg');
-    expect((icon?.parentElement as HTMLElement).style.color).toBe('rgb(14, 165, 233)');
+    expect(expand().textContent).toBe('Website Redesign');
+    expect(expand().querySelectorAll('svg')).toHaveLength(1);
+    expect(expand().querySelector('[style]')).toBeNull();
+    expect(expand().className).toContain('text-muted-foreground');
   });
 
-  it('falls back to the plain folder toggle when no custom icon is set', () => {
-    renderSidebar({ projects: [{ id: 'p1', name: 'Website Redesign' }] });
-    const row = screen.getByRole('button', { name: 'Expand project Website Redesign' });
-    const icon = row.querySelector('svg');
-    expect((icon?.parentElement as HTMLElement).style.color).toBe('');
+  it('opens by itself for the chat on the screen, and stays folded once the person folds it', () => {
+    renderSidebar({ activeSessionId: 's4' });
+    expect(screen.getByText('Chat 4')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Website Redesign', expanded: true }));
+    expect(screen.queryByText('Chat 4')).toBeNull();
+    expect(expand().getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('falls back to the plain folder toggle for an unrecognized legacy value', () => {
-    renderSidebar({
-      projects: [{ id: 'p1', name: 'Website Redesign', iconEmoji: '🚀', accentColor: 'sky' }],
+  it('says what a folded chat asks for, and leaves it to the chat once that is in view', () => {
+    renderSidebar({ sessions: [working] });
+    expect(row().textContent).toContain('Needs you');
+    fireEvent.click(expand());
+    expect(row().textContent).not.toContain('Needs you');
+    expect(screen.getByTestId('session-needs-you-w1')).toBeTruthy();
+  });
+
+  it('says that a folded chat runs, and that one is unread', () => {
+    const { rerender } = renderSidebar({
+      sessions: [{ ...working, needsYou: false, runState: 'running' }],
     });
-    const row = screen.getByRole('button', { name: 'Expand project Website Redesign' });
-    const icon = row.querySelector('svg');
-    expect((icon?.parentElement as HTMLElement).style.color).toBe('');
+    expect(row().textContent).toContain('Running');
+    rerender(
+      <Sidebar
+        sessions={[{ ...working, needsYou: false, unread: true }]}
+        projects={projects}
+        onNewChat={vi.fn()}
+        onOpenSearch={vi.fn()}
+        onSelect={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+        onProjectOpen={vi.fn()}
+      />,
+    );
+    expect(row().textContent).toContain('Unread');
   });
 });
 

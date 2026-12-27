@@ -8,6 +8,7 @@ import { languageFor } from '@agiworkforce/i18n/languages';
 import i18n from '@/app/i18n/index';
 import { logger } from '@shared/lib/logger';
 import { useFriendlyErrorCopy } from '@/shared/hooks/use-friendly-error-copy';
+import { useRecoveryAction } from '@/shared/hooks/use-recovery-action';
 import { isEmbeddedPageView } from '@/lib/embedded-page';
 
 const noAddressChanges = () => () => {};
@@ -39,6 +40,7 @@ export default function GlobalError({
 
   const { t } = useUiTranslation('errors');
   const friendly = useFriendlyErrorCopy(getFriendlyError(error));
+  const { label, recover } = useRecoveryAction(error, reset);
   const language = i18n.resolvedLanguage ?? i18n.language;
   const linksAllowed = useSyncExternalStore(noAddressChanges, ordinaryVisit, () => false);
 
@@ -127,10 +129,10 @@ export default function GlobalError({
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '1.75rem' }}>
             <button
               type="button"
-              onClick={reset}
+              onClick={recover}
               style={{ ...button, backgroundColor: 'var(--global-error-primary)' }}
             >
-              {t('boundary.tryAgain', 'Try again')}
+              {label}
             </button>
             {linksAllowed && (
               <a

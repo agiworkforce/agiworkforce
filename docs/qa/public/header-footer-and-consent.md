@@ -258,7 +258,7 @@ First run: to confirm
 | 21 | Loading | Reload | The page is drawn first and no card comes after five seconds | 10 s |
 | 22 | Repeated press | Open `http://localhost:3000/pricing` in a second new private window | The card shows | 10 s |
 | 23 | Repeated press | Rapid-click "Allow analytics" | The card goes once; no error, no second card | 3 s |
-| 24 | Session ends while idle | Set up SIGN-IN free | The account signs in; a choice saved to the account may hide the card | 30 s |
+| 24 | Session ends while idle | Set up SIGN-IN free | The account signs in; a choice saved to the account may hide the card. A choice made before signing in is saved to an account that had none: "Product analytics" in Settings, Privacy says the same. "Allow analytics" pressed while signed out never turns on an account that had it off | 30 s |
 | 25 | Session ends while idle | Set up SESSION-REVOKED | This window is unchanged: the choice stays in the browser | 5 s |
 | 26 | Session ends mid-action | Look | The choice is written in the browser on the press, so a session ending cannot undo it | 2 s |
 | 27 | Input limits | Look | The card takes no text: four buttons and one link | 2 s |

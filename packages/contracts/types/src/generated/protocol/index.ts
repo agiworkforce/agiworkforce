@@ -499,6 +499,7 @@ export * from './TerminalStyle';
 export * from './TerminalSummary';
 export * from './TerminalWriteParams';
 export * from './TextElement';
+export * from './ThreadAccountStanding';
 export * from './ThreadArchiveInactiveParams';
 export * from './ThreadArchiveInactiveResponse';
 export * from './ThreadCheckpoint';

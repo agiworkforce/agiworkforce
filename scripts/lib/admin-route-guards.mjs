@@ -12,7 +12,12 @@ export const OPERATOR_GUARD = 'requirePlatformAdmin';
 // only the capability the route is mapped to. Called with a capability, so the
 // match is the call, not the bare name in an import.
 export const STAFF_GUARD = 'requireStaffCapability';
-export const ORG_SCOPED_GUARDS = ['requireDirectorySyncAdmin', 'requireOrgRole'];
+// authorizeSSORead asks for the caller's identity.read permission in the one workspace it names.
+export const ORG_SCOPED_GUARDS = [
+  'requireDirectorySyncAdmin',
+  'requireOrgRole',
+  'authorizeSSORead',
+];
 
 export function adminRoutes(scanRoot) {
   const root = path.join(scanRoot, ADMIN_ROOT);
@@ -171,7 +176,7 @@ export function auditRouteGuards(scanRoot, routes) {
       const guarded =
         body.includes(OPERATOR_GUARD) ||
         new RegExp(`\\b${STAFF_GUARD}\\s*\\(`).test(body) ||
-        ORG_SCOPED_GUARDS.some((guard) => body.includes(guard));
+        ORG_SCOPED_GUARDS.some((guard) => new RegExp(`\\b${guard}\\s*\\(`).test(body));
       if (!guarded) findings.push({ route: rel, method, rule: 'no-authorization' });
       if (!/withRateLimit\s*\(|checkRateLimit\s*\(/.test(body)) {
         findings.push({ route: rel, method, rule: 'no-rate-limit' });

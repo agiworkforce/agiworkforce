@@ -308,11 +308,11 @@ function OutputRow({ output }: { output: AgentActivityArtifactEntry }) {
   const size = formatBytes(output.sizeBytes);
   const safePath = isSafeGeneratedFilePath(output.uri);
   return (
-    <li className="rounded-md border border-border/70 p-2">
+    <li className="rounded-md border border-border p-2">
       <div className="truncate text-xs font-medium text-foreground">{output.name}</div>
       <div className="mt-0.5 text-caption text-muted-foreground">
         {formatDeliverableTypeLine({ fileName: output.name, mimeType: output.mimeType })}
-        {size ? ` · ${size}` : ''}
+        {size ? `, ${size}` : ''}
       </div>
       {safePath ? (
         <a
@@ -355,11 +355,11 @@ function TaskCostSection({ run }: { run: CloudAgentRun }) {
             </p>
           )}
           <p className="mt-1 text-caption text-muted-foreground">
-            {formatTaskTokens(usage.inputTokens)} in · {formatTaskTokens(usage.outputTokens)} out
+            {formatTaskTokens(usage.inputTokens)} in, {formatTaskTokens(usage.outputTokens)} out
             {usage.reasoningTokens > 0
-              ? ` · ${formatTaskTokens(usage.reasoningTokens)} reasoning`
-              : ''}{' '}
-            ·{' '}
+              ? `, ${formatTaskTokens(usage.reasoningTokens)} reasoning`
+              : ''}
+            {', '}
             {translateUiPlural('chat', 'counts.modelCalls', usage.providerCalls, {
               one: '{{count}} model call',
               other: '{{count}} model calls',
@@ -428,7 +428,7 @@ export function TaskDetailPanel({
       >
         <div className="flex max-w-64 flex-col items-center gap-3">
           <span
-            className="flex h-12 w-12 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-primary"
+            className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-muted text-primary"
             aria-hidden
           >
             <ListChecks className="h-5 w-5" />
@@ -496,7 +496,7 @@ export function TaskDetailPanel({
           </div>
           <span
             className={cn(
-              'mt-1 inline-flex rounded-full border px-2 py-0.5 text-caption font-medium',
+              'mt-1 inline-flex rounded-compact border px-2 py-0.5 text-caption font-medium',
               TASK_TONE_BADGE_CLASS[tone],
             )}
           >
@@ -540,7 +540,7 @@ export function TaskDetailPanel({
       </header>
 
       {error ? (
-        <div role="alert" className="m-4 rounded-md border border-destructive/40 p-3 text-xs">
+        <div role="alert" className="m-4 rounded-md border border-border p-3 text-xs">
           {error}
         </div>
       ) : null}
@@ -567,7 +567,7 @@ export function TaskDetailPanel({
                     onRerun({ goal: goalEntry.summary, ...parseGoalDetail(goalEntry.detail) })
                   }
                 >
-                  <RotateCcw className="me-1.5 h-3 w-3" />
+                  <RotateCcw className="h-3 w-3" />
                   Re-run this task
                 </Button>
               ) : null}
@@ -583,7 +583,7 @@ export function TaskDetailPanel({
                     })
                   }
                 >
-                  <CalendarClock className="me-1.5 h-3 w-3" />
+                  <CalendarClock className="h-3 w-3" />
                   Save as routine
                 </Button>
               ) : null}
@@ -594,7 +594,7 @@ export function TaskDetailPanel({
 
       {plan.length > 0 ? (
         <section data-testid="task-plan" aria-label="Task plan" className="border-b px-4 py-4">
-          <p className="text-caption font-semibold text-muted-foreground">Plan · {plan.length}</p>
+          <p className="text-caption font-semibold text-muted-foreground">Plan ({plan.length})</p>
           <ol className="mt-2 flex flex-col gap-1.5">
             {plan.map((item) => (
               <li key={item.ordinal} className="flex gap-2 text-xs text-foreground">
@@ -617,7 +617,7 @@ export function TaskDetailPanel({
             ))}
           </ol>
           {stoppedShort ? (
-            <div data-testid="task-plan-remaining" className="mt-3 border-t border-border/70 pt-2">
+            <div data-testid="task-plan-remaining" className="mt-3 border-t border-border pt-2">
               <p className="text-xs text-foreground">
                 Done {plan.length - remaining.length} of {plan.length} steps before it stopped.
               </p>
@@ -633,7 +633,7 @@ export function TaskDetailPanel({
       ) : planSteps.length > 0 ? (
         <section data-testid="task-plan" aria-label="Task plan" className="border-b px-4 py-4">
           <p className="text-caption font-semibold text-muted-foreground">
-            Plan · {planSteps.length}
+            Plan ({planSteps.length})
           </p>
           <ol className="mt-2 flex flex-col gap-1.5">
             {planSteps.map((step) => (
@@ -674,7 +674,7 @@ export function TaskDetailPanel({
         <section
           data-testid="task-failure-reason"
           aria-label="Why this task failed"
-          className="m-4 rounded-md border border-destructive/40 bg-destructive/5 p-3"
+          className="m-4 rounded-md border border-border bg-card p-3"
         >
           <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
             <AlertTriangle className="h-3.5 w-3.5 text-danger" />
@@ -690,7 +690,7 @@ export function TaskDetailPanel({
                   {failure.code || failure.retryable ? (
                     <span className="mt-0.5 block text-caption text-muted-foreground">
                       {failure.code ? failure.code : null}
-                      {failure.code && failure.retryable ? ' · ' : null}
+                      {failure.code && failure.retryable ? ', ' : null}
                       {failure.retryable ? 'Temporary, safe to run again' : null}
                     </span>
                   ) : null}
@@ -712,7 +712,7 @@ export function TaskDetailPanel({
       <div className="flex flex-col divide-y">
         <details open className="group p-4">
           <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
-            Progress · {progress.length}
+            Progress ({progress.length})
           </summary>
           {progress.length > 0 ? (
             <ol className="mt-3 flex flex-col gap-3">
@@ -729,7 +729,7 @@ export function TaskDetailPanel({
 
         <details open className="group p-4">
           <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
-            Outputs · {outputs.length}
+            Outputs ({outputs.length})
           </summary>
           {outputs.length > 0 ? (
             <ul className="mt-3 flex flex-col gap-2">
@@ -767,7 +767,7 @@ export function TaskDetailPanel({
               className="mt-3 h-7 text-xs"
               onClick={() => onOpenConversation(run.conversationId!)}
             >
-              <ExternalLink className="me-1.5 h-3 w-3" />
+              <ExternalLink className="h-3 w-3" />
               Open source chat
             </Button>
           ) : (
@@ -782,7 +782,7 @@ export function TaskDetailPanel({
               className="ms-2 mt-3 h-7 text-xs"
               onClick={() => onShare(run.conversationId!)}
             >
-              <Share2 className="me-1.5 h-3 w-3" />
+              <Share2 className="h-3 w-3" />
               Share task
             </Button>
           ) : null}

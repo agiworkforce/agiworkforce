@@ -123,7 +123,7 @@ function CreateProjectDialogImpl({ open, onOpenChange, onCreated }: CreateProjec
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        className="w-[min(94vw,26rem)] overflow-hidden border-border/70 bg-background p-0 sm:rounded-2xl"
+        className="w-[min(94vw,26rem)] overflow-hidden border-border bg-background p-0 sm:rounded-2xl"
         closeLabel="Close create project dialog"
       >
         <DialogHeader className="sr-only">
@@ -171,7 +171,7 @@ function CreateProjectDialogImpl({ open, onOpenChange, onCreated }: CreateProjec
                   if (errorMsg) setErrorMsg(null);
                 }}
                 onKeyDown={handleKeyDown}
-                className="h-11 rounded-xl bg-muted/40 ps-10"
+                className="h-11 rounded-xl bg-muted ps-10"
               />
             </div>
 
@@ -199,7 +199,7 @@ function CreateProjectDialogImpl({ open, onOpenChange, onCreated }: CreateProjec
               rows={2}
               disabled={submitState === 'submitting'}
               onChange={(e) => setDescription(e.target.value)}
-              className="resize-y rounded-xl bg-muted/40"
+              className="resize-y rounded-xl bg-muted"
             />
           </div>
 
@@ -225,8 +225,8 @@ function CreateProjectDialogImpl({ open, onOpenChange, onCreated }: CreateProjec
                     className={cn(
                       'rounded-lg border px-2.5 py-1.5 text-xs transition-colors',
                       selected
-                        ? 'border-primary bg-primary/10 text-foreground'
-                        : 'border-border/60 text-muted-foreground hover:bg-muted/60',
+                        ? 'border-border bg-[var(--chat-surface-selected)] text-foreground text-foreground'
+                        : 'border-border text-muted-foreground hover:bg-muted',
                     )}
                   >
                     {template.label}
@@ -239,7 +239,7 @@ function CreateProjectDialogImpl({ open, onOpenChange, onCreated }: CreateProjec
             </p>
           </fieldset>
 
-          <div className="mt-4 flex items-start gap-3 rounded-xl border border-border/50 bg-muted/30 px-4 py-3">
+          <div className="mt-4 flex items-start gap-3 rounded-xl border border-border bg-card px-4 py-3">
             <Lightbulb
               className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
               aria-hidden="true"
@@ -250,7 +250,7 @@ function CreateProjectDialogImpl({ open, onOpenChange, onCreated }: CreateProjec
           </div>
         </div>
 
-        <div className="flex justify-end border-t border-border/60 px-6 py-4">
+        <div className="flex justify-end border-t border-border px-6 py-4">
           <Button
             onClick={() => void handleSubmit()}
             disabled={!canSubmit}

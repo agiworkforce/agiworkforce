@@ -26,7 +26,7 @@ describe('describeCloudCodeRuntime', () => {
 
   it('keeps the size after the summary', () => {
     expect(describeCloudCodeRuntime(runtime({ cpuCount: 2, memoryMB: 4096 }))).toBe(
-      'Droid, A software engineering agent · 2 vCPU, 4 GB RAM',
+      'Droid, A software engineering agent, 2 vCPU, 4 GB RAM',
     );
   });
 

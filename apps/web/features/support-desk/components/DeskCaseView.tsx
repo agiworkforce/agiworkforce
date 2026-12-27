@@ -331,7 +331,7 @@ function LoadedCase({
         {notice ? (
           <p
             role={notice.tone === 'error' ? 'alert' : 'status'}
-            className={`text-sm ${notice.tone === 'error' ? 'text-destructive-text' : 'text-info-text'}`}
+            className={`text-sm ${notice.tone === 'error' ? 'text-destructive-text' : 'text-foreground'}`}
           >
             {notice.text}
           </p>

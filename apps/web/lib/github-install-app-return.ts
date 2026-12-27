@@ -169,6 +169,8 @@ export async function verifyAppInstall(
             verified_repositories = $5,
             verified_writable_repositories = $6,
             verified_installation_authority = $7,
+            verified_github_user_id = $9,
+            verified_github_login = $10,
             verified_at = now()
       where oauth_state_hash = $1
         and user_id = $2
@@ -186,6 +188,8 @@ export async function verifyAppInstall(
       verified.writableRepositories,
       verified.installationAuthority,
       installationId,
+      verified.linkedUser?.id ?? null,
+      verified.linkedUser?.login ?? null,
     ],
   );
   return updated.length > 0 ? 'verified' : 'invalid_state';
@@ -198,6 +202,8 @@ interface VerifiedSnapshotRow {
   verified_repositories: string[] | null;
   verified_writable_repositories: string[] | null;
   verified_installation_authority: string | null;
+  verified_github_user_id: string | number | null;
+  verified_github_login: string | null;
   verified_at: string | Date | null;
 }
 
@@ -223,6 +229,10 @@ function verifiedSnapshot(row: VerifiedSnapshotRow | undefined): VerifiedGitHubI
     installationAuthority: holdsInstallationAuthority(row.verified_installation_authority)
       ? (row.verified_installation_authority as GitHubInstallationAuthority)
       : 'none',
+    linkedUser:
+      row.verified_github_user_id && row.verified_github_login
+        ? { id: Number(row.verified_github_user_id), login: row.verified_github_login }
+        : null,
   };
 }
 
@@ -232,6 +242,8 @@ const SNAPSHOT_COLUMNS = `installation_id,
        verified_repositories,
        verified_writable_repositories,
        verified_installation_authority,
+       verified_github_user_id,
+       verified_github_login,
        verified_at`;
 
 /** The installation's account, only once GitHub has proved this user can reach it. */
@@ -309,9 +321,11 @@ export async function linkVerifiedGitHubInstallation(
        verified_repositories,
        writable_repositories,
        installation_authority,
+       linked_github_user_id,
+       linked_github_login,
        ownership_verified_at
      )
-     values ($1, $2, $3, $4, $5, $6, $7, now())
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())
      on conflict (installation_id)
      do update set
        user_id = excluded.user_id,
@@ -320,6 +334,8 @@ export async function linkVerifiedGitHubInstallation(
        verified_repositories = excluded.verified_repositories,
        writable_repositories = excluded.writable_repositories,
        installation_authority = excluded.installation_authority,
+       linked_github_user_id = excluded.linked_github_user_id,
+       linked_github_login = excluded.linked_github_login,
        pr_review_enabled = case
          when github_installations.user_id = excluded.user_id
            then github_installations.pr_review_enabled
@@ -344,6 +360,8 @@ export async function linkVerifiedGitHubInstallation(
       installation.verifiedRepositories,
       installation.writableRepositories,
       installation.installationAuthority,
+      installation.linkedUser?.id ?? null,
+      installation.linkedUser?.login ?? null,
     ],
   );
   return rows.length > 0;

@@ -155,7 +155,7 @@ function CodeBlock({ code, language }: CodeBlockProps) {
             onClick={handleCopy}
             className={cn(
               'h-6 w-6 text-[var(--chat-text-muted)] hover:text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)]',
-              copied && 'text-[var(--chat-accent-secondary)]',
+              copied && 'text-[var(--chat-accent-primary-text)]',
             )}
           >
             <Copy size={12} />
@@ -171,7 +171,7 @@ function CodeBlock({ code, language }: CodeBlockProps) {
             onClick={handleCopy}
             className={cn(
               'h-6 w-6 text-[var(--chat-text-muted)] hover:text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)]',
-              copied && 'text-[var(--chat-accent-secondary)]',
+              copied && 'text-[var(--chat-accent-primary-text)]',
             )}
           >
             <Copy size={12} />
@@ -432,9 +432,9 @@ function formatToolArgsPreview(toolCall: ToolCall): string | null {
       }
       return `${key}: ${JSON.stringify(value)}`;
     })
-    .join(' · ');
+    .join(', ');
 
-  return entries.length > 2 ? `${preview} · …` : preview;
+  return entries.length > 2 ? `${preview}, …` : preview;
 }
 
 function ToolCallRow({ toolCall }: { toolCall: ToolCall }) {
@@ -456,12 +456,12 @@ function ToolCallRow({ toolCall }: { toolCall: ToolCall }) {
         </div>
         <span
           className={cn(
-            'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
+            'shrink-0 rounded-compact px-2 py-0.5 text-caption font-medium',
             toolCall.status === 'failed'
-              ? 'bg-danger-fill/10 text-danger-text'
+              ? 'bg-muted text-danger-text'
               : toolCall.status === 'completed'
-                ? 'bg-success-fill/10 text-success-text'
-                : 'bg-info-fill/10 text-info-text',
+                ? 'bg-muted text-success-text'
+                : 'bg-muted text-info-text',
           )}
         >
           {toolCall.status ?? 'running'}
@@ -587,7 +587,7 @@ function UserMessageAttachments({ attachments }: { attachments: Attachment[] }) 
                   {attachment.name}
                 </span>
                 <span className="block truncate text-xs text-[var(--chat-text-muted)]">
-                  {[attachment.type || t('bubble.file', 'File'), size].filter(Boolean).join(' · ')}
+                  {[attachment.type || t('bubble.file', 'File'), size].filter(Boolean).join(', ')}
                 </span>
               </span>
               {hasDownload && (
@@ -653,7 +653,7 @@ function UserBubbleActions({
         size="icon"
         aria-label={copied ? t('bubble.copied', 'Copied') : t('bubble.copyMessage', 'Copy message')}
         onClick={onCopy}
-        className={cn(iconButton, copied && 'text-[var(--chat-accent-secondary)]')}
+        className={cn(iconButton, copied && 'text-[var(--chat-accent-primary-text)]')}
       >
         {copied ? <Check size={13} /> : <Copy size={13} />}
       </Button>
@@ -788,7 +788,7 @@ export function MessageBubble({
             />
             <div className="flex justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={() => setEditDraft(null)}>
-                <X size={13} className="me-1" />
+                <X size={13} />
                 {t('bubble.cancelEdit', 'Cancel')}
               </Button>
               <Button variant="default" size="sm" onClick={commitEdit}>
@@ -1028,7 +1028,7 @@ export function MessageBubble({
                   message.provider && message.provider !== message.model ? message.provider : '',
                 ]
                   .filter(Boolean)
-                  .join(' · '),
+                  .join(', '),
               }
             : {})}
           onRetry={onRetry}

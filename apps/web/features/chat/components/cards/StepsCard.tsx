@@ -159,10 +159,7 @@ export function StepsCard({ content, messageId }: StepsCardProps) {
           </div>
           <Badge
             variant="secondary"
-            className={cn(
-              'shrink-0 text-xs',
-              allComplete && 'bg-success-fill/10 text-success-text',
-            )}
+            className={cn('shrink-0 text-xs', allComplete && 'bg-muted text-success-text')}
           >
             {completedSteps.size}/{parsed.steps.length}
           </Badge>
@@ -194,8 +191,8 @@ export function StepsCard({ content, messageId }: StepsCardProps) {
                 className={cn(
                   'rounded-lg border transition-colors',
                   isCompleted
-                    ? 'border-success-fill/50 bg-success-fill/10'
-                    : 'border-transparent hover:border-border hover:bg-muted/30',
+                    ? 'border-border bg-muted'
+                    : 'border-transparent hover:border-border hover:bg-muted',
                 )}
               >
                 <Collapsible open={isExpanded} onOpenChange={() => toggleExpanded(index)}>
@@ -209,8 +206,8 @@ export function StepsCard({ content, messageId }: StepsCardProps) {
                       className={cn(
                         'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
                         isCompleted
-                          ? 'border-success-fill bg-success-fill text-success-on-fill'
-                          : 'border-muted-foreground/30 hover:border-[var(--chat-accent-primary)]',
+                          ? 'border-border bg-success-fill text-success-on-fill'
+                          : 'border-border hover:bg-muted',
                       )}
                       aria-label={
                         isCompleted

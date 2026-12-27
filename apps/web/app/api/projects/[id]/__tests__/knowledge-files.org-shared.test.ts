@@ -157,14 +157,14 @@ describe('shared knowledge capacity keeps the admitted workspace', () => {
         expect(sql).toContain('deleted_at is null');
         expect(sql).toContain('superseded_at is null');
         if (sql.includes('count(*)')) {
-          expect(parameters).toEqual([SHARED_PROJECT, metadata.fileName]);
+          expect(parameters).toEqual([SHARED_PROJECT, metadata.fileName, null, 'owner-1']);
           return [
             { count: options.count ?? 0, replaces_current: options.replacesCurrent ?? false },
           ];
         }
         expect(sql).toContain('checksum_sha256 = $2');
         expect(sql).toContain('owner_project.user_id = $3');
-        expect(parameters).toEqual([SHARED_PROJECT, metadata.checksumSha256, 'owner-1']);
+        expect(parameters).toEqual([SHARED_PROJECT, metadata.checksumSha256, 'owner-1', null]);
         return options.duplicate ? [{ id: 'existing-file', file_name: 'existing.txt' }] : [];
       }
       throw new Error(`Unexpected capacity SQL: ${sql}`);

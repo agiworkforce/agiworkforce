@@ -1273,7 +1273,7 @@ export function AutomationBuilder() {
             icon={Zap}
             title="No automation triggers"
             description="Create a trigger to run agent tasks automatically on a schedule, webhook, or file change."
-            action={{ label: 'Create first trigger', onClick: handleOpenCreate, icon: Plus }}
+            action={{ label: 'Create first trigger', onClick: handleOpenCreate }}
           />
         )}
 

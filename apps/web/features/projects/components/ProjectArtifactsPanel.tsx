@@ -128,7 +128,7 @@ export function ProjectArtifactsPanel({ projectId, projectName }: ProjectArtifac
               </span>
               <span style={{ color: 'var(--agi-ink-2)', fontSize: 12, flexShrink: 0 }}>
                 {artifact.type}
-                {dateLabel ? ` · ${dateLabel}` : ''}
+                {dateLabel ? `, ${dateLabel}` : ''}
               </span>
             </button>
           </li>

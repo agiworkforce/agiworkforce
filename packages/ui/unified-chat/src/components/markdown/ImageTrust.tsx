@@ -13,7 +13,7 @@ export const TrustedImagesContext = createContext<ReadonlySet<string>>(NO_TRUSTE
 export const approvedImageKeys = new Set<string>();
 
 const TILE_CLASS =
-  'flex w-full flex-col items-center justify-center gap-2 rounded-lg border border-[var(--chat-border-subtle)] bg-muted/40 p-4 text-center text-xs text-muted-foreground';
+  'flex w-full flex-col items-center justify-center gap-2 rounded-lg border border-[var(--chat-border-subtle)] bg-card p-4 text-center text-xs text-muted-foreground';
 
 /**
  * An image named by model output inside an answer block. A cross-origin image loads only

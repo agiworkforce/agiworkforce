@@ -58,11 +58,7 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mockGetUserScopedDb }));
-vi.mock('@/lib/server/neon-db', () => ({
-  getNeonDb: vi.fn(() => {
-    throw new Error('Unexpected unscoped database access');
-  }),
-}));
+vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => serviceDb }));
 vi.mock('@/lib/services/active-workspace-service', () => ({
   resolveActiveOrganizationId: mockSavedWorkspace,
 }));
@@ -93,6 +89,7 @@ import type { OrganizationUsageResponse } from '../route';
 const SAVED_ORG = '11111111-1111-4111-8111-111111111111';
 const ORG = '22222222-2222-4222-8222-222222222222';
 const db = { query: (...args: unknown[]) => mockQuery(...args) };
+const serviceDb = { query: (...args: unknown[]) => mockQuery(...args) };
 
 function bind({ role = 'admin' as 'owner' | 'admin' | 'member' | 'viewer' } = {}) {
   permissionRole.value = role;

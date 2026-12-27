@@ -138,7 +138,7 @@ export function AccountConsentRow({
           </span>
         ) : null}
         {state.kind === 'unavailable' ? (
-          <span role="alert" style={{ fontSize: 12, color: 'var(--chat-accent-primary-text)' }}>
+          <span role="alert" style={{ fontSize: 12, color: 'var(--settings-destructive-text)' }}>
             {unavailableLabel}
           </span>
         ) : null}
@@ -149,7 +149,7 @@ export function AccountConsentRow({
           </span>
         ) : null}
         {error ? (
-          <span role="alert" style={{ fontSize: 12, color: 'var(--chat-accent-primary-text)' }}>
+          <span role="alert" style={{ fontSize: 12, color: 'var(--settings-destructive-text)' }}>
             {error}
           </span>
         ) : null}

@@ -119,13 +119,11 @@
     "chats": "المحادثات",
     "closeSearch": "إغلاق البحث",
     "cloud": "سحابي",
-    "collapseProject": "طي المشروع {{name}}",
     "collapseProjects": "طي المشاريع",
     "collapseSidebar": "طي الشريط الجانبي",
     "conversationActions": "إجراءات المحادثة",
     "delete": "حذف",
     "deleteProject": "حذف المشروع",
-    "expandProject": "توسيع المشروع {{name}}",
     "expandProjects": "توسيع المشاريع",
     "expandSidebar": "توسيع الشريط الجانبي",
     "inProject": "في {{name}}",
@@ -137,7 +135,9 @@
     "moreOptionsFor": "المزيد من الخيارات لـ {{name}}",
     "moveToProject": "نقل إلى مشروع",
     "removeFromProject": "إزالة من المشروع",
-    "codeAction": "كود AGI",
+    "codeAction": "Code",
+    "home": "الرئيسية",
+    "surfaceSwitch": "التبديل بين الرئيسية و Code",
     "newChatAction": "محادثة جديدة",
     "newChatInProject": "محادثة جديدة في المشروع",
     "newChatInProjectNamed": "محادثة جديدة في {{name}}",
@@ -161,6 +161,7 @@
     "rename": "إعادة تسمية",
     "renameProject": "إعادة تسمية المشروع",
     "restore": "استعادة",
+    "resize": "عرض القائمة",
     "running": "قيد التشغيل",
     "unread": "غير مقروءة",
     "noPinnedChats": "لا توجد محادثات مثبّتة بعد",
@@ -968,7 +969,12 @@
     "leftWaiting": "ما زالت رسالة في قائمة الانتظار في المحادثة التي غادرتها. لن تُرسل حتى تفتح تلك المحادثة مرة أخرى."
   },
   "question": {
-    "sendFailed": "لم تُرسل إجابتك. حاول مرة أخرى."
+    "sendFailed": "لم تُرسل إجابتك. حاول مرة أخرى.",
+    "position": "السؤال {{position}} من {{count}}",
+    "writeInstead": "اكتب رسالة بدلاً من ذلك",
+    "writeInsteadHint": "إرسالها يغلق هذا السؤال.",
+    "answer": "أجب",
+    "waiting": "في انتظار إجابتك"
   },
   "editMessageTooLong": "النص أطول من المسموح بمقدار {{over}}. تتسع الرسالة إلى {{limit}} من الأحرف. قصّرها لحفظها.",
   "reportResponse": {
@@ -997,6 +1003,13 @@
   "answerShare": {
     "shareText": "مشاركة نص الإجابة",
     "failed": "تعذّرت مشاركة هذه الإجابة"
+  },
+  "messageActions": {
+    "notDeleted": "لم تُحذف الرسالة",
+    "notRated": "لم يُحفظ تقييمك",
+    "notPinned": "لم تُثبَّت الرسالة",
+    "notUnpinned": "لم يُلغَ تثبيت الرسالة",
+    "tryAgain": "حاول مرة أخرى."
   },
   "composerPaste": {
     "tooLong": "يحتوي هذا النص الملصق على {{count}} حرفًا، وهو أكثر من {{limit}} حرف يمكن أن تتسع لها الرسالة، لذلك لم تتم إضافته إلى الرسالة.",

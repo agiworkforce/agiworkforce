@@ -1,5 +1,6 @@
 import React from 'react';
-import { act, render, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual('@/__mocks__/expo-router.mock').expoRouterMock(),
@@ -30,6 +31,12 @@ jest.mock('@/src/features/team/service', () => ({
   fetchWorkspaceOverview: jest.fn(),
 }));
 
+const mockSync = jest.fn(async () => undefined);
+jest.mock('@/services/cloudSyncEngine', () => ({
+  syncNow: () => mockSync(),
+  syncAfterCurrentPass: () => mockSync(),
+}));
+
 const mockMemoryStore = {
   entries: [],
   filteredEntries: [],
@@ -55,6 +62,7 @@ import { fetchPreferenceNamespace } from '@/services/preferences';
 import { fetchWorkspaceOverview } from '@/src/features/team/service';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { useAuthStore } from '../src/features/auth/store';
+import { useCloudMemoryStore } from '../stores/memory/cloudMemoryStore';
 import {
   __resetCloudAccountSessionForTests,
   activateCloudAccount,
@@ -71,6 +79,7 @@ describe('the memory switches across workspaces and accounts', () => {
     __resetCloudAccountSessionForTests();
     activateCloudAccount('memory-workspace-user');
     useChatAppModeStore.setState({ appMode: 'cloud' });
+    useCloudMemoryStore.getState().clearCloudMemoryData();
     useAuthStore.setState({ clerkUserId: 'memory-workspace-user', isClerkSignedIn: true });
   });
 
@@ -97,5 +106,36 @@ describe('the memory switches across workspaces and accounts', () => {
     });
 
     await waitFor(() => expect(mockFetchSwitches.mock.calls.length).toBeGreaterThan(before));
+  });
+
+  it('names and resets the workspace whose memories are listed, and syncs to the one in use', async () => {
+    useCloudMemoryStore.setState({ workspaceScope: 'personal' });
+    mockOverview.mockResolvedValue({
+      activeWorkspaceId: 'workspace-2',
+      workspaces: [{ id: 'workspace-2', name: 'Design' }],
+    } as never);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    render(<MemoryScreen />);
+    await waitFor(() => expect(mockSync).toHaveBeenCalled());
+
+    expect(screen.getByText(/^Personal memories\./)).toBeTruthy();
+    fireEvent.press(screen.getByText('Reset memory'));
+    const [, question, buttons] = alert.mock.calls[0]!;
+    expect(question).toContain('in your personal AGI Cloud memory');
+
+    act(() => useCloudMemoryStore.setState({ workspaceScope: 'workspace-2' }));
+    expect(screen.getByText(/^Design workspace memories/)).toBeTruthy();
+    await act(async () => buttons!.find((button) => button.style === 'destructive')!.onPress!());
+    expect(mockMemoryStore.resetMemories).toHaveBeenCalledWith('personal');
+  });
+
+  it('names the selected workspace while the list has not been synced', async () => {
+    mockOverview.mockResolvedValue({
+      activeWorkspaceId: 'workspace-2',
+      workspaces: [{ id: 'workspace-2', name: 'Design' }],
+    } as never);
+    render(<MemoryScreen />);
+
+    expect(await screen.findByText(/^Design workspace memories/)).toBeTruthy();
   });
 });

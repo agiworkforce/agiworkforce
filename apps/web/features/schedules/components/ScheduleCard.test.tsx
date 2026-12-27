@@ -1,6 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE } from '@agiworkforce/cloud-contracts';
+import {
+  SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE,
+  SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE,
+  SCHEDULE_PAUSED_EVENT_APPROVAL_NOTICE,
+} from '@agiworkforce/cloud-contracts';
 import { ScheduleCard } from './ScheduleCard';
 import type { ScheduleHistoryState } from './ScheduleRunHistory';
 import type { ScheduleTask } from '../types';
@@ -66,6 +70,10 @@ function renderCard(schedule: ScheduleTask) {
   );
 }
 
+function openDetails(name = 'Weekly digest') {
+  fireEvent.click(screen.getByRole('button', { name }));
+}
+
 function runHistory(error: string): ScheduleHistoryState {
   return {
     ...EMPTY_HISTORY,
@@ -93,6 +101,7 @@ function runHistory(error: string): ScheduleHistoryState {
 describe('ScheduleCard timing', () => {
   it('renders a common cron shape in words, with the raw cron in a tooltip', () => {
     renderCard(baseSchedule);
+    openDetails();
 
     const timing = screen.getByText('Weekly on Monday at 9:00 AM');
     expect(timing).toBeInTheDocument();
@@ -101,6 +110,7 @@ describe('ScheduleCard timing', () => {
 
   it('falls back to the raw cron for an unusual expression, with no tooltip duplicate', () => {
     renderCard({ ...baseSchedule, cronExpression: '0 9,17 * * *' });
+    openDetails();
 
     const timing = screen.getByText('0 9,17 * * *');
     expect(timing).toBeInTheDocument();
@@ -114,6 +124,7 @@ describe('ScheduleCard timing', () => {
       intervalMs: 60 * 60_000,
       metadata: { productRecurrence: 'interval' },
     });
+    openDetails();
 
     const timing = screen.getByText('Every 1 hour');
     expect(timing).not.toHaveAttribute('title');
@@ -123,9 +134,13 @@ describe('ScheduleCard timing', () => {
 describe('ScheduleCard once a one-time run has finished', () => {
   it('does not call the finished schedule paused', () => {
     renderCard({ ...baseSchedule, status: 'completed', isEnabled: false });
+    expect(screen.getByText('Finished')).toBeInTheDocument();
+    openDetails();
 
     expect(screen.queryByText('Paused')).not.toBeInTheDocument();
-    expect(screen.getByText('Next run').nextElementSibling).toHaveTextContent('None');
+    expect(screen.getByText('Next run', { selector: 'dt' }).nextElementSibling).toHaveTextContent(
+      'None',
+    );
   });
 });
 
@@ -143,7 +158,31 @@ describe('ScheduleCard paused because its chat was removed', () => {
   });
 });
 
-describe('ScheduleCard next-run chips', () => {
+describe('ScheduleCard paused because a run waits for approval', () => {
+  it('says what happens to new events, on an event schedule and on a timed one', () => {
+    const paused: ScheduleTask = {
+      ...baseSchedule,
+      isEnabled: false,
+      status: 'paused',
+      pausedReason: 'approval_required',
+    };
+    renderCard({
+      ...paused,
+      scheduleType: 'event',
+      cronExpression: null,
+      metadata: { productRecurrence: 'event' },
+    });
+    expect(screen.getByText(SCHEDULE_PAUSED_EVENT_APPROVAL_NOTICE)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Review' })).toBeInTheDocument();
+    cleanup();
+
+    renderCard(paused);
+    const note = screen.getByText(/resume the schedule to run it again/);
+    expect(note).toHaveTextContent(SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE);
+  });
+});
+
+describe('ScheduleCard on one line', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-07-19T00:00:00.000Z'));
@@ -153,43 +192,51 @@ describe('ScheduleCard next-run chips', () => {
     vi.useRealTimers();
   });
 
-  it('shows one chip for a weekly schedule inside the lookahead, labelled Next', () => {
+  it('says the name and the next run, with a switch and one menu, and nothing else', () => {
     renderCard(baseSchedule);
 
-    expect(screen.getByText('Next:')).toBeInTheDocument();
-    expect(screen.getByText('Times are shown in America/Chicago')).toBeInTheDocument();
-    const chips = within(screen.getByRole('list', { name: 'Next runs for Weekly digest' }));
-    expect(chips.getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByText('Next run').nextElementSibling).toHaveTextContent(/2026/);
+    expect(screen.getByRole('heading', { name: 'Weekly digest' })).toBeInTheDocument();
+    expect(screen.getByTitle('Times are shown in America/Chicago')).toHaveTextContent(
+      /^Next run Mon/,
+    );
+    expect(screen.getByText('Next run')).toHaveClass('max-sm:sr-only');
+    expect(screen.getByRole('switch')).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('button').map((button) => button.getAttribute('aria-label')),
+    ).toEqual([null, 'More actions for Weekly digest']);
+    expect(screen.queryByText('Timing')).toBeNull();
+    expect(screen.queryByText(baseSchedule.prompt!)).toBeNull();
   });
 
-  it('computes upcoming runs from the cron and shows overflow as +N', () => {
+  it('opens the rest on a press of the name, and closes it again', () => {
     renderCard({ ...baseSchedule, cronExpression: '0 9 * * *' });
 
-    const chips = within(screen.getByRole('list', { name: 'Next runs for Weekly digest' }));
-    expect(chips.getAllByRole('listitem')).toHaveLength(5);
-    expect(chips.getByText('+2')).toHaveAccessibleName('2 more upcoming runs');
+    openDetails();
+    expect(screen.getByRole('button', { name: 'Weekly digest' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByText(baseSchedule.prompt!)).toBeInTheDocument();
+    expect(screen.getByText('Next run', { selector: 'dt' }).nextElementSibling).toHaveTextContent(
+      /2026/,
+    );
+    const later = within(screen.getByRole('list', { name: 'Later runs of Weekly digest' }));
+    expect(later.getAllByRole('listitem')).toHaveLength(3);
+    openDetails();
+    expect(screen.queryByText('Timing')).toBeNull();
   });
 
-  it('says Paused once in the header of a paused schedule', () => {
+  it('says Paused in the place of the next run', () => {
     renderCard({ ...baseSchedule, isEnabled: false, status: 'paused' });
 
-    // The status badge and Next run; no third line under the header.
-    expect(screen.getAllByText(/^paused$/i)).toHaveLength(2);
-    expect(screen.queryByText('Next:')).toBeNull();
+    expect(screen.getAllByText('Paused')).toHaveLength(1);
+    expect(screen.queryByText(/^Next run/)).toBeNull();
   });
 
-  it('shows Paused instead of chips when disabled', () => {
-    renderCard({ ...baseSchedule, isEnabled: false });
-
-    expect(screen.getAllByText('Paused')).toHaveLength(2);
-    expect(screen.queryByText('Next:')).toBeNull();
-  });
-
-  it('renders no chips when enabled with no next run scheduled', () => {
+  it('says that nothing comes next when no run is planned', () => {
     renderCard({ ...baseSchedule, nextExecutionAt: null });
 
-    expect(screen.queryByText('Next:')).toBeNull();
+    expect(screen.getByText('No next run')).toBeInTheDocument();
     expect(screen.queryByText('Paused')).toBeNull();
   });
 });

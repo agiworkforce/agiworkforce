@@ -611,7 +611,8 @@ async function writeBeside(
  * seen straight after, and the contents are then emptied through the handle
  * and the write refused.
  */
-export type PreviousVersionKeeper = (copy: string) => Promise<void>;
+/** Moves the file at the given path to the operating system's Trash. */
+export type PreviousVersionKeeper = (file: string) => Promise<void>;
 
 let keepPreviousVersion: PreviousVersionKeeper | null = null;
 
@@ -759,7 +760,15 @@ export async function deleteRegularFile(
   if (named.isSymbolicLink() || !named.isFile()) {
     throw new PathRefused('io-error', `${resolved.relative} is not a file.`);
   }
-  await fs.unlink(resolved.absolute);
+  try {
+    if (!keepPreviousVersion) throw new Error('No Trash is configured.');
+    await keepPreviousVersion(resolved.absolute);
+  } catch {
+    throw new PathRefused(
+      'io-error',
+      `${resolved.relative} could not be moved to the Trash, so it was not deleted.`,
+    );
+  }
   return true;
 }
 

@@ -1734,6 +1734,12 @@
           "digest": "e099c5e935d99d99",
           "summary": "What you store in Cloud is now in a database on a server we run ourselves in the United States. Cloudflare carries all traffic to it and stores your files and our encrypted backups. Backups are kept for up to 35 days, so deleted data can stay in one for that long. Server logs are limited by size, not by days.",
           "note": "Substantive, sections 04, 05 and 06, recorded 2026-12-25. The live site printed the 2026-12-21 version on 2026-12-24 (publications), so this is a version of its own; the date moves to the day it ships. True only from the day the service runs on our own server, so it must not ship before. The privacy policy's entry of the same day names the evidence and the lifecycle rule the 35 days rest on. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "b77f764d061e4885",
+          "copySources": ["apps/web/lib/consent-purposes.ts"],
+          "note": "Same-date correction, recorded 2026-12-26, of the 2026-12-25 version before it ships. The consent purposes this page prints come from apps/web/lib/consent-purposes.ts, now listed in copySources. The Enterprise waitlist purpose said SSO was already live for entitled workspaces; the server refuses it (packages/contracts/types/src/sso-release.ts), so the word is removed. What is collected, why and for how long is unchanged. A consent given on the published site names the 2026-12-21 notice, whose archived text keeps the earlier wording."
         }
       ]
     },
@@ -1772,6 +1778,11 @@
           "digest": "f6979dc58e4bd8e7",
           "summary": "Corrects the account deletion row. Erasure is scheduled 24 hours after the request and carried out by a daily job, and if an active legal hold covers your account, erasure waits until the hold is released. The page used to say erasure is then performed without that exception.",
           "note": "Ship-day version. The text is the 2026-11-11 version unchanged (same digest), re-dated to 2026-11-13, the day it is first deployed to production, under the owner's standing rule that a release carrying policy text moves the date to the ship day. Production served the 2026-10-08 version until this release (application commit 9eac670c96, as the release lead verified for this release), so the 2026-11-11 version was never published and this is the first published version since 2026-10-08. Against what production served it carries the 2026-11-11 correction of the Delete your account row (substantive); each keeps the materiality its own entry records, and the public summary here states the whole change against the 2026-10-08 version."
+        },
+        {
+          "date": "2026-11-13",
+          "digest": "3d0a7d3538229dba",
+          "note": "The small heading above the title now reads \"Your data, rights and consent\": a comma in place of a middle dot. No sentence of the policy changed, so the date stays."
         }
       ]
     },
@@ -2019,6 +2030,17 @@
           ],
           "note": "Editorial, recorded 2026-12-25. A shared module the page renders its rows from (copySources) names multi-step tasks as part of chat instead of AGI Work (D-2026-12-24-01), and the page gained the reading frame with Contents, Print and Copy link. No rule about what an agent may do changed, so the date does not move.",
           "summary": "Adds a row for Combine connector reads in a script: the assistant can run one script in a cloud sandbox of its own, with network access turned off, that makes read calls to your connected apps, each checked like a direct call, while any call that needs your approval or would change, send or delete something is refused. It runs without asking under Run read-only actions without asking and Run actions without asking, and asks under Ask before every action; no existing approval rule changes."
+        },
+        {
+          "date": "2026-12-26",
+          "digest": "ffcc7748344eda41",
+          "copySources": [
+            "packages/contracts/types/src/tool-approval-policy.ts",
+            "apps/web/lib/tool-approval-view.ts",
+            "apps/web/lib/tool-copy.ts"
+          ],
+          "summary": "The Chrome extension row about purchases no longer says a purchase is never completed. It says the extension is built to stop before one and hand the page back, that it can miss an unusual checkout page, and that you should watch it on any page with your card.",
+          "note": "Substantive, recorded 2026-12-26: it corrects an assurance the code does not fully keep. EXT-PURCHASE-SUBMISSION-COVERAGE-01 in audit/registers/known-flaws.md lists checkout forms the purchase check misses. No approval rule changed. The 2026-12-21 version was published, so this is a version of its own; the date moves to the day it ships."
         }
       ]
     },

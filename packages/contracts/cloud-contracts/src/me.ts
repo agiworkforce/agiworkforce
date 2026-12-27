@@ -23,6 +23,18 @@ export const MePlanSchema = z.object({
   seat_type: z.enum(TEAM_SEAT_TYPES).nullable().optional(),
 });
 
+/**
+ * A plan the person pays for themselves while a seat is the plan in effect, as
+ * after a failed renewal. The store or Stripe can still charge it.
+ */
+export const MeOwnSubscriptionSchema = MePlanSchema.pick({
+  tier: true,
+  display_name: true,
+  status: true,
+  current_period_end: true,
+  cancel_at_period_end: true,
+}).extend({ subscription_source: z.enum(['stripe', 'apple', 'google']) });
+
 export const MeFeatureFlagsSchema = z
   .object({
     advanced_model_access: z.boolean(),
@@ -121,6 +133,8 @@ export const MeResponseSchema = z.object({
   created_at: z.union([z.string(), z.number()]).nullable(),
   updated_at: z.number(),
   plan: MePlanSchema,
+  /** Present only beside a seat, and only while the plan is not over. */
+  own_subscription: MeOwnSubscriptionSchema.optional(),
   feature_flags: MeFeatureFlagsSchema,
   feature_flag_variants: z.record(z.string(), z.string()).optional(),
   routing_preferences: MeRoutingPreferencesSchema,
@@ -149,6 +163,7 @@ export const MeResponseSchema = z.object({
 });
 
 export type MePlan = z.infer<typeof MePlanSchema>;
+export type MeOwnSubscription = z.infer<typeof MeOwnSubscriptionSchema>;
 export type MeSubscriptionSource = z.infer<typeof MeSubscriptionSourceSchema>;
 export type MeBillingOwner = z.infer<typeof MeBillingOwnerSchema>;
 export type MeProfile = z.infer<typeof MeProfileSchema>;

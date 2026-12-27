@@ -173,7 +173,7 @@ describe('Remote Control in the desktop shell', () => {
     });
 
     expect(
-      await screen.findByText('Connected to Pixel · 2 sessions open on the phone'),
+      await screen.findByText('Connected to Pixel, 2 sessions open on the phone'),
     ).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Disconnect phone' }));
     expect(stopRemoteControl).not.toHaveBeenCalled();

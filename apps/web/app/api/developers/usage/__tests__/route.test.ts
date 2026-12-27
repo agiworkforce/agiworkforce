@@ -1,14 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+
 vi.mock('server-only', () => ({}));
 const mocks = vi.hoisted(() => ({
   getUserScopedDb: vi.fn(),
   withRateLimit: vi.fn(),
   readDeveloperUsage: vi.fn(),
   developerUsageMonth: vi.fn(),
+  serviceDb: { query: vi.fn() },
 }));
 
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => mocks.serviceDb,
+}));
 vi.mock('@/lib/rate-limit', () => ({
   REDIS_OUTAGE_POLICY_ENV: 'AGI_RATE_LIMIT_REDIS_OUTAGE_POLICY',
   acquireManagedTurnSlot: vi.fn(),
@@ -37,7 +44,7 @@ vi.mock('@/lib/server/rls-db', () => ({
   getUserScopedDb: mocks.getUserScopedDb,
 }));
 vi.mock('@/lib/services/developer-usage-service', () => ({
-  developerProjectSpendMicrousd: vi.fn(),
+  readDeveloperProjectSpend: vi.fn(),
   readDeveloperUsage: mocks.readDeveloperUsage,
   developerUsageMonth: mocks.developerUsageMonth,
 }));
@@ -46,6 +53,7 @@ import { createError } from '@/lib/errors';
 import { GET } from '../route';
 
 const db = { query: vi.fn() };
+const serviceDb = mocks.serviceDb;
 const month = { start: '2026-09-01T00:00:00.000Z', end: '2026-10-01T00:00:00.000Z' };
 
 function request(): NextRequest {
@@ -74,12 +82,12 @@ describe('/api/developers/usage', () => {
     expect(mocks.getUserScopedDb).not.toHaveBeenCalled();
   });
 
-  it('reads this month usage for the caller and never caches it', async () => {
+  it('reads this month usage for the caller in every workspace and never caches it', async () => {
     mocks.readDeveloperUsage.mockResolvedValue({ total: { credits: 12 }, projects: [] });
     const response = await GET(request());
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('private, no-store');
     expect(await response.json()).toEqual({ total: { credits: 12 }, projects: [] });
-    expect(mocks.readDeveloperUsage).toHaveBeenCalledWith(db, 'user-1', month);
+    expect(mocks.readDeveloperUsage).toHaveBeenCalledWith(serviceDb, 'user-1', month);
   });
 });

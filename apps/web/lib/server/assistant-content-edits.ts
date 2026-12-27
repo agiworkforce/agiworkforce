@@ -93,6 +93,30 @@ export interface EditedAssistantContent {
   editRevision: string;
 }
 
+/**
+ * The saved text of a reply a Continue picks up. The stream carries only the
+ * new leg, so the server joins it to this rather than to the caller's copy.
+ */
+export async function readContinuedAssistantContent(
+  scope: EditedAssistantContentScope,
+): Promise<string | null> {
+  const [row] = await scope.db.query<{ content: string | null }>(
+    `select message.content
+       from web_messages as message
+       join web_conversations as conversation on conversation.id = message.conversation_id
+      where message.id = $1::uuid
+        and message.conversation_id = $2::uuid
+        and conversation.user_id = $3
+        and conversation.organization_id is not distinct from $4::uuid
+        and conversation.deleted_at is null
+        and message.role = 'assistant'
+        and message.deleted_at is null
+      limit 1`,
+    [scope.messageId, scope.conversationId, scope.userId, scope.organizationId],
+  );
+  return row?.content || null;
+}
+
 export async function readEditedAssistantContent(
   scope: EditedAssistantContentScope,
 ): Promise<EditedAssistantContent | null> {

@@ -341,6 +341,11 @@
     }
   },
   "friendly": {
+    "pageOutdated": {
+      "title": "Recarregue para continuar",
+      "message": "O AGI foi atualizado ou sua conexão caiu enquanto esta página estava aberta.",
+      "suggestion": "Recarregue a página para carregar o restante."
+    },
     "server": {
       "title": "Algo deu errado",
       "message": "Estamos com dificuldades técnicas.",

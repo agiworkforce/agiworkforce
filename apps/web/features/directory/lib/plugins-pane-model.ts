@@ -1,3 +1,4 @@
+import { inPhrase } from '@shared/utils/format';
 import { connectorReleased } from '@agiworkforce/types';
 import type {
   DirectoryEntry,
@@ -92,6 +93,14 @@ function publisherFor(section: DirectorySectionKey, publisher: string | undefine
     return value;
   }
   return `${PLUGINS_ROW_PUBLISHER_PREFIX} ${value}`;
+}
+
+/** What a row is and who made it, read as one phrase: Skill made by AGI. */
+export function rowMeta(row: Pick<PluginsRow, 'kindLabel' | 'publisher'>): string {
+  const { kindLabel, publisher } = row;
+  if (!publisher) return kindLabel;
+  const phrased = PHRASED_PUBLISHER_PREFIXES.some((prefix) => publisher.startsWith(prefix));
+  return `${kindLabel} ${phrased ? inPhrase(publisher) : publisher}`;
 }
 
 function facetList(entry: DirectoryEntry, id: string): readonly string[] {

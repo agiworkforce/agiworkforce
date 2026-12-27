@@ -852,6 +852,7 @@ describe('an artifact deleted elsewhere while an edit of it waits here', () => {
   it('asks between two texts once the artifact is back', async () => {
     const tab = await editOfDeleted();
     account.saveElsewhere('restored text');
+    document.dispatchEvent(new Event('keydown'));
     await settle(35_000);
     expect(shown(tab)).toBe('restored text');
     expect(conflictOf(tab)).toMatchObject({

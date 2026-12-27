@@ -100,8 +100,8 @@ export async function assessVoiceBudget(input: {
   const sessionCap = getPlanSessionUsageCapMicrousd(allowance);
   const weeklyCap = getPlanWeeklyUsageCapMicrousd(allowance);
   const [session, weekly, balance, spendable] = await Promise.all([
-    getRollingUsage(input.db, input.userId, ROLLING_SESSION_WINDOW_HOURS, false),
-    getRollingUsage(input.db, input.userId, ROLLING_WEEKLY_WINDOW_HOURS, false),
+    getRollingUsage(input.db, input.userId, ROLLING_SESSION_WINDOW_HOURS, false, sessionCap),
+    getRollingUsage(input.db, input.userId, ROLLING_WEEKLY_WINDOW_HOURS, false, weeklyCap),
     CreditService.getBalance(input.db, input.userId),
     getSpendableCredits(input.db, input.userId),
   ]);
@@ -115,10 +115,10 @@ export async function assessVoiceBudget(input: {
     planFundsBlock: planAllowance >= input.blockMicrousd || overage >= input.blockMicrousd,
     resetsAt: {
       rolling_five_hour_limit_reached: rollingResetAt(
-        session.oldestAt,
+        session.halfUsedAt,
         ROLLING_SESSION_WINDOW_HOURS,
       ),
-      rolling_weekly_limit_reached: rollingResetAt(weekly.oldestAt, ROLLING_WEEKLY_WINDOW_HOURS),
+      rolling_weekly_limit_reached: rollingResetAt(weekly.halfUsedAt, ROLLING_WEEKLY_WINDOW_HOURS),
       insufficient_credits: toIsoTimestamp(balance?.period_end),
     },
   };

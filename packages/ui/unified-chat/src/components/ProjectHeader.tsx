@@ -115,14 +115,14 @@ export function ProjectHeader({ presentation, className, compact = false }: Proj
       data-accent-color={presentation.accentColor}
       data-stays-local={presentation.staysLocal ? 'true' : 'false'}
       className={cn(
-        'flex flex-col gap-3 rounded-xl border p-4',
-        'border-[var(--chat-border)] bg-[var(--chat-surface-elevated)]',
+        !compact &&
+          'flex flex-col gap-3 rounded-xl border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] p-4',
         className,
       )}
     >
       {compact ? (
         presentation.description ? (
-          <p className="m-0 line-clamp-2 text-xs text-[var(--chat-text-secondary)]">
+          <p className="m-0 line-clamp-2 text-sm text-[var(--chat-text-secondary)]">
             {presentation.description}
           </p>
         ) : null
@@ -141,7 +141,7 @@ export function ProjectHeader({ presentation, className, compact = false }: Proj
                 <span
                   data-testid="project-header-imported-from"
                   className={cn(
-                    'inline-flex items-center rounded-full border px-1.5 py-0.5 text-caption',
+                    'inline-flex items-center rounded-compact border px-1.5 py-0.5 text-caption',
                     'border-border bg-muted text-info-text',
                   )}
                 >

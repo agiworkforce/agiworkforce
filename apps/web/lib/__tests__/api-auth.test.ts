@@ -369,6 +369,7 @@ import {
   assertAccountActive,
   getClerkAuthUser,
   getOptionalAuthUser,
+  getSessionHolder,
   getSuspendedAccountUser,
 } from '@/lib/api-auth';
 import { noteSessionSighting } from '@/lib/server/session-sightings';
@@ -2488,6 +2489,14 @@ describe('mapped account absolute session lifetime at canonical auth boundaries'
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
+  });
+
+  it('names the holder of a session whatever the account may still do, and nobody without one', async () => {
+    db.accountStatuses.set(ACCOUNT, 'suspended');
+    await expect(getSessionHolder(requestFor('appeal'))).resolves.toEqual({ userId: ACCOUNT });
+
+    mockAuth.mockResolvedValue({ userId: null, sessionId: null });
+    await expect(getSessionHolder(requestFor('appeal'))).rejects.toMatchObject({ statusCode: 401 });
   });
 
   describe.each(['cookie', 'bearer', 'appeal'] as const)('%s authentication', (transport) => {

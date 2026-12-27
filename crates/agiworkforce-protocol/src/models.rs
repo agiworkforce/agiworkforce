@@ -1,3 +1,4 @@
+// Derived from OpenAI Codex (Apache-2.0) and changed from the original. See NOTICE in this crate.
 use std::collections::HashMap;
 use std::io;
 use std::num::NonZeroUsize;

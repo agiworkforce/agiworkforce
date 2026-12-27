@@ -63,19 +63,17 @@ exports[`shared-primitive DOM snapshots > locks the GeneratedFileCard rendered s
       </div>
       <div
         class="flex flex-wrap items-center gap-x-1 text-caption text-[var(--chat-text-muted)]"
-        title="SHA-256 abc · Local · Desktop"
+        title="SHA-256 abc, Local, Desktop"
       >
         <span>
           PDF
         </span>
         <span>
-          · 
           4.0 KB
         </span>
         <span
           class="inline-flex items-center gap-1"
         >
-          · 
           <svg
             aria-hidden="true"
             class="lucide lucide-lock h-3 w-3"
@@ -111,7 +109,7 @@ exports[`shared-primitive DOM snapshots > locks the GeneratedFileCard rendered s
 
 exports[`shared-primitive DOM snapshots > locks the ProjectHeader rendered structure for a Local project 1`] = `
 <div
-  class="flex flex-col gap-3 rounded-xl border p-4 border-[var(--chat-border)] bg-[var(--chat-surface-elevated)]"
+  class="flex flex-col gap-3 rounded-xl border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] p-4"
   data-accent-color="emerald"
   data-stays-local="true"
   data-testid="project-header"
@@ -156,7 +154,7 @@ exports[`shared-primitive DOM snapshots > locks the ProjectHeader rendered struc
           Snapshot Project
         </h2>
         <span
-          class="inline-flex items-center rounded-full border px-1.5 py-0.5 text-caption border-border bg-muted text-info-text"
+          class="inline-flex items-center rounded-compact border px-1.5 py-0.5 text-caption border-border bg-muted text-info-text"
           data-testid="project-header-imported-from"
         >
           Created here
@@ -173,7 +171,7 @@ exports[`shared-primitive DOM snapshots > locks the ProjectHeader rendered struc
     class="flex flex-wrap items-center gap-1.5"
   >
     <span
-      class="inline-flex items-center gap-1 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-base)] px-2 py-0.5 text-caption font-medium text-[var(--success-text)]"
+      class="inline-flex items-center gap-1 rounded-compact border border-[var(--chat-border)] bg-[var(--chat-surface-base)] px-2 py-0.5 text-caption font-medium text-[var(--success-text)]"
       data-stays-local="true"
       data-testid="project-header-privacy-chip"
       data-trust-boundary="local"
@@ -208,7 +206,7 @@ exports[`shared-primitive DOM snapshots > locks the ProjectHeader rendered struc
       </span>
     </span>
     <span
-      class="inline-flex items-center gap-1 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-base)] px-2 py-0.5 text-caption font-medium text-[var(--success-text)]"
+      class="inline-flex items-center gap-1 rounded-compact border border-[var(--chat-border)] bg-[var(--chat-surface-base)] px-2 py-0.5 text-caption font-medium text-[var(--success-text)]"
       data-provider-mode="Local"
       data-testid="project-header-provider-chip"
       data-trust-boundary="local"
@@ -296,7 +294,7 @@ exports[`shared-primitive DOM snapshots > locks the ProjectHeader rendered struc
 
 exports[`shared-primitive DOM snapshots > locks the SendPreview rendered structure for a BYOK turn 1`] = `
 <div
-  class="flex flex-col gap-0.5 rounded-md border px-3 py-1 text-xs border-warning-fill/30 bg-warning-fill/5"
+  class="flex flex-col gap-0.5 rounded-md border px-3 py-1 text-xs border-border bg-card"
   data-provider-mode="DirectByok"
   data-stays-local="false"
   data-testid="send-preview"
@@ -333,7 +331,7 @@ exports[`shared-primitive DOM snapshots > locks the SendPreview rendered structu
       Sent to api.anthropic.com
     </span>
     <span
-      class="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]"
+      class="inline-flex shrink-0 items-center gap-1 rounded-compact border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]"
     >
       <svg
         aria-hidden="true"
@@ -398,7 +396,7 @@ exports[`shared-primitive DOM snapshots > locks the SendPreview rendered structu
 
 exports[`shared-primitive DOM snapshots > locks the SendPreview rendered structure for a Local turn 1`] = `
 <div
-  class="flex flex-col gap-0.5 rounded-md border px-3 py-1 text-xs border-success-fill/30 bg-success-fill/5"
+  class="flex flex-col gap-0.5 rounded-md border px-3 py-1 text-xs border-border bg-card"
   data-provider-mode="Local"
   data-stays-local="true"
   data-testid="send-preview"
@@ -438,7 +436,7 @@ exports[`shared-primitive DOM snapshots > locks the SendPreview rendered structu
       Stays on this device
     </span>
     <span
-      class="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]"
+      class="inline-flex shrink-0 items-center gap-1 rounded-compact border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]"
     >
       <svg
         aria-hidden="true"

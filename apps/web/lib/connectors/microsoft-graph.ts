@@ -3,6 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
 
+import { requestMayHaveBeenDelivered, UNANSWERED_CALL_NOTICE } from '@/lib/connectors/call-outcome';
 import {
   buildConnectorAuthorizationRequiredPayload,
   serializeConnectorAuthorizationRequired,
@@ -20,6 +21,7 @@ import {
   credentialedFetch,
   guardedFetch,
   readBodyCapped,
+  type CredentialedRefusal,
 } from '@/lib/url-fetch/guarded-fetch';
 
 export const GRAPH_ADAPTER_CONNECTOR_IDS = ['outlook', 'onedrive', 'sharepoint', 'teams'] as const;
@@ -32,6 +34,7 @@ const REQUEST_TIMEOUT_MS = 20_000;
 const DOWNLOAD_MAX_REDIRECTS = 3;
 const UNAUTHORIZED_STATUS = 401;
 const FORBIDDEN_STATUS = 403;
+const SERVER_ERROR_STATUS = 500;
 const DEFAULT_TOP = 10;
 const MAX_TOP = 25;
 const MAX_QUERY_CHARS = 200;
@@ -58,6 +61,7 @@ const UNTRUSTED_SENTINEL =
 interface GraphToolResult {
   content: string;
   isError: boolean;
+  outcomeUnknown?: true;
 }
 
 interface GraphAccess {
@@ -79,6 +83,13 @@ class GraphApiError extends Error {
   ) {
     super(message);
     this.name = 'GraphApiError';
+  }
+}
+
+class GraphRefusedError extends Error {
+  constructor(readonly refusal: CredentialedRefusal) {
+    super('Microsoft Graph did not answer. Try again in a moment.');
+    this.name = 'GraphRefusedError';
   }
 }
 
@@ -153,6 +164,21 @@ function truncated(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 
+class GraphWriteUnansweredError extends Error {}
+
+/** A POST that sends or creates something: a lost reply must not read as a failure. */
+async function graphWrite(access: GraphAccess, path: string, body: unknown): Promise<unknown> {
+  try {
+    return await graphRequest(access, path, { method: 'POST', body });
+  } catch (error) {
+    if (error instanceof GraphApiError && error.status < SERVER_ERROR_STATUS) throw error;
+    if (error instanceof GraphRefusedError && !requestMayHaveBeenDelivered(error.refusal)) {
+      throw error;
+    }
+    throw new GraphWriteUnansweredError('Microsoft Graph did not answer.', { cause: error });
+  }
+}
+
 async function graphRequest(
   access: GraphAccess,
   path: string,
@@ -172,7 +198,7 @@ async function graphRequest(
       },
       ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
     });
-    if (!outcome.ok) throw new Error('Microsoft Graph did not answer. Try again in a moment.');
+    if (!outcome.ok) throw new GraphRefusedError(outcome.refusal);
     const { response } = outcome;
     if (!response.ok) {
       const payload = (await response.json().catch(() => null)) as {
@@ -433,18 +459,15 @@ const OUTLOOK_TOOLS: readonly GraphTool[] = [
         );
       }
       const { to, cc, bcc, subject, body } = parsed.data;
-      await graphRequest(access, '/me/sendMail', {
-        method: 'POST',
-        body: {
-          message: {
-            subject,
-            body: { contentType: 'Text', content: body },
-            toRecipients: recipients(to),
-            ...(cc && cc.length > 0 ? { ccRecipients: recipients(cc) } : {}),
-            ...(bcc && bcc.length > 0 ? { bccRecipients: recipients(bcc) } : {}),
-          },
-          saveToSentItems: true,
+      await graphWrite(access, '/me/sendMail', {
+        message: {
+          subject,
+          body: { contentType: 'Text', content: body },
+          toRecipients: recipients(to),
+          ...(cc && cc.length > 0 ? { ccRecipients: recipients(cc) } : {}),
+          ...(bcc && bcc.length > 0 ? { bccRecipients: recipients(bcc) } : {}),
         },
+        saveToSentItems: true,
       });
       return { content: `Sent "${subject}" to ${to.join(', ')}.`, isError: false };
     },
@@ -480,24 +503,21 @@ const OUTLOOK_TOOLS: readonly GraphTool[] = [
       }
       const event = parsed.data;
       const timeZone = event.time_zone ?? DEFAULT_EVENT_TIME_ZONE;
-      const created = await graphRequest(access, '/me/events', {
-        method: 'POST',
-        body: {
-          subject: event.subject,
-          start: { dateTime: event.start, timeZone },
-          end: { dateTime: event.end, timeZone },
-          ...(event.location ? { location: { displayName: event.location } } : {}),
-          ...(event.body ? { body: { contentType: 'Text', content: event.body } } : {}),
-          ...(event.attendees && event.attendees.length > 0
-            ? {
-                attendees: event.attendees.map((email) => ({
-                  emailAddress: { address: email },
-                  type: 'required',
-                })),
-              }
-            : {}),
-          ...(event.online_meeting ? { isOnlineMeeting: true } : {}),
-        },
+      const created = await graphWrite(access, '/me/events', {
+        subject: event.subject,
+        start: { dateTime: event.start, timeZone },
+        end: { dateTime: event.end, timeZone },
+        ...(event.location ? { location: { displayName: event.location } } : {}),
+        ...(event.body ? { body: { contentType: 'Text', content: event.body } } : {}),
+        ...(event.attendees && event.attendees.length > 0
+          ? {
+              attendees: event.attendees.map((email) => ({
+                emailAddress: { address: email },
+                type: 'required',
+              })),
+            }
+          : {}),
+        ...(event.online_meeting ? { isOnlineMeeting: true } : {}),
       });
       return {
         content: JSON.stringify({
@@ -833,6 +853,12 @@ export async function executeGraphTool(
     }
     if (error instanceof GraphApiError && error.status === FORBIDDEN_STATUS) {
       return authorizationRequired(serverId, toolName, 'insufficient_scope');
+    }
+    if (error instanceof GraphWriteUnansweredError) {
+      return {
+        ...invalid(`${error.message}\n${UNANSWERED_CALL_NOTICE}`),
+        outcomeUnknown: true,
+      };
     }
     return invalid(error instanceof Error ? error.message : 'The Microsoft Graph request failed.');
   }

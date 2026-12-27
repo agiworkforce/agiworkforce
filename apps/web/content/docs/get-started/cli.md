@@ -53,7 +53,7 @@ A session stays on the route it started on. The CLI refuses a request when the s
 
 ## Sandboxing
 
-On macOS, `agi sandbox` uses Seatbelt. On Linux it uses bubblewrap, which you install yourself; without it the command refuses to run. Windows has no sandbox, so commands the agent runs there have your full user rights: approve each one, or use the CLI inside WSL.
+On macOS, `agi sandbox` uses Seatbelt. On Linux it uses bubblewrap, which you install yourself; without it the command refuses to run. Windows has no sandbox, so there the agent refuses to run commands unless you start it with `--no-sandbox`, which gives them your full user rights. On Windows, use the CLI inside WSL. If you do use `--no-sandbox`, approve each command.
 
 ## If your organization manages the CLI
 

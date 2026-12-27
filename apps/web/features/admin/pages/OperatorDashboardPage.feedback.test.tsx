@@ -13,7 +13,7 @@ const FEEDBACK = [
     id: 'feedback-1',
     userId: 'user-1',
     email: 'reporter@example.com',
-    subject: 'AGI Work task · Web chat',
+    subject: 'AGI Work task, Web chat',
     message: 'This used the wrong source.',
     createdAt: '2026-11-08T10:00:00.000Z',
     pagePath: '/chat/conversation-2',

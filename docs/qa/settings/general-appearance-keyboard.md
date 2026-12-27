@@ -35,7 +35,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | "Theme" with three boxes, "Accent colour" with four round colours, "Contrast", "Motion", "Chat font", "Chat text size", "Wrap long code lines" and "Code theme" | 5 s |
+| 1 | Look | "Theme" with three boxes, "Accent color" with four round colours, "Contrast", "Motion", "Chat font", "Chat text size", "Wrap long code lines" and "Code theme" | 5 s |
 | 2 | Click "Dark" (read aloud as "Dark theme") | The whole app turns dark at once and the box "Dark" has the ring | 2 s |
 | 3 | Reload | The app is still dark and "Dark" is still marked | 15 s |
 | 4 | Click "Light" (read aloud as "Light theme") | The app is light | 2 s |
@@ -50,7 +50,7 @@ First run: to confirm
 | 13 | Choose `Serif` in the list "Chat font" | The list also offers "Default", "Sans" and "Dyslexic friendly"; under it "Applies to message text. Code always stays monospace." | 2 s |
 | 14 | Choose `Large` in the list "Chat text size" | The list also offers "Small" and "Default" | 2 s |
 | 15 | Click the switch "Wrap long code lines" | It changes side | 2 s |
-| 16 | Click the list "Code theme" | "GitHub", "GitHub dimmed", "GitHub high contrast", "Catppuccin", "Dracula soft" and "Everforest", under "Colours code blocks in dark mode. Light mode keeps high contrast." | 2 s |
+| 16 | Click the list "Code theme" | "GitHub", "GitHub dimmed", "GitHub high contrast", "Catppuccin", "Dracula soft" and "Everforest", under "Colors code blocks in dark mode. Light mode keeps high contrast." | 2 s |
 | 17 | Press Escape | The list closes | 1 s |
 | 18 | Press Escape | The window closes | 3 s |
 | 19 | Click the account button at the bottom of the sidebar | A menu with "Settings" and "Log out" | 2 s |
@@ -113,7 +113,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | "PNG, JPEG, GIF, WebP, or HEIC. Up to 5 MB.", and a line "Response style, instructions and what AGI knows about you are in Personalization." | 10 s |
+| 1 | Look | "PNG, JPEG, GIF, or WebP. Up to 5 MB.", and a line "Response style, instructions and what AGI knows about you are in Personalization." | 10 s |
 | 2 | Click "Upload photo" | The Mac's file window. The button is read aloud through the field "Profile photo" | 3 s |
 | 3 | Choose `picture.png` | "Working…", then the picture in the round (read aloud as "Your profile photo"), the button says "Change photo" and "Remove" shows. If storage is missing, a red line instead: write it and mark the photo steps BLOCKED | 20 s |
 | 4 | Click "Remove" | The initials are back and the button says "Upload photo" | 15 s |
@@ -186,7 +186,7 @@ First run: to confirm
 | 1 | Look at "Sidebar items" | Buttons "Projects", "Library", "Sites", "Health", "Study", "Scheduled", "Live artifacts", "Agents" and maybe "Admin", under "Hide anything you do not use from the left rail." | 5 s |
 | 2 | Click "Library" in "Sidebar items" | It loses its mark and "Library" leaves the sidebar | 3 s |
 | 3 | Click "Library" in "Sidebar items" | It is back in the sidebar | 3 s |
-| 4 | Click the list "Display language" | "English" and "Español", each with a flag, under "Translates menus, navigation and pricing. Settings labels and conversations are unaffected." | 3 s |
+| 4 | Click the list "Display language" | "English" and "Español", under "Translates menus, navigation and pricing. Settings labels and conversations are unaffected." | 3 s |
 | 5 | Choose `Español` | The sidebar's words are Spanish, the settings labels stay English | 5 s |
 | 6 | Choose `English` in "Display language" | English again | 5 s |
 | 7 | Look at "Default model" | "Last used" is chosen, under "New chats start with this model." | 10 s |
@@ -406,5 +406,5 @@ Take a screenshot of the whole window, and write the step number, the words you 
 | --- | --- |
 | "Another command uses this name. Edit one of them to give it a unique name." | Two commands with one name can only come from two computers that synced. BLOCKED |
 | "Follow-ups while a coding agent works" | AGI Desktop only; the desktop files test it |
-| "Account email unavailable", "Could not upload your photo. Try again.", "Upload failed.", "Could not remove the photo.", "Pick a PNG, JPEG, GIF, WebP, or HEIC image." | Need an account without an address, a storage failure, or a file of a refused kind that the file window lets you pick. BLOCKED |
+| "Account email unavailable", "Could not upload your photo. Try again.", "Upload failed.", "Could not remove the photo.", "Pick a PNG, JPEG, GIF, or WebP image.", a file name with "was not uploaded. The location and camera details in a picture are removed before it leaves your device, and this file could not be read well enough to do that. Save a copy from a photo app and upload that instead." | Need an account without an address, a storage failure, a file of a refused kind that the file window lets you pick, or a damaged picture. BLOCKED |
 | "Automatic (" a model's name ")" under "Image model" and "Video model", "Saved." | Needs a picture or video provider on the stack |

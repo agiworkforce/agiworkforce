@@ -701,6 +701,13 @@ describe('research checkpoint durable transport', () => {
     );
   }
 
+  it('carries what became of the file search across the hand-off', () => {
+    const input = researchInput(baseCheckpoint) as { research: Record<string, unknown> };
+    input.research['fileOutcome'] = 'failed';
+
+    expect(parseCloudAgentWorkflowInput(input).research?.fileOutcome).toBe('failed');
+  });
+
   it('carries the tool call ids a research run has used across the hand-off', () => {
     const parsed = parseCloudAgentWorkflowInput(
       researchInput({ ...baseCheckpoint, toolCallIds: ['gemini-tool-1', 'gemini-tool-2'] }),

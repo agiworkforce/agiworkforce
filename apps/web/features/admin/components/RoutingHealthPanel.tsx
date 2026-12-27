@@ -17,12 +17,13 @@ import {
 const ROUTING_HEALTH_ENDPOINT = '/api/admin/routing-health';
 const PROVIDER_PARAM = 'provider';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
-const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-2xl border border-border';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
+const TABLE_WRAP_CLASS =
+  'relative max-w-full min-w-0 overflow-x-auto rounded-xl border border-border';
 
 const UNFUNDED_LABEL = 'Unfunded';
 
-const UNFUNDED_CLASS = 'border-destructive bg-muted text-destructive-text';
+const UNFUNDED_CLASS = 'border-border bg-muted text-destructive-text';
 
 export default function RoutingHealthPanel() {
   const [summary, setSummary] = useState<RoutingHealthSummary | null>(null);
@@ -155,9 +156,8 @@ export default function RoutingHealthPanel() {
                       {formatRate(row.providerObservations.successRate)}
                     </td>
                     <td className="p-3 text-sm text-muted-foreground">
-                      degrade {row.degradeAtFailures} · open {row.openAtFailures} · window{' '}
-                      {formatWindowMs(row.observationWindowMs)} · reset{' '}
-                      {formatWindowMs(row.resetMs)}
+                      degrade {row.degradeAtFailures}, open {row.openAtFailures}, window{' '}
+                      {formatWindowMs(row.observationWindowMs)}, reset {formatWindowMs(row.resetMs)}
                     </td>
                     <td data-cooldown className="p-3 text-sm text-muted-foreground">
                       {row.providerObservations.cooldownUntil
@@ -168,7 +168,7 @@ export default function RoutingHealthPanel() {
                       <button
                         aria-expanded={openProvider === row.provider}
                         onClick={() => void toggleProvider(row.provider)}
-                        className="rounded-full border border-border px-3 py-1 text-sm transition-colors hover:border-foreground/30"
+                        className="rounded-md border border-border px-3 py-1 text-sm transition-colors hover:border-input"
                       >
                         {openProvider === row.provider ? 'Hide' : `${row.liveRoutes} live`}
                       </button>

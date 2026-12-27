@@ -49,5 +49,14 @@ test('ships generated notices for the cli crates', () => {
   assert.match(text, /\nPackages \(\d{2,}\)\n/);
   assert.match(text, /\nserde \d+\.\d+\.\d+ \(/);
   assert.match(text, /\nLicense texts\n/);
-  assert.doesNotMatch(text, /agiworkforce-/);
+  assert.doesNotMatch(text, /^agiworkforce-/m);
+});
+
+test('passes on the license and NOTICE of the upstream source inside our own crates', () => {
+  const text = fs.readFileSync(OUTPUT_FILE, 'utf8');
+  assert.match(text, /\nOpenAI Codex [0-9a-f]{12} \(Apache-2\.0\)\n/);
+  assert.match(text, /\nOpenAI Codex\nCopyright\s2025\sOpenAI\n/);
+  assert.match(text, /\nFiles changed from OpenAI Codex\n/);
+  assert.match(text, /\n- crates\/agiworkforce-protocol\/src\/protocol\.rs\n/);
+  assert.match(text, /\npath-absolutize [0-9a-f]{12} \(MIT\)\n/);
 });

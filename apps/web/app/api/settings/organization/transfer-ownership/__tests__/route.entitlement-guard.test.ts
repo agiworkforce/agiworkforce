@@ -151,6 +151,9 @@ describe('transfer-ownership entitlement guard', () => {
     const response = await POST(transferRequest({ organizationId: ORG_A, toUserId: 'successor' }));
 
     expect(response.status).toBe(200);
+    expect(((await response.json()) as { message: string }).message).toContain(
+      'Billing did not move.',
+    );
     expect(resolveUserPersonalPlanTier).not.toHaveBeenCalled();
     expect(mockExecute).toHaveBeenCalledTimes(2);
   });

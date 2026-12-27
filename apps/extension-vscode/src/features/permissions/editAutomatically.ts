@@ -11,6 +11,7 @@ export const EDIT_AUTOMATICALLY_DETAIL =
 
 /** A chat surface whose agent mode the palette can read and set. */
 export interface AgentModeTarget {
+  sessionAgentMode(): 'ask' | 'auto' | 'plan' | 'bypass';
   editsAutomatically(): boolean;
   chooseAgentMode(
     mode: 'ask' | 'auto' | 'plan' | 'bypass',

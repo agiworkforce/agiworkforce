@@ -61,4 +61,4 @@ async function handleCloudDesktopUpdateFeed(
   );
 }
 
-export const GET = withErrorHandler(handleCloudDesktopUpdateFeed);
+export const GET = withErrorHandler(handleCloudDesktopUpdateFeed, { answersOutdatedClients: true });

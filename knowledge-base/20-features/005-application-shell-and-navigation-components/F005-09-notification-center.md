@@ -58,7 +58,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: bell button in the sidebar brand row, label 'Notifications' or 'Notifications, N unread' (apps/web/features/notifications/components/NotificationBell.tsx:36-39; apps/web/shared/components/layout/SidebarBrandRow.tsx).
+- Web and Desktop: bell button in the row of the account at the foot of the sidebar, label 'Notifications' or 'Notifications, N unread' (apps/web/features/notifications/components/NotificationBell.tsx:36-39; apps/web/shared/components/layout/SidebarBrandRow.tsx).
 - Mobile: screen at apps/mobile/app/(app)/notifications/index.tsx, opened from the drawer (DrawerContent.tsx:560 per brief; not opened).
 - CLI, VS Code, Chrome: none (brief).
 
@@ -149,7 +149,7 @@ From reading the code. Not a test result.
 | hook | useNotificationFeed | `apps/web/features/notifications/hooks/use-notification-feed.ts` | Fetch, poll, mark read |
 | service | notification-feed-client | `apps/web/features/notifications/lib/notification-feed-client.ts` | GET and PATCH calls with CSRF |
 | service | notificationTargetHref | `apps/web/features/notifications/lib/notification-target.ts` | Turns a target into an in-app path |
-| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` | Hosts the bell |
+| component | AccountFooter | `apps/web/shared/components/layout/AccountFooter.tsx` | Hosts the bell |
 | endpoint | api:GET /api/notifications | `apps/web/app/api/notifications/route.ts` | List feed |
 | endpoint | api:PATCH /api/notifications | `apps/web/app/api/notifications/route.ts` | Mark read |
 | service | notification-service | `apps/web/lib/services/notification-service.ts` | Reads and updates the notifications table |
@@ -217,7 +217,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/features/notifications/components/__tests__/NotificationBell.test.tsx`: Bell UI
 - `apps/web/features/notifications/hooks/__tests__/useNotificationFeed.test.tsx`: Feed hook
 - `apps/web/app/api/notifications/__tests__/route.test.ts`: API route
-- `apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx`: Brand row with bell
+- `apps/web/shared/components/layout/AccountFooter.test.tsx`: Foot of the sidebar with the bell
 
 **Test scenarios**
 

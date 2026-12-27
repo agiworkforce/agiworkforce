@@ -4,7 +4,16 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, Copy, ExternalLink, Pencil } from '@agiworkforce/icons';
-import { Button, Spinner, Tabs, TabsContent, TabsList, TabsTrigger } from '@agiworkforce/ui';
+import {
+  Button,
+  Spinner,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  PageFrame,
+  PAGE_BACK_CLASS,
+} from '@agiworkforce/ui';
 import { toUserMessage } from '@/lib/user-error-message';
 import { mergeSiteUpdate, useSiteActions, type SiteUpdate } from '../hooks/useSiteActions';
 import { displaySiteUrl, formatSiteUpdated, siteName } from '../lib/site-format';
@@ -24,6 +33,7 @@ import { SiteVisibilityBadge } from './SiteCard';
 import { SiteDataTab } from './SiteDataTab';
 import { SiteSettingsTab } from './SiteSettingsTab';
 import { SiteThumbnail } from './SiteThumbnail';
+import { PageTitle } from '@shared/components/PaneTitle';
 
 type DetailState =
   | { status: 'loading' }
@@ -51,10 +61,7 @@ function interruptRead(view: DetailView): boolean {
 
 function BackLink() {
   return (
-    <Link
-      href={SITES_PATH}
-      className="inline-flex items-center gap-1 self-start rounded-sm text-sm text-[var(--chat-text-secondary)] hover:text-[var(--chat-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11"
-    >
+    <Link href={SITES_PATH} className={PAGE_BACK_CLASS}>
       <ChevronLeft className="h-4 w-4" aria-hidden="true" />
       Sites
     </Link>
@@ -233,11 +240,8 @@ function SiteDetailView({ token, lease }: { token: string; lease: PublicationLea
   const actions = useSiteActions({ onUpdated, onUnpublished, lease });
 
   return (
-    <section
-      data-design="agi"
-      className="min-h-full bg-background px-gutter-compact py-8 text-foreground sm:px-gutter-regular sm:py-12 lg:px-gutter-wide"
-    >
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <section data-design="agi" className="min-h-full bg-background text-foreground">
+      <PageFrame>
         <BackLink />
         {state.status === 'loading' ? (
           <div role="status" className="flex items-center gap-2 py-16">
@@ -255,7 +259,7 @@ function SiteDetailView({ token, lease }: { token: string; lease: PublicationLea
           </div>
         ) : state.status === 'missing' ? (
           <div data-testid="site-missing" className="flex flex-col items-start gap-2 py-8">
-            <h1 className="text-h3 text-[var(--chat-text-primary)]">This site is not available</h1>
+            <PageTitle>This site is not available</PageTitle>
             <p className="text-sm text-[var(--chat-text-secondary)]">
               It may have been unpublished, or it belongs to a different account.
             </p>
@@ -296,7 +300,7 @@ function SiteDetailView({ token, lease }: { token: string; lease: PublicationLea
             </Tabs>
           </>
         )}
-      </div>
+      </PageFrame>
       {actions.dialog}
     </section>
   );

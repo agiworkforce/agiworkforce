@@ -7,6 +7,8 @@ afterEach(async () => {
   contextFixture = undefined;
 });
 import * as vscode from 'vscode';
+import { showChatMode } from '../features/permissions/chatModes';
+import { idleRuntimePool } from './idleRuntimePool';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { ThreadSummary } from '@agiworkforce/types';
@@ -127,14 +129,17 @@ describe('chat participant runtime input', () => {
     expect(input.match(/<\/untrusted_editor_context>/g)).toHaveLength(1);
   });
 
-  it.each(['yes', 'Proceed', ' do it ', 'continue with the change'])(
+  it.each(['Yes, proceed', 'Proceed', ' do it ', 'continue with the change'])(
     'recognizes execution confirmation %j',
     (value) => expect(isExecutionConfirmation(value)).toBe(true),
   );
 
-  it.each(['', 'no', 'yesplease', 'explain this'])('rejects non-confirmation %j', (value) => {
-    expect(isExecutionConfirmation(value)).toBe(false);
-  });
+  it.each(['', 'no', 'yes', 'yesplease', 'explain this'])(
+    'rejects non-confirmation %j',
+    (value) => {
+      expect(isExecutionConfirmation(value)).toBe(false);
+    },
+  );
 
   it('recovers the local thread id from VS Code chat history metadata', () => {
     const turn = new vscode.ChatResponseTurn([], { metadata: { localThreadId: 'thread-42' } });
@@ -231,6 +236,7 @@ describe('chat participant approval lifecycle', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -291,6 +297,7 @@ describe('chat participant approval lifecycle', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -358,6 +365,7 @@ describe('chat participant approval lifecycle', () => {
       onEvent: vi.fn(() => ({ dispose: vi.fn() })),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -408,6 +416,7 @@ describe('chat participant approval lifecycle', () => {
         onEvent: vi.fn(),
       };
       const pool = {
+        ...idleRuntimePool(),
         forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
       } as unknown as LocalRuntimePool;
       const context = new vscode.ExtensionContext();
@@ -448,6 +457,7 @@ describe('chat participant approval lifecycle', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -514,6 +524,183 @@ describe('chat participant approval lifecycle', () => {
     );
   });
 
+  describe('in plan mode', () => {
+    type Outcome = 'turn_completed' | 'turn_failed';
+
+    async function ask(
+      prompt: string,
+      history: unknown[] = [],
+      outcome: Outcome = 'turn_completed',
+      command?: string,
+      context = new vscode.ExtensionContext(),
+    ) {
+      vi.mocked(vscode.workspace.getConfiguration).mockImplementation(
+        () =>
+          ({
+            get: vi.fn(<T>(key: string, fallback?: T) =>
+              key === 'agent.mode' ? 'plan' : key === 'model' ? 'auto' : fallback,
+            ),
+            update: vi.fn().mockResolvedValue(undefined),
+            has: vi.fn().mockReturnValue(false),
+            inspect: vi.fn().mockReturnValue(undefined),
+          }) as unknown as vscode.WorkspaceConfiguration,
+      );
+      const listeners = new Set<(event: LocalRuntimeEvent) => void>();
+      const runtime = {
+        startThread: vi.fn().mockResolvedValue(threadSummary()),
+        resumeThread: vi.fn().mockResolvedValue(threadSummary()),
+        startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
+        interruptTurn: vi.fn().mockResolvedValue(undefined),
+        onEvent: vi.fn((listener: (event: LocalRuntimeEvent) => void) => {
+          listeners.add(listener);
+          return { dispose: () => listeners.delete(listener) };
+        }),
+      };
+      const pool = {
+        ...idleRuntimePool(),
+        forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
+      } as unknown as LocalRuntimePool;
+      const stream = {
+        progress: vi.fn(),
+        markdown: vi.fn(),
+        button: vi.fn(),
+      } as unknown as vscode.ChatResponseStream;
+      const response = createChatHandler(
+        context.secrets,
+        undefined,
+        context.globalState,
+        pool,
+        context.workspaceState,
+      )(request(command, prompt), { history } as unknown as vscode.ChatContext, stream, {
+        isCancellationRequested: false,
+        onCancellationRequested: vi.fn(() => ({ dispose: vi.fn() })),
+      } as unknown as vscode.CancellationToken);
+      await vi.waitFor(() => expect(runtime.startTurn).toHaveBeenCalledOnce());
+      for (const listener of [...listeners]) {
+        listener({
+          type: outcome,
+          threadId: 'thread-1',
+          turnId: 'turn-1',
+          status: 'completed',
+          response: 'done',
+          inputTokens: 1,
+          outputTokens: 1,
+        });
+      }
+      const result = (await response) as { metadata?: Record<string, unknown> };
+      return {
+        mode: (runtime.startTurn.mock.calls[0] as unknown as [{ agentMode: string }])[0].agentMode,
+        said: vi
+          .mocked(stream.markdown)
+          .mock.calls.map(([text]) => String(text))
+          .join('\n'),
+        turn: new vscode.ChatResponseTurn([], { metadata: result.metadata }),
+      };
+    }
+
+    it.each(['Go', 'Yes', 'OK', 'Run', 'proceed', 'Continue with the refactor'])(
+      'plans a first message that says %s',
+      async (prompt) => {
+        const first = await ask(prompt);
+        expect(first.mode).toBe('plan');
+        expect(first.said).toContain('Plan mode is enabled');
+      },
+    );
+
+    it.each([
+      'proceed',
+      'Yes, go ahead.',
+      'OK, please run it!',
+      'do it',
+      'Go ahead with the plan',
+      'Looks good, proceed',
+      'Implement the plan now',
+      'Go ahead now, thanks!',
+      'sure, start with the plan',
+      'LGTM. Ship it',
+      'approved',
+    ])('starts the work on "%s" after a plan', async (prompt) => {
+      const plan = await ask('Move the clock to UTC');
+      expect((await ask(prompt, [plan.turn])).mode).toBe('auto');
+    });
+
+    it.each([
+      'run the tests and tell me what fails',
+      'go through the code',
+      'Yes, but keep the old name',
+      'continue the plan with a rollback step',
+      'Proceed?',
+      'yes',
+      'Yes please',
+      'yep',
+      "don't proceed",
+      'ok thanks',
+      'go and change that',
+      'yes, plan that',
+      'okay what about the tests',
+      'Great start!',
+      'Good start, thanks',
+      'that looks good, good start',
+      'Looks good start',
+      'Do I approve this plan',
+      'do i just run it',
+      'so do i run this',
+      'go \u{1F44E}',
+      'proceed \u274C',
+      'ok',
+      'ok, so',
+      'sure, looks great',
+      'I ship it now',
+      'go go stop',
+      'no, go ahead without me',
+      'start this just now, then thank you',
+    ])('keeps "%s" a plan after a plan', async (prompt) => {
+      const plan = await ask('Move the clock to UTC');
+      expect((await ask(prompt, [plan.turn])).mode).toBe('plan');
+    });
+
+    it('does not start work that was already started, or a plan that failed', async () => {
+      const plan = await ask('Move the clock to UTC');
+      const work = await ask('proceed', [plan.turn]);
+      expect((await ask('continue', [plan.turn, work.turn])).mode).toBe('plan');
+      const failed = await ask('Move the clock to UTC', [], 'turn_failed');
+      expect((await ask('proceed', [failed.turn])).mode).toBe('plan');
+    });
+
+    it('keeps a slash command a plan, whatever its text says', async () => {
+      const plan = await ask('Move the clock to UTC');
+      expect((await ask('proceed', [plan.turn], 'turn_completed', 'refactor')).mode).toBe('plan');
+    });
+
+    it('keeps to a stricter mode that the AGI Code view shows for the same session', async () => {
+      const context = new vscode.ExtensionContext();
+      const view = {
+        threadId: () => 'thread-1',
+        chatMode: () => ({ mode: 'ask' as const, editAutomatically: false }),
+        adopt: () => undefined,
+      };
+      const plan = await ask('Move the clock to UTC', [], 'turn_completed', undefined, context);
+      const open = showChatMode(context, view);
+      expect((await ask('proceed', [plan.turn], 'turn_completed', undefined, context)).mode).toBe(
+        'ask',
+      );
+      open.dispose();
+      expect((await ask('proceed', [plan.turn], 'turn_completed', undefined, context)).mode).toBe(
+        'auto',
+      );
+    });
+
+    it('plans again when the session that held the plan is gone', async () => {
+      const plan = await ask('Move the clock to UTC');
+      const lost = new vscode.ChatResponseTurn([], {
+        metadata: { ...plan.turn.result.metadata, localThreadId: 'thread-gone' },
+      });
+      const answer = await ask('proceed', [lost]);
+      expect(answer.mode).toBe('plan');
+      expect(answer.said).toContain('Plan mode is enabled');
+    });
+  });
+
   it('renders update_plan events as a native Chat checklist', async () => {
     const listeners = new Set<(event: LocalRuntimeEvent) => void>();
     const runtime = {
@@ -526,6 +713,7 @@ describe('chat participant approval lifecycle', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -598,6 +786,7 @@ describe('chat participant approval lifecycle', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -663,6 +852,7 @@ describe('chat participant approval lifecycle', () => {
     vscode.workspace.isTrusted = false;
     const runtime = { startThread: vi.fn(), startTurn: vi.fn() };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -703,6 +893,7 @@ describe('chat participant approval lifecycle', () => {
         onEvent: vi.fn(() => ({ dispose: vi.fn() })),
       };
       const pool = {
+        ...idleRuntimePool(),
         forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
       } as unknown as LocalRuntimePool;
       const context = new vscode.ExtensionContext();
@@ -741,6 +932,7 @@ describe('chat participant approval lifecycle', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -819,6 +1011,8 @@ describe('chat participant approval lifecycle', () => {
         });
         return threadSummary({ trustMode: 'managed' });
       }),
+      offers: vi.fn().mockResolvedValue(true),
+      readThread: vi.fn(async () => ({ thread: threadSummary({ trustMode: 'managed' }) })),
       startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
       interruptTurn: vi.fn().mockResolvedValue(undefined),
       onEvent: vi.fn((listener: (event: LocalRuntimeEvent) => void) => {
@@ -827,6 +1021,7 @@ describe('chat participant approval lifecycle', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const handler = createChatHandler(
@@ -902,6 +1097,7 @@ describe('chat participant approval lifecycle', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -969,6 +1165,7 @@ describe('chat participant approval lifecycle', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -1046,6 +1243,7 @@ describe('chat participant approval lifecycle', () => {
       onEvent: vi.fn(() => ({ dispose: vi.fn() })),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -1096,6 +1294,7 @@ describe('chat participant approval lifecycle', () => {
       onEvent: vi.fn(() => ({ dispose: eventDispose })),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -1156,6 +1355,7 @@ describe('chat participant approval lifecycle', () => {
       onEvent: vi.fn(() => ({ dispose: eventDispose })),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -1208,6 +1408,7 @@ describe('chat participant approval lifecycle', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -1268,6 +1469,7 @@ describe('chat participant approval lifecycle', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -1324,6 +1526,7 @@ describe('chat participant approval lifecycle', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -1402,6 +1605,7 @@ describe('chat participant approval lifecycle', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -1464,6 +1668,7 @@ describe('chat participant approval lifecycle', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -1538,6 +1743,7 @@ describe('chat participant approval lifecycle', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -1605,6 +1811,7 @@ describe('chat participant approval lifecycle', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -1671,6 +1878,7 @@ describe('chat participant session usage', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -1741,6 +1949,7 @@ describe('chat participant session usage', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -1826,6 +2035,7 @@ describe('chat participant automatic editor context', () => {
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const context = new vscode.ExtensionContext();
@@ -1973,7 +2183,19 @@ describe('participant turns with the editor and the agent on different accounts'
     setAccountMemoryStore(undefined);
   });
 
-  async function participantTurn(cliEmail: string | Error, trustMode: ThreadSummary['trustMode']) {
+  async function participantTurn(
+    cliEmail: string | Error,
+    trustMode: ThreadSummary['trustMode'],
+    apart: {
+      resumed?: true;
+      standing?: ThreadSummary['accountStanding'];
+      olderCli?: true;
+    } = {},
+  ) {
+    const saved = threadSummary({
+      trustMode,
+      ...(apart.standing === undefined ? {} : { accountStanding: apart.standing }),
+    });
     const listeners = new Set<(event: LocalRuntimeEvent) => void>();
     const context = new vscode.ExtensionContext();
     await setActiveCloudProject(context.workspaceState, PROJECT);
@@ -1983,7 +2205,13 @@ describe('participant turns with the editor and the agent on different accounts'
         if (cliEmail instanceof Error) throw cliEmail;
         return { signedIn: true, email: cliEmail, tier: 'premium' };
       }),
+      offers: vi.fn(
+        async (capability: string) =>
+          capability === 'cloudProjectInstructions' && apart.olderCli === undefined,
+      ),
       startThread: vi.fn(async () => threadSummary({ trustMode })),
+      resumeThread: vi.fn(async () => saved),
+      readThread: vi.fn(async () => ({ thread: saved })),
       startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
       interruptTurn: vi.fn().mockResolvedValue(undefined),
       onEvent: vi.fn((listener: (event: LocalRuntimeEvent) => void) => {
@@ -1992,6 +2220,7 @@ describe('participant turns with the editor and the agent on different accounts'
       }),
     };
     const pool = {
+      ...idleRuntimePool(),
       forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
     } as unknown as LocalRuntimePool;
     const handler = createChatHandler(
@@ -2003,7 +2232,12 @@ describe('participant turns with the editor and the agent on different accounts'
     );
     const response = handler(
       request(undefined, 'Implement the CLI command'),
-      { history: [] } as vscode.ChatContext,
+      {
+        history:
+          apart.resumed === undefined
+            ? []
+            : [new vscode.ChatResponseTurn([], { metadata: threadHistoryMetadata(saved) })],
+      } as unknown as vscode.ChatContext,
       {
         progress: vi.fn(),
         markdown,
@@ -2018,6 +2252,7 @@ describe('participant turns with the editor and the agent on different accounts'
     const turn = runtime.startTurn.mock.calls[0]![0] as {
       input: Array<{ text?: string }>;
       cloudProjectId?: string;
+      cloudProjectInstructions?: string;
     };
     const shownBeforeTheReply = markdown.mock.calls.map((call) => String(call[0])).join('');
     for (const listener of listeners) {
@@ -2034,15 +2269,61 @@ describe('participant turns with the editor and the agent on different accounts'
     await response;
     return {
       cloudProjectId: turn.cloudProjectId,
+      cloudProjectInstructions: turn.cloudProjectInstructions,
       text: turn.input.map((item) => item.text ?? '').join('\n'),
       shownBeforeTheReply,
+      shown: markdown.mock.calls.map((call) => String(call[0])).join(''),
     };
   }
+
+  it('says after the answer that the account does not show the chat', async () => {
+    const turn = await participantTurn('a@example.com', 'managed', {
+      standing: { kind: 'not_shown' },
+    });
+
+    expect(turn.shownBeforeTheReply).not.toContain('Your account');
+    expect(turn.shown).toContain('Your account does not show this chat');
+  });
+
+  it.each([
+    [undefined, undefined],
+    [{ kind: 'not_shown' }, 'Your account does not show this chat'],
+    [
+      { kind: 'not_in_project', projectId: 'project-a' },
+      'Your account does not keep this chat in "Roadmap"',
+    ],
+    [{ kind: 'not_saved', projectId: 'project-a' }, 'This chat could not be saved to your account'],
+    [
+      { kind: 'project_unavailable', projectId: 'project-a' },
+      '"Roadmap" is archived, deleted or not in your account',
+    ],
+    [{ kind: 'not_in_project', projectId: 'another' }, undefined],
+  ] as const)(
+    'gives the runtime the instructions of a managed turn and says what is apart (%o)',
+    async (standing, said) => {
+      const turn = await participantTurn('a@example.com', 'managed', { resumed: true, standing });
+
+      expect(turn.cloudProjectId).toBe('project-a');
+      expect(turn.cloudProjectInstructions).toBe('Confidential roadmap.');
+      expect(turn.text).not.toContain('Confidential roadmap.');
+      if (said === undefined) expect(turn.shown).not.toMatch(/account|archived/);
+      else expect(turn.shown).toContain(said);
+    },
+  );
+
+  it('puts the instructions in a managed turn for a CLI that would drop them', async () => {
+    const turn = await participantTurn('a@example.com', 'managed', { olderCli: true });
+
+    expect(turn.cloudProjectId).toBe('project-a');
+    expect(turn.text).toContain('Confidential roadmap.');
+    expect(turn.text).not.toContain('knowledge files are not attached here');
+  });
 
   it('carries the project, its instructions and the account memory when both are one account', async () => {
     const turn = await participantTurn('a@example.com', 'byok');
 
     expect(turn.cloudProjectId).toBe('project-a');
+    expect(turn.cloudProjectInstructions).toBe('Confidential roadmap.');
     expect(turn.text).toContain('Confidential roadmap.');
     expect(turn.text).toContain('Prefers tabs over spaces');
     expect(turn.shownBeforeTheReply).not.toContain('is not applied to chats');
@@ -2065,6 +2346,7 @@ describe('participant turns with the editor and the agent on different accounts'
       const turn = await participantTurn('b@example.com', trustMode);
 
       expect(turn.cloudProjectId).toBeUndefined();
+      expect(turn.cloudProjectInstructions).toBeUndefined();
       expect(turn.text).not.toContain('Roadmap');
       expect(turn.text).not.toContain('Confidential roadmap.');
       expect(turn.text).not.toContain('Prefers tabs over spaces');

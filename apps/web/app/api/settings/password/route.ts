@@ -14,7 +14,11 @@ import { logAuthFailure } from '@/lib/security-audit';
 import { getIdentityProvider } from '@/lib/server/identity';
 import { requireStepUp } from '@/lib/server/step-up-auth';
 import { readSecondFactorStatus } from '@/lib/server/step-up/second-factor';
-import { finishIntentRevocation, revokeEveryOtherSession } from '@/lib/server/session-revocation';
+import {
+  finishIntentRevocation,
+  revokeEveryOtherSession,
+  unfinishedSweep,
+} from '@/lib/server/session-revocation';
 import { revokeEveryDeviceRefreshCredential } from '@/lib/server/refresh-token-family';
 import { announceTwoFactorChange } from '@/lib/server/two-factor-security-events';
 import { getSessionAccountDb } from '@/lib/server/session-account';
@@ -83,7 +87,7 @@ async function handleChangePassword(request: NextRequest) {
     userId,
     sessionIdentity.sessionId,
     sessionIdentity.subject,
-  );
+  ).catch((error: unknown) => unfinishedSweep(error, userId));
   const revokedDeviceSessionCount = await revokeEveryDeviceRefreshCredential(db, userId);
   logger.info(
     {

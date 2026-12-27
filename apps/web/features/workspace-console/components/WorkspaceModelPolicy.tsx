@@ -12,7 +12,7 @@ import {
 import { useServerDraftSync } from '../hooks/use-server-draft-sync';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useUnsavedChangesGuard } from '@agiworkforce/ui';
-import { getProviderDisplayLabel } from '@agiworkforce/types';
+import { getProviderDisplayLabel, modelDisplayNameById } from '@agiworkforce/types';
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -60,7 +60,7 @@ function EffectiveChip({ state }: { state: Effective }) {
       className="shrink-0 rounded-sm border px-1.5 py-0.5 text-caption"
       style={{
         color: alarming ? 'var(--settings-destructive-text)' : 'var(--text-3)',
-        borderColor: alarming ? 'currentColor' : 'var(--settings-border)',
+        borderColor: 'var(--settings-border)',
       }}
     >
       {text}
@@ -96,6 +96,94 @@ function normalizedLists(lists: ModelPolicyLists): string {
 
 function sameLists(a: ModelPolicyLists, b: ModelPolicyLists): boolean {
   return normalizedLists(a) === normalizedLists(b);
+}
+
+const POLICY_LISTS = [
+  { key: 'allowedProviders', rule: 'Approved provider' },
+  { key: 'blockedProviders', rule: 'Blocked provider' },
+  { key: 'allowedModels', rule: 'Approved model' },
+  { key: 'blockedModels', rule: 'Blocked model' },
+] as const satisfies readonly { key: keyof ModelPolicyLists; rule: string }[];
+
+function RetiredRules({
+  lists,
+  models,
+  providers,
+  canEdit,
+  onChange,
+}: {
+  lists: ModelPolicyLists;
+  models: CatalogModel[];
+  providers: string[];
+  canEdit: boolean;
+  onChange: (lists: ModelPolicyLists) => void;
+}) {
+  const offeredModels = new Set(models.map((model) => model.id.toLowerCase()));
+  const offeredProviders = new Set(providers.map((provider) => provider.toLowerCase()));
+  const rules = POLICY_LISTS.flatMap(({ key, rule }) => {
+    const isModel = key === 'allowedModels' || key === 'blockedModels';
+    const offered = isModel ? offeredModels : offeredProviders;
+    return lists[key]
+      .filter((id) => !offered.has(id.toLowerCase()))
+      .map((id) => ({
+        key,
+        id,
+        rule,
+        name: isModel ? (modelDisplayNameById(id) ?? id) : getProviderDisplayLabel(id),
+      }));
+  });
+  if (rules.length === 0) return null;
+  const [approved, offeredApproved] =
+    lists.allowedModels.length > 0
+      ? [lists.allowedModels, offeredModels]
+      : [lists.allowedProviders, offeredProviders];
+  const nothingApprovedLeft =
+    approved.length > 0 && !approved.some((id) => offeredApproved.has(id.toLowerCase()));
+
+  return (
+    <section style={cardStyle} aria-labelledby="retired-rules-heading">
+      <div className="border-b px-5 py-3.5" style={{ borderColor: 'var(--settings-border)' }}>
+        <h2 id="retired-rules-heading" className="text-h5" style={{ color: 'var(--text-1)' }}>
+          No longer offered
+        </h2>
+        <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
+          {nothingApprovedLeft
+            ? 'Everything approved is gone, so members can use no model. Approve another, or remove these to lift that limit. Your other rules still apply.'
+            : 'These rules name something no longer offered. They change nothing and can be removed.'}
+        </p>
+      </div>
+      <ul className="divide-y" style={{ borderColor: 'var(--settings-border)' }}>
+        {rules.map(({ key, id, rule, name }) => (
+          <li
+            key={`${key}:${id}`}
+            className="flex items-center justify-between gap-3 px-5 py-3"
+            style={{ borderColor: 'var(--settings-border)' }}
+          >
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-sm" style={{ color: 'var(--text-1)' }}>
+                {name}
+              </span>
+              <span className="truncate text-caption" style={{ color: 'var(--text-3)' }}>
+                {rule}
+              </span>
+            </span>
+            <button
+              type="button"
+              disabled={!canEdit}
+              aria-label={`Remove ${name}`}
+              onClick={() =>
+                onChange({ ...lists, [key]: lists[key].filter((entry) => entry !== id) })
+              }
+              className="shrink-0 rounded-md border px-2.5 py-1 text-caption transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              style={{ borderColor: 'var(--settings-border)', color: 'var(--text-1)' }}
+            >
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 export function WorkspaceModelPolicy() {
@@ -161,7 +249,7 @@ export function WorkspaceModelPolicy() {
           Model governance is not available for this workspace
         </p>
         <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          It needs a Team or Enterprise workspace, and an owner or admin role to change.
+          It needs a Team or Enterprise workspace, and a role that includes the workspace policy.
         </p>
       </div>
     );
@@ -189,6 +277,13 @@ export function WorkspaceModelPolicy() {
   return (
     <div className="flex flex-col gap-6">
       {discardDialog}
+      <RetiredRules
+        lists={draft}
+        models={data.catalog.models}
+        providers={data.catalog.providers}
+        canEdit={canEdit}
+        onChange={setDraft}
+      />
       <section style={cardStyle} aria-labelledby="providers-heading">
         <div className="border-b px-5 py-3.5" style={{ borderColor: 'var(--settings-border)' }}>
           <h2 id="providers-heading" className="text-h5" style={{ color: 'var(--text-1)' }}>
@@ -228,7 +323,8 @@ export function WorkspaceModelPolicy() {
                     }
                     className="rounded-md border px-2.5 py-1 text-caption transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                     style={{
-                      borderColor: allowed ? 'currentColor' : 'var(--settings-border)',
+                      borderColor: 'var(--settings-border)',
+                      background: allowed ? 'var(--chat-surface-selected)' : undefined,
                       color: allowed ? 'var(--text-1)' : 'var(--text-3)',
                     }}
                   >
@@ -250,7 +346,8 @@ export function WorkspaceModelPolicy() {
                     }
                     className="rounded-md border px-2.5 py-1 text-caption transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                     style={{
-                      borderColor: blocked ? 'currentColor' : 'var(--settings-border)',
+                      borderColor: 'var(--settings-border)',
+                      background: blocked ? 'var(--chat-surface-selected)' : undefined,
                       color: blocked ? 'var(--settings-destructive-text)' : 'var(--text-3)',
                     }}
                   >
@@ -323,7 +420,7 @@ export function WorkspaceModelPolicy() {
                     </span>
                     <span className="truncate text-caption" style={{ color: 'var(--text-3)' }}>
                       {getProviderDisplayLabel(model.provider)}
-                      {model.live ? '' : ' · not live'}
+                      {model.live ? '' : ', not live'}
                     </span>
                   </span>
                   <div className="flex shrink-0 items-center gap-2">
@@ -343,7 +440,8 @@ export function WorkspaceModelPolicy() {
                       }
                       className="rounded-md border px-2.5 py-1 text-caption transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                       style={{
-                        borderColor: explicitlyAllowed ? 'currentColor' : 'var(--settings-border)',
+                        borderColor: 'var(--settings-border)',
+                        background: explicitlyAllowed ? 'var(--chat-surface-selected)' : undefined,
                         color: explicitlyAllowed ? 'var(--text-1)' : 'var(--text-3)',
                       }}
                     >
@@ -364,7 +462,8 @@ export function WorkspaceModelPolicy() {
                       }
                       className="rounded-md border px-2.5 py-1 text-caption transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                       style={{
-                        borderColor: explicitlyBlocked ? 'currentColor' : 'var(--settings-border)',
+                        borderColor: 'var(--settings-border)',
+                        background: explicitlyBlocked ? 'var(--chat-surface-selected)' : undefined,
                         color: explicitlyBlocked
                           ? 'var(--settings-destructive-text)'
                           : 'var(--text-3)',

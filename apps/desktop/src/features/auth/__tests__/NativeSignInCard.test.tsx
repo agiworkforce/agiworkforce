@@ -67,6 +67,7 @@ vi.mock('../../../utils/navigation', () => ({
   openPricingPage: vi.fn(),
 }));
 
+import { COMPANY_SITE_NAME } from '@agiworkforce/types';
 import { ClerkAuthError, type ClerkSignIn } from '../../../services/clerkNativeAuth';
 import { NativeSignInExchangeError } from '../../../services/desktopNativeSignIn';
 import { useAppModeStore } from '../../../stores/appModeStore';
@@ -89,7 +90,11 @@ function signIn(overrides: Partial<ClerkSignIn> = {}): ClerkSignIn {
 
 const CONTINUE = /^continue$/i;
 
+const LOG_IN = /^log in$/i;
+
 function submitEmail(email = 'demo@example.com') {
+  const logIn = screen.queryByRole('button', { name: LOG_IN });
+  if (logIn) fireEvent.click(logIn);
   fireEvent.change(screen.getByLabelText('Email address'), { target: { value: email } });
   fireEvent.click(screen.getByRole('button', { name: CONTINUE }));
 }
@@ -135,8 +140,30 @@ describe('NativeSignInCard', () => {
     vi.restoreAllMocks();
   });
 
-  it('asks for the email first, inline, with no child window and no device code', () => {
+  it('starts like the website: other accounts, then Log in and Sign up, and no field', () => {
     render(<NativeSignInCard />);
+
+    expect(screen.getByRole('heading', { name: 'Log in or sign up' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
+    expect(openExternalUrl).toHaveBeenCalledWith(
+      expect.stringMatching(/\/signup\?surface=desktop$/),
+    );
+  });
+
+  it('names the site at the address step, and goes back to the first screen', () => {
+    render(<NativeSignInCard />);
+    fireEvent.click(screen.getByRole('button', { name: LOG_IN }));
+
+    expect(screen.getByText(`Log in to ${COMPANY_SITE_NAME}.`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('heading', { name: 'Log in or sign up' })).toHaveFocus();
+  });
+
+  it('asks for the email after Log in, inline, with no child window and no device code', () => {
+    render(<NativeSignInCard />);
+    fireEvent.click(screen.getByRole('button', { name: LOG_IN }));
 
     expect(screen.getByLabelText('Email address')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: CONTINUE })).toBeInTheDocument();
@@ -285,6 +312,7 @@ describe('NativeSignInCard', () => {
     clerk.createIdentifierSignIn.mockResolvedValue(passwordAccount());
 
     render(<NativeSignInCard />);
+    fireEvent.click(screen.getByRole('button', { name: LOG_IN }));
     fireEvent.click(screen.getByRole('button', { name: CONTINUE }));
 
     expect(await screen.findByTestId('native-sign-in-error')).toHaveTextContent(
@@ -328,6 +356,29 @@ describe('NativeSignInCard', () => {
 
     await waitFor(() => expect(clerk.attemptEmailCode).toHaveBeenCalledWith('sia_1', '424242'));
     await waitFor(() => expect(completeNativeSignIn).toHaveBeenCalled());
+  });
+
+  it('sends an emailed code typed in Arabic digits as 0 to 9', async () => {
+    clerk.createIdentifierSignIn.mockResolvedValue(
+      signIn({
+        status: 'needs_first_factor',
+        createdSessionId: null,
+        supportedFirstFactors: [
+          { strategy: 'email_code', emailAddressId: 'idn_1', safeIdentifier: 'd***@e.com' },
+        ],
+      }),
+    );
+    clerk.prepareEmailCode.mockResolvedValue(
+      signIn({ status: 'needs_first_factor', createdSessionId: null }),
+    );
+    clerk.attemptEmailCode.mockResolvedValue(signIn());
+
+    render(<NativeSignInCard />);
+    submitEmail();
+    fireEvent.change(await screen.findByLabelText('Code'), { target: { value: '٤٢٤٢٤٢' } });
+    fireEvent.click(screen.getByRole('button', { name: CONTINUE }));
+
+    await waitFor(() => expect(clerk.attemptEmailCode).toHaveBeenCalledWith('sia_1', '424242'));
   });
 
   it('reports a wrong email code without leaving the code step', async () => {
@@ -401,6 +452,30 @@ describe('NativeSignInCard', () => {
       expect(clerk.attemptSecondFactor).toHaveBeenCalledWith('sia_1', 'totp', '123456'),
     );
     await waitFor(() => expect(completeNativeSignIn).toHaveBeenCalled());
+  });
+
+  it('sends a second-factor code typed in full-width digits as 0 to 9', async () => {
+    clerk.createIdentifierSignIn.mockResolvedValue(passwordAccount());
+    clerk.attemptPassword.mockResolvedValue(
+      signIn({
+        status: 'needs_second_factor',
+        createdSessionId: null,
+        supportedSecondFactors: [{ strategy: 'totp' }],
+      }),
+    );
+    clerk.attemptSecondFactor.mockResolvedValue(signIn());
+
+    render(<NativeSignInCard />);
+    submitEmail();
+    await submitPassword();
+    fireEvent.change(await screen.findByLabelText('Authenticator code'), {
+      target: { value: '１２３４５６' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: CONTINUE }));
+
+    await waitFor(() =>
+      expect(clerk.attemptSecondFactor).toHaveBeenCalledWith('sia_1', 'totp', '123456'),
+    );
   });
 
   it('sends the SMS code automatically when phone_code is the only second factor', async () => {

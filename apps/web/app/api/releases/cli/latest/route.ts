@@ -24,4 +24,4 @@ async function handleGetLatestCliRelease(request: NextRequest): Promise<NextResp
   });
 }
 
-export const GET = withErrorHandler(handleGetLatestCliRelease);
+export const GET = withErrorHandler(handleGetLatestCliRelease, { answersOutdatedClients: true });

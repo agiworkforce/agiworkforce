@@ -55,6 +55,24 @@ steps are in `audit/decisions/founder-actions.md`.
 Checkout stays disabled (`STRIPE_CHECKOUT_ENABLED=false`) throughout; opening it
 is a separate launch decision.
 
+### Opening checkout
+
+`false` in `STRIPE_CHECKOUT_ENABLED` locks the server closed, and `false` in
+`NEXT_PUBLIC_CHECKOUT_ENABLED` is built into the pages. While either is set, the console
+switch "Checkout and top-ups" changes nothing a buyer sees. When the founder has decided to
+sell:
+
+1. In the console, note what "Checkout and top-ups" shows. A stored "on" takes effect the
+   moment the lock is gone, so turn it off first if the pages should open later.
+2. Remove both names from the deployment's settings.
+3. Build and deploy: a changed setting reaches only a new deployment.
+4. Check that the pricing page still says checkout is closed.
+5. Turn the console switch on. The server follows on the next request and the pricing page
+   within about two minutes.
+
+To close it at once, turn the same switch off. With neither name set and nothing stored,
+checkout is closed.
+
 ## 2. Price identifiers (live)
 
 Current catalog after step 2. Product ids are kept.

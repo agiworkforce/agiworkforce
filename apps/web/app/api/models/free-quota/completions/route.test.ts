@@ -54,6 +54,7 @@ type ScanModule13 = typeof import('@/app/api/llm/v1/chat/completions/lib/secret-
 type ScanModule14 = typeof import('@/lib/services/free-trial-service');
 type ScanModule15 = typeof import('@/lib/server/free-pools');
 type ScanModule16 = typeof import('@/lib/server/free-quota-catalogue-cache');
+type RequestClassifierModule = typeof import('@/lib/moderation/image-request-classifier');
 type ScanModule17 = typeof import('@/lib/feature-flags/flag-evaluation-service');
 
 const GENERATED_PNG = Buffer.from(
@@ -189,6 +190,10 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/secret-handling-gate', async (imp
     action: 'clean',
     texts,
   })),
+}));
+vi.mock('@/lib/moderation/image-request-classifier', async (importOriginal) => ({
+  ...(await importOriginal<RequestClassifierModule>()),
+  screenImageRequest: vi.fn(async () => ({ allowed: true, classifierModel: 'fixture-classifier' })),
 }));
 vi.mock('@/lib/services/free-trial-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule14>()),
@@ -660,6 +665,25 @@ describe('Qwen free quota turns on the Free plan', () => {
       expect(mocks.otherProvider).not.toHaveBeenCalled();
     },
   );
+
+  it('ties an image attached before its temporary chat existed to that chat', async () => {
+    mocks.query.mockResolvedValue([{ id: 'conversation', data_region: null, is_temporary: true }]);
+    mocks.stream.mockResolvedValue(sse('[DONE]'));
+    const response = await post(
+      {
+        model: visionModel,
+        messages: [
+          { role: 'user', content: [{ type: 'file', file: { asset_id: MEDIA_ASSET_ID } }] },
+        ],
+      },
+      'temporary-image-turn',
+    );
+    await response.text();
+    expect(mocks.query).toHaveBeenCalledWith(
+      expect.stringContaining('update public.media_assets'),
+      [expect.any(String), 'fixture-user', null, [MEDIA_ASSET_ID]],
+    );
+  });
 
   it('rejects a non-image attachment even if hydration turns it into image parts', async () => {
     mocks.hydrate.mockImplementationOnce(async (messages) => {

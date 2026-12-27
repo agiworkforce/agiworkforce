@@ -5,6 +5,7 @@ import { useForm, type Resolver } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 import { ChevronRight, LogOut } from 'lucide-react';
 import { useConfirmAction } from '@agiworkforce/ui';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useUserSettings, useUpdateSettings } from '@features/settings/hooks/use-settings-queries';
 import {
@@ -37,6 +38,7 @@ import { useStepUp } from '@features/settings/hooks/useStepUp';
 import { SettingsSectionLink } from '@features/settings/components/SettingsSectionLink';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useEmbeddedSignInPath } from '@shared/components/layout/EmbeddedPage';
+import { PaneTitle } from '@shared/components/PaneTitle';
 import { readApiError } from './AccountSection';
 
 const sessionRowStyle = {
@@ -53,7 +55,7 @@ const sessionLabelStyle = { margin: 0, fontSize: 14, color: 'var(--text-1)' } as
 const sessionHintStyle = { margin: 0, fontSize: 12, color: 'var(--text-3)' } as const;
 
 function SessionsPanel() {
-  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
   const logout = useAuthStore((s) => s.logout);
   const identitySignOut = useSignOut();
@@ -254,19 +256,12 @@ export function SecuritySection({
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
+    <div
+      {...ENGLISH_ONLY}
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}
+    >
       <div>
-        <h1
-          style={{
-            fontFamily: 'var(--sans)',
-            fontSize: 24,
-            fontWeight: 500,
-            color: 'var(--text-1)',
-            margin: '0 0 var(--space-1)',
-          }}
-        >
-          Security
-        </h1>
+        <PaneTitle className="mb-1">Security</PaneTitle>
         <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
           Sign-in methods, two-factor, passkeys, password and sessions.
         </p>
@@ -369,7 +364,7 @@ export function SecuritySection({
             marginBottom: 'var(--space-1)',
           }}
         >
-          Trusted contact · Not configured
+          Trusted contact not configured
         </div>
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-3)' }}>
           AGI does not monitor conversations to notify another person. No contact receives

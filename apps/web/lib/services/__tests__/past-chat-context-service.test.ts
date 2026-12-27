@@ -63,7 +63,7 @@ describe('loadPastChatExcerpts', () => {
     );
 
     const [sql, params] = query.mock.calls[0] as [string, unknown[]];
-    expect(sql).toContain('and c.project_id = $4::uuid');
+    expect(sql).toContain('and c.project_id = $4::text');
     expect(params[3]).toBe('project-1');
   });
 

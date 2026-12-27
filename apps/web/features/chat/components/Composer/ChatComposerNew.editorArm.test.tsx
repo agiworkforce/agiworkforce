@@ -424,7 +424,7 @@ describe('editor arm · mention menu', () => {
 
     expect(commit.removeQuery).toHaveBeenCalledOnce();
     expect(commit.insertMention).not.toHaveBeenCalled();
-    expect(screen.getByText('/Doc Writer')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Remove Doc Writer skill' })).toBeVisible();
   });
 
   /**
@@ -459,7 +459,7 @@ describe('editor arm · mention menu', () => {
     pressInMentionMenu('Enter');
 
     expect(commit.removeQuery).toHaveBeenCalledOnce();
-    expect(screen.getByText('/Data Cleaner')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Remove Data Cleaner skill' })).toBeVisible();
   });
 
   /**

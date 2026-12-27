@@ -16,6 +16,20 @@ export function signOutMessage(accounts: DeviceAccounts, email: string | null | 
     : `Log out of ${ending} on this device?`;
 }
 
+/** Logs out and says so when it failed, or when only this phone knows about it. */
+export async function logOutAndReport(): Promise<void> {
+  try {
+    const { serverConfirmed } = await useAuthStore.getState().signOut();
+    if (serverConfirmed) return;
+    Alert.alert(
+      'Logged out on this phone',
+      'AGI Cloud could not be reached to confirm it, so this phone may stay in your list of signed-in devices. You can remove it there from another device.',
+    );
+  } catch (error) {
+    Alert.alert('Log out failed', deviceAccountErrorMessage(error, 'sign-out'));
+  }
+}
+
 /**
  * The one Log out question every screen asks. It names the account that ends
  * and the one that takes over, and it logs out only the account it named: if
@@ -33,8 +47,7 @@ export function confirmSignOut(
       text: 'Log out',
       style: 'destructive',
       onPress: () => {
-        const auth = useAuthStore.getState();
-        if (auth.clerkUserId !== askedFor) {
+        if (useAuthStore.getState().clerkUserId !== askedFor) {
           Alert.alert(
             'Account changed',
             'A different account is active now, so nothing was logged out.',
@@ -42,12 +55,7 @@ export function confirmSignOut(
           return;
         }
         onBusyChange?.(true);
-        void auth
-          .signOut()
-          .catch((error: unknown) => {
-            Alert.alert('Log out failed', deviceAccountErrorMessage(error, 'sign-out'));
-          })
-          .finally(() => onBusyChange?.(false));
+        void logOutAndReport().finally(() => onBusyChange?.(false));
       },
     },
   ]);

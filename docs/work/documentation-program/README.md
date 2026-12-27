@@ -134,7 +134,7 @@ Each has a home where it is tracked; none is repeated in detail here.
 1. **Decide the order of 2027-01-01.** The launch, the move and the return of the database share a day
    (open question 43). `docs/runbooks/public-launch.md` proposes an order.
 2. **Do not deploy `main` to the present hosting** until its policy text and its home agree, and apply
-   migrations 0487 to 0490 first (`docs/architecture/release-architecture.md`).
+   migrations 0487 to 0506 first (`docs/architecture/release-architecture.md`).
 3. **Merge pull request 734**, the update of the code scanning action.
 4. **Write the missing requirements** of the features listed under "Requirement" above.
 5. **Record watched runs** of the smoke path in `docs/qa/INDEX.md`, so features leave "located" for

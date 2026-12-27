@@ -205,6 +205,17 @@ export async function readContentReportCounts(): Promise<ContentReportQueueCount
   return counts;
 }
 
+export async function countContentReportsInHourFrom(hour: string): Promise<number> {
+  const [row] = await getNeonDb().query<{ reports: string | number }>(
+    `select count(*) as reports
+       from public.content_reports
+      where created_at >= $1::timestamptz
+        and created_at < $1::timestamptz + interval '1 hour'`,
+    [hour],
+  );
+  return Number(row?.reports ?? 0);
+}
+
 export interface ReviewContentReportInput {
   readonly reportId: string;
   readonly status: ContentReportStatus;

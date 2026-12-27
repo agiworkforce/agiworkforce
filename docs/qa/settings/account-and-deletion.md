@@ -265,7 +265,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click "Delete" | A dialog "Delete your account?" saying the account, chats, projects, memory and artifacts are scheduled for permanent deletion, that you have 24 hours to cancel, and "Uploaded files, shared links and published pages are deleted too."; "Type DELETE to confirm:", grey word "DELETE", "Cancel" and a greyed out "Schedule deletion" | 5 s |
-| 2 | Look under the text | "If you are the only owner of a workspace, deletion is blocked until you make someone else an owner or delete the workspace in Settings > Workspace." | 3 s |
+| 2 | Look under the text | "If you are the only owner of a workspace, deletion is blocked until you make someone else an owner or delete the workspace in Settings > Workspace. Projects and agents you shared with a workspace stay with it, and its owner takes them over." | 3 s |
 | 3 | Type `delete` | "Schedule deletion" stays greyed out | 2 s |
 | 4 | Clear the field "DELETE" | The field is empty | 2 s |
 | 5 | Type `DELETE` | "Schedule deletion" can be pressed | 2 s |
@@ -394,8 +394,10 @@ Take a screenshot of the whole window, and write the step number, the words you 
 | What | Why it cannot run here |
 | --- | --- |
 | Linked devices with rows: "Rename", "New name for" a device, "Save", "Saving…", "Give the device a name.", "Unlink", "Unlinking…", "Unlink all other devices", "Unlinking" a number "of" a number "…", "Signed out", "This device", "Could not be unlinked" | Needs AGI Desktop, the CLI or a browser extension signed in to the same account; do it after `cli/install-sign-in-and-chat.md` |
+| A device whose sign-in could not be ended when you press "Unlink": "This device could not be signed out just now, so it is still linked. Try again in a moment.", with the row still there | Needs the identity service to fail at that moment |
+| Changing the email address after a possible takeover: "Your email address was not changed. This request came from an unusual place, so we signed out your sessions to protect your account. If that was not you, reset your password now. You can change the address after 24 hours.", and for the next 24 hours "Your email address cannot be changed until" a time "UTC, because we signed out your sessions after a possible account takeover. If that was not you, reset your password now." | Needs two sign-ins too far apart to be one person |
 | "cancel it there", "Cancel your subscription in" a store | Needs a plan bought in the Apple or Google store |
-| Notes under "Delete account" for a paid plan ("A payment is still being collected", a store plan, a refund being reviewed) and the credits left | Needs a plan billed in the right state; see the billing files |
+| Notes under "Delete account" for a paid plan ("A payment is still being collected", a store plan, a refund being reviewed) and the credits left, and the refusal when your plan pays for a workspace you handed over ("which someone else now owns. Nothing was deleted."), and the words after scheduling once that plan is cancelled ("It also pays for the workspace" and its name ", so everyone there loses the plan at the same moment.") | Needs a plan billed in the right state; see the billing files |
 | "Organization ID" | Needs a workspace; use `team` and see that the row shows |
 | "Cancellation confirmed" edge words: "A fresh confirmation is required.", "Check current status", "Checking…", "Cancellation has not been confirmed." | Needs the answer to be lost exactly during cancel |
 | "We could not confirm the complete email change outcome.", "I checked my account email" | Needs the answer to be lost exactly during the change |

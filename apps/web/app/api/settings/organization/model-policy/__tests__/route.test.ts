@@ -106,6 +106,7 @@ vi.mock('@/app/api/settings/team/team-admin-access', async () => ({
   requireTeamAdminAccess: mockRequireTeamAdminAccess,
 }));
 
+import { listRetiredModels } from '@agiworkforce/model-registry';
 import { listCanonicalModels } from '@agiworkforce/types';
 import {
   MANAGED_CLOUD_ORGANIZATION_HEADER,
@@ -142,6 +143,7 @@ const scopedDb = { query: (...args: unknown[]) => mockQuery(...args) };
 // Taken from the catalog at run time. Writing a literal id here would violate
 // the repo rule that model ids live only in the registry, and would rot.
 const SAMPLE = listCanonicalModels()[0]!;
+const RETIRED_ID = listRetiredModels()[0]!.id.toLowerCase();
 
 function policyRow(over: Record<string, unknown> = {}) {
   return {
@@ -360,6 +362,30 @@ describe('PUT /api/settings/organization/model-policy', () => {
 
     expect(res.status).toBe(400);
     expect(JSON.stringify(await res.json())).toMatch(/not in the catalog/i);
+  });
+
+  it('lets an admin change or remove rules while a stored model or provider is gone', async () => {
+    const existing = () =>
+      policyRow({ allowed_models: [RETIRED_ID], blocked_providers: ['gone-provider'] });
+
+    bind({ role: 'admin', existing: existing() });
+    const kept = {
+      ...EMPTY,
+      allowedModels: [RETIRED_ID, SAMPLE.id],
+      blockedProviders: ['gone-provider'],
+    };
+    expect((await PUT(req('PUT', kept) as never)).status).toBe(200);
+    expect(policies.get(ORG)?.['allowed_models']).toEqual([RETIRED_ID, SAMPLE.id.toLowerCase()]);
+
+    bind({ role: 'admin', existing: existing() });
+    expect((await PUT(req('PUT', EMPTY) as never)).status).toBe(200);
+    expect(policies.get(ORG)?.['allowed_models']).toEqual([]);
+  });
+
+  it('still refuses to add a retired model the policy does not hold', async () => {
+    bind({ role: 'admin', existing: policyRow() });
+    const res = await PUT(req('PUT', { ...EMPTY, allowedModels: [RETIRED_ID] }) as never);
+    expect(res.status).toBe(400);
   });
 
   it('refuses a provider the catalog does not know', async () => {
@@ -583,7 +609,10 @@ describe('captured model-policy workspace boundary', () => {
     const savedBefore = structuredClone(policies.get(SAVED_ORG));
     expect((await PUT(req('PUT', body, ORG) as never)).status).toBe(400);
     expect(policies.get(SAVED_ORG)).toEqual(savedBefore);
-    expectNoPolicyEffects();
+    expect(mockQuery.mock.calls.every(([, params]) => params[0] === ORG)).toBe(true);
+    expect(mockPrivilegedQuery).not.toHaveBeenCalled();
+    expect(mockRecordAuditEvent).not.toHaveBeenCalled();
+    expectNoSavedFallback();
   });
 });
 

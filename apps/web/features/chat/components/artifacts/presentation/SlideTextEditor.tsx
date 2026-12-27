@@ -95,7 +95,7 @@ export function SlideTextEditor({
     );
   }
   return (
-    <div className="h-64 overflow-hidden rounded-lg border border-border/40">
+    <div className="h-64 overflow-hidden rounded-lg border border-border">
       <ArtifactCodeEditor
         value={value}
         onChange={onChange}

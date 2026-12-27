@@ -7,14 +7,14 @@ describe('Input', () => {
     render(<Input aria-label="Email" />);
     const input = screen.getByLabelText('Email');
     expect(input.getAttribute('aria-invalid')).toBeNull();
-    expect(input.className).not.toContain('border-destructive');
+    expect(input.className).not.toContain('--rule-strong');
   });
 
-  it('sets aria-invalid and destructive styling when hasError is set', () => {
+  it('sets aria-invalid and a stronger grey line, never a coloured one, when hasError is set', () => {
     render(<Input aria-label="Email" hasError />);
     const input = screen.getByLabelText('Email');
     expect(input.getAttribute('aria-invalid')).toBe('true');
-    expect(input.className).toContain('border-destructive');
+    expect(input.className).toContain('border-[color:var(--rule-strong)]');
   });
 
   it('merges errorMessageId into aria-describedby alongside an existing value', () => {

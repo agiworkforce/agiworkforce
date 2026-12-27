@@ -111,12 +111,15 @@ describe('B4: audio MIME + magic-bytes validation', () => {
     );
   });
 
-  it('rejects upload with empty MIME type (was the bypass)', async () => {
-    const file = new File([mp3Blob()], 'a.mp3', { type: '' });
-    const res = await POST(makeRequest(file));
-    expect(res.status).toBe(415);
-    expect(providerCalls()).toEqual([]);
-  });
+  it.each(['', 'application/octet-stream'])(
+    'rejects non-audio bytes sent under the name of a recording with the type "%s" (was the bypass)',
+    async (type) => {
+      const file = new File([new Uint8Array(64)], 'a.mp3', { type });
+      const res = await POST(makeRequest(file));
+      expect(res.status).toBe(415);
+      expect(providerCalls()).toEqual([]);
+    },
+  );
 
   it('rejects upload with disallowed MIME type', async () => {
     const file = new File([mp3Blob()], 'a.exe', { type: 'application/x-msdownload' });

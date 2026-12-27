@@ -150,7 +150,7 @@ describe('LinkedDevicesPanel', () => {
     render(<LinkedDevicesPanel />);
 
     expect(
-      await screen.findByText(/Chrome extension · 1\.2\.0 · Chrome 158\.0\.0\.0 · macOS arm64/),
+      await screen.findByText(/Chrome extension, 1\.2\.0, Chrome 158\.0\.0\.0, macOS arm64/),
     ).toBeVisible();
     expect(screen.queryByText(/macOS 158/)).toBeNull();
   });
@@ -176,7 +176,7 @@ describe('LinkedDevicesPanel', () => {
     render(<LinkedDevicesPanel />);
 
     expect(
-      await screen.findByText('Chrome extension · 1.2.0 (Chrome 158.0.0.0) · macOS arm64'),
+      await screen.findByText('Chrome extension, 1.2.0 (Chrome 158.0.0.0), macOS arm64'),
     ).toBeVisible();
   });
 
@@ -205,6 +205,7 @@ describe('LinkedDevicesPanel', () => {
         await screen.findByRole('button', { name: 'Unlink all other devices' }),
       );
       expect(await screen.findByText(/Those devices are signed out/)).toBeVisible();
+      expect(screen.getByRole('alertdialog')).toHaveAttribute('lang', 'en');
       await userEvent.click(screen.getByRole('button', { name: 'Unlink other devices' }));
     }
 
@@ -493,9 +494,9 @@ describe('LinkedDevicesPanel', () => {
 
     expect(await screen.findByText('Build box')).toBeVisible();
     expect(
-      screen.getByText(`${PRODUCT_NAMES.cli} · 0.9.2 · Linux 6.8 x64 · Workspace sign-in`),
+      screen.getByText(`${PRODUCT_NAMES.cli}, 0.9.2, Linux 6.8 x64, Workspace sign-in`),
     ).toBeVisible();
-    expect(screen.getByText(/^Sleeping · Signed in/)).toBeVisible();
+    expect(screen.getByText(/^Sleeping, Signed in/)).toBeVisible();
     expect(screen.getByText('Can use Local models, Local MCP')).toBeVisible();
   });
 

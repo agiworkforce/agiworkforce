@@ -574,6 +574,12 @@ export function CodeChangesPanel({
           </form>
         )}
 
+        {!closedOrArchived && (
+          <p className={styles['formHelp']}>
+            {hasRepository ? CODE_COPY.keepByPushing : CODE_COPY.keepByDownloading}
+          </p>
+        )}
+
         {hasRepository && (
           <div className={styles['pullRequestBlock']}>
             {session.pullRequestUrl ? (

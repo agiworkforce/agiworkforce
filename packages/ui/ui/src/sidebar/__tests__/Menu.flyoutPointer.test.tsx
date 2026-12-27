@@ -247,7 +247,7 @@ function renderSidebar(overrides: Partial<SidebarProps> = {}) {
 describe('chat rows nested under a project (By project layout)', () => {
   it('carry the same row menu as Recents rows', () => {
     renderSidebar();
-    press(screen.getByRole('button', { name: 'Expand project Website Redesign' }));
+    press(screen.getByRole('button', { name: 'Website Redesign', expanded: false }));
 
     const link = screen.getByRole('link', { name: 'Filed chat' });
     expect(link.getAttribute('href')).toBe('/chat/filed');
@@ -256,13 +256,13 @@ describe('chat rows nested under a project (By project layout)', () => {
     const labels = within(menu)
       .getAllByRole('menuitem')
       .map((el) => el.textContent?.trim());
-    expect(labels).toEqual(['Rename', 'Pin', 'Archive', 'Delete', 'Move to project']);
+    expect(labels).toEqual(['Rename', 'Pin', 'Move to project', 'Archive', 'Delete']);
   });
 
   it('remove a nested chat from its project with a pointer press in the flyout', () => {
     const onMoveToProject = vi.fn();
     renderSidebar({ onMoveToProject });
-    press(screen.getByRole('button', { name: 'Expand project Website Redesign' }));
+    press(screen.getByRole('button', { name: 'Website Redesign', expanded: false }));
     press(screen.getByRole('button', { name: 'More options for Filed chat' }));
     press(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Move to project' }));
     const flyout = screen.getByRole('menu', { name: 'Move to project' });
@@ -275,7 +275,7 @@ describe('chat rows nested under a project (By project layout)', () => {
   it('open the chat when the nested row itself is clicked', () => {
     const onSelect = vi.fn();
     renderSidebar({ onSelect });
-    press(screen.getByRole('button', { name: 'Expand project Website Redesign' }));
+    press(screen.getByRole('button', { name: 'Website Redesign', expanded: false }));
 
     press(screen.getByRole('link', { name: 'Filed chat' }));
 

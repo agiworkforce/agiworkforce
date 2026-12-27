@@ -203,6 +203,34 @@ describe('POST /api/artifacts/publish', () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
+  it('takes the chat of a Library file when the publisher names none', async () => {
+    const artifactId = '33333333-3333-4333-8333-333333333333';
+    const conversationId = '44444444-4444-4444-8444-444444444444';
+    let found = true;
+    const versions = routeVersionQueries({});
+    mocks.txQuery.mockImplementation(async (sql: unknown, params: unknown[]) =>
+      isInsert(sql) ? [publishRow({ artifact_id: artifactId })] : versions(sql, params),
+    );
+    mocks.query.mockImplementation(async (sql: string) => {
+      if (String(sql).includes('from public.media_assets'))
+        return found ? [{ id: conversationId }] : [];
+      return [publishRow()];
+    });
+    expect((await POST(postRequest({ ...VALID_BODY, artifactId }))).status).toBe(201);
+    expect(insertCall()[1]).toContain(conversationId);
+    const [sql, params] = mocks.query.mock.calls.find(([text]) =>
+      String(text).includes('from public.media_assets'),
+    ) as [string, unknown[]];
+    expect(sql).toContain('deleted_at is null');
+    expect(sql).toContain('chat.organization_id is not distinct from $3::uuid');
+    expect(params).toEqual([artifactId, 'user-1', null]);
+
+    found = false;
+    mocks.txQuery.mockClear();
+    expect((await POST(postRequest({ ...VALID_BODY, artifactId }))).status).toBe(201);
+    expect(insertCall()[1]).not.toContain(conversationId);
+  });
+
   it('returns a public URL and the token for a valid publish', async () => {
     const response = await POST(postRequest(VALID_BODY));
     expect(response.status).toBe(201);
@@ -710,6 +738,16 @@ describe('POST /api/artifacts/publish workspace audience', () => {
     expect(response.status).toBe(201);
     expect((await response.json()).workspace).toEqual({ memberCount: 7 });
     expect(mocks.canShareArtifacts).toHaveBeenCalledWith(ORG);
+  });
+
+  it('looks for the chat of a Library file in the workspace that is open', async () => {
+    const artifactId = '33333333-3333-4333-8333-333333333333';
+    await POST(postRequest({ ...VALID_BODY, artifactId }));
+
+    const [, params] = mocks.query.mock.calls.find(([sql]) =>
+      String(sql).includes('from public.media_assets'),
+    ) as [string, unknown[]];
+    expect(params).toEqual([artifactId, 'user-1', ORG]);
   });
 
   it('withholds the workspace option when its plan does not include workspace sharing', async () => {

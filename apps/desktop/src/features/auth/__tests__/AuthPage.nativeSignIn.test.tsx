@@ -40,6 +40,8 @@ describe('Desktop Cloud sign-in shell', () => {
   it('renders the native form inline instead of a device-approval prompt', () => {
     render(<AuthPage />);
 
+    expect(screen.getByRole('heading', { name: 'Log in or sign up' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
     expect(screen.getByLabelText('Email address')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(screen.queryByText(/checking/i)).not.toBeInTheDocument();

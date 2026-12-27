@@ -522,4 +522,47 @@ describe('process tree', () => {
       await vi.waitFor(() => expect(isAlive(grandchild)).toBe(false), { timeout: 5_000 });
     },
   );
+
+  // llm-guardrail-allow: asserts POSIX termination of a background tree
+  it.skipIf(process.platform === 'win32').each([
+    [
+      'a program in its own session included',
+      parentOfSleeper.replace("stdio:'ignore'", "stdio:'ignore',detached:true"),
+    ],
+    [
+      'a worker whose launcher has ended included',
+      "node -e \"const c=require('node:child_process').spawn(process.execPath,['-e','setTimeout(()=>{},30000)'],{stdio:'inherit'});console.log(c.pid);c.unref()\"",
+    ],
+  ])('quitting ends a background command before the call returns, %s', async (_case, command) => {
+    const runId = randomUUID();
+    const chunks: ShellStreamChunk[] = [];
+    const started = startBackgroundCommand({
+      runId,
+      root,
+      relativePath: '',
+      command,
+      policy: allowEverything,
+      sandbox: hostSandbox,
+      approve: vi.fn().mockResolvedValue({
+        approved: hostSandbox.backend === 'none',
+        allowNetwork: false,
+      }),
+      emit: (chunk) => chunks.push(chunk),
+    });
+    await vi.waitFor(() => expect(chunks.some((chunk) => /\d/.test(chunk.chunk))).toBe(true));
+    await started;
+    const grandchild = Number.parseInt(chunks.map((chunk) => chunk.chunk).join(''), 10);
+    expect(isAlive(grandchild)).toBe(true);
+
+    cancelAllShellRuns();
+    // Blocks the event loop, as the end of the app does: nothing awaited or timed can run.
+    const turn = new Int32Array(new SharedArrayBuffer(4));
+    for (let waited = 0; waited < 40 && isAlive(grandchild); waited += 1) {
+      Atomics.wait(turn, 0, 0, 50);
+    }
+    const survived = isAlive(grandchild);
+    if (survived) process.kill(grandchild, 'SIGKILL');
+    expect(survived).toBe(false);
+    await vi.waitFor(() => expect(shellRunsIn(root.id)).toEqual([]), { timeout: 5_000 });
+  });
 });

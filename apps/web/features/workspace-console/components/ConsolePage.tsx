@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
+import { PageTitle } from '@shared/components/PaneTitle';
 
 export function ConsolePage({
   title,
@@ -16,12 +17,7 @@ export function ConsolePage({
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1
-          className="text-h2 max-md:text-display max-md:font-medium"
-          style={{ color: 'var(--text-1)' }}
-        >
-          {title}
-        </h1>
+        <PageTitle>{title}</PageTitle>
         <p className="mt-1 max-w-2xl text-sm leading-relaxed" style={{ color: 'var(--text-3)' }}>
           {description}
         </p>

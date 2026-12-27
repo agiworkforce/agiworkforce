@@ -196,7 +196,8 @@ export function LocalRoutinesSection() {
         <div>
           <h2 className="text-base font-medium">On this computer</h2>
           <p className="mt-1 max-w-prose text-sm text-muted-foreground">
-            Runs while the Desktop app is open. The model may still run in the cloud.
+            Runs while the Desktop app is open. After the app restarts, allow the agent in the
+            folder again. The model may still run in the cloud.
           </p>
         </div>
         <Button
@@ -211,7 +212,7 @@ export function LocalRoutinesSection() {
         </Button>
       </div>
       {!open && (error || state?.error) && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive-text">
           {error ?? state?.error}
         </p>
       )}
@@ -235,6 +236,8 @@ export function LocalRoutinesSection() {
             (routine.schedule.maxExecutions === undefined ||
               routine.executionCount < routine.schedule.maxExecutions);
           const paused = !routine.schedule.enabled && !active && canResume;
+          // An enabled routine with a reason is waiting for its folder's permission.
+          const waiting = routine.schedule.enabled && !active && routine.pausedReason !== null;
           const runStatus = latest?.state.replaceAll('_', ' ');
           return (
             <li key={routine.id} className="space-y-2 rounded-lg border border-border p-3">
@@ -244,21 +247,36 @@ export function LocalRoutinesSection() {
                   <p className="text-xs text-muted-foreground">
                     {paused
                       ? 'Paused'
-                      : (runStatus ?? (routine.schedule.enabled ? 'Scheduled' : 'Ended'))}
+                      : waiting
+                        ? 'Waiting for permission'
+                        : (runStatus ?? (routine.schedule.enabled ? 'Scheduled' : 'Ended'))}
                     {routine.nextExecutionAt && routine.schedule.enabled && (
                       <>
-                        {' · Next: '}
+                        {waiting && Date.parse(routine.nextExecutionAt) <= Date.now()
+                          ? ', due since '
+                          : ', next: '}
                         <time dateTime={routine.nextExecutionAt}>
                           {formatDateTime(routine.nextExecutionAt, timeZone)} ({timeZone})
                         </time>
                       </>
                     )}
                   </p>
-                  {paused && runStatus && (
+                  {(paused || waiting) && runStatus && (
                     <p className="text-xs text-muted-foreground">Last run: {runStatus}</p>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  {waiting && (
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => {
+                        void act(() => allowDeveloperSessions(routine.rootId));
+                      }}
+                    >
+                      Allow agent
+                    </Button>
+                  )}
                   {latest?.threadId && (
                     <Button variant="outline" size="sm" asChild>
                       <Link href={localSessionPath(routine.rootId, latest.threadId)}>Open run</Link>
@@ -270,12 +288,12 @@ export function LocalRoutinesSection() {
                       size="sm"
                       disabled={busy}
                       onClick={() => {
-                        void act(() =>
-                          invoke('local_routine_set_enabled', {
-                            id: routine.id,
-                            enabled: !(routine.schedule.enabled || active),
-                          }),
-                        );
+                        const enabled = !(routine.schedule.enabled || active);
+                        void act(async () => {
+                          // The folder's permission ends with the app, and Resume needs it.
+                          if (enabled) await allowDeveloperSessions(routine.rootId);
+                          await invoke('local_routine_set_enabled', { id: routine.id, enabled });
+                        });
                       }}
                     >
                       {routine.schedule.enabled || active ? 'Pause' : 'Resume'}
@@ -329,7 +347,7 @@ export function LocalRoutinesSection() {
             }}
           >
             {(error || state?.error) && (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-sm text-destructive-text">
                 {error ?? state?.error}
               </p>
             )}

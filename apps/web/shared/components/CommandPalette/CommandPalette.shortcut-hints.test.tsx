@@ -70,13 +70,12 @@ function normalizeHint(hint: string): string {
   return [mod && 'mod', shift && 'shift', alt && 'alt', key].filter(Boolean).join('+');
 }
 
-const canonicalCombos = new Set(
-  KEYBOARD_SHORTCUT_DOCS.map((doc) =>
-    [(doc.ctrl || doc.meta) && 'mod', doc.shift && 'shift', doc.alt && 'alt', doc.key.toLowerCase()]
-      .filter(Boolean)
-      .join('+'),
-  ),
-);
+const comboOf = (doc: (typeof KEYBOARD_SHORTCUT_DOCS)[number]) =>
+  [(doc.ctrl || doc.meta) && 'mod', doc.shift && 'shift', doc.alt && 'alt', doc.key.toLowerCase()]
+    .filter(Boolean)
+    .join('+');
+
+const canonicalCombos = new Set(KEYBOARD_SHORTCUT_DOCS.map(comboOf));
 
 describe('CommandPalette keyboard hints', () => {
   it('advertises no key combination outside the canonical shortcut registry', () => {
@@ -89,14 +88,17 @@ describe('CommandPalette keyboard hints', () => {
     expect(unbound).toEqual([]);
   });
 
-  it('does not label the Chat action with the combination bound to Copy last message', () => {
+  it('does not label New chat with the combination bound to Copy last message', () => {
     render(<CommandPalette open onOpenChange={vi.fn()} />);
 
     const copyDoc = KEYBOARD_SHORTCUT_DOCS.find((doc) => doc.description === 'Copy last message');
     expect(copyDoc).toBeDefined();
 
-    const chatAction = screen.getByText('Chat').closest('button');
+    const chatAction = screen.getByText('New chat').closest('button');
     expect(chatAction).not.toBeNull();
-    expect(chatAction?.querySelector('kbd')).toBeNull();
+    const hints = Array.from(chatAction!.querySelectorAll('kbd'), (kbd) =>
+      normalizeHint(kbd.textContent ?? ''),
+    );
+    expect(hints).not.toContain(comboOf(copyDoc!));
   });
 });

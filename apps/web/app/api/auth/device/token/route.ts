@@ -10,7 +10,9 @@ import { createError } from '@/lib/errors';
 import { withErrorHandler } from '@/lib/error-handler';
 import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
+import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { requireDeviceSignInsNewerThanPassword } from '@/lib/server/device-password-change';
 import { issueDeveloperToken } from '@/lib/server/developer-token';
 import {
   createDeviceRefreshCredential,
@@ -187,6 +189,10 @@ async function handleDeviceCodePoll(request: NextRequest): Promise<NextResponse>
   });
   if (ageRefusal) return ageRefusal;
 
+  // An approval from before the last password change is withdrawn here, and the claim below
+  // then finds nothing to consume.
+  await requireDeviceSignInsNewerThanPassword(record.user_id);
+
   let accessToken: string;
   let expiresIn: number;
   const familyId = crypto.randomUUID();
@@ -241,6 +247,12 @@ async function handleDeviceCodePoll(request: NextRequest): Promise<NextResponse>
 
   const deviceRef = pseudonymizeIdentifier(record.device_id, 'device-id', 12);
   logger.info({ deviceRef, userId: record.user_id }, 'Device token issued');
+  await recordAuditEvent({
+    userId: record.user_id,
+    eventType: 'login',
+    request,
+    detail: { resourceType: 'device', subjectRef: deviceRef, source: 'device_code' },
+  });
   return NextResponse.json(
     {
       access_token: accessToken,

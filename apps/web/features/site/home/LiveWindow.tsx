@@ -2,16 +2,7 @@
 
 import { startTransition, useEffect, useId, useRef, useState } from 'react';
 import { ViewTransition } from '@/features/site/components/view-transition';
-import {
-  ArrowUp,
-  AudioLines,
-  Check,
-  ChevronDown,
-  Mic,
-  Palette,
-  Plus,
-  RotateCcw,
-} from 'lucide-react';
+import { ArrowUp, AudioLines, Check, ChevronDown, Mic, Plus, RotateCcw } from 'lucide-react';
 import {
   AppSidebar,
   NewChatGreeting,
@@ -192,10 +183,6 @@ export function LiveWindow({
             <Plus className="agi-app-icon agi-app-icon--lg" />
           </div>
           <div className="agi-app-composer-controls">
-            <span className="agi-app-style" aria-hidden="true">
-              <Palette className="agi-app-icon" />
-              Style
-            </span>
             {picker}
             <Mic className={`agi-app-icon agi-app-icon--lg ${styles['mic']}`} aria-hidden="true" />
             {answered ? (
@@ -234,8 +221,8 @@ export function LiveWindow({
               <div className={styles['thread']}>
                 <WebThread />
                 <div className={styles['receipt']} aria-live="polite">
-                  Sent on <strong>Auto</strong>. In the app, every answer names the model that wrote
-                  it.
+                  Sent on <strong>Auto</strong>. In the web app, each answer names the model that
+                  wrote it, except in Research.
                   <button type="button" className={styles['again']} onClick={() => answer(false)}>
                     <RotateCcw aria-hidden="true" />
                     Ask again

@@ -8,6 +8,7 @@ import { z } from 'zod';
 import {
   CONNECTOR_CONNECT_INTENT_PARAM,
   CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM,
+  CONNECTOR_OAUTH_RESULT_PREVIOUS_ACCOUNT_PARAM,
   CONNECTOR_OAUTH_RESULT_REASON_PARAM,
   CONNECTOR_OAUTH_RESULT_STATUS_PARAM,
   ConnectConflictResponseSchema,
@@ -20,6 +21,7 @@ import {
   connectorErrorMessage,
   type ConnectRequest,
   type ConnectorOAuthResultStatus,
+  type ConnectorPreviousAccountState,
   type ConnectorSetupEntry,
   type ConnectorSource,
 } from '@agiworkforce/cloud-contracts';
@@ -218,6 +220,7 @@ const BROKER_OUTCOME_PARAMS = [
   CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM,
   CONNECTOR_OAUTH_RESULT_STATUS_PARAM,
   CONNECTOR_OAUTH_RESULT_REASON_PARAM,
+  CONNECTOR_OAUTH_RESULT_PREVIOUS_ACCOUNT_PARAM,
   CONNECTOR_CONNECT_INTENT_PARAM,
 ] as const;
 const BANK_CONNECT_FAILED = 'Could not connect your bank account. Try again.';
@@ -271,6 +274,34 @@ const BROKER_OUTCOMES: Readonly<Partial<Record<string, BrokerOutcome>>> = {
   },
 } satisfies Partial<Record<ConnectorOAuthResultStatus, BrokerOutcome>>;
 
+/** The status comes from the address of the page, so only a name written above counts. */
+function brokerOutcome(status: string): BrokerOutcome | undefined {
+  return Object.hasOwn(BROKER_OUTCOMES, status) ? BROKER_OUTCOMES[status] : undefined;
+}
+
+const PREVIOUS_ACCOUNT_NOTES: Readonly<
+  Record<ConnectorPreviousAccountState, (name: string) => string>
+> = {
+  removed: () =>
+    'The account you used before was disconnected, and the approvals you saved for it were cleared.',
+  remains: (name) =>
+    `The account you used before was disconnected here, but ${name} did not confirm that its access was removed. Remove it in that account's settings.`,
+  in_use: () =>
+    'The approvals you saved for the account you used before were cleared. That account stays signed in for another connector that uses it.',
+  unknown: (name) =>
+    `${name} does not say which account signed in, so the approvals you saved for it were cleared. If you changed accounts, remove this app's access in the settings of the account you used before.`,
+};
+
+function isPreviousAccountState(value: string | null): value is ConnectorPreviousAccountState {
+  return value !== null && Object.hasOwn(PREVIOUS_ACCOUNT_NOTES, value);
+}
+
+function withPreviousAccount(outcome: BrokerOutcome, previous: string | null): BrokerOutcome {
+  if (outcome.tone !== 'success' || !isPreviousAccountState(previous)) return outcome;
+  const note = PREVIOUS_ACCOUNT_NOTES[previous];
+  return { ...outcome, message: (name) => `${outcome.message(name)} ${note(name)}` };
+}
+
 interface ConnectorIdentity {
   name: string;
   documentationUrl: string | null;
@@ -301,7 +332,7 @@ async function fetchDirectoryIdentity(id: string): Promise<ConnectorIdentity> {
 }
 
 export function brokerOutcomeMessage(status: string, name: string): string | null {
-  return BROKER_OUTCOMES[status]?.message(name) ?? null;
+  return brokerOutcome(status)?.message(name) ?? null;
 }
 
 function announceBrokerOutcome(
@@ -417,7 +448,10 @@ export function useBrokerOutcome(onConnected: () => void): void {
     const status = params.get(CONNECTOR_OAUTH_RESULT_STATUS_PARAM);
     if (!status) return;
 
-    const outcome = BROKER_OUTCOMES[status];
+    const known = brokerOutcome(status);
+    const outcome =
+      known &&
+      withPreviousAccount(known, params.get(CONNECTOR_OAUTH_RESULT_PREVIOUS_ACCOUNT_PARAM));
     const connectorId = params.get(CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM) ?? '';
     const refusalCode = params.get(CONNECTOR_OAUTH_RESULT_REASON_PARAM);
 

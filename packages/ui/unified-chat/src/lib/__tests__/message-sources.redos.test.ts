@@ -31,9 +31,9 @@ describe('displaySourceSnippet on hostile page text', () => {
 
 describe('displaySourceSnippet on markdown it must still unwrap', () => {
   it.each([
-    ['| --- | :--: |\n| a | b |', 'a · b'],
-    ['  |a|  b  | c|  ', 'a · b · c'],
-    ['a || b', 'a · · b'],
+    ['| --- | :--: |\n| a | b |', 'a, b'],
+    ['  |a|  b  | c|  ', 'a, b, c'],
+    ['a || b', 'a, , b'],
     ['![diagram](x.png) and [a link](u) and [](u)', 'diagram and a link and [](u)'],
     ['[open [nested](u) text', 'open [nested text'],
     ['![never closed and [a](b)', 'never closed and [a'],
