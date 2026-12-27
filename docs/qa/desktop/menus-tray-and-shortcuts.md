@@ -135,29 +135,39 @@ First run: to confirm
 | --- | --- | --- | --- | --- |
 | 47 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 48 | Loading | Press Command N | A new chat after at least 5 seconds; until then the old page or a turning ring, never a white window | 30 s |
-| 49 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 50 | Repeated press | Press Command , (comma) three times quickly | One Settings window | 15 s |
-| 51 | Repeated press | Press Command F three times quickly | One box "Find in page" | 5 s |
-| 52 | Session ends while idle | Set up SESSION-REVOKED | The window shows the page or "Sign in to AGI" | 75 s |
-| 53 | Session ends while idle | Press Command N | "Sign in to AGI" | 20 s |
-| 54 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left or a new chat | 60 s |
-| 55 | Session ends mid-action | Type `HALF` | The word is in the message box | 2 s |
-| 56 | Session ends mid-action | Press Command N | A new chat. Write whether "HALF" is in its box: the program loads the page again and must not lose it | 15 s |
-| 57 | Input limits | Press Command F | The box "Find in page" | 3 s |
-| 58 | Input limits | Type `zzzz` | "No matches", and both arrows ("Previous match", "Next match") are greyed out | 3 s |
-| 59 | Input limits | Clear the box | "Type to find text on this page" | 2 s |
-| 60 | Empty | Close the window | No window | 3 s |
-| 61 | Empty | Press Command N | The window is back on a new chat | 15 s |
-| 62 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 63 | Error | Press Command , (comma) | The Settings window opens; parts that need the server say so | 20 s |
-| 64 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 65 | Error | Press Escape | The Settings window closes and the same chat is there | 3 s |
-| 66 | Offline | Choose "Reload" in the menu "View" | The same chat | 15 s |
-| 67 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 68 | Offline | Press Command , (comma) | The same chat stays, under the Settings window or with "This part didn't load. Check your connection and try again." at the edge. Wait the whole time: no new chat and no "Can't reach AGI" | 10 s |
-| 69 | Offline | Press Command N | "Can't reach AGI" with "Try again" | 15 s |
-| 70 | Offline | Set up GATE-NORMAL | The page comes back by itself | 70 s |
-| 71 | Refresh | Choose "Reload" in the menu "View" | The same page and the same menus | 15 s |
+| 49 | Loading | Click "Projects" in the sidebar and at once press Command , (comma) | The Settings window opens over the page you are on, and behind it "Projects" still arrives | 30 s |
+| 50 | Loading | Press Escape | The Settings window closes and the page "Projects" is there: the click was not lost | 5 s |
+| 51 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 52 | Repeated press | Press Command , (comma) three times quickly | One Settings window | 15 s |
+| 53 | Repeated press | Press Command F three times quickly | One box "Find in page" | 5 s |
+| 54 | Session ends while idle | Set up SESSION-REVOKED | The window shows the page or "Sign in to AGI" | 75 s |
+| 55 | Session ends while idle | Press Command N | "Sign in to AGI" | 20 s |
+| 56 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left or a new chat | 60 s |
+| 57 | Session ends mid-action | Type `HALF` | The word is in the message box | 2 s |
+| 58 | Session ends mid-action | Press Command N | A new chat. Write whether "HALF" is in its box: the program loads the page again and must not lose it | 15 s |
+| 59 | Input limits | Press Command F | The box "Find in page" | 3 s |
+| 60 | Input limits | Type `zzzz` | "No matches", and both arrows ("Previous match", "Next match") are greyed out | 3 s |
+| 61 | Input limits | Clear the box | "Type to find text on this page" | 2 s |
+| 62 | Empty | Close the window | No window | 3 s |
+| 63 | Empty | Press Command N | The window is back on a new chat | 15 s |
+| 64 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 65 | Error | Press Command , (comma) | The Settings window opens; parts that need the server say so | 20 s |
+| 66 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 67 | Error | Press Escape | The Settings window closes and the same chat is there | 3 s |
+| 68 | Offline | Choose "Reload" in the menu "View" | The same chat | 15 s |
+| 69 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 70 | Offline | Press Command , (comma) | The same chat stays, under the Settings window or with "This part didn't load. Check your connection and try again." at the edge. Wait the whole time: no new chat and no "Can't reach AGI" | 10 s |
+| 71 | Offline | Press Command N | "Can't reach AGI" with "Try again" | 15 s |
+| 72 | Offline | Set up GATE-NORMAL | The page comes back by itself | 70 s |
+| 73 | Offline | Open a chat with an answer | The chat | 15 s |
+| 74 | Offline | Type `kept words` | The words are in the box, not sent | 2 s |
+| 75 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 76 | Offline | Choose "Reload" in the menu "View" | "Can't reach AGI" with "Try again" | 40 s |
+| 77 | Offline | Press Command , (comma) | "Can't reach AGI" again, with "Try again" | 15 s |
+| 78 | Offline | Set up GATE-NORMAL | The page comes back by itself | 70 s |
+| 79 | Offline | Look | That chat with the Settings window over it, not a new chat | 10 s |
+| 80 | Offline | Press Escape | The Settings window closes; the same chat with `kept words` in the box | 5 s |
+| 81 | Refresh | Choose "Reload" in the menu "View" | The same page and the same menus | 15 s |
 
 ### Pass
 

@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { HOST_OPEN_SETTINGS_EVENT } from '@agiworkforce/local-runtime-contract';
 import { Dialog, DialogContent, DialogTitle, Spinner } from '@agiworkforce/ui';
 
 import { onDemand } from '@shared/components/OnDemand';
@@ -9,6 +10,7 @@ import {
   buildSettingsHash,
   parseSettingsHash,
   replaceSettingsHash,
+  settingsHashNow,
 } from '@/features/directory/routing';
 
 import { canonicalWebSettingsSection } from '../lib/web-settings-sections';
@@ -124,7 +126,7 @@ export function SettingsModalProvider({ children }: { children: React.ReactNode 
       requestSection(section);
       setIsOpen(true);
       const hash = buildSettingsHash(section);
-      if (hash && parseSettingsHash(window.location.hash)?.section !== section) {
+      if (hash && parseSettingsHash(settingsHashNow())?.section !== section) {
         replaceSettingsHash(hash);
       }
     },
@@ -134,20 +136,30 @@ export function SettingsModalProvider({ children }: { children: React.ReactNode 
   const closeSettings = useCallback(() => {
     setIsOpen(false);
     setWaitingWindowShown(false);
-    if (parseSettingsHash(window.location.hash)) replaceSettingsHash('');
+    if (parseSettingsHash(settingsHashNow())) replaceSettingsHash('');
   }, []);
 
   useEffect(() => {
-    const sync = () => {
-      const route = parseSettingsHash(window.location.hash);
+    const follow = (hash: string) => {
+      const route = parseSettingsHash(hash);
       if (!route) return;
       requestSection(route.section);
       setIsOpen(true);
     };
-    sync();
-    window.addEventListener('hashchange', sync);
-    return () => window.removeEventListener('hashchange', sync);
+    follow(settingsHashNow());
+    const followAddress = () => follow(window.location.hash);
+    window.addEventListener('hashchange', followAddress);
+    return () => window.removeEventListener('hashchange', followAddress);
   }, [requestSection]);
+
+  useEffect(() => {
+    const openForHost = (event: Event) => {
+      event.preventDefault();
+      if (!isOpenRef.current) openSettings();
+    };
+    window.addEventListener(HOST_OPEN_SETTINGS_EVENT, openForHost);
+    return () => window.removeEventListener(HOST_OPEN_SETTINGS_EVENT, openForHost);
+  }, [openSettings]);
 
   /**
    * Radix marks the dialog aria-modal and hides its body-level siblings, but

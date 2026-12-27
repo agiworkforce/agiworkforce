@@ -127,9 +127,16 @@ export const HOST_COMMANDS = [
 export type HostCommand = (typeof HOST_COMMANDS)[number];
 
 /**
- * What the shell puts behind the address of the page in its window to open
- * Settings over it. It is no command, because a page that is older than the
- * shell would ignore that: every page follows this address, so it stays as it is.
+ * How the shell asks the page in its window to open Settings over itself. A page
+ * that does so cancels the event, which is its answer; a page that is older than
+ * the shell lets it pass, and the shell then uses `HOST_SETTINGS_HASH`.
+ */
+export const HOST_OPEN_SETTINGS_EVENT = 'agi:open-settings';
+
+/**
+ * What the shell puts behind the address of a page that did not answer
+ * `HOST_OPEN_SETTINGS_EVENT`. Every page follows this address, and an older
+ * shell knows no other way, so it stays as it is.
  */
 export const HOST_SETTINGS_HASH = '#settings/general';
 

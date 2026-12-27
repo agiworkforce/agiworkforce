@@ -195,3 +195,18 @@ describe('client telemetry consent gate with mocked SDK initialization', () => {
     expect(sentryInit).not.toHaveBeenCalled();
   });
 });
+
+describe('the start of a move of the router', () => {
+  it('reaches what waits for the move, and Sentry', async () => {
+    vi.resetModules();
+    const { onRouterTransitionStart } = await import('@/instrumentation-client');
+    const { routerIsMoving } = await import('@shared/lib/router-move');
+    const { captureRouterTransitionStart } = await import('@sentry/nextjs');
+
+    expect(routerIsMoving()).toBe(false);
+    onRouterTransitionStart('/chat/projects', 'push');
+
+    expect(routerIsMoving()).toBe(true);
+    expect(captureRouterTransitionStart).toHaveBeenCalledWith('/chat/projects', 'push');
+  });
+});
