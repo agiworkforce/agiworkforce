@@ -247,8 +247,16 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
     history(): QuickWriteRecord[] {
       return history?.list() ?? [];
     },
-    deleteRecord: (id: string) => history?.remove(id),
-    clearHistory: () => history?.clear(),
+    deleteRecord(id: string): void {
+      const gone = history?.list().find((record) => record.id === id);
+      if (!gone) return;
+      history?.remove(id);
+      session.forget(gone.text);
+    },
+    clearHistory(): void {
+      history?.clear();
+      session.forget();
+    },
 
     async exportHistory(): Promise<{ saved: boolean }> {
       const chosen = await dialog.showSaveDialog({

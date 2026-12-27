@@ -26,7 +26,7 @@ const DESCRIPTION =
   'This list is kept on this computer only, encrypted. It is not in your account’s data export.';
 const LIST_LABEL = 'Saved requests, newest first';
 const LOADING = 'Loading the list';
-const EMPTY = 'Nothing yet. Requests and cleaned-up dictation show here.';
+const EMPTY = 'Nothing yet. What you dictate and ask for shows here.';
 const LOAD_FAILED = 'The list could not be read.';
 const COPY_FAILED = 'That could not be copied.';
 const DELETE_FAILED = 'That could not be deleted.';

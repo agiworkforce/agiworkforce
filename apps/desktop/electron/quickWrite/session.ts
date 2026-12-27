@@ -622,6 +622,12 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
       deps.notify('Copied', 'Your last Quick Write text is ready to paste.');
     },
 
+    /** What the person deleted from the list is not kept anywhere else either. */
+    forget(text?: string): void {
+      if (text === undefined || text === lastWritten) lastWritten = null;
+      if (text === undefined || text === previous?.text) previous = null;
+    },
+
     close(id: number): void {
       if (press?.id === id) {
         end();

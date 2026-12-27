@@ -435,6 +435,35 @@ describe('what the shell passes on', () => {
   });
 });
 
+describe('a text the person deleted', () => {
+  const spoken = async (quickWrite: ReturnType<typeof service>, text: string) => {
+    quickWrite.accountIs('person-a');
+    await quickWrite.apply();
+    quickWrite.session.begin('dictate', false);
+    await vi.waitFor(() => expect(quickWrite.session.isOpen()).toBe(true));
+    const press = [1, 2, 3, 4].find((id) => quickWrite.session.mayArrange(id)) ?? 0;
+    await quickWrite.session.insert(press, { kind: 'dictation', text, asked: text, source: '' });
+    quickWrite.session.close(press);
+    helper.insert.mockClear();
+  };
+
+  it('is not pasted again after the whole list was deleted', async () => {
+    const quickWrite = service();
+    await spoken(quickWrite, 'a private word');
+    quickWrite.clearHistory();
+    await quickWrite.session.pasteLast();
+    expect(helper.insert).not.toHaveBeenCalled();
+  });
+
+  it('is not pasted again after its own line was deleted', async () => {
+    const quickWrite = service();
+    await spoken(quickWrite, 'a private word');
+    quickWrite.deleteRecord(quickWrite.history()[0]?.id ?? '');
+    await quickWrite.session.pasteLast();
+    expect(helper.insert).not.toHaveBeenCalled();
+  });
+});
+
 describe('a change that opens what the person closed', () => {
   const apps = [
     { bundleId: 'com.apple.Notes', name: 'Notes' },
