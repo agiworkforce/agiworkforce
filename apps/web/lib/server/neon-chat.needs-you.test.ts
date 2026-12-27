@@ -35,7 +35,7 @@ describe('whether a chat needs the person', () => {
 
   it('dates a later message from the answer that asks, not from the request', () => {
     expect(sql).toContain(
-      "asking.role = 'assistant' and ( asking.id::text = k.request ->> 'assistant_message_id' or asking.metadata -> 'cloudAgentRun' ->> 'runId' = r.id::text )",
+      "asking.role = 'assistant' and asking.deleted_at is null and ( asking.id::text = k.request ->> 'assistant_message_id' or asking.metadata -> 'cloudAgentRun' ->> 'runId' = r.id::text )",
     );
     expect(sql).not.toContain('newer.created_at > k.created_at');
   });

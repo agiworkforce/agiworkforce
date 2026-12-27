@@ -103,6 +103,7 @@ export const CONVERSATION_NEEDS_YOU_SELECT = `exists (
                       join web_messages newer on newer.conversation_id = asking.conversation_id
                      where asking.conversation_id = r.conversation_id
                        and asking.role = 'assistant'
+                       and asking.deleted_at is null
                        and (
                          asking.id::text = k.request ->> 'assistant_message_id'
                          or asking.metadata -> 'cloudAgentRun' ->> 'runId' = r.id::text

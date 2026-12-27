@@ -809,6 +809,7 @@ export async function recordAnsweringRun(
         and question.deleted_at is null
         and conversation.id = question.conversation_id
         and conversation.user_id = $4
+        and conversation.deleted_at is null
         and conversation.organization_id is not distinct from public.current_app_org_id()`,
     [input.questionId, input.conversationId, input.runId, input.userId],
   );

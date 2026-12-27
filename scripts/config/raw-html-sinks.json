@@ -51,6 +51,12 @@
       "reason": "An inline script whose body is BROWSER_SUPPORT_SCRIPT, a module-level string literal in apps/web/lib/browser-support.ts with no request or user input in it, carried by the per-request CSP nonce; it only unhides the unsupported-browser notice."
     },
     {
+      "file": "apps/web/shared/components/AccountCoverScript.tsx",
+      "kind": "dangerously-set-inner-html",
+      "count": 1,
+      "reason": "An inline script whose body is ACCOUNT_COVER_SCRIPT, a module-level constant in apps/web/shared/lib/account-cover.ts whose only interpolation is JSON.stringify of the site's own display name, with no request or user input in it, carried by the per-request CSP nonce; it keeps the account hidden before the first paint once the inactivity limit has ended the session."
+    },
+    {
       "file": "apps/web/shared/components/seo/JsonLd.tsx",
       "kind": "dangerously-set-inner-html",
       "count": 1,
