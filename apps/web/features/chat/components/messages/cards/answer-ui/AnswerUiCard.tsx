@@ -54,14 +54,14 @@ import {
 } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
 import { toastCopied } from '../../../../lib/copied-toast';
+import { loadMarkdownContent } from '../../transcript-markdown';
 import { MapCardFallback } from '../MapCardFallback';
 import { AnswerUiChart } from './AnswerUiChart';
 import type { AnswerUiMapProps } from './AnswerUiMap';
 
-const MarkdownContent = dynamic(
-  () => import('@agiworkforce/unified-chat').then((mod) => mod.MarkdownContent),
-  { loading: () => <div className="h-4 w-32 animate-pulse rounded-compact bg-muted" /> },
-);
+const MarkdownContent = dynamic(loadMarkdownContent, {
+  loading: () => <div className="h-4 w-32 animate-pulse rounded-compact bg-muted" />,
+});
 
 const AnswerUiMapLazy = dynamic<AnswerUiMapProps>(
   () => import('./AnswerUiMap').then((module) => module.AnswerUiMap),
