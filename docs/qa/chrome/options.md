@@ -426,7 +426,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Look | With AGI Desktop showing a code: "Enter the code shown in Desktop", a box `ABCD-EFGH` and "Confirm Code"; then "Paired" and "Unpair" | 5 s |
 | 2 | Look | "Unpair" asks "Unpair the desktop app? Browser actions that run through Desktop stop working until you pair again." with "Keep paired" and "Unpair" | 5 s |
-| 3 | Quit the paired AGI Desktop, wait three minutes, then open it again | The panel's line "Desktop tools are optional and currently disconnected." goes by itself; nothing has to be pressed | 90 s |
+| 3 | With the side panel open, quit the paired AGI Desktop, wait three minutes, then open it again | After you quit, the panel says "Desktop tools are optional and currently disconnected."; after you open it, that line goes by itself and nothing has to be pressed | 90 s |
 | 4 | Look | A managed Chrome profile can set blocked and allowed sites ("AGI site policy", "Blocked sites", "Allowed sites"); a blocked one is refused | 5 s |
 
 ### Edge cases
