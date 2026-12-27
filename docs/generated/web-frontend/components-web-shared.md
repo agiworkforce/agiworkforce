@@ -312,7 +312,7 @@ Shown on: 102 pages (73 account, 23 chat, 6 public).
 
 Built from: `ProductNoticeHost`, `Spinner`.
 
-Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [coverage.md](../../../docs/architecture/web-frontend/coverage.md), [implementation.md](../../../docs/architecture/web-frontend/implementation.md), [quality.md](../../../docs/architecture/web-frontend/quality.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
+Described in: [components.md](../../../docs/architecture/web-frontend/components.md), [implementation.md](../../../docs/architecture/web-frontend/implementation.md), [responsive-and-accessibility.md](../../../docs/architecture/web-frontend/responsive-and-accessibility.md).
 
 | Prop | Type | Default |
 | --- | --- | --- |

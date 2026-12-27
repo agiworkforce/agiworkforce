@@ -363,7 +363,7 @@ html[data-theme='light']
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 4);
-  font-size: calc(var(--u) * 14);
+  font-size: var(--agi-app-text-body);
   color: var(--chat-text-muted);
 }
 
@@ -372,7 +372,7 @@ html[data-theme='light']
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1px solid var(--chat-border);
   border-radius: calc(var(--u) * 10);
-  font-size: calc(var(--u) * 14);
+  font-size: var(--agi-app-text-body);
   line-height: 1.4;
   overflow: hidden;
 }
@@ -695,7 +695,7 @@ html[data-theme='light']
 }
 
 :is([data-design='agi'], [data-site]) .agi-app-panel-placeholder {
-  font-size: calc(var(--u) * 14);
+  font-size: var(--agi-app-text-body);
   color: var(--chat-text-placeholder);
 }
 
@@ -1124,7 +1124,7 @@ html[data-theme='light']
   min-block-size: 0;
   padding: calc(var(--u) * 16) calc(var(--u) * 18);
   font-family: var(--chat-font-mono);
-  font-size: calc(var(--u) * 14);
+  font-size: var(--agi-app-text-body);
   line-height: 1.55;
 }
 

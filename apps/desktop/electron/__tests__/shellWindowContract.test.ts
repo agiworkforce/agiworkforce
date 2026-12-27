@@ -110,6 +110,7 @@ describe('the strip the shell hands back to the page', () => {
     const value = (name: string) => HOSTED_PAGE_CSS.match(new RegExp(`${name}: ([^;]+);`, 'g'));
     expect(value('--agi-window-fold-left')).toEqual([
       '--agi-window-fold-left: 10px;',
+      '--agi-window-fold-left: 4px;',
       '--agi-window-fold-left: calc(var(--agi-window-traffic-inset) - 4px);',
       '--agi-window-fold-left: 10px;',
     ]);
@@ -123,6 +124,14 @@ describe('the strip the shell hands back to the page', () => {
       centre(fold + 32 + history),
       fold + 32 + history + 40,
     ]).toEqual([96, 128, 160, 192, 216]);
+  });
+
+  it('leaves the icon of fold where it is when its button grows to the size of a finger', () => {
+    const mouse = HOSTED_PAGE_CSS.match(/--agi-window-fold-left: (\d+)px;/)?.[1];
+    const finger = HOSTED_PAGE_CSS.match(
+      /@media \(pointer: coarse\) \{\s*:root \{\s*--agi-window-fold-left: (\d+)px;/,
+    )?.[1];
+    expect(Number(finger) + 44 / 2).toBe(Number(mouse) + 32 / 2);
   });
 
   it('is as wide as that row needs at its narrowest, with Home and Code behind forward', () => {

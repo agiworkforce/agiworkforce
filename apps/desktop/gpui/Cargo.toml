@@ -45,6 +45,10 @@ agiworkforce-worktree = { path = "../../../crates/agiworkforce-worktree" }
 tempfile = "3"
 image = { version = "0.25", default-features = false }
 
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+async-io = "2"
+zbus = { version = "5.19", default-features = false, features = ["async-io", "blocking-api", "p2p"] }
+
 [[bin]]
 name = "agiworkforce-desktop-gpui"
 path = "src/main.rs"

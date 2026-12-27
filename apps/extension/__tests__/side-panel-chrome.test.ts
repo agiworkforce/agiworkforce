@@ -870,7 +870,7 @@ describe('saving a chat so it can be shared', () => {
       retryAt: Date.now() + 120_000,
     });
     try {
-      vi.useFakeTimers({ toFake: ['setTimeout'] });
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       recoveryButton()!.click();
       await vi.waitFor(() =>
         expect(shareText()).toContain(
@@ -912,7 +912,7 @@ describe('saving a chat so it can be shared', () => {
     };
     const { conversationId, restore } = await shareRecovery(content, answer);
     try {
-      vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
       vi.setSystemTime(new Date(2026, 10, 12, 16, 0, 0));
       const retryAt = new Date(Date.now() + waitMs);
       answer['retryAt'] = retryAt.getTime();
