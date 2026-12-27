@@ -519,9 +519,10 @@ describe('what the second operator sees before approving', () => {
   });
 
   it('shows when it was asked for', async () => {
-    const row = await openGrant({ ...GRANT, requested_at: '2026-12-27T09:30:00.000Z' });
+    const grant = askedAgo(5);
+    const row = await openGrant(grant);
     expect(row.getByText(/Asked/)).toHaveTextContent(
-      `Asked ${formatDateTime('2026-12-27T09:30:00.000Z')} by user_operator_1`,
+      `Asked ${formatDateTime(grant.requested_at)} by user_operator_1`,
     );
   });
 
