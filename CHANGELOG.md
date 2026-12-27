@@ -171,6 +171,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - "Sign-in methods" shows Google or GitHub as connected only once you have finished connecting it. On the phone, an account that only started to connect Apple is no longer logged out when Apple reports a revoked sign-in.
 - When a log out takes long, your unsent words leave the page at once and "Logging you out…" stays until the next page is there.
 - "We could not log you out" goes away when you have logged out in another tab.
+- When the inactivity limit could not be saved, your choice stays selected and can be saved again.
 
 ## [Unreleased, chat history, research and artifacts], 2026-12-26
 
