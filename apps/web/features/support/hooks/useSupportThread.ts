@@ -160,6 +160,10 @@ export function useSupportThread({
   const [loadFailure, setLoadFailure] = useState<SupportRequestFailure | null>(null);
   const [pollFailure, setPollFailure] = useState<SupportRequestFailure | null>(null);
 
+  /**
+   * How far the thread has been read. Only a read moves it: what a send, a request for a
+   * person or a close answers with can lie past rows somebody else wrote in the meantime.
+   */
   const cursorRef = useRef(0);
   const intervalRef = useRef(FIRST_POLL_INTERVAL_MS);
   const lastActivityRef = useRef(0);
@@ -319,7 +323,7 @@ export function useSupportThread({
   // What the customer has seen, so the conversation list can mark new replies.
   useEffect(() => {
     if (!active || !conversation) return;
-    markConversationSeen(conversation.id, conversation.lastSeq);
+    markConversationSeen(conversation.id, cursorRef.current);
   }, [active, conversation]);
 
   const ensureConversation = useCallback(async (): Promise<SupportResult<string>> => {
@@ -375,11 +379,9 @@ export function useSupportThread({
         return;
       }
       const response = sent.data;
-      cursorRef.current = Math.max(cursorRef.current, response.message.seq);
       applyConversation(response.conversation);
       applyMessages([response.message, ...response.replies]);
       setOutgoing((current) => current.filter((item) => item.clientMessageId !== clientMessageId));
-      cursorRef.current = Math.max(cursorRef.current, response.nextAfter);
       setLoad('ready');
       setPollNonce((nonce) => nonce + 1);
     },
@@ -431,7 +433,6 @@ export function useSupportThread({
       if (!result.ok) return result;
       applyConversation(result.data.conversation);
       applyMessages(result.data.events);
-      cursorRef.current = Math.max(cursorRef.current, result.data.nextAfter);
       setPollNonce((nonce) => nonce + 1);
       return {
         ok: true as const,
@@ -455,7 +456,7 @@ export function useSupportThread({
       if (!result.ok) return result;
       applyConversation(result.data.conversation);
       applyMessages(result.data.events);
-      cursorRef.current = Math.max(cursorRef.current, result.data.nextAfter);
+      setPollNonce((nonce) => nonce + 1);
       return result;
     },
     [applyConversation, applyMessages],

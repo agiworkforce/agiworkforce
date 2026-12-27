@@ -392,6 +392,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Keys, tokens and database addresses with a password that are pasted into a report are removed before it is stored, listed or used as a title.
 - Customer text is shown to staff only when the read has been recorded.
 - The reply button can be reached on small screens.
+- An answer from a specialist always shows in the open support window, also when you write, ask for a person or close the conversation just as it arrives.
 
 ## [Unreleased, new look in VS Code], 2026-12-26
 
