@@ -8,7 +8,9 @@ const SETTINGS_POLL_MS = 50;
  * Changes the address the way the page does when its own menu opens Settings, so
  * neither the page nor its history moves. A window of the page shows that it was
  * followed; it can take a moment after a page has loaded, and longer on a slow
- * connection. Settings that is open already stays on the section it shows.
+ * connection. A page that takes the address away again has followed it too: it
+ * could not fetch its Settings and says so itself. Settings that is open already
+ * stays on the section it shows.
  */
 const OPEN_SETTINGS_SCRIPT = `(async () => {
   if (document.getElementById(${JSON.stringify(HOST_SETTINGS_PANE_ID)})) return true;
@@ -18,6 +20,7 @@ const OPEN_SETTINGS_SCRIPT = `(async () => {
   dispatchEvent(new HashChangeEvent('hashchange'));
   for (const end = Date.now() + ${SETTINGS_WAIT_MS}; Date.now() < end; ) {
     if (document.querySelector('[role="dialog"]')) return true;
+    if (location.hash !== ${JSON.stringify(HOST_SETTINGS_HASH)}) return true;
     await new Promise((resolve) => setTimeout(resolve, ${SETTINGS_POLL_MS}));
   }
   history.replaceState(null, '', address + before);

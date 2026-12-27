@@ -30,6 +30,16 @@ function followsItsAddress(afterMs: number): () => void {
   return () => removeEventListener('hashchange', follow);
 }
 
+/** A page that cannot fetch the code of its Settings: it takes the address away again and shows no window. */
+function givesUpOnItsAddress(afterMs: number): () => void {
+  const follow = () => {
+    if (!location.hash.startsWith('#settings/')) return;
+    setTimeout(() => history.replaceState(null, '', location.pathname + location.search), afterMs);
+  };
+  addEventListener('hashchange', follow);
+  return () => removeEventListener('hashchange', follow);
+}
+
 describe('opening Settings over the page in a window', () => {
   let stop: () => void = () => undefined;
 
@@ -59,6 +69,17 @@ describe('opening Settings over the page in a window', () => {
     expect(await openSettingsOverPage(page)).toBe(true);
     expect(address()).toBe(`${CHAT}#settings/billing`);
   });
+
+  it.each([0, 150])(
+    'leaves the page to say why its Settings did not open, %i ms after it was asked',
+    async (afterMs) => {
+      stop = givesUpOnItsAddress(afterMs);
+      const opened = openSettingsOverPage(page);
+      await vi.advanceTimersByTimeAsync(3_100);
+      expect(await opened).toBe(true);
+      expect(address()).toBe(CHAT);
+    },
+  );
 
   it('says so when the page has no Settings, and gives it its address back', async () => {
     const opened = openSettingsOverPage(page);

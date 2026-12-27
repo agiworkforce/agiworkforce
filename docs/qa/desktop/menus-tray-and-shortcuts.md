@@ -151,10 +151,13 @@ First run: to confirm
 | 62 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 63 | Error | Press Command , (comma) | The Settings window opens; parts that need the server say so | 20 s |
 | 64 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 65 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 66 | Offline | Press Command N | "Can't reach AGI" with "Try again" | 15 s |
-| 67 | Offline | Set up GATE-NORMAL | The page comes back by itself | 70 s |
-| 68 | Refresh | Choose "Reload" in the menu "View" | The same page and the same menus | 15 s |
+| 65 | Error | Press Escape | The Settings window closes and the same chat is there | 3 s |
+| 66 | Offline | Choose "Reload" in the menu "View" | The same chat | 15 s |
+| 67 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 68 | Offline | Press Command , (comma) | The same chat stays, under the Settings window or with "This part didn't load. Check your connection and try again." at the edge. Wait the whole time: no new chat and no "Can't reach AGI" | 10 s |
+| 69 | Offline | Press Command N | "Can't reach AGI" with "Try again" | 15 s |
+| 70 | Offline | Set up GATE-NORMAL | The page comes back by itself | 70 s |
+| 71 | Refresh | Choose "Reload" in the menu "View" | The same page and the same menus | 15 s |
 
 ### Pass
 
