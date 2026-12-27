@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { orderInteractiveCards } from '@agiworkforce/types';
+import { COUNCIL_MESSAGE_METADATA_KEY, readCouncilMessageReference } from '../council';
 import { readPersistedInteractiveCards } from '../interactive-cards';
+import { SERVER_OWNED_MESSAGE_METADATA_KEYS } from '../replayed-tool-trust';
 
 import {
   MANAGED_CLOUD_CHAT_MAX_METADATA_LENGTH,
@@ -37,6 +39,30 @@ describe('projectPersistedMessageMetadata', () => {
     expect(managedCloudMetadataLength(projected)).toBeLessThanOrEqual(
       MANAGED_CLOUD_CHAT_MAX_METADATA_LENGTH,
     );
+  });
+
+  it('keeps the council an answer belongs to when the rest of the row overflows', () => {
+    const council = {
+      runId: '11111111-1111-4111-8111-111111111111',
+      status: 'completed',
+      agents: 9,
+      startedAt: '2026-12-26T10:00:00.000Z',
+      endedAt: '2026-12-26T10:04:10.000Z',
+    };
+    const projected = projectPersistedMessageMetadata({
+      council,
+      thinkingContent: 'x'.repeat(40_000),
+      searchResults: { query: 'q', results: Array.from({ length: 40 }, (_, i) => source(i)) },
+      ...Object.fromEntries(Array.from({ length: 2_000 }, (_, index) => [`extra-${index}`, true])),
+    });
+    expect(readCouncilMessageReference(projected)).toEqual(council);
+    expect(managedCloudMetadataLength(projected)).toBeLessThanOrEqual(
+      MANAGED_CLOUD_CHAT_MAX_METADATA_LENGTH,
+    );
+  });
+
+  it('leaves the council to the server when a client saves the row', () => {
+    expect(SERVER_OWNED_MESSAGE_METADATA_KEYS).toContain(COUNCIL_MESSAGE_METADATA_KEY);
   });
 
   it('passes undefined through so a turn with nothing to save still sends nothing', () => {

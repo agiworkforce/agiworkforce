@@ -591,6 +591,136 @@ describe('GET /api/user/export completeness', () => {
     }
   });
 
+  describe('councils', () => {
+    const COUNCIL_SECTIONS = [
+      'councils',
+      'council_tasks',
+      'council_messages',
+      'council_artifacts',
+      'council_presets',
+    ];
+    const at = '2026-12-26T10:00:00.000Z';
+    const rows: Record<string, Record<string, unknown>> = {
+      councils: {
+        run_id: 'run-1',
+        organization_id: null,
+        conversation_id: 'chat-1',
+        user_message_id: 'm1',
+        assistant_message_id: 'm2',
+        continued_from_run_id: null,
+        objective: 'What should we build?',
+        context_text: '',
+        instructions_text: '',
+        config: { version: 1 },
+        plan: { approach: 'Compare' },
+        stage: 'done',
+        round: 1,
+        plan_approved_at: null,
+        disagreements: [],
+        checks: [],
+        limitations: [],
+        answer: 'Build the smaller one.',
+        outcome: 'completed',
+        created_at: at,
+        updated_at: at,
+      },
+      council_tasks: {
+        id: 't1',
+        run_id: 'run-1',
+        agent_name: 'Lead',
+        agent_role: 'lead',
+        agent_instructions: 'Be brief',
+        agent_responsibility: '',
+        model: 'fixture',
+        kind: 'plan',
+        stage: 'plan',
+        round: 0,
+        team: null,
+        title: 'Plan',
+        assignment: 'Plan the answer',
+        status: 'completed',
+        attempt: 1,
+        output: 'The plan',
+        structured: null,
+        sources: [],
+        note: null,
+        tools_used: [],
+        started_at: at,
+        completed_at: at,
+        created_at: at,
+        updated_at: at,
+      },
+      council_messages: {
+        id: 'cm1',
+        run_id: 'run-1',
+        kind: 'instruction',
+        author: 'person',
+        from_agent: null,
+        to_agent: 'Lead',
+        team: null,
+        task_id: null,
+        body: 'Keep it short',
+        created_at: at,
+      },
+      council_artifacts: {
+        id: 'ca1',
+        run_id: 'run-1',
+        agent_name: 'Lead',
+        task_id: 't1',
+        name: 'draft',
+        version: 1,
+        content: 'Draft',
+        created_at: at,
+      },
+      council_presets: {
+        id: 'p1',
+        organization_id: null,
+        name: 'Mine',
+        config: { version: 1 },
+        created_at: at,
+        updated_at: at,
+      },
+    };
+    const sectionOf = (sql: string) =>
+      COUNCIL_SECTIONS.find((table) => new RegExp(`from ${table}\\b`).test(sql));
+
+    it('exports what was asked, what each agent wrote and the saved councils', async () => {
+      mockQuery.mockImplementation(async (sql: string) => {
+        const section = sectionOf(sql);
+        return section ? [rows[section]] : [];
+      });
+
+      const response = await GET(exportRequest());
+      const body = await response.json();
+
+      expect(body.status).toBe('complete');
+      const reads = mockQuery.mock.calls.map(([sql]) => String(sql));
+      for (const section of COUNCIL_SECTIONS) {
+        expect(body.data[section], section).toEqual([rows[section]]);
+        const sql = reads.find((read) => sectionOf(read) === section)!;
+        expect(sql).toMatch(/user_id = \$1/);
+        expect(sql).not.toMatch(/launch_id|lease_|input_hash|microusd|billing_state/);
+        if (section !== 'council_presets') expect(sql).toMatch(/c\.is_temporary = false/);
+      }
+    });
+
+    it('stays complete where migration 0507 is not applied', async () => {
+      mockQuery.mockImplementation(async (sql: string) => {
+        const section = sectionOf(sql);
+        if (section) {
+          throw Object.assign(new Error(`relation "${section}" does not exist`), { code: '42P01' });
+        }
+        return [];
+      });
+
+      const response = await GET(exportRequest());
+      const body = await response.json();
+
+      expect(body.status).toBe('complete');
+      for (const section of COUNCIL_SECTIONS) expect(body.data[section]).toBeUndefined();
+    });
+  });
+
   it('exports background connector tasks with their results, leaving out polling and temporary chats', async () => {
     const task = {
       id: '2b7e1c90-4d3a-4f6e-9a11-7c5d2e8f0a31',

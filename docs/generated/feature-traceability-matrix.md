@@ -5,7 +5,7 @@
 
 # Feature traceability matrix
 
-Each of the 62 major features, followed from the objective it serves to what is measured
+Each of the 63 major features, followed from the objective it serves to what is measured
 after release. A cell says whether that link exists, not whether the feature is finished: the
 state of each surface is in `docs/product/surface-feature-matrix.md`, open defects are in
 `audit/registers/known-flaws.md`, and whether a release may go out is decided by
@@ -56,11 +56,12 @@ state of each surface is in `docs/product/surface-feature-matrix.md`, open defec
 | Sponsored cards | Kept off or not settled | yes | yes | yes | yes | yes | **no** | yes | yes | yes | yes | **no** | n/a |
 | Fast mode | Kept off or not settled | **no** | yes | yes | yes | yes | n/a | yes | yes | **no** | n/a | yes | **no** |
 | Deep Research | Paid plans | yes | yes | yes | yes | yes | yes | yes | yes | **no** | yes | yes | yes |
+| Council | Paid plans | yes | yes | yes | yes | yes | yes | yes | yes | **no** | yes | **no** | **no** |
 | Study | Public Free launch | yes | yes | **no** | yes | yes | **no** | yes | yes | **no** | n/a | **no** | **no** |
 | Analyze | Kept off or not settled | **no** | yes | **no** | **no** | yes | **no** | **no** | yes | yes | **no** | **no** | **no** |
 | Image generation | Paid plans | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | **no** |
 | Video generation | Paid plans | yes | yes | yes | yes | yes | **no** | yes | yes | **no** | yes | yes | **no** |
-| Voice | Public Free launch | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Voice | Public Free launch | yes | yes | yes | yes | yes | yes | yes | yes | **no** | yes | yes | yes |
 | Camera | Public Free launch | yes | yes | **no** | **no** | yes | **no** | yes | yes | **no** | n/a | **no** | **no** |
 | Screen sharing | Public Free launch | **no** | yes | **no** | yes | yes | **no** | yes | yes | **no** | n/a | **no** | **no** |
 | Connectors | Public Free launch | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
@@ -111,10 +112,10 @@ state of each surface is in `docs/product/surface-feature-matrix.md`, open defec
 | Security | 13 | Settings; Support messenger and cases; Sponsored cards; Study; Analyze; Video generation; Camera; Screen sharing; Google account limit before verification; Global voice; SSO; Connector restrictions; Sharing restrictions |
 | QA steps | 2 | Analyze; Google account limit before verification |
 | Tests | 3 | Media model preference; Show model name under responses; AGI Code window |
-| Passing run | 42 | Starters on the empty chat home, from the shared registry; Library; Multi-step tasks; Media model preference; Routing choice under Auto; Show model name under responses; Suspended or locked account notice; Help; Support messenger and cases; Fast mode; Deep Research; Study; Video generation; Camera; Screen sharing; Skills; Connected apps in artifacts; AGI Code window; Repository context; Git; Diffs; Browser verification; Cloud tasks; Local runtime; Global voice; Computer use; Filesystem; Updater; Scheduled tasks; Agents; Hooks; Remote control; Event triggers; SSO; Policy effects; Model restrictions; Connector restrictions; Sharing restrictions; Audit visibility; Managed-compute restrictions; Administration; Operator route override (staff routing control) |
+| Passing run | 44 | Starters on the empty chat home, from the shared registry; Library; Multi-step tasks; Media model preference; Routing choice under Auto; Show model name under responses; Suspended or locked account notice; Help; Support messenger and cases; Fast mode; Deep Research; Council; Study; Video generation; Voice; Camera; Screen sharing; Skills; Connected apps in artifacts; AGI Code window; Repository context; Git; Diffs; Browser verification; Cloud tasks; Local runtime; Global voice; Computer use; Filesystem; Updater; Scheduled tasks; Agents; Hooks; Remote control; Event triggers; SSO; Policy effects; Model restrictions; Connector restrictions; Sharing restrictions; Audit visibility; Managed-compute restrictions; Administration; Operator route override (staff routing control) |
 | Runbook | 7 | Analyze; Plugins; MCP; Connected apps in artifacts; AGI Code window; Agents; Remote control |
-| Help article | 26 | Starters on the empty chat home, from the shared registry; Multi-step tasks; Media model preference; Show model name under responses; Suspended or locked account notice; Sponsored cards; Study; Analyze; Camera; Screen sharing; Plugins; Connected apps in artifacts; AGI Code window; Terminal; Git; Diffs; Cloud tasks; Local runtime; Global voice; Computer use; Filesystem; Scheduled tasks; Hooks; Remote control; Connector restrictions; Sharing restrictions |
-| Analytics | 29 | Starters on the empty chat home, from the shared registry; History; Memory; Settings; Media model preference; Routing choice under Auto; Help; Fast mode; Study; Analyze; Image generation; Video generation; Camera; Screen sharing; MCP; Tool approvals; Connected apps in artifacts; Code sessions; AGI Code window; Repository context; Terminal; Git; Global voice; Filesystem; Updater; Scheduled tasks; Agents; Hooks; Event triggers |
+| Help article | 27 | Starters on the empty chat home, from the shared registry; Multi-step tasks; Media model preference; Show model name under responses; Suspended or locked account notice; Sponsored cards; Council; Study; Analyze; Camera; Screen sharing; Plugins; Connected apps in artifacts; AGI Code window; Terminal; Git; Diffs; Cloud tasks; Local runtime; Global voice; Computer use; Filesystem; Scheduled tasks; Hooks; Remote control; Connector restrictions; Sharing restrictions |
+| Analytics | 30 | Starters on the empty chat home, from the shared registry; History; Memory; Settings; Media model preference; Routing choice under Auto; Help; Fast mode; Council; Study; Analyze; Image generation; Video generation; Camera; Screen sharing; MCP; Tool approvals; Connected apps in artifacts; Code sessions; AGI Code window; Repository context; Terminal; Git; Global voice; Filesystem; Updater; Scheduled tasks; Agents; Hooks; Event triggers |
 
 ## Where each feature is written down
 
@@ -377,6 +378,19 @@ Matrix id `deep-research`, 34 requirement items in 10 catalog features.
 - Runbook: `docs/runbooks/provider-outage.md#web-search`
 - Help articles: `known-limitations`
 - Analytics events: `research_started`, `research_run_finished`, `citation_rendered`
+
+### Council
+
+Matrix id `council`, 10 requirement items in 4 catalog features.
+
+- Product requirement: `docs/specs/council/README.md`
+- Architecture: `docs/specs/council/README.md`, `docs/decisions/2026-12-26-council.md`
+- Contract: `packages/contracts/cloud-contracts/src/council.ts`, `apps/web/db/neon/0507_council.sql`
+- Security: `docs/specs/council/README.md`
+- QA steps: `docs/qa/chat/council-setup.md`, `docs/qa/chat/council-run.md`, `docs/qa/mobile/council.md`, `docs/qa/vscode/council.md`
+- Runbook: `docs/runbooks/admin-surfaces.md#watching-and-controlling-council`
+- Help articles: **gap**
+- Analytics events: **gap**
 
 ### Study
 

@@ -1549,6 +1549,36 @@
       "why": "a single-use WebAuthn challenge or browser handoff, created and consumed within minutes by the ceremony that minted it for its owner, so there is nothing to version"
     },
     {
+      "table": "councils",
+      "exempt": ["createdBy", "version"],
+      "why": "one council per run: only the council's own steps and the run's controls write it, under a lock on its row, and it carries its own revision for readers, never a client's If-Match precondition; the person who started it is its owner, so created_by would repeat user_id"
+    },
+    {
+      "table": "council_agents",
+      "exempt": ["createdBy", "version"],
+      "why": "who takes part in one council, written by the server from the configuration its owner sent; no client edits it under an If-Match precondition, and created_by would repeat user_id"
+    },
+    {
+      "table": "council_tasks",
+      "exempt": ["createdBy", "version"],
+      "why": "one model call of a council, written by the step that runs it under a lease; no client edits it under an If-Match precondition, and created_by would repeat user_id"
+    },
+    {
+      "table": "council_messages",
+      "exempt": ["createdBy", "version"],
+      "why": "a message of one council is written once and only marked handled afterwards by the server; its author columns name the agent or the person who wrote it, so created_by would repeat them and there is no edit to version"
+    },
+    {
+      "table": "council_artifacts",
+      "exempt": ["createdBy", "version"],
+      "why": "each version of shared work is its own row, numbered by its version column and never edited: app_rls holds select and insert only, and agent_id names who wrote it"
+    },
+    {
+      "table": "council_presets",
+      "exempt": ["createdBy", "version"],
+      "why": "a saved council configuration, written only by the person who owns it and replaced as a whole; last write wins on one person's own preset, and created_by would repeat user_id"
+    },
+    {
       "table": "mcp_background_tasks",
       "exempt": ["createdBy", "version"],
       "why": "the host's record of a task a connector server runs for its owner: only the poller, the cancel paths and the delivery claim write it, never a client under an If-Match precondition, and the person whose turn started the call is its owner, so created_by would repeat user_id"
@@ -1697,6 +1727,36 @@
       "table": "mcp_task_bindings",
       "disposition": "operational",
       "why": "the system record of one execution or one transfer, derived from a canonical object and rebuildable from it"
+    },
+    {
+      "table": "councils",
+      "disposition": "operational",
+      "why": "the system record of one council, derived from its agent run and removed with it; the agent run is the product object"
+    },
+    {
+      "table": "council_agents",
+      "disposition": "operational",
+      "why": "the system record of one council, derived from its agent run and removed with it; the agent run is the product object"
+    },
+    {
+      "table": "council_tasks",
+      "disposition": "operational",
+      "why": "the system record of one council, derived from its agent run and removed with it; the agent run is the product object"
+    },
+    {
+      "table": "council_messages",
+      "disposition": "operational",
+      "why": "the system record of one council, derived from its agent run and removed with it; the agent run is the product object"
+    },
+    {
+      "table": "council_artifacts",
+      "disposition": "operational",
+      "why": "the system record of one council, derived from its agent run and removed with it; the agent run is the product object"
+    },
+    {
+      "table": "council_presets",
+      "disposition": "operational",
+      "why": "a configuration one person saved to start councils from, read only by the council setup; it is not synced, versioned or shared"
     },
     {
       "table": "mcp_background_tasks",

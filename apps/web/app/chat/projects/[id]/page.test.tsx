@@ -320,6 +320,18 @@ describe('project detail composer mode (WEB-PROJECT-COMPOSER-MODE-CARRYOVER-01)'
     expect(useChatStore.getState().getComposerToggles(scope).researchEnabled).toBe(false);
   });
 
+  it('leaves Council off in the new chat, because it was armed for this one send', () => {
+    render(<ProjectDetailPage />);
+    const { toggleScope, onSend } = latestComposer();
+    useChatStore.getState().setComposerToggles({ councilEnabled: true }, toggleScope);
+    onSend('merge the ledgers?', undefined, undefined, {
+      workMode: 'auto',
+      projectId: projectFixture.id,
+      council: { config: null },
+    });
+    expect(useChatStore.getState().getComposerToggles(null).councilEnabled).toBe(false);
+  });
+
   it("hands the tools chosen here to the new chat, but not this send's own skill or research", () => {
     useChatStore.getState().setComposerToggles({ codeExecutionEnabled: false }, null);
     render(<ProjectDetailPage />);

@@ -13,6 +13,7 @@ import {
   EXECUTOR_HELD_TASK_STATES,
   findActiveCloudAgentRunForConversation,
 } from '@/lib/services/cloud-agent-run-service';
+import { isCouncilRequestId } from '@/lib/council/run-id';
 import { CLOUD_AGENT_ORPHANED_RUN_AGE_SECONDS } from '@/lib/services/cloud-agent-run-reaper';
 import { managedTurnSlotExhaustedResponse } from './turn-slot';
 
@@ -112,6 +113,7 @@ export async function admitConversationTurn(
         userId: input.userId,
         conversationId,
         excludeRequestId: input.requestId,
+        ...(isCouncilRequestId(input.requestId) ? { councilsToo: true } : {}),
       });
       if (activeRun) return { admitted: false, activeRun };
       agentId = conversation?.agent_id ?? null;
@@ -145,21 +147,28 @@ export async function admitResumedTurn(
   db: DatabaseAdapter,
   input: { userId: string; runId: string; planTier: string | null | undefined },
 ): Promise<ResumedTurnAdmission> {
+  if (getPlanMaxConcurrentTurns(input.planTier) === null) return { admitted: true };
+  return db.transaction((tx) => admitResumedTurnWithin(tx, input));
+}
+
+/** The same, for a caller that wakes the run in this transaction. */
+export async function admitResumedTurnWithin(
+  tx: DatabaseAdapter,
+  input: { userId: string; runId: string; planTier: string | null | undefined },
+): Promise<ResumedTurnAdmission> {
   const limit = getPlanMaxConcurrentTurns(input.planTier);
   if (limit === null) return { admitted: true };
-  return db.transaction(async (tx) => {
-    await tx.query(ACQUIRE_TURN_LOCK, [userTurnsLockKey(input.userId)]);
-    const [row] = await tx.query<{ active: number | string }>(COUNT_OTHER_LIVE_CHAT_RUNS, [
-      input.userId,
-      EXECUTOR_HELD_STATE_VALUES,
-      CLOUD_AGENT_ORPHANED_RUN_AGE_SECONDS,
-      input.runId,
-    ]);
-    const active = Number(row?.active ?? 0);
-    return active >= limit
-      ? { admitted: false, concurrentTurns: { limit, active } }
-      : { admitted: true };
-  });
+  await tx.query(ACQUIRE_TURN_LOCK, [userTurnsLockKey(input.userId)]);
+  const [row] = await tx.query<{ active: number | string }>(COUNT_OTHER_LIVE_CHAT_RUNS, [
+    input.userId,
+    EXECUTOR_HELD_STATE_VALUES,
+    CLOUD_AGENT_ORPHANED_RUN_AGE_SECONDS,
+    input.runId,
+  ]);
+  const active = Number(row?.active ?? 0);
+  return active >= limit
+    ? { admitted: false, concurrentTurns: { limit, active } }
+    : { admitted: true };
 }
 
 /** The 429 a resume over the plan's ceiling answers with, or null when it may run. */

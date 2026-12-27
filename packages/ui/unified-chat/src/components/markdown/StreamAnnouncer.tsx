@@ -48,6 +48,8 @@ export function useStreamAnnouncement(
 
   useEffect(() => {
     latestRef.current = text;
+    // Text that was taken away can come back as other words, which have not been read.
+    consumedRef.current = Math.min(consumedRef.current, text.length);
   }, [text]);
 
   useEffect(() => {

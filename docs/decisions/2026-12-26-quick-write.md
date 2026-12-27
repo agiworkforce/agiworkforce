@@ -41,14 +41,14 @@ an exclusion list. This record keeps what was decided on the way. The feature's 
   nothing.
 - **D-2026-12-26-10.** macOS only. The public desktop app is packaged for macOS alone, so Windows and
   Linux wait for a package. The shell answers without Quick Write there and the page shows nothing.
-- **D-2026-12-26-11.** What a person said is not thrown away because of something they did not mean. Another
+- **D-2026-12-26-24.** What a person said is not thrown away because of something they did not mean. Another
   key or a click drops a press only in its first second, a new press does not wait for the last one to be
   cleaned up, clean-up has a limit of eight seconds, and the last text can be pasted again. Wispr Flow's
   help pages (docs.wisprflow.ai, read 2026-12-26) and the issue trackers of Handy, OpenWhispr, VoiceInk,
   FluidVoice, FreeFlow and Hex (read the same day) show that this is where such a tool wins or loses trust.
-- **D-2026-12-26-12.** Quick Write has a switch of its own. "Dictate into the app you are using" promised
+- **D-2026-12-26-25.** Quick Write has a switch of its own. "Dictate into the app you are using" promised
   less, so having had it on turns nothing on.
-- **D-2026-12-26-13.** Terminals stay refused for now. Claude's Quick write refuses them and Wispr Flow
+- **D-2026-12-26-26.** Terminals stay refused for now. Claude's Quick write refuses them and Wispr Flow
   pastes into them, and many people dictate to coding agents there. A setting that pastes one line and
   never presses Return would be the careful middle; the founder decides.
 

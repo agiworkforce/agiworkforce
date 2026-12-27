@@ -193,6 +193,17 @@ describe('WorkspaceFeatureControls', () => {
     );
   });
 
+  it('starts Council on, and says what it is beside its switch', () => {
+    withPolicy();
+    render(<WorkspaceFeatureControls />);
+
+    const council = screen.getByRole('switch', { name: 'Allow Council' });
+    expect(DEFAULT_WORKSPACE_CONTROLS.featureAccess.council).toBe(true);
+    expect(council).toBeChecked();
+    const row = council.closest('li') as HTMLElement;
+    expect(within(row).getByText(/Several models working on one chat request/)).toBeVisible();
+  });
+
   it('words the Fast mode hint so it is true beside the switch in every state', () => {
     const hint = featureHint('fast_mode');
     expect(hint).toContain('Members can use it only while its switch is on.');

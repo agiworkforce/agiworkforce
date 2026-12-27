@@ -7,11 +7,11 @@ revision: "f51d16e747"
 ---
 # Feature catalog
 
-1158 features in 106 product areas. Each has a stable identifier that never changes. Columns give the state of the code per app: built, partly, no (not built), n/a. Whether a person has seen it work is on each feature's page.
+1159 features in 106 product areas. Each has a stable identifier that never changes. Columns give the state of the code per app: built, partly, no (not built), n/a. Whether a person has seen it work is on each feature's page.
 
 Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [registry.json](registry.json).
 
-**Catalog and capability ledger, reconciled on 2026-12-05.** Against the ledger as it stands now, the catalog and the ledger differ on whether a feature exists on an app in 472 cells; on 2026-12-12 the ledger moved to agree with the page in 204 of them (re-trace of the leader study and an existence review), which left 268; on 2026-12-25 one more settled (F060-02 on mobile, both now say partly built), which left 267; on 2026-12-26 one more settled (F070-12 on desktop, both now say partly built), which leaves 266 (473 was reported on 2026-11-24; the catalog file held 474). Each cell carries a class in `existence_resolution` in [catalog.json](catalog.json), and `existence_review` there holds the totals. The code is the owner of what exists (AGENTS.md section 2), so each class names the evidence used. Nothing here was run in an app; the highest level reached is statically checked, and a string found in a file is not a read of the feature.
+**Catalog and capability ledger, reconciled on 2026-12-05.** Against the ledger as it stands now, the catalog and the ledger differ on whether a feature exists on an app in 472 cells; on 2026-12-12 the ledger moved to agree with the page in 204 of them (re-trace of the leader study and an existence review), which left 268; on 2026-12-25 one more settled (F060-02 on mobile, both now say partly built) and on 2026-12-26 another (F062-09 on web: the ledger now says partly built, because of Council), which leaves 266 (473 was reported on 2026-11-24; the catalog file held 474). Each cell carries a class in `existence_resolution` in [catalog.json](catalog.json), and `existence_review` there holds the totals. The code is the owner of what exists (AGENTS.md section 2), so each class names the evidence used. Nothing here was run in an app; the highest level reached is statically checked, and a string found in a file is not a read of the feature.
 
 | Class | Cells | State | What it means | Catalog shows |
 |---|---:|---|---|---|
@@ -899,7 +899,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F049-08](049-dictation-transcription-and-recording/F049-08-transcript-export-audio-download-and-recording-ret.md) | Transcript export, audio download and recording retention | partly | partly | partly | partly | partly | no |
 | [F049-09](049-dictation-transcription-and-recording/F049-09-recording-notice-and-consent.md) | Recording notice and consent | no | partly | built | built | partly | built |
 | [F049-10](049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md) | Desktop dictation into other apps | n/a | built | no | n/a | n/a | no |
-| [F049-11](049-dictation-transcription-and-recording/F049-11-spoken-rewrite-of-selected-text.md) | Spoken rewrite of selected text | no | built | no | no | no | no |
+| [F049-11](049-dictation-transcription-and-recording/F049-11-spoken-rewrite-of-selected-text.md) | Spoken rewrite of selected text | no | no | no | no | no | no |
 
 ## 50. Audio overviews, speech generation, and music
 
@@ -1132,9 +1132,10 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F062-06](062-multi-agent-and-multi-model-interfaces/F062-06-agent-handoff-with-summary.md) | Agent handoff with summary | no | no | no | no | partly | no |
 | [F062-07](062-multi-agent-and-multi-model-interfaces/F062-07-background-fork-and-conversation-branch.md) | Background fork and conversation branch | partly | partly | partly | built | partly | no |
 | [F062-08](062-multi-agent-and-multi-model-interfaces/F062-08-advisor-consultation.md) | Advisor consultation | no | no | no | built | no | no |
-| [F062-09](062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md) | Side-by-side model comparison | built | no | built | no | no | no |
-| [F062-10](062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md) | Synthesis, agreement and unique findings | no | no | no | no | no | no |
-| [F062-11](062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md) | Comparison sources, cost, rerun and save | no | no | no | no | no | no |
+| [F062-09](062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md) | Side-by-side model comparison | built | built | built | partly | partly | partly |
+| [F062-10](062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md) | Synthesis, agreement and unique findings | partly | partly | partly | partly | partly | partly |
+| [F062-11](062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md) | Comparison sources, cost, rerun and save | partly | partly | partly | partly | partly | partly |
+| [F062-12](062-multi-agent-and-multi-model-interfaces/F062-12-council.md) | Council | built | built | partly | partly | partly | partly |
 
 ## 63. Routines, schedules, and triggers
 
@@ -1912,7 +1913,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F109-09](109-optional-native-and-ambient-extensions/F109-09-on-device-runtime-controls-and-health.md) | On-device runtime controls and health | n/a | n/a | built | no | no | n/a |
 | [F109-10](109-optional-native-and-ambient-extensions/F109-10-on-device-performance-dashboard.md) | On-device performance dashboard | n/a | n/a | partly | no | no | n/a |
 | [F109-11](109-optional-native-and-ambient-extensions/F109-11-hybrid-local-and-cloud-task-and-approval-before-cl.md) | Hybrid local and cloud task, and approval before cloud escalation | n/a | n/a | no | no | no | n/a |
-| [F109-12](109-optional-native-and-ambient-extensions/F109-12-channels-not-built-yet-lock-screen-selected-text-r.md) | Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial) | partly | built | no | n/a | n/a | n/a |
+| [F109-12](109-optional-native-and-ambient-extensions/F109-12-channels-not-built-yet-lock-screen-selected-text-r.md) | Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial) | partly | no | no | n/a | n/a | n/a |
 | [F109-99](109-optional-native-and-ambient-extensions/F109-99-other-items.md) | Other items in Optional native and ambient extensions | n/a | n/a | n/a | n/a | n/a | n/a |
 
 ## 110. Cross-product experiences to include in the product map

@@ -128,7 +128,7 @@ function InstructionField({
         placeholder={label}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={handleKeyDown}
-        className="min-w-0 flex-1 resize-none rounded-md bg-transparent px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+        className="min-w-0 flex-1 resize-none rounded-md bg-transparent px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring placeholder:text-muted-foreground"
       />
       {/* The first Tab from the field goes to Write, which is drawn below Cancel. */}
       <div className="flex shrink-0 flex-col-reverse justify-between">
@@ -197,7 +197,7 @@ function DraftCard({
         ref={body}
         dir="auto"
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words text-sm text-foreground outline-none"
+        className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words rounded-md text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
       >
         {draft.text}
       </p>

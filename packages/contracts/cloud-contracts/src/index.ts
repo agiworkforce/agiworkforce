@@ -64,6 +64,7 @@ export * from './domain-events';
 export * from './tool-events';
 export * from './agent-events';
 export * from './cloud-agent-runs';
+export * from './council';
 export * from './managed-cloud-agent-runs-client';
 export * from './tool-approval-resume';
 export * from './tool-approval-presentation';

@@ -9,7 +9,7 @@ revision: f51d16e747
 
 <!-- Generated from the knowledge-base pages by scripts/generate-knowledge-base-index.mjs (pnpm generate:knowledge-base-index); pnpm check:knowledge-base-index compares the bytes. -->
 
-2087 pages. Machine-readable: [index.json](index.json). Large generated sets are summarised, not listed.
+2088 pages. Machine-readable: [index.json](index.json). Large generated sets are summarised, not listed.
 
 ## area (106)
 
@@ -199,9 +199,9 @@ revision: f51d16e747
 
 - [Evidence](70-qa/evidence/README.md) `DOC-70-qa-evidence-readme`
 
-## feature (1158)
+## feature (1159)
 
-- 1158 pages under `20-features/`; see that folder's README.
+- 1159 pages under `20-features/`; see that folder's README.
 
 ## gap-list (106)
 

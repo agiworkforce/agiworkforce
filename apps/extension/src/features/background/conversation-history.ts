@@ -6,6 +6,7 @@ import {
   parseGeneratedFilesDelta,
   readPersistedInteractiveCards,
   CONVERSATION_TITLE_MAX_LENGTH,
+  type CouncilMessageReference,
   type GeneratedFileWire,
   type ManagedCloudAgentRunReference,
   type ManagedCloudConversation,
@@ -33,7 +34,9 @@ import {
 import { cloudMirroringEnabledSnapshot } from '../privacy/cloudMirroring';
 import { ROUTING_TASK_TYPES } from '../cloud-bridge/managedChatRouting';
 import { isChromeVideoTaskId } from '../cloud-bridge/videoTaskId';
+import { councilOwnsAnswer, readCouncilTurn, type CouncilStart } from '../../lib/councilTurn';
 import { UUID_PATTERN } from '../../lib/uuid';
+import { t } from '../../i18n';
 import {
   CODE_EXECUTION_OUTPUT_MAX_CHARS,
   type ManagedCodeExecution,
@@ -106,6 +109,8 @@ export interface HistoryMessage {
   codeExecution?: ManagedCodeExecution;
   videoTaskId?: string;
   videoStartId?: string;
+  council?: CouncilMessageReference;
+  councilStart?: CouncilStart;
   attachments?: SidePanelMessageAttachment[];
   pages?: SidePanelPageReference[];
   sources?: SidePanelSource[];
@@ -423,6 +428,7 @@ function normalizeHistoryMessage(
     if (typeof message['videoStartId'] === 'string' && UUID_PATTERN.test(message['videoStartId'])) {
       normalized.videoStartId = message['videoStartId'];
     }
+    Object.assign(normalized, readCouncilTurn(message));
     const sources = readStoredSources(message['sources']);
     if (sources.length > 0) normalized.sources = sources;
     const citations = readStoredSources(message['citations']);
@@ -1563,6 +1569,44 @@ export async function settleStoredVideoStart(
   });
 }
 
+/** Records how a council's start ended, whichever chat the panel shows by then. */
+export async function settleStoredCouncilStart(
+  owner: ManagedCloudOwner,
+  conversationId: string,
+  startId: string,
+  result: { council: CouncilMessageReference } | { errorText: string; refused: boolean },
+): Promise<boolean> {
+  assertManagedCloudOwner(owner);
+  if (!isSafeConversationId(conversationId) || !UUID_PATTERN.test(startId)) return false;
+  return mutateStore(async (store) => {
+    const entry = store.conversations.find(
+      (item) => item.id === conversationId && sameManagedCloudOwner(item.owner, owner),
+    );
+    const turn = entry?.messages.find(
+      (item) => item.role === 'assistant' && item.councilStart?.id === startId,
+    );
+    if (!entry || !turn) return false;
+    const { error: _error, errorText: _errorText, councilStart: _start, ...pending } = turn;
+    const settled: HistoryMessage =
+      'council' in result
+        ? { ...pending, council: result.council }
+        : {
+            ...pending,
+            councilStart: { id: startId, ...(result.refused ? { refused: true as const } : {}) },
+            error: true,
+            errorText: result.errorText,
+          };
+    const messages = normalizeMessages(
+      entry.messages.map((item) => (item === turn ? settled : item)),
+    );
+    store.conversations = store.conversations.map((item) =>
+      item === entry ? { ...entry, messages } : item,
+    );
+    await writeStore(store);
+    return true;
+  });
+}
+
 function normalizeBackgroundAnswer(value: string): string {
   const answer = value.trim();
   if (answer.length <= MAX_HISTORY_CONTENT_CHARS) return answer;
@@ -1924,6 +1968,29 @@ function unsavedReplyAfter(
   return [unsaved];
 }
 
+/**
+ * A council question the account never received: its start was lost before it arrived. The account's
+ * copy of the chat lacks it, so it is kept here as a turn that failed, with the person's words.
+ */
+function unsavedCouncilTurn(
+  remote: readonly HistoryMessage[],
+  local: readonly HistoryMessage[],
+): HistoryMessage[] {
+  const [question, answer] = local.slice(-2);
+  if (question?.role !== 'user' || !answer?.councilStart || answer.council) return [];
+  const saved = new Set(remote.map((message) => message.cloudMessageId));
+  if (saved.has(answer.cloudMessageId) || saved.has(question.cloudMessageId)) return [];
+  return [
+    question,
+    {
+      ...answer,
+      councilStart: { ...answer.councilStart, refused: true },
+      error: true,
+      errorText: answer.errorText ?? t('spCouncilStartFailed'),
+    },
+  ];
+}
+
 function retainDeviceActivity(
   message: HistoryMessage,
   previous: readonly HistoryMessage[],
@@ -1933,6 +2000,15 @@ function retainDeviceActivity(
     (candidate) => candidate.cloudMessageId === message.cloudMessageId,
   );
   const local = matches.length === 1 ? matches[0] : undefined;
+  // A council's question is saved with the pages sent in it. Here it stays the words the person
+  // wrote, beside the pages they attached.
+  if (
+    local?.role === 'user' &&
+    message.role === 'user' &&
+    local.pages?.length &&
+    message.content.startsWith(`${local.content}\n\n`)
+  )
+    return { ...message, content: local.content, pages: local.pages };
   if (
     !local ||
     local.runtime !== 'managed-cloud' ||
@@ -2083,7 +2159,10 @@ export async function importManagedCloudConversationHistory(
       const unsavedReply =
         incoming.messages === undefined
           ? []
-          : unsavedReplyAfter(incoming.messages, existing?.messages ?? []);
+          : [
+              ...unsavedReplyAfter(incoming.messages, existing?.messages ?? []),
+              ...unsavedCouncilTurn(incoming.messages, existing?.messages ?? []),
+            ];
       const markedMessages =
         incoming.messages === undefined
           ? messages
@@ -2287,7 +2366,11 @@ export function cloudMessageSyncFingerprint(message: HistoryMessage): string {
 
 export function pendingCloudMessages(entry: ConversationEntry): HistoryMessage[] {
   return entry.messages.filter(
-    (message) =>
+    (message, index) =>
+      // The account saves a council's question and answer itself. Sending this device's copy
+      // would put an older text over the answer, or the question after it.
+      !councilOwnsAnswer(message) &&
+      !(message.role === 'user' && councilOwnsAnswer(entry.messages[index + 1])) &&
       message.content.trim().length > 0 &&
       (message.cloudSyncedAt === undefined ||
         message.cloudSyncedChars !== message.content.length ||

@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-26",
- "built_at_commit": "eeb3e49211",
+ "built_on": "2026-12-27",
+ "built_at_commit": "742674f215",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -39471,9 +39471,9 @@
     "Phone disclosure: 'Your voice is transcribed on this device and never recorded.' for on-device, or a streaming disclosure for live calls (apps/mobile/src/features/voice/components/VoiceOnboardingSheet.tsx:8-11). It is shown once per install (apps/mobile/stores/settingsStore.ts:56, 134).",
     "Command line: the agreement names the destination (managed account, provider API with a key, or a local program), and is remembered in a file per destination (apps/cli/src/voice.rs:379-407).",
     "Chrome extension: remembered in browser local storage under agi.notice.microphone (apps/extension/src/features/side-panel/voice.ts:25, 76-131).",
-    "Web: no consent step found in the dictation path. Quick Write on the desktop asks for confirmation when turned on (apps/desktop/electron/main.ts, confirmQuickWrite)."
+    "Web: no consent step found in the dictation path. Desktop 'dictate into other apps' asks for confirmation when turned on (apps/desktop/electron/main.ts:2078, 2251-2256)."
    ],
-   "on_each_app": "Web: unverified; no notice found in the code I opened. Desktop: unverified for in-app dictation; confirmation exists for Quick Write. Phone: done (a Continue button, not a tick-box agreement). Command line: done. Chrome extension: done. VS Code: missing per brief.",
+   "on_each_app": "Web: unverified; no notice found in the code I opened. Desktop: unverified for in-app dictation; confirmation exists for dictate-into-apps. Phone: done (a Continue button, not a tick-box agreement). Command line: done. Chrome extension: done. VS Code: missing per brief.",
    "implementation": {
     "web": "missing",
     "desktop": "partial",
@@ -39536,18 +39536,16 @@
    "items": [
     "S49.28"
    ],
-   "use": "Hold a key in any app on the Mac to dictate there, or to have text written or changed there. The feature is called Quick Write.",
+   "use": "A global keyboard shortcut dictates text into whatever app is in front, not just the product window.",
    "how_people_use_it": [
-    "Turn on 'Write anywhere' under Quick Write in Settings, Desktop app, confirm, and allow Accessibility and Microphone (apps/web/features/desktop-host/components/QuickWriteSettings.tsx).",
-    "Hold the Dictate key (Right Command by default), speak and let go. Alt+Shift+V starts and stops without holding.",
-    "Hold the Speak key to say what to write, or the Type key to type it. Selected text is changed in place."
+    "Turn on 'Dictate into the app you are using' in desktop settings (apps/web/features/desktop-host/components/DesktopSettingsSection.tsx:57, 380-384), grant accessibility access, then press the dictation shortcut while typing in another app. A small floating bar appears; press again to stop."
    ],
    "how_it_should_work": [
-    "The shell reads the app in front once per press and decides where the text goes (apps/desktop/electron/quickWrite/session.ts).",
-    "Text goes in once, into the same app. If another app came to the front, nothing takes text, or the app is a terminal or excluded, it is copied and the panel says why. A password manager or a macOS sign-in prompt records nothing (apps/desktop/electron/quickWrite/apps.ts).",
-    "A press records for five minutes at most and then finishes by itself."
+    "The shortcut checks the preference. If the app in front is readable, a bar window opens there (apps/desktop/electron/main.ts:1919-1939; apps/desktop/electron/dictationBar.ts:56); otherwise it dictates into the desktop app.",
+    "Text is cleaned: line breaks become spaces and invisible characters are removed (apps/desktop/electron/dictationElsewhere.ts:~50-75). Sessions stop after 10 minutes (dictationElsewhere.ts:45). Password and keychain windows are never typed into (dictationElsewhere.ts:17-27).",
+    "If typing fails, the text is copied to the clipboard and the person is notified (dictationElsewhere.ts deps copyText and notify)."
    ],
-   "on_each_app": "Desktop: built, macOS only, off until turned on; one run seen on 2026-12-26 (hold to dictate into TextEdit). Web, phone, Chrome extension and command line: not applicable.",
+   "on_each_app": "Desktop: the brief says missing, but the code exists and is behind a setting; needs QA. Web, phone, Chrome extension: not applicable. Command line: not applicable.",
    "implementation": {
     "web": "n/a",
     "desktop": "built",
@@ -39592,7 +39590,7 @@
     "desktop"
    ],
    "status_quotes": {
-    "desktop": "macOS only; no organization switch; saved words do not steer speech recognised on the Mac",
+    "desktop": "macOS only: other platforms never get the setting and typing needs the macOS helper",
     "mobile": "Web, phone, CLI, VS Code and Chrome: not applicable.",
     "chrome": "Web, phone, CLI, VS Code and Chrome: not applicable."
    },
@@ -39608,17 +39606,17 @@
    "items": [
     "S49.29"
    ],
-   "use": "Select text and speak an instruction to rewrite it.",
+   "use": "Would let a person select text and speak an instruction to rewrite it.",
    "how_people_use_it": [
-    "On the Mac, with Quick Write on: select text in any app, hold the Speak key, say the change and let go."
+    "Not built."
    ],
    "how_it_should_work": [
-    "The result replaces the selection as plain text. A long result, or one whose selection changed, is shown first (apps/desktop/electron/quickWrite/session.ts; apps/web/features/desktop-host/lib/quick-write-view.ts)."
+    "Not built in any app I opened."
    ],
-   "on_each_app": "Desktop: built on macOS as part of Quick Write, not seen running. Missing in the other five apps.",
+   "on_each_app": "Missing in all six apps per the brief.",
    "implementation": {
     "web": "missing",
-    "desktop": "built",
+    "desktop": "missing",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -39630,18 +39628,16 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "not seen by a person",
+    "desktop": "n/a",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "available_on": [
-    "desktop"
-   ],
+   "available_on": [],
    "implementation_ledger": {
     "web": "missing",
-    "desktop": "built",
+    "desktop": "missing",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -39649,7 +39645,7 @@
    },
    "implementation_page": {
     "web": "missing",
-    "desktop": "built",
+    "desktop": "missing",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -50119,54 +50115,57 @@
     "Failure: each panel shows its own error; one failed model does not stop the other.",
     "Limits: web shows two or three slots; mobile is fixed to two; mobile refuses attachments (prompt text only)."
    ],
-   "on_each_app": "Web: done (two or three models, parallel with plan concurrency). Mobile: done (two models, Local mode refused). Desktop: no route or screen found. Command-line, VS Code and Chrome: missing. The brief marks web as missing; the code shows it exists.",
+   "on_each_app": "Web: done (two or three models, parallel with plan concurrency). Mobile: done (two models, Local mode refused). Desktop: no screen of its own. Command-line, VS Code and Chrome: no side-by-side view. Council gives every app parallel independent answers.",
    "implementation": {
     "web": "built",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "built",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "server": {
     "api": "n/a",
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "not seen by a person",
-    "cli": "n/a",
-    "vscode": "n/a",
-    "chrome": "n/a"
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
-    "mobile"
+    "desktop",
+    "mobile",
+    "cli",
+    "vscode",
+    "chrome"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "built",
+    "desktop": "built",
     "mobile": "built",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
+   "page_read_on": "2026-11-24, corrected 2026-12-26",
    "implementation_page": {
     "web": "built",
-    "desktop": "missing",
+    "desktop": "partial",
     "mobile": "built",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
-   "status_differs": [
-    "web"
+   "status_differs": [],
+   "status_unfinished_noted": [
+    "desktop"
    ],
-   "status_unfinished_noted": [],
-   "status_quotes": {
-    "web": "The brief marks web as missing; the code shows web compare exists."
-   },
+   "status_quotes": {},
    "status_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why"
   },
   {
@@ -50181,51 +50180,60 @@
     "S62.22",
     "S62.23"
    ],
-   "use": "Would combine parallel answers into one answer, highlight where models agree or disagree, and list findings unique to each model.",
+   "use": "Combines parallel answers into one answer and shows where they differed, in Council. Agreement and findings unique to each model are not listed yet.",
    "how_people_use_it": [
-    "Not implemented. The comparison shows each answer separately, with no combined text."
+    "Ask a council and read its one answer; on the web the report lists where the answers differed.",
+    "The compare screens show each answer separately, with no combined text."
    ],
    "how_it_should_work": [
-    "Should produce one synthesized answer and mark agreement and disagreement between models.",
-    "Today only the mobile Faster badge compares answers, and it compares time, not content."
+    "Produces one answer that weighs arguments, not votes. Should also mark agreement and list findings unique to each model.",
+    "The mobile Faster badge compares time, not content."
    ],
-   "on_each_app": "Missing on all apps per the brief. No synthesis step was found in the web comparison hook or the mobile comparison screen.",
+   "on_each_app": "One answer on every app through Council. Disagreements in full on the web, desktop and phone, the open ones elsewhere. Agreement and unique findings: missing everywhere.",
    "implementation": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "server": {
     "api": "n/a",
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
-    "cli": "n/a",
-    "vscode": "n/a",
-    "chrome": "n/a"
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
    },
-   "available_on": [],
+   "available_on": [
+    "web",
+    "desktop",
+    "mobile",
+    "cli",
+    "vscode",
+    "chrome"
+   ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
+   "page_read_on": "2026-11-24, corrected 2026-12-26",
    "implementation_page": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "status_differs": [],
    "status_unfinished_noted": [],
@@ -50245,57 +50253,146 @@
     "S62.27",
     "S62.28"
    ],
-   "use": "Would show the sources every model used, estimate cost before a run, let the user rerun one model, and save a comparison for later.",
+   "use": "Council shows the estimate before a run, lists the sources and keeps the result in the chat. Rerunning one model is not built, and the compare screens have none of these.",
    "how_people_use_it": [
+    "Council: read the estimate in the setup, open the sources in the report, open the chat again later.",
     "Web: a note under the prompt says each answer counts as a message on the plan and that answers are not saved to chats. A Chat with button on each answer opens a normal chat with that model.",
     "Mobile: there is no cost estimate, rerun or save control."
    ],
    "how_it_should_work": [
-    "Should show combined sources, a cost estimate before sending, a rerun control per panel, and a saved comparison list.",
-    "Today a comparison exists only in page memory: leaving the page or reloading clears it."
+    "Should also let the person run one participant again.",
+    "A comparison exists only in page memory: leaving the page or reloading clears it."
    ],
-   "on_each_app": "Missing on all apps per the brief. The web page states that comparison answers are not saved and that memory is off for them.",
+   "on_each_app": "Estimate and saved result on every app through Council; sources everywhere but the CLI. Rerun: missing everywhere.",
    "implementation": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "server": {
     "api": "n/a",
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
-    "cli": "n/a",
-    "vscode": "n/a",
-    "chrome": "n/a"
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
    },
-   "available_on": [],
+   "available_on": [
+    "web",
+    "desktop",
+    "mobile",
+    "cli",
+    "vscode",
+    "chrome"
+   ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
+   "page_read_on": "2026-11-24, corrected 2026-12-26",
    "implementation_page": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {},
    "status_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why"
+  },
+  {
+   "id": "F062-12",
+   "area": "62",
+   "area_slug": "062-multi-agent-and-multi-model-interfaces",
+   "area_title": "Multi-agent and multi-model interfaces",
+   "name": "Council",
+   "slug": "council",
+   "items": [
+    "S62.20",
+    "S62.21",
+    "S62.24",
+    "S62.25",
+    "S62.26",
+    "S62.28"
+   ],
+   "use": "Several models work on one request as a team: plan, blind answers, criticism, and one final answer in the chat.",
+   "how_people_use_it": [
+    "Web and desktop: choose Council in the + menu, open its setup if wanted, send the message, follow it in the panel and read the answer.",
+    "Phone and Chrome: the same menu, with the default, a ready-made or a saved council.",
+    "VS Code: AGI Code: Ask a Council. CLI: agi council."
+   ],
+   "how_it_should_work": [
+    "Shows what it usually uses and where it stops before it starts, and never passes that limit.",
+    "No responder sees another answer, and the final decision does not count votes.",
+    "Says what it could not do."
+   ],
+   "on_each_app": "Web and desktop: all of it. Mobile, CLI, VS Code, Chrome: start, follow and control; roles, models and limits on the web.",
+   "items_shared": true,
+   "implementation": {
+    "web": "built",
+    "desktop": "built",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
+   },
+   "server": {
+    "api": "n/a",
+    "platform": "n/a"
+   },
+   "verification": {
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
+   },
+   "available_on": [
+    "web",
+    "desktop",
+    "mobile",
+    "cli",
+    "vscode",
+    "chrome"
+   ],
+   "implementation_ledger": {
+    "web": "built",
+    "desktop": "built",
+    "mobile": "built",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
+   },
+   "page_read_on": "2026-12-26",
+   "implementation_page": {
+    "web": "built",
+    "desktop": "built",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
+   },
+   "status_differs": [],
+   "status_unfinished_noted": [
+    "mobile"
+   ],
+   "status_quotes": {},
+   "status_basis": "capability ledger, rolled up from items that belong to other features of the area; page read on 2026-12-26"
   },
   {
    "id": "F063-01",
@@ -56490,16 +56587,16 @@
     "S70.20",
     "S70.23"
    ],
-   "use": "Items the brief marked not applicable (local agent daemon, cross-app dictation, local model management) or missing (local MCP servers, active-app context). Three of them have been built since, in part or in full.",
+   "use": "Items the brief marks not applicable (local agent daemon, cross-app dictation, local model management) or missing (local MCP servers, active-app context).",
    "how_people_use_it": [
-    "Local MCP servers: Settings, Developer, for coding sessions on this computer.",
-    "Dictation into other apps, and writing from the selection or the window in front: Quick Write, macOS only (F049-10)."
+    "Not available to users in the desktop app as far as the code shows.",
+    "MCP and approval-review files exist for developer tools; see things_that_look_wrong."
    ],
    "how_it_should_work": [
-    "The local agent daemon and local model management should not appear in the desktop app.",
-    "Local MCP tools and the app in front do not reach the chat assistant."
+    "Not-applicable items should not appear in the UI.",
+    "Missing items (local MCP servers, reading the active app) need new work before they can be tested."
    ],
-   "on_each_app": "Desktop only. Cross-app dictation: built on macOS. Local MCP servers and active-app context: partly built. Local agent daemon and local model management: n/a.",
+   "on_each_app": "Brief: local agent daemon, cross-app dictation, local model management are n/a on all apps. Local MCP servers and active-app context are missing on desktop.",
    "implementation": {
     "web": "n/a",
     "desktop": "partial",
@@ -56514,7 +56611,7 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "not seen by a person",
+    "desktop": "n/a",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -56525,7 +56622,7 @@
    ],
    "implementation_ledger": {
     "web": "n/a",
-    "desktop": "partial",
+    "desktop": "missing",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -56539,7 +56636,9 @@
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "status_differs": [],
+   "status_differs": [
+    "desktop"
+   ],
    "status_unfinished_noted": [],
    "status_quotes": {
     "desktop": "Local MCP servers (S70.17): list, add, remove, enable, test, tools, logs, open config and approval review are runtime commands",
@@ -84570,7 +84669,7 @@
    ],
    "how_it_should_work": [
     "The press goes to Quick Ask when it is visible, otherwise to a visible main window, otherwise Quick Ask is raised (apps/desktop/electron/voiceDictation.ts:34-45).",
-    "With Quick Write on and another app in front, the press starts or ends a dictation into that app instead (apps/desktop/electron/main.ts, dictateFromShortcut).",
+    "A press also tries the 'dictate into focused app' path first when it is turned on or already listening (apps/desktop/electron/main.ts:1921-1930).",
     "The desktop sends a toggle message to the page, which does the capture (voiceDictation.ts:47-49).",
     "Failures are recorded as telemetry events (voice_shortcut, refused or failed)."
    ],
@@ -84622,7 +84721,7 @@
    ],
    "status_quotes": {
     "web": "Chrome: none (brief: missing)",
-    "desktop": "Holding a key to talk works on macOS only.",
+    "desktop": "no local transcription path was found on this route",
     "mobile": "Mobile has no system-level dictation start; only a widget or shortcut opens the voice screen",
     "cli": "Chrome: none (brief: missing)",
     "vscode": "Chrome: none (brief: missing)"
@@ -85142,19 +85241,18 @@
     "S109.16",
     "S109.17"
    ],
-   "use": "Ways to reach AGI from outside the main apps, most of them not built. Selected-text rewrite is built on the Mac.",
+   "use": "Planned ways to reach AGI from outside the main apps.",
    "how_people_use_it": [
-    "Selected text in any Mac app: Quick Write, the Speak or Type key (F049-10).",
-    "The rest is not reachable from any app except messaging (see the next note)."
+    "Not reachable from any app except messaging (see the next note)."
    ],
    "how_it_should_work": [
-    "Lock-screen widget, wearable voice, telephone access and spatial interface: no code found (desktop, mobile or web).",
+    "Lock-screen widget, selected-text rewrite, wearable voice, telephone access and spatial interface: no code found (desktop, mobile or web).",
     "Messaging: a Slack events route exists (apps/web/app/api/webhooks/slack/route.ts) and calls the trigger ingest path, but the brief says the owner still has to create the Slack app, set secrets and apply migration 0333 before it works. The GitHub webhook route at apps/web/app/api/github/webhook/route.ts:253 handles review requests, not chat."
    ],
-   "on_each_app": "Web: 16 partial, 15 missing; mobile: 02, 12, 17 missing; desktop: 08 built on macOS.",
+   "on_each_app": "Web: 16 partial, 15 missing; mobile: 02, 12, 17 missing; desktop: 08 missing.",
    "implementation": {
     "web": "partial",
-    "desktop": "built",
+    "desktop": "missing",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
@@ -85166,19 +85264,18 @@
    },
    "verification": {
     "web": "not seen by a person",
-    "desktop": "not seen by a person",
+    "desktop": "n/a",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
    "available_on": [
-    "web",
-    "desktop"
+    "web"
    ],
    "implementation_ledger": {
     "web": "partial",
-    "desktop": "built",
+    "desktop": "missing",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
@@ -85186,16 +85283,14 @@
    },
    "implementation_page": {
     "web": "partial",
-    "desktop": "partial",
+    "desktop": "missing",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
    "status_differs": [],
-   "status_unfinished_noted": [
-    "desktop"
-   ],
+   "status_unfinished_noted": [],
    "status_quotes": {
     "cli": "Mobile, desktop, CLI, VS Code, Chrome: no Slack screen found.",
     "vscode": "Mobile, desktop, CLI, VS Code, Chrome: no Slack screen found.",

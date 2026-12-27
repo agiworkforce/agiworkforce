@@ -45,7 +45,11 @@ jest.mock('@clerk/expo', () => ({ useSession: () => ({ session: null }) }));
 
 interface MockComposerProps {
   attachRef?: { current: unknown };
-  onSend: (text: string, attachments?: Attachment[]) => Promise<unknown> | unknown;
+  onSend: (
+    text: string,
+    attachments?: Attachment[],
+    council?: ArmedCouncil,
+  ) => Promise<unknown> | unknown;
   onRefusedSendChange: (refused: boolean) => void;
 }
 let mockComposerProps = {} as MockComposerProps;
@@ -173,6 +177,11 @@ jest.mock('@/services/llmGate', () => ({
   ensureCloudSendConsent: () => mockEnsureCloudSendConsent(),
 }));
 
+const mockStartCouncilTurn = jest.fn();
+jest.mock('@/src/features/council/startCouncilTurn', () => ({
+  startCouncilTurn: (...args: unknown[]) => mockStartCouncilTurn(...args),
+}));
+
 const mockRunImageGenerationTurn = jest.fn();
 jest.mock('@/src/features/chat/actions/runImageGenerationTurn', () => ({
   ...jest.requireActual('@/src/features/chat/actions/runImageGenerationTurn'),
@@ -182,6 +191,7 @@ jest.mock('@/src/features/chat/actions/runImageGenerationTurn', () => ({
 import { Alert } from 'react-native';
 import { OfflineQueueAdmissionError, offlineQueue } from '@/services/offlineQueue';
 import ChatScreen from '../app/(app)/chat/[id]';
+import { useCouncilComposerStore, type ArmedCouncil } from '../src/features/council/composerStore';
 import { REDUCED_SENSITIVE_CONTENT_REFUSAL } from '../lib/contentFilter';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useChatExecutionStore, useChatStore } from '../stores/chatStore';
@@ -1395,5 +1405,67 @@ describe('a send in a Cloud chat this account has not allowed to share with AI p
     await sendFromComposer('Next steps?');
     expect(sendMessage).toHaveBeenCalledTimes(1);
     expect(sendMessage.mock.calls[0]?.[1]).toBe('Next steps?');
+  });
+});
+
+describe('a message for a council', () => {
+  const council: ArmedCouncil = {
+    choice: 'default',
+    name: null,
+    config: null,
+    limit: { unit: 'plan_percent', value: 12 },
+    counted: { objectiveChars: 0, denseChars: 0, chat: ' ' },
+  };
+  const REFUSAL = 'A council is already working in this chat. Wait for it, or stop it first.';
+
+  beforeEach(() => {
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+    useCouncilComposerStore.setState({ armed: { 'thread-1': council } });
+    seedThread([QUESTION], 'cloud');
+  });
+
+  afterEach(() => {
+    useCouncilComposerStore.setState({ armed: {} });
+    useChatAppModeStore.setState({ appMode: 'local' });
+  });
+
+  it('starts it in this chat, never as an ordinary turn, and turns Council off again', async () => {
+    const sendMessage = jest.fn().mockResolvedValue(true);
+    useChatExecutionStore.setState({ sendMessage });
+    mockStartCouncilTurn.mockResolvedValue({ started: true });
+    render(<ChatScreen />);
+    await act(async () => {
+      expect(await mockComposerProps.onSend('Rewrite it?', undefined, council)).toBe(true);
+    });
+    expect(mockStartCouncilTurn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        conversationId: 'thread-1',
+        objective: 'Rewrite it?',
+        council,
+      }),
+    );
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(useCouncilComposerStore.getState().armed).toEqual({});
+  });
+
+  it('shows the reason of a refusal and keeps Council armed for the draft it gives back', async () => {
+    mockStartCouncilTurn.mockResolvedValue({ started: false, message: REFUSAL });
+    const screen = render(<ChatScreen />);
+    await act(async () => {
+      expect(await mockComposerProps.onSend('Rewrite it?', undefined, council)).toBe(false);
+    });
+    expect(screen.getByText(REFUSAL)).toBeTruthy();
+    expect(useCouncilComposerStore.getState().armed).toEqual({ 'thread-1': council });
+  });
+
+  it('leaves a message that was not meant for it an ordinary turn', async () => {
+    const sendMessage = jest.fn().mockResolvedValue(true);
+    useChatExecutionStore.setState({ sendMessage });
+    render(<ChatScreen />);
+    await act(async () => {
+      await mockComposerProps.onSend('And the tests?');
+    });
+    expect(mockStartCouncilTurn).not.toHaveBeenCalled();
+    expect(sendMessage).toHaveBeenCalledTimes(1);
   });
 });

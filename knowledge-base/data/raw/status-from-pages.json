@@ -14382,39 +14382,46 @@
       {
         "id": "F062-09",
         "web": "built",
-        "desktop": "not built",
+        "desktop": "partly built",
         "mobile": "built",
-        "cli": "not built",
-        "vscode": "not built",
-        "chrome": "not built",
-        "differs_from_status_table": [
-          {
-            "app": "Web",
-            "table_says": "not built",
-            "page_says": "built",
-            "quote": "The brief marks web as missing; the code shows web compare exists."
-          }
-        ]
+        "cli": "partly built",
+        "vscode": "partly built",
+        "chrome": "partly built",
+        "differs_from_status_table": [],
+        "read_on": "2026-11-24, corrected 2026-12-26"
       },
       {
         "id": "F062-10",
-        "web": "not built",
-        "desktop": "not built",
-        "mobile": "not built",
-        "cli": "not built",
-        "vscode": "not built",
-        "chrome": "not built",
-        "differs_from_status_table": []
+        "web": "partly built",
+        "desktop": "partly built",
+        "mobile": "partly built",
+        "cli": "partly built",
+        "vscode": "partly built",
+        "chrome": "partly built",
+        "differs_from_status_table": [],
+        "read_on": "2026-11-24, corrected 2026-12-26"
       },
       {
         "id": "F062-11",
-        "web": "not built",
-        "desktop": "not built",
-        "mobile": "not built",
-        "cli": "not built",
-        "vscode": "not built",
-        "chrome": "not built",
-        "differs_from_status_table": []
+        "web": "partly built",
+        "desktop": "partly built",
+        "mobile": "partly built",
+        "cli": "partly built",
+        "vscode": "partly built",
+        "chrome": "partly built",
+        "differs_from_status_table": [],
+        "read_on": "2026-11-24, corrected 2026-12-26"
+      },
+      {
+        "id": "F062-12",
+        "web": "built",
+        "desktop": "built",
+        "mobile": "partly built",
+        "cli": "partly built",
+        "vscode": "partly built",
+        "chrome": "partly built",
+        "differs_from_status_table": [],
+        "read_on": "2026-12-26"
       },
       {
         "id": "F063-01",

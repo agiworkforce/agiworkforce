@@ -156,6 +156,7 @@ vi.mock('@/lib/services/managed-compute-access', async () => {
   return {
     evaluateManagedComputeSubscriptionAccess: vi.fn(),
     evaluateManagedComputeWorkspaceAccess: vi.fn(),
+    scopedRequestForOrganization: vi.fn(),
     evaluateManagedComputeAccess: () => mocks.computeAccess(),
     buildManagedComputeAccessGateResponse: (decision: { allowed: boolean; code: string }) =>
       decision.allowed

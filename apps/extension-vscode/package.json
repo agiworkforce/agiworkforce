@@ -669,6 +669,16 @@
         "icon": "$(cloud-upload)"
       },
       {
+        "command": "agi-workforce.askCouncil",
+        "title": "AGI Code: Ask a Council",
+        "icon": "$(organization)"
+      },
+      {
+        "command": "agi-workforce.followCouncil",
+        "title": "AGI Code: Follow the Last Council",
+        "icon": "$(organization)"
+      },
+      {
         "command": "agi-workforce.openCloudCodeSession",
         "title": "AGI Code: Open AGI Code Session",
         "icon": "$(cloud)"

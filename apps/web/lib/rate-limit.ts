@@ -443,6 +443,23 @@ export const rateLimitConfigs = {
     window: '1 m',
     failClosed: false, // Refusing a reconnect strands a run that is still going
   },
+  // Each start holds and spends on many model calls, so a limiter that cannot
+  // answer refuses it.
+  'council-start': {
+    limit: 6,
+    window: '1 m',
+    failClosed: true,
+  },
+  'council-estimate': {
+    limit: 60,
+    window: '1 m', // recalculated while a person edits a council
+    failClosed: false,
+  },
+  'council-action': {
+    limit: 60,
+    window: '1 m',
+    failClosed: false, // Refusing a stop would keep a council spending
+  },
   'image-generation': {
     limit: 10,
     window: '1 m', // 10 image generation requests per minute (expensive operation)

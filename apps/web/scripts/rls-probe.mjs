@@ -89,6 +89,13 @@ const RLS_TABLES = [
   'user_shortcuts',
   'email_preferences',
   'search_history',
+  'mcp_background_tasks',
+  'councils',
+  'council_agents',
+  'council_tasks',
+  'council_messages',
+  'council_artifacts',
+  'council_presets',
 ];
 
 function parseTarget(argv) {
@@ -175,6 +182,9 @@ async function cleanup(client, fixture) {
   await client.query('delete from public.media_assets where user_id = any($1)', [fixture.users]);
   await client.query('delete from public.user_projects where user_id = any($1)', [fixture.users]);
   await client.query('delete from public.scheduled_tasks where user_id = any($1)', [fixture.users]);
+  await client.query('delete from public.mcp_background_tasks where user_id = any($1)', [
+    fixture.users,
+  ]);
   await client.query('delete from public.cloud_agent_runs where user_id = any($1)', [
     fixture.users,
   ]);
@@ -202,6 +212,47 @@ async function cleanup(client, fixture) {
   await client.query('delete from public.organizations where id = any($1::uuid[])', [
     fixture.organizations,
   ]);
+}
+
+/** Its rows go with the run and the account, so `cleanup` names none of these tables. */
+async function seedCouncil(client, userId, runId) {
+  await client.query(
+    `insert into public.councils (run_id, user_id, launch_id, objective, config, spend_limit_microusd)
+     values ($1, $2, $3, 'RLS probe', '{}'::jsonb, 1)`,
+    [runId, userId, randomUUID()],
+  );
+  const {
+    rows: [agent],
+  } = await client.query(
+    `insert into public.council_agents
+       (run_id, user_id, agent_key, position, function, role, name, model)
+     values ($1, $2, 'lead', 0, 'architect', 'lead', 'RLS probe', 'probe-model')
+     returning id`,
+    [runId, userId],
+  );
+  const {
+    rows: [task],
+  } = await client.query(
+    `insert into public.council_tasks (run_id, user_id, agent_id, task_key, kind, stage, title)
+     values ($1, $2, $3, 'plan', 'plan', 'plan', 'RLS probe')
+     returning id`,
+    [runId, userId, agent.id],
+  );
+  await client.query(
+    `insert into public.council_messages (run_id, user_id, kind, author, body)
+     values ($1, $2, 'instruction', 'person', 'RLS probe')`,
+    [runId, userId],
+  );
+  await client.query(
+    `insert into public.council_artifacts
+       (run_id, user_id, agent_id, task_id, name, version, content)
+     values ($1, $2, $3, $4, 'RLS probe', 1, 'RLS probe')`,
+    [runId, userId, agent.id, task.id],
+  );
+  await client.query(
+    `insert into public.council_presets (user_id, name, config) values ($1, 'RLS probe', '{}'::jsonb)`,
+    [userId],
+  );
 }
 
 async function seed(client, fixture) {
@@ -330,10 +381,20 @@ async function seed(client, fixture) {
        values ($1, 'RLS probe', 'once', 'notification')`,
       [userId],
     );
-    await client.query(
+    const {
+      rows: [run],
+    } = await client.query(
       `insert into public.cloud_agent_runs
          (user_id, request_id, origin_surface, work_mode, provider, model)
-       values ($1, $2, 'web', 'chat', 'probe', 'probe-model')`,
+       values ($1, $2, 'web', 'chat', 'probe', 'probe-model')
+       returning id`,
+      [userId, `rls-probe-${suffix}`],
+    );
+    await seedCouncil(client, userId, run.id);
+    await client.query(
+      `insert into public.mcp_background_tasks
+         (user_id, turn_id, tool_call_id, connector_id, tool_name, task_id, status)
+       values ($1, 'rls-probe', 'rls-probe', 'rls-probe', 'rls-probe', $2, 'completed')`,
       [userId, `rls-probe-${suffix}`],
     );
     await client.query(

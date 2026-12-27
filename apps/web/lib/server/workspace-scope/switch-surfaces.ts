@@ -262,7 +262,7 @@ export const WORKSPACE_SWITCH_SURFACES: readonly WorkspaceSwitchSurface[] = [
   {
     surface: 'agent_runs',
     effect: 'partitioned',
-    tables: ['cloud_agent_runs', 'background_jobs', 'automation_audit_events'],
+    tables: ['cloud_agent_runs', 'background_jobs', 'automation_audit_events', 'council_presets'],
     transferable: false,
     copyable: false,
     exportable: true,

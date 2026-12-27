@@ -3210,6 +3210,135 @@
       }
     },
     {
+      "id": "council",
+      "label": "Council",
+      "group": "advanced-ai",
+      "featureId": "council",
+      "ledgerItems": [
+        "S62.20",
+        "S62.21",
+        "S62.22",
+        "S62.23",
+        "S62.24",
+        "S62.25",
+        "S62.26",
+        "S62.27",
+        "S62.28",
+        "S79.24"
+      ],
+      "cells": {
+        "web": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/council/components/CouncilPanel.tsx",
+          "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
+          "ledger": {
+            "items": 10,
+            "done": 7,
+            "partial": 1,
+            "missing": 2,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "desktop": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/council/components/CouncilPanel.tsx",
+          "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
+          "ledger": {
+            "items": 10,
+            "done": 7,
+            "partial": 1,
+            "missing": 2,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "partial",
+          "via": "import",
+          "entry": "apps/mobile/src/features/council/index.ts",
+          "mount": "apps/mobile/app/(app)/(tabs)/chat.tsx",
+          "missing": "changing roles, models and limits, which the web app does. The app starts a council from the default, a ready-made or a saved one, follows it and controls it.",
+          "ledger": {
+            "items": 10,
+            "done": 7,
+            "partial": 1,
+            "missing": 2,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "partial",
+          "via": "module",
+          "entry": "apps/cli/src/cloud/council.rs",
+          "mount": "apps/cli/src/cloud/mod.rs",
+          "missing": "changing roles, models and limits, which the web app does. `agi council` starts a council from the default, a ready-made or a saved one, follows it and controls it.",
+          "ledger": {
+            "items": 10,
+            "done": 4,
+            "partial": 1,
+            "missing": 5,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "partial",
+          "via": "import",
+          "entry": "apps/extension-vscode/src/features/council/askCouncil.ts",
+          "mount": "apps/extension-vscode/src/features/council/index.ts",
+          "missing": "changing roles, models and limits, which the web app does. The extension starts a council from the default, a ready-made or a saved one, follows it and controls it.",
+          "ledger": {
+            "items": 10,
+            "done": 5,
+            "partial": 1,
+            "missing": 4,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "partial",
+          "via": "import",
+          "entry": "apps/extension/src/features/side-panel/councilSheet.ts",
+          "mount": "apps/extension/src/side_panel.ts",
+          "missing": "changing roles, models and limits, which the web app does. The side panel starts a council from the default, a ready-made or a saved one, follows it and controls it.",
+          "ledger": {
+            "items": 10,
+            "done": 5,
+            "partial": 1,
+            "missing": 4,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "present",
+          "via": "route",
+          "entry": "apps/web/app/api/council/runs/route.ts",
+          "mount": "apps/web/app/layout.tsx",
+          "ledger": {
+            "items": 10,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 10,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
       "id": "study",
       "label": "Study",
       "group": "advanced-ai",

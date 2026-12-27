@@ -104,7 +104,7 @@ lost, as in every app that takes typed text.
   the list, is treated as private.
 - The permission change of macOS 27.3 has not been tried on a clean installation of it.
 - Not built: snippets, words learned from corrections, a tone for each kind of app, several languages in
-  one dictation, a choice of microphones in order, and typing into terminals (D-2026-12-26-13).
+  one dictation, a choice of microphones in order, and typing into terminals (D-2026-12-26-26).
 - Apple's own dictation can be set to start with two taps of Control or Command. When that is the Dictate
   key too, both start; Settings says so beside "Tap twice to keep listening".
 - Muting other audio is skipped while something else is using the microphone, so a call is never cut.

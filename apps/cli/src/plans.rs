@@ -195,7 +195,7 @@ const PAID_TIERS: &[&str] = &[
     "enterprise",
 ];
 
-const PLAN_CAPABILITY_TIERS: [(&str, &[&str]); 18] = [
+const PLAN_CAPABILITY_TIERS: [(&str, &[&str]); 19] = [
     ("managed_chat", CLOUD_CHAT_TIERS),
     ("chat_tools", CLOUD_CHAT_TIERS),
     ("projects", CLOUD_CHAT_TIERS),
@@ -206,6 +206,7 @@ const PLAN_CAPABILITY_TIERS: [(&str, &[&str]); 18] = [
     ("cloud_sync", CLOUD_CHAT_TIERS),
     ("agi_work", PAID_TIERS),
     ("deep_research", PAID_TIERS),
+    ("council", PAID_TIERS),
     ("image_generation", PAID_TIERS),
     ("video_generation", &["ultra", "enterprise"]),
     ("managed_api", PAID_TIERS),
@@ -216,7 +217,7 @@ const PLAN_CAPABILITY_TIERS: [(&str, &[&str]); 18] = [
     ("enterprise_controls", &["enterprise"]),
 ];
 
-const PLAN_CAPABILITY_LABELS: [(&str, &str); 18] = [
+const PLAN_CAPABILITY_LABELS: [(&str, &str); 19] = [
     (
         "managed_chat",
         "Cloud chat on web, desktop, mobile and Chrome",
@@ -230,6 +231,7 @@ const PLAN_CAPABILITY_LABELS: [(&str, &str); 18] = [
     ("cloud_sync", "Sync across devices"),
     ("agi_work", "Multi-step tasks"),
     ("deep_research", "Deep Research"),
+    ("council", "Council"),
     ("image_generation", "Image generation"),
     ("video_generation", "Video generation"),
     ("managed_api", "Cloud API access"),

@@ -19,7 +19,11 @@ import {
   evaluateActiveWorkspacePolicy,
   type PolicyGateResult,
 } from '@/lib/services/organization-policy-gate';
-import { type PolicyAsk, type PolicySurface } from '@/lib/services/organization-policy-evaluator';
+import {
+  type PolicyAsk,
+  type PolicySurface,
+  type RequestOriginRules,
+} from '@/lib/services/organization-policy-evaluator';
 import { evaluateSpendLimit } from '@/lib/services/spend-limit-service';
 import {
   resolveSubscriptionAccess,
@@ -32,7 +36,12 @@ interface ScopedRequest {
 }
 
 export type ManagedComputeAccessScope =
-  { request: ScopedRequest } | { organizationId: string | null };
+  | { request: ScopedRequest }
+  | {
+      organizationId: string | null;
+      /** Skipped by work whose origin was judged when a person started it. */
+      originRules?: RequestOriginRules;
+    };
 
 export interface ManagedComputeAccessDecision {
   allowed: boolean;
@@ -110,7 +119,8 @@ export async function evaluateManagedComputeSubscriptionAccess(
   };
 }
 
-function scopedRequestForOrganization(organizationId: string | null): ScopedRequest {
+/** Stands for a request where there is none: it names the workspace and nothing else. */
+export function scopedRequestForOrganization(organizationId: string | null): ScopedRequest {
   const value = organizationId ?? MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE;
   return {
     headers: {
@@ -188,7 +198,9 @@ export async function evaluateManagedComputeWorkspaceAccess(
   scope: ManagedComputeAccessScope,
   feature?: WorkspaceFeature,
 ): Promise<ManagedComputeAccessDecision> {
-  const ask: PolicyAsk = { resource: 'managed_compute', surface };
+  const originRules = 'originRules' in scope ? scope.originRules : undefined;
+  const origin = originRules ? { originRules } : {};
+  const ask: PolicyAsk = { resource: 'managed_compute', surface, ...origin };
   const request =
     'request' in scope ? scope.request : scopedRequestForOrganization(scope.organizationId);
   const policyDecision = await evaluateActiveWorkspacePolicy(db, userId, ask, request);
@@ -196,7 +208,7 @@ export async function evaluateManagedComputeWorkspaceAccess(
     const featureDecision = await evaluateActiveWorkspacePolicy(
       db,
       userId,
-      { resource: 'feature', feature, surface },
+      { resource: 'feature', feature, surface, ...origin },
       request,
     );
     if (!featureDecision.allowed) return featureDecision;

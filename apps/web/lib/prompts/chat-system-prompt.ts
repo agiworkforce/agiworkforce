@@ -2310,6 +2310,19 @@ const V41_SECTIONS: ChatSystemPromptSections = {
   'plan_locked.canUseAgiWork': 'longer multi-step tasks that run in the background',
 };
 
+/**
+ * v42 is v41 with Council among the features: the user starts one, so the line says where and that
+ * the assistant cannot. Every other section renders as v41.
+ */
+const V42_SECTIONS: ChatSystemPromptSections = {
+  ...V41_SECTIONS,
+  'product_capability.canUseCouncil':
+    'have several models work on one request as a team in Council, which uses much more of their ' +
+    'usage than one answer; only the user can start it, by choosing Council from the + menu in ' +
+    'the composer before sending, so never start one or say you did',
+  'plan_locked.canUseCouncil': 'Council, where several models work on one request as a team',
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -2352,6 +2365,7 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 39, sections: V39_SECTIONS },
   { version: 40, sections: V40_SECTIONS },
   { version: 41, sections: V41_SECTIONS },
+  { version: 42, sections: V42_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */

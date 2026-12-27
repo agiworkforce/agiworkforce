@@ -222,6 +222,19 @@ describe('evaluateOrganizationPolicy, which clients may reach the workspace', ()
     expect(decision.allowed).toBe(true);
   });
 
+  it('does not judge a step between two requests by the country it cannot know', () => {
+    const germanyOnly = policy({
+      allowManagedCompute: true,
+      allowedPrivacyModes: ['managed'],
+      controls: { ...policy({}).controls, allowedCountries: ['DE'] },
+    });
+    const ask = { resource: 'managed_compute', surface: 'automation', country: null } as const;
+    expect(evaluateOrganizationPolicy(germanyOnly, ask).code).toBe('region_not_allowed');
+    expect(evaluateOrganizationPolicy(germanyOnly, { ...ask, originRules: 'skip' }).allowed).toBe(
+      true,
+    );
+  });
+
   it.each(['api', 'unknown'] as const)(
     'leaves a %s caller alone when no allow-list is set',
     (surface) => {

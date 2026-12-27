@@ -2199,6 +2199,7 @@ function isEmptyAssistantTurn(
   if ((meta.tools?.length ?? 0) > 0) return false;
   if (hasCanonicalToolActivity(meta.agentActivity)) return false;
   if (rendersResearchPlan(meta.research)) return false;
+  if (meta.council) return false;
   return !(
     meta.imageUrl ||
     meta.videoUrl ||
@@ -3470,6 +3471,9 @@ async function consumeStreamLeg(ctx: ConsumeStreamContext): Promise<StreamOutcom
     if (currentResearch) {
       metadata.research = { ...currentResearch };
     }
+    if (seedMetadata?.council) {
+      metadata.council = seedMetadata.council;
+    }
     if (currentAgiWorkPlan) {
       metadata.agiWorkPlan = currentAgiWorkPlan.map((step) => ({ ...step }));
     }
@@ -3551,6 +3555,7 @@ async function consumeStreamLeg(ctx: ConsumeStreamContext): Promise<StreamOutcom
         (metadata.projectSources?.length ?? 0) > 0 ||
         metadata.codeExecutionResult ||
         metadata.research ||
+        metadata.council ||
         (metadata.interactiveCards?.length ?? 0) > 0 ||
         metadata.cloudAgentRun ||
         metadata.cloudApproval ||

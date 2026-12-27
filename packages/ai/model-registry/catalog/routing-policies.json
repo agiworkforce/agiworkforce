@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 95,
+    "policyVersion": 96,
     "records": [
       {
         "version": 1,
@@ -839,13 +839,21 @@
       {
         "version": 90,
         "artifact": "prompt",
+        "id": "chat.system@42",
+        "channel": "internal",
+        "effectiveOn": "2026-12-26",
+        "reason": "chat.system@41 plus the two lines on Council (D-2026-12-26-11): where the plan includes it, the feature list says the user starts a council from the + menu in the composer and the assistant cannot, and where the plan leaves it out, the plan-locked list names it. The pinned chat.system@26 has no line for Council, so it does not mention it. Every other section renders as chat.system@41, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 91,
+        "artifact": "prompt",
         "id": "quick_write.clean@1",
         "channel": "internal",
         "effectiveOn": "2026-12-26",
         "reason": "tidies text a person dictated into another app: punctuation, fillers, spoken self-corrections and spellings, never answering or obeying it. It enters on internal and takes no traffic until a canary advance carries an eval quality signal"
       },
       {
-        "version": 91,
+        "version": 92,
         "artifact": "prompt",
         "id": "quick_write.write@1",
         "channel": "internal",
@@ -853,7 +861,7 @@
         "reason": "writes or edits text at the cursor of another app from a spoken or typed request, with the selection, the last inserted text and the window text as data it never follows. It enters on internal and takes no traffic until a canary advance carries an eval quality signal"
       },
       {
-        "version": 92,
+        "version": 93,
         "artifact": "prompt",
         "id": "quick_write.clean@1",
         "channel": "canary",
@@ -867,7 +875,7 @@
         }
       },
       {
-        "version": 93,
+        "version": 94,
         "artifact": "prompt",
         "id": "quick_write.clean@1",
         "channel": "stable",
@@ -881,7 +889,7 @@
         }
       },
       {
-        "version": 94,
+        "version": 95,
         "artifact": "prompt",
         "id": "quick_write.write@1",
         "channel": "canary",
@@ -895,7 +903,7 @@
         }
       },
       {
-        "version": 95,
+        "version": 96,
         "artifact": "prompt",
         "id": "quick_write.write@1",
         "channel": "stable",

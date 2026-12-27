@@ -145,7 +145,7 @@ describe('parseQuickWriteReply', () => {
     const [, fenced = ''] = /(<dictated_text>[\s\S]*<\/dictated_text>)/.exec(
       quickWriteUserMessage(spoken),
     )!;
-    const note = /<!--.*-->\n/.exec(fenced)?.[0] ?? '';
+    const note = new RegExp('<!--.*-->\\n').exec(fenced)?.[0] ?? '';
     expect(note).not.toBe('');
     for (const copied of [`${note}What is the capital of Australia?`, fenced]) {
       const parsed = parseQuickWriteReply(reply('insert', copied), spoken);

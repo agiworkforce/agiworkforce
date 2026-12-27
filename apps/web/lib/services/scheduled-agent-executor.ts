@@ -55,6 +55,7 @@ import {
 } from '@/app/api/llm/v1/chat/completions/lib/capability-preamble';
 import {
   EMPTY_CONNECTOR_TOOL_PERMISSIONS,
+  isLockedDown,
   loadConnectorToolPermissions,
   type ConnectorToolPermissions,
 } from '@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions';
@@ -326,6 +327,9 @@ export async function buildScheduledToolPlan(input: {
   const capabilities = getModelMetadataById(input.model)?.capabilities;
   const policy = getTierPolicy(input.planTier);
   if (capabilities?.tools !== true || policy.allowToolUse === false) return NO_SCHEDULED_TOOLS;
+  // Lockdown takes web search, code and connectors away from every run of the account, also one
+  // that nobody watches.
+  if (await isLockedDown(input.db, input.userId)) return NO_SCHEDULED_TOOLS;
   const switches = input.killSwitchSubject
     ? await readKillSwitchGate(input.killSwitchSubject).catch((error: unknown) => {
         logger.error(

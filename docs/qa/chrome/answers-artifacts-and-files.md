@@ -1,16 +1,16 @@
-# Chrome extension: answers, artifacts, memory, tasks and schedules
+# Chrome extension: answers, artifacts, memory, tasks, schedules and Council
 
 Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
-The buttons under an answer, the cards and panels inside it, memory, tasks, phone handoff, the Command K list and schedules. Writing and history are in [install-sign-in-and-panel.md](install-sign-in-and-panel.md); acting on a page is in [page-control-and-approvals.md](page-control-and-approvals.md). Do "Set up for this file" of the first one.
+The buttons under an answer, the cards and panels inside it, memory, tasks, phone handoff, the Command K list, schedules, and Council from its line in the plus menu to its report. Writing and history are in [install-sign-in-and-panel.md](install-sign-in-and-panel.md); acting on a page is in [page-control-and-approvals.md](page-control-and-approvals.md). Do "Set up for this file" of the first one.
 
 ## Covers
 
-`panel:chrome/answer-rating-build-details-form`, `panel:chrome/answer-rating-build-answer-rating`, `panel:chrome/artifact-panel-create-artifact-outputs`, `panel:chrome/artifact-panel-icon-button`, `panel:chrome/artifact-panel-build-card`, `panel:chrome/artifact-panel-build-output-row`, `panel:chrome/bubbles-build-map-search-card`, `panel:chrome/bubbles-build-retry-button`, `panel:chrome/bubbles-build-error-footer`, `panel:chrome/bubbles-build-copy-button`, `panel:chrome/bubbles-build-read-aloud-button`, `panel:chrome/bubbles-build-regenerate-control`, `panel:chrome/bubbles-build-action-row`, `panel:chrome/bubbles-append-artifact-action`, `panel:chrome/bubbles-build-approval-guidance`, `panel:chrome/bubbles-append-approval-actions`, `panel:chrome/bubbles-build-agent-activity-el`, `panel:chrome/bubbles-build-site-grant-card`, `panel:chrome/bubbles-build-history-search-card`, `panel:chrome/bubbles-build-browser-task-start-card`, `panel:chrome/bubbles-build-browser-turn-controls`, `menu:chrome/command-palette`, `panel:chrome/generated-files`, `panel:chrome/interactive-cards`, `panel:chrome/markdown-main`, `panel:chrome/markdown-build-code-copy-button`, `panel:chrome/markdown-decorate-assistant-surfaces`, `panel:chrome/markdown-build-blocked-image`, `panel:chrome/markdown-build-failed-image`, `panel:chrome/markdown-build-image-view`, `panel:chrome/media-viewer-open-image-viewer`, `panel:chrome/media-viewer-build-image-viewer-button`, `sheet:chrome/memory-sheet-build-memory-sheet`, `sheet:chrome/memory-sheet-render-item`, `panel:chrome/onboarding-prompt`, `sheet:chrome/phone-sheet`, `panel:chrome/schedules-section-build-schedules-section`, `panel:chrome/schedules-section-report-failure`, `panel:chrome/schedules-section-build-row`, `panel:chrome/schedules-section-build-delete-confirm`, `panel:chrome/schedules-section-build-approval`, `panel:chrome/sources`, `sheet:chrome/tasks-sheet-build-tasks-sheet`, `sheet:chrome/tasks-sheet-render-run`, `panel:chrome/voice`
+`panel:chrome/answer-rating-build-details-form`, `panel:chrome/answer-rating-build-answer-rating`, `panel:chrome/artifact-panel-create-artifact-outputs`, `panel:chrome/artifact-panel-icon-button`, `panel:chrome/artifact-panel-build-card`, `panel:chrome/artifact-panel-build-output-row`, `panel:chrome/bubbles-build-map-search-card`, `panel:chrome/bubbles-build-retry-button`, `panel:chrome/bubbles-build-error-footer`, `panel:chrome/bubbles-build-copy-button`, `panel:chrome/bubbles-build-read-aloud-button`, `panel:chrome/bubbles-build-regenerate-control`, `panel:chrome/bubbles-build-action-row`, `panel:chrome/bubbles-append-artifact-action`, `panel:chrome/bubbles-build-approval-guidance`, `panel:chrome/bubbles-append-approval-actions`, `panel:chrome/bubbles-build-agent-activity-el`, `panel:chrome/bubbles-build-site-grant-card`, `panel:chrome/bubbles-build-history-search-card`, `panel:chrome/bubbles-build-browser-task-start-card`, `panel:chrome/bubbles-build-browser-turn-controls`, `menu:chrome/command-palette`, `panel:chrome/generated-files`, `panel:chrome/interactive-cards`, `panel:chrome/markdown-main`, `panel:chrome/markdown-build-code-copy-button`, `panel:chrome/markdown-decorate-assistant-surfaces`, `panel:chrome/markdown-build-blocked-image`, `panel:chrome/markdown-build-failed-image`, `panel:chrome/markdown-build-image-view`, `panel:chrome/media-viewer-open-image-viewer`, `panel:chrome/media-viewer-build-image-viewer-button`, `sheet:chrome/memory-sheet-build-memory-sheet`, `sheet:chrome/memory-sheet-render-item`, `panel:chrome/onboarding-prompt`, `sheet:chrome/phone-sheet`, `panel:chrome/schedules-section-build-schedules-section`, `panel:chrome/schedules-section-report-failure`, `panel:chrome/schedules-section-build-row`, `panel:chrome/schedules-section-build-delete-confirm`, `panel:chrome/schedules-section-build-approval`, `panel:chrome/sources`, `sheet:chrome/tasks-sheet-build-tasks-sheet`, `sheet:chrome/tasks-sheet-render-run`, `panel:chrome/voice`, `panel:chrome/side-panel-render-council-chip`, `sheet:chrome/council-sheet-build-council-sheet`, `sheet:chrome/council-sheet-render-choices`, `sheet:chrome/council-sheet-retry-button`, `panel:chrome/council-block-control`, `panel:chrome/council-block-raise-limit`, `panel:chrome/council-block-settled-block`
 
 ## Flow CHROME-ANSWERS-01: Copy, rate, hear and redo an answer
 
@@ -383,3 +383,90 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 ### Reset
 
 1. Delete "QA daily" and any copy with "Delete".
+
+## Flow CHROME-COUNCIL-01: Ask a council from the side panel
+
+Covers: `panel:chrome/side-panel-render-council-chip`, `sheet:chrome/council-sheet-build-council-sheet`, `sheet:chrome/council-sheet-render-choices`, `sheet:chrome/council-sheet-retry-button`, `panel:chrome/council-block-control`, `panel:chrome/council-block-raise-limit`, `panel:chrome/council-block-settled-block`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: a new chat in the panel, signed in as `lane-chrome`, gate Normal, a tab on `http://localhost:3000`.
+- State: run `pnpm dev:accounts reset lane-chrome` first. Cloud saving of chats is on and the chat is not a temporary one. The steps marked **Uses usage** start a real council, which is very high cost: run them only where the run allows it, and mark them BLOCKED otherwise. With the test model a council costs no money and ends "Finished with gaps."; `QA long` makes each of its answers last about 40 seconds.
+- Anchors: the plus ("Add attachment"); in its menu "Council" with "Very high cost" under "Deep Research"; the chip of the chosen council above the message box; the block of the council above its answer.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Click the plus ("Add attachment") | The menu. "Council" with "Very high cost" may come a moment later, once the account has answered. As `free` it reads "Council (upgrade)" and opens the plans | 10 s |
+| 2 | Click "Council" | A sheet "Council" with "Several models plan, answer, review and decide as a team. This uses much more than one reply.", "Default Council" ("Ready to go, with models chosen for you.") selected, "Your councils" when you saved some, and "Ready-made" with six | 10 s |
+| 3 | Look at the end of the sheet | "Who takes part" with each role and its model, "Usually" and "At most, then it stops" with shares of your week, "Use this council" and "Customize Council on the web". No amount of money | 10 s |
+| 4 | Click "Low cost" | It is selected; "Loading…", then smaller figures and fewer names | 10 s |
+| 5 | Click "Use this council" | The sheet closes. A chip "Low cost" with "Very high cost, usually" and a share, "Change" and an x ("Turn off Council") | 3 s |
+| 6 | Click "Change" on the chip | The sheet with "Low cost" selected, and now "Turn off Council" | 10 s |
+| 7 | Click the x ("Close Council setup") | The sheet closes and the chip stays | 2 s |
+| 8 | Type `QA long` | The words are in the box | 2 s |
+| 9 | Press Return | **Uses usage.** Your words once, "Starting the council…", then "Planning" with "Stage 1 of 8", "Agents working now", "Pause", "Stop" and "Open on the web". The chip is gone | 60 s |
+| 10 | Click "Pause" | "Pausing…"; once the answers being written are finished "Council paused", "You paused the council." and "Resume" | 180 s |
+| 11 | Click "Resume" | "Resuming…", then the stage goes on | 30 s |
+| 12 | Click "Stop" | In the block "Stop this council?" with "Answers still being written are lost and no final answer is written. What it already used stays used.", "Keep going" and "Stop council"; the ring is on "Keep going" | 3 s |
+| 13 | Click "Keep going" | The question is gone and the council goes on | 2 s |
+| 14 | Wait | The answer; above it "Council of 5 agents" and a time, "Finished with gaps." with the test model, and "Report" | 900 s |
+| 15 | Click "Report" | It opens under the line: "Outcome", "Limits of this answer", "Usage" with "of its limit used", and "Full report on the web" | 5 s |
+| 16 | Click "Full report on the web" | A tab with the same chat, the same answer and "Open report" | 20 s |
+
+A council that waits for you says "Review the plan" with the plan and "Approve and start", or "Council paused" with "New limit, % of your week" (or "New limit in credits") and "Raise limit" when it reached its limit. CHAT-COUNCIL-RUN-02 in `chat/council-run.md` starts such councils: open that chat in the panel from "Recent chats". A start that is refused because its limit no longer fits opens the sheet with "The limit no longer fits this message. This is what the council would use now." and "Start council". Going on from a council that ended early is not in the panel: "Full report on the web" leads to it.
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 17 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 18 | Loading | Click the plus ("Add attachment") | The menu at once | 5 s |
+| 19 | Loading | Click "Council" | "Loading…" in the sheet, then the choices; "Use this council" is greyed out until the figures are there | 30 s |
+| 20 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 21 | Repeated press | Double-click "Use this council" | One chip, the sheet closed | 3 s |
+| 22 | Repeated press | Type `QA long` | The words are in the box | 2 s |
+| 23 | Repeated press | Rapid-click the arrow ("Send message") | **Uses usage.** One "Starting the council…", and your words stand once | 30 s |
+| 24 | Session ends while idle | Set up SESSION-END | "Sign in to chat" and no council | 15 s |
+| 25 | Session ends mid-action | Set up SIGN-IN lane-chrome | The greeting; the chat is under "Recent chats" and its council went on or has its answer. No council is turned on | 30 s |
+| 26 | Input limits | Click the plus ("Add attachment") | The menu | 5 s |
+| 27 | Input limits | Click "Council" | The sheet | 10 s |
+| 28 | Input limits | Click "Use this council" | The chip "Default Council" | 5 s |
+| 29 | Input limits | Drag `notes.txt` onto the message box | A chip "notes.txt" | 10 s |
+| 30 | Input limits | Type `Read this` | The words are in the box | 2 s |
+| 31 | Input limits | Press Return | "Council reads text, not attached files. Remove the files, or turn off Council." Nothing is sent | 3 s |
+| 32 | Input limits | Click the x of the chip "notes.txt" | The chip is gone | 2 s |
+| 33 | Input limits | Clear the message box | The box is empty and the chip "Default Council" stays | 2 s |
+| 34 | Input limits | Paste 60000 letters into the message box | The text is in the box. BLOCKED when it becomes a file | 5 s |
+| 35 | Input limits | Press Return | Nothing is sent. The sheet opens with "You are sending more than the last estimate counted, or the chat has changed. Check the new estimate, use it, then send." and new figures | 20 s |
+| 36 | Input limits | Click the x ("Close Council setup") | The sheet closes; the text and the chip stay | 2 s |
+| 37 | Input limits | Clear the message box | The box is empty | 2 s |
+| 38 | Input limits | Type `QA short` | The words are in the box | 2 s |
+| 39 | Empty | Look at the sheet of an account that saved no council | No "Your councils" and no empty heading; "Default Council" is there | 5 s |
+| 40 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 41 | Error | Click "Change" on the chip | "The council setup did not load." with "Try again" | 20 s |
+| 42 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 43 | Error | Click "Try again" | The choices | 10 s |
+| 44 | Error | Press Escape | The sheet closes and the chip stays | 2 s |
+| 45 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 46 | Offline | Press Return in the message box | "The council could not start. Try again.", that the chat was not saved, or that the connection failed, with a way to try again. Never "Starting the council…" for ever | 60 s |
+| 47 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 48 | Offline | Click "Retry" under the failed answer | **Uses usage.** "Starting the council…", then one council under your words, which stand once: the same council is asked for. BLOCKED when the words went back to the box | 60 s |
+| 49 | Refresh | Close the panel with its x | The panel is gone | 2 s |
+| 50 | Refresh | Click the AGI icon in the toolbar | The chat; a council that works shows its stage now, one that ended its "Report" | 20 s |
+
+### Pass
+
+One press started one council, a stop asked first, closing the panel stopped nothing, and the web shows the same answer.
+
+### Fail
+
+Take a screenshot of the panel, and write the step number, what you saw word for word, the account and how long you waited.
+
+### Reset
+
+1. Set up GATE-NORMAL. Click "Stop" and "Stop council" for a council that still works.
+2. Click "Turn off Council" on the chip, and delete the chats made here in "Recent chats".

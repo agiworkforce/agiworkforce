@@ -3,6 +3,7 @@ import { GUEST_CHAT_FLAG_KEY } from '@/lib/guest-chat/config';
 
 import { BILLING_UPGRADES_OPEN_FLAG_KEY } from './billing-upgrades';
 import { isUnreadFlagKey } from './config-schema';
+import { COUNCIL_RELEASE_FLAG_KEY } from './council';
 import { FLAG_OFF_VARIANT, type FlagDefinition } from './flag-definition';
 import { readFeatureFlagConfig, staleAfterMs, type FeatureFlagConfig } from './flag-config';
 import { isPlatformLeverKey } from './platform-lever-key';
@@ -27,14 +28,16 @@ export interface StaleFlag {
 
 const DAY_MS = 86_400_000;
 
-// Switches an operator leaves on for good and whose absence reads off. One of
-// these serving `on` to everyone is its working state, not a finished rollout,
-// and archiving it would close what it opened.
+// Switches an operator leaves on for good. One of these serving `on` to everyone
+// is its working state, not a finished rollout. Archiving one whose absence reads
+// off would close what it opened, and archiving the Council flag drops the
+// overrides on it.
 const STANDING_SWITCH_KEYS: ReadonlySet<string> = new Set([
   BILLING_UPGRADES_OPEN_FLAG_KEY,
   USAGE_PROMOTIONS_FLAG_KEY,
   GUEST_CHAT_FLAG_KEY,
   ...Object.values(ADS_FLAG_KEYS),
+  COUNCIL_RELEASE_FLAG_KEY,
 ]);
 
 function ageDays(updatedAt: string, nowMs: number): number {
@@ -103,6 +106,8 @@ export function archivableStaleFlags(
       (flag) =>
         !flag.killSwitch &&
         flag.reason !== 'version_disable_left_in_place' &&
+        // Its absence reads released, so archiving an expired one could open what it closed.
+        flag.key !== COUNCIL_RELEASE_FLAG_KEY &&
         !isPlatformLeverKey(flag.key) &&
         !isRouteOverrideFlagKey(flag.key),
     )

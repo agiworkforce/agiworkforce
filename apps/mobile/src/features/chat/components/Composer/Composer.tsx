@@ -1,18 +1,10 @@
 import type { ComponentProps } from 'react';
 import type { SendPreviewInput, WorkUsageRecovery } from '@agiworkforce/types';
-import {
-  ChatInput,
-  type ChatInputHandle,
-  type ComposerSendOutcome,
-} from '@/src/features/chat/components/ChatInput';
-import type { Attachment } from '@/src/features/chat/components/AttachmentPreview';
+import { ChatInput, type ChatInputHandle } from '@/src/features/chat/components/ChatInput';
 import type { DraftProvenance } from '@/src/features/chat/draftStore';
 
 interface ComposerProps {
-  onSend: (
-    text: string,
-    attachments?: Attachment[],
-  ) => ComposerSendOutcome | Promise<ComposerSendOutcome>;
+  onSend: ComponentProps<typeof ChatInput>['onSend'];
   isStreaming?: boolean;
   onStop?: () => void;
   onOpenModelPicker?: () => void;

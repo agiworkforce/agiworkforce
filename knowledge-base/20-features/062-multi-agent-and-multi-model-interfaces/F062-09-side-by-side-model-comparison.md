@@ -4,19 +4,20 @@ type: "feature"
 title: "Side-by-side model comparison"
 aliases: ["Compare answers", "Compare Models", "/models/compare", "/compare", "Model-comparison view", "Side-by-side model comparison", "S62.19", "S62.20", "S62.26"]
 area: "62 Multi-agent and multi-model interfaces"
-available_on: ["web", "mobile"]
-implementation: {web: "built", desktop: "missing", mobile: "built", cli: "missing", vscode: "missing", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
+implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "partial", chrome: "partial"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S62.19", "S62.20", "S62.26"]
-depends_on: ["surface:web", "surface:mobile", "mode:cloud", "plan:free", "SYS-model-catalog-and-routing", "SYS-subscriptions-entitlements-and-usage", "SYS-chat-turn-pipeline", "SYS-inference-providers", "SYS-execution-boundaries", "api:GET /api/models/catalogue", "api:POST /api/llm/v1/chat/completions", "file:packages/contracts/types/src/billing-catalog.ts", "SYS-shared-ui-and-design"]
+depends_on: ["surface:web", "surface:mobile", "mode:cloud", "plan:free", "SYS-model-catalog-and-routing", "SYS-subscriptions-entitlements-and-usage", "SYS-chat-turn-pipeline", "SYS-inference-providers", "SYS-execution-boundaries", "api:GET /api/models/catalogue", "api:POST /api/llm/v1/chat/completions", "file:packages/contracts/types/src/billing-catalog.ts", "SYS-shared-ui-and-design", "F062-12"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F062-09 Side-by-side model comparison
 
-Sends one prompt to two or three models at once and shows each answer in its own panel. Web: Models page, 'Compare answers', two or three models. Mobile: 'Compare Models' screen opened by /compare, exactly two models, Cloud only. Answers run in parallel up to the plan limit. Nothing is saved.
+Sends one prompt to two or three models at once and shows each answer in its own panel. Web: Models page, 'Compare answers', two or three models. Mobile: 'Compare Models' screen opened by /compare, exactly two models, Cloud only. Answers run in parallel up to the plan limit. Nothing is saved. Council (F062-12) also has several models answer one request alone and at the same time, with the set of models chosen on the web, but it ends in one answer and is not a side-by-side view.
 
 Area: [62. Multi-agent and multi-model interfaces](README.md). Requirement items: [S62.19](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6219), [S62.20](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6220), [S62.26](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6226).
 
@@ -24,17 +25,16 @@ Area: [62. Multi-agent and multi-model interfaces](README.md). Requirement items
 
 Two separate questions: is the code there, and has a person seen it work. "Seen working" comes only from results of real runs recorded in the project's ledger.
 
-| App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
+| App | In the code: this page's reading, 2026-11-24, corrected 2026-12-26 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Desktop | not built | not built | n/a |
+| Web | built | built | not seen by a person |
+| Desktop | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Mobile | built | built | not seen by a person |
-| CLI | not built | not built | n/a |
-| VS Code | not built | not built | n/a |
-| Chrome | not built | not built | n/a |
+| CLI | partly built | partly built | not seen by a person |
+| VS Code | partly built | partly built | not seen by a person |
+| Chrome | partly built | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 
@@ -109,6 +109,7 @@ From reading the code. Not a test result.
 - Mobile two-model compare with parallel streams, one-at-a-time queueing for plans with a limit of 1, Stop, Local-mode banner and 'Switch to AGI Cloud' action (apps/mobile/src/features/compare/index.tsx:200-335, :431-455).
 - Mobile refuses attachments with a message (apps/mobile/src/features/compare/index.tsx:84-86, :222-231).
 - The brief marks web as missing; the code shows web compare exists.
+- Council: independent responders answer in parallel, none sees another answer (apps/web/lib/council/planner.ts), and the web agents view shows each one (apps/web/features/council/components/CouncilAgentsView.tsx). The person picks the model of each seat on the web (apps/web/features/council/components/CouncilSeatGroup.tsx).
 
 **Incomplete**
 
@@ -122,10 +123,10 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Desktop (no screen found), CLI, VS Code, Chrome: no compare view.
+- Desktop: no screen of its own. It shows the hosted web app, which has the page; whether a menu leads there was not checked. CLI, VS Code, Chrome: no side-by-side view. Council (F062-12) runs independent parallel answers for all of them.
 - Three-model compare on mobile (fixed to two).
 - Attachments in compare on mobile (text only).
-- Saving, rerun, cost estimate: see F062-11.
+- Saving, rerun, cost estimate on the compare screens: see F062-11.
 
 ## 4. Required behaviour
 
@@ -280,17 +281,20 @@ What has actually been seen by a person is in the Status table above. This secti
 **Hands-on test plans**
 
 - Web: [70-qa/test-plans/web/062-multi-agent-and-multi-model-interfaces.md](../../70-qa/test-plans/web/062-multi-agent-and-multi-model-interfaces.md)
+- Desktop: [70-qa/test-plans/desktop/062-multi-agent-and-multi-model-interfaces.md](../../70-qa/test-plans/desktop/062-multi-agent-and-multi-model-interfaces.md)
 - Mobile: [70-qa/test-plans/mobile/062-multi-agent-and-multi-model-interfaces.md](../../70-qa/test-plans/mobile/062-multi-agent-and-multi-model-interfaces.md)
+- CLI: [70-qa/test-plans/cli/062-multi-agent-and-multi-model-interfaces.md](../../70-qa/test-plans/cli/062-multi-agent-and-multi-model-interfaces.md)
+- VS Code: [70-qa/test-plans/vscode/062-multi-agent-and-multi-model-interfaces.md](../../70-qa/test-plans/vscode/062-multi-agent-and-multi-model-interfaces.md)
+- Chrome: [70-qa/test-plans/chrome/062-multi-agent-and-multi-model-interfaces.md](../../70-qa/test-plans/chrome/062-multi-agent-and-multi-model-interfaces.md)
 
 ## 10. Gaps and dependencies
 
 - **No desktop compare screen.** Affects: Desktop (Tauri; Electron only via hosted web).. Evidence: No compare code in apps/desktop.. Work needed: Confirm Electron reaches /models/compare; add a nav entry if wanted.
-- **No compare in CLI, VS Code, Chrome.** Affects: Those apps.. Evidence: No code found.. Work needed: Decide scope.
+- **No side-by-side view in CLI, VS Code, Chrome.** Affects: Those apps.. Evidence: No compare code found; Council gives them parallel answers with one result, and the models are chosen on the web.. Work needed: Decide scope.
 - **Mobile fixed to two models; web allows three.** Affects: Mobile.. Evidence: apps/mobile/src/features/compare/index.tsx:147-148. Work needed: Align or document.
 - **Mobile picker swaps instead of rejecting a duplicate; tier violations are silent.** Affects: Mobile.. Evidence: apps/mobile/src/features/compare/index.tsx:343-367. Work needed: Show a message.
 - **No tests found for the web compare page or hook; only the stream parser.** Affects: Web.. Evidence: features/models tests list.. Work needed: Add component and hook tests for concurrency and failure.
 - **Local on-device comparison not offered.** Affects: Mobile Local and desktop Local users.. Evidence: apps/mobile/src/features/compare/index.tsx:87-89. Work needed: Decide whether local models should compare on device.
-- Not built on: Desktop, CLI, VS Code, Chrome (from the capability ledger).
 
 **Depends on**
 
@@ -307,6 +311,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - api:POST /api/llm/v1/chat/completions
 - file:packages/contracts/types/src/billing-catalog.ts
 - SYS-shared-ui-and-design
+- F062-12
 
 ## Unknown
 

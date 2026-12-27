@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-26",
- "built_at_commit": "eeb3e49211",
+ "built_on": "2026-12-27",
+ "built_at_commit": "742674f215",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -36672,18 +36672,16 @@
    "id": "F049-10",
    "name": "Desktop dictation into other apps",
    "aliases": [
-    "Quick Write",
-    "AGI Quick Write",
-    "Write anywhere",
-    "Hold to dictate",
-    "Dictate into other apps",
+    "Dictate into the app you are using",
     "System-wide dictation",
     "Global dictation",
+    "Dictation bar",
     "dictateIntoFocusedApp",
+    "Dictate into other apps",
     "S49.28",
     "DESKTOP-SYSTEM-DICTATION-UNWIRED-01"
    ],
-   "description": "Quick Write in AGI Desktop on the Mac: hold a key in any app, speak and let go, and the words are typed there, cleaned up when that is on. The same feature writes or edits text on request. It is off until the person turns it on, works on macOS only, and never types into password fields, password managers or terminals.",
+   "description": "On the Mac desktop app, when switched on, the dictation shortcut opens a small floating bar over the app in front. You speak, press the shortcut again, and the text is typed into that app. It never types into password prompts, and falls back to the clipboard with a notice. Off by default; macOS only.",
    "area": "49",
    "area_title": "Dictation, transcription, and recording",
    "implementation": {
@@ -36739,15 +36737,14 @@
     "Spoken rewrite",
     "Voice rewrite of selected text",
     "Speak an instruction to rewrite selected text",
-    "S49.29",
-    "Quick Write"
+    "S49.29"
    ],
-   "description": "Select text and speak an instruction such as 'make this shorter' to have it rewritten. AGI Desktop on the Mac has it in Quick Write, in any app. No other app has it. Nearby pieces are different: clean-up of dictated text, voice-command detection, and a typed rewrite of selected page text in the Chrome extension.",
+   "description": "Would let a person select text, then speak an instruction such as 'make this shorter' to rewrite it. It is not built in any app. Nearby pieces exist but are different: dictation cleanup of spoken text, voice-command detection, and a typed rewrite of selected page text in the Chrome extension.",
    "area": "49",
    "area_title": "Dictation, transcription, and recording",
    "implementation": {
     "web": "missing",
-    "desktop": "built",
+    "desktop": "missing",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -36756,7 +36753,7 @@
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "missing",
-    "desktop": "built",
+    "desktop": "missing",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -36766,7 +36763,7 @@
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "missing",
-    "desktop": "built",
+    "desktop": "missing",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -36774,15 +36771,13 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "not seen by a person",
+    "desktop": "n/a",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "available_on": [
-    "desktop"
-   ],
+   "available_on": [],
    "requirement_items": [
     "S49.29"
    ],
@@ -46547,58 +46542,53 @@
     "S62.20",
     "S62.26"
    ],
-   "description": "Sends one prompt to two or three models at once and shows each answer in its own panel. Web: Models page, 'Compare answers', two or three models. Mobile: 'Compare Models' screen opened by /compare, exactly two models, Cloud only. Answers run in parallel up to the plan limit. Nothing is saved.",
+   "description": "Sends one prompt to two or three models at once and shows each answer in its own panel. Web: Models page, 'Compare answers', two or three models. Mobile: 'Compare Models' screen opened by /compare, exactly two models, Cloud only. Answers run in parallel up to the plan limit. Nothing is saved. Council (F062-12) also has several models answer one request alone and at the same time, with the set of models chosen on the web, but it ends in one answer and is not a side-by-side view.",
    "area": "62",
    "area_title": "Multi-agent and multi-model interfaces",
    "implementation": {
     "web": "built",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "built",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "built",
+    "desktop": "built",
     "mobile": "built",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web"
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
+    "desktop"
    ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
-    "desktop": "missing",
+    "desktop": "partial",
     "mobile": "built",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "not seen by a person",
-    "cli": "n/a",
-    "vscode": "n/a",
-    "chrome": "n/a"
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
-    "mobile"
+    "desktop",
+    "mobile",
+    "cli",
+    "vscode",
+    "chrome"
    ],
    "requirement_items": [
     "S62.19",
@@ -46615,50 +46605,56 @@
     "Synthesis answer",
     "Agreement and disagreement display",
     "Unique findings per model",
-    "Council (competitor name)",
     "S62.21",
     "S62.22",
     "S62.23"
    ],
-   "description": "Not built for model comparison. No app combines parallel model answers into one answer, marks where models agree or differ, or lists findings unique to each model. The only related code is the CLI /gather command, which merges background thread results, and a mobile Faster badge that compares time, not content.",
+   "description": "Built in part, by Council (F062-12): several models answer alone and one model writes a single final answer, on every app. The web panel lists where the answers differed, each position and how it was settled. Nothing lists where models agree or what only one model found. The separate two-model compare screens still have none of this; their only verdict is a mobile Faster badge that compares time.",
    "area": "62",
    "area_title": "Multi-agent and multi-model interfaces",
    "implementation": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
-    "cli": "n/a",
-    "vscode": "n/a",
-    "chrome": "n/a"
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
    },
-   "available_on": [],
+   "available_on": [
+    "web",
+    "desktop",
+    "mobile",
+    "cli",
+    "vscode",
+    "chrome"
+   ],
    "requirement_items": [
     "S62.21",
     "S62.22",
@@ -46681,45 +46677,52 @@
     "S62.27",
     "S62.28"
    ],
-   "description": "Sources, cost estimate, per-panel rerun and saved comparisons are not built on any app. Web compare keeps results only in page memory, says answers count as plan messages and are not saved, and offers 'Chat with <model>' to continue one model in a normal chat. Mobile has no cost, rerun or save control.",
+   "description": "Built in part, by Council (F062-12): an estimate before the start, one list of sources in the web report, and an answer and report that stay with the chat. Rerunning one participant is not built anywhere. The separate compare screens still have none of the four: web compare keeps results only in page memory and says each answer counts as a message on the plan.",
    "area": "62",
    "area_title": "Multi-agent and multi-model interfaces",
    "implementation": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
-    "cli": "n/a",
-    "vscode": "n/a",
-    "chrome": "n/a"
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
    },
-   "available_on": [],
+   "available_on": [
+    "web",
+    "desktop",
+    "mobile",
+    "cli",
+    "vscode",
+    "chrome"
+   ],
    "requirement_items": [
     "S62.24",
     "S62.25",
@@ -46727,6 +46730,76 @@
     "S62.28"
    ],
    "page": "20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md",
+   "written": true
+  },
+  {
+   "id": "F062-12",
+   "name": "Council",
+   "aliases": [
+    "Council",
+    "Default Council",
+    "Customize Council",
+    "Multi-model council",
+    "agi council",
+    "AGI Code: Ask a Council"
+   ],
+   "description": "Several models work on one request: one plans, others answer without seeing each other, critics judge the answers without knowing who wrote them, and one model decides and writes the answer in the same chat. It is a separate choice marked Very high cost, in every paid plan. The web and the desktop app, which shows it, have all of it. The phone, the CLI, VS Code and Chrome start, follow and control a council; roles, models and limits are changed on the web. On 2026-12-26 the web journey was seen working in a local app with stand-in model providers. That covered English and Spanish, a wide window and a phone's width in dark. No real model provider was called, the other four have automated tests only and were not run on a phone, in Chrome, in VS Code or in a terminal against a server, and nothing runs in production: migration 0507 is not applied there.",
+   "area": "62",
+   "area_title": "Multi-agent and multi-model interfaces",
+   "implementation": {
+    "web": "built",
+    "desktop": "built",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
+   },
+   "implementation_basis": "capability ledger, rolled up from items that belong to other features of the area; page read on 2026-12-26",
+   "implementation_ledger_audit": {
+    "web": "built",
+    "desktop": "built",
+    "mobile": "built",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
+   },
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
+    "mobile"
+   ],
+   "implementation_page_reading": {
+    "web": "built",
+    "desktop": "built",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
+    "chrome": "partial"
+   },
+   "verification": {
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
+   },
+   "available_on": [
+    "web",
+    "desktop",
+    "mobile",
+    "cli",
+    "vscode",
+    "chrome"
+   ],
+   "requirement_items": [
+    "S62.20",
+    "S62.21",
+    "S62.24",
+    "S62.25",
+    "S62.26",
+    "S62.28"
+   ],
+   "page": "20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md",
    "written": true
   },
   {
@@ -52403,7 +52476,7 @@
     "Developer settings",
     "Native application context",
     "Cross-application dictation",
-    "Quick Write",
+    "Dictate into the app you are using",
     "Local model management",
     "S70.16",
     "S70.17",
@@ -52411,7 +52484,7 @@
     "S70.20",
     "S70.23"
    ],
-   "description": "Five items that the brief says are not applicable or missing on desktop. The code differs for four: local MCP servers run for coding sessions, Quick Write dictates and writes into other apps on macOS, and it reads the selection or, when allowed, the window in front for its own requests. Local model management exists in the web page but the desktop shell refuses it. No local agent daemon was found.",
+   "description": "Five brief items that the brief says are not applicable or missing on desktop. The code differs for three: local MCP servers and cross-app dictation exist and are connected on macOS, and active-app reading exists only inside computer use and dictation. Local model management exists in the web page but the desktop shell refuses it. No local agent daemon was found.",
    "area": "70",
    "area_title": "Desktop application",
    "implementation": {
@@ -52425,13 +52498,24 @@
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "n/a",
-    "desktop": "partial",
+    "desktop": "missing",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "existence_disagrees_with_ledger_on": [],
+   "existence_disagrees_with_ledger_on": [
+    "desktop"
+   ],
+   "existence_resolution": {
+    "desktop": {
+     "class": "page-cites-existing-code",
+     "ledger": "missing",
+     "page": "partial",
+     "final": "partial",
+     "static_check": "string-found"
+    }
+   },
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "n/a",
@@ -52443,7 +52527,7 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "not seen by a person",
+    "desktop": "n/a",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -76529,11 +76613,12 @@
     "Global dictation",
     "Dictation shortcut",
     "Voice shortcut",
+    "Dictate into the app you are using",
+    "Dictation bar",
     "S109.07",
-    "onVoiceHotkey",
-    "Quick Write"
+    "onVoiceHotkey"
    ],
-   "description": "On AGI Desktop a global key starts and stops dictation from any app: into Quick Ask or the main window composer, or, with Quick Write on (macOS), into the app in front, where a key can also be held to talk. On mobile the only established route is a widget or shortcut that opens the in-app voice screen. Chrome has none.",
+   "description": "On AGI Desktop, a global key starts and stops dictation from any app: it speaks into Quick Ask or the main window composer, or, if switched on, into the app in front. On mobile the only established route is a widget or shortcut that opens the in-app voice screen. Chrome has none.",
    "area": "109",
    "area_title": "Optional native and ambient extensions",
    "implementation": {
@@ -77034,12 +77119,12 @@
     "Spatial/XR interface",
     "Chat in Slack"
    ],
-   "description": "A group of ways to reach AGI from outside the main apps. Rewriting selected text in any app is built in AGI Desktop on macOS, as part of Quick Write. Slack is built in code: a signed event receiver and an assistant that answers direct messages and mentions, but it needs owner setup. Lock-screen widget, phone calls, other messengers, wearables and spatial interfaces were not found in code.",
+   "description": "A group of ways to reach AGI from outside the main apps. Slack is built in code: a signed event receiver and an assistant that answers direct messages and mentions, but it needs owner setup. Lock-screen widget, selected-text rewrite, phone calls, other messengers, wearables and spatial interfaces were not found in code.",
    "area": "109",
    "area_title": "Optional native and ambient extensions",
    "implementation": {
     "web": "partial",
-    "desktop": "built",
+    "desktop": "missing",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
@@ -77048,19 +77133,17 @@
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "partial",
-    "desktop": "built",
+    "desktop": "missing",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
    "existence_disagrees_with_ledger_on": [],
-   "page_lists_unfinished_parts_on": [
-    "desktop"
-   ],
+   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
-    "desktop": "partial",
+    "desktop": "missing",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
@@ -77068,15 +77151,14 @@
    },
    "verification": {
     "web": "not seen by a person",
-    "desktop": "not seen by a person",
+    "desktop": "n/a",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
    "available_on": [
-    "web",
-    "desktop"
+    "web"
    ],
    "requirement_items": [
     "S109.02",
