@@ -127,13 +127,15 @@ describe('a double-click on a chat that is not open', () => {
     expect(field()).toBeNull();
   });
 
-  it('does not carry the name of a chat that was already open', () => {
+  it('carries the name of the open chat too, whose list can be built anew', () => {
     const before = page(true);
     doubleClick(row());
-    expect(field()).not.toBeNull();
+    act(() => type('Rome'));
     before.unmount();
     page(true);
-    expect(field()).toBeNull();
+    expect(field()?.value).toBe('Rome');
+    expect(document.activeElement).toBe(field());
+    expect(onRename).not.toHaveBeenCalled();
   });
 });
 

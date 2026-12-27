@@ -278,11 +278,15 @@ function onlyOpens(row: Element): boolean {
   );
 }
 
-/** Starts the name of a chat whose page may still be on its way. */
-export function beginRename(row: Element, { title, ...name }: RenameStart): void {
-  if (onlyOpens(row)) return;
+/** Every way into a name starts here, so no list that goes or comes can take the name with it. */
+export function startRename({ title, ...name }: RenameStart): void {
   current?.finish();
   waitForRow(name, { value: title, start: 0, end: title.length, typed: false });
+}
+
+/** A double press on a row, whose chat may open as a page of its own. */
+export function beginRename(row: Element, rename: RenameStart): void {
+  if (!onlyOpens(row)) startRename(rename);
 }
 
 /** A row comes onto the page: `start` is called now or later, when a name waits for it. */

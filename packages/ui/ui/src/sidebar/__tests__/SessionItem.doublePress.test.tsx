@@ -15,10 +15,11 @@ interface PageProps extends Handlers {
   page: string;
   list?: boolean;
   sessions?: SidebarSession[];
+  active?: string;
 }
 
 /** Every page brings a list of its own, so another chat is another key here. */
-function Page({ page, list = true, sessions = [session], ...props }: PageProps) {
+function Page({ page, list = true, sessions = [session], active, ...props }: PageProps) {
   if (!list) return <p>A page without the list</p>;
   return (
     <Sidebar
@@ -28,6 +29,7 @@ function Page({ page, list = true, sessions = [session], ...props }: PageProps) 
       onOpenSearch={vi.fn()}
       onDelete={vi.fn()}
       getSessionHref={(s) => `/chat/${s.id}`}
+      {...(active ? { activeSessionId: active } : {})}
       {...props}
     />
   );
@@ -225,4 +227,72 @@ describe('a double press while the page it opens moves the rows', () => {
     expect(handlers.onSelect.mock.calls).toEqual([['s2'], ['s3']]);
     expect(field()).toBeNull();
   });
+});
+
+describe('a name begun without another page on its way', () => {
+  const ways = [
+    [
+      'from the menu of a row',
+      undefined,
+      () => {
+        fireEvent.click(screen.getByLabelText(`More options for ${session.title}`));
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
+      },
+    ],
+    [
+      'by a double press on the open chat',
+      session.id,
+      () => {
+        fireEvent.click(row(), { detail: 1 });
+        pressAgain(row());
+      },
+    ],
+  ] as const;
+
+  function begin(open: string | undefined, start: () => void) {
+    const handlers = { onSelect: vi.fn(), onRename: vi.fn() };
+    const view = render(<Page page="chat" {...(open ? { active: open } : {})} {...handlers} />);
+    start();
+    fireEvent.input(field()!, { target: { value: 'One ledger' } });
+    return { ...view, handlers };
+  }
+
+  it.each(ways)('goes on when the list is built anew, %s', async (_, open, start) => {
+    const { rerender, handlers } = begin(open, start);
+    await act(async () => rerender(<Page page="again" {...handlers} />));
+
+    expect(field()!.value).toBe('One ledger');
+    expect(document.activeElement).toBe(field());
+    expect(handlers.onRename).not.toHaveBeenCalled();
+  });
+
+  it.each(ways)('is saved when its list is folded by the key, %s', async (_, open, start) => {
+    const { rerender, handlers } = begin(open, start);
+    const foldKey = (event: KeyboardEvent) => {
+      event.preventDefault();
+      rerender(<FoldedListRow onOpen={vi.fn()} />);
+    };
+    window.addEventListener('keydown', foldKey, { once: true });
+    fireEvent.keyDown(field()!, { key: 'b', metaKey: true });
+
+    expect(handlers.onRename).toHaveBeenCalledExactlyOnceWith('s2', 'One ledger');
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open list' })),
+    );
+  });
+
+  it.each(ways)(
+    'is saved by a shortcut that opens another page later, %s',
+    async (_, open, start) => {
+      const { rerender, handlers } = begin(open, start);
+      window.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+      fireEvent.keyDown(field()!, { key: 'o', metaKey: true, shiftKey: true });
+
+      await vi.waitFor(() =>
+        expect(handlers.onRename).toHaveBeenCalledExactlyOnceWith('s2', 'One ledger'),
+      );
+      await act(async () => rerender(<Page page="new" {...handlers} />));
+      expect(field()).toBeNull();
+    },
+  );
 });
