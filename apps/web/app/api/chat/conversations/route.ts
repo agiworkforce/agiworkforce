@@ -294,7 +294,8 @@ async function handleCreateConversation(request: NextRequest) {
           title = excluded.title,
           model = excluded.model,
           selected_route_id = coalesce(excluded.selected_route_id, web_conversations.selected_route_id),
-          project_id = excluded.project_id
+          project_id = excluded.project_id,
+          last_activity_at = now()
         where web_conversations.user_id = $1
           and web_conversations.organization_id is not distinct from $7
           and web_conversations.deleted_at is null

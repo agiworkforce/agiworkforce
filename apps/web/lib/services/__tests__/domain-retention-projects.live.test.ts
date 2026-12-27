@@ -4,6 +4,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
+import { renameCloudCodeSession, setCloudCodeSessionArchived } from '../cloud-code-session-service';
 import { sweepOrganizationDomain } from '../domain-retention-service';
 
 // Which projects a retention window reaches, decided by Postgres over real rows. Runs only against
@@ -99,6 +100,39 @@ async function seedWorkspace(db: DatabaseAdapter) {
     ).map((row) => row.name);
   return { organizationId, ownerId, project, chat, source, schedule, remaining };
 }
+
+// llm-guardrail-allow: the same gate as below.
+describe.skipIf(!live)('Code session retention over real rows, live PostgreSQL', () => {
+  it('counts the archive as use of a failed session, and its name as none', async () => {
+    await inRolledBackTransaction(async (db) => {
+      const { organizationId, ownerId } = await seedWorkspace(db);
+      const owner = { userId: ownerId, organizationId };
+      const failed = async (title: string) => {
+        const [row] = await db.query<{ id: string }>(
+          `insert into public.cloud_code_sessions
+             (user_id, organization_id, request_id, title, state, created_at, updated_at)
+           values ($1, $2, $3, $4, 'failed', $5, $5) returning id`,
+          [ownerId, organizationId, randomUUID(), title, UNTOUCHED],
+        );
+        return row!.id;
+      };
+      await setCloudCodeSessionArchived(db, owner, await failed('archived now'), true);
+      await renameCloudCodeSession(db, owner, await failed('failed'), 'renamed now');
+
+      await sweepOrganizationDomain(db, {
+        organizationId,
+        domain: 'code_sessions',
+        retentionDays: 90,
+      });
+
+      const left = await db.query<{ title: string }>(
+        'select title from public.cloud_code_sessions where organization_id = $1',
+        [organizationId],
+      );
+      expect(left.map(({ title }) => title)).toEqual(['archived now']);
+    });
+  });
+});
 
 // llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
 describe.skipIf(!live)('project retention over real rows, live PostgreSQL', () => {

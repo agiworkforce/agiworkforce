@@ -31,7 +31,11 @@ function isLoopbackDatabase(connectionString: string): boolean {
 }
 
 const live = isLoopbackDatabase(liveDatabaseUrl);
-const scope = vi.hoisted(() => ({ db: null as DatabaseAdapter | null, userId: '' }));
+const scope = vi.hoisted(() => ({
+  db: null as DatabaseAdapter | null,
+  userId: '',
+  organizationId: null as string | null,
+}));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
@@ -39,7 +43,7 @@ vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
   getUserScopedDb: vi.fn(async () => ({
     db: scope.db,
     userId: scope.userId,
-    organizationId: null,
+    organizationId: scope.organizationId,
   })),
 }));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
@@ -75,7 +79,7 @@ vi.mock(
   }),
 );
 
-const { GET: LIST } = await import('../route');
+const { GET: LIST, POST: CREATE } = await import('../route');
 const { PUT } = await import('../[id]/route');
 const { POST: BULK } = await import('../bulk/route');
 const { GET: PULL, POST: PUSH } = await import('../../sync/route');
@@ -83,8 +87,12 @@ const { forkConversation } = await import('@/lib/services/conversation-branch-se
 const { replaceProjectConversationMembership } =
   await import('@/lib/services/project-membership-service');
 const { releaseDeletedProjectContents } = await import('@/lib/server/project-deletion');
+const { readRetentionBacklog, sweepOrganizationRetention } =
+  await import('@/lib/services/retention-service');
+const { sweepOrganizationDomain } = await import('@/lib/services/domain-retention-service');
 
 const LAST_USED = ['2026-03-04T09:00:00.000Z', '2026-03-03T09:00:00.000Z'];
+const RETENTION_DAYS = 90;
 const ORIGIN = 'https://agiworkforce.com';
 
 class RollBack extends Error {}
@@ -128,21 +136,44 @@ async function addMessage(tx: DatabaseAdapter, chatId: string): Promise<string> 
   return id;
 }
 
-async function inAccount(run: (account: Account) => Promise<void>): Promise<void> {
+async function addEnforcedWorkspace(tx: DatabaseAdapter, organizationId: string): Promise<void> {
+  await tx.execute('insert into public.profiles (id, email) values ($1, $2)', [
+    scope.userId,
+    `${scope.userId}@example.test`,
+  ]);
+  await tx.execute(`insert into public.organizations (id, name, slug) values ($1, 'QA', $2)`, [
+    organizationId,
+    `qa-${organizationId}`,
+  ]);
+  await tx.execute(
+    `insert into public.organization_admin_policies
+       (organization_id, retention_days, retention_enforced) values ($1, $2, true)`,
+    [organizationId, RETENTION_DAYS],
+  );
+}
+
+async function inAccount(
+  run: (account: Account) => Promise<void>,
+  organizationId: string | null = null,
+): Promise<void> {
   scope.userId = `qa-last-use-${randomUUID()}`;
+  scope.organizationId = organizationId;
   await database!
     .transaction(async (tx) => {
       scope.db = joined(tx);
+      if (organizationId) await addEnforcedWorkspace(tx, organizationId);
       const [project] = await tx.query<{ id: string }>(
-        `insert into public.user_projects (user_id, name) values ($1, 'Shop') returning id::text as id`,
-        [scope.userId],
+        `insert into public.user_projects (user_id, organization_id, name, created_at, updated_at)
+         values ($1, $2, 'Shop', $3, $3) returning id::text as id`,
+        [scope.userId, organizationId, LAST_USED[1]],
       );
       const chats: Chat[] = [];
       for (const [index, usedAt] of LAST_USED.entries()) {
         const id = randomUUID();
         await tx.execute(
-          'insert into public.web_conversations (id, user_id, title) values ($1, $2, $3)',
-          [id, scope.userId, `Chat ${index}`],
+          `insert into public.web_conversations (id, user_id, organization_id, title)
+           values ($1, $2, $3, $4)`,
+          [id, scope.userId, organizationId, `Chat ${index}`],
         );
         const messageId = await addMessage(tx, id);
         await tx.execute(
@@ -225,7 +256,7 @@ const CHANGES: ReadonlyArray<[string, (account: Account) => Promise<unknown>]> =
     ({ tx, older, projectId }) =>
       replaceProjectConversationMembership(tx, {
         userId: scope.userId,
-        organizationId: null,
+        organizationId: scope.organizationId,
         projectId,
         conversationIds: [older.id],
       }),
@@ -240,11 +271,21 @@ const CHANGES: ReadonlyArray<[string, (account: Account) => Promise<unknown>]> =
       await releaseDeletedProjectContents(tx, {
         projectId,
         userId: scope.userId,
-        organizationId: null,
+        organizationId: scope.organizationId,
       });
     },
   ],
 ];
+
+const NO_ACTIVITY = new Set(['a new name', 'a pin', 'a name and a pin from the phone']);
+
+async function moveToProject({ tx, older, projectId }: Account): Promise<void> {
+  await tx.execute(
+    `update public.web_conversations set project_id = $2, updated_at = $3::timestamptz
+      where id = $1`,
+    [older.id, projectId, LAST_USED[1]],
+  );
+}
 
 // llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
 describe.skipIf(!live)('the last use of a chat, which orders every list', () => {
@@ -291,6 +332,103 @@ describe.skipIf(!live)('the last use of a chat, which orders every list', () => 
       await addMessage(tx, older.id);
       expect((await list()).map(({ id }) => id)).toEqual([older.id, newer.id]);
     });
+  });
+});
+
+// llm-guardrail-allow: the same gate as above.
+describe.skipIf(!live)('a workspace that enforces retention', () => {
+  const chatIsKept = async ({ tx, older }: Account) => {
+    const rows = await tx.query('select 1 from public.web_conversations where id = $1', [older.id]);
+    return rows.length === 1;
+  };
+  const projectIsKept = async ({ tx, projectId }: Account) => {
+    const rows = await tx.query('select 1 from public.user_projects where id = $1::uuid', [
+      projectId,
+    ]);
+    return rows.length === 1;
+  };
+
+  it.each([
+    ...CHANGES,
+    ['another model from the phone', ({ tx, older }) => push(tx, older, { model: 'auto' })],
+    [
+      'a project and a name from the phone',
+      ({ tx, older, projectId }) => push(tx, older, { title: 'x', projectId }),
+    ],
+    [
+      'the same chat created again',
+      async ({ older }) => {
+        const body = { id: older.id, title: 'x', model: 'auto' };
+        expect((await CREATE(send('/api/chat/conversations', 'POST', body))).ok).toBe(true);
+      },
+    ],
+    ['taking it out of the archive', ({ older }) => put(older, { archived: false })],
+  ] satisfies typeof CHANGES)(
+    'counts %s as it did, except a name or a pin',
+    async (name, change) => {
+      const organizationId = randomUUID();
+      await inAccount(async (account) => {
+        await change(account);
+        const waiting = await readRetentionBacklog(account.tx, organizationId);
+        await sweepOrganizationRetention(account.tx, organizationId);
+
+        const kept = !NO_ACTIVITY.has(name);
+        expect(await chatIsKept(account)).toBe(kept);
+        expect(waiting.pendingDeletions).toBe(name === 'archiving all' ? 0 : kept ? 1 : 2);
+      }, organizationId);
+    },
+  );
+
+  const inProject: ReadonlyArray<[string, boolean, (account: Account) => Promise<unknown>]> = [
+    ['moving an old chat into it', true, ({ older, projectId }) => put(older, { projectId })],
+    [
+      'moving one into it on the phone',
+      true,
+      ({ tx, older, projectId }) => push(tx, older, { projectId }),
+    ],
+    [
+      'choosing its chats',
+      true,
+      ({ tx, older, projectId }) =>
+        replaceProjectConversationMembership(tx, {
+          userId: scope.userId,
+          organizationId: scope.organizationId,
+          projectId,
+          conversationIds: [older.id],
+        }),
+    ],
+    [
+      'archiving one of its chats',
+      true,
+      async (account) => {
+        await moveToProject(account);
+        await put(account.older, { archived: true });
+      },
+    ],
+    [
+      'renaming one of its chats',
+      false,
+      async (account) => {
+        await moveToProject(account);
+        await put(account.older, { title: 'Renamed' });
+      },
+    ],
+  ];
+
+  it.each(inProject)('after %s keeps a long unused project: %s', async (_name, kept, change) => {
+    const organizationId = randomUUID();
+    await inAccount(async (account) => {
+      const before = await stateOf(account.tx, account.older);
+      await change(account);
+      await sweepOrganizationDomain(account.tx, {
+        organizationId,
+        domain: 'projects',
+        retentionDays: RETENTION_DAYS,
+      });
+
+      expect(await projectIsKept(account)).toBe(kept);
+      expect((await stateOf(account.tx, account.older)).usedAt).toBe(before.usedAt);
+    }, organizationId);
   });
 });
 

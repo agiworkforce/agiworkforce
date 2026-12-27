@@ -22,7 +22,7 @@ const CONVERSATION_SERVER_COLUMNS = [
   'compaction_summary_through_message_id uuid',
   'compaction_summary_digest text',
   'activated_at timestamptz',
-  'server_version bigint',
+  'last_activity_at timestamptz',
   'created_by text',
   'updated_by text',
   'origin_surface text',

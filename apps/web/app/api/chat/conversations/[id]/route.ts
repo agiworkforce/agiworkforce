@@ -50,6 +50,16 @@ import {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+/** What a request changes without the chat counting as used in workspace retention. */
+const NO_CHAT_ACTIVITY: ReadonlySet<string> = new Set([
+  'title',
+  'expectedTitle',
+  'pinned',
+  'activeLeafMessageId',
+  'draft',
+  'draftUpdatedAt',
+]);
+
 // The cached compaction summary is model-facing text written from this
 // conversation, so it goes when the conversation does rather than waiting for a
 // restore to hand it back.
@@ -455,9 +465,9 @@ async function handleUpdateConversation(request: NextRequest, context: RouteCont
     }
   }
 
-  // `updated_at` orders every list of chats and moves when a message is added. A
-  // name, a pin, a project or the answer shown is no use of the chat, so none of
-  // them moves it: `server_version`, which every write raises, tells other devices.
+  // `updated_at` orders every list of chats and moves when a message is added, so
+  // nothing here moves it: `server_version`, which every write raises, tells other
+  // devices. `last_activity_at` keeps the change for workspace retention.
   const [updated] = await db.query<VersionedConversationRow>(
     `
       update web_conversations
@@ -474,7 +484,8 @@ async function handleUpdateConversation(request: NextRequest, context: RouteCont
         starred = case when $9::boolean then $10::boolean else starred end,
         archived = case when $11::boolean then $12::boolean else archived end,
         is_temporary = case when $13::boolean then $14::boolean else is_temporary end,
-        active_leaf_message_id = case when $16::boolean then $17::uuid else active_leaf_message_id end
+        active_leaf_message_id = case when $16::boolean then $17::uuid else active_leaf_message_id end,
+        last_activity_at = case when $22::boolean then now() else last_activity_at end
       where id = $1
         and user_id = $2
         and organization_id is not distinct from $15
@@ -516,6 +527,7 @@ async function handleUpdateConversation(request: NextRequest, context: RouteCont
       hasRouteSelectionUpdate,
       body.selectedRouteId ?? null,
       body.expectedTitle ?? null,
+      Object.keys(body).some((key) => !NO_CHAT_ACTIVITY.has(key)),
     ],
   );
 

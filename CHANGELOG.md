@@ -33,6 +33,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A chat sent at once from a link that fills the message box keeps its own address, so a reload shows it again.
 - Without a connection the start page says so once and no longer offers a Retry that cannot work.
 - A chat keeps its place in the list when you rename, pin, move or archive it, on the web, on your phone and in Chrome. Only a message moves it to the top, so the chat you click next is the one that opens. A Code session keeps its place too.
+- Where a workspace enforces a retention window, renaming or pinning a chat no longer counts as using it. A chat, or a project, that only a rename or a pin kept is now deleted when the window ends. Messages, stars, archiving, another model and putting a chat into a project count as before.
+- In Code, a name given in another window shows in the open chat while it works, also after you renamed it here. A slow answer no longer brings an older name or state back.
 - After a rename with the keyboard, Tab and the arrow keys go on from the chat you renamed.
 - A chat you marked as unread is read again once you open it.
 - Duplicate names the new chat "(copy)" and counts further copies, instead of "(branch) (branch)".
