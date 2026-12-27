@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { useClaimableConversations } from '../hooks/useClaimableConversations';
 import styles from './Messenger.module.css';
 
@@ -11,13 +11,14 @@ import styles from './Messenger.module.css';
  */
 export function MessengerClaimable({ onClaimed }: { onClaimed: (conversationId: string) => void }) {
   const headingId = useId();
-  const { state, claimError, claim, dialog } = useClaimableConversations(onClaimed);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const { state, claimError, claim, dialog } = useClaimableConversations(onClaimed, sectionRef);
   const conversations = state.kind === 'ready' ? state.conversations : [];
 
   if (conversations.length === 0 && !claimError) return dialog;
 
   return (
-    <section aria-labelledby={headingId}>
+    <section ref={sectionRef} aria-labelledby={headingId} tabIndex={-1}>
       <h3 id={headingId} className={styles['sectionLabel']}>
         Conversations from this browser while signed out
       </h3>

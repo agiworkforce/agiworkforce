@@ -1,14 +1,16 @@
 'use client';
 
+import { useRef, type RefObject } from 'react';
 import { Spinner } from '@agiworkforce/ui';
 import { useClaimableConversations } from '../hooks/useClaimableConversations';
 import { describeSupportFailure } from '../lib/conversation-client';
 import { showMessengerView } from '../lib/messenger-store';
 import styles from './Messenger.module.css';
 
-function HomeButton() {
+function HomeButton({ buttonRef }: { buttonRef?: RefObject<HTMLButtonElement | null> }) {
   return (
     <button
+      ref={buttonRef}
       type="button"
       className={styles['secondaryButton']}
       onClick={() => {
@@ -29,18 +31,30 @@ function Looking() {
   );
 }
 
+function SignInLink() {
+  return (
+    <a className={styles['textButton']} href="/login">
+      Sign in to see your conversations
+    </a>
+  );
+}
+
 /**
- * The signed-in account does not hold the conversation. When this browser started it signed
- * out, it can be added right here; otherwise nothing is said of it.
+ * Whoever asks does not hold the conversation. When this browser started it signed out and has
+ * an account now, it can be added right here; otherwise nothing is said of it. The server decides
+ * that: this tab may not know yet of a sign-in in another one.
  */
-function MissingFromAccount({
+function MissingConversation({
   conversationId,
+  signedIn,
   onAdded,
 }: {
   conversationId: string;
+  signedIn: boolean | null;
   onAdded: () => void;
 }) {
-  const { state, claimError, claim, reload, dialog } = useClaimableConversations(onAdded);
+  const homeRef = useRef<HTMLButtonElement | null>(null);
+  const { state, claimError, claim, reload, dialog } = useClaimableConversations(onAdded, homeRef);
 
   if (state.kind === 'loading') return <Looking />;
   if (state.kind === 'error') {
@@ -50,6 +64,7 @@ function MissingFromAccount({
         <button type="button" className={styles['secondaryButton']} onClick={reload}>
           Try again
         </button>
+        {signedIn === false ? <SignInLink /> : null}
         <HomeButton />
       </div>
     );
@@ -58,7 +73,9 @@ function MissingFromAccount({
     return (
       <div className={styles['notice']} role="alert">
         <p>{describeSupportFailure({ kind: 'not_found' })}</p>
-        <HomeButton />
+        {signedIn === false ? <SignInLink /> : null}
+        <HomeButton buttonRef={homeRef} />
+        {dialog}
       </div>
     );
   }
@@ -96,16 +113,20 @@ export function MessengerMissing({
   onAdded,
 }: {
   conversationId: string | null;
-  /** Null until the account context has loaded. */
+  /** Null while the server has not said. */
   signedIn: boolean | null;
   /** Opened from an email link, which no longer works. */
   linkMode: boolean;
   onAdded: () => void;
 }) {
-  if (signedIn === null) return <Looking />;
-  if (signedIn && !linkMode && conversationId) {
+  if (!linkMode && conversationId) {
     return (
-      <MissingFromAccount key={conversationId} conversationId={conversationId} onAdded={onAdded} />
+      <MissingConversation
+        key={conversationId}
+        conversationId={conversationId}
+        signedIn={signedIn}
+        onAdded={onAdded}
+      />
     );
   }
   return (
@@ -113,15 +134,13 @@ export function MessengerMissing({
       <p>
         {!linkMode
           ? describeSupportFailure({ kind: 'not_found' })
-          : signedIn
-            ? 'This link has expired. Your conversations are on the support home.'
-            : 'This link has expired. Sign in, or start a new conversation.'}
+          : signedIn === null
+            ? 'This link has expired.'
+            : signedIn
+              ? 'This link has expired. Your conversations are on the support home.'
+              : 'This link has expired. Sign in, or start a new conversation.'}
       </p>
-      {signedIn ? null : (
-        <a className={styles['textButton']} href="/login">
-          Sign in to see your conversations
-        </a>
-      )}
+      {signedIn === false ? <SignInLink /> : null}
       <HomeButton />
     </div>
   );

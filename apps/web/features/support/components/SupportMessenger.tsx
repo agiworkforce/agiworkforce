@@ -49,6 +49,7 @@ export function SupportMessenger({
   narrow,
   coarsePointer,
   signedIn,
+  onSignInDoubted,
   surface,
   accessToken,
   linkMode,
@@ -61,8 +62,10 @@ export function SupportMessenger({
   requestCategory: SupportCaseCategory | null;
   narrow: boolean;
   coarsePointer: boolean;
-  /** Null until the account context has loaded. */
+  /** Null while the server has not said. */
   signedIn: boolean | null;
+  /** The server no longer gives this browser a conversation it had, as after a sign-in elsewhere. */
+  onSignInDoubted: () => void;
   surface: 'app' | 'marketing';
   accessToken: string | null;
   /** Opened from an email link: reading and replying only. */
@@ -94,6 +97,11 @@ export function SupportMessenger({
     }, []),
   });
   const list = useSupportConversations(!inConversation);
+
+  const missing = thread.load === 'missing';
+  useEffect(() => {
+    if (missing) onSignInDoubted();
+  }, [missing, onSignInDoubted]);
 
   useDialogKeyboard({ open: narrow, onClose, panelRef, autoFocus: false });
   const { withStepUp, dialog: stepUpDialog } = useStepUp();

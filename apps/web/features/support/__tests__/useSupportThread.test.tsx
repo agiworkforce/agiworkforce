@@ -365,6 +365,67 @@ describe('useSupportThread', () => {
     });
   });
 
+  it('keeps nothing it read of a conversation it no longer gets, except words not sent yet', async () => {
+    let gone = false;
+    const calls = installFetch((url, init) => {
+      if (gone) return json({ error: { code: 'NOT_FOUND' } }, 404);
+      if (init?.method === 'POST') return json({}, 503);
+      return url.includes('after=0')
+        ? json({
+            conversation: conversation({ lastSeq: 1 }),
+            messages: [userMessage(1, 'I was charged twice', 'client-1')],
+            nextAfter: 1,
+            hasMore: false,
+            pollIntervalMs: 4_000,
+          })
+        : json({
+            conversation: conversation({ lastSeq: 1 }),
+            messages: [],
+            nextAfter: 1,
+            hasMore: false,
+            pollIntervalMs: 4_000,
+          });
+    });
+    const { result } = renderHook(() =>
+      useSupportThread({
+        conversationId: 'conv-1',
+        active: true,
+        surface: 'marketing',
+        onConversationCreated: vi.fn(),
+      }),
+    );
+    await waitFor(() => {
+      expect(result.current.messages).toHaveLength(1);
+    });
+    act(() => {
+      result.current.send('And once more today');
+    });
+    await waitFor(() => {
+      expect(result.current.outgoing[0]?.status).toBe('failed');
+    });
+
+    gone = true;
+    act(() => {
+      result.current.reload();
+    });
+    await waitFor(() => {
+      expect(result.current.load).toBe('missing');
+    });
+    expect(result.current.messages).toEqual([]);
+    expect(result.current.conversation).toBeNull();
+    expect(result.current.outgoing.map((item) => item.body)).toEqual(['And once more today']);
+
+    gone = false;
+    calls.length = 0;
+    act(() => {
+      result.current.reload();
+    });
+    await waitFor(() => {
+      expect(result.current.messages).toHaveLength(1);
+    });
+    expect(calls[0]?.url).toContain('after=0');
+  });
+
   it('reads a long conversation page by page until the server has no more', async () => {
     const afters: number[] = [];
     installFetch((url) => {

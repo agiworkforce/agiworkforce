@@ -203,22 +203,26 @@ export function useSupportThread({
     setConversation(next);
   }, []);
 
+  const forgetRead = useCallback(() => {
+    cursorRef.current = 0;
+    assistantPendingRef.current = false;
+    setConversation(null);
+    setMessages([]);
+  }, []);
+
   // A different conversation starts from nothing: its own cursor, thread and outbox.
   useEffect(() => {
     conversationIdRef.current = conversationId;
     if (conversationId && conversationId === createdHereRef.current) return;
-    cursorRef.current = 0;
+    forgetRead();
     failuresRef.current = 0;
     intervalRef.current = FIRST_POLL_INTERVAL_MS;
     lastActivityRef.current = 0;
-    assistantPendingRef.current = false;
-    setConversation(null);
-    setMessages([]);
     setOutgoing([]);
     setPollFailure(null);
     setLoadFailure(null);
     setLoad(conversationId ? 'loading' : 'ready');
-  }, [conversationId]);
+  }, [conversationId, forgetRead]);
 
   const fetchNew = useCallback(
     async (id: string, signal: AbortSignal): Promise<boolean> => {
@@ -228,6 +232,8 @@ export function useSupportThread({
         if (signal.aborted || conversationIdRef.current !== id) return false;
         if (!result.ok) {
           if (result.failure.kind === 'not_found') {
+            // Whoever asks now may not be who read it, so none of it stays on the screen.
+            forgetRead();
             setLoad('missing');
             setLoadFailure(result.failure);
             return false;
@@ -251,7 +257,7 @@ export function useSupportThread({
       }
       return true;
     },
-    [accessToken, applyConversation, applyMessages],
+    [accessToken, applyConversation, applyMessages, forgetRead],
   );
 
   // Cursor polling (D-2026-12-13-09): only while the messenger is open and the

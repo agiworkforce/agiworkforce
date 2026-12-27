@@ -51,6 +51,9 @@ export function caseDetailFor(handler: SupportHandler, caseView: SupportCaseView
   if (caseView.customerStatus === 'resolved' || caseView.customerStatus === 'closed') {
     return caseView.statusDetail;
   }
+  if (handler !== 'ai' && caseView.customerStatus === 'waiting_for_you' && !caseView.assigned) {
+    return caseView.statusDetail;
+  }
   const name = caseView.assigned ? caseView.assigneeDisplayName : null;
   switch (handler) {
     case 'ai':
@@ -230,7 +233,7 @@ export function MessengerConversation({
   const placeholder =
     handler === 'ai'
       ? 'Ask a question'
-      : handler === 'human'
+      : handler === 'human' || caseView?.customerStatus === 'waiting_for_you'
         ? 'Reply to the support team'
         : 'Add anything else for the specialist';
 
@@ -302,7 +305,7 @@ export function MessengerConversation({
           </div>
         ) : null}
 
-        {load === 'ready' || messages.length > 0 ? (
+        {load === 'ready' || messages.length > 0 || (load === 'missing' && outgoing.length > 0) ? (
           <div
             className={styles['threadLog']}
             role="log"
@@ -310,9 +313,11 @@ export function MessengerConversation({
             aria-live="polite"
           >
             <ol className={styles['thread']}>
-              <li className={`${styles['systemNote']} ${styles['threadStart']}`}>
-                {`The ${ASSISTANT_NAME} answers right away. Ask for a person at any point.`}
-              </li>
+              {load === 'missing' ? null : (
+                <li className={`${styles['systemNote']} ${styles['threadStart']}`}>
+                  {`The ${ASSISTANT_NAME} answers right away. Ask for a person at any point.`}
+                </li>
+              )}
               {messages.map((message) => (
                 <MessengerMessage key={message.seq} message={message} handlers={handlers} />
               ))}
@@ -433,7 +438,7 @@ export function MessengerConversation({
           onSend={thread.send}
           placeholder={placeholder}
           toolbar={toolbar}
-          draftKey={conversation?.id ?? 'new'}
+          draftKey={conversation?.id ?? conversationId ?? 'new'}
         />
       )}
     </>

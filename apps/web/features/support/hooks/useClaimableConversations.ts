@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { useConfirmAction } from '@agiworkforce/ui';
 import type { SupportConversationSummary } from '@agiworkforce/cloud-contracts/support';
 import {
@@ -32,6 +32,8 @@ export interface ClaimableConversations {
  */
 export function useClaimableConversations(
   onClaimed: (conversationId: string) => void,
+  /** Takes keyboard focus when the button that asked is gone with its conversation. */
+  fallbackFocusRef: RefObject<HTMLElement | null>,
 ): ClaimableConversations {
   const [state, setState] = useState<ClaimableState>({ kind: 'loading' });
   const [claimError, setClaimError] = useState<string | null>(null);
@@ -62,18 +64,19 @@ export function useClaimableConversations(
 
   const claim = useCallback(
     (conversationId: string) => {
+      const asked = document.activeElement;
       confirm({
         title: 'Add this conversation to your account?',
         description:
           'It will be attached to the account you are signed in to. The support team will see it with your account, and it will no longer belong to this browser. This cannot be undone from here.',
         confirmLabel: 'Add to my account',
+        getRestoreTarget: () =>
+          asked instanceof HTMLElement && asked.isConnected ? asked : fallbackFocusRef.current,
         onConfirm: async () => {
           setClaimError(null);
           const result = await claimSupportConversation(conversationId);
-          if (!result.ok) {
-            setClaimError(describeSupportFailure(result.failure));
-            return;
-          }
+          if (!result.ok) setClaimError(describeSupportFailure(result.failure));
+          if (!result.ok && result.failure.kind !== 'not_found') return;
           setState((current) =>
             current.kind === 'ready'
               ? {
@@ -84,11 +87,11 @@ export function useClaimableConversations(
                 }
               : current,
           );
-          onClaimed(conversationId);
+          if (result.ok) onClaimed(conversationId);
         },
       });
     },
-    [confirm, onClaimed],
+    [confirm, fallbackFocusRef, onClaimed],
   );
 
   return { state, claimError, claim, reload, dialog };

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MessengerClaimable } from '../components/MessengerClaimable';
 
@@ -74,6 +74,35 @@ describe('MessengerClaimable', () => {
       { url: '/api/support/conversations/conv-anon/claim', method: 'POST' },
     ]);
     expect(screen.queryByText('Asked before signing in')).not.toBeInTheDocument();
+  });
+
+  it('takes one that can no longer be added off the list and says why, and keeps one that only failed', async () => {
+    let answer = json({}, 503);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.endsWith('/claim') ? answer : json({ conversations: [SUMMARY] }),
+      ),
+    );
+    render(<MessengerClaimable onClaimed={vi.fn()} />);
+    const user = userEvent.setup();
+    const add = async () => {
+      await user.click(await screen.findByRole('button', { name: 'Add to my account' }));
+      const question = await screen.findByRole('alertdialog');
+      await user.click(within(question).getByRole('button', { name: 'Add to my account' }));
+      await waitFor(() => {
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      });
+    };
+    await add();
+    expect(screen.getByRole('alert')).toHaveTextContent('Support could not be reached');
+    expect(screen.getByText('Asked before signing in')).toBeInTheDocument();
+
+    answer = json({}, 404);
+    await add();
+    expect(screen.getByRole('alert')).toHaveTextContent('no longer available');
+    expect(screen.queryByText('Asked before signing in')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add to my account' })).not.toBeInTheDocument();
   });
 
   it('shows nothing when this browser has no signed-out conversations', async () => {
