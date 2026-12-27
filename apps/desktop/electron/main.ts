@@ -272,6 +272,7 @@ import {
 } from './quickAsk';
 import { deliverBrowserHandoff } from './browserHandoff';
 import { focusComposerWhenReady } from './composerFocus';
+import { openSettingsOverPage } from './pageSettings';
 import { captureToChat, captureWindowToChat } from './screenshot';
 import {
   applicationTakingInput,
@@ -1829,8 +1830,12 @@ function removeFrontWindowFromSet(): void {
   installMenu();
 }
 
-function openSettings(): void {
-  void commandWindow()?.loadURL(`${CLOUD_APP_ORIGIN}/settings`);
+async function openSettings(): Promise<void> {
+  const win = commandWindow();
+  if (!win) return;
+  const onProductPage = isSignedInProductPage(win.webContents.getURL(), CLOUD_APP_ORIGIN);
+  if (onProductPage && (await openSettingsOverPage(win))) return;
+  if (!win.isDestroyed()) await win.loadURL(`${CLOUD_APP_ORIGIN}/settings`).catch(() => undefined);
 }
 
 function openLogsFolder(): void {
@@ -2830,7 +2835,7 @@ function askPageForAgiCode(window: BrowserWindow, place: AgiCodeAsk): void {
 function openSettingsInFront(): void {
   const target = frontWindow();
   if (target && agiCodeIsInFront(target)) askPageForAgiCode(target, 'settings');
-  else openSettings();
+  else void openSettings();
 }
 
 /** The chords AGI Code never sees, by the name they have in the menu. */

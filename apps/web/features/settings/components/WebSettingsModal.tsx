@@ -29,6 +29,7 @@ import { PluginsPane } from '@/features/directory/components/PluginsPane';
 import { useConnectorsSettingsAdapter } from '@/features/connectors/hooks/useConnectorsSettingsAdapter';
 import { useSkillsSettingsAdapter } from '@/features/skills/hooks/useSkillsSettingsAdapter';
 import {
+  addressedWebSettingsSection,
   canonicalWebSettingsSection,
   isSamePane,
   pluginsFilterFor,
@@ -259,7 +260,7 @@ export function WebSettingsModal({
   const handleSectionChange = useCallback((requested: string) => {
     const key = canonicalWebSettingsSection(requested);
     setActiveSection(key);
-    const next = settingsHashForSection(key, window.location.hash);
+    const next = settingsHashForSection(addressedWebSettingsSection(key), window.location.hash);
     if (next !== null) replaceSettingsHash(next);
     setNavEpoch((epoch) => epoch + 1);
   }, []);

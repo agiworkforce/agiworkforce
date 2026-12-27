@@ -232,6 +232,7 @@ export function ComputerUseSettings() {
         >
           <SettingsSectionLink
             section="capabilities"
+            place="chrome-pairing"
             className={`${DESKTOP_SETTINGS_BUTTON_CLASS} inline-flex items-center`}
           >
             {MANAGE_LABEL}

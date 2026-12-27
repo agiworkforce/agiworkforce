@@ -64,7 +64,9 @@ vi.mock('electron', () => {
       setZoomLevel: vi.fn(),
       getZoomFactor: () => zoomFactor,
       focus: vi.fn(),
-      executeJavaScript: vi.fn(async () => unsavedWindows.has(this.id)),
+      executeJavaScript: vi.fn(
+        async (script: string) => script.includes('beforeunload') && unsavedWindows.has(this.id),
+      ),
     };
     constructor(public options: unknown) {
       createdWindows.push(this);
@@ -1838,28 +1840,60 @@ describe('the update buttons', () => {
 });
 
 describe('menu commands with a second window open', () => {
-  it('opens New Chat and Settings in the window in front, not the first one', () => {
-    menuActions().newWindow();
-    const [first, second] = createdWindows as unknown as Array<{
-      loadURL: ReturnType<typeof vi.fn>;
-    }>;
-    if (!first || !second) throw new Error('the second window was never made');
-    vi.mocked(electron.BrowserWindow.getFocusedWindow).mockReturnValue(second as never);
-    first.loadURL.mockClear();
-    second.loadURL.mockClear();
+  type Shown = {
+    loadURL: ReturnType<typeof vi.fn>;
+    webContents: { executeJavaScript: ReturnType<typeof vi.fn> };
+  };
+  let first: Shown;
+  let inFront: Shown;
 
+  beforeEach(() => {
+    menuActions().newWindow();
+    const windows = createdWindows as unknown as Shown[];
+    first = windows[0]!;
+    inFront = windows.at(-1)!;
+    vi.mocked(electron.BrowserWindow.getFocusedWindow).mockReturnValue(inFront as never);
+    first.loadURL.mockClear();
+    inFront.loadURL.mockClear();
+  });
+  afterEach(() => {
+    vi.mocked(electron.BrowserWindow.getFocusedWindow).mockReturnValue(null);
+  });
+
+  it('opens New Chat and Settings in the window in front, not the first one', async () => {
     menuActions().newChat();
     menuActions().openSettings();
+    await settle();
 
-    expect(second.loadURL.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual([
+    expect(inFront.loadURL.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual([
       '/chat',
       '/settings',
     ]);
     expect(first.loadURL).not.toHaveBeenCalled();
-    vi.mocked(electron.BrowserWindow.getFocusedWindow).mockReturnValue(null);
+  });
+
+  it('opens Settings over the page in the window, and loads none for it', async () => {
+    inFront.webContents.executeJavaScript.mockResolvedValueOnce(true);
+    menuActions().openSettings();
+    await settle();
+    expect(inFront.loadURL).not.toHaveBeenCalled();
+  });
+
+  it('loads Settings where no page of the product is shown, such as the sign-in screen', async () => {
+    inFront.webContents.executeJavaScript.mockClear();
+    pageUrl = 'data:text/html,';
+    try {
+      menuActions().openSettings();
+      await settle();
+    } finally {
+      pageUrl = 'https://agiworkforce.com/chat';
+    }
+    expect(inFront.webContents.executeJavaScript).not.toHaveBeenCalled();
+    expect(inFront.loadURL.mock.calls).toEqual([['https://agiworkforce.com/settings']]);
   });
 
   it('uses the main window when the command comes from outside the app', () => {
+    vi.mocked(electron.BrowserWindow.getFocusedWindow).mockReturnValue(null);
     const [first] = createdWindows as unknown as Array<{ loadURL: ReturnType<typeof vi.fn> }>;
     if (!first) throw new Error('no main window');
     first.loadURL.mockClear();
