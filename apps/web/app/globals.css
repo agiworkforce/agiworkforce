@@ -1471,6 +1471,17 @@ html[data-account-covered] > body > :not([data-account-cover]) {
   );
 }
 
+/* Under a finger each takes 44px. The icons of fold stay where they are, 26px from the edge. */
+@media (pointer: coarse) {
+  :root {
+    --agi-window-fold-left: 4px;
+    --agi-window-history-left: calc(var(--agi-window-fold-left) + 44px);
+    --agi-window-folded-title: calc(
+      var(--agi-window-history-left) + var(--agi-window-history-width) + 52px
+    );
+  }
+}
+
 /* The strip is measured in CSS pixels and the window buttons over it are not,
    so zooming out would shrink the reserved band out from under them. The
    desktop-host feature keeps --agi-window-zoom in step with the window's zoom

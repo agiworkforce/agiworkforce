@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 
 const IN_FLOW = 'flow';
 const AT_THE_BOX = 'box';
+const WAITING = 'wait';
 
 let host: HTMLElement | null = null;
 const listeners = new Set<() => void>();
@@ -51,19 +52,23 @@ export function noticesStandAtTheBox(noticeHost: HTMLElement | null): boolean {
  * notices take their own band between them. `atTheBox` is for the chat, where a
  * notice stands above the message box and its width. Without either they float below the
  * header and the shell reserves their height through `--agi-product-notice-inset`.
+ * `waiting` is for a page on its way: the notices stay out of sight until it has a place for
+ * them, so they never appear in one spot and jump to another.
  */
 export function ProductNoticeHost({
   inFlow = false,
   atTheBox = false,
+  waiting = false,
 }: {
   inFlow?: boolean;
   atTheBox?: boolean;
+  waiting?: boolean;
 }) {
   return (
     <div
       ref={attachHost}
-      data-product-notice-host={atTheBox ? AT_THE_BOX : inFlow ? IN_FLOW : ''}
-      className={inFlow ? 'shrink-0' : 'contents'}
+      data-product-notice-host={waiting ? WAITING : atTheBox ? AT_THE_BOX : inFlow ? IN_FLOW : ''}
+      className={inFlow ? 'shrink-0' : waiting ? 'hidden' : 'contents'}
     />
   );
 }

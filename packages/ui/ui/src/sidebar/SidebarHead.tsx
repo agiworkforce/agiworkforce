@@ -13,7 +13,7 @@ import type { SidebarSession } from './types';
 export const SIDEBAR_TOOLTIP_DELAY_MS = 200;
 
 const HEAD_BUTTON =
-  'relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] pointer-coarse:h-11';
+  'relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] pointer-coarse:h-11 pointer-coarse:w-11';
 
 export function ariaChords(isMac: boolean | null, chord: string): string {
   if (isMac === null) return `Meta+${chord} Control+${chord}`;
@@ -117,7 +117,7 @@ export function SidebarTopRow({
         </TooltipProvider>
       )}
       {brand && (
-        <div data-sidebar-brand="" className="min-w-0">
+        <div data-sidebar-brand="" className="min-w-0 pointer-coarse:-ms-1.5">
           {brand}
         </div>
       )}
